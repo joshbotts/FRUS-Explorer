@@ -13,8 +13,6 @@
 // limitations under the License.
 
 import CollectionAuthorityGeneratorCore
-import CrossRefKit
-import CrossRefValidationGeneratorCore
 import Foundation
 import GeneratorKit
 import SourceExplorerExportGeneratorCore
@@ -81,7 +79,9 @@ public enum ProvenanceFlowMeasurement {
 
     struct Pair: Hashable { let from: String; let to: String }
 
-    public static func run() throws {
+    /// Prints the measurements over the references the artifact counts, those to a printed page included (row L171): it reads
+    /// the same full index, by the same variables.
+    public static func run() async throws {
         let env = ProcessInfo.processInfo.environment
         let volumesDir = URL(fileURLWithPath:
             env["VOLUMES_DIR"] ?? "/Users/jbotts/Development/frus/volumes")
@@ -129,22 +129,17 @@ public enum ProvenanceFlowMeasurement {
         var mixedExemplar: [Pair: String] = [:]
         var bandedCollection: [Int: [Pair: Int]] = [:]
         var bandedClass: [Int: [Pair: Int]] = [:]
+        var collectionVolumes: [Int: Set<String>] = [:], classVolumes: [Int: Set<String>] = [:]
         var edgesWithoutBand = 0
 
-        for file in files {
-            let data = try Data(contentsOf: file)
+        let pages = try await CitedPagePlacements.load(
+            from: ProvenanceFlowIndexRunner.indexSource(environment: env), files: files)
+        let references = try ProvenanceFlowIndexRunner.references(in: files, documentIds: documentIds, pages: pages)
+        for (file, volume) in zip(files, references) {
             let sourceVolume = VolumeCorpusEnumerator.volumeId(for: file)
-            for ref in RefHarvester.harvest(from: data) {
-                guard let sourceDocument = ref.enclosingDocument else { continue }
-                guard let (volumeOverride, targetDocument) =
-                        CrossRefGrammar.resolveDestination(ref.rawTarget, volumeId: sourceVolume)
-                            .citedDocument
-                else { continue }
-                let targetVolume = volumeOverride ?? sourceVolume
-                guard documentIds[targetVolume]?.contains(targetDocument) == true else { continue }
-
-                let sourceKey = "\(sourceVolume)/\(sourceDocument)"
-                let targetKey = "\(targetVolume)/\(targetDocument)"
+            for reference in volume.toDocuments {
+                let sourceKey = reference.source
+                let targetKey = reference.target
                 let fc = collectionOf[sourceKey], tc = collectionOf[targetKey]
                 let fk = classOf[sourceKey], tk = classOf[targetKey]
 
@@ -152,7 +147,7 @@ public enum ProvenanceFlowMeasurement {
                     q.bothCollection += 1
                     collectionFlows[Pair(from: fc, to: tc), default: 0] += 1
                 }
-                if let fk, let tk { q.bothClass += 1 }
+                if fk != nil, tk != nil { q.bothClass += 1 }
                 // A MIXED edge: one end keyed to a collection, the other to a class, and NOT
                 // representable on either single-axis table — #831's "invisible" case.
                 if let fc, let tk, tc == nil {
@@ -180,9 +175,11 @@ public enum ProvenanceFlowMeasurement {
                 guard let band = bandOf[sourceVolume] else { edgesWithoutBand += 1; continue }
                 if let fc, let tc {
                     bandedCollection[band, default: [:]][Pair(from: fc, to: tc), default: 0] += 1
+                    if fc != tc { collectionVolumes[band, default: []].insert(sourceVolume) }
                 }
                 if let fk, let tk {
                     bandedClass[band, default: [:]][Pair(from: fk, to: tk), default: 0] += 1
+                    if fk != tk { classVolumes[band, default: []].insert(sourceVolume) }
                 }
             }
         }
@@ -190,6 +187,10 @@ public enum ProvenanceFlowMeasurement {
         report(q: q, collectionFlows: collectionFlows, mixedFlows: mixedFlows,
                bandedCollection: bandedCollection, bandedClass: bandedClass,
                edgesWithoutBand: edgesWithoutBand)
+        for (i, band) in bands.enumerated() {
+            generatorLog("  [\(band.title)] volumes with a reference between two collections: "
+                         + "\(collectionVolumes[i]?.count ?? 0), between two classes: \(classVolumes[i]?.count ?? 0)")
+        }
 
         // The decisive question for the mixed axis: is its largest cell one fact or a family?
         var names: [String: String] = [:]

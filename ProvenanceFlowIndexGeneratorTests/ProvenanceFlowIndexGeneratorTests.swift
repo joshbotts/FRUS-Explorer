@@ -8,10 +8,15 @@
 
 import Testing
 import Foundation
+import FRUSCoreKit
+import SQLite3
 @testable import ProvenanceFlowIndexGeneratorCore
 import CollectionAuthorityGeneratorCore
 import CrossRefValidationGeneratorCore
 import SourceExplorerExportGeneratorCore
+
+/// The generator's own file type: FRUSCoreKit, which this target imports for the index, has a reader of the same name.
+private typealias FlowIndex = ProvenanceFlowIndexGeneratorCore.ProvenanceFlowIndex
 
 // MARK: - DocumentIdInventoryTests
 
@@ -114,12 +119,13 @@ struct ProvenanceFlowIndexGeneratorTests {
         ]
     }
 
-    private func build(_ files: [URL]) throws -> ProvenanceFlowIndex {
+    /// The run over `files`, none of which gives a printed page.
+    private func build(_ files: [URL]) throws -> FlowIndex {
         try ProvenanceFlowIndexRunner.build(files: files, authority: fixtureAuthority(),
-                                            generated: "2026-08-08")
+                                            pages: CitedPagePlacements([:]), generated: "2026-08-08")
     }
 
-    private func flow(_ index: ProvenanceFlowIndex, _ from: String, _ to: String) -> Int {
+    private func flow(_ index: FlowIndex, _ from: String, _ to: String) -> Int {
         guard let s = index.collectionIds.firstIndex(of: from),
               let t = index.collectionIds.firstIndex(of: to) else { return 0 }
         return index.collectionFlows.first { $0.source == s && $0.target == t }?.count ?? 0
@@ -249,7 +255,199 @@ struct ProvenanceFlowIndexGeneratorTests {
         ], in: root)
         #expect(throws: ProvenanceFlowError.self) {
             _ = try ProvenanceFlowIndexRunner.build(files: [file], authority: self.fixtureAuthority(),
-                                                    generated: "2026-08-08")
+                                                    pages: CitedPagePlacements([:]), generated: "2026-08-08")
         }
+    }
+}
+
+// MARK: - CitedPageFlowTests
+
+/// A reference that gives a printed page (row L171, the owner's answer 739): counted where the app's own index places it on
+/// a document, and refused when the index can't say.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (row L171)
+@Suite("Provenance flow index — references to a printed page")
+struct CitedPageFlowTests {
+
+    private static let lot = "lot:64D199"
+    private static let library = "txt:johnson library|national security file"
+
+    private let authority = AuthorityLookup(collections: [
+        AuthorityCollection(id: CitedPageFlowTests.lot, name: "Conference Files", lotFileNorm: "64D199"),
+        AuthorityCollection(id: CitedPageFlowTests.library, name: "National Security File", repository: "Johnson Library"),
+    ])
+
+    /// Two volumes. In the first, Document 1, from a lot file, begins on page 5 and Document 2, from a library, on page 7.
+    /// `first` stands in the text of the first volume's Document 1, and `second` in a footnote of the second volume's, which
+    /// is from the lot file too.
+    private func corpus(first: String, second: String) throws -> (folder: URL, files: [URL]) {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("flow-pages-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let lot = "<note type=\"source\">Source: Department of State, Conference Files: Lot 64 D 199, CF 1.</note>"
+        let library = "<note type=\"source\">Source: Johnson Library, National Security File, Country File, Vietnam.</note>"
+        func write(_ id: String, _ documents: String) throws -> URL {
+            let url = folder.appendingPathComponent("\(id).xml")
+            try Data("""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="compilation" xml:id="comp1">
+            \(documents)
+            </div></body></text></TEI>
+            """.utf8).write(to: url)
+            return url
+        }
+        return (folder, [
+            try write("frus1964-68v01", """
+                <div type="document" xml:id="d1" n="1"><pb n="5" xml:id="pg_5"/><head>1. Report</head>\(lot)<p>Text. \(first)</p></div>
+                <div type="document" xml:id="d2" n="2"><pb n="7" xml:id="pg_7"/><head>2. Memorandum</head>\(library)<p>Text.</p></div>
+                """),
+            try write("frus1964-68v02", """
+                <div type="document" xml:id="d1" n="1"><pb n="3" xml:id="pg_3"/><head>1. Letter</head>\(lot)\
+                <p>Text.<note n="1" xml:id="d1fn1">\(second)</note></p></div>
+                """),
+        ])
+    }
+
+    /// The app's data files as far as an index of the fixture needs them: the page map of the first volume, or one that can't
+    /// be read, beside four files that answer nothing.
+    private func resources(in folder: URL, withPageMap: Bool) throws -> URL {
+        let resources = folder.appendingPathComponent("resources-\(withPageMap)", isDirectory: true)
+        try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
+        for name in IndexingResources.indexResourceNames {
+            try Data("{}".utf8).write(to: resources.appendingPathComponent("\(name).json"))
+        }
+        if withPageMap {
+            // Document 1 begins on page 5, and Document 2 on page 7.
+            let map = try CitedPageMap(schemaVersion: 1, generated: "2026-12-22",
+                                       indexVersion: IndexingPipeline.currentDateIndexVersion,
+                                       volumes: ["frus1964-68v01"], documents: [["d1", "d2"]],
+                                       pages: [[[5, 0, 0], [7, 0, 1]]], facts: [[]])
+            try JSONEncoder().encode(map).write(to: resources.appendingPathComponent("cited-page-map.json"))
+        }
+        return resources
+    }
+
+    private func build(_ files: [URL], pages: CitedPagePlacements) throws -> FlowIndex {
+        try ProvenanceFlowIndexRunner.build(files: files, authority: authority, pages: pages, generated: "2026-12-22")
+    }
+
+    private func flow(_ index: FlowIndex, _ from: String, _ to: String) -> Int {
+        guard let source = index.collectionIds.firstIndex(of: from), let target = index.collectionIds.firstIndex(of: to)
+        else { return 0 }
+        return index.collectionFlows.first { $0.source == source && $0.target == target }?.count ?? 0
+    }
+
+    /// The references of the first volume's Document 1 to page 7 of its own volume, placed as given.
+    private func placed(_ documents: String?...) -> CitedPagePlacements {
+        CitedPagePlacements([
+            .init(sourceVolume: "frus1964-68v01", sourceDocument: "d1", targetVolume: "frus1964-68v01", page: 7): documents,
+        ])
+    }
+
+    @Test("A page counts as the document the app places it on, in its own volume and in another")
+    func aPageCountsWhereTheAppPlacesIt() async throws {
+        let (folder, files) = try corpus(
+            first: ##"See <ref target="#pg_7">p. 7</ref>."##,
+            second: ##"See <ref target="frus1964-68v01#pg_7">p. 7</ref> and <ref target="frus1964-68v01#pg_7">pp. 7 ff.</ref>"##)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let pages = try await CitedPagePlacements.load(
+            from: .build(keptIn: nil, resources: try resources(in: folder, withPageMap: true)), files: files)
+        let index = try build(files, pages: pages)
+
+        #expect(flow(index, Self.lot, Self.library) == 2, """
+            Page 7 is where Document 2, from the library, begins: the first volume's Document 1 and the second's each cite it \
+            once, and “pp. 7 ff.” of another volume stays on the page, as the reader's graph leaves it.
+            """)
+        #expect(index.coverage.referencesInsideDocuments == 3)
+        #expect(index.coverage.documentEdges == 2)
+        #expect(index.coverage.pageEdges == 2)
+        #expect(index.coverage.sameVolumeEdges == 1)
+        #expect(index.coverage.volumesWithEdges == 2)
+        #expect(index.coverage.collections.volumesBetweenUnits == 2, "each volume leads from the lot file to the library")
+        #expect(index.coverage.classes.volumesBetweenUnits == 0, "neither has a central file")
+        #expect(index.coverage.footnoteEdges == 1, """
+            The first volume's reference is in the document's text. The index calls it a footnote, as it does any reference \
+            that no note holds, so the share is read from the volume's own file.
+            """)
+    }
+
+    @Test("Two references to one page are placed in the order of the text")
+    func twoReferencesToOnePage() throws {
+        let (folder, files) = try corpus(
+            first: ##"See <ref target="#pg_7">p. 7</ref>.<note n="2" xml:id="d1fn2">See <ref target="#pg_7">p. 7</ref>.</note>"##,
+            second: "Not printed.")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let inTheText = try build(files, pages: placed("d2", nil))
+        #expect(inTheText.coverage.pageEdges == 1)
+        #expect(inTheText.coverage.footnoteEdges == 0, "the first, in the text, is the one placed")
+        let inTheNote = try build(files, pages: placed(nil, "d2"))
+        #expect(inTheNote.coverage.pageEdges == 1)
+        #expect(inTheNote.coverage.footnoteEdges == 1, "the second, in the footnote, is the one placed")
+    }
+
+    @Test("A page the app places on a section, and not on a document, isn't counted")
+    func aPageOfASectionIsNoDocument() throws {
+        let (folder, files) = try corpus(
+            first: ##"See <ref target="#pg_7">p. 7</ref>, <ref target="#pg_7">p. 7</ref>."##, second: "Not printed.")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let index = try build(files, pages: placed("d2", "ch1"))
+        #expect(index.coverage.referencesInsideDocuments == 2)
+        #expect(index.coverage.documentEdges == 1)
+    }
+
+    // MARK: - Refusals
+
+    @Test("An index of other files is refused, whichever side has the reference")
+    func anIndexOfOtherFilesIsRefused() throws {
+        let (folder, files) = try corpus(first: ##"See <ref target="#pg_7">p. 7</ref>."##, second: "Not printed.")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        #expect(throws: ProvenanceFlowError.self, "the file has a reference the index doesn't") {
+            _ = try build(files, pages: CitedPagePlacements([:]))
+        }
+        #expect(throws: ProvenanceFlowError.self, "the index has a reference the file doesn't") {
+            _ = try build(files, pages: placed("d2", "d2"))
+        }
+        #expect(try build(files, pages: placed("d2")).coverage.pageEdges == 1)
+    }
+
+    @Test("An index built without the page map, or at another version, is refused")
+    func anIndexThatPlacesTooLittleIsRefused() async throws {
+        let (folder, files) = try corpus(
+            first: "Text.", second: ##"See <ref target="frus1964-68v01#pg_7">p. 7</ref>."##)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let kept = folder.appendingPathComponent("index", isDirectory: true)
+        await #expect(throws: ProvenanceFlowError.self, "the reference to another volume's page is left on the page") {
+            _ = try await CitedPagePlacements.load(
+                from: .build(keptIn: nil, resources: try resources(in: folder, withPageMap: false)), files: files)
+        }
+
+        _ = try await CitedPagePlacements.load(
+            from: .build(keptIn: kept, resources: try resources(in: folder, withPageMap: true)), files: files)
+        let database = kept.appendingPathComponent("frus.db")
+        let reread = try await CitedPagePlacements.load(from: .existing(database), files: files)
+        #expect(try build(files, pages: reread).coverage.pageEdges == 1, "the index it kept is read again by INDEX_DB")
+
+        var handle: OpaquePointer?
+        try #require(sqlite3_open(database.path, &handle) == SQLITE_OK)
+        try #require(sqlite3_exec(handle, "UPDATE document_revisions SET index_version = index_version - 1", nil, nil, nil) == SQLITE_OK)
+        sqlite3_close(handle)
+        await #expect(throws: ProvenanceFlowError.self) {
+            _ = try await CitedPagePlacements.load(from: .existing(database), files: files)
+        }
+        await #expect(throws: ProvenanceFlowError.self, "no file is there") {
+            _ = try await CitedPagePlacements.load(from: .existing(folder.appendingPathComponent("none.db")), files: files)
+        }
+    }
+
+    @Test("A run reads INDEX_DB, or builds an index with the app's data files")
+    func whereTheIndexComesFrom() {
+        #expect(ProvenanceFlowIndexRunner.indexSource(environment: ["INDEX_DB": "/a/frus.db", "INDEX_DIR": "/b"])
+                == .existing(URL(fileURLWithPath: "/a/frus.db")))
+        #expect(ProvenanceFlowIndexRunner.indexSource(environment: ["INDEX_DIR": "/b", "RESOURCES_DIR": "/c"])
+                == .build(keptIn: URL(fileURLWithPath: "/b", isDirectory: true),
+                          resources: URL(fileURLWithPath: "/c", isDirectory: true)))
+        #expect(ProvenanceFlowIndexRunner.indexSource(environment: [:])
+                == .build(keptIn: nil, resources: URL(fileURLWithPath: "FRUSExplorer/Resources", isDirectory: true)))
     }
 }

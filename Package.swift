@@ -1122,6 +1122,8 @@ let package = Package(
         /// Reuses the validator's `RefHarvester` + `CrossRefGrammar` for the references and the
         /// export generator's parse/authority/class surfaces for each document's archival unit, so
         /// an edge here is an edge there and a unit here is a unit in collection-usage-index.json.
+        /// A reference to a printed page counts where the app's index places it on a document, read
+        /// from a full index built through FRUSCoreKit's own pipeline (row L171).
         /// Entirely offline & deterministic; throws rather than writing an empty index.
         .target(
             name: "ProvenanceFlowIndexGeneratorCore",
@@ -1132,6 +1134,8 @@ let package = Package(
                 .target(name: "CrossRefValidationGeneratorCore"),
                 .target(name: "CollectionAuthorityGeneratorCore"),
                 .target(name: "SourceExplorerExportGeneratorCore"),
+                .target(name: "FRUSCoreKit"),
+                .target(name: "FTS5Store"),
             ],
             path: "ProvenanceFlowIndexGeneratorCore",
             swiftSettings: [.swiftLanguageMode(.v6)]
@@ -1200,10 +1204,14 @@ let package = Package(
         ),
 
         /// Unit + fixture tests for ProvenanceFlowIndexGeneratorCore (the document-id inventory,
-        /// the edge join, the same-unit accounting, determinism, and the empty-result refusal).
+        /// the edge join, the same-unit accounting, determinism, the empty-result refusal, and the
+        /// references to a printed page, placed by a fixture's own index).
         .testTarget(
             name: "ProvenanceFlowIndexGeneratorTests",
-            dependencies: [.target(name: "ProvenanceFlowIndexGeneratorCore")],
+            dependencies: [
+                .target(name: "ProvenanceFlowIndexGeneratorCore"),
+                .target(name: "FRUSCoreKit"),
+            ],
             path: "ProvenanceFlowIndexGeneratorTests",
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),

@@ -85,16 +85,20 @@ public struct ProvenanceFlowIndex: Codable, Sendable, Equatable {
         public let pairCount: Int
         /// Distinct units appearing at either end.
         public let unitCount: Int
+        /// Volumes with a reference between two *different* units: those a flow diagram draws from.
+        public let volumesBetweenUnits: Int
 
         /// References between *different* units — what a flow diagram can actually draw.
         public var betweenUnitReferences: Int { joinedReferences - sameUnitReferences }
 
         /// Creates an axis coverage block.
-        public init(joinedReferences: Int, sameUnitReferences: Int, pairCount: Int, unitCount: Int) {
+        public init(joinedReferences: Int, sameUnitReferences: Int, pairCount: Int, unitCount: Int,
+                    volumesBetweenUnits: Int) {
             self.joinedReferences = joinedReferences
             self.sameUnitReferences = sameUnitReferences
             self.pairCount = pairCount
             self.unitCount = unitCount
+            self.volumesBetweenUnits = volumesBetweenUnits
         }
     }
 
@@ -110,8 +114,10 @@ public struct ProvenanceFlowIndex: Codable, Sendable, Equatable {
         public let referencesScanned: Int
         /// References that sit inside a `<div type="document">` — the only ones with a source unit.
         public let referencesInsideDocuments: Int
-        /// References resolving to a real document div in a manifest volume.
+        /// References leading to a real document div in a manifest volume, by its id or by a printed page.
         public let documentEdges: Int
+        /// Of those, references that give a printed page, counted where the app's index places them on a document.
+        public let pageEdges: Int
         /// Of those, references whose source and target are in the same volume.
         public let sameVolumeEdges: Int
         /// Of those, references carried by a footnote rather than document body text.
@@ -123,13 +129,14 @@ public struct ProvenanceFlowIndex: Codable, Sendable, Equatable {
 
         /// Creates a coverage block.
         public init(volumesScanned: Int, volumesWithEdges: Int, referencesScanned: Int,
-                    referencesInsideDocuments: Int, documentEdges: Int, sameVolumeEdges: Int,
+                    referencesInsideDocuments: Int, documentEdges: Int, pageEdges: Int, sameVolumeEdges: Int,
                     footnoteEdges: Int, collections: AxisCoverage, classes: AxisCoverage) {
             self.volumesScanned = volumesScanned
             self.volumesWithEdges = volumesWithEdges
             self.referencesScanned = referencesScanned
             self.referencesInsideDocuments = referencesInsideDocuments
             self.documentEdges = documentEdges
+            self.pageEdges = pageEdges
             self.sameVolumeEdges = sameVolumeEdges
             self.footnoteEdges = footnoteEdges
             self.collections = collections
