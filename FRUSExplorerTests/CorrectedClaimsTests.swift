@@ -24,6 +24,8 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — B-6 + the honesty batch: initial implementation
+///   1.1 — 2026-12-21 (row L169): the three facet enumerations take the serial comma, and none says the facets describe the
+///         whole match before any narrowing, which narrowing by a facet makes untrue (the owner's answer 728)
 @Suite("Claims the code stopped supporting")
 struct CorrectedClaimsTests {
 
@@ -132,8 +134,9 @@ struct CorrectedClaimsTests {
         for (file, key) in sites {
             let source = try Self.code(file)
             #expect(source.contains(key), "\(file) must use the new key")
-            #expect(source.contains("document type, archival provenance and subject"),
+            #expect(source.contains("document type, archival provenance, and subject"),
                     "\(file) must name the full set")
+            #expect(!source.contains("the whole match down"), "\(file) says the facets describe the whole match")
             #expect(!source.contains("person, type and provenance"), "\(file) stale enumeration")
         }
         #expect(!(try Self.code("FRUSExplorer/App/DiscoveryTips.swift"))

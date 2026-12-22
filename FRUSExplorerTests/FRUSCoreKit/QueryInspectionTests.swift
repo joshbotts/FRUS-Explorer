@@ -245,6 +245,14 @@ struct QueryInspectionTests {
         }
     }
 
+    /// A comma beside the root reads as part of it, inside the closing quotation mark or outside, so the sentence sets none
+    /// there (row L169; the owner's answer 728).
+    @Test("The stem warning sets no comma beside the word or its root")
+    func stemWarningSetsNoCommaBesideTheRoot() {
+        #expect(QueryInspectorCopy.stemWarning(term: "negotiations", stem: "negoti")
+                == "“negotiations” is searched as “negoti” and finds other words with that root too")
+    }
+
     @Test("The stem shown names the real index term")
     func stemNamesTheIndexTerm() async throws {
         let (dir, inspector) = try await makeFixture()

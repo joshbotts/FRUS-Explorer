@@ -177,6 +177,8 @@ import Foundation
 ///   1.36 — 2026-12-18 (row L139, #2229): all 240 baseline entries gone, each given its singular through
 ///         `CountCopy.phrase`, so the ceiling goes 240 → 0; the header says what the list held. The prose those forms
 ///         replaced had 15 entries in `coverageBaseline`, which the Copy-4 scans' history below records
+///   1.37 — 2026-12-21 (row L169): a scan of its own section at the end: a period or a comma goes inside a closing
+///         quotation mark (the owner's answer 728)
 extension CodingStandardsAuditTests {
 
     // MARK: - The tree
@@ -4324,4 +4326,195 @@ extension CodingStandardsAuditTests {
         #"zotero.error.missingCredentials"#,
         #"zotero.error.network"#,
     ]
+}
+
+// MARK: - Closing quotation marks (row L169)
+
+/// A period or a comma goes inside a closing quotation mark, as American usage sets it: “Follow,” and not “Follow”, — on
+/// screen since row L169 (the owner's answer 728), as in the exports since 1.1 (answer 307, decision 622). A semicolon, a
+/// colon, and a question mark that isn't the quotation's own stay outside.
+///
+/// ## What the scan reads
+/// Every string literal under `FRUSExplorer/` and `FRUSCoreKit/`, as a catalog holds it (`Literal.catalogText`), so a mark
+/// spelled `\u{201D}` is read as one and an interpolation is `%@`. It takes all of them, and not only the text a reader is
+/// shown, because the Research Guide's paragraphs are plain literals, and a curly mark has no other use in the app's
+/// code. A straight mark has many, such as JSON and markup, so it is read in shown text alone
+/// (`CopyChecks.isShownText`), where every second one closes a quotation.
+///
+/// **A name the reader gave is quoted through `SemanticMapPlateScope.insideQuotes(_:)`,** because its literal can't say
+/// where the mark goes: it moves inside “Berlin,” and is dropped after “Who Lost China?”. The literal in that call keeps the
+/// mark outside, and the scan passes over it. The call sets the sentence's last closing mark and no other, so an earlier
+/// one in the same literal is still flagged.
+///
+/// ## What it can't see
+/// A sentence joined in code from pieces, such as a list of names, each in its quotation marks, with commas between them:
+/// no literal holds the mark and the comma together.
+///
+/// ## When it fails
+/// - **A new entry.** Put the mark inside where the app's own words are quoted, and pass the sentence through
+///   `insideQuotes` where a name the reader gave is. Never list it.
+/// - **A stale exception.** Its text was changed: delete the entry.
+///
+/// Version history:
+///   1.0 — 2026-12-21: row L169. On `bb54ab91` it flagged 43 of the 203 literals that hold a closing curly mark, or a
+///         straight one in shown text: the 36 that row moved, and the seven in `closingMarkExceptions`
+extension CodingStandardsAuditTests {
+
+    /// Entries in `closingMarkExceptions`. Lower it with every entry deleted.
+    static let closingMarkExceptionsCeiling = 7
+
+    /// The literals that keep a period or a comma outside a closing quotation mark, by file and string key, each with what
+    /// it quotes. Row L169 left them for the rows that reach their screens: what each quotes ends in a mark or a bracket of
+    /// its own, so moving a second one inside would change what the volumes print. **Only shrinks.**
+    static let closingMarkExceptions: [String: String] = [
+        "Analytics/ArchivalFlowsView.swift | archival.flows.caveats.unprinted.ibid.v2 %@": "“Ibid.”",
+        "../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.flows.unprinted.ibid %@": "“Ibid.”",
+        "../FRUSCoreKit/Provenance/ProvenanceStatement.swift | provenance.collection.compilersLines": "“As published:”",
+        "Browser/AnnotationsAxis.swift | browser.annotations.rule.editorialOmissions": "“[Omitted here is …]”",
+        "Browser/AnnotationsAxis.swift | browser.annotations.practice.excisions": "“[… not declassified]”",
+        "Browser/AnnotationsAxis.swift | browser.annotations.practice.despatch": "“No. 74.”",
+        "Browser/AnnotationsAxis.swift | browser.annotations.practice.numbered": "“12. Telegram From …”",
+    ]
+
+    /// No text sets a period or a comma outside a closing quotation mark, beyond `closingMarkExceptions`.
+    @Test("CodingStandardsAudit: a period or a comma goes inside the closing quotation mark (row L169)")
+    func marksGoInsideClosingQuotationMarks() throws {
+        let files = try Self.lexedAppSources()
+        var quoting = 0
+        var flagged: [String: [String]] = [:]
+        for (path, lexed) in files {
+            for literal in lexed.literals {
+                if literal.catalogText.contains("”") { quoting += 1 }
+                let outside = ClosingMarkScan.marksOutside(literal, in: lexed)
+                guard !outside.isEmpty else { continue }
+                flagged["\(path) | \(lexed.key(of: literal))", default: []]
+                    .append("line \(literal.line): \(outside.joined(separator: ", "))")
+            }
+        }
+        // A floor under the 203 literals that held a closing curly mark when it was written.
+        #expect(quoting >= 150, "Only \(quoting) literal(s) hold a closing quotation mark: the scan is broken, not the tree clean.")
+        let listed = Set(Self.closingMarkExceptions.keys)
+        let new = Set(flagged.keys).subtracting(listed).sorted()
+        #expect(new.isEmpty, """
+            \(new.count) text(s) set a period or a comma outside a closing quotation mark. Put it inside, or pass the \
+            sentence through SemanticMapPlateScope.insideQuotes(_:) where a name the reader gave is quoted:
+            \(new.map { "\($0) (\((flagged[$0] ?? []).joined(separator: "; ")))" }.joined(separator: "\n"))
+            """)
+        let stale = listed.subtracting(flagged.keys).sorted()
+        #expect(stale.isEmpty, "closingMarkExceptions lists what the scan no longer flags. Delete: \(stale.joined(separator: "; "))")
+        #expect(listed.count == Self.closingMarkExceptionsCeiling, """
+            closingMarkExceptions holds \(listed.count) entries against a pinned \(Self.closingMarkExceptionsCeiling). It \
+            only shrinks: lower the ceiling with every entry deleted.
+            """)
+    }
+
+    /// The closing-mark scan's rule over one lexed literal.
+    enum ClosingMarkScan {
+
+        /// A curly closing quotation mark with a period or a comma right after it.
+        static let curly = try! NSRegularExpression(pattern: #"”[.,]"#)
+
+        /// Each closing quotation mark in `literal` with a period or a comma right after it, with the text that leads to it.
+        static func marksOutside(_ literal: LexedSource.Literal, in lexed: LexedSource) -> [String] {
+            let text = literal.catalogText
+            var closing = curly.matches(in: text, range: NSRange(text.startIndex..., in: text))
+                .compactMap { Range($0.range, in: text)?.lowerBound }
+            if let last = closing.last, last == text.lastIndex(of: "”"), isSetByTheHelper(literal, in: lexed) {
+                closing.removeLast()
+            }
+            if CopyChecks.isShownText(literal) {
+                let straight = text.indices.filter { text[$0] == "\"" }
+                closing += straight.enumerated()
+                    .filter { place, index in
+                        let after = text.index(after: index)
+                        return !place.isMultiple(of: 2) && after < text.endIndex && ".,".contains(text[after])
+                    }
+                    .map(\.element)
+            }
+            return closing.sorted().map { index in
+                let start = text.index(index, offsetBy: -20, limitedBy: text.startIndex) ?? text.startIndex
+                return String(text[start...text.index(after: index)])
+            }
+        }
+
+        /// Whether the sentence `literal` writes is given to `SemanticMapPlateScope.insideQuotes(_:)`, directly or through
+        /// the calls that fill and count it: `insideQuotes(CountCopy.phrase(…, one: String(localized: …)))`.
+        static func isSetByTheHelper(_ literal: LexedSource.Literal, in lexed: LexedSource) -> Bool {
+            IOSClickScan.enclosingCalls(of: literal.range.lowerBound, in: lexed, limit: 5)
+                .contains { $0.hasSuffix("insideQuotes") }
+        }
+    }
+
+    // MARK: Fixtures
+
+    /// One fixture for the closing-mark scan.
+    struct ClosingMarkFixture: CustomTestStringConvertible, Sendable {
+        /// What the fixture proves, shown as the case's name.
+        let name: String
+        /// The Swift source the scan reads.
+        let source: String
+        /// How many marks it must flag.
+        let marks: Int
+        /// The case name Swift Testing shows.
+        var testDescription: String { name }
+    }
+
+    /// The closing-mark scan's rules, one fixture each.
+    static let closingMarkFixtures: [ClosingMarkFixture] = [
+        ClosingMarkFixture(name: "a period and a comma outside, as the app's screens had them until row L169",
+                           source: #"let a = String(localized: "a", defaultValue: "A setting on “Follow” stays “Follow”, so it reads “Priority 1”.")"#,
+                           marks: 2),
+        ClosingMarkFixture(name: "both inside",
+                           source: #"let a = String(localized: "a", defaultValue: "A setting on “Follow” stays “Follow,” so it reads “Priority 1.”")"#,
+                           marks: 0),
+        ClosingMarkFixture(name: "an escaped mark is a mark",
+                           source: #"let a = String(localized: "a", defaultValue: "choose \u{201C}…to here\u{201D}. The map")"#,
+                           marks: 1),
+        ClosingMarkFixture(name: "a semicolon, a colon and a question mark stay outside",
+                           source: #"let a = "“One”; “two”: “three”? “four” – “five”)""#,
+                           marks: 0),
+        ClosingMarkFixture(name: "a plain literal is read, as the Research Guide's paragraphs are",
+                           source: #"let page = EducationSection(heading: "h", paragraphs: ["classification markings — “Secret; Nodis”, or none"])"#,
+                           marks: 1),
+        ClosingMarkFixture(name: "a name given to a literal with no helper",
+                           source: #"let a = String(localized: "a", defaultValue: "Saved “\(name)”.")"#,
+                           marks: 1),
+        ClosingMarkFixture(name: "a name the helper sets",
+                           source: #"let a = SemanticMapPlateScope.insideQuotes(String(localized: "a", defaultValue: "Saved “\(name)”."))"#,
+                           marks: 0),
+        ClosingMarkFixture(name: "a name the helper sets, through a count's two forms",
+                           source: #"""
+                               let a = SemanticMapPlateScope.insideQuotes(CountCopy.phrase(
+                                   n,
+                                   one: String(localized: "a.one %@ %@", defaultValue: "Showing “%2$@”. %1$@ other is hidden."),
+                                   many: String(localized: "a.many %@ %@", defaultValue: "Showing “%2$@”. %1$@ others are hidden."),
+                                   then: [name], locale: locale))
+                               """#,
+                           marks: 0),
+        ClosingMarkFixture(name: "the helper sets the sentence's last closing mark alone",
+                           source: #"let a = SemanticMapPlateScope.insideQuotes(String(localized: "a", defaultValue: "Not “%@”, but “%@”."))"#,
+                           marks: 1),
+        ClosingMarkFixture(name: "a literal beside the helper's call isn't in it",
+                           source: #"let a = [SemanticMapPlateScope.insideQuotes(b), String(localized: "a", defaultValue: "Saved “%@”.")]"#,
+                           marks: 1),
+        ClosingMarkFixture(name: "a straight mark that closes a quotation in shown text",
+                           source: #"let a = String(localized: "a", defaultValue: "it cannot tell \"containment\" from \"container\". Remove the =")"#,
+                           marks: 1),
+        ClosingMarkFixture(name: "a straight mark that opens one",
+                           source: #"let a = String(localized: "a", defaultValue: "one, \"two\" and three")"#,
+                           marks: 0),
+        ClosingMarkFixture(name: "straight marks in a literal nobody is shown",
+                           source: #"let json = "{\"a\":\"b\",\"c\":1}""#,
+                           marks: 0),
+        ClosingMarkFixture(name: "a comment is not text",
+                           source: "// “Follow”, as it was\nlet a = 1",
+                           marks: 0),
+    ]
+
+    /// The closing-mark scan flags exactly what each fixture states.
+    @Test("CodingStandardsAudit: the closing-mark scan's rules (row L169)", arguments: closingMarkFixtures)
+    func closingMarkScanRules(_ fixture: ClosingMarkFixture) {
+        let lexed = LexedSource(fixture.source)
+        #expect(lexed.literals.flatMap { ClosingMarkScan.marksOutside($0, in: lexed) }.count == fixture.marks)
+    }
 }

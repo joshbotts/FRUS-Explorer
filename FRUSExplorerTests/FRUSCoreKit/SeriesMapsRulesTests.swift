@@ -542,11 +542,16 @@ struct SeriesMapsRulesTests {
         func scope(_ rows: Set<Int>, ranks: [Int] = []) -> [String]? {
             statement(halfExtent: 2_000, scope: (2, rows), ranks: ranks).plate?.scope
         }
-        #expect(scope([0, 1]) == ["This figure only colors and labels the 2 documents in the working corpus “Berlin.”"])
+        #expect(scope([0, 1], ranks: [2])?.first
+            == "This figure only colors and labels the 2 documents in the working corpus “Berlin.”")
         #expect(scope([0, 3], ranks: [2]) == [
             "This figure only colors and labels the 2 documents in the working corpus “Berlin,” and shows 1 of them.",
             "A text label identifies the most cited of these documents whose label fits: the one ranked 2. Its citations are counted from the whole series, not only from these documents.",
         ])
+        // A figure that names no label says that it colors and no more, as the semantic map's says it (row L169; the
+        // owner's answer 728): where nothing in it was cited, or no label fits.
+        #expect(scope([0, 1]) == ["This figure only colors the 2 documents in the working corpus “Berlin.”"])
+        #expect(scope([0, 3]) == ["This figure only colors the 2 documents in the working corpus “Berlin,” and shows 1 of them."])
         #expect(scope([3, 4])
             == ["This figure does not show the 2 documents in the working corpus “Berlin,” so it colors and labels none."])
 

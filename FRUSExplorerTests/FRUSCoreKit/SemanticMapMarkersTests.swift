@@ -87,11 +87,12 @@ struct SemanticMapMarkersTests {
     func theFiguresSentence() throws {
         let english = Locale(identifier: "en_US")
         #expect(SemanticMapMarkers.figureCaveat(markedDocumentCount: 0, locale: english) == nil)
-        let one = try #require(SemanticMapMarkers.figureCaveat(markedDocumentCount: 1, locale: english))
-        #expect(one.hasPrefix("The scope’s one document on the map is drawn as a ringed marker"))
-        let many = try #require(SemanticMapMarkers.figureCaveat(markedDocumentCount: 3, locale: english))
-        #expect(many.hasPrefix("The scope’s 3 documents on the map are each drawn as a ringed marker"))
-        #expect(many.hasSuffix("a marker’s size says nothing about its document."))
+        // The plate's clause, "enlarged only so that", where a semicolon joined a second claim to it, and the figure by its
+        // own name (row L169; the owner's answer 728).
+        #expect(SemanticMapMarkers.figureCaveat(markedDocumentCount: 1, locale: english)
+            == "The scope’s one document on the map is drawn as a ringed marker, enlarged only so that it can be seen.")
+        #expect(SemanticMapMarkers.figureCaveat(markedDocumentCount: 24, locale: english)
+            == "The scope’s 24 documents on the map are drawn as ringed markers, enlarged only so that they can be seen.")
     }
 
     /// The short plate's own sentences (row Copy-4, the owner's answer 308), which follow the scope's sentence: none

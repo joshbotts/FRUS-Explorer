@@ -71,6 +71,8 @@ import notify
 ///          `FilterVolumeListTests`, below, is its guard.
 ///   1.3 — 2026-12-17: L151 (the owner's answers 616, 643 and 644): `testFacetsOpensOverAMeaningList`, Facets from the
 ///          binoculars menu over the near question's three rows, naming no whole match, with *Read as* off.
+///   1.4 — 2026-12-21 (row L169): that test looks for the line's new words, *Every result your search found* (the
+///          owner's answer 728), which still show over a keyword match alone.
 @MainActor
 final class MeaningResultsSeamTests: XCTestCase {
 
@@ -209,9 +211,10 @@ final class MeaningResultsSeamTests: XCTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Facets")).firstMatch
         XCTAssertTrue(facets.waitForExistence(timeout: Self.patience), "The Examine menu has no Facets")
         XCTAssertTrue(facets.isEnabled, "Facets is off in the Examine menu over a Meaning list")
-        // Over a list Facets names no whole match, which is a keyword match's (the owner's answer 644).
+        // Over a list Facets has no line on what it counts, which is a keyword match's alone (the owner's answer 644).
         let facetsRead = "\(facets.label) \(facets.value.map { "\($0)" } ?? "")"
-        XCTAssertFalse(facetsRead.contains("whole match"), "Facets names the whole match over a Meaning list: \(facetsRead)")
+        XCTAssertFalse(facetsRead.contains("your search found"),
+                       "Facets says it counts every result a search found, over a Meaning list: \(facetsRead)")
         // Read as stays off: every reading in it reads the words a keyword match found (`offersReadings`).
         let timeline = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Timeline")).firstMatch
         XCTAssertTrue(timeline.waitForExistence(timeout: Self.patience), "The Examine menu has no Timeline")

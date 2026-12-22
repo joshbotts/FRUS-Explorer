@@ -1054,22 +1054,32 @@ struct SemanticMapReaderSetTests {
         #expect(try opening(Self.frame(at: SIMD2(-29_000, -21_000), halfExtent: 900)) == part("none", "map") + position)
         // A table, or a host that gives no frame.
         #expect(try opening(nil) == whole + position)
-        // A slice is a layout of its own.
+        // A slice is a layout of its own, whose sides and scatter a zoom crops as readily as its documents, so its caption
+        // counts the documents and names no layout (row L169; the owner's answer 728).
         let across = "Left to right is how far each document leans in meaning from frus1961-63v05 toward frus1961-63v14."
         #expect(try opening(Self.frame(halfExtent: 30_000), slice: true).hasPrefix(whole + across))
-        #expect(try opening(Self.frame(halfExtent: 2_000), slice: true).hasPrefix(part("3", "layout") + across))
+        #expect(try opening(Self.frame(halfExtent: 2_000), slice: true).hasPrefix(
+            "The figure shows 3 of the \(documents) FRUS Explorer counted in the series on \(day). " + across))
 
         // The method, which an image's metadata holds in place of the plate. 2,000 units of half-extent are 5,084 by
-        // 4,000 on a plate of 1,144 by 900.
+        // 4,000 on a plate of 1,144 by 900. The words are the cross-references' own (row L169; the owner's answer 728).
         func frameLine(_ frame: SemanticMapExport.FigureFrame) -> String? {
             statement(frame).extraCaveats.first { $0.hasPrefix("Frame:") }
         }
-        #expect(frameLine(Self.frame(halfExtent: 2_000))?.hasPrefix(
-            "Frame: rendered at 1144 × 900 points, centered on grid (0, 0) — 5,084 × 4,000 grid units in view, with 3 of "
-                + "the map’s \(documents). Those coordinates are the artifact’s own grid") == true)
+        func partLine(_ count: String, at place: String, _ size: String) -> String {
+            "Frame: the figure shows part of the map, with \(count) of its \(documents). The figure is centered at \(place) on "
+                + "the map’s own grid, which runs from -30,000 to 30,000 each way. It is \(size) high. These numbers only "
+                + "record which part of the map is shown."
+        }
+        #expect(frameLine(Self.frame(halfExtent: 2_000)) == partLine("3", at: "0 across and 0 up", "5,084 units wide and 4,000"))
+        // The camera's own center, with its sign.
+        #expect(frameLine(Self.frame(at: SIMD2(-500, 250), halfExtent: 2_000))
+            == partLine("3", at: "-500 across and 250 up", "5,084 units wide and 4,000"))
+        // Moved off every document.
+        #expect(frameLine(Self.frame(at: SIMD2(-29_000, -21_000), halfExtent: 900))
+            == partLine("none", at: "-29,000 across and -21,000 up", "2,288 units wide and 1,800"))
         // At 30,000, the app's own frame for the whole map, which the sentence missed while it asked for 32,768.
-        #expect(frameLine(Self.frame(halfExtent: 30_000))?.hasPrefix(
-            "Frame: rendered at 1144 × 900 points, centered on grid (0, 0) — the entire map is in frame. Those") == true)
+        #expect(frameLine(Self.frame(halfExtent: 30_000)) == "Frame: the figure shows the whole map.")
     }
 
     /// Under a scope, a zoomed figure can leave some or all of the scope outside (#2213): its plate says how many of the
