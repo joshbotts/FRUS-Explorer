@@ -405,6 +405,9 @@ private struct PersonIndexRow: View {
 ///          `PersonLifespan`, which sat between this comment and the sheet, are FRUSCoreKit's, public
 ///          and unchanged (`Browser/VolumeSubjectProfiles.swift`, `Models/POCOMIndex.swift`)
 ///   1.7 — 2026-11-15: #1905 (L15) — the Subjects note is followed by the subject data's caption
+///   1.8 — 2026-12-22 (row L173): a post in Career says what the register says of it, how it ended
+///          without the register's loose "on" and then the register's own note, both at the dates' size
+///          and gray; 64 posts were listed as though the person had held them.
 struct PersonIndexDetailSheet: View {
 
     let indexEntry: PersonIndexEntry
@@ -584,12 +587,19 @@ struct PersonIndexDetailSheet: View {
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
-                    if let note = assignment.nt, !note.isEmpty {
-                        // Kept because it is often the only thing distinguishing an ordinary
-                        // rotation from an incident — "Died at post", "Left Tehran on".
+                    // How the post ended, then the register's note on the post itself. Both are often
+                    // the only thing here that tells a rotation from an incident ("Died at post"), or a
+                    // post held from one that wasn't ("Declined appointment."), so they're as easy to
+                    // read as the dates.
+                    if let ending = assignment.endNoteText {
+                        Text(ending)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    if let note = assignment.pn {
                         Text(note)
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
                 }
                 .padding(.vertical, 1)

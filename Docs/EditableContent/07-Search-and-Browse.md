@@ -3933,25 +3933,35 @@ Merges and separations you make in the People browser appear here, where you can
 <!-- END SOURCE: people.corrections.empty.detail -->
 
 #### \(…)–\(…)
-<!-- SOURCE: FRUSCoreKit/Models/POCOMIndex.swift | PersonLifespan.text | lines: 349–350 | key: people.detail.lifespan -->
+<!-- SOURCE: FRUSCoreKit/Models/POCOMIndex.swift | PersonLifespan.text | lines: 398–399 | key: people.detail.lifespan -->
 
 \(born, format: plain)–\(died, format: plain)
 
 <!-- END SOURCE: people.detail.lifespan -->
 
 #### Born \(…)
-<!-- SOURCE: FRUSCoreKit/Models/POCOMIndex.swift | PersonLifespan.text | lines: 352–353 | key: people.detail.lifespan.born -->
+<!-- SOURCE: FRUSCoreKit/Models/POCOMIndex.swift | PersonLifespan.text | lines: 401–402 | key: people.detail.lifespan.born -->
 
 Born \(born, format: plain)
 
 <!-- END SOURCE: people.detail.lifespan.born -->
 
 #### Died \(…)
-<!-- SOURCE: FRUSCoreKit/Models/POCOMIndex.swift | PersonLifespan.text | lines: 355–356 | key: people.detail.lifespan.died -->
+<!-- SOURCE: FRUSCoreKit/Models/POCOMIndex.swift | PersonLifespan.text | lines: 404–405 | key: people.detail.lifespan.died -->
 
 Died \(died, format: plain)
 
 <!-- END SOURCE: people.detail.lifespan.died -->
+
+#### Appointed \(…)
+<!-- A post in the person sheet's Career section, under its title, when the register has the date of
+     the appointment and neither a start nor an end. The date is as the register writes it, so
+     "Appointed 1959-04-28". A post with a start and no end reads "from 1960-07-18" (pocom.from). -->
+<!-- SOURCE: FRUSCoreKit/Models/POCOMIndex.swift | POCOMAssignment.dateRangeText | lines: 317–317 | key: pocom.appointed -->
+
+Appointed \(from)
+
+<!-- END SOURCE: pocom.appointed -->
 
 #### until \(…)
 <!-- A person's active years when the volume's list names only the year they LEFT a post ("until
@@ -3967,35 +3977,35 @@ until \(end, format: plain)
 
 #### Volume-level: subjects characteristic of the volumes where…
 <!-- The app shows the subject data's caption (`subjects.caption`, §16.4) after this sentence (#1905). -->
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 731–732 | key: people.detail.subjects.note -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 741–742 | key: people.detail.subjects.note -->
 
 Volume-level: subjects characteristic of the volumes where this person is mentioned — not per-document tags.
 
 <!-- END SOURCE: people.detail.subjects.note -->
 
 #### This person has no indexed document mentions to open — they…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 767–768 | key: people.detail.findMentions.noMentions -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 777–778 | key: people.detail.findMentions.noMentions -->
 
 This person has no indexed document mentions to open — they appear only in a volume’s front-matter person list.
 
 <!-- END SOURCE: people.detail.findMentions.noMentions -->
 
 #### Footer — Use this when one person appears under different names and…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 815–816 | key: people.detail.mergeManual.footer -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 825–826 | key: people.detail.mergeManual.footer -->
 
 Use this when one person appears under different names and the app kept them apart. The change syncs across your devices and can be undone from Corrections.
 
 <!-- END SOURCE: people.detail.mergeManual.footer -->
 
 #### “%1$@” and “%2$@” will become a single identity. Merging is…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1049–1050 | key: people.detail.mergeConfirm.message %1$@ %2$@ -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1059–1060 | key: people.detail.mergeConfirm.message %1$@ %2$@ -->
 
 “%1$@” and “%2$@” will become a single identity. Merging is transitive — if you later merge a third record with either one, all three become one identity. You can undo this from Corrections.
 
 <!-- END SOURCE: people.detail.mergeConfirm.message %1$@ %2$@ -->
 
 #### These records match different entries in the bundled…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1053–1054 | key: people.detail.mergeConfirm.authorityWarning -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1063–1064 | key: people.detail.mergeConfirm.authorityWarning -->
 
 These records match different entries in the bundled name-authority data, so they may be distinct. Merge only if you’re sure.
 

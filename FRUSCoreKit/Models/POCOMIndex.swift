@@ -37,6 +37,11 @@ import Foundation
 /// Mr. Dayton", is the type case — and they are read only by `ChiefsOfMissionRoster`. `careers` is
 /// unchanged by them: a person who is only in `chiefs` still has no Career section.
 ///
+/// ## What the register says of a post (version 3)
+/// `careers` lists every post the register has for a person, 64 of which that person never formally
+/// held: they declined it, or the Senate never acted. Version 3 carries the register's own note on a
+/// post (`POCOMAssignment.pn`), for the 610 posts that have one, and it's the note that says so.
+///
 /// Version history:
 ///   1.0 — Session 2026-08-07: #736
 ///   1.1 — Session 2026-08-07: `POCOMCareer.lifespanText` (moved off the view, grouping off)
@@ -54,6 +59,10 @@ import Foundation
 ///         life years and posts and `POCOMAssignment`'s title, dates and note, for a host that draws the
 ///         person sheet's Career section; `PersonLifespan`, the sheet's lifespan line, moved here from
 ///         `PersonIndexView.swift`, public. Nothing they answer changes
+///   1.7 — 2026-12-22 (row L173): version 3's note on a post (`POCOMAssignment.pn`); a post with an
+///         appointment and neither a start nor an end reads "Appointed <date>", where it read "from
+///         <date>"; `endNoteText`, the note on how a post ended without its loose "on"; and an
+///         assignment's `id` made of every field, since two posts can differ in their notes alone
 public struct POCOMIndex: Codable, Sendable {
 
     /// Index schema version.
@@ -251,7 +260,7 @@ public struct POCOMCareer: Codable, Sendable, Equatable {
 
 // MARK: - POCOMAssignment
 
-/// One post held: what, where, and when.
+/// One post: what, where, when, and what the register says of it. Not always one the person held.
 public struct POCOMAssignment: Codable, Sendable, Equatable, Identifiable {
     /// Role title ("Under Secretary of State").
     let r: String
@@ -263,17 +272,38 @@ public struct POCOMAssignment: Codable, Sendable, Equatable, Identifiable {
     let st: String?
     /// Date they left it.
     let en: String?
-    /// The register's note on the termination ("Left Tehran on", "Resigned").
+    /// The register's note on how the post ended, as the register keeps it: "Died at post on",
+    /// "Superseded". ``endNoteText`` is what a page prints.
     public let nt: String?
+    /// The register's note on the post itself, word for word: "Declined appointment." `nil` for a post
+    /// without one, and for every post of a file from before version 3.
+    public let pn: String?
 
-    /// Stable within one career: no two appointments share all four of these.
-    public var id: String { "\(r)|\(p ?? "")|\(ap ?? "")|\(st ?? "")" }
+    /// Creates a post, which only a test does: the app decodes them.
+    init(r: String, p: String?, ap: String?, st: String?, en: String?, nt: String?, pn: String? = nil) {
+        self.r = r
+        self.p = p
+        self.ap = ap
+        self.st = st
+        self.en = en
+        self.nt = nt
+        self.pn = pn
+    }
+
+    /// Stable within one career, and made of every field. The register has two posts of Francis X.
+    /// Taylor's that share a title, an appointment and a start, and differ in how they ended and in their
+    /// notes, so an id without those would give both rows of the page the first one's words.
+    public var id: String {
+        let fields: [String?] = [r, p, ap, st, en, nt, pn]
+        return fields.map { $0 ?? "" }.joined(separator: "|")
+    }
 
     /// The date range to show, or `nil` when the register has no date at all.
     ///
     /// Prefers the **service** dates (`started`–`ended`) over the appointment date, because the
     /// question a researcher is asking beside a document is who held the post *then*, not when the
-    /// paperwork was signed. Falls back to the appointment date when service dates are missing.
+    /// paperwork was signed. Falls back to the appointment date when the service has no start, and says
+    /// that it is one when there is no end either: an appointment alone doesn't say the post was held.
     ///
     /// Dates are rendered as the register writes them rather than reformatted: many are partial
     /// (`1935` with no month), and a formatter would have to invent the missing precision.
@@ -283,12 +313,31 @@ public struct POCOMAssignment: Codable, Sendable, Equatable, Identifiable {
         case let (.some(from), .some(to)):
             return String(localized: "pocom.range", defaultValue: "\(from) – \(to)")
         case let (.some(from), .none):
+            guard st != nil else {
+                return String(localized: "pocom.appointed", defaultValue: "Appointed \(from)")
+            }
             return String(localized: "pocom.from", defaultValue: "from \(from)")
         case let (.none, .some(to)):
             return String(localized: "pocom.until", defaultValue: "until \(to)")
         case (.none, .none):
             return nil
         }
+    }
+
+    /// The register's note on how the post ended, as a page prints it under the dates, or `nil` when
+    /// there is nothing to print.
+    ///
+    /// The register keeps the day apart from the words, so 1,437 of its 1,676 notes here stop at a loose
+    /// "on", and the page prints the day in the dates above. "Left post on" says nothing those dates don't,
+    /// so it goes altogether. Any other note loses that closing "on" and nothing else: "Assassinated at
+    /// post". No rule takes a word from inside a sentence, and one note needs it, so it's named here.
+    public var endNoteText: String? {
+        guard let nt, !nt.isEmpty else { return nil }
+        if nt == "Left post on", en != nil { return nil }
+        if nt == "Japan declared war on the United States on (local time)" {
+            return "Japan declared war on the United States (local time)"
+        }
+        return nt.hasSuffix(" on") ? String(nt.dropLast(3)) : nt
     }
 
     /// "Under Secretary of State" or "Ambassador — France".

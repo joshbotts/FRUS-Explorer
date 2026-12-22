@@ -242,6 +242,22 @@ struct ProvenanceMountTests {
                 "the chip supplements the POCOM sentence — it does not replace it")
     }
 
+    /// **What became of a post is drawn to be read (L173).** The register's note is the only thing on
+    /// the page that says Clare Boothe Luce never went to Brazil. The notes were drawn in the smallest
+    /// caption and the faintest gray, 1.84:1 against a light list, so both now take the dates' own.
+    @Test("The career section draws both of the register's notes, at the dates' size and gray")
+    func careerNotesAreAsLegibleAsTheDates() throws {
+        let file = try code("FRUSExplorer/Browser/PersonIndexView.swift")
+        let career = try body(of: "private func careerSection(_ career: POCOMCareer) -> some View {",
+                              in: file)
+        let rows = try #require(career.components(separatedBy: "} header: {").first)
+        #expect(rows.contains("assignment.endNoteText"), "the row doesn't draw how the post ended")
+        #expect(rows.contains("assignment.pn"), "the row doesn't draw the register's own note on the post")
+        #expect(!rows.contains("assignment.nt"), "the note as the register keeps it stops at a loose \"on\"")
+        #expect(!rows.contains(".caption2") && !rows.contains(".tertiary"),
+                "a note is drawn smaller or fainter than the dates above it")
+    }
+
     /// **One lifespan, read once, and the register's (#1370).** Life years used to reach this sheet
     /// twice: as the **Active** row, because the rollup wrote the name authority's birth and death
     /// years into the active-span columns, and as the Career footer's POCOM lifespan — so

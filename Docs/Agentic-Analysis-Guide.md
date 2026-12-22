@@ -895,7 +895,10 @@ carry the tenures to resolve it by date. For 1861–1906 the POCOM file also has
 keyed by POCOM territory id — 641 rows: every U.S. chief of mission serving in those years, plus the
 four whose tenure ended in the 90 days before 1861 — with appointment, start and end dates as the
 register writes them (`ex`, on 2 rows, is an end the generator derived where the register gives
-none), plus `names` and singular `roles`. That is what tells a Department letter to the U.S. minister
+none), plus `names` and singular `roles`. **A post in `careers` is not always one the person held:** 64
+of the 2,626 are nominations and appointments never taken up, and since version 3 the register's own
+note on a post (`pn`, on 610 of them) is what says so, so read it before you take a post for a tenure.
+`chiefs` leaves such posts out. That table is what tells a Department letter to the U.S. minister
 (an instruction) from one to a foreign envoy in Washington (a note) when the header styles both *Mr.*;
 the app decides only when exactly one register person with that surname, and any forenames given,
 held the post on the date or left it no more than 90 days before.
