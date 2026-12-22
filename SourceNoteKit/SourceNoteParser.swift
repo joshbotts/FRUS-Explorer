@@ -648,6 +648,9 @@ public struct ArchiveCitation: Sendable {
 ///          begins (`opening(of:)`), not by an archive that a later remark names, and its collection, box, lot and file
 ///          end where the citation ends. The Nixon materials are known under six misprints, and the Bush Library and the
 ///          Army's history center each have one name
+///   1.33 — 2026-12-22 (L171, index version 81, the owner's answer 796): a foreign archive is known by its own name, where
+///          "Archives" in any word was enough, and a National Archives note with no record group is a series that archive
+///          holds. A printed source in a note's opening keeps a remark's archive from its document
 public struct SourceNoteParser {
 
     public init() {}
@@ -761,6 +764,10 @@ public struct SourceNoteParser {
         if matchesPublishedReprintPhrase(trimmed) {
             return .previouslyPublished(citation: trimmed)
         }
+
+        // A series of the National Archives' with no "Source:" and no record group: "National Archives, SFRC Records,
+        // Bricker Amendment Working File" (`frus1952-54v01p2` d343). Last, so it takes only what no other rule reads.
+        if trimmed.hasPrefix("National Archives,"), let result = tryAgencyFileSeries(trimmed) { return result }
 
         return .unrecognized(rawText: trimmed)
     }
@@ -2853,8 +2860,9 @@ public struct SourceNoteParser {
     private static let rgRegex: NSRegularExpression? = try? NSRegularExpression(
         // `RG[,.]?\s*` rather than `RG\s+`: the corpus prints `RG, 330` (an OCR comma) and
         // `RG59` (run together), and requiring whitespace dropped those NARA-led notes into
-        // weaker classes — both found in the §3.2 steal diff, not by reading.
-        pattern: #"\bRG[,.]?\s*(\d+\w*)\b|\bRecord Group\s+(\d+)\b"#,
+        // weaker classes — both found in the §3.2 steal diff, not by reading. `RG -218` is
+        // `frus1969-76v07` d38's (the owner's answer 796).
+        pattern: #"\bRG[,.]?\s*(?: -)?(\d+\w*)\b|\bRecord Group\s+(\d+)\b"#,
         options: .caseInsensitive
     )
 
@@ -3048,7 +3056,7 @@ public struct SourceNoteParser {
         }
 
         // Foreign government archive
-        if matchesForeignArchive(body) {
+        if Self.matches(Self.foreignArchiveRegex, claim.searched) {
             return .foreignGovernmentArchive(description: body)
         }
 
@@ -3103,13 +3111,15 @@ public struct SourceNoteParser {
 
     // MARK: - Agency-Held File Series
 
-    /// Executive-branch agencies that hold their own file series and appear at the **head** of
-    /// a citation (#353).
+    /// The agencies that hold a file series and appear at the **head** of a citation (#353): the executive branch's, which
+    /// keep their own, and the National Archives, where a note gives no record group ("National Archives, PROFS system,
+    /// Reagan Administration", `frus1981-88v11` d134; the owner's answer 796).
     ///
     /// The Department of State is deliberately absent: a citation leading with it is a central
     /// files or lot citation, and both have their own strategies far earlier in the dispatch.
     /// The CIA is absent for the same reason — `tryCIACollection` reads its Job numbers.
     static let agencyRepositoryKeywords = [
+        "National Archives",
         "National Security Council",
         "National Security Agency",
         "Defense Intelligence Agency",
@@ -3152,11 +3162,20 @@ public struct SourceNoteParser {
     /// The agency stays at the head of the stored series name, because `National Security
     /// Council, Institutional Files` and some other body's `Institutional Files` are not the
     /// same series and must not share an archival-neighbour key.
+    ///
+    /// The National Archives is stored by that name whichever of its names a note prints, so that the Joint Chiefs' records
+    /// stand together: "National Archives and Records Administration, JCS Records" (`frus1955-57v12` d306), "… Service"
+    /// (`frus1955-57v13` d127), "… Services" (`frus1958-60v01` d103). A segment that says only "Archives" names no series,
+    /// so the next one does: "Department of Energy, Archives, Records of the Atomic Energy Commission" (`frus1964-68v34`
+    /// d136).
     private func tryAgencyFileSeries(_ body: String) -> ParsedSourceNote? {
-        guard let agency = Self.agencyRepositoryKeywords.first(where: {
-            body.range(of: "^\($0)\\b", options: [.regularExpression, .caseInsensitive]) != nil
-        }) else { return nil }
-        let remainder = String(body.dropFirst(agency.count))
+        let nameTail = #"\b(?: and Records (?:Administration|Services?)\b)?(?:,? Archives\b)?"#
+        var lead: (agency: String, name: Range<String.Index>)?
+        for agency in Self.agencyRepositoryKeywords where lead == nil {
+            lead = body.range(of: "^" + agency + #"\b"# + nameTail, options: [.regularExpression, .caseInsensitive]).map { (agency, $0) }
+        }
+        guard let (agency, name) = lead else { return nil }
+        let remainder = String(body[name.upperBound...])
             .trimmingCharacters(in: CharacterSet(charactersIn: ",").union(.whitespaces))
         var series = remainder.components(separatedBy: ",").first ?? ""
         // Cut at the first sentence break inside the segment: `Center For Cryptologic History.
@@ -3223,8 +3242,15 @@ public struct SourceNoteParser {
     /// volumes print one before a box name full of stops ("RSC Lot 60–D 224, Box 96: US Cr. Min. 3", `frus1945v01` d108).
     private static func namesPlace(_ opening: String) -> Bool {
         if namesCompetingRepository(opening) || matches(placeRegex, opening) { return true }
-        return matches(institutionLeadRegex, opening) || matches(narrativeNamedSeriesRegex, opening)
+        return [institutionLeadRegex, narrativeNamedSeriesRegex, foreignArchiveRegex, printedSourceRegex]
+            .contains { matches($0, opening) }
     }
+
+    /// A printed source, which a remark's archive can't replace: an opening that ends on a book's pages ("Merchant,
+    /// Recollections, pp. 29–32", `frus1955-57v05` d184), a Congressional document (`frus1917-72PubDipv08` d3), or the
+    /// published edition of Haldeman's diaries (`frus1969-76v14` d3).
+    private static let printedSourceRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"\bpp?\.\s*\d[\d–, -]*\.?$|\b(?:House|Senate) Document No\.|\bHaldeman Diaries:"#, options: [])
 
     /// The places an opening can name besides the libraries: the National Archives and the records centers, the CIA, the
     /// other agencies, and the Department of State, which counts only where the citation begins with it and says more:
@@ -3233,7 +3259,7 @@ public struct SourceNoteParser {
     private static let placeRegex: NSRegularExpression? = {
         let agencies = agencyRepositoryKeywords.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|")
         return try? NSRegularExpression(
-            pattern: #"(?i:National Archives|Washington (?:National Records?|Federal Records) Center|Central Intelligence Agency|\#(agencies))|\bWNRC\b|^(?:NARA|CIA|DOS)\b|^(?:RG 59,\s*)?Department of States?(?:\s*[,.:;]\s*\S|\s+Bulletin\b)"#,
+            pattern: #"(?i:Washington (?:National Records?|Federal Records) Center|Central Intelligence Agency|\#(agencies))|\bWNRC\b|^(?:NARA|CIA|DOS)\b|^(?:RG 59,\s*)?Department of States?(?:\s*[,.:;]\s*\S|\s+Bulletin\b)"#,
             options: [])
     }()
 
@@ -3374,7 +3400,7 @@ public struct SourceNoteParser {
     /// Extracts a series name from the body after the RG number.
     private func extractSeriesName(from body: String, afterRG rg: String) -> String? {
         // Look for text immediately following "RG N," — up to the next comma or lot file reference
-        let rgPattern = "RG\\s+\(NSRegularExpression.escapedPattern(for: rg))\\s*,\\s*(.{5,60}?)(?:,|\\bLot\\b|$)"
+        let rgPattern = "RG\\s+-?\(NSRegularExpression.escapedPattern(for: rg))\\s*,\\s*(.{5,60}?)(?:,|\\bLot\\b|$)"
         guard let regex = try? NSRegularExpression(pattern: rgPattern, options: .caseInsensitive),
               let match = regex.firstMatch(in: body, range: NSRange(body.startIndex..., in: body)),
               match.range(at: 1).location != NSNotFound,
@@ -3849,7 +3875,7 @@ public struct SourceNoteParser {
     /// (`University of Montana, Mansfield Papers, …`,
     /// `Minnesota Historical Society, Hubert H. Humphrey Papers, …`).
     private static let institutionLeadRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"^((?:[A-Z][A-Za-z.’'\-]*\s+){0,3}(?:University|College)(?:\s+of\s+[A-Z][A-Za-z\-]+)?(?:\s+Librar(?:y|ies))?|[A-Z][A-Za-z.’'\- ]{2,40}Historical Society|(?:U\.?\s?S\.?\s*)?(?:Army\s+)?Military\s+Histor(?:y|ical)\s+Institute|USAMHI)\s*,"#,
+        pattern: #"^((?:[A-Z][A-Za-z.’'\-]*\s+){0,3}(?:University|College)(?:\s+of\s+[A-Z][A-Za-z\-]+)?(?:\s+(?:Librar(?:y|ies)|Archives(?:\s+and\s+Historical\s+Collections)?))?|[A-Z][A-Za-z.’'\- ]{2,40}Historical Society|(?:U\.?\s?S\.?\s*)?(?:Army\s+)?Military\s+Histor(?:y|ical)\s+Institute|USAMHI)\s*,"#,
         options: []
     )
 
@@ -4112,7 +4138,7 @@ public struct SourceNoteParser {
     /// `JCS Files. Top secret.` Runs last in the narrative grammar, so it only ever
     /// converts previously-unrecognized notes.
     private static let narrativeNamedSeriesRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"^([A-Z][A-Za-z0-9 .'’&/()\-–—]{0,50}?(?:[Ff]iles?|[Pp]apers|Records|Collection))\s*(?:([,:])\s*([^.;]{1,80}?)\s*)?(?:[.;]|$)"#,
+        pattern: #"^([A-Z][A-Za-z0-9 .'’&/()\-–—]{0,50}?(?:[Ff]iles?|[Pp]apers|Records|Collection|(?<=^[A-Z]{3} )Archives))\s*(?:([,:])\s*([^.;]{1,80}?)\s*)?(?:[.;]|$)"#,
         options: []
     )
 
@@ -4357,7 +4383,7 @@ public struct SourceNoteParser {
     /// counts only in the citation sentence (#1460): a remark mentions the Department constantly —
     /// `frus1961-63v06` d93, a Russian Ministry of Foreign Affairs citation, "made the Russian text
     /// available to the Department of State in September 1995" — and matching it there filed a
-    /// foreign archive's document as RG 59, ahead of `matchesForeignArchive`.
+    /// foreign archive's document as RG 59, ahead of `foreignArchiveRegex`'s rule.
     private func matchesCentralFiles(_ body: String) -> Bool {
         let keywords = [
             "Central Foreign Policy File",
@@ -4376,14 +4402,15 @@ public struct SourceNoteParser {
         return body.range(of: #"^DOS\b"#, options: .regularExpression) != nil
     }
 
-    private func matchesForeignArchive(_ body: String) -> Bool {
-        let keywords = [
-            "Archivo", "Archiv", "Foreign Ministry", "Quai d'Orsay",
-            "Public Record Office", "National Archives of", "Bundesarchiv",
-            "Ministère", "Ministry of Foreign Affairs",
-        ]
-        return keywords.contains { body.range(of: $0, options: .caseInsensitive) != nil }
-    }
+    /// A foreign government's archive, by a name of its own: "British National Archives, General Correspondence of the
+    /// Foreign Office", "Italian Foreign Ministry Files", "Russian Ministry of Foreign Affairs".
+    ///
+    /// Until index version 81 the rule looked for "Archiv" in any word and any case, which "Archives" holds. 74 documents
+    /// were filed under a foreign archive, and seven of them cite one: the others name the National Archives, or an American
+    /// agency's own archives, in the citation or in a remark (the owner's answer 796).
+    private static let foreignArchiveRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"\b(?:Archivo|Archiv|Bundesarchiv|Foreign Ministry|Ministry of Foreign Affairs|Minist[èe]re|Quai d['’]Orsay|Public Record Office|British National Archives|National Archives of (?!the United States))\b"#,
+        options: .caseInsensitive)
 
     /// Publication leads that mark a note as printed-from rather than archival (#353).
     ///

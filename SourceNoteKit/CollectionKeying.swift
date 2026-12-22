@@ -160,6 +160,7 @@ public struct CentralFilesReading: Sendable, Equatable {
 ///   1.11 — 2026-12-22 (L171, the owner's answer 739, decision 1148): `spacingFolded(_:)`, so that `segmentNorm(_:)` reads
 ///          `J. C. S. Files`, `J.C.S. Files` and `JCS Files` as one name. `normalized(_:)` keeps them apart: the index stores
 ///          what is read through it
+///   1.12 — 2026-12-22 (L171, the owner's answer 796): a series the National Archives holds keys no collection
 public enum CollectionKeying {
 
     // MARK: - Normal form
@@ -1617,8 +1618,10 @@ public enum CollectionKeying {
             // A Department of State series (#1514) is named `Department of State, <series>`, and its
             // leading segment is the HOLDER: keyed on it, every Department series in the corpus would
             // be one collection called "Department of State". These notes keyed nothing while they
-            // were central files with no class, so they key nothing now.
-            if SourceNoteParser.namedSeriesHolder(ofSeriesName: series) == "Department of State" {
+            // were central files with no class, so they key nothing now. Nor does a series the National
+            // Archives holds (`National Archives, PROFS system`, the owner's answer 796), for the same reason.
+            if let holder = SourceNoteParser.namedSeriesHolder(ofSeriesName: series),
+               ["Department of State", "National Archives"].contains(holder) {
                 return nil
             }
             guard let segment = leadingMergeSegment(of: series) else { return nil }

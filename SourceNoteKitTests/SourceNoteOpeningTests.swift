@@ -28,23 +28,6 @@ struct SourceNoteOpeningTests {
 
     private let parser = SourceNoteParser()
 
-    /// Where a note files its document, in one line, so that a failure shows what the parser did instead.
-    private func filed(_ note: String) -> String {
-        switch parser.parse(note) {
-        case .centralFiles(_, let file): return "Central Files | \(file ?? "no file")"
-        case .cfpfFile(let film): return "Central Foreign Policy File | \(film ?? "no film number")"
-        case .lotFile(_, let lot, let file): return "Lot \(SourceNoteParser.lotFileNorm(lot)) | \(file ?? "no file")"
-        case .presidentialLibrary(let library, let collection, _): return "\(library) | \(collection)"
-        case .naraCollection(let group, let series, let lot, _):
-            return "RG \(group) | \(series ?? "no series")\(lot.map { " | Lot \(SourceNoteParser.lotFileNorm($0))" } ?? "")"
-        case .ciaCollection(let job, _, _): return "CIA | \(job ?? "no job number")"
-        case .namedFileSeries(let series, _): return "Series | \(series)"
-        case .foreignGovernmentArchive: return "A foreign archive"
-        case .previouslyPublished: return "A published source"
-        case .unrecognized: return "Unrecognized"
-        }
-    }
-
     /// The box a National Archives note gives.
     private func box(_ note: String) -> String? {
         if case .naraCollection(_, _, _, let box) = parser.parse(note) { return box }
@@ -113,7 +96,7 @@ struct SourceNoteOpeningTests {
          "A published source"),
     ])
     func theArchiveIsTheOpenings(note: String, place: String) {
-        #expect(filed(note) == place)
+        #expect(parser.place(note) == place)
     }
 
     @Test("The Nixon materials are known by the names the volumes misprint", arguments: [
@@ -140,7 +123,7 @@ struct SourceNoteOpeningTests {
          "Nixon Presidential Materials | NSC Files"),
     ])
     func aMisprintedNixonName(note: String, place: String) {
-        #expect(filed(note) == place)
+        #expect(parser.place(note) == place)
     }
 
     @Test("The Bush Library has one name", arguments: [
@@ -155,7 +138,7 @@ struct SourceNoteOpeningTests {
          "George H.W. Bush Library | George H.W. Bush Presidential Records"),
     ])
     func theBushLibrary(note: String, place: String) {
-        #expect(filed(note) == place)
+        #expect(parser.place(note) == place)
     }
 
     @Test("The Army's history center has one name", arguments: [
@@ -173,7 +156,7 @@ struct SourceNoteOpeningTests {
          "Center of Military History | DepCORDS/ MACV Papers"),
     ])
     func theArmysHistoryCenter(note: String, place: String) {
-        #expect(filed(note) == place)
+        #expect(parser.place(note) == place)
     }
 
     // MARK: - The series, the box, the lot and the file
@@ -208,7 +191,7 @@ struct SourceNoteOpeningTests {
          "RG 200 | no series"),
     ])
     func theSeriesTheBoxAndTheLotAreTheOpenings(note: String, place: String) {
-        #expect(filed(note) == place)
+        #expect(parser.place(note) == place)
         #expect(box(note) == nil)
     }
 
@@ -236,7 +219,7 @@ struct SourceNoteOpeningTests {
          "CIA | no job number"),
     ])
     func theLotIsTheOpenings(note: String, place: String) {
-        #expect(filed(note) == place)
+        #expect(parser.place(note) == place)
     }
 
     @Test("A collection's name ends where the citation ends", arguments: [
@@ -257,7 +240,7 @@ struct SourceNoteOpeningTests {
          "Eisenhower Library | Whitman Files"),
     ])
     func aNameEndsWithTheCitation(note: String, place: String) {
-        #expect(filed(note) == place)
+        #expect(parser.place(note) == place)
     }
 
     // MARK: - What stays
@@ -282,14 +265,14 @@ struct SourceNoteOpeningTests {
          "Lot 58D609 | no file"),
     ])
     func anAbstractIsFiledByItsEnd(note: String, place: String) {
-        #expect(filed(note) == place)
+        #expect(parser.place(note) == place)
     }
 
     /// C. D. Jackson's initials are printed "CD.", with no marking after them.
     @Test("A stop after initials doesn't cut a name")
     func initialsAreNotTheEnd() {
-        #expect(filed("Source: Eisenhower Library, CD. Jackson Papers, Time File—Log 1955.") == "Eisenhower Library | CD. Jackson Papers")
-        #expect(filed("Photostatic copy obtained from the Franklin D. Roosevelt Library, Hyde Park/N.Y.") == "Roosevelt Library | Hyde Park/N.Y.")
+        #expect(parser.place("Source: Eisenhower Library, CD. Jackson Papers, Time File—Log 1955.") == "Eisenhower Library | CD. Jackson Papers")
+        #expect(parser.place("Photostatic copy obtained from the Franklin D. Roosevelt Library, Hyde Park/N.Y.") == "Roosevelt Library | Hyde Park/N.Y.")
     }
 
     // MARK: - The opening itself
@@ -322,5 +305,24 @@ struct SourceNoteOpeningTests {
     ])
     func theOpening(note: String, opening: String) {
         #expect(SourceNoteParser.opening(of: note) == opening)
+    }
+}
+
+extension SourceNoteParser {
+    /// Where a note files its document, in one line, so that a failure shows what the parser did instead.
+    func place(_ note: String) -> String {
+        switch parse(note) {
+        case .centralFiles(_, let file): return "Central Files | \(file ?? "no file")"
+        case .cfpfFile(let film): return "Central Foreign Policy File | \(film ?? "no film number")"
+        case .lotFile(_, let lot, let file): return "Lot \(SourceNoteParser.lotFileNorm(lot)) | \(file ?? "no file")"
+        case .presidentialLibrary(let library, let collection, _): return "\(library) | \(collection)"
+        case .naraCollection(let group, let series, let lot, _):
+            return "RG \(group) | \(series ?? "no series")\(lot.map { " | Lot \(SourceNoteParser.lotFileNorm($0))" } ?? "")"
+        case .ciaCollection(let job, _, _): return "CIA | \(job ?? "no job number")"
+        case .namedFileSeries(let series, _): return "Series | \(series)"
+        case .foreignGovernmentArchive: return "A foreign archive"
+        case .previouslyPublished: return "A published source"
+        case .unrecognized: return "Unrecognized"
+        }
     }
 }
