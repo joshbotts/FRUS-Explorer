@@ -13674,8 +13674,8 @@ struct SmartCollectionEntriesFromBeforeLinkTests {
 ///          it presents, and the link-alert test waits for the alert to finish appearing; the link-alert and
 ///          colour-picker tests had failed at random on those waits, at `v2` as at #1785's, #1807's and #1809's heads
 ///   1.6 — 2026-12-22 (L166, #2320): the colour-picker test asks for the picker again when none has come. UIKit drops
-///          the presentation when the picker's own process isn't ready in 3 s, as on a boot's first run, and then no
-///          wait is long enough
+///          the presentation when the picker's own process isn't ready in 3 s, as can happen on a boot's first run, and
+///          then no wait is long enough
 @MainActor
 @Suite("A capped rich-text editor rests on its opening lines and lifts the cap to edit (#1360)", .serialized)
 struct RichTextRestingCapTests {
@@ -13903,8 +13903,9 @@ struct RichTextRestingCapTests {
         #expect(open, "The fixture's block did not open to the 220 pt editing height")
 
         // iOS draws the picker in a process of its own. When that isn't ready in 3 s UIKit drops the presentation and
-        // logs nothing, and on a simulator's first use of it after a boot it took 3.3 s (L166, iOS 27.2, read in the
-        // simulator's system log). A reader would tap again, and by then the process is running.
+        // logs nothing, and on a simulator's first use of it after a boot it took 2.5 to 3.3 s (L166: eight boots, iOS
+        // 27.0 and 27.2, read in the simulators' system logs). A reader would tap again, and by then the process is
+        // running. With the process held for 4 s as it started, the picker came at the second ask, on both.
         var shown: UIColorPickerViewController?
         var asks = 0
         while shown == nil, asks < 5 {
