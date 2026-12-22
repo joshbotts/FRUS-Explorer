@@ -8,8 +8,11 @@
 
 import Foundation
 import Observation
+import SQLite3
 import SwiftData
+import SwiftUI
 import Testing
+import UIKit
 @testable import FRUSExplorer
 
 // MARK: - CorpusVolumePageFollowTests
@@ -22,13 +25,17 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — L132 (#2230): initial implementation
+///   1.1 — L162 (#2312, #2313): an update the index has taken in is read again, where the page kept what it had read;
+///          a cancelled download takes the page off "Downloading…"; and another volume in the page's place moves nothing
 struct CorpusVolumePageFollowTests {
 
-    /// A presence, written short.
+    /// A presence, written short: `passes` indexing passes over the volume finished, and `cancels` downloads of it
+    /// cancelled, since launch.
     private static func at(queued: Bool = false, downloaded: Bool = false, indexed: Bool = false,
-                           interrupted: Bool = false) -> CorpusVolumePresence {
-        CorpusVolumePresence(isQueued: queued, isDownloaded: downloaded, isIndexed: indexed,
-                             isInterrupted: interrupted)
+                           interrupted: Bool = false, passes: Int = 0, cancels: Int = 0,
+                           volume: String = "frus1900") -> CorpusVolumePresence {
+        CorpusVolumePresence(volumeId: volume, isQueued: queued, isDownloaded: downloaded, isIndexed: indexed,
+                             isInterrupted: interrupted, finishedPasses: passes, cancelledDownloads: cancels)
     }
 
     /// Every phase the page has.
@@ -143,12 +150,80 @@ struct CorpusVolumePageFollowTests {
         }
     }
 
-    @Test("An update downloaded over the file leaves the contents the page read")
-    func anUpdateInPlaceKeepsTheContents() {
-        let shown = Self.at(downloaded: true, indexed: true)
+    @Test("An update downloaded over the file is read once the index has taken it in, and not before (#2312)")
+    func anUpdateInPlaceIsReadAgain() {
+        let shown = Self.at(downloaded: true, indexed: true, passes: 1)
+        let updating = Self.at(queued: true, downloaded: true, indexed: true, passes: 1)
+        let taken = Self.at(downloaded: true, indexed: true, passes: 2)
+        for phase in Self.contentPhases {
+            // The file and the volume's rows are here all through, so neither the download nor its landing moves the page.
+            #expect(CorpusVolumePageFollow.follow(from: shown, to: updating, in: phase) == .nothing, "\(phase)")
+            #expect(CorpusVolumePageFollow.follow(from: updating, to: shown, in: phase) == .nothing,
+                    "\(phase): the new file has landed, and the index still holds the old one's documents")
+            #expect(CorpusVolumePageFollow.follow(from: shown, to: taken, in: phase) == .reloadContents,
+                    "\(phase): the page went on listing the documents of the file before the update")
+            #expect(CorpusVolumePageFollow.follow(from: updating, to: taken, in: phase) == .reloadContents,
+                    "\(phase): the landing and the pass heard in one update")
+        }
+        // The count alone says nothing of a volume the index does not hold.
+        #expect(CorpusVolumePageFollow.follow(from: Self.at(downloaded: true), to: Self.at(downloaded: true, passes: 1),
+                                              in: .ready) == .nothing)
+        // The page's own pass is followed by its progress, whose end the summary card shows.
+        #expect(CorpusVolumePageFollow.follow(from: shown, to: taken, in: .indexing) == .nothing)
+        // An update cancelled before it landed leaves the contents as they are.
+        #expect(CorpusVolumePageFollow.follow(from: updating,
+                                              to: Self.at(downloaded: true, indexed: true, passes: 1, cancels: 1),
+                                              in: .ready) == .nothing)
+    }
+
+    @Test("A download cancelled in another window takes the page from Downloading… back to the prompt (#2313)")
+    func aCancelledDownloadReopens() {
+        let waiting = Self.at(queued: true)
+        // Cancel All empties the queue and reports each cancel after it, so the page can hear the two apart.
+        #expect(CorpusVolumePageFollow.follow(from: waiting, to: Self.at(), in: .downloading) == .nothing,
+                "the queue alone cannot tell a cancel from a failed attempt that waits to retry")
+        #expect(CorpusVolumePageFollow.follow(from: Self.at(), to: Self.at(cancels: 1), in: .downloading) == .reopen,
+                "the page stayed on Downloading… with nothing downloading")
+        #expect(CorpusVolumePageFollow.follow(from: waiting, to: Self.at(cancels: 1), in: .downloading) == .reopen,
+                "both heard in one update")
+        // The next download of the same volume starts from the count as it is.
+        #expect(CorpusVolumePageFollow.follow(from: Self.at(cancels: 1), to: Self.at(queued: true, cancels: 1),
+                                              in: .downloading) == .nothing)
+        // The prompt draws another window's download from the queue, so its end needs no step.
+        #expect(CorpusVolumePageFollow.follow(from: waiting, to: Self.at(cancels: 1), in: .notDownloaded) == .nothing)
+    }
+
+    @Test("A cancelled update opens the volume on the file it already had, and never waits for a pass nobody starts")
+    func aCancelledUpdateReopens() {
+        // An indexed volume whose page was opened while its update was on the way.
         let updating = Self.at(queued: true, downloaded: true, indexed: true)
-        #expect(CorpusVolumePageFollow.follow(from: shown, to: updating, in: .ready) == .nothing)
-        #expect(CorpusVolumePageFollow.follow(from: updating, to: shown, in: .ready) == .nothing)
+        #expect(CorpusVolumePageFollow.follow(from: updating, to: Self.at(downloaded: true, indexed: true, cancels: 1),
+                                              in: .downloading) == .reopen)
+        // One the index has never held. Its file is here all along, so the queue letting it go reads as a landing, and
+        // the page waits for the pass that would follow; the cancel, heard next, says that none will.
+        let unindexed = Self.at(queued: true, downloaded: true)
+        #expect(CorpusVolumePageFollow.follow(from: unindexed, to: Self.at(downloaded: true), in: .downloading)
+                == .awaitIndexing)
+        #expect(CorpusVolumePageFollow.follow(from: Self.at(downloaded: true), to: Self.at(downloaded: true, cancels: 1),
+                                              in: .indexing) == .reopen, "the page stayed on Preparing… for good")
+        #expect(CorpusVolumePageFollow.follow(from: unindexed, to: Self.at(downloaded: true, cancels: 1),
+                                              in: .downloading) == .reopen)
+        // A volume the index holds has a summary card to show, or contents: a cancel takes neither away.
+        #expect(CorpusVolumePageFollow.follow(from: Self.at(downloaded: true, indexed: true),
+                                              to: Self.at(downloaded: true, indexed: true, cancels: 1),
+                                              in: .indexing) == .nothing)
+    }
+
+    @Test("Another volume in the page's place is left to the page's own load")
+    func anotherVolumeMovesNothing() {
+        let first = Self.at(downloaded: true, indexed: true, passes: 1, cancels: 1)
+        for phase in Self.phases {
+            for second in [Self.at(downloaded: true, indexed: true, volume: "frus1901"), Self.at(volume: "frus1901")] {
+                #expect(CorpusVolumePageFollow.follow(from: first, to: second, in: phase) == .nothing,
+                        "\(phase): two volumes' counts were read as one volume's change")
+                #expect(CorpusVolumePageFollow.follow(from: second, to: first, in: phase) == .nothing, "\(phase)")
+            }
+        }
     }
 
     @Test("Download Volume opens the volume when no download is coming")
@@ -191,6 +266,161 @@ private func eventually(timeout: Duration = .seconds(10), _ condition: @MainActo
     return condition()
 }
 
+/// One volume, with an index, a download manager and an `AppState` that hears both as boot has it hear them
+/// (`FRUSExplorerApp.bootDownloadManager()`), so that what a test does reaches a view by the app's own steps.
+@MainActor
+private struct WiredLibrary {
+    static let volumeId = "frus1969-76v01"
+    let appState = AppState()
+    let database: URL
+    let pipeline: IndexingPipeline
+    let manager: DownloadManager
+
+    /// The volume's file: one chapter of `documents` documents.
+    static func file(documents: Int) -> String {
+        let docs = (1...documents).map {
+            "<div type=\"document\" xml:id=\"d\($0)\"><head>Document \($0)</head><p>body text</p></div>"
+        }.joined()
+        return """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TEI xmlns="http://www.tei-c.org/ns/1.0">
+              <teiHeader><fileDesc><titleStmt><title>Test</title></titleStmt>
+              <publicationStmt><p>Test</p></publicationStmt>
+              <sourceDesc><p>Test</p></sourceDesc></fileDesc></teiHeader>
+              <text><body><div type="volume" xml:id="\(volumeId)">
+              <div type="chapter" xml:id="ch1"><head>Chapter</head>\(docs)</div>
+              </div></body></text>
+            </TEI>
+            """
+    }
+
+    /// Runs `body` over a library whose downloads go through `transfer`, holding the volume with `documents` documents,
+    /// indexed and heard, or without the volume where `documents` is `nil`.
+    static func with(documents: Int?, retryBackoff: Duration = .milliseconds(10),
+                     transfer: @escaping DownloadManager.DownloadTask,
+                     _ body: (WiredLibrary) async throws -> Void) async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("CorpusBrowserFollows-\(UUID().uuidString)", isDirectory: true)
+        let volumes = dir.appendingPathComponent("volumes", isDirectory: true)
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let database = dir.appendingPathComponent("test.db")
+        let pipeline = try IndexingPipeline(fts5Store: try FTS5Store(databaseURL: database), databaseURL: database,
+                                            volumesDirectory: volumes)
+        let library = WiredLibrary(
+            database: database, pipeline: pipeline, volumes: volumes, retryBackoff: retryBackoff, transfer: transfer,
+            preferences: try #require(UserDefaults(suiteName: "frus.test.corpusBrowserFollows.\(UUID().uuidString)")))
+        await library.appState.reseedIndexedVolumeIds(reading: { [] })
+        if let documents {
+            try file(documents: documents).write(to: library.manager.volumeURL(for: volumeId), atomically: true,
+                                                 encoding: .utf8)
+            library.appState.volumeFilesDidChange()
+            try await pipeline.indexVolume(volumeId)
+            try #require(await eventually { library.appState.isVolumeIndexed(volumeId) },
+                         "precondition: AppState hears the volume's first pass")
+        }
+        await library.manager.resumeQueuedDownloads()
+        try await body(library)
+    }
+
+    private init(database: URL, pipeline: IndexingPipeline, volumes: URL, retryBackoff: Duration,
+                 transfer: @escaping DownloadManager.DownloadTask, preferences: UserDefaults) {
+        self.database = database
+        self.pipeline = pipeline
+        manager = DownloadManager(
+            volumesDirectory: volumes, downloadTask: transfer,
+            onStateChanged: { @MainActor [appState] state in appState.downloadQueue = state.allQueuedVolumeIds },
+            onVolumeDownloaded: { volumeId in try? await pipeline.indexVolume(volumeId) },
+            onVolumeDeleted: { [appState] volumeId in
+                try? await pipeline.removeVolume(volumeId)
+                await MainActor.run {
+                    appState.markVolumeUnindexed(volumeId)
+                    appState.volumeFilesDidChange()
+                }
+            },
+            preferences: preferences,
+            onTransferFinished: { @MainActor [appState] volumeId, outcome in
+                appState.recordDownloadOutcome(volumeId, outcome: outcome)
+            },
+            retryBackoff: retryBackoff)
+        appState.indexingPipeline = pipeline
+        appState.connectIndexingProgress(pipeline: pipeline)
+        appState.downloadManager = manager
+    }
+
+    /// Asks for the volume, over the file already here where `force` says so, as Keeping Current's Update does.
+    func download(force: Bool = false) async -> DownloadEnqueueOutcome {
+        await manager.enqueueDownload(volumeId: Self.volumeId, downloadUrl: "https://example.invalid/volume.xml",
+                                      force: force)
+    }
+
+    /// How many documents the index's record of the volume lists, which is what the Mac's page draws.
+    func documentsListed() async throws -> Int {
+        let structure = try await pipeline.cachedVolumeStructure(forVolumeId: Self.volumeId)
+        return structure?.sections.flatMap { [$0] + $0.subsections }.reduce(0) { $0 + $1.documentIds.count } ?? 0
+    }
+
+    /// A transfer that delivers `content`.
+    static func delivering(_ content: String) -> DownloadManager.DownloadTask {
+        { request in
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".xml")
+            try content.write(to: file, atomically: true, encoding: .utf8)
+            guard let url = request.url,
+                  let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil)
+            else { throw URLError(.badURL) }
+            return (file, response)
+        }
+    }
+
+    /// A transfer that goes on until it is cancelled.
+    static let held: DownloadManager.DownloadTask = { _ in
+        try await Task.sleep(for: .seconds(600))
+        throw URLError(.timedOut)
+    }
+}
+
+/// The Mac page's `onChange(of: presence)`, as far as a unit test can run it: it hears its volume's presence change and
+/// takes the step the rule gives, as the page does, keeping each step that is not `.nothing`.
+@MainActor
+private final class FollowingPage {
+    private(set) var steps: [CorpusVolumePageFollow] = []
+    private(set) var phase: CorpusVolumePagePhase
+    /// How many changes of the presence the page has heard.
+    private(set) var changes = 0
+    private var presence: CorpusVolumePresence
+    private let appState: AppState
+
+    init(in appState: AppState, phase: CorpusVolumePagePhase) {
+        self.appState = appState
+        self.phase = phase
+        presence = CorpusVolumePresence(of: WiredLibrary.volumeId, in: appState)
+        listen()
+    }
+
+    private func listen() {
+        withObservationTracking { _ = CorpusVolumePresence(of: WiredLibrary.volumeId, in: appState) } onChange: { [weak self] in
+            Task { @MainActor [weak self] in self?.hear() }
+        }
+    }
+
+    private func hear() {
+        listen()
+        let now = CorpusVolumePresence(of: WiredLibrary.volumeId, in: appState)
+        guard now != presence else { return }
+        changes += 1
+        let step = CorpusVolumePageFollow.follow(from: presence, to: now, in: phase)
+        presence = now
+        switch step {
+        case .nothing: return
+        case .awaitIndexing: phase = .indexing
+        // Where opening the volume again would put the page (`determinePhase()`).
+        case .reopen: phase = now.isQueued ? .downloading : now.isDownloaded ? .ready : .notDownloaded
+        case .reloadContents: phase = .ready
+        }
+        steps.append(step)
+    }
+}
+
 /// A view that asks `AppState` whether a volume is downloaded, or indexed, is drawn again when the answer may have
 /// changed, whichever window changed it (L132, #2230).
 ///
@@ -199,6 +429,8 @@ private func eventually(timeout: Duration = .seconds(10), _ condition: @MainActo
 ///
 /// Version history:
 ///   1.0 — L132 (#2230): initial implementation
+///   1.1 — L162 (#2312, #2313): each volume's finished passes and cancelled downloads, counted and heard, and the Mac
+///          page's steps through a real update, a real cancel and a retry's wait
 @Suite("A view that asks AppState about a volume's file or index hears it change (#2230)")
 @MainActor
 struct VolumeFilesSignalTests {
@@ -279,6 +511,527 @@ struct VolumeFilesSignalTests {
                       during: { appState.markVolumeUnindexed("frus1900") }))
         #expect(!appState.isVolumeIndexed("frus1900"))
     }
+
+    @Test("Each volume's cancelled downloads and finished passes are counted, and a page that reads them hears each one")
+    func theCountsAreHeard() {
+        let appState = AppState()
+        let page = { _ = CorpusVolumePresence(of: "frus1900", in: appState) }
+        #expect(heard(page, during: { appState.recordDownloadOutcome("frus1900", outcome: .cancelled) }))
+        #expect(heard(page, during: { appState.recordDownloadOutcome("frus1900", outcome: .cancelled) }))
+        #expect(heard(page, during: { appState.markVolumeIndexed("frus1900") }))
+        // The second pass changes nothing else: the set already holds the volume, and its file was here before.
+        let before = CorpusVolumePresence(of: "frus1900", in: appState)
+        #expect(heard(page, during: { appState.markVolumeIndexed("frus1900") }))
+        let after = CorpusVolumePresence(of: "frus1900", in: appState)
+        #expect(before != after, "an update's pass leaves the page nothing to follow (#2312)")
+        #expect(after.cancelledDownloads == 2)
+        #expect(after.finishedPasses == 2)
+        let other = CorpusVolumePresence(of: "frus1901", in: appState)
+        #expect(other.cancelledDownloads == 0 && other.finishedPasses == 0, "one volume's counts are another's")
+
+        // A landing and a failure are no cancel, and a whole pass's end, which names no volume, is no volume's pass.
+        appState.recordDownloadOutcome("frus1900", outcome: .succeeded)
+        appState.recordDownloadOutcome("frus1900",
+                                       outcome: .failed(DownloadFailure(urlErrorCode: .timedOut, description: "")))
+        appState.markVolumeIndexed("")
+        #expect(appState.cancelledDownloads == ["frus1900": 2])
+        #expect(appState.finishedIndexingPasses == ["frus1900": 2])
+    }
+
+    @Test("An update in place has an open page read its contents again, once, when the index has taken it in (#2312)")
+    func anUpdateReachesThePage() async throws {
+        let update = WiredLibrary.delivering(WiredLibrary.file(documents: 5))
+        try await WiredLibrary.with(documents: 3, transfer: update) { library in
+            let before = try await library.documentsListed()
+            #expect(before == 3)
+            let page = FollowingPage(in: library.appState, phase: .ready)
+            #expect(await library.download(force: true) == .queued)
+            #expect(await eventually { !page.steps.isEmpty },
+                    "the update landed and was indexed, and the page went on listing the file's documents from before it")
+            let after = try await library.documentsListed()
+            #expect(after == 5, "the page reads again before the index has the new file")
+            #expect(await eventually { library.appState.downloadQueue.isEmpty })
+            #expect(page.steps == [.reloadContents])
+        }
+    }
+
+    @Test("A whole-library pass, which reads again the files already here, has an open page read nothing again")
+    func aWholePassLeavesThePage() async throws {
+        try await WiredLibrary.with(documents: 3, transfer: WiredLibrary.held) { library in
+            let page = FollowingPage(in: library.appState, phase: .ready)
+            let counts = library.appState.finishedIndexingPasses
+            await library.appState.indexAllVolumes(with: library.pipeline)
+            #expect(await eventually { library.appState.currentIndexingProgress == nil })
+            #expect(library.appState.finishedIndexingPasses == counts)
+            #expect(page.steps.isEmpty, "a launch's re-index took the page's place in its contents: \(page.steps)")
+        }
+    }
+
+    @Test("Cancelled in another window, one download or all, the page leaves Downloading… (#2313)",
+          arguments: [true, false])
+    func aCancelReachesThePage(all: Bool) async throws {
+        try await WiredLibrary.with(documents: nil, transfer: WiredLibrary.held) { library in
+            #expect(await library.download() == .queued)
+            #expect(await eventually { library.appState.downloadQueue.contains(WiredLibrary.volumeId) })
+            let page = FollowingPage(in: library.appState, phase: .downloading)
+            if all {
+                #expect(await library.manager.cancelAll() == 1)
+            } else {
+                await library.manager.cancelDownload(volumeId: WiredLibrary.volumeId)
+            }
+            #expect(await eventually { !page.steps.isEmpty }, "the page stayed on Downloading… with nothing downloading")
+            #expect(page.steps == [.reopen])
+            #expect(page.phase == .notDownloaded)
+        }
+    }
+
+    @Test("A failed attempt that waits to retry leaves the page on Downloading…, and a cancel then takes it off")
+    func aRetrysWaitLeavesThePage() async throws {
+        let failing: DownloadManager.DownloadTask = { _ in throw URLError(.timedOut) }
+        try await WiredLibrary.with(documents: nil, retryBackoff: .seconds(60), transfer: failing) { library in
+            let page = FollowingPage(in: library.appState, phase: .downloading)
+            #expect(await library.download() == .queued)
+            // Queued, then let go: the attempt has failed, and its retry waits a minute.
+            #expect(await eventually { page.changes >= 2 && library.appState.downloadQueue.isEmpty })
+            #expect(page.steps.isEmpty, "the page gave up on a download that is still coming")
+            #expect(page.phase == .downloading)
+            #expect(await library.manager.cancelAll() == 1, "precondition: the volume was waiting for its retry")
+            #expect(await eventually { !page.steps.isEmpty }, "the page stayed on Downloading… with nothing downloading")
+            #expect(page.steps == [.reopen])
+        }
+    }
+
+    @Test("An update cancelled on a volume never indexed opens the volume, however its two reports are heard")
+    func aCancelledUpdateOpensTheVolume() async throws {
+        try await WiredLibrary.with(documents: nil, transfer: WiredLibrary.held) { library in
+            // A file here that no pass has read.
+            try WiredLibrary.file(documents: 3).write(to: library.manager.volumeURL(for: WiredLibrary.volumeId),
+                                                      atomically: true, encoding: .utf8)
+            library.appState.volumeFilesDidChange()
+            #expect(await library.download(force: true) == .queued)
+            #expect(await eventually { library.appState.downloadQueue.contains(WiredLibrary.volumeId) })
+            let page = FollowingPage(in: library.appState, phase: .downloading)
+            #expect(await library.manager.cancelAll() == 1)
+            #expect(await eventually { page.steps.last == .reopen },
+                    "the page waits for a pass nobody starts: \(page.steps)")
+            #expect(page.phase == .ready)
+        }
+    }
+}
+
+// MARK: - BrowseFollowsTheLibraryTests
+
+/// Browse on iPhone and iPad follows a volume that another window downloads, indexes or removes (L162, #2315), and so do
+/// the lists its other levels draw (#2314).
+///
+/// Until L162 Browse's view model asked the download manager and the index, which no view hears change, so a volume
+/// removed in Settings kept its Downloaded and Indexed marks in a list on screen. `VolumeRemovalTests`'
+/// `testBrowseFollowsARemoval()` walks that on a device.
+///
+/// Version history:
+///   1.0 — L162 (#2314, #2315): initial implementation, with the pages after an update (the owner's answer 732)
+@Suite("Browse hears a volume downloaded, indexed or removed in another window (#2315)")
+@MainActor
+struct BrowseFollowsTheLibraryTests {
+
+    @Test("The view model's two answers are heard as they change, through the initializer Browse uses")
+    func theAnswersAreHeard() async throws {
+        try await WiredLibrary.with(documents: 3, transfer: WiredLibrary.held) { library in
+            let volumeId = WiredLibrary.volumeId
+            let vm = BrowserViewModel(appState: library.appState)
+            #expect(vm.isDownloaded(volumeId))
+            #expect(vm.isIndexed(volumeId))
+            #expect(heard({ _ = vm.isDownloaded(volumeId) }, during: { library.appState.volumeFilesDidChange() }),
+                    "a list that draws whether a volume is here is not drawn again when its file comes or goes")
+            #expect(heard({ _ = vm.isIndexed(volumeId) }, during: { library.appState.markVolumeUnindexed(volumeId) }),
+                    "a list that draws whether a volume is indexed is not drawn again when the index lets it go")
+        }
+    }
+
+    @Test("A removal, a download and the pass after it each reach a list on screen, by the app's own steps")
+    func aRemovalAndAReturnAreFollowed() async throws {
+        let back = WiredLibrary.delivering(WiredLibrary.file(documents: 3))
+        try await WiredLibrary.with(documents: 3, transfer: back) { library in
+            let list = DrawnMarks(of: WiredLibrary.volumeId, in: BrowserViewModel(appState: library.appState))
+            #expect(list.downloaded && list.indexed)
+            try await library.manager.deleteVolume(volumeId: WiredLibrary.volumeId)
+            #expect(await eventually { !list.downloaded && !list.indexed },
+                    "the volume has gone, and the list still marks it")
+            #expect(await library.download() == .queued)
+            #expect(await eventually { list.downloaded && list.indexed },
+                    "the volume is back and indexed, and the list doesn't mark it")
+        }
+    }
+
+    @Test("The index itself says whether a volume is indexed, where AppState's record lags it")
+    func theIndexAnswers() async throws {
+        try await WiredLibrary.with(documents: 3, transfer: WiredLibrary.held) { library in
+            let volumeId = WiredLibrary.volumeId
+            let vm = BrowserViewModel(appState: library.appState)
+            // Rebuild Index empties the record, and its pass names no volume until it ends.
+            library.appState.clearIndexedVolumeIds()
+            #expect(!library.appState.isVolumeIndexed(volumeId))
+            #expect(vm.isIndexed(volumeId),
+                    "a section of a volume the rebuild has reached asks for its index until the rebuild ends")
+            // A removal empties the index a moment before the record lets the volume go.
+            library.appState.markVolumeIndexed(volumeId)
+            try await library.pipeline.removeVolume(volumeId)
+            #expect(library.appState.isVolumeIndexed(volumeId))
+            #expect(!vm.isIndexed(volumeId),
+                    "a section opened now loads no documents, and keeps its empty list for the rest of the launch")
+        }
+    }
+
+    @Test("A volume is absent when neither its file nor its documents are here, and never before anyone can look")
+    func anAbsentVolumeIsKnown() async throws {
+        let volumeId = WiredLibrary.volumeId
+        #expect(!BrowserViewModel(appState: AppState()).isAbsent(volumeId),
+                "at launch, with no download manager yet, a section's page would say its volume has gone")
+        try await WiredLibrary.with(documents: 3, transfer: WiredLibrary.held) { library in
+            let vm = BrowserViewModel(appState: library.appState)
+            #expect(!vm.isAbsent(volumeId))
+            // The file alone, as after a side-load: it can be indexed, so the section offers that.
+            try await library.pipeline.removeVolume(volumeId)
+            library.appState.markVolumeUnindexed(volumeId)
+            #expect(!vm.isAbsent(volumeId), "its file is here")
+            // Both gone, as after a removal, and heard as the file goes.
+            let file = library.manager.volumeURL(for: volumeId)
+            let kept = try Data(contentsOf: file)
+            try FileManager.default.removeItem(at: file)
+            #expect(vm.isAbsent(volumeId), "a section of a volume that has gone offers to index it")
+            #expect(heard({ _ = vm.isAbsent(volumeId) }, during: { library.appState.volumeFilesDidChange() }))
+            // With Downloaded only on, Browse's groups leave the volume out from now on, and the store still names it,
+            // so its section's page can offer its download.
+            vm.filterDownloadedOnly = true
+            #expect(!vm.allSubseriesGroups.contains { $0.volumes.contains { $0.volumeId == volumeId } })
+            #expect(vm.manifestStore.entry(forVolumeId: volumeId) != nil, "the section's page can't name its volume")
+            // The index alone: its documents still list, as they always have.
+            try kept.write(to: file)
+            try await library.pipeline.indexVolume(volumeId)
+            try FileManager.default.removeItem(at: file)
+            #expect(!vm.isAbsent(volumeId), "its documents are in the index")
+        }
+    }
+
+    @Test("The volume page reads its contents once when its file arrives, whichever of its facts it hears first")
+    func theVolumePageReadsAFileThatArrives() {
+        func watch(queued: Bool = false, downloaded: Bool = false, volume: String = "frus1900") -> VolumeFileWatch {
+            VolumeFileWatch(volumeId: volume, isQueued: queued, isDownloaded: downloaded)
+        }
+        /// Over `steps`, how many times the page reads its contents, and how many times it offers its button again.
+        func counts(_ steps: [VolumeFileWatch]) -> [Int] {
+            let pairs = zip(steps, steps.dropFirst())
+            return [pairs.count { $1.fileArrived(since: $0) }, pairs.count { $1.leftTheQueue(since: $0) }]
+        }
+        #expect(counts([watch(), watch(queued: true), watch(queued: true, downloaded: true), watch(downloaded: true)])
+                == [1, 1], "a download that lands, its file heard before the queue lets it go")
+        #expect(counts([watch(), watch(queued: true), watch(downloaded: true)]) == [1, 1],
+                "a download that lands, both heard in one update")
+        #expect(counts([watch(), watch(downloaded: true)]) == [1, 0],
+                "a file side-loaded in another window: the page would wait on Loading structure… for good")
+        #expect(counts([watch(downloaded: true), watch(queued: true, downloaded: true), watch(downloaded: true)])
+                == [1, 1], "an update asks once, as it always has")
+        #expect(counts([watch(), watch(queued: true), watch()]) == [0, 1],
+                "a failed or cancelled download has no file to read, and its button is offered again")
+        #expect(counts([watch(downloaded: true), watch()]) == [0, 0], "a removal has nothing to read")
+        #expect(counts([watch(queued: true), watch(downloaded: true, volume: "frus1901")]) == [0, 0],
+                "another volume in the page's place is for the page's own load")
+    }
+
+    /// Opens the volume's one chapter as its page does, for the tests that call the loads themselves.
+    private func openChapter(_ vm: BrowserViewModel) async throws -> (section: VolumeSection, key: String) {
+        let id = WiredLibrary.volumeId
+        await vm.loadVolumeStructure(for: try #require(vm.manifestStore.entry(forVolumeId: id)))
+        let chapter = try #require(vm.volumeStructures[id]?.section(withId: "ch1"), "precondition: the chapter is listed")
+        await vm.loadDocuments(for: chapter, volumeId: id)
+        return (chapter, vm.compilationKey(volumeId: id, sectionId: "ch1"))
+    }
+
+    @Test("The open pages of a volume and of its chapter show an update once the index has taken it in (answer 732)")
+    func anUpdateReachesTheOpenPages() async throws {
+        let update = WiredLibrary.delivering(WiredLibrary.file(documents: 5))
+        try await WiredLibrary.with(documents: 3, transfer: update) { library in
+            let id = WiredLibrary.volumeId
+            // A view model for each page, as two windows have: a chapter's own load reads the volume's contents too.
+            let onVolume = BrowserViewModel(appState: library.appState)
+            let onChapter = BrowserViewModel(appState: library.appState)
+            let volume = try #require(onVolume.manifestStore.entry(forVolumeId: id))
+            @MainActor func listed(_ vm: BrowserViewModel) -> Int? {
+                vm.volumeStructures[id]?.section(withId: "ch1")?.documentIds.count
+            }
+            let volumePage = try HostedPage(VolumeView(vm: onVolume, volume: volume), in: library.appState)
+            try #require(await eventually { listed(onVolume) == 3 }, "precondition: the volume's page reads its contents")
+            let opened = try #require(onVolume.volumeStructures[id]?.section(withId: "ch1"))
+            let chapterPage = try HostedPage(CompilationView(vm: onChapter, volumeId: id, opened: opened),
+                                             in: library.appState)
+            let key = onChapter.compilationKey(volumeId: id, sectionId: "ch1")
+            try #require(await eventually { onChapter.compilationDocuments[key]?.count == 3 },
+                         "precondition: the chapter's page reads its documents")
+
+            #expect(await library.download(force: true) == .queued)
+            #expect(await eventually { listed(onVolume) == 5 },
+                    "the volume's page lists the contents of the file before the update until the app is relaunched")
+            #expect(await eventually { onChapter.compilationDocuments[key]?.count == 5 },
+                    "the chapter's page lists the documents of the file before the update until the app is relaunched")
+            #expect(onChapter.section(openedAs: opened, in: id).documentIds.count == 5,
+                    "the chapter's page shows the section it was opened with")
+            #expect(await volumePage.close())
+            #expect(await chapterPage.close())
+        }
+    }
+
+    @Test("The rows on screen stay while an update's are read, and one pass is read once")
+    func theRowsStayWhileAnUpdateIsRead() async throws {
+        let update = WiredLibrary.delivering(WiredLibrary.file(documents: 5))
+        try await WiredLibrary.with(documents: 3, transfer: update) { library in
+            let id = WiredLibrary.volumeId
+            let vm = BrowserViewModel(appState: library.appState)
+            let (chapter, key) = try await openChapter(vm)
+            #expect(vm.compilationDocuments[key]?.count == 3)
+            #expect(await library.download(force: true) == .queued)
+            try #require(await eventually { vm.finishedPasses(of: id) == 2 })
+
+            // The load's first job, then the reader's: both start on the main actor in the order they are made, and the
+            // load can't have its rows before it has left the main actor for the index (`CompilationDocumentLoadingTests`).
+            let load = Task { @MainActor in await vm.loadDocuments(for: chapter, volumeId: id) }
+            let reader = Task { @MainActor () -> (loaded: Bool, rows: Int) in
+                (vm.documentLoadState(forKey: key).isLoaded, vm.compilationDocuments[key]?.count ?? 0)
+            }
+            let during = await reader.value
+            await load.value
+            #expect(during.loaded && during.rows == 3, """
+                the list is taken off the screen, and the reader's place in it lost, while an update's rows are read: \
+                \(during)
+                """)
+            #expect(vm.compilationDocuments[key]?.count == 5)
+
+            // The pass has nothing more to give, so the page's other calls read nothing: blanked, the rows stay blank.
+            vm.compilationDocuments[key] = []
+            await vm.loadDocuments(for: chapter, volumeId: id)
+            #expect(vm.compilationDocuments[key]?.isEmpty == true, "each call reads the whole volume again")
+            vm.volumeStructures[id] = VolumeStructure(volumeId: id, sections: [chapter])
+            await vm.loadVolumeStructure(for: try #require(vm.manifestStore.entry(forVolumeId: id)))
+            #expect(vm.volumeStructures[id]?.section(withId: "ch1")?.documentIds.count == 3,
+                    "each visit to the volume's page reads its contents again")
+        }
+    }
+
+    @Test("A read that began before an update and ends after it changes nothing the update's own read left")
+    func anOlderReadIsDropped() async throws {
+        try await WiredLibrary.with(documents: 3, transfer: WiredLibrary.held) { library in
+            let id = WiredLibrary.volumeId
+            let passes = PassCount(2)
+            let vm = BrowserViewModel(manifestStore: library.appState.manifestStore, tagStore: VolumeLevelTagStore(),
+                                      downloadManager: library.manager, indexingPipeline: library.pipeline,
+                                      finishedPasses: { _ in passes.value })
+            let (chapter, key) = try await openChapter(vm)
+            #expect(vm.compilationDocuments[key]?.count == 3)
+            // What the read after the second pass left, marked by being empty; and a read that began when only one pass
+            // had ended, which answers now.
+            vm.compilationDocuments[key] = []
+            vm.volumeStructures[id] = VolumeStructure(volumeId: id, sections: [])
+            passes.value = 1
+            await vm.loadVolumeStructure(for: try #require(vm.manifestStore.entry(forVolumeId: id)))
+            #expect(vm.volumeStructures[id]?.isEmpty == true, "the volume's contents go back to those before the update")
+            await vm.loadDocuments(for: chapter, volumeId: id)
+            #expect(vm.compilationDocuments[key]?.isEmpty == true, "the rows go back to those before the update")
+
+            // One that fails is dropped too. The first read after the table goes ends early and the next one throws
+            // (`CompilationDocumentLoadingTests.queryFailureRecordsFailed()`).
+            var handle: OpaquePointer?
+            #expect(sqlite3_open(library.database.path, &handle) == SQLITE_OK)
+            #expect(sqlite3_exec(handle, "DROP TABLE document_cache", nil, nil, nil) == SQLITE_OK)
+            sqlite3_close(handle)
+            await vm.loadDocuments(for: chapter, volumeId: id)
+            await vm.loadDocuments(for: chapter, volumeId: id)
+            #expect(vm.documentLoadState(forKey: key).isLoaded,
+                    "an older read's failure takes the update's rows off the screen")
+            // The control: the read is one that fails, and says so where it is not the older one.
+            passes.value = 3
+            await vm.loadDocuments(for: chapter, volumeId: id)
+            #expect(vm.documentLoadState(forKey: key).failure != nil, "precondition: the reads above failed")
+        }
+    }
+
+    @Test("A page finds its section again at any depth, and keeps the one it opened where the volume lists it no more")
+    func aSectionIsFoundAgain() {
+        func section(_ id: String, documents: [String] = [], _ below: [VolumeSection] = []) -> VolumeSection {
+            VolumeSection(sectionId: id, divType: "chapter", title: "Section \(id)", documentIds: documents,
+                          subsections: below)
+        }
+        let id = WiredLibrary.volumeId
+        let deepest = section("ch11", documents: ["d1", "d2", "d9"])
+        let last = section("ch12", documents: ["d3"])
+        let structure = VolumeStructure(volumeId: id, sections: [section("comp1", [section("ch8", [deepest])]),
+                                                                section("comp2", [last])])
+        #expect(structure.section(withId: "ch11") == deepest)
+        #expect(structure.section(withId: "ch12") == last, "the search stops in the first compilation")
+        #expect(structure.section(withId: "ch8")?.subsections == [deepest])
+        #expect(structure.section(withId: "ch13") == nil)
+
+        let vm = BrowserViewModel(manifestStore: ManifestStore(bundledEntries: []), tagStore: VolumeLevelTagStore(),
+                                  downloadManager: nil, indexingPipeline: nil)
+        let opened = section("ch11", documents: ["d1", "d2"]), dropped = section("ch13", documents: ["d7"])
+        #expect(vm.section(openedAs: opened, in: id) == opened, "with nothing read of the volume, the page is blank")
+        vm.volumeStructures[id] = structure
+        #expect(vm.section(openedAs: opened, in: id) == deepest)
+        #expect(vm.section(openedAs: dropped, in: id) == dropped)
+        #expect(vm.section(openedAs: opened, in: "frus1900") == opened, "another volume's section is shown for this one's")
+        #expect(vm.finishedPasses(of: id) == 0)
+    }
+
+    /// The app's source folder.
+    private static let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("FRUSExplorer")
+
+    @Test("Browse's views ask the view model or AppState whether a volume is here, and not the disk or the index")
+    func browseAsksAppState() throws {
+        let folder = Self.app.appendingPathComponent("Browser")
+        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "swift" }
+        // The view model's own: what its two answers fall back on, and the load a page runs once.
+        let own = ["public func isDownloaded(_ volumeId: String) -> Bool {",
+                   "public func isIndexed(_ volumeId: String) -> Bool {",
+                   "private func loadStructure(of volumeId: String) async {"]
+        // The two drills ask the download manager beside `AppState.indexedVolumeIds`, which a removal and a reset both
+        // change once the file has gone, so their rows are drawn again then. L162 walked a removal in the corpus drill
+        // before its own change, and each row offered Download; the clusters drill makes the same two reads.
+        let drills = ["ClustersBrowseView.swift", "CorpusBrowseView.swift"]
+        var throughAppState = 0, throughTheViewModel = 0
+        var elsewhere: [String] = []
+        for file in files {
+            let source = try String(contentsOf: file, encoding: .utf8)
+            let code = String(decoding: CodingStandardsAuditTests.LexedSource(source).masked, as: UTF8.self)
+            var allowed: [Range<String.Index>] = []
+            if file.lastPathComponent == "BrowserViewModel.swift" {
+                for function in own {
+                    let start = try #require(code.range(of: function), "\(function) is gone")
+                    let end = try #require(code.range(of: "\n    }\n", range: start.upperBound..<code.endIndex))
+                    allowed.append(start.lowerBound..<end.upperBound)
+                }
+            }
+            throughTheViewModel += code.matches(of: /vm\.(isDownloaded|isIndexed)\(/).count
+            for call in code.matches(of: /(\w+)\??\.(isVolumeDownloaded|isVolumeIndexed)\(/) {
+                if call.output.1 == "appState" {
+                    throughAppState += 1
+                } else if !allowed.contains(where: { $0.contains(call.range.lowerBound) }) {
+                    elsewhere.append("\(file.lastPathComponent): \(call.output.0)")
+                }
+            }
+        }
+        #expect(elsewhere.sorted() == drills.map { "\($0): downloadManager?.isVolumeDownloaded(" }, """
+            Besides the two drills, these ask the disk or the index for what they draw, which no view hears change, so a \
+            volume downloaded, indexed or removed in another window is drawn as it was (#2315). Ask the view model, or \
+            appState.isVolumeDownloaded(_:) and appState.isVolumeIndexed(_:)
+            """)
+        // The scope editor's two, the Mac page's two, the view model's two and the row menu's one.
+        #expect(throughAppState >= 7, "the scan found \(throughAppState) asks through AppState: it reads nothing")
+        #expect(throughTheViewModel >= 12, "the scan found \(throughTheViewModel) asks through the view model")
+
+        let editor = try String(contentsOf: folder.appendingPathComponent("ScopeEditorView.swift"), encoding: .utf8)
+        #expect(editor.contains("isDownloaded: appState.isVolumeDownloaded(id),")
+                && editor.contains("isIndexed: appState.isVolumeIndexed(id),"),
+                "the scope editor's Add Volumes list marks a volume as it was when the list was drawn (#2314)")
+        let browse = try String(contentsOf: folder.appendingPathComponent("BrowserView.swift"), encoding: .utf8)
+        #expect(browse.contains("let vm = BrowserViewModel(appState: appState)"),
+                "Browse no longer hands its view model AppState's reads")
+        let page = try String(contentsOf: folder.appendingPathComponent("VolumeView.swift"), encoding: .utf8)
+        #expect(page.contains(".onChange(of: VolumeFileWatch(volumeId: volume.volumeId,"))
+        #expect(!page.contains(".onChange(of: appState.downloadQueue)"),
+                "the volume page hears only its own download again")
+        let taken = try #require(page.range(of: ".onChange(of: volume.volumeId) { previous, _ in"))
+        #expect(page[taken.upperBound...].prefix(260).contains("downloadRequested = false\n        }"),
+                "on an iPad, a volume opened in another's place says Downloading… for the other's download")
+        // The block's two controls ask through one function, which hears a request that queued nothing.
+        let blockStart = try #require(page.range(of: "struct VolumeDownloadSection: View {"))
+        let blockEnd = try #require(page.range(of: "// MARK: - DownloadFailureNotice", range: blockStart.upperBound..<page.endIndex))
+        let block = page[blockStart.lowerBound..<blockEnd.lowerBound]
+        #expect(block.matches(of: /enqueueDownload\(/).count == 1 && block.matches(of: /requestDownload\(\)/).count == 3,
+                "a control of the Download Required block asks for the download by itself")
+        #expect(block.contains("if CorpusVolumePageFollow.reopensAfter(outcome) { downloadRequested = false }"),
+                "a side-loaded volume, which has no address to download from, stays on Downloading… for good")
+        let section = try String(contentsOf: folder.appendingPathComponent("CompilationView.swift"), encoding: .utf8)
+        #expect(section.contains("""
+                        if vm.isAbsent(volumeId), let volume {
+                            VolumeDownloadSection(vm: vm, volume: volume, downloadRequested: $downloadRequested)
+                        } else {
+                            sectionContents
+                        }
+            """), "a section whose volume has gone keeps its documents, or offers to index a file that isn't here")
+        #expect(section.contains("""
+                private var volume: VolumeManifestEntry? {
+                    vm.manifestStore.entry(forVolumeId: volumeId)
+                }
+            """), "with Downloaded only on, the section page can't name a volume just removed, or offer its download")
+        let left = try #require(section.range(of: ".onChange(of: appState.downloadQueue.contains(volumeId)) { wasQueued, isQueued in"),
+                                "the section page no longer hears its volume's download end")
+        #expect(section[left.upperBound...].prefix(120).contains("if wasQueued, !isQueued { downloadRequested = false }"),
+                "a download that failed or was cancelled leaves the section page on Downloading… for good")
+        let failed = try #require(section.range(of: ".onChange(of: appState.downloadFailures[volumeId]) { previous, failure in"),
+                                  "the section page no longer hears its volume's download fail")
+        #expect(section[failed.upperBound...].prefix(300)
+                    .contains("AccessibilityNotification.Announcement(DownloadFailureNotice.announcement(for: failure)).post()"),
+                "VoiceOver isn't told that the download failed")
+    }
+}
+
+/// How many of a volume's indexing passes have ended, as a test sets it.
+@MainActor
+private final class PassCount {
+    var value: Int
+    init(_ value: Int) { self.value = value }
+}
+
+/// One of Browse's own pages, in a window of the test host's scene, so that its keyed loads run as SwiftUI runs them.
+@MainActor
+private final class HostedPage {
+    private var window: UIWindow?
+
+    init(_ page: some View, in appState: AppState) throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                 "the test host has no window scene to host the page in")
+        let window = UIWindow(windowScene: scene)
+        let container = try ModelContainer.makeTestContainer()
+        window.rootViewController = UIHostingController(
+            rootView: NavigationStack { page }.environment(appState).modelContainer(container))
+        window.isHidden = false
+        window.layoutIfNeeded()
+        self.window = window
+    }
+
+    /// Takes the window down and waits for its controller to go, so that the page can't answer another test's library.
+    func close() async -> Bool {
+        weak let controller = window?.rootViewController
+        window?.isHidden = true
+        window?.rootViewController = nil
+        window = nil
+        return await eventually(timeout: .seconds(2)) { controller == nil }
+    }
+}
+
+/// The marks a list drew for a volume: read once, and again only when a property that reading observed changes, which is
+/// when SwiftUI runs a body again.
+@MainActor
+private final class DrawnMarks {
+    private(set) var downloaded = false
+    private(set) var indexed = false
+    private let volumeId: String
+    private let vm: BrowserViewModel
+
+    init(of volumeId: String, in vm: BrowserViewModel) {
+        self.volumeId = volumeId
+        self.vm = vm
+        draw()
+    }
+
+    private func draw() {
+        withObservationTracking {
+            downloaded = vm.isDownloaded(volumeId)
+            indexed = vm.isIndexed(volumeId)
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in self?.draw() }
+        }
+    }
 }
 
 // MARK: - CorpusBrowserFollowsTheLibraryWiringTests
@@ -292,6 +1045,8 @@ struct VolumeFilesSignalTests {
 ///
 /// Version history:
 ///   1.0 — L132 (#2230, #2231): initial implementation
+///   1.1 — L162: the page's presence is read in `CorpusVolumePresence(of:in:)`, which this target runs; and an open
+///          chapter reads itself again after an update (the owner's answer 732)
 struct CorpusBrowserFollowsTheLibraryWiringTests {
 
     /// The app's source folder.
@@ -328,8 +1083,10 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
             downloaded, indexed or removed in another window is drawn as it was (#2230). Ask \
             appState.isVolumeDownloaded(_:) and appState.isVolumeIndexed(_:)
             """)
-        // The sidebar's filter and count, the catalogue's two, a row's two and its VoiceOver value's two, and the page's.
-        #expect(throughAppState >= 10, "the scan found \(throughAppState) asks through AppState: it reads nothing")
+        // The sidebar's filter and count, the catalogue's two, a row's two and its VoiceOver value's two. The page's are
+        // read in `CorpusVolumePresence(of:in:)` (L162).
+        #expect(throughAppState >= 8, "the scan found \(throughAppState) asks through AppState: it reads nothing")
+        #expect(window.contains("CorpusVolumePresence(of: volume.volumeId, in: appState)"))
     }
 
     @Test("The volume page follows its volume's presence, and draws a download another window started")
@@ -360,6 +1117,22 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
                                   "the page no longer records the index's state as it follows its volume")
         let step = try #require(body.range(of: "switch step {"))
         #expect(record.upperBound <= step.lowerBound, "the index's state is recorded only for some of the page's steps")
+    }
+
+    @Test("An open chapter reads its section and its documents again when a pass over its volume ends (answer 732)")
+    func theChapterFollowsAnUpdate() throws {
+        let window = try Self.source("App/MacCorpusBrowserWindow.swift")
+        let start = try #require(window.range(of: "private struct CorpusSectionDocumentView: View {"))
+        let chapter = window[start.upperBound...]
+        let load = try #require(chapter.range(of: ".task(id: appState.finishedIndexingPasses[volumeId, default: 0]) {"),
+                                "an open chapter lists the documents of the file before an update until it is opened again")
+        #expect(chapter[load.upperBound...].prefix(60).contains("await findSection()"),
+                "an open chapter picks an update's documents by the section as it was before it")
+        #expect(chapter.contains("let found = structure.section(withId: opened.sectionId),"))
+        #expect(chapter.contains("private var section: VolumeSection { current ?? opened }"))
+        // The section's read and its documents' read, each of which can end after the one that replaced it.
+        #expect(chapter.matches(of: /!Task\.isCancelled else \{ return \}/).count == 2,
+                "a read that began before an update can put the old documents back over the new")
     }
 
     @Test("A removal and a reset say that a volume's file has gone")

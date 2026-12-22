@@ -102,6 +102,12 @@ import Observation
 ///          for two subseries that begin in the same year (`newestFirst(_:)`, by the kit's rule,
 ///          `SubseriesGroup.listsBefore`), where the start year alone kept a `Dictionary`'s order
 ///   1.17 — L109 (#2043): `pathWentBack`, which the two-pane layout hands its reader so that Back keeps the rail
+///   1.18 — L162 (#2315): `isDownloaded(_:)` and `isIndexed(_:)` read `AppState`'s answers, which `init(appState:)`
+///          hands over, so that Browse's lists and pages follow a volume downloaded, indexed or removed while they are
+///          on screen; and `isAbsent(_:)`, by which a section's page offers the download of a volume that has gone.
+///          The owner's answer 732: a volume's contents and its sections' documents are read again once an indexing
+///          pass over it has ended, so that an update shows without a relaunch, and `section(openedAs:in:)` gives a
+///          section's page the section as the update left it
 @Observable
 @MainActor
 public final class BrowserViewModel {
@@ -533,19 +539,59 @@ public final class BrowserViewModel {
     public private(set) var indexingPipeline: IndexingPipeline?
     let parser: FRUSDocumentParser
 
+    /// `AppState.isVolumeDownloaded(_:)`, for ``isDownloaded(_:)`` (L162, #2315). The view model holds no
+    /// `AppState`. `nil` in a view model built without one, as the unit tests' are.
+    @ObservationIgnored private let appIsVolumeDownloaded: (@MainActor (String) -> Bool)?
+    /// `AppState.isVolumeIndexed(_:)`, which ``isIndexed(_:)`` reads to hear it change (L162, #2315), or `nil` as
+    /// above.
+    @ObservationIgnored private let appIsVolumeIndexed: (@MainActor (String) -> Bool)?
+    /// `AppState.finishedIndexingPasses`, for ``finishedPasses(of:)`` (L162, the owner's answer 732), or `nil` as above.
+    @ObservationIgnored private let appFinishedPasses: (@MainActor (String) -> Int)?
+
     // MARK: - Initialisation
 
+    /// Creates the view model.
+    ///
+    /// - Parameters:
+    ///   - manifestStore: The catalogue, with the reader's side-loaded volumes.
+    ///   - tagStore: The volume-level tags.
+    ///   - downloadManager: The download manager, or `nil` before boot has made it.
+    ///   - indexingPipeline: The search-index pipeline, or `nil` before boot has made it.
+    ///   - isVolumeDownloaded: `AppState.isVolumeDownloaded(_:)`, which a view hears change (L162, #2315).
+    ///     Without it ``isDownloaded(_:)`` asks the download manager.
+    ///   - isVolumeIndexed: `AppState.isVolumeIndexed(_:)`, which a view hears change. The index gives
+    ///     ``isIndexed(_:)``'s answer with it or without it.
+    ///   - finishedPasses: How many of a volume's indexing passes have ended, from `AppState.finishedIndexingPasses`,
+    ///     which a view hears change (the owner's answer 732). Without it, what's kept of a volume is kept for good.
     public init(
         manifestStore: ManifestStore,
         tagStore: VolumeLevelTagStore,
         downloadManager: DownloadManager?,
-        indexingPipeline: IndexingPipeline?
+        indexingPipeline: IndexingPipeline?,
+        isVolumeDownloaded: (@MainActor (String) -> Bool)? = nil,
+        isVolumeIndexed: (@MainActor (String) -> Bool)? = nil,
+        finishedPasses: (@MainActor (String) -> Int)? = nil
     ) {
         self.manifestStore = manifestStore
         self.tagStore = tagStore
         self.downloadManager = downloadManager
         self.indexingPipeline = indexingPipeline
+        self.appIsVolumeDownloaded = isVolumeDownloaded
+        self.appIsVolumeIndexed = isVolumeIndexed
+        self.appFinishedPasses = finishedPasses
         self.parser = FRUSDocumentParser()
+    }
+
+    /// Creates the view model Browse uses: its stores and services are `appState`'s, and so are its answers about a
+    /// volume, which a view then hears change (L162, #2315). It holds no `AppState` beyond the three reads.
+    convenience init(appState: AppState) {
+        self.init(manifestStore: appState.manifestStore,
+                  tagStore: appState.volumeLevelTagStore,
+                  downloadManager: appState.downloadManager,
+                  indexingPipeline: appState.indexingPipeline,
+                  isVolumeDownloaded: appState.isVolumeDownloaded(_:),
+                  isVolumeIndexed: appState.isVolumeIndexed(_:),
+                  finishedPasses: { appState.finishedIndexingPasses[$0, default: 0] })
     }
 
     /// Back-fills the download manager when it wasn't ready at boot (#324).
@@ -698,44 +744,100 @@ public final class BrowserViewModel {
     // MARK: - Download State
 
     /// Whether a given volume XML file is present on disk.
+    ///
+    /// Asked through `AppState`, so that a list or a page that draws the answer is drawn again when a download,
+    /// a removal, a side-load or a reset changes it (L162, #2315). Until then the download manager was asked,
+    /// which looks at the disk, and no view hears the disk change: with a volume's row on screen in one window,
+    /// its removal in another left the row marked Downloaded and Indexed.
     public func isDownloaded(_ volumeId: String) -> Bool {
-        downloadManager?.isVolumeDownloaded(volumeId) ?? false
+        if let appIsVolumeDownloaded { return appIsVolumeDownloaded(volumeId) }
+        return downloadManager?.isVolumeDownloaded(volumeId) ?? false
+    }
+
+    // MARK: - What an update leaves out of date
+
+    /// How many of a volume's indexing passes had ended when its contents were read, by volume id.
+    @ObservationIgnored private var structurePasses: [String: Int] = [:]
+
+    /// How many of a volume's indexing passes had ended when a section's documents were read, keyed as
+    /// ``compilationDocuments`` is.
+    @ObservationIgnored private var documentPasses: [String: Int] = [:]
+
+    /// How many of a volume's indexing passes have ended since the app opened (L162, the owner's answer 732).
+    ///
+    /// An update replaces the volume's file and indexes it again, so what was read before the count moved may no
+    /// longer be what the volume holds. Until answer 732 it was kept until the app was relaunched: the volume's page
+    /// went on listing its old contents, and its sections the old documents. The two loads below now read again once
+    /// this has moved, and `BrowseLoadKey` runs them for the page on screen as it moves.
+    ///
+    /// - Parameter volumeId: The stable volume identifier.
+    /// - Returns: The count, or 0 in a view model built without `AppState`'s answers.
+    public func finishedPasses(of volumeId: String) -> Int {
+        appFinishedPasses?(volumeId) ?? 0
+    }
+
+    /// A section as its volume's contents have it now: as the reader opened it, until an update changes it (L162, the
+    /// owner's answer 732).
+    ///
+    /// - Parameters:
+    ///   - opened: The section as it was when its page was opened, which is what the path keeps.
+    ///   - volumeId: The volume it belongs to.
+    /// - Returns: The section with that id in what's kept of the volume, or `opened` where nothing is kept, or where
+    ///   the volume no longer lists it.
+    public func section(openedAs opened: VolumeSection, in volumeId: String) -> VolumeSection {
+        volumeStructures[volumeId]?.section(withId: opened.sectionId) ?? opened
     }
 
     // MARK: - Volume Structure Loading
 
     /// Loads the `VolumeStructure` for a volume, caching the result.
     ///
-    /// No-ops if the structure is already cached. The persisted structure from
+    /// No-ops if the structure is already cached and no indexing pass over the volume has ended since
+    /// (``finishedPasses(of:)``). The persisted structure from
     /// `volume_structures` (written at index time) is preferred; volumes that are
     /// downloaded but not yet indexed fall back to parsing the XML. Sets
     /// `isLoadingStructure` and `structureError` around the async operation.
     public func loadVolumeStructure(for volume: VolumeManifestEntry) async {
-        guard volumeStructures[volume.volumeId] == nil else { return }
-        guard let dm = downloadManager, dm.isVolumeDownloaded(volume.volumeId) else { return }
+        await loadStructure(of: volume.volumeId)
+    }
+
+    /// ``loadVolumeStructure(for:)``, for a volume by its id: a section's page asks for its volume's contents too,
+    /// once an update has changed them.
+    private func loadStructure(of volumeId: String) async {
+        let passes = finishedPasses(of: volumeId)
+        guard volumeStructures[volumeId] == nil || structurePasses[volumeId] != passes else { return }
+        guard let dm = downloadManager, dm.isVolumeDownloaded(volumeId) else { return }
 
         // Fast path: structure persisted at index time — a single SQLite read
         // instead of a SAX pass over the whole volume XML.
         if let pipeline = indexingPipeline,
-           let cached = try? await pipeline.cachedVolumeStructure(forVolumeId: volume.volumeId),
+           let cached = try? await pipeline.cachedVolumeStructure(forVolumeId: volumeId),
            !cached.isEmpty {
-            volumeStructures[volume.volumeId] = cached
+            keep(cached, of: volumeId, readAfter: passes)
             return
         }
 
-        let url = dm.volumeURL(for: volume.volumeId)  // nonisolated — safe to call without await
+        let url = dm.volumeURL(for: volumeId)  // nonisolated — safe to call without await
         isLoadingStructure = true
         structureError = nil
         do {
             let structure = try await parser.parseVolumeStructure(volumeURL: url)
-            volumeStructures[volume.volumeId] = structure
+            keep(structure, of: volumeId, readAfter: passes)
         } catch {
             structureError = error
             #if DEBUG
-            print("[BrowserView] Failed to parse structure for \(volume.volumeId): \(error)")
+            print("[BrowserView] Failed to parse structure for \(volumeId): \(error)")
             #endif
         }
         isLoadingStructure = false
+    }
+
+    /// Keeps a volume's contents, unless a read begun after a later pass has already answered: two reads can be under
+    /// way at once, and the one begun first may end last.
+    private func keep(_ structure: VolumeStructure, of volumeId: String, readAfter passes: Int) {
+        guard passes >= structurePasses[volumeId, default: passes] else { return }
+        volumeStructures[volumeId] = structure
+        structurePasses[volumeId] = passes
     }
 
     // MARK: - Compilation Document Loading
@@ -793,7 +895,10 @@ public final class BrowserViewModel {
     /// an interior grouping node shows only its child groups (and any direct documents).
     ///
     /// ## What short-circuits, and what deliberately does not (#1301)
-    /// Only `.loaded` returns early. `.failed` does not, which is what makes the error row's
+    /// Only `.loaded` returns early, and only while no indexing pass over the volume has ended since the
+    /// rows were read (``finishedPasses(of:)``, L162). Rows read again stay on screen until the new ones are
+    /// in, so an update doesn't blank the list or lose the reader's place in it. `.failed` does not return
+    /// early, which is what makes the error row's
     /// **Retry** button — and the pipeline back-fill's `.onChange` kick — work by simply calling
     /// this again. `.loading` does not either: re-entering is idempotent and self-healing, where
     /// returning on it would let a load cancelled mid-flight strand its section on the spinner
@@ -812,7 +917,9 @@ public final class BrowserViewModel {
     /// gated on a `volume != nil` lookup through `allSubseriesGroups` that the load never needed.
     public func loadDocuments(for section: VolumeSection, volumeId: String) async {
         let key = compilationKey(volumeId: volumeId, sectionId: section.sectionId)
-        guard !documentLoadState(forKey: key).isLoaded else { return }
+        let passes = finishedPasses(of: volumeId)
+        let isLoaded = documentLoadState(forKey: key).isLoaded
+        guard !isLoaded || documentPasses[key] != passes else { return }
         guard let pipeline = indexingPipeline else {
             // Recorded rather than returned silently — but the honest scope of that is narrow, and
             // two comments in this branch's first round overstated it. NO VIEW REACHES THIS. Every
@@ -827,7 +934,7 @@ public final class BrowserViewModel {
             documentLoadStates[key] = .failed(BrowserIndexingError.pipelineUnavailable)
             return
         }
-        documentLoadStates[key] = .loading
+        if !isLoaded { documentLoadStates[key] = .loading }
         do {
             #if DEBUG
             // Inert unless FRUS_UI_TEST_FAIL_DOCUMENT_LOAD names this section. It throws where the
@@ -837,15 +944,23 @@ public final class BrowserViewModel {
             // And, separately, holds a load open so the in-flight row can be seen at all.
             await UITestBrowseSeams.delayLoadIfRequested(sectionId: section.sectionId)
             #endif
+            // After an update the section's documents are the ones its volume's contents list now, and not the
+            // ones they listed when the reader opened it.
+            await loadStructure(of: volumeId)
             let all = try await pipeline.documents(forVolume: volumeId)
-            let sectionIds = Set(section.documentIds)
+            // A read begun after a later pass may have answered already (`keep(_:of:readAfter:)`).
+            guard passes >= documentPasses[key, default: passes] else { return }
+            let current = self.section(openedAs: section, in: volumeId)
+            let sectionIds = Set(current.documentIds)
             // Rows first, THEN the state. The view reads both, and this order means a render
             // triggered by the state's write always finds the rows already there.
             compilationDocuments[key] = all.filter { sectionIds.contains($0.documentId) }
             // The section's own text (#1536) comes from the same read, so it is there with them.
-            compilationOwnText[key] = section.ownTextEntry(among: all)
+            compilationOwnText[key] = current.ownTextEntry(among: all)
+            documentPasses[key] = passes
             documentLoadStates[key] = .loaded
         } catch {
+            guard passes >= documentPasses[key, default: passes] else { return }
             documentLoadStates[key] = .failed(error)
             #if DEBUG
             print("[BrowserView] Failed to load documents for \(key): \(error)")
@@ -856,9 +971,30 @@ public final class BrowserViewModel {
     // MARK: - Indexing
 
     /// Returns `true` if the volume has been indexed (has entries in `document_cache`).
+    ///
+    /// The index answers, as it always has. `AppState`'s answer is read first, for its change alone, so that a list
+    /// or a page that draws this one is drawn again when an indexing pass or a removal ends, whichever window ran it
+    /// (L162, #2315). It can't stand in for the index, which it lags twice. Rebuild Index empties it, and its pass
+    /// names no volume until it ends, so the volumes the pass has reached would read as not indexed. And a removal
+    /// empties the index a moment before `AppState` lets the volume go: a section opened in that moment would load no
+    /// documents, and keep its empty list for the rest of the launch.
     public func isIndexed(_ volumeId: String) -> Bool {
         guard let pipeline = indexingPipeline else { return false }
+        _ = appIsVolumeIndexed?(volumeId)
         return (try? pipeline.isVolumeIndexed(volumeId)) ?? false
+    }
+
+    /// Whether nothing of the volume is on the device, neither its file nor its documents in the index, as after a
+    /// removal (L162, #2315): a section's page then offers the download, as the volume's own page does, and not an
+    /// index of a file that has gone.
+    ///
+    /// `false` until there is a download manager to ask, so that no page says a volume is missing at launch, before
+    /// anyone has looked.
+    ///
+    /// - Parameter volumeId: The stable volume identifier.
+    /// - Returns: `true` when the volume is known to be neither downloaded nor indexed.
+    public func isAbsent(_ volumeId: String) -> Bool {
+        downloadManager != nil && !isDownloaded(volumeId) && !isIndexed(volumeId)
     }
 
     /// Triggers indexing for a single volume. While the pipeline runs, `isIndexing` is `true` and
@@ -943,6 +1079,29 @@ public final class BrowserViewModel {
         case .places: return 1
         case .topics: return 2
         }
+    }
+}
+
+// MARK: - VolumeStructure, by a section's id
+
+extension VolumeStructure {
+
+    /// The section with this id, at any depth, or `nil` where the volume lists none: how a section's page finds its
+    /// section again once an update has changed the volume (L162, the owner's answer 732). Browse and the Mac's Corpus
+    /// Browser both ask it. No volume of the corpus lists one id twice (553 volumes, index version 78), and the most
+    /// any lists is 404 (`frus1946v03`).
+    ///
+    /// - Parameter sectionId: `VolumeSection.sectionId`.
+    /// - Returns: The section.
+    func section(withId sectionId: String) -> VolumeSection? {
+        func find(in sections: [VolumeSection]) -> VolumeSection? {
+            for section in sections {
+                if section.sectionId == sectionId { return section }
+                if let below = find(in: section.subsections) { return below }
+            }
+            return nil
+        }
+        return find(in: sections)
     }
 }
 

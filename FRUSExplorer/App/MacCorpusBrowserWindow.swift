@@ -373,7 +373,7 @@ struct CorpusBrowserWindowView: View {
                                 CorpusVolumeDetailView(volume: entry, path: $detailPath)
                             }
                         case .section(let volumeId, let section):
-                            CorpusSectionDocumentView(volumeId: volumeId, section: section, path: $detailPath)
+                            CorpusSectionDocumentView(volumeId: volumeId, opened: section, path: $detailPath)
                         case .axisList(let spec):
                             MacAxisVolumeListView(spec: spec, path: $detailPath)
                         case .scopeEditor(let id):
@@ -1303,6 +1303,9 @@ private struct BoundedSubjectsBlock: View {
 ///          the banner over them follows the index, after the page's own download too. Download Volume opens
 ///          a volume whose file is already here, where it waited on "Downloading…" for good, and tells the
 ///          window, whose counts and marks then agree
+///   1.16 — L162: reads its contents again when the index has taken an update in (#2312), where it went on
+///          listing the file's before the update; and leaves "Downloading…" when the download is cancelled
+///          (#2313), where it stayed until it was opened again
 private struct CorpusVolumeDetailView: View {
     let volume: VolumeManifestEntry
     /// The window's detail-column path; opening a section pushes onto it.
@@ -1505,11 +1508,7 @@ private struct CorpusVolumeDetailView: View {
 
     /// Where this page's volume stands, as the app's state says it in every window (L132, #2230).
     private var presence: CorpusVolumePresence {
-        CorpusVolumePresence(
-            isQueued: appState.downloadQueue.contains(volume.volumeId),
-            isDownloaded: appState.isVolumeDownloaded(volume.volumeId),
-            isIndexed: appState.isVolumeIndexed(volume.volumeId),
-            isInterrupted: appState.interruptedVolumeIds.contains(volume.volumeId))
+        CorpusVolumePresence(of: volume.volumeId, in: appState)
     }
 
     /// The page's phase, as ``CorpusVolumePageFollow`` reads it.
@@ -2053,15 +2052,22 @@ private struct DiscoveredMetadataRow: View {
 ///   1.7 — 2026-10-11 (#1536): a section that holds documents or sections and prints text of
 ///          its own lists that text's row first, above both lists; `loadDocuments` finds the
 ///          row by `VolumeSection.ownTextEntry(among:)`
+///   1.8 — L162 (the owner's answer 732): the page is read again when an indexing pass over its volume ends, and
+///          shows its section as the pass left it, so an open chapter shows an update; it kept its list until it was
+///          opened again
 private struct CorpusSectionDocumentView: View {
     let volumeId: String
-    let section: VolumeSection
+    /// The section as it was when the reader opened it, which is what the window's path keeps.
+    let opened: VolumeSection
     /// The window's detail-column path; a subsection row pushes deeper onto it.
     @Binding var path: [CorpusNavValue]
 
     @Environment(AppState.self) private var appState
     @Environment(\.openWindow) private var openWindow
 
+    /// The section as the index has it, once the page has read it: an update can change what a section holds after
+    /// the reader has opened it (L162, the owner's answer 732).
+    @State private var current: VolumeSection? = nil
     @State private var documents: [DocumentBrowserEntry] = []
     /// The row the index holds for the text this section prints at its own level (#1536), or
     /// `nil`: `VolumeSection.ownTextEntry(among:)`, the rule Browse on iPhone and iPad asks.
@@ -2085,6 +2091,9 @@ private struct CorpusSectionDocumentView: View {
     @State private var selectedPerson: PersonIndexEntry? = nil
 
     // MARK: - Section Routing
+
+    /// The section the page shows.
+    private var section: VolumeSection { current ?? opened }
 
     /// `true` when this section is a prose-only div (front matter, or a chapter) that can be opened
     /// directly as a document, bypassing the indexed document list.
@@ -2112,7 +2121,10 @@ private struct CorpusSectionDocumentView: View {
             sectionContent
         }
         .navigationTitle(section.title)
-        .task {
+        // As the page opens, and again each time an indexing pass over its volume ends (L162, the owner's
+        // answer 732): an update replaces the volume's file, and the section with it.
+        .task(id: appState.finishedIndexingPasses[volumeId, default: 0]) {
+            await findSection()
             // Skip the document-list fetch for sections handled by dedicated views.
             if canReadSectionDirectly || isPersonsSection || isSourcesSection {
                 isLoading = false
@@ -2315,12 +2327,25 @@ private struct CorpusSectionDocumentView: View {
         }
     }
 
+    /// Finds the section again in what the index has of its volume, or leaves it as it was where the index has nothing
+    /// or no longer lists it (L162, the owner's answer 732). Browse asks the same of its own copy, in
+    /// `BrowserViewModel.section(openedAs:in:)`.
+    private func findSection() async {
+        guard let pipeline = appState.indexingPipeline,
+              let structure = try? await pipeline.cachedVolumeStructure(forVolumeId: volumeId),
+              let found = structure.section(withId: opened.sectionId),
+              // A pass that has ended since starts this again, and its read is the one to keep.
+              !Task.isCancelled else { return }
+        current = found
+    }
+
     private func loadDocuments() async {
         guard let pipeline = appState.indexingPipeline else {
             volumeIndexed = false; isLoading = false; return
         }
         volumeIndexed = (try? pipeline.isVolumeIndexed(volumeId)) == true
         let all = (try? await pipeline.documents(forVolume: volumeId)) ?? []
+        guard !Task.isCancelled else { return }
         // Direct documents only (`documentIds`, not `allDocumentIds`); subsections list and
         // load their own, so a compilation with chapters isn't flattened into one long list.
         let sectionIds = Set(section.documentIds)

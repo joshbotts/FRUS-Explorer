@@ -138,6 +138,8 @@ import SwiftData
 ///          cluster on the Semantic Clusters axis
 ///   2.25 — L109 (#2043): a document level's reader is told when Back went to it (`BrowserViewModel.pathWentBack`),
 ///          which the two-pane layout hands a new document in place, so that Back keeps the rail as the reader left it
+///   2.26 — L162 (#2315): hands the view model `AppState`'s answers about a volume, which Browse's lists and pages
+///          hear change: whether it's on the device, whether it's in the index, and how many of its passes have ended
 struct BrowserView: View {
 
     @Environment(AppState.self) private var appState
@@ -1054,7 +1056,7 @@ struct BrowserView: View {
             case .corpus:            CorpusView(vm: vm)
             case .subseries(let g):  SubseriesView(vm: vm, group: g)
             case .volume(let e):     VolumeView(vm: vm, volume: e)
-            case .compilation(let vid, let s): CompilationView(vm: vm, volumeId: vid, section: s)
+            case .compilation(let vid, let s): CompilationView(vm: vm, volumeId: vid, opened: s)
             // L109 (#2043): the two-pane layout's one reader is handed the document Back went to in place, so it is told.
             case .document(let e):   DocumentView(entry: e, onNavigateToDocument: pushInBrowseStack,
                                                   arrivedByBack: vm.pathWentBack)
@@ -1367,12 +1369,7 @@ struct BrowserView: View {
 
     private func bootstrapViewModel() {
         guard viewModel == nil else { return }
-        let vm = BrowserViewModel(
-            manifestStore: appState.manifestStore,
-            tagStore: appState.volumeLevelTagStore,
-            downloadManager: appState.downloadManager,
-            indexingPipeline: appState.indexingPipeline
-        )
+        let vm = BrowserViewModel(appState: appState)
         vm.filterDownloadedOnly = appState.filterDownloadedOnly
         viewModel = vm
         #if DEBUG

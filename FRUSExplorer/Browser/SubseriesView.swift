@@ -482,6 +482,7 @@ struct VolumeRowLabel: View {
 ///   1.0 — Session 115: initial implementation
 ///   1.1 — #1051 B-3: internal (not `private`) — the shared R-1 `VolumeListView` composes
 ///          it after the pan-axis scope items
+///   1.2 — L162 (#2315): Download Volume asks `AppState` whether the file is here, as the row's marks do
 struct VolumeRowContextMenu: View {
     let volume: VolumeManifestEntry
     @Environment(AppState.self) private var appState
@@ -491,7 +492,7 @@ struct VolumeRowContextMenu: View {
     var body: some View {
         // #777: no Download affordance for a side-loaded volume — there is nothing to fetch, and
         // the file is already here. `downloadUrl == nil` is exactly that condition.
-        if let dm = appState.downloadManager, !dm.isVolumeDownloaded(volume.volumeId),
+        if let dm = appState.downloadManager, !appState.isVolumeDownloaded(volume.volumeId),
            volume.downloadUrl != nil {
             Button {
                 Task { await dm.enqueueDownload(volume) }

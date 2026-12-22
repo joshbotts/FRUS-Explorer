@@ -60,9 +60,13 @@ import SwiftUI
 ///          is recorded as accepted rather than gated
 ///   1.3 — FRUSCoreKit, part 1: text only. `VolumeStructure.swift` moved to `FRUSCoreKit/Browser/`
 ///          and lost four lines, so the vacuous-scan measurement is cited at line 196
+///   1.4 — L162 (the owner's answer 732): the volume's load and a section's run again when an indexing pass over the
+///          volume ends, so the page on screen shows an update; a section's load key is now more than the cache key
+///          its rows are stored under
 public enum BrowseLoadKey {
 
-    /// One compilation section's documents — **also the cache key** the rows are stored under.
+    /// One compilation section's documents: **the cache key** the rows are stored under, and what the
+    /// load's own key begins with (``compilationLoad(volumeId:sectionId:finishedPasses:)``).
     ///
     /// `BrowserViewModel.compilationKey(volumeId:sectionId:)` forwards to this, so the task's id
     /// and the dictionary the load writes into cannot drift apart: there is one definition.
@@ -75,16 +79,36 @@ public enum BrowseLoadKey {
         "\(volumeId)/\(sectionId)"
     }
 
-    /// One volume's structure (`VolumeView`).
+    /// One compilation section's load (`CompilationView`): the section, and how many of its volume's
+    /// indexing passes have ended (L162, the owner's answer 732).
+    ///
+    /// The count is what runs the load again while the page is open: an update leaves the section and its
+    /// volume as they were, and until answer 732 nothing asked for the new documents until a relaunch.
+    ///
+    /// - Parameters:
+    ///   - volumeId: The volume the section belongs to.
+    ///   - sectionId: The section's `xml:id`, which is unique within its volume.
+    ///   - finishedPasses: `BrowserViewModel.finishedPasses(of:)`.
+    /// - Returns: The key.
+    public static func compilationLoad(volumeId: String, sectionId: String, finishedPasses: Int) -> String {
+        "\(compilation(volumeId: volumeId, sectionId: sectionId))#\(finishedPasses)"
+    }
+
+    /// One volume's structure (`VolumeView`), read again when one of the volume's indexing passes ends
+    /// (L162, the owner's answer 732).
     ///
     /// A `.volume → .volume` step **is** reachable: `CorpusView`'s root search calls
     /// `BrowserViewModel.select(_:)`, which assigns the path rather than appending to it, and on
     /// regular-width iPad that list pane stands beside a detail pane that may already be showing a
     /// volume. So this is a live reuse step, not a latent one.
     ///
-    /// - Parameter volumeId: The volume being shown.
+    /// - Parameters:
+    ///   - volumeId: The volume being shown.
+    ///   - finishedPasses: `BrowserViewModel.finishedPasses(of:)`.
     /// - Returns: The key.
-    public static func volume(_ volumeId: String) -> String { volumeId }
+    public static func volume(_ volumeId: String, finishedPasses: Int) -> String {
+        "\(volumeId)#\(finishedPasses)"
+    }
 
     /// One semantic cluster's membership (`ClusterDocumentsView`).
     ///
@@ -118,7 +142,8 @@ public enum BrowseLoadKey {
 
 extension View {
 
-    /// Loads a compilation section's documents, keyed on the section it loads for (#1301).
+    /// Loads a compilation section's documents, keyed on the section it loads for (#1301), and again
+    /// when an indexing pass over its volume ends (L162, the owner's answer 732).
     ///
     /// ## Why this is a modifier and not a `.task(id:)` at the call site
     /// Three defects of the same shape live in the two lines this replaces, and each survived
@@ -165,16 +190,18 @@ extension View {
     func compilationDocumentLoad(vm: BrowserViewModel,
                                  volumeId: String,
                                  section: VolumeSection) -> some View {
-        task(id: BrowseLoadKey.compilation(volumeId: volumeId, sectionId: section.sectionId)) {
+        task(id: BrowseLoadKey.compilationLoad(volumeId: volumeId, sectionId: section.sectionId,
+                                               finishedPasses: vm.finishedPasses(of: volumeId))) {
             guard CompilationDocumentsPresentation.shouldLoad(isIndexed: vm.isIndexed(volumeId))
             else { return }
             await vm.loadDocuments(for: section, volumeId: volumeId)
         }
     }
 
-    /// Loads a volume's structure, keyed on the volume it loads for (#1301 round 3).
+    /// Loads a volume's structure, keyed on the volume it loads for (#1301 round 3), and again when an
+    /// indexing pass over it ends (L162, the owner's answer 732).
     ///
-    /// A `.volume → .volume` step **is** reachable — see ``BrowseLoadKey/volume(_:)`` — and
+    /// A `.volume → .volume` step **is** reachable — see ``BrowseLoadKey/volume(_:finishedPasses:)`` — and
     /// `loadVolumeStructure(for:)` guards on `volumeStructures[volumeId] == nil`, so a bare
     /// `.task` leaves the second volume with no structure at all and `VolumeView` holds "Loading
     /// structure…" for the life of the process. `BrowseNestedSectionTests`'
@@ -186,7 +213,7 @@ extension View {
     /// - Returns: The view, with the keyed load attached.
     @MainActor
     func volumeStructureLoad(vm: BrowserViewModel, volume: VolumeManifestEntry) -> some View {
-        task(id: BrowseLoadKey.volume(volume.volumeId)) {
+        task(id: BrowseLoadKey.volume(volume.volumeId, finishedPasses: vm.finishedPasses(of: volume.volumeId))) {
             await vm.loadVolumeStructure(for: volume)
         }
     }

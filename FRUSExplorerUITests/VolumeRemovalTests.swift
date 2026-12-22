@@ -61,6 +61,11 @@ import UIKit
 ///   confirmation, the sheet read "No Removable Volumes" and no longer listed the volume. What the
 ///   sheet may NOT keep — a volume another removal took meanwhile — needs a second removal in a
 ///   second window, which this suite cannot drive; `DownloadedVolumesListModelTests` pins it.
+/// - ``testBrowseFollowsARemoval()`` — **both idioms** (#2315), and the one test that stands in Browse.
+///   It asks for the catalogue volume's removal, held as above, goes to the volume's row in Browse
+///   before the removal runs, and touches nothing more: the row must lose its Downloaded and Indexed
+///   marks and stay listed. To that list it is a removal made in another window, which this suite
+///   cannot drive. On the code before L162 the row kept both marks after the volume had gone.
 ///
 /// Three checks ride along, each in a test that runs on both idioms:
 /// - ``testFreeUpSpaceKeepsItsVolumeWhileRemovingIt()`` taps the row being removed, mid-removal,
@@ -104,6 +109,7 @@ import UIKit
 ///   1.4 — R5 (1.0 (1823)): `removalHoldSeconds` 40 → 90 and `freeUpHoldSeconds` 20 → 45, the fix
 ///          each timing guard names, after L20 measured both walks past their holds under Xcode 27.2
 ///   1.5 — L142 (#2251): a popover is closed by the dismiss region whose frame is the window's
+///   1.6 — L162 (#2315): `testBrowseFollowsARemoval`
 //
 // Note: the XCUI APIs are main-actor isolated, so the class is `@MainActor` and overrides the ASYNC
 // `setUp`/`tearDown` (see the note at the head of `UIObstructionTests`).
@@ -121,10 +127,17 @@ final class VolumeRemovalTests: XCTestCase {
     /// Free Up Space's one candidate.
     private static let catalogueVolumeId = "frus1961-63v06"
 
-    /// A phrase from the catalogue volume's title, which is how Free Up Space names its row.
+    /// A phrase from the catalogue volume's title, which is how Free Up Space and Browse name its row.
     private static let catalogueTitle = "Kennedy-Khrushchev"
 
-    /// How long `testRemovalMarkSurvivesLeavingTheHub` holds the removal open, in seconds. Leaving
+    /// How Browse's row for the catalogue volume's subseries begins.
+    private static let catalogueSubseries = "Subseries 1961-63"
+
+    /// What Browse's row for a volume on the device reads: its two marks' accessibility labels.
+    private static let browseMarks = ["Downloaded", "Indexed"]
+
+    /// How long `testRemovalMarkSurvivesLeavingTheHub`, and `testBrowseFollowsARemoval` after it, hold
+    /// the removal open, in seconds. The first is the longer walk, and the one measured here. Leaving
     /// and re-entering takes Back, Back, the Volumes & Storage row and Show all at XCUITest's pace:
     /// measured, 13.8 s on iPad Pro 11-inch at iOS 26.4 and 17.1 s at iOS 27.0, so 25 s left too
     /// little room for a loaded machine. Under Xcode 27.2 the same walk took 43.6 to 50.2 s on the
@@ -435,7 +448,100 @@ final class VolumeRemovalTests: XCTestCase {
         requireListStillShowsTheNeighbour()
     }
 
+    // MARK: - #2315
+
+    /// A volume's row in Browse loses its marks when the volume goes, with nothing touched, and stays
+    /// listed.
+    func testBrowseFollowsARemoval() throws {
+        launchApp(holdingRemovalsFor: Self.removalHoldSeconds)
+        try openVolumeList()
+        _ = try askToRemove(Self.catalogueVolumeId)
+        try requireConfirmButton().tap()
+        let confirmedAt = Date()
+
+        // The removal is held at its first step, so the volume is still here when its row comes up.
+        let row = openTheCatalogueRowInBrowse()
+        let held = row.label
+        let arrived = Date().timeIntervalSince(confirmedAt)
+        print("[VolumeRemovalTests] in Browse's list "
+              + String(format: "%.1f s after the confirmation", arrived) + "; the row reads \"\(held)\"")
+        XCTAssertLessThan(arrived, Double(Self.removalHoldSeconds) - 2, """
+            Going from the confirmation to Browse's list took \(Int(arrived)) s, so the \
+            \(Self.removalHoldSeconds)-s hold may have ended and nothing below can be read. Raise \
+            `removalHoldSeconds`.
+            """)
+        for mark in Self.browseMarks {
+            XCTAssertTrue(held.contains(mark), """
+                While its removal is held, \(Self.catalogueVolumeId)'s row in Browse reads "\(held)", \
+                without "\(mark)", so its losing the mark below would say nothing.
+                """)
+        }
+
+        // The removal finishes; nothing is touched.
+        let unmarked = NSPredicate(format: "exists == true AND NOT (label CONTAINS %@) AND NOT (label CONTAINS %@)",
+                                   argumentArray: Self.browseMarks)
+        let followed = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: unmarked, object: row)],
+                                        timeout: TimeInterval(Self.removalHoldSeconds + 30)) == .completed
+        let left = row.exists ? "\"\(row.label)\"" : "nothing: it is no longer listed"
+        print("[VolumeRemovalTests] "
+              + String(format: "%.1f s after the confirmation", Date().timeIntervalSince(confirmedAt))
+              + " the row in Browse reads \(left)")
+        keepScreenshot(named: "Browse's list after the removal")
+        XCTAssertTrue(followed, """
+            \(Self.catalogueVolumeId) has been removed, and \(Self.removalHoldSeconds + 30) s after the \
+            confirmation its row in Browse reads \(left). A list on screen does not hear a removal \
+            made in another window (#2315).
+            """)
+
+        // A launch opens on the tab the last run left, and this suite's others begin in Settings.
+        navigator.select(.settings)
+    }
+
     // MARK: - Navigation
+
+    /// Browse ▸ Subseries ▸ the catalogue volume's subseries, scrolled to the volume's row.
+    private func openTheCatalogueRowInBrowse() -> XCUIElement {
+        XCTAssertTrue(navigator.select(.browse).tapped, "The Browse tab could not be selected")
+        let tile = app.buttons["browse.root.subseriesTile"].firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 20), "Browse's root shows no Subseries tile")
+        tile.tap()
+        let subseries = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH %@", Self.catalogueSubseries)).firstMatch
+        XCTAssertTrue(dragUntilReachable(subseries), """
+            Browse's subseries show no reachable row beginning "\(Self.catalogueSubseries)". Tree:
+            \(app.debugDescription)
+            """)
+        subseries.tap()
+        let row = app.buttons.matching(
+            NSPredicate(format: "label CONTAINS[c] %@", Self.catalogueTitle)).firstMatch
+        XCTAssertTrue(dragUntilReachable(row), """
+            \(Self.catalogueSubseries) shows no reachable row for \(Self.catalogueVolumeId). Tree:
+            \(app.debugDescription)
+            """)
+        return row
+    }
+
+    /// Drags Browse's list up until `element` is reachable above the window's last quarter, or gives up.
+    ///
+    /// An iPhone that is not signed in to iCloud draws a banner in that quarter, and it takes the taps
+    /// of the rows under it. Each drag moves the list less than a screen, so no row goes by unseen, and
+    /// is made at 70% of the width, which is the detail pane where an iPad draws two.
+    private func dragUntilReachable(_ element: XCUIElement, drags: Int = 16) -> Bool {
+        _ = element.waitForExistence(timeout: 5)
+        let window = app.windows.firstMatch
+        func isReachable() -> Bool {
+            element.exists && element.isHittable
+                && element.frame.midY < window.frame.minY + window.frame.height * 0.75
+        }
+        for _ in 0..<drags where !isReachable() {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.75))
+                .press(forDuration: 0.05,
+                       thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.35)),
+                       withVelocity: .slow, thenHoldForDuration: 0.1)
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        return isReachable()
+    }
 
     /// Waits out a boot indexing pass, closing the education sheet its banner opens.
     ///

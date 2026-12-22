@@ -219,6 +219,8 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///          hold, so on the Mac App Nap no longer slows the person roll-up behind other windows
 ///   4.40 — L143 (#2250, decision 1095): `LaunchReindexActivity`, the Mac's activity for the hold, which asks for
 ///          latency-critical work except in Low Power Mode
+///   4.41 — L162 (#2312, #2313): `finishedIndexingPasses` and `cancelledDownloads`, each volume's counts, so that the
+///          Mac Corpus Browser's page hears an update taken into the index and its download cancelled
 
 // MARK: - CloudKitSyncState
 
@@ -1547,8 +1549,8 @@ final class AppState {
 
     /// A download has ended (L20, #1920, HCD-3): a failure is kept for its volume's page, and a
     /// download that landed forgets its volume's. `DownloadManager`'s `onTransferFinished` calls
-    /// this, once for each transfer. A cancel changes nothing: a volume queued again has already
-    /// left this list.
+    /// this, once for each transfer. A cancel is counted (``cancelledDownloads``) and changes nothing
+    /// else: a volume queued again has already left this list.
     ///
     /// - Parameters:
     ///   - volumeId: The volume whose transfer ended.
@@ -1563,7 +1565,7 @@ final class AppState {
             // `isVolumeDownloaded(_:)` find it when they are drawn again.
             volumeFilesDidChange()
         case .cancelled:
-            break
+            cancelledDownloads[volumeId, default: 0] += 1
         }
     }
 
@@ -1618,6 +1620,24 @@ final class AppState {
         if hasReadIndexedVolumeIds { return indexedVolumeIds.contains(volumeId) }
         return (try? indexingPipeline?.isVolumeIndexed(volumeId)) == true
     }
+
+    /// How many indexing passes over each volume have finished since launch, by volume id (L162, #2312).
+    ///
+    /// An update in place leaves every other answer about its volume as it was: the file was here before it and is
+    /// here after it, and so were the volume's rows in the index. Only this count moves when a pass has read the new
+    /// file, so a view that shows what the last pass read follows it, as the Mac Corpus Browser's volume page does.
+    /// ``markVolumeIndexed(_:)`` moves it, at the end of each pass over one volume.
+    ///
+    /// A whole-library pass moves no volume's count: its end names none. It reads again the files already here, and
+    /// Rebuild Index empties ``indexedVolumeIds`` before it, which a view hears.
+    private(set) var finishedIndexingPasses: [String: Int] = [:]
+
+    /// How many of each volume's downloads have been cancelled since launch, by volume id (L162, #2313).
+    ///
+    /// ``downloadQueue`` lets a volume go when its download lands, when it is cancelled, and while a failed attempt
+    /// waits to retry, so a volume that has left the queue may still be on its way. This count moves only for a
+    /// cancel, which ends the wait. ``recordDownloadOutcome(_:outcome:)`` moves it.
+    private(set) var cancelledDownloads: [String: Int] = [:]
 
     // MARK: - Person Rollup Signal
 
@@ -3136,11 +3156,12 @@ final class AppState {
         #endif
     }
 
-    /// Records that `volumeId` finished indexing. An empty id — the end-of-pass signal of a
-    /// whole-index pass, which names no volume — is ignored.
+    /// Records that `volumeId` finished indexing, and counts the pass (``finishedIndexingPasses``). An
+    /// empty id — the end-of-pass signal of a whole-index pass, which names no volume — is ignored.
     func markVolumeIndexed(_ volumeId: String) {
         guard !volumeId.isEmpty else { return }
         indexedVolumeIds.insert(volumeId)
+        finishedIndexingPasses[volumeId, default: 0] += 1
         if indexedVolumeReadsInFlight > 0 { indexedVolumeEdits.append(.indexed(volumeId)) }
     }
 
