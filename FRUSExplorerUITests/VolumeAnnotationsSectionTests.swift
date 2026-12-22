@@ -732,12 +732,13 @@ enum UndownloadedVolumeWalk {
     }
 }
 
-// MARK: - VolumeBarTitleTests (L136, #2261; L150)
+// MARK: - VolumeBarTitleTests (L136, #2261; L150; L165, #2318)
 
 /// A volume's page draws the volume's title in its navigation bar on the two lines its title view asks for,
 /// wherever one line can't hold it (#2261), and without the series' name (L150, the owner's answers 614, 634 and
-/// 636), on an iPhone and on an iPad at every width (answer 635). VoiceOver still reads the whole title. Its crumb in
-/// Browse's breadcrumb bar draws the same words (answer 649).
+/// 636), on an iPhone and on an iPad at every width (answer 635). In a narrow iPad window it may take a third line
+/// (L165, #2318, answer 733). VoiceOver still reads the whole title. Its crumb in Browse's breadcrumb bar draws the
+/// same words (answer 649).
 ///
 /// ## The defects
 /// - **One line (L136, #2261).** `TwoLineNavTitleView` gives a title with no parent line two lines and lets it
@@ -754,6 +755,9 @@ enum UndownloadedVolumeWalk {
 /// - **The crumb (L150, answer 649).** Under the bar, on an iPhone and in an iPad window at a compact width, Browse's
 ///   breadcrumb draws the volume's crumb in one line cut at 220 points, which the series' name alone fills: it drew
 ///   *Foreign Relations of the United State…*, and the 553 volumes' crumbs drew four different strings.
+/// - **Two lines in 175 points (L165, #2318).** Without the series' name, the narrow window's bar drew *1961–1963,
+///   Volume VI, / Kennedy-Khrushchev Exch…*, in smaller text. Measured in Core Text, 248 of the 553 titles were cut
+///   there, against 106 on an iPhone 17.
 ///
 /// ## Oracles
 /// The title view is one accessibility element in the bar whose label is the whole title. Each test finds it by
@@ -767,10 +771,12 @@ enum UndownloadedVolumeWalk {
 ///   and open with the volume's own words, *1961–1963, Volume VI, Kennedy*. On an iPhone, where two lines hold the
 ///   whole title, and on an iPad at its full width, where one does, it must hold all of *Kennedy-Khrushchev Exchanges*
 ///   too.
-/// - **The narrow window:** the same, in an iPad window narrowed by its corner grip to its least width, 375 points,
-///   but for the title's end: the title view there is 175 points wide, where this title needs three lines even
-///   shrunk. The test logs the element's frame. It skips on an iPhone, and where the window doesn't come to 100
-///   points narrower than the screen. `tearDown` widens the window after each test that narrows it, since iPadOS
+/// - **The narrow window:** the same, all of *Kennedy-Khrushchev Exchanges* too, in an iPad window narrowed by its
+///   corner grip to its least width, 375 points. The title view there is 175 points wide, where this title needs
+///   three lines even shrunk, so its end is what tells three lines from two. The test logs the element's frame, and
+///   reads the page opened after the narrowing: a frame keeps the height it had when the page opened, however the
+///   window's width then changes the lines drawn (L165). It skips on an iPhone, and where the window doesn't come to
+///   100 points narrower than the screen. `tearDown` widens the window after each test that narrows it, since iPadOS
 ///   opens a window at its last size. The bar's two tests sort first and read the window as it opened, and the two
 ///   that narrow it measure against the screen's width, so neither depends on the other's widening.
 /// - **The crumb:** found by the whole title VoiceOver reads, as the static text below the bar's title view and no
@@ -786,6 +792,7 @@ enum UndownloadedVolumeWalk {
 ///   1.0 — L136 (#2261): initial implementation
 ///   1.1 — L150 (answers 614, 634, 635 and 636): the words the bar draws, at full width and in a narrow iPad window
 ///   1.2 — L150 (answer 649): the volume's crumb
+///   1.3 — L165 (#2318, answer 733): the narrow window's title is read to its end, which a third line holds
 @MainActor
 final class VolumeBarTitleTests: XCTestCase {
 
@@ -864,11 +871,12 @@ final class VolumeBarTitleTests: XCTestCase {
         let title = openTheSeededVolumesBarTitle()
         let drawn = try wordsDrawn(by: title, named: "L150 the bar's title as drawn")
         attachScreen(named: "L150 the volume's page and its bar")
-        requireTheShortTitle(drawn, in: title, whole: true, where: "")
+        requireTheShortTitle(drawn, in: title, where: "")
     }
 
-    /// L150 (answer 635): in an iPad window narrowed to its least width, 375 points, where the bar's title view is
-    /// narrower than an iPhone 17's, it draws the title without the series' name too, the volume's own words first.
+    /// L150 (answer 635) and L165 (#2318): in an iPad window narrowed to its least width, 375 points, where the bar's
+    /// title view is narrower than an iPhone 17's, it draws the title without the series' name too, and all of the
+    /// words that tell the volume apart, on the third line it may take there.
     func testTheNarrowWindowsBarLeavesOffTheSeriesName() throws {
         guard UIDevice.current.userInterfaceIdiom == .pad else {
             throw XCTSkip("An iPhone's window does not narrow: testTheBarLeavesOffTheSeriesName reads its bar.")
@@ -877,7 +885,7 @@ final class VolumeBarTitleTests: XCTestCase {
         let title = openTheSeededVolumesBarTitle()
         let drawn = try wordsDrawn(by: title, named: "L150 the bar's title in a \(narrow.width)-point window")
         attachScreen(named: "L150 the volume's page in a \(narrow.width)-point window")
-        requireTheShortTitle(drawn, in: title, whole: false, where: narrow.place)
+        requireTheShortTitle(drawn, in: title, where: narrow.place)
     }
 
     /// L150 (answer 649): the volume's crumb, in Browse's breadcrumb bar under the navigation bar, draws the volume's
@@ -951,16 +959,15 @@ final class VolumeBarTitleTests: XCTestCase {
         return title
     }
 
-    /// Logs what the bar draws, and requires none of the series' name in it and the seeded volume's own words first,
-    /// to their end where `whole`.
+    /// Logs what the bar draws, and requires none of the series' name in it and the seeded volume's own words, first
+    /// and to their end: two lines hold them on an iPhone 17 and one on an iPad at its full width, and three in a
+    /// window at its least width (L165).
     ///
     /// - Parameters:
     ///   - drawn: The words Vision read in the title view.
     ///   - title: The title view.
-    ///   - whole: Whether two lines hold the title's words to their end here, as on an iPhone 17 and an iPad at its
-    ///     full width. In a window at its least width they don't, and the bar ends the title in an ellipsis.
     ///   - place: Where the bar was read, for the log and the failure, or `""` for the window as it opened.
-    private func requireTheShortTitle(_ drawn: String, in title: XCUIElement, whole: Bool, where place: String) {
+    private func requireTheShortTitle(_ drawn: String, in title: XCUIElement, where place: String) {
         let reading = """
             \(place.isEmpty ? "" : "\(place), ")the title view is \(Int(title.frame.width)) × \
             \(String(format: "%.1f", title.frame.height)) pt, and Vision reads “\(drawn)” there
@@ -974,10 +981,9 @@ final class VolumeBarTitleTests: XCTestCase {
         XCTAssertTrue(words.hasPrefix(Self.letters("1961–1963, Volume VI, Kennedy")), """
             The bar leaves off the series' name but doesn't open with the volume's own words: \(reading).
             """)
-        guard whole else { return }
         XCTAssertTrue(words.contains(Self.letters("Kennedy-Khrushchev Exchanges")), """
-            The bar leaves off the series' name but not all of the words that tell the volume apart, which two lines \
-            hold here: \(reading).
+            The bar leaves off the series' name but doesn't draw all of the words that tell the volume apart, which \
+            its lines hold here, the third of them in a narrow iPad window (#2318): \(reading).
             """)
     }
 

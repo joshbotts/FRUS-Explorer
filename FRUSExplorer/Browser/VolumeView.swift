@@ -79,12 +79,18 @@ import SwiftUI
 ///          the in-app browser (`FollowedPrintedPageButton`), where the site has it
 ///   2.15 — L150 (answers 614, 634, 635 and 636): the bar draws the volume's title without the series' name, on
 ///          iPhone and iPad at every width (`VolumeBarTitle`), and VoiceOver reads it whole
+///   2.16 — L165 (#2318, answer 733): in an iPad window narrow enough to put the tabs at the bottom, the bar gives
+///          the title up to three lines (`VolumeBarTitle.titleLines(isPad:isRegularWidth:)`)
 struct VolumeView: View {
 
     let vm: BrowserViewModel
     let volume: VolumeManifestEntry
 
     @Environment(AppState.self) private var appState
+    #if os(iOS)
+    /// With the idiom, how many lines the bar gives the volume's title (`VolumeBarTitle.titleLines`, L165).
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
 
     @State private var showConnectionGraph = false
     /// Set when the user taps Download on the "Download Required" placeholder, so the
@@ -244,9 +250,14 @@ struct VolumeView: View {
             // show the distinctive tail. The full title still heads the content list. (#237)
             // L150 (answers 614, 634, 635 and 636): the bar draws the title without the series' name, on iPhone and
             // iPad at every width, and VoiceOver reads it whole (`VolumeBarTitle`).
+            // L165 (#2318, answer 733): a third line in a narrow iPad window, whose bar has less room for it than an
+            // iPhone's.
             ToolbarItem(placement: .principal) {
                 TwoLineNavTitleView(title: volume.displayTitle,
-                                    drawnTitle: VolumeBarTitle.drawnTitle(for: volume.displayTitle))
+                                    drawnTitle: VolumeBarTitle.drawnTitle(for: volume.displayTitle),
+                                    titleLines: VolumeBarTitle.titleLines(
+                                        isPad: UIDevice.current.userInterfaceIdiom == .pad,
+                                        isRegularWidth: horizontalSizeClass == .regular))
             }
             #endif
             ToolbarItem(placement: .primaryAction) {
