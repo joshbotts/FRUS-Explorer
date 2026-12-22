@@ -667,8 +667,9 @@ final class ResultSelectionBarFitTests: XCTestCase {
     /// Where the Collocates reading's controls are, in one snapshot of the screen.
     ///
     /// One, because each frame asked for on its own is a query of its own, and the screen can change between two. In
-    /// L152's run m3 the queries were about 50 ms apart and this screen kept changing between two places, 44 points
-    /// apart: the test compared the picker's top at 116 and its message gave 160 (#2320).
+    /// L152's run m3, before the tab shell's banner was held to a size that fits, this screen kept changing between two
+    /// places 44 points apart. The queries were about 50 ms apart, so the test compared the picker's top at 116 and its
+    /// message gave 160 (#2320).
     private struct CollocatesReading: Equatable, CustomStringConvertible {
         /// The search field.
         var field = CGRect.null
