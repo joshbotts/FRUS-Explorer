@@ -1013,6 +1013,12 @@ FTS5 query syntax is available in full: `"phrase match"`, `NEAR(containment alli
 `header : telegram` for column-scoped matching, `AND`/`OR`/`NOT`, and `term*` prefixes
 (matched against stems — see [§7.1](#71-the-index-stores-stems-not-words)).
 
+**A phrase can match across two parts of `body_text`,** which holds a document's heading, its dateline and its text one after
+another: `"long telegram"` finds the telegrams headed *The Secretary of State to Minister Long*, whose text opens with
+*Telegram*. From version 1.1.1 the app's Search and Corpus Analytics leave such a document out, and a plain `MATCH` does not,
+so a phrase you count here can come out higher than in the app. For this one it is 136 documents against 123, over all 553
+volumes at index version 81.
+
 ### 6.3 Corpus frequency without scanning the corpus
 
 ```sql
@@ -3543,6 +3549,9 @@ terms are here because they appear in the outputs.
 
 *Version history*
 
+- 1.64 — 2026-12-22: §6.2 says that a phrase can match across the end of a document's heading, where the app's own searches
+  now stop, so that a count made here can be higher than the app's (plan of record row L170, #2321). No change of version or
+  floor.
 - 1.63 — 2026-12-22: index version 81, and the archival files made again (plan of record row L171, the owner's answers 739,
   746, 747, 750, 765, 766, 795 to 797, 810, 814 and 822). §4.1: a chapter that has a page of its own has no `document_number`, `source_note` is empty
   where a volume prints only a mark of its own, and `is_front_matter` tells a historical text from an editors' page. §4.4:

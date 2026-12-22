@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §10, §18.5, §18.10–§18.12, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 818 blocks · no ⚑ wording issues
+**In this file:** 821 blocks · no ⚑ wording issues
 
 ---
 
@@ -4997,7 +4997,7 @@ Denominator: the era’s volumes carry %1$@ in all, and this table — every uni
 <!-- END SOURCE: archival.export.caveat.denominator.uncapped %@ %@ -->
 
 #### ranked by meaning (on-device model), not by keywords — the…
-<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.describe | lines: 270–271 | key: appendix.scope.semantic -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.meaningPhrases | lines: 440–441 | key: appendix.scope.semantic -->
 
 ranked by meaning, not by keywords; the search’s words did not have to appear
 
@@ -5007,17 +5007,45 @@ ranked by meaning, not by keywords; the search’s words did not have to appear
 <!-- #1577 lane 1 (2026-10-10): the method appendix's second phrase for a Meaning search that ran inside
      a document set, after the phrase above. %@ is the set's size with its noun ("212 documents").
      The second text is for a set that held no documents. -->
-<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.rankedInsidePhrase | lines: 506–507 | key: appendix.scope.semantic.within %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.rankedInsidePhrase | lines: 714–715 | key: appendix.scope.semantic.within %@ -->
 
 ranked inside a set of %@, not across the whole series
 
 <!-- END SOURCE: appendix.scope.semantic.within %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.describe | lines: 279–280 | key: appendix.scope.semantic.within.empty -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.meaningPhrases | lines: 445–446 | key: appendix.scope.semantic.within.empty -->
 
 ranked inside a set that held no documents
 
 <!-- END SOURCE: appendix.scope.semantic.within.empty -->
+
+#### filters applied only to the %@ closest matches
+<!-- Row L170 (2026-12-22, the owner's answer 833): the log names a Meaning search's filters, and this ends them where the
+     app ranked more documents than it lists. A row that 1.0 or 1.1 wrote says instead that its filters, if any, were not
+     recorded. That phrase, and the plural here, are printed in Proofs/method-appendix.md. -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.askedOfPhrase | keys: appendix.scope.semantic.filters.askedOf.one, appendix.scope.semantic.filters.askedOf.many -->
+
+**One:** filters applied only to the closest match
+
+**More:** filters applied only to the %@ closest matches
+
+<!-- END SOURCE: appendix.scope.semantic.filters.askedOf.one/.many -->
+
+#### documents only, leaving out editorial notes and all front matter
+<!-- Row L170 (2026-12-22, the owner's answers 832 and 833): what *Documents only* left out of a search that excluded front
+     matter as well. Its two other forms are printed in Proofs/method-appendix.md. The second text is for a question that
+     ranked a keyword list with front matter excluded and another document type, or none. -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.typePhrase | key: appendix.scope.type.documents.noFrontMatter -->
+
+documents only, leaving out editorial notes and all front matter
+
+<!-- END SOURCE: appendix.scope.type.documents.noFrontMatter -->
+
+<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.meaningFilterPhrases | key: appendix.scope.semantic.noFrontMatter -->
+
+leaving out all front matter
+
+<!-- END SOURCE: appendix.scope.semantic.noFrontMatter -->
 
 
 #### inside the closest matches of a Meaning search for…
