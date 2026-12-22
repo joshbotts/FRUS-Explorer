@@ -1671,6 +1671,105 @@ struct ArchivalNetworkCaptionTests {
     }
 }
 
+// MARK: - ArchivalNetworkGroupSentenceTests
+
+/// The Network's card for a selected wedge (row L169): `ArchivalCounts.networkGroup`, which has a sentence for each state
+/// a wedge can hold. Each expectation is the owner's own text (answer 738), or that text around another name or count.
+///
+/// The figures in the approved text were measured on the bundled indexes at the slider's default. These graphs are made by
+/// hand, so an index that is regenerated moves none of them.
+///
+/// Version history:
+///   1.0 — 2026-12-21: row L169
+@Suite("Archival network — the group card's sentence (row L169)")
+struct ArchivalNetworkGroupSentenceTests {
+
+    /// The locale the counts below are grouped in.
+    private static let us = Locale(identifier: "en_US")
+
+    /// The card's sentence for the lot files, in a graph of `lots` and then of as many libraries as `libraries` says.
+    ///
+    /// - Parameters:
+    ///   - lots: The lot files the graph draws, each a name and the volumes it shares with the focus, in the graph's order.
+    ///   - libraries: How many presidential libraries it draws after them, each sharing 90 volumes, more than any lot file.
+    private func sentence(_ lots: [(name: String, volumes: Int)], libraries: Int = 0,
+                          canLowerThreshold: Bool = true) -> String {
+        func node(_ id: String, _ name: String, _ category: ArchivalRepositoryCategory, _ volumes: Int) -> ArchivalNetworkNode {
+            ArchivalNetworkNode(id: id, label: name, name: name, kind: .collection, category: category,
+                                sharedVolumeCount: volumes, sharedDocumentCount: 0, measureValue: 1, relativeStrength: 1)
+        }
+        let nodes = lots.enumerated().map { node("lot\($0.offset)", $0.element.name, .lotFile, $0.element.volumes) }
+            + (0..<libraries).map { node("library\($0)", "Library \($0)", .presidentialLibrary, 90) }
+        let focus = AuthorityCollectionRecord(id: "focus", name: "Focus Collection", repository: nil, lotFileNorm: nil,
+                                              volumeIds: ["v1", "v2"])
+        let graph = ArchivalNetworkGraph(focus: focus, focusCategory: .stateDepartment, nodes: nodes,
+                                         nodesAboveThreshold: nodes.count, partnersTotal: nodes.count,
+                                         strongestMeasureValue: 1, expandedUmbrella: nil)
+        return ArchivalCounts.networkGroup(.lotFile, in: graph, canLowerThreshold: canLowerThreshold, locale: Self.us)
+    }
+
+    @Test("Some of the graph's partners: one leads, several tie, or all share the same number")
+    func someOfThePartners() {
+        #expect(sentence([("INR – NIE Files", 40), ("IO Files", 12), ("Lot 54 D 270", 3), ("NAC Files", 3), ("CFM Files", 2)],
+                         libraries: 18)
+                == "The full graph shows 23 partners, 5 of them in this group. Of those 5, INR – NIE Files shares the most volumes: 40.")
+        #expect(sentence([("Dulles Papers", 42), ("Whitman File", 42), ("IO Files", 9), ("NAC Files", 8), ("CFM Files", 3),
+                          ("Lot 54 D 270", 2)], libraries: 12)
+                == "The full graph shows 18 partners, 6 of them in this group. Of those 6, Dulles Papers is one of 2 that share the most volumes: 42 each.")
+        #expect(sentence([("Dulles Papers", 14), ("Whitman File", 14)], libraries: 16)
+                == "The full graph shows 18 partners, 2 of them in this group, with 14 shared volumes each.")
+        #expect(sentence([("Central Foreign Policy File", 24)], libraries: 18)
+                == "The full graph shows 19 partners, 1 of them in this group: Central Foreign Policy File, with 24 shared volumes.")
+    }
+
+    @Test("Every one of the graph's partners: the only one, both of two, or all of more")
+    func everyPartner() {
+        #expect(sentence([("IO Files", 2)])
+                == "The full graph shows 1 partner, and it’s in this group: IO Files, with 2 shared volumes.")
+        #expect(sentence([("IO Files", 2), ("NAC Files", 2)])
+                == "The full graph shows 2 partners, both in this group, with 2 shared volumes each.")
+        #expect(sentence([("Lot 52–M45", 3), ("NAC Files", 2)])
+                == "The full graph shows 2 partners, both in this group. Lot 52–M45 shares the most volumes: 3.")
+        #expect(sentence([("IO Files", 2), ("NAC Files", 2), ("CFM Files", 2)])
+                == "The full graph shows 3 partners, all in this group, with 2 shared volumes each.")
+        #expect(sentence([("Roosevelt Papers", 6), ("IO Files", 5), ("NAC Files", 5), ("CFM Files", 2), ("Lot 54 D 270", 2),
+                          ("Lot 60 D 137", 2)])
+                == "The full graph shows 6 partners, all in this group. Roosevelt Papers shares the most volumes: 6.")
+        #expect(sentence([("White House Files", 4), ("IO Files", 4), ("NAC Files", 4), ("CFM Files", 4), ("Lot 54 D 270", 2),
+                          ("Lot 60 D 137", 2)])
+                == "The full graph shows 6 partners, all in this group. White House Files is one of 4 that share the most volumes: 4 each.")
+    }
+
+    @Test("No partner: the slider is offered only while it can go lower")
+    func noPartner() {
+        #expect(sentence([], libraries: 3)
+                == "No partner in this group has a link strong enough to show. Lower “Show links above” to look for weaker ones.")
+        #expect(sentence([], libraries: 3, canLowerThreshold: false)
+                == "No partner in this group has a link strong enough to show.")
+    }
+
+    @Test("The one that shares the most volumes is named, wherever the measure ranks it")
+    func namesByVolumes() {
+        // The graph ranks by the share of volumes in common, or by documents, so its first partner can share fewer volumes.
+        #expect(sentence([("Dulles Papers", 12), ("Whitman File", 40)], libraries: 1)
+                == "The full graph shows 3 partners, 2 of them in this group. Of those 2, Whitman File shares the most volumes: 40.")
+        // Of several that tie, the first in the graph's order.
+        #expect(sentence([("IO Files", 3), ("Whitman File", 40), ("Dulles Papers", 40)])
+                == "The full graph shows 3 partners, all in this group. Whitman File is one of 2 that share the most volumes: 40 each.")
+    }
+
+    @Test("Counts are grouped, and a long name is cut like every name in a panel's sentence")
+    func countsAndLongNames() {
+        #expect(sentence([("IO Files", 1_204)], libraries: 1_304)
+                == "The full graph shows 1,305 partners, 1 of them in this group: IO Files, with 1,204 shared volumes.")
+        let long = String(repeating: "Conference Files ", count: 12)
+        let cut = ArchivalNetworkBuilder.sentenceName(long)
+        #expect(cut.hasSuffix("…"))
+        #expect(sentence([(long, 3), ("IO Files", 2)])
+                == "The full graph shows 2 partners, both in this group. \(cut) shares the most volumes: 3.")
+    }
+}
+
 #if !SWIFT_PACKAGE // the dock and the card are SwiftUI views, hosted in UIKit
 // MARK: - ArchivalNetworkNodeCardTests (#1468)
 

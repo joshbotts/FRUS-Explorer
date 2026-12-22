@@ -149,7 +149,7 @@ struct ScopeEditorView: View {
                 }
                 .buttonStyle(.plain)
                 .help(String(localized: "browser.scopeEditor.addVolumes.help",
-                             defaultValue: "Choose volumes from the All Volumes catalogue"))
+                             defaultValue: "Choose volumes from the All Volumes catalog"))
             } header: {
                 Text(String(localized: "browser.scopeEditor.volumes.header",
                             defaultValue: "Volumes (\(scope.volumeIds.count))"))
@@ -205,7 +205,7 @@ struct ScopeEditorView: View {
                     Text(volumeId)
                         .font(.callout)
                     Text(String(localized: "browser.scopeEditor.unresolved",
-                                defaultValue: "Not in this device’s catalogue"))
+                                defaultValue: "Not in this device’s catalog"))
                         .font(.caption)
                         .foregroundStyle(FRUSTheme.warningText)
                 }

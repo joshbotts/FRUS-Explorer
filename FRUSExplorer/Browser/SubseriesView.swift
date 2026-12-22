@@ -136,7 +136,7 @@ struct SubseriesView: View {
                     Label(Self.wordCloudName, systemImage: WordCloudGlyph.symbol)
                 }
                 .help(String(localized: "browser.subseries.wordCloud.help",
-                             defaultValue: "Visualise the most frequent terms across this subseries"))
+                             defaultValue: "Visualize the most frequent terms across this subseries"))
                 .accessibilityLabel(Self.wordCloudName)
             }
         }

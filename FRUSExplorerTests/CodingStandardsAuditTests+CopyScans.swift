@@ -179,8 +179,9 @@ import Foundation
 ///         replaced had 15 entries in `coverageBaseline`, which the Copy-4 scans' history below records
 ///   1.37 — 2026-12-21 (row L169): two scans, each a section of its own at the end: a period or a comma goes inside a
 ///         closing quotation mark (the owner's answer 728), and the app's text is spelled the American way (answer 738).
-///         The number scan's baseline drops the map's frame line, which groups its counts, and the coverage scan's drops
-///         Facets' line under its name, which is five words now
+///         The number scan's baseline drops the map's frame line, which groups its counts, so its ceiling goes 62 → 61.
+///         The coverage scan's drops Facets' line under its name, which is five words now, and five that have a block: the
+///         archival ranking's hint and button, and the Mac's Research Note window with no note. Its ceiling goes 579 → 573
 extension CodingStandardsAuditTests {
 
     // MARK: - The tree
@@ -3744,7 +3745,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 578
+    static let coverageBaselineCeiling = 573
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3779,15 +3780,11 @@ extension CodingStandardsAuditTests {
         #"analytics.viewMode.picker.help"#,
         #"analytics.yearRange.categoricalNote"#,
         #"analytics.yearRange.reset.help"#,
-        #"archival.allUnits.button.many"#,
-        #"archival.allUnits.button.one"#,
         #"archival.allUnits.footer %@ %@"#,
         #"archival.flows.block.hint.remainder"#,
         #"archival.network.group.caption"#,
         #"archival.network.none.lower"#,
         #"archival.network.sector.hint"#,
-        #"archival.ranking.drillIn.classes"#,
-        #"archival.ranking.drillIn.collections"#,
         #"archivalNeighbors.addToVisit %lld"#,
         #"archivalNeighbors.overflow %lld"#,
         #"archivalNeighbors.window.empty.detail"#,
@@ -4049,7 +4046,6 @@ extension CodingStandardsAuditTests {
         #"nara.lookup.queryField.placeholder"#,
         #"nara.lookup.results.empty"#,
         #"nara.lookup.strategy.centralURL"#,
-        #"note.composer.empty.detail"#,
         #"note.editor.userTags.empty"#,
         #"panel.subjects.chip.hint"#,
         #"people.corrections.footer"#,
@@ -4572,7 +4568,7 @@ extension CodingStandardsAuditTests {
 
 /// The app's text is spelled as American usage spells it (decision 502): *catalog*, *neighbor*, *judgment*, *Canceled*.
 /// `ArchivalCopyRulesTests` holds the archival screens to it by a list of files; this scan reads every file. Row L169
-/// changed the seventeen words the owner had seen in British spelling (answer 738).
+/// changed the seventeen words the owner had seen in British spelling (answer 738), and two this scan found.
 ///
 /// ## What the scan reads
 /// Every string literal under `FRUSExplorer/` and `FRUSCoreKit/` that holds two words or more, and a single word in text a
@@ -4589,20 +4585,15 @@ extension CodingStandardsAuditTests {
 /// - **A stale exception.** Its text was changed: delete the entry and lower the ceiling.
 ///
 /// Version history:
-///   1.0 — 2026-12-21: row L169 (the owner's answer 738). On `bb54ab91` it flagged 20 literals: the seventeen that row
-///         changed, and the three in `britishSpellingExceptions`
+///   1.0 — 2026-12-21: row L169 (the owner's answer 738). On `bb54ab91` it flagged 20 literals: the nineteen that row
+///         changed, and the one in `britishSpellingExceptions`
 extension CodingStandardsAuditTests {
 
     /// Entries in `britishSpellingExceptions`. Lower it with every entry deleted.
-    static let britishSpellingExceptionsCeiling = 3
+    static let britishSpellingExceptionsCeiling = 1
 
     /// The literals that keep a British spelling, by file and by string key or text, each with its reason. **Only shrinks.**
     static let britishSpellingExceptions: [String: String] = [
-        // Found by this scan, after the owner had approved the seventeen: for the row that reaches each screen.
-        "../FRUSCoreKit/SourceExplorer/ManuscriptRepositoryGuidance.swift | Mansfield Papers; most of the collection is not digitised.":
-            "Source Explorer's note on the Mansfield Library",
-        "../FRUSCoreKit/TripPacket/MandatorySubstitutes.swift | Digitised file range":
-            "a visit's packet, on what to consult online first",
         "Provenance/BundledArtifactProvenance.swift | series-maps-index.json's reason":
             "no reader is shown it: the provenance table's reason, which `BundledArtifactProvenanceTests` reads",
     ]

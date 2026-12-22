@@ -435,7 +435,7 @@ struct CorpusView: View {
                         #endif
                     }
                     .help(String(localized: "browser.corpus.tile.catalogue.help",
-                                 defaultValue: "One catalogue of every volume — search it, or arrange it by title, publication year, era, or length"))
+                                 defaultValue: "One catalog of every volume — search it, or arrange it by title, publication year, era, or length"))
 
                     BrowseAxisGridTile(
                         title: String(localized: "browser.corpus.tile.administrations",

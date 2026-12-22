@@ -271,7 +271,7 @@ the catalog's:
   catalog only, so they do not resolve a citation or history.state.gov link to a side-loaded
   volume the catalog does not list, even one that is on this Mac and indexed (11.4, 12.2); open
   it from Browse or find it with Search. When you side-load such a volume, **Volumes & Storage**
-  says so under the import's result: **Not in the bundled catalogue**.
+  says so under the import's result: **Not in the bundled catalog**.
 
 A file whose name *is* a catalog volume's ID is that volume to the app, so none of the six
 applies to it, and **Check for Corrections** compares it with the published copy like any

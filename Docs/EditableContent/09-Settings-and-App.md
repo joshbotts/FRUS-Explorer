@@ -453,12 +453,12 @@ The XML file and its search-index rows are deleted from this Mac. Your notes, hi
 
 <!-- END SOURCE: settings.hub.remove.message.sideloaded -->
 
-#### Side-loaded — Not in the bundled catalogue
+#### Side-loaded — Not in the bundled catalog
 
 <!-- New with #1523 (owner decision D7). Shown in Volumes & Storage, on iPhone, iPad and Mac, under
      the import's own result ("Imported 1 volume") when a file the reader side-loads is a volume the
      app's bundled catalogue does not list. A file named after a catalogue volume is that volume and
-     draws no notice. The row's title is "Not in the bundled catalogue"
+     draws no notice. The row's title is "Not in the bundled catalog"
      (`settings.hub.sideload.notCatalogued`, the `label` declared in the same file just above this
      block's `detail`); this is its detail line.
      Both storage hubs show the one shared row, so this is a single edit point. Citation Lookup and
@@ -1419,7 +1419,7 @@ Copies what the language check has found since the app opened, with the app’s 
 ### Background Summarization
 
 #### Continue-in-background footer
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.backgroundContinuationSection footer | lines: 109–110 | key: bg.summarizer.continue.hint.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.backgroundContinuationSection footer | lines: 110–111 | key: bg.summarizer.continue.hint.v2 | shared: iOS+macOS (single edit point) -->
 
 When on, the app keeps summarizing a few documents at a time while you are not using the device, even after you close the app. Uses the on-device model and some battery.
 
@@ -2826,13 +2826,13 @@ OK
 
 #### `menu.find.search` and `menu.find.search.mac`
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent.body | lines: 5266–5266| key: menu.find.search | shared: iOS (the Mac’s is menu.find.search.mac, the next block) | ships at: FRUSExplorerApp.swift:4393 -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent.body | lines: 5267–5267| key: menu.find.search | shared: iOS (the Mac’s is menu.find.search.mac, the next block) | ships at: FRUSExplorerApp.swift:4393 -->
 
 Search
 
 <!-- END SOURCE: menu.find.search -->
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FindMenuContent.body | lines: 4664–4664| key: menu.find.search.mac | shared: macOS (a key of its own since #1483) | ships at: FRUSExplorerApp.swift:3895 -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FindMenuContent.body | lines: 4665–4665| key: menu.find.search.mac | shared: macOS (a key of its own since #1483) | ships at: FRUSExplorerApp.swift:3895 -->
 
 Search…
 

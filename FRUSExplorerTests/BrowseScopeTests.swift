@@ -229,7 +229,7 @@ struct BrowseScopeTests {
         // The list below shows nothing; the tile must not count the series over it (#258).
         let caption = ScopeAxis.subseriesTileCaption(volumes: tileVolumes,
                                                      state: .empty(name: "Cold War Berlin"))
-        #expect(caption == "Browsing within: Cold War Berlin · no volumes this device’s catalogue can show")
+        #expect(caption == "Browsing within: Cold War Berlin · no volumes this device’s catalog can show")
         #expect(!caption.contains("4 volumes"))
     }
 

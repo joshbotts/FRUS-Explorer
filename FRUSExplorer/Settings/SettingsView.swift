@@ -394,7 +394,7 @@ enum SideloadCatalogueNotice {
 
     /// The notice's title.
     static let label = String(localized: "settings.hub.sideload.notCatalogued",
-                              defaultValue: "Not in the bundled catalogue")
+                              defaultValue: "Not in the bundled catalog")
 
     /// The notice: what leaves the volume out, and where it can be reached instead.
     static let detail = String(

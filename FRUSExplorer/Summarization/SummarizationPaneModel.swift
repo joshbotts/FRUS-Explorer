@@ -143,7 +143,7 @@ enum BatchRunReceipt {
                               Int64(tally.succeeded))
             }
             return String(localized: "settings.summarization.lastRun.cancelled",
-                          defaultValue: "Cancelled")
+                          defaultValue: "Canceled")
         case .failed(let description):
             return description
         }

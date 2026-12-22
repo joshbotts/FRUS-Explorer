@@ -303,6 +303,8 @@ public enum SearchScopeCopy {
 ///         scope a search ran over, naming what a filter or a working corpus left to search, or giving no line where the
 ///         sentence above already says it (#2223). Until then the last line counted every indexed volume whatever
 ///         narrowed the search
+///   1.5 — 2026-12-21 (row L169, the owner's answer 738): the list of terms that match nothing has its commas inside
+///         their quotation marks
 public enum ZeroResultCopy {
 
     /// The view's heading.
@@ -352,8 +354,9 @@ public enum ZeroResultCopy {
         let emptyTerms = decomposition.emptyOperands.map { quoted($0.text) }
         if let first = emptyTerms.first {
             if emptyTerms.count > 1 {
+                // The list's commas go inside the quotation marks (the owner's answer 738).
                 return String(localized: "search.empty.severalEmpty",
-                              defaultValue: "\(emptyTerms.formatted(.list(type: .and).locale(locale))) match no document in your current scope.")
+                              defaultValue: "\(SemanticMapPlateScope.quotedList(emptyTerms, locale: locale)) match no document in your current scope.")
             }
             // The others are cleared only where the reader searched for another term and every count came back.
             return searchedFor.count > 1 && decomposition.countedEveryTerm
@@ -674,6 +677,8 @@ public enum QueryInspectorCopy {
 ///   1.2 — 2026-12-21 (row L169, the owner's answer 728): the second line and the checklist's note say what the counts
 ///      cover. They said the facets describe "the whole match, before any narrowing", but narrowing by a facet counts
 ///      the narrowed search, and over a list Facets counts the list. The note, which gave the rows shown, takes no count
+///   1.3 — 2026-12-21 (row L169, the owner's answer 738): where the total couldn't be counted, the first line says the
+///      panel describes every match, which it does, and not the results loaded
 public enum FacetPanelCopy {
 
     /// The preamble's first line: what the panel describes, counted.
@@ -719,8 +724,9 @@ public enum FacetPanelCopy {
         guard let matchCount else {
             return isMeaningSearch
                 ? String(localized: "facets.preamble.meaning.unknown", defaultValue: "Describing the closest matches")
+                // The counts read every match, not only the results loaded (the owner's answer 738).
                 : String(localized: "facets.preamble.unknown",
-                         defaultValue: "Describing the results loaded. Their total couldn’t be counted.")
+                         defaultValue: "Describing all the matches. Their total couldn’t be counted.")
         }
         if isMeaningSearch {
             return matchCount == 1

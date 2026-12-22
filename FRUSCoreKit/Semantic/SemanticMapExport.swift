@@ -820,6 +820,8 @@ public enum SemanticMapExport {
 ///         or a period takes no mark after it, and a comma after a name still goes inside (`insideQuotes`)
 ///   1.2 — 2026-12-21: row L169 (the owner's answer 728) — `insideQuotes` sets the marks of the app's sentences on
 ///         screen that quote a name the reader gave, as it does an export's
+///   1.3 — 2026-12-21: row L169 (the owner's answer 738) — `quotedList(_:locale:)`, which sets the commas of a list of
+///         names; a map's capture names its scope by `phrase(locale:)`
 public enum SemanticMapPlateScope: Sendable, Equatable {
     /// One of the reader's own sets, by its kind and its name.
     case set(SemanticMapScopeRecord.Kind, name: String)
@@ -971,6 +973,32 @@ public enum SemanticMapPlateScope: Sendable, Equatable {
         default:
             return name + String(mark) + "”" + rest
         }
+    }
+
+    /// Names in quotation marks, joined as a list, each comma inside the closing mark it follows: “Berlin,” “Cuba,” and
+    /// “Laos” (row L169, the owner's answer 738). `Foundation` joins them with the commas outside.
+    ///
+    /// The list keeps its comma after a name that ends in a question mark, “Who lost China?,” “Cuba,” and “Laos”, where
+    /// `insideQuotes(_:)` adds none for the sentence: without it, two names would run together.
+    ///
+    /// - Parameters:
+    ///   - quoted: The names, each already in its quotation marks.
+    ///   - locale: The locale that joins them.
+    /// - Returns: The list.
+    static func quotedList(_ quoted: [String], locale: Locale) -> String {
+        var rest = Substring(quoted.formatted(.list(type: .and).locale(locale)))
+        var list = ""
+        // Name by name, so that a mark inside a name stays as the reader wrote it.
+        for name in quoted {
+            guard let found = rest.range(of: name) else { break }
+            list += rest[..<found.upperBound]
+            rest = rest[found.upperBound...]
+            if rest.first == ",", list.hasSuffix("”") {
+                list = String(list.dropLast()) + ",”"
+                rest = rest.dropFirst()
+            }
+        }
+        return list + rest
     }
 }
 

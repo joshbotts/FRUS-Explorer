@@ -35,6 +35,8 @@ import SwiftData
 ///         own; the iOS body's is unchanged
 ///   1.3 — #1791: one row per saved search however many copies of it are stored; a rename is
 ///         written to every copy, and a delete removes every copy
+///   1.4 — 2026-12-21 (row L169, the owner's answer 738): the iOS body's empty state names Search's More menu, where the
+///         command is; iPhone and iPad have no bookmark button
 struct SavedSearchesView: View {
 
     // MARK: - Input
@@ -164,9 +166,10 @@ struct SavedSearchesView: View {
                         String(localized: "savedSearches.empty.title",
                                defaultValue: "No Saved Searches"),
                         systemImage: "bookmark",
+                        // The command as Search's More menu names it (the owner's answer 738).
                         description: Text(
                             String(localized: "savedSearches.empty.detail",
-                                   defaultValue: "Tap the bookmark button in Search to save a search for quick access later.")
+                                   defaultValue: "After you run a search, open the More menu (•••) and tap Save this search. You can then run it again from here.")
                         )
                     )
                 } else {

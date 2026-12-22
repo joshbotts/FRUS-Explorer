@@ -38,6 +38,8 @@ import SemanticVectorsKit
 ///          volume, which trapped on the unchanged kit, and a slice with one
 ///   1.2 — 2026-12-21 (row L169, the owner's answer 728): a zoomed figure's line in the method says which part of the
 ///         map it shows, and no longer that its numbers restore the view; a zoomed slice's plate counts its documents
+///   1.3 — 2026-12-21 (row L169, the owner's answer 738): a capture's description names its scope by its kind, one line
+///         for each
 @Suite("Semantic map — the rules over a host's values")
 struct SemanticMapHostTests {
 
@@ -225,18 +227,46 @@ struct SemanticMapHostTests {
                 == SemanticMapPicking.LassoResult(documentKeys: [], total: 0, regionNames: []))
     }
 
-    @Test("A capture's name joins its regions and its stamp, and its description names the scope")
+    @Test("A capture's name joins its regions and its stamp, and an unscoped one is described as a selection alone")
     func captureNameAndDescription() {
         #expect(SemanticMapCapture.corpusName(regionNames: ["soviet polish", "iran shah"], stamp: "S")
                 == "soviet polish, iran shah — S")
         #expect(SemanticMapCapture.corpusName(regionNames: [], stamp: "S") == "Map selection — S")
-        #expect(SemanticMapCapture.sourceDescription(scopeLabel: nil) == "Semantic map selection")
-        #expect(SemanticMapCapture.sourceDescription(scopeLabel: "Truman")
-                == "Semantic map selection, scoped to Truman")
+        #expect(SemanticMapCapture.sourceDescription(scope: nil) == "Semantic map selection")
         let day = Date(timeIntervalSince1970: 1_795_000_000)   // November 2026
         let stamp = SemanticMapCapture.stamp(for: day, locale: Locale(identifier: "en_US"),
                                              timeZone: TimeZone(identifier: "UTC")!)
         #expect(stamp.contains("2026") && stamp.contains("Nov"), "\(stamp)")
+    }
+
+    /// Row L169 (the owner's answer 738): the approved lines, one for each kind of scope the map can show.
+    @Test("A capture's description says what the map was showing, by its kind and its name")
+    func captureDescribesItsScope() {
+        func line(_ scope: SemanticMapPlateScope) -> String {
+            SemanticMapCapture.sourceDescription(scope: scope, locale: Locale(identifier: "en_US"))
+        }
+        let from = "Semantic map selection from the documents "
+        #expect(line(.set(.workingCorpus, name: "Berlin crisis")) == from + "in the working corpus “Berlin crisis”")
+        #expect(line(.set(.collection, name: "Berlin crisis")) == from + "in the collection “Berlin crisis”")
+        #expect(line(.set(.tag, name: "Berlin crisis")) == from + "tagged “Berlin crisis”")
+        #expect(line(.set(.savedSearch, name: "Berlin crisis")) == from + "found by the saved search “Berlin crisis”")
+        #expect(line(.volumes(name: "1961-63", volumeCount: 27)) == from + "in the 27 volumes of “1961-63”")
+        #expect(line(.volumes(name: "1865", volumeCount: 1)) == from + "in “1865”")
+
+        // A term gives its days, in the words `phrase(locale:)` gives a figure's plate: the days are written there alone.
+        let kennedy = SemanticMapPlateScope.term(
+            SemanticMapTerm(administrationID: "kennedy", president: "John F. Kennedy",
+                            firstDay: SeriesMapArtifacts.day(year: 1961, month: 1, day: 20),
+                            endDay: SeriesMapArtifacts.day(year: 1963, month: 11, day: 22)),
+            successor: "Lyndon B. Johnson")
+        #expect(line(kennedy) == from + "dated in the Kennedy administration, from January 20, 1961, to November 21, 1963, the day before Johnson took office")
+        #expect(line(kennedy) == from + kennedy.phrase(locale: Locale(identifier: "en_US")))
+
+        // Where the series' dates can't be read, a president's scope is the volumes of the administration.
+        #expect(line(.volumes(name: "John F. Kennedy", volumeCount: 26)) == from + "in the 26 volumes of “John F. Kennedy”")
+        // A scope the bar has no name for.
+        #expect(line(.volumes(name: nil, volumeCount: 27)) == from + "in 27 volumes")
+        #expect(line(.volumes(name: nil, volumeCount: nil)) == from + "in its volumes")
     }
 
     #if !SWIFT_PACKAGE // reads the app's view

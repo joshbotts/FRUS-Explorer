@@ -3289,9 +3289,9 @@ struct SemanticMapSpikeView: View {
                 // The documents are FRUS's; what is not FRUS's is the fact that these particular
                 // ones are together — they are near each other because the model placed them there.
                 // A reader who later writes "these documents form a cluster" is reporting the app's
-                // reading of the language, and the corpus this button makes carries only
-                // `sourceDescription: "Semantic map selection"` afterwards, which names the
-                // mechanism without saying it is a model.
+                // reading of the language, and the corpus this button makes carries only its
+                // `sourceDescription` afterwards, "Semantic map selection" and what the map was
+                // showing, which names the mechanism without saying it is a model.
                 //
                 // Placed above the Save button on the same reasoning the truncation note beside it
                 // gives: say it before the corpus is made, not only in its provenance afterwards.
@@ -3319,7 +3319,7 @@ struct SemanticMapSpikeView: View {
                     Text(String(localized: "semanticMap.lasso.emptyInScope.detail",
                                 defaultValue: """
                                     Everything you enclosed is outside the current scope. Widen the \
-                                    scope, or draw around the coloured documents.
+                                    scope, or draw around the colored documents.
                                     """))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -3381,8 +3381,9 @@ struct SemanticMapSpikeView: View {
             // Names the scope, when there was one. A corpus captured from a scoped map holds only
             // that scope's documents, and its provenance is the one place that fact survives after
             // the map is closed — without it, two lassos over the same region under two different
-            // scopes are indistinguishable in the corpora list.
-            sourceDescription: SemanticMapCapture.sourceDescription(scopeLabel: scopeLabel),
+            // scopes are indistinguishable in the corpora list. Named by its kind, as a figure's
+            // plate names it: a tag and a collection can share a name (the owner's answer 738).
+            sourceDescription: SemanticMapCapture.sourceDescription(scope: plateScope),
             indexedVolumeCountAtCapture: appState.indexedVolumeIds.count,
             wasTruncatedAtCapture: result.isTruncated,
             totalMatchCountAtCapture: result.total)
