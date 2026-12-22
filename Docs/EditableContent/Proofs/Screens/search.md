@@ -160,7 +160,7 @@ The Facets panel describes the 412 documents “Berlin” finds. Its section nam
 
 ¶3 · the first line, over one match · `facets.preamble.one`
 
-> Describing the results loaded. Their total couldn’t be counted.
+> Describing all the matches. Their total couldn’t be counted.
 
 ¶4 · the first line, when the whole match could not be counted · `facets.preamble.unknown`
 
@@ -635,7 +635,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶29 · Facets' first line, when the list was not counted · `facets.preamble.rankedByMeaning.unknown`
 
-> Search results for “Berlin”, ranked by a question
+> Search results for “Berlin,” ranked by a question
 
 ¶30 · the working corpus's record · `corpus.save.source.rankedByMeaning %@`
 
@@ -653,7 +653,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶33 · the warning as it is saved as a working corpus · `corpus.save.rankedWholeMatch %@ %@`
 
-> Search results for “Soviet”, ranked by a question — the closest 1,000 of 195,519 matches
+> Search results for “Soviet,” ranked by a question — the closest 1,000 of 195,519 matches
 
 ¶34 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.rankedWholeMatch %@ %@`
 
@@ -665,7 +665,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶36 · the warning as it is saved as a working corpus · `corpus.save.rankedWholeMatch.unranked %@ %@ %@ %@`
 
-> Search results for “Soviet”, ranked by a question — the closest 1,000 of 195,519 matches, and 30 not ranked
+> Search results for “Soviet,” ranked by a question — the closest 1,000 of 195,519 matches, and 30 not ranked
 
 ¶37 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.rankedWholeMatch.unranked %@ %@ %@`
 
@@ -677,7 +677,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶39 · the warning as it is saved as a working corpus · `corpus.save.rankedWholeMatch %@ %@`
 
-> Search results for “Soviet”, ranked by a question — the closest 1,000 of 4,210 matches
+> Search results for “Soviet,” ranked by a question — the closest 1,000 of 4,210 matches
 
 ¶40 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.rankedWholeMatch %@ %@`
 
@@ -689,7 +689,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶42 · the warning as it is saved as a working corpus · `corpus.save.truncated.total %@ %@`
 
-> Search results for “Soviet”, ranked by a question — the highest-scoring 1,000 of 195,519 matches
+> Search results for “Soviet,” ranked by a question — the highest-scoring 1,000 of 195,519 matches
 
 ¶43 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.truncated.total %@ %@`
 
@@ -701,7 +701,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶45 · the warning as it is saved as a working corpus · `corpus.save.truncated.total %@ %@`
 
-> Search results for “Soviet”, ranked by a question — the highest-scoring 1,000 of 4,210 matches
+> Search results for “Soviet,” ranked by a question — the highest-scoring 1,000 of 4,210 matches
 
 ¶46 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.truncated.total %@ %@`
 
@@ -713,7 +713,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶48 · the warning as it is saved as a working corpus · `corpus.save.rankedWholeMatch.one %@`
 
-> Search results for “Soviet”, ranked by a question — the closest 1 of 1,204 matches
+> Search results for “Soviet,” ranked by a question — the closest 1 of 1,204 matches
 
 ¶49 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.rankedWholeMatch %@ %@`
 

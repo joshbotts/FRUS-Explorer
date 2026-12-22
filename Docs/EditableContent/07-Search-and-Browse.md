@@ -543,13 +543,13 @@ Your closest match does not both contain these words and pass your filters
 
 <!-- END SOURCE: search.count.wordsInMatches.single.none.filtered -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | key: facets.checklistNote -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | key: facets.checklistNote.v2 -->
 
 *In the facet panel while Checklist Mode is on, over any search. Until row L169 (your answer 728) it called what the facets count the whole match and gave the number of results still shown.*
 
 Checklist Mode hides the results you’ve reviewed. These facets still count them.
 
-<!-- END SOURCE: facets.checklistNote -->
+<!-- END SOURCE: facets.checklistNote.v2 -->
 
 <!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | keys: facets.undated.one, facets.undated.many -->
 

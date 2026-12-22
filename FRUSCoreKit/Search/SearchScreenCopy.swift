@@ -763,7 +763,7 @@ public enum FacetPanelCopy {
     /// The note under the preamble while Checklist Mode hides reviewed results. It is true over a keyword match and over
     /// a list, since Checklist Mode takes rows off the screen and off no count.
     public static var checklistNote: String {
-        String(localized: "facets.checklistNote",
+        String(localized: "facets.checklistNote.v2",
                defaultValue: "Checklist Mode hides the results you’ve reviewed. These facets still count them.")
     }
 
