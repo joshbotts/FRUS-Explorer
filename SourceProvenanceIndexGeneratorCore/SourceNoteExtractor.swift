@@ -26,12 +26,20 @@ import FoundationXML
 /// emitted when that outermost element closes, so a `<note type="source">` wrapping an
 /// inner typed element yields one note (its full text), not two overlapping ones.
 ///
+/// ## A document not yet released has no source note (decision 906)
+/// Where a chapter waits for clearance, the Office prints a division for each of its documents, tagged
+/// `type="document-pending"`, with a heading ("Document 1") and a notice: "This document will be published once its
+/// chapter has been cleared for publication." The notice carries `type="source"` as a source note does, and cites
+/// nothing. So what stands in such a division isn't collected. The division decides, not the notice's words.
+///
 /// Version history:
 ///   1.0 — SA-3a (Session 2026-07-04): initial implementation
 ///   1.1 — 2026-11-10 (FRUS Explorer Light, S22b): `XMLParser` from FoundationXML behind `canImport`,
 ///         where Linux keeps it, and `parse()`'s unused result discarded with `_ =`, which Linux's
 ///         Foundation warns of, so the web edition compiles this core for check 8's comparator;
 ///         nothing changes on Apple platforms
+///   1.2 — 2026-12 (plan of record row L171, decision 906): the notices the Office prints for documents not yet
+///         released aren't collected
 public final class SourceNoteExtractor: NSObject, XMLParserDelegate, @unchecked Sendable {
 
     /// Extracts the whitespace-collapsed text of every `type="source"` element from a
@@ -56,6 +64,8 @@ public final class SourceNoteExtractor: NSObject, XMLParserDelegate, @unchecked 
     private var sourceDepth: Int?
     /// Accumulated characters for the currently-open source element.
     private var buffer = ""
+    /// The depth at which the open division of a document not yet released started, or `nil` outside one.
+    private var pendingDepth: Int?
 
     public func parser(_ parser: XMLParser,
                        didStartElement elementName: String,
@@ -63,9 +73,11 @@ public final class SourceNoteExtractor: NSObject, XMLParserDelegate, @unchecked 
                        qualifiedName qName: String?,
                        attributes attributeDict: [String: String] = [:]) {
         elementDepth += 1
+        let type = attributeDict["type"]?.lowercased()
+        if pendingDepth == nil, type == "document-pending" { pendingDepth = elementDepth }
         // Only latch the outermost source element; inner typed elements just contribute
         // their characters to the already-open buffer.
-        if sourceDepth == nil, attributeDict["type"]?.lowercased() == "source" {
+        if sourceDepth == nil, pendingDepth == nil, type == "source" {
             sourceDepth = elementDepth
             buffer = ""
         }
@@ -81,6 +93,7 @@ public final class SourceNoteExtractor: NSObject, XMLParserDelegate, @unchecked 
                        namespaceURI: String?,
                        qualifiedName qName: String?) {
         defer { elementDepth -= 1 }
+        if pendingDepth == elementDepth { pendingDepth = nil }
         if let depth = sourceDepth, elementDepth == depth {
             let text = Self.collapseWhitespace(buffer)
             if !text.isEmpty { notes.append(text) }
