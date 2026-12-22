@@ -3631,7 +3631,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `numberBaseline`. Lower it with every entry deleted.
-    static let numberBaselineCeiling = 58
+    static let numberBaselineCeiling = 47
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
     static let numberScanExemptionsCeiling = 26
@@ -3698,7 +3698,6 @@ extension CodingStandardsAuditTests {
         #"CrossReference/ReferenceListPanel.swift | graph.list.refCount %lld"#,
         #"DocumentView/ResearchRailView.swift | panel.subjects.more %lld"#,
         #"Models/HistoryPaneSnapshot.swift | history.showing %lld %lld"#,
-        #"ProjectContext/SessionLogView.swift | sessionLog.showing %lld %lld"#,
         #"RelatedDocuments/RelatedDocumentsView.swift | related.overflow %lld"#,
         #"Research/ResearchView.swift | research.row.moreHighlights %lld"#,
         #"Search/SearchFilterView.swift | search.scope.selectedCount %lld"#,
@@ -3710,17 +3709,13 @@ extension CodingStandardsAuditTests {
         #"SeriesAnalytics/SourceProvenanceDashboard.swift | series.provenance.filter.label.count %lld"#,
         #"SeriesAnalytics/TopCollectionsCard.swift | series.provenance.topCollections.umbrella.v2 %lld %lld"#,
         #"Settings/FRUSSettingsView.swift | settings.projects.related.scopes.unindexed %lld"#,
-        #"Settings/FRUSSettingsView.swift | settings.summarization.headnotes.many %lld"#,
         #"Settings/SemanticStorageSection.swift | settings.vectors.download.progress %lld %lld"#,
         #"Settings/SemanticStorageSection.swift | settings.vectors.downloaded.value %lld %lld"#,
         #"Settings/SettingsComponents.swift | settings.hub.summary.downloaded %lld %lld"#,
         #"Settings/SettingsComponents.swift | settings.hub.summary.needsAttention %lld"#,
         #"Settings/SettingsComponents.swift | settings.hub.summary.removing %lld"#,
         #"Settings/SettingsComponents.swift | settings.hub.summary.someIndexed %lld"#,
-        #"Settings/SettingsView.swift | settings.corpora.detail %lld"#,
-        #"Settings/SettingsView.swift | settings.corpora.detail.partial %lld %lld"#,
         #"Settings/SettingsView.swift | settings.projects.related.scopes.unindexed %lld"#,
-        #"Settings/SettingsView.swift | settings.summarization.headnotes.many %lld"#,
         #"Settings/WordCloudSettingsView.swift | settings.wordcloud.minCount %lld"#,
         #"SourceExplorer/ArchivalNeighborsSheet.swift | archivalNeighbors.addToVisit %lld"#,
         #"SourceExplorer/ArchivalNeighborsSheet.swift | archivalNeighbors.overflow %lld"#,
@@ -3728,12 +3723,6 @@ extension CodingStandardsAuditTests {
         #"SourceExplorer/CollectionDetailView.swift | collection.detail.divided.intro %lld"#,
         #"SourceExplorer/MacSourceExplorerView.swift | source.explorer.addVisit.refs %lld"#,
         #"SourceExplorer/SourceExplorerView.swift | source.explorer.addVisit.refs %lld"#,
-        #"Summarization/BackgroundSummarizationSettingsView.swift | bg.summarizer.progress.count %lld %lld"#,
-        #"Summarization/BackgroundSummarizationSettingsView.swift | bg.summarizer.progress.failedSuffix %lld"#,
-        #"Summarization/BackgroundSummarizationSettingsView.swift | bg.summarizer.progress.skippedSuffix %lld"#,
-        #"Summarization/SummarizationPaneModel.swift | settings.summarization.lastRun.cancelled.partial %lld"#,
-        #"Summarization/SummarizationPaneModel.swift | settings.summarization.lastRun.partial %lld %lld"#,
-        #"Summarization/SummarizationPaneModel.swift | settings.summarization.lastRun.running %lld %lld"#,
         #"Summarization/SummarizationService.swift | bg.summarizer.step.synthesizing %lld"#,
         #"TripPacket/ArchiveVisitEditorView.swift | archiveVisit.document.refs.counted %lld"#,
         #"TripPacket/ArchiveVisitEditorView.swift | archiveVisit.seedings.more %lld"#,
@@ -4159,7 +4148,6 @@ extension CodingStandardsAuditTests {
         #"series.scope.reset.a11y"#,
         #"seriesMaps.header.language.restore"#,
         #"sessionLog.oldestPartial"#,
-        #"sessionLog.showing %lld %lld"#,
         #"settings.connections.nara.getKey"#,
         #"settings.connections.nara.on"#,
         #"settings.connections.nara.status.footer"#,
@@ -4235,8 +4223,6 @@ extension CodingStandardsAuditTests {
         #"settings.summarization.availability.ready"#,
         #"settings.summarization.generate.footer"#,
         #"settings.summarization.generate.footer.mac"#,
-        #"settings.summarization.headnotes.many %lld"#,
-        #"settings.summarization.headnotes.one"#,
         #"settings.summarization.lastRun.allSkipped"#,
         #"settings.summarization.useAsTemplate.a11y"#,
         #"settings.tags.list.footer.grammar"#,

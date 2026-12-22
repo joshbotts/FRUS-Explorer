@@ -120,6 +120,9 @@ public struct BatchRunTally: Sendable, Equatable {
 
     /// Whether the run had nothing to do because every document was already summarized.
     public var isEntirelySkipped: Bool { attemptable == 0 && skipped > 0 }
+
+    /// Whether the run found no document to read: a tag used only in volumes this device doesn't hold, for one (L174).
+    public var foundNothing: Bool { attemptable == 0 && skipped == 0 && finished == 0 }
 }
 
 // MARK: - BackgroundSummarizationState

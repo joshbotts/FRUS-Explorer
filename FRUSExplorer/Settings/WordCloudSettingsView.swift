@@ -350,10 +350,10 @@ struct WordCloudSettingsView: View {
             switch self {
             case .allLenses:
                 return String(localized: "settings.wordcloud.global.footer",
-                              defaultValue: "Words listed here are removed from every word cloud, on top of the built-in stop lists.")
+                              defaultValue: "The app leaves these words out of every word cloud, as it does common words like “the” and “which.”")
             case .lens:
                 return String(localized: "settings.wordcloud.lens.footer",
-                              defaultValue: "Words hidden only when the selected lens is active — useful for trimming a recurring false positive (for example, a place the recognizer keeps mistaking) without affecting other lenses.")
+                              defaultValue: "The app leaves these words out only in the lens you chose. Use it for a word the app keeps getting wrong there, such as a name it takes for a place.")
             }
         }
     }

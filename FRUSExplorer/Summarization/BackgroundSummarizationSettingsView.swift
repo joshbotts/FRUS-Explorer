@@ -109,7 +109,7 @@ struct BackgroundSummarizationSettingsView: View {
                 }
         } footer: {
             Text(String(localized: "bg.summarizer.continue.hint.v2",
-                        defaultValue: "When on, the app keeps summarizing a few documents at a time while you are not using the device, even after you close the app. Uses the on-device model and some battery."))
+                        defaultValue: "When this is on, the app keeps summarizing after you leave it, a few documents at a time, when the system gives it time. It uses the on-device model and some battery."))
         }
     }
     #endif
@@ -203,7 +203,7 @@ struct BackgroundSummarizationSettingsView: View {
     private var userTagPicker: some View {
         if allUserTags.isEmpty {
             Text(String(localized: "bg.summarizer.scope.userTag.empty",
-                        defaultValue: "No user tags created yet. Add tags to documents first."))
+                        defaultValue: "No tags yet. Tag some documents first."))
                 .foregroundStyle(.secondary)
                 .font(.callout)
         } else {
@@ -231,7 +231,7 @@ struct BackgroundSummarizationSettingsView: View {
     private var savedSearchPicker: some View {
         if allSavedSearches.isEmpty {
             Text(String(localized: "bg.summarizer.scope.savedSearch.empty",
-                        defaultValue: "No saved searches yet. Save a search first using the bookmark button in Search."))
+                        defaultValue: "No saved searches yet. Run a search, then choose “Save this search.”"))
                 .foregroundStyle(.secondary)
                 .font(.callout)
         } else {
@@ -444,7 +444,7 @@ struct BackgroundSummarizationSettingsView: View {
         Section(String(localized: "bg.summarizer.prompt.header", defaultValue: "Prompt")) {
             if allPrompts.isEmpty {
                 Text(String(localized: "bg.summarizer.prompt.empty",
-                            defaultValue: "No prompts available. Create one in Summarization Prompts."))
+                            defaultValue: "No prompts yet. Create one with New Prompt… on the Summarization screen."))
                     .foregroundStyle(.secondary)
                     .font(.callout)
             } else {
@@ -470,10 +470,13 @@ struct BackgroundSummarizationSettingsView: View {
     @ViewBuilder
     private var concurrencySection: some View {
         Section(String(localized: "bg.summarizer.concurrency.header",
-                       defaultValue: "Concurrency")) {
+                       defaultValue: "Documents at Once")) {
             Stepper(
-                String(localized: "bg.summarizer.concurrency.label",
-                       defaultValue: "\(concurrencyLimit) parallel document\(concurrencyLimit == 1 ? "" : "s")"),
+                CountCopy.phrase(concurrencyLimit,
+                                 one: String(localized: "bg.summarizer.concurrency.value.one",
+                                             defaultValue: "1 document at a time"),
+                                 many: String(localized: "bg.summarizer.concurrency.value.many",
+                                              defaultValue: "%@ documents at once")),
                 value: $concurrencyLimit,
                 in: 1...6
             )
@@ -484,12 +487,12 @@ struct BackgroundSummarizationSettingsView: View {
             // hide per-call turnaround when the machine is busy — which is the case a background
             // run is by definition in.
             Text(String(localized: "bg.summarizer.concurrency.hint.v2",
-                        defaultValue: "Apple Intelligence generates one summary at a time, so a higher number does not make the model faster. It helps when your Mac is busy with other work. It also makes the first summary take longer to appear."))
+                        defaultValue: "Apple Intelligence still writes one summary at a time, so a higher number doesn’t make a run faster. It helps when this device is busy with other work. It also makes the first summary take longer to appear."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             #if os(iOS)
             Text(String(localized: "bg.summarizer.concurrency.hint.background",
-                        defaultValue: "Once a run continues in the background, iOS processes documents one at a time regardless of this setting."))
+                        defaultValue: "After you leave the app, it takes one document at a time, whatever you choose here."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             #endif
@@ -587,6 +590,16 @@ struct BackgroundSummarizationSettingsView: View {
                 )
                 .foregroundStyle(.secondary)
                 .font(.callout)
+            } else if tally.foundNothing {
+                // No green check: it read "Completed — 0 documents summarized", as a success, and didn't say why
+                // nothing was done (L174, the owner's answer 811).
+                Label(
+                    String(localized: "bg.summarizer.progress.noDocuments",
+                           defaultValue: "Nothing to summarize — no matching documents in your downloaded volumes"),
+                    systemImage: "circle.slash"
+                )
+                .foregroundStyle(.secondary)
+                .font(.callout)
             } else if tally.failed > 0 {
                 // Not green, and not the word "Completed". A run that lost documents used to render
                 // identically to one that lost none.
@@ -680,18 +693,20 @@ struct BackgroundSummarizationSettingsView: View {
                                step: SummarizationStep?) -> String {
         if tally.attemptable == 0 {
             return String(localized: "bg.summarizer.progress.enumerating",
-                          defaultValue: "Enumerating documents…")
+                          defaultValue: "Finding the documents…")
         }
-        var base = String(format: String(localized: "bg.summarizer.progress.count %lld %lld",
-                                         defaultValue: "%lld of %lld summarized"),
-                          Int64(tally.succeeded), Int64(tally.attemptable))
+        var base = String(format: String(localized: "bg.summarizer.progress.count %@ %@",
+                                         defaultValue: "%1$@ of %2$@ summarized"),
+                          tally.succeeded.formatted(), tally.attemptable.formatted())
         if tally.failed > 0 {
-            base += String(format: String(localized: "bg.summarizer.progress.failedSuffix %lld",
-                                          defaultValue: " · %lld failed"), Int64(tally.failed))
+            base += String(format: String(localized: "bg.summarizer.progress.failedSuffix %@",
+                                          defaultValue: " · %@ failed"),
+                           tally.failed.formatted())
         }
         if tally.skipped > 0 {
-            base += String(format: String(localized: "bg.summarizer.progress.skippedSuffix %lld",
-                                          defaultValue: " · %lld already had one"), Int64(tally.skipped))
+            base += String(format: String(localized: "bg.summarizer.progress.skippedSuffix %@",
+                                          defaultValue: " · %@ already had one"),
+                           tally.skipped.formatted())
         }
         guard let id = currentId else { return base }
         if let detail = SummarizationStepLabel.detail(for: step) {

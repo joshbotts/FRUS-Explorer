@@ -255,7 +255,7 @@ private struct SettingsProjectsPane: View {
                 }
             } footer: {
                 Text(String(localized: "settings.projects.active.footer",
-                            defaultValue: "The active project scopes the notes, collections, history, and searches you see. Global Context shows everything."))
+                            defaultValue: "The app files your new notes, collections, Archives Visits, summaries, and history under the active project. Your lists still show everything, whichever project is active. In Global Context, new work belongs to no project."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -263,7 +263,7 @@ private struct SettingsProjectsPane: View {
             Section {
                 if projects.isEmpty {
                     Text(String(localized: "settings.projects.empty.where",
-                                defaultValue: "No projects yet. A project keeps one line of research — its notes, collections, history and searches — separate from the rest."))
+                                defaultValue: "No projects yet. A project gathers the notes, collections, Archives Visits, summaries, and history of one line of research."))
                         .foregroundStyle(.secondary)
                 } else {
                     let orderedIDs = orderedProjects.map(\.id)
@@ -325,7 +325,7 @@ private struct SettingsProjectsPane: View {
                 Text(String(localized: "settings.projects.list.header", defaultValue: "All Projects"))
             } footer: {
                 Text(String(localized: "settings.projects.list.footer.order.mac",
-                            defaultValue: "This order is also the order of the Active Project picker, the Switch Project menu and the note editor's project list. Right-click a project to move it."))
+                            defaultValue: "This order is also the order of the Active Project picker, the Switch Project menu, and the note editor's project list. Right-click a project to move it."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -350,7 +350,7 @@ private struct SettingsProjectsPane: View {
                 Text(String(localized: "settings.projects.related.header", defaultValue: "Related"))
             } footer: {
                 Text(String(localized: "settings.projects.related.footer",
-                            defaultValue: "Open Tags to rename, merge or delete a tag. Open Volume Scopes to edit or delete a scope — scopes cannot be merged."))
+                            defaultValue: "Open Tags to rename, merge, or delete a tag. Open Volume Scopes to edit or delete a scope — scopes cannot be merged."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -697,9 +697,9 @@ private struct SettingsTagsPane: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(String(localized: "settings.tags.pane.subtitle",
-                                defaultValue: "Tags are global labels you apply to research notes and documents. They are not scoped to a project."))
+                                defaultValue: "Tags are labels you apply to research notes and documents. They work in every project."))
                     Text(String(localized: "settings.tags.list.footer.order.mac",
-                                defaultValue: "This order is also the order of your tags in the note editor, the document tag picker and Search. Right-click a tag to move it."))
+                                defaultValue: "This order is also the order of your tags in the note editor, the document tag picker, and Search. Right-click a tag to move it."))
                 }
             }
         }
@@ -769,7 +769,7 @@ private struct SettingsSummarizationPane: View {
                         label: String(localized: "settings.summarization.availability.label",
                                       defaultValue: "Apple Intelligence"),
                         detail: String(localized: "settings.summarization.availability.ready",
-                                       defaultValue: "Ready — summaries generate on this device."),
+                                       defaultValue: "Ready. Apple Intelligence writes summaries on this device."),
                         state: .ok
                     )
                 } else {
@@ -779,9 +779,9 @@ private struct SettingsSummarizationPane: View {
                                       defaultValue: "Apple Intelligence"),
                         detail: AppleIntelligenceAvailability.current.unavailableSentence(
                             notEligible: String(localized: "settings.summarization.availability.unavailable",
-                                                defaultValue: "Not available on this device. Prompts still edit and sync to your other devices, where they are used for generation."),
+                                                defaultValue: "Not available on this device. You can still edit your prompts, and use them on a device that has Apple Intelligence once they sync."),
                             consequence: String(localized: "settings.summarization.availability.unavailable.prompts",
-                                                defaultValue: "Prompts still edit and sync to your other devices, where they are used for generation.")),
+                                                defaultValue: "You can still edit your prompts, and use them on a device that has Apple Intelligence once they sync.")),
                         state: .warning
                     )
                 }
@@ -908,7 +908,7 @@ private struct SettingsSummarizationPane: View {
                                   defaultValue: "New Batch Run…"),
                     systemImage: "sparkles",
                     detail: String(localized: "settings.summarization.newRun.detail",
-                                   defaultValue: "Scope, prompt and progress."))
+                                   defaultValue: "Scope, prompt, and progress."))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -916,7 +916,7 @@ private struct SettingsSummarizationPane: View {
             SettingsNavRow(
                 label: String(localized: "settings.summarization.generated",
                               defaultValue: "Generated so far"),
-                value: "\(tally.documentSummaries)")
+                value: tally.documentSummaries.formatted())
 
             SettingsStatusRow(
                 label: String(localized: "settings.summarization.lastRun",
@@ -943,12 +943,7 @@ private struct SettingsSummarizationPane: View {
         let base = String(localized: "settings.summarization.generate.footer.mac",
                           defaultValue: "Runs continue while the app is open.")
         guard tally.headnoteDrafts > 0 else { return base }
-        let drafts = tally.headnoteDrafts == 1
-            ? String(localized: "settings.summarization.headnotes.one",
-                     defaultValue: "1 collection headnote draft isn’t counted above.")
-            : String(format: String(localized: "settings.summarization.headnotes.many %lld",
-                                    defaultValue: "%lld collection headnote drafts aren’t counted above."),
-                     Int64(tally.headnoteDrafts))
+        let drafts = PromptSummaryTally.headnoteDraftsNote(tally.headnoteDrafts)
         return base + " " + drafts
     }
 

@@ -617,7 +617,7 @@ Choose the typeface the cloud is drawn in and how tightly its words pack togethe
 
 <!-- SOURCE: FRUSExplorer/Settings/WordCloudSettingsView.swift | StopListScope.footer (.allLenses) | lines: 352–353 | key: settings.wordcloud.global.footer | shared: iOS+macOS (single edit point) -->
 
-Words listed here are removed from every word cloud, on top of the built-in stop lists.
+The app leaves these words out of every word cloud, as it does common words like “the” and “which.”
 
 <!-- END SOURCE: settings.wordcloud.global.footer -->
 
@@ -625,7 +625,7 @@ Words listed here are removed from every word cloud, on top of the built-in stop
 
 <!-- SOURCE: FRUSExplorer/Settings/WordCloudSettingsView.swift | StopListScope.footer (.lens) | lines: 355–356 | key: settings.wordcloud.lens.footer | shared: iOS+macOS (single edit point) -->
 
-Words hidden only when the selected lens is active — useful for trimming a recurring false positive (for example, a place the recognizer keeps mistaking) without affecting other lenses.
+The app leaves these words out only in the lens you chose. Use it for a word the app keeps getting wrong there, such as a name it takes for a place.
 
 <!-- END SOURCE: settings.wordcloud.lens.footer -->
 
@@ -636,13 +636,13 @@ Words hidden only when the selected lens is active — useful for trimming a rec
 
 <!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudBench.swift | WordCloudBench.provenance | lines: 205–206 | key: settings.wordcloud.bench.source.cached | shared: iOS+macOS (single edit point) -->
 
-Sampled from your most recent word cloud.
+Sampled from the last word cloud the app counted for a subseries, a subject, or all your indexed volumes, with All terms chosen.
 
 <!-- END SOURCE: settings.wordcloud.bench.source.cached -->
 
 <!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudBench.swift | WordCloudBench.provenance | lines: 207–208 | key: settings.wordcloud.bench.source.canned | shared: iOS+macOS (single edit point) -->
 
-A stand-in sample — open a corpus or subseries cloud and this becomes your own terms.
+These are example words. Open a word cloud of a subseries, a subject, or all your indexed volumes, with All terms chosen, and the sample comes from it instead.
 
 <!-- END SOURCE: settings.wordcloud.bench.source.canned -->
 

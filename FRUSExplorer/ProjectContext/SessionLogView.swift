@@ -132,9 +132,9 @@ struct SessionLogView: View {
             .buttonStyle(.plain)
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
-                Text(String(format: String(localized: "sessionLog.showing %lld %lld",
-                                           defaultValue: "Showing the most recent %lld of %lld recorded activities."),
-                            Int64(snapshot.loadedActivities), Int64(snapshot.totalActivities)))
+                Text(String(format: String(localized: "sessionLog.showing %@ %@",
+                                           defaultValue: "Showing the most recent %1$@ of %2$@ events."),
+                            snapshot.loadedActivities.formatted(), snapshot.totalActivities.formatted()))
                 Text(String(localized: "sessionLog.oldestPartial",
                             defaultValue: "The oldest session listed may reach further back than the activity loaded."))
             }

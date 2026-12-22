@@ -6194,11 +6194,7 @@ Summaries from your other devices still appear here via iCloud.
 #### Apple Intelligence — why it cannot summarize
 <!-- SOURCE: FRUSExplorer/Summarization/AppleIntelligenceProvider.swift | AppleIntelligenceAvailability | lines: 387–397 | keys: ai.availability.notEnabled.mac, ai.availability.notEnabled, ai.availability.modelNotReady | shared: iOS+macOS (single edit point; the Mac's own sentence for switched off) -->
 
-**Switched off, on the Mac:** Apple Intelligence is turned off on this Mac. Turn it on in System Settings ▸ Apple Intelligence & Siri to generate summaries here.
-
-**Switched off, on iPhone and iPad:** Apple Intelligence is turned off on this device. Turn it on in Settings ▸ Apple Intelligence & Siri to generate summaries here.
-
-**Its model not ready yet:** Apple Intelligence is not ready on this device yet: its model may still be downloading. Try again later.
+Apple Intelligence is turned off on this Mac. Turn it on in System Settings → Apple Intelligence & Siri to generate summaries here.
 
 <!-- END SOURCE: ai.availability -->
 
@@ -6295,7 +6291,9 @@ Research logging is off, so new activity is not being recorded. Turn it back on 
 #### All notes, collections, summaries, and reading history…
 <!-- SOURCE: FRUSExplorer/ProjectContext/ProjectContextView.swift | MergeProjectSheet.macBody | lines: 66–67 | key: project.merge.explanation -->
 
-All notes, collections, summaries, and reading history assigned to “\(sourceProject.name)” will be re-assigned to the selected project. “\(sourceProject.name)” will be deleted.
+*The app sets the comma inside the name’s second closing quotation mark: “Berlin,” with its research question…*
+
+The app moves every note, collection, Archives Visit, summary, and history entry in “\(sourceProject.name)” to the project you choose. Then it deletes “\(sourceProject.name)”, with its research question and focus settings.
 
 <!-- END SOURCE: project.merge.explanation -->
 

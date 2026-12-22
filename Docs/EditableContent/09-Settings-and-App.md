@@ -1544,7 +1544,7 @@ Copies what the language check has found since the app opened, with the app’s 
 #### Continue-in-background footer
 <!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.backgroundContinuationSection footer | lines: 110–111 | key: bg.summarizer.continue.hint.v2 | shared: iOS+macOS (single edit point) -->
 
-When on, the app keeps summarizing a few documents at a time while you are not using the device, even after you close the app. Uses the on-device model and some battery.
+When this is on, the app keeps summarizing after you leave it, a few documents at a time, when the system gives it time. It uses the on-device model and some battery.
 
 <!-- END SOURCE: bg.summarizer.continue.hint.v2 -->
 
@@ -1616,9 +1616,9 @@ The Research rail opens as a bottom sheet from the toolbar’s Research button. 
 
 #### Custom volume scopes — the coverage-years facet
 
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | lines: 965–966 | key: settings.scopes.facet.coverage.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | lines: 974–975 | key: settings.scopes.facet.coverage.footer -->
 
-Adds volumes whose coverage overlaps the years you set. You can also narrow by editor. Leave both years blank to add by editor name alone. Volumes with no coverage dates in the manifest never match a year range.
+Adds volumes whose coverage overlaps the years you set. You can also narrow by editor. Leave both years blank to add by editor name alone. Volumes with no coverage dates never match a year range.
 
 <!-- END SOURCE: settings.scopes.facet.coverage.footer -->
 
@@ -2241,32 +2241,29 @@ iCloud has to be told about each kind of record the app saves before it will acc
 
 #### Footer — The active project scopes the notes, collections, history…
 <!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsProjectsPane.body | lines: 257–258 | key: settings.projects.active.footer | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
-<!-- The same key and wording are declared in each file named above; an edit here is applied to all of them. -->
 
-The active project scopes the notes, collections, history, and searches you see. Global Context shows everything.
+The app files your new notes, collections, Archives Visits, summaries, and history under the active project. Your lists still show everything, whichever project is active. In Global Context, new work belongs to no project.
 
 <!-- END SOURCE: settings.projects.active.footer -->
 
 #### No projects yet. A project keeps one line of research — its…
 <!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsProjectsPane.body | lines: 265–266 | key: settings.projects.empty.where | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
-<!-- The same key and wording are declared in each file named above; an edit here is applied to all of them. -->
 
-No projects yet. A project keeps one line of research — its notes, collections, history and searches — separate from the rest.
+No projects yet. A project gathers the notes, collections, Archives Visits, summaries, and history of one line of research.
 
 <!-- END SOURCE: settings.projects.empty.where -->
 
 #### Footer — This order is also the order of the Active Project picker…
 <!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsProjectsPane.body | lines: 327–328 | key: settings.projects.list.footer.order.mac | shared: macOS only -->
 
-This order is also the order of the Active Project picker, the Switch Project menu and the note editor's project list. Right-click a project to move it.
+This order is also the order of the Active Project picker, the Switch Project menu, and the note editor's project list. Right-click a project to move it.
 
 <!-- END SOURCE: settings.projects.list.footer.order.mac -->
 
-#### Footer — Open Tags to rename, merge or delete a tag. Open Volume…
+#### Footer — Open Tags to rename, merge, or delete a tag. Open Volume…
 <!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsProjectsPane.body | lines: 352–353 | key: settings.projects.related.footer | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
-<!-- The same key and wording are declared in each file named above; an edit here is applied to all of them. -->
 
-Open Tags to rename, merge or delete a tag. Open Volume Scopes to edit or delete a scope — scopes cannot be merged.
+Open Tags to rename, merge, or delete a tag. Open Volume Scopes to edit or delete a scope — scopes cannot be merged.
 
 <!-- END SOURCE: settings.projects.related.footer -->
 
@@ -2288,22 +2285,21 @@ No tags yet. Tags are the labels you apply to research notes and documents as yo
 #### Footer — Tags are global labels you apply to research notes and…
 <!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsTagsPane.body | lines: 699–700 | key: settings.tags.pane.subtitle | shared: macOS only -->
 
-Tags are global labels you apply to research notes and documents. They are not scoped to a project.
+Tags are labels you apply to research notes and documents. They work in every project.
 
 <!-- END SOURCE: settings.tags.pane.subtitle -->
 
 #### Footer — This order is also the order of your tags in the note…
 <!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsTagsPane.body | lines: 701–702 | key: settings.tags.list.footer.order.mac | shared: macOS only -->
 
-This order is also the order of your tags in the note editor, the document tag picker and Search. Right-click a tag to move it.
+This order is also the order of your tags in the note editor, the document tag picker, and Search. Right-click a tag to move it.
 
 <!-- END SOURCE: settings.tags.list.footer.order.mac -->
 
 #### Not available on this device. Prompts still edit and sync…
 <!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.body | lines: 781–782 | key: settings.summarization.availability.unavailable | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
-<!-- The same key and wording are declared in each file named above; an edit here is applied to all of them. -->
 
-Not available on this device. Prompts still edit and sync to your other devices, where they are used for generation.
+Not available on this device. You can still edit your prompts, and use them on a device that has Apple Intelligence once they sync.
 
 <!-- END SOURCE: settings.summarization.availability.unavailable -->
 
@@ -2311,9 +2307,8 @@ Not available on this device. Prompts still edit and sync to your other devices,
 
 #### Prompts still edit and sync to your other devices…
 <!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.body | lines: 783–784 | key: settings.summarization.availability.unavailable.prompts | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
-<!-- The same key and wording are declared in each file named above; an edit here is applied to all of them. -->
 
-Prompts still edit and sync to your other devices, where they are used for generation.
+You can still edit your prompts, and use them on a device that has Apple Intelligence once they sync.
 
 <!-- END SOURCE: settings.summarization.availability.unavailable.prompts -->
 
@@ -2429,19 +2424,19 @@ Download With Volumes is off, so the app won’t download match files on its own
 #### Footer — This order is also the order of your tags in the note…
 <!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | UserTagsView.body | lines: 544–545 | key: settings.tags.list.footer.order -->
 
-This order is also the order of your tags in the note editor, the document tag picker and Search.
+This order is also the order of your tags in the note editor, the document tag picker, and Search.
 
 <!-- END SOURCE: settings.tags.list.footer.order -->
 
 #### Footer — This order is also the order of the Active Project picker…
 <!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | ProjectsSettingsView.body | lines: 784–785 | key: settings.projects.list.footer.order -->
 
-This order is also the order of the Active Project picker, the project switcher and the note editor's project list.
+This order is also the order of the Active Project picker, the project switcher, and the note editor's project list.
 
 <!-- END SOURCE: settings.projects.list.footer.order -->
 
 #### All notes tagged ‘\(…)’ will be re-tagged with the selected…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | MergeTagSheet.macBody | lines: 997–998 | key: settings.tags.merge.explanation -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | MergeTagSheet.macBody | lines: 1002–1003 | key: settings.tags.merge.explanation -->
 
 The app switches every note, document, and saved search that uses “\(sourceTag.name)” to the tag you choose. Then it deletes “\(sourceTag.name).”
 

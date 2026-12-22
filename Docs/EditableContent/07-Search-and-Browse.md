@@ -855,7 +855,7 @@ These are the closest matches that contain your words, not a sample across time,
 
 <!-- SOURCE: FRUSExplorer/Settings/WorkingCorporaView.swift | key: corpora.footer -->
 
-A working corpus is a fixed set of documents, captured once. The whole set syncs to your other devices. A count taken inside it therefore means the same thing on every device, even where fewer of its volumes are indexed. Combining corpora, or taking one from another, makes a new corpus and leaves each of its seeds as it was.
+A working corpus is a fixed set of documents, captured once. The whole set syncs to your other devices. A search inside it finds only the documents indexed on this device, so a count can be lower where fewer of its volumes are indexed. Combining corpora, or taking one from another, makes a new corpus and leaves each of its seeds as it was.
 
 <!-- END SOURCE: corpora.footer -->
 
@@ -1711,7 +1711,7 @@ This term indexes as several separate words, so it has no single occurrence coun
 
 <!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | key: bg.summarizer.concurrency.hint.v2 -->
 
-Apple Intelligence generates one summary at a time, so a higher number does not make the model faster. It helps when your Mac is busy with other work. It also makes the first summary take longer to appear.
+Apple Intelligence still writes one summary at a time, so a higher number doesn’t make a run faster. It helps when this device is busy with other work. It also makes the first summary take longer to appear.
 
 <!-- END SOURCE: bg.summarizer.concurrency.hint.v2 -->
 
@@ -1719,7 +1719,7 @@ Apple Intelligence generates one summary at a time, so a higher number does not 
 
 *iOS only.*
 
-Once a run continues in the background, iOS processes documents one at a time regardless of this setting.
+After you leave the app, it takes one document at a time, whatever you choose here.
 
 <!-- END SOURCE: bg.summarizer.concurrency.hint.background -->
 
@@ -1737,7 +1737,7 @@ Quitting FRUS Explorer stops the run. Summaries already written are kept.
 
 <!-- END SOURCE: bg.summarizer.start.quitting -->
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationService.swift | lines: 640–643 | keys: bg.summarizer.failed.unavailable.one, bg.summarizer.failed.unavailable.many -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationService.swift | lines: 644–647 | keys: bg.summarizer.failed.unavailable.one, bg.summarizer.failed.unavailable.many -->
 
 *Interpolated with the succeeded and attemptable counts.*
 
@@ -1748,7 +1748,7 @@ Quitting FRUS Explorer stops the run. Summaries already written are kept.
 <!-- END SOURCE: bg.summarizer.failed.unavailable.one/.many -->
 
 #### Background summaries — when no document was summarized
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationService.swift | lines: 655–658 | keys: bg.summarizer.failed.allFailed.one, bg.summarizer.failed.allFailed.many -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationService.swift | lines: 659–662 | keys: bg.summarizer.failed.allFailed.one, bg.summarizer.failed.allFailed.many -->
 
 **One:** No summaries were produced. %@ document failed.
 
@@ -3968,7 +3968,7 @@ This volume’s editors did not publish a list of persons. Roughly half the corp
 <!-- END SOURCE: browser.persons.empty.noEditorList -->
 
 #### Empty state — Merges and separations you make in the People browser…
-<!-- SOURCE: FRUSExplorer/Browser/PersonCorrectionsView.swift | PersonCorrectionsSheet.content | lines: 281–282 | key: people.corrections.empty.detail -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonCorrectionsView.swift | PersonCorrectionsSheet.content | lines: 284–285 | key: people.corrections.empty.detail -->
 
 Merges and separations you make in the People browser appear here, where you can undo them.
 

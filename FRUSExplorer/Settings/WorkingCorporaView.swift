@@ -145,7 +145,7 @@ struct WorkingCorporaView: View {
 
             Section {
                 Text(String(localized: "corpora.footer",
-                            defaultValue: "A working corpus is a fixed set of documents, captured once. The whole set syncs to your other devices. A count taken inside it therefore means the same thing on every device, even where fewer of its volumes are indexed. Combining corpora, or taking one from another, makes a new corpus and leaves each of its seeds as it was."))
+                            defaultValue: "A working corpus is a fixed set of documents, captured once. The whole set syncs to your other devices. A search inside it finds only the documents indexed on this device, so a count can be lower where fewer of its volumes are indexed. Combining corpora, or taking one from another, makes a new corpus and leaves each of its seeds as it was."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -229,9 +229,9 @@ struct WorkingCorporaView: View {
         if let indexed = corpus.indexedVolumeCountAtCapture {
             parts.append(CountCopy.phrase(indexed,
                                           one: String(localized: "corpora.againstVolumes.one",
-                                                      defaultValue: "against %@ indexed volume"),
+                                                      defaultValue: "with %@ volume indexed"),
                                           many: String(localized: "corpora.againstVolumes.many",
-                                                       defaultValue: "against %@ indexed volumes")))
+                                                       defaultValue: "with %@ volumes indexed")))
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
