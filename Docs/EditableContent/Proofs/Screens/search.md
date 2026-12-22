@@ -399,7 +399,7 @@ Checklist Mode is on, and the reader has marked 32 of the 412 results for “Ber
 
 > Checklist Mode hides the results you’ve reviewed. These facets still count them.
 
-¶11 · under Facets' first two lines · `facets.checklistNote`
+¶11 · under Facets' first two lines · `facets.checklistNote.v2`
 
 > Measured over every result this search loaded, which is every matching document: 1,268 occurrences of your terms, in 409 documents that had indexed text. 32 reviewed documents are excluded.
 

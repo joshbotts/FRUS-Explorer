@@ -65,6 +65,9 @@ import CryptoKit
 //          much of the map or the graph the figure shows, and explain a small scope's markers only where one is in
 //          view (`SemanticMapMarkers.explainedCount`), and `graphProvenance` passes that frame on. ExportProofTests'
 //          copy does the same, and prints a figure of a part for each
+//   1.10 — 2026-12-22 (row L169, the owner's answer 728): one digest re-taken. `exportGraphFigure` asks for the
+//          markers' line of the graph (`figureCaveat(markedDocumentCount:on:locale:)`), which said they were on the
+//          map. ExportProofTests' copy asks for the same one
 
 #if canImport(Darwin)
 
@@ -364,7 +367,7 @@ enum ExportProofAppStrings {
                            lines: 9, digest: "0e1deaf7bbc403d7a26049774715dbe3eed48529a45ba7a29320d521c343e660"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportGraphFigure(_ format: AnalyticsFigureFormat) {",
-                           lines: 34, digest: "3736bba9985d5d7d8112053d3d9edf8e5be6bf00f8a42dde7a4fb6d688f96921"),
+                           lines: 34, digest: "99c64a1a5f2c966c113cad8868de0724ced13b9ac8bb7f9c4ba214d41dc61cb8"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Series/SeriesViewsModel.swift",
                            opening: "    func update(colours: [UInt8], lens: SemanticMapLens, scope: [UInt8]?) {",
                            lines: 10, digest: "bb5bf56fb0d5b6a3896364ec95e66748537986d1027ff47c8802885d7bce3fe4"),
