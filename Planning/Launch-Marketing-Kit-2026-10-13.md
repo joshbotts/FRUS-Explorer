@@ -182,8 +182,9 @@ collection or project.
 | Topic Index, subject facet | the Office's document–subject mappings, matched by name | joined | Topics come from the Office's subject mappings; they aren't the editors' headings, and the app says so. |
 | Meaning search, the map, clusters | the app's model | computed | The app's model reading the language: experimental, and not an editorial fact. |
 
-**Figures this theme may quote**, each measured from a shipped artifact on 2026-10-17: 264,598 source
-notes paired with a document, in 502 of the 553 volumes (`collection-usage-index.json`, `coverage`);
+**Figures this theme may quote**, each measured from a shipped artifact on 2026-10-17, and the source notes
+again on 2026-12-22 for 1.1.1 (1.1 and earlier hold 264,598, in 502 volumes): 263,644 source
+notes paired with a document, in 478 of the 553 volumes (`collection-usage-index.json`, `coverage`);
 8,637 cross-volume citations into 5,747 documents from 185 volumes (`resolved-edge-index.json`:
 77,866 document edges less 69,229 within one volume); 81 volumes, all published between 1861 and 1922, whose
 header names no editor (`manifest.json`). Figures recorded only in planning documents (body footnotes, editorial notes,
@@ -670,7 +671,7 @@ Free; the series is public domain.*)
 | NARA data | *not affiliated with, endorsed by, or sponsored by the National Archives…* | frame 04's foot on every device, and frame 11's (the Archives Visit, outside the listing); the FAQ |
 | meaning search | describe, never brand; *experimental* | frame 07's subline; §5.1's last paragraph |
 | a count | only a §5-table figure | 553; 314,616; "about 317,000" with "about"; never "every" |
-| the provenance lens | the plurality caption as the app prints it: 86 of 499, which `SemanticMapSurfaceTests.provenanceCaptionFiguresAreMeasured` recomputes from the bundled index | no frame uses the provenance lens, deliberately |
+| the provenance lens | the plurality caption as the app prints it: 76 of 478, which `SemanticMapSurfaceTests.provenanceCaptionFiguresAreMeasured` recomputes from the bundled index | no frame uses the provenance lens, deliberately |
 | the Office of the Historian, by name | the not-an-official-product sentence, in the same asset | §1a rule 4; every §5 piece that names the Office |
 | a feature built on the editors' apparatus | the part it reads (source note, cross-reference, the people they tagged) and its layer: FRUS text, joined or computed | §1a's feature lines; frames 02, 04 and 05 |
 | history.state.gov, by name | the Office's own edition of the series, which every document in the app links back to; never a comparison, a list of what the site lacks, or a claim about how its search works (owner's decision, 2026-10-22) | §1's table, §2.1's answer |
@@ -777,8 +778,8 @@ ledger's C1 entry has the run, with the `upload/` folders it wrote.*
 | Documents in a full index | about 317,000 (316,814 by replica) | same; the device count is owed to the release census |
 | Corpus size | ≈ 3.3 GB of volumes; index ≈ 2.8× | the onboarding sheet (`ipad/onboarding-volumes.png`) and the iOS manual §2.3 |
 | Latest coverage | 1981–1988 vol. XVI | the build-50 TestFlight notes |
-| Provenance lens plurality | 86 of 499 | the shipped caption (`SemanticMapLens.swift`), recomputed from `source-provenance-index.json` by `SemanticMapSurfaceTests.provenanceCaptionFiguresAreMeasured`; it was 75 before #1543 added the Subject-Numeric category |
-| Source notes paired with a document | 264,598, in 502 of 553 volumes | `collection-usage-index.json`, `coverage` |
+| Provenance lens plurality | 76 of 478 | the shipped caption (`SemanticMapLens.swift`), recomputed from `source-provenance-index.json` by `SemanticMapSurfaceTests.provenanceCaptionFiguresAreMeasured`; it was 75 before #1543 added the Subject-Numeric category |
+| Source notes paired with a document | 263,644, in 478 of 553 volumes | `collection-usage-index.json`, `coverage` |
 | Cross-volume citations | 8,637, into 5,747 documents from 185 volumes | `resolved-edge-index.json`, `coverage`: 77,866 document edges less 69,229 within a volume |
 | Volumes naming no editor | 81, all published 1861–1922 | `manifest.json`, an empty `editors` list |
 | Highlight colors (frame 02) | four | `HighlightColor`'s cases: yellow, green, blue and pink (`FRUSCoreKit/TEI/HighlightColor.swift`) |

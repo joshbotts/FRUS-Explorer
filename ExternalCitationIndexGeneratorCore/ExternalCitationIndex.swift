@@ -40,6 +40,8 @@ import Foundation
 ///   1.0 — Session 2026-08-10: #784
 ///   1.1 — 2026-11-26 (L26, decision 191): the class axis takes the subject-numeric files of 1963–73, and
 ///          `Coverage` counts them and the Central Foreign Policy File's citations, which join no axis
+///   1.2 — 2026-12 (plan of record row L171, decision 1105): the class axis takes a class that composes under
+///          any of the three schedules, and `decimalVocabulary` covers them all
 public struct ExternalCitationIndex: Codable, Sendable, Equatable {
 
     /// One archival unit's references, broken down by the volume whose footnotes made them.
@@ -155,8 +157,9 @@ public struct ExternalCitationIndex: Codable, Sendable, Equatable {
 
         /// References naming a **central-file class** — the decimal channel. Admitted by the
         /// shipped rule: the clause carries a class followed by its document serial
-        /// (`793.94/9732`) and the key composes under the 1910-1949 schedule. From index version
-        /// 76 the subject-numeric files of 1963–73 too (``subjectNumericReferences``, decision 191).
+        /// (`793.94/9732`) and the key composes under one of the filing schedules, 1910-1949,
+        /// 1950-1959 or 1960-1963 (the first alone until decision 1105). From index version 76 the
+        /// subject-numeric files of 1963–73 too (``subjectNumericReferences``, decision 191).
         public let decimalReferences: Int
         /// Of those, the ones whose class came from a bare `Ibid.` inheriting an earlier
         /// footnote's class (#1014 W-1b) rather than from a class written in the clause. Any
@@ -177,9 +180,9 @@ public struct ExternalCitationIndex: Codable, Sendable, Equatable {
         /// its clause and is counted here, and again in ``subjectNumericReferencesInherited`` when
         /// the walker gives it its referent's Central Files.
         public let decimalSubjectNumericRefused: Int
-        /// Candidates carrying a serial whose key does **not** compose under the shipped schedule.
-        /// Refused — but the shipped country table is incomplete (~290 codes measured against 198
-        /// shipped), so some of these are false negatives and the count says how many are at stake.
+        /// Candidates carrying a serial whose key composes under **none** of the shipped schedules.
+        /// Refused — but a country table can lack a code the Department used, so some of these are
+        /// false negatives and the count says how many are at stake.
         public let decimalNotComposingRefused: Int
         /// Candidates whose key composes but does **not** round-trip through the shared class
         /// vocabulary (`decimalClassKey`) — bare dotless numbers, which `decimalClassLocation`
@@ -215,16 +218,17 @@ public struct ExternalCitationIndex: Codable, Sendable, Equatable {
 
         /// A fingerprint of the class and country KEYS `DecimalScheduleComposition.composes` reads.
         ///
-        /// Keys only, and countries lower-cased, matching how `ScheduleValidator` builds its two
-        /// sets. #1201's five renames (`60f` Ruthenia to Czechoslovakia and the rest) change a
+        /// Keys only, and countries lower-cased, matching how `ScheduleValidator` builds each
+        /// schedule's two sets. #1201's five renames (`60f` Ruthenia to Czechoslovakia and the rest) change a
         /// gloss and never an admission, so they deliberately do not move `digest` — a fingerprint
         /// that tripped on a display fix would be turned off within a month.
         public struct DecimalVocabulary: Codable, Sendable, Equatable {
-            /// Class digits in the schedule.
+            /// Class digits in the schedules, each counted once.
             public let classes: Int
-            /// Country numbers in the schedule.
+            /// Country numbers in the schedules, each counted once.
             public let countries: Int
-            /// SHA-256 over the sorted keys, `classes:…|countries:…`.
+            /// SHA-256 over the sorted keys, a line `classes:…|countries:…` for each schedule, the
+            /// lines sorted.
             public let digest: String
 
             /// Creates a vocabulary fingerprint.

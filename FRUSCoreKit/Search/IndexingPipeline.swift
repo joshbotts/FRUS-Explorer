@@ -669,6 +669,45 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         left cut short, for the app to mark after a whole-library pass, which reports none on `progressStream`.
 ///         `removeVolume(_:)` and `removeAllVolumesFromIndex()` take their volumes out of the interrupted-indexing
 ///         sentinel, where one removed while it was marked stayed for good. Nothing stored changes
+///  4.85 — 2026-12-22 (plan of record row L171, index version 81, the owner's answer 746): a volume's published sources
+///         are `bibliography` rows to the end of their part, wherever and however the volume prints its heading
+///         (`CollectionKeying.PublishedSourcesPart`). `currentDateIndexVersion` → 81
+///  4.86 — 2026-12-22 (L171, index version 81, the owner's answer 747): `documentNumber(of:)`, so a chapter with a page
+///         of its own takes no document number from its heading
+///  4.87 — 2026-12-22 (L171, index version 81, the owner's answer 750): footnotes store the files of Egypt, Syria and
+///         Guinea from 1950 on, which the bundled schedules now name. No code here changed
+///  4.88 — 2026-12-22 (L171, index version 81, the owner's answer 766): a file's letter and number, printed apart from
+///         its class, are joined to it (`FootnoteCitationScanner.joiningFileMarks(_:)`)
+///  4.89 — 2026-12-22 (L171, index version 81, the owner's answer 765): a file's initials are read in the prints
+///         version 80 left (`FootnoteCitationScanner.joiningInitials(_:)`, `givingQualifiersAsInitials(_:)`)
+///  4.90 — 2026-12-22 (L171, index version 81, the owner's answer 795): no document of a volume of 1906 or earlier
+///         stores a source note (`SourceNoteParser.volumeCanHaveSourceNotes(_:)`)
+///  4.91 — 2026-12-22 (L171, index version 81, the owner's answer 796): a document is filed by where its source note
+///         begins, not by an archive that a later remark names (`SourceNoteParser.opening(of:)`)
+///  4.92 — 2026-12-22 (L171, index version 81, the owner's answer 810): a lot stores no file where it would be the word
+///         "File", "Files" or "Folder" alone. No code here changed
+///  4.93 — 2026-12-22 (L171, index version 81, the owner's answer 814): a footnote's citation keeps a lot's name whole
+///         where the name holds parentheses. No code here changed
+///  4.94 — 2026-12-22 (L171, index version 81, the owner's answer 822): front matter that is a historical text stores 2 in
+///         `is_front_matter`, and the editors' own stores 1 as before (`DocumentCacheRow.frontMatterMark`)
+///  4.95 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 2): a lot's `lot_file_norm` ends where the
+///         lot's own form ends. No code here changed
+///  4.96 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 3): six documents leave the Central Decimal File
+///         for the Department's own later files. No code here changed
+///  4.97 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 4): a document in the Central Foreign Policy File
+///         stores the film number its own citation prints, in the usual form, and an N-Reel's documents are archival
+///         neighbors. No code here changed
+///  4.98 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 6): the parser reads a box of one digit, and the
+///         index leaves it out of `series_name` as it always has (`storedBox(_:)`)
+///  4.99 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 7): a lot's row stores the record group that its
+///         citation prints. No code here changed
+///  5.00 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 1): a volume's list of sources is stored as the
+///         page prints it, by the one rule its three readers share; and a collection's documents are found however their
+///         notes type its name (`withStoredTyping(_:)`), which the shared list now prints without a tag's spaces
+///  5.01 — 2026-12-22 (L171, index version 81, the owner's answer 795): a mark of the book's own is no source note in a volume
+///         after 1906 either (`SourceNoteParser.isPrintedMark(_:)`)
+///  5.02 — 2026-12-22 (L171, index version 81, the owner's answer 797): a lot whose number is called one, "Lot No. 58 F 10", is
+///         stored. No code here changed
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2062,7 +2101,83 @@ public actor IndexingPipeline {
     ///   - **A row read ahead of others in its note gives them a higher `citation_index`**: 24 rows in 21 notes move
     ///     so, among them `frus1955-57v21` d402's two *Ibid.* rows, which now follow the note's own citation. No row
     ///     is lost but the three re-keyed above.
-    public static let currentDateIndexVersion: Int = 80
+    /// - v80→81 — the one index of version 1.1.1's row L171 (plan of record of 2026-12-12). What a re-index stores
+    ///   differently:
+    ///   - **A volume's published sources, to the end of their part** (the owner's answer 746): *Published Sources*
+    ///     opens the part wherever a volume prints it, as a paragraph of the division or as a paragraph or an item of
+    ///     the list, in more wordings than version 80 knew, and no long paragraph ends it
+    ///     (`CollectionKeying.PublishedSourcesPart`). 205 `volume_sources` rows in 17 volumes become `bibliography`:
+    ///     175 stored as archival collections, in 14 volumes, 107 of them under a repository, and 30 stored as notes on
+    ///     the sources. Four headings printed as items become `prose`, and in three volumes the heading leaves the
+    ///     archive's name it had run into (`Washington National Records Center Published Sources`) for a row of its
+    ///     own.
+    ///   - **A chapter has no document number** (the owner's answer 747): 30 chapters of six volumes took the number
+    ///     that opens their heading (`documentNumber(of:)`). `frus1943CairoTehran` `ch7`, *7. The President's Log at
+    ///     Tehran*, was stored as Document 7, which is a message from Stalin.
+    ///   - **The files of Egypt, Syria and Guinea from 1950 on**, in a footnote (the owner's answer 750): a class is
+    ///     stored when it composes under a schedule, and the bundled file now reads the codes the lists of 1950 and
+    ///     1960 print with an asterisk, `74*`, `83*` and `70b*`. Version 81 stores 340 citations in 307 footnotes of
+    ///     179 documents that version 80 did not, 55 of them by an *Ibid.*, and 313 are to `974.7301`, the Suez Canal's
+    ///     file.
+    ///   - **A file's letter and number, printed apart from its class** (the owner's answer 766): `800.51 W 89
+    ///     France/507` is `800.51W89`, which version 80 stored as `800.51W`, and `352.1153 St 2/1` is `352.1153St2`,
+    ///     which it stored as `352.1153`. 2,671 source notes in 86 volumes change class so. Footnotes gain 75 rows,
+    ///     whose class now stands with its serial (`462.00 R 29/312`), and three change class.
+    ///   - **Initials that version 80 left** (the owner's answer 765): `740.0011 E.W/`, `740.00111A.R.–N.C./5`, `811.20
+    ///     (D) E.D.B./854` and the war files' misprints are read as the prints beside them are
+    ///     (`FootnoteCitationScanner.joiningInitials(_:)`). 246 source notes in 46 volumes change class. Footnotes gain
+    ///     10 rows, and six change class.
+    ///   - **No source notes in a volume of 1906 or earlier** (the owner's answer 795,
+    ///     `SourceNoteParser.volumeCanHaveSourceNotes(_:)`): 1,082 documents and 5 chapters in 24 volumes store no
+    ///     `source_note` and no `document_sources` row. Theirs was the book's own mark, "[Translation.]" or "No. 23.",
+    ///     and the mark stays in `body_text`. So do ten documents of seven later volumes, whose only note is such a mark
+    ///     ("Appendix “A”", `SourceNoteParser.isPrintedMark(_:)`).
+    ///   - **Filed by where the source note begins** (the owner's answer 796, `SourceNoteParser.opening(of:)`). The rules
+    ///     for the CIA, the Central Foreign Policy File and the National Archives searched the whole note, so a document
+    ///     went under the archive of a copy that a remark names: `frus1964-68v19` d513 opens "Johnson Library,
+    ///     President’s Appointment File" and was stored in the Central Files. They read the opening now. 1,487 documents
+    ///     in 198 volumes change archive, 1,038 of them to a presidential library. 271 keep theirs and take the name, the
+    ///     box, the lot or the job number of their own citation. In 843 more a remark's words leave the collection or the
+    ///     lot's file, or the library takes its one name.
+    ///   - **A lot's file is never the word "File", "Files" or "Folder" alone** (the owner's answer 810): 564 `lot_file`
+    ///     rows in 134 volumes stored one, from a series' own name or a remark ("ECA Cable File"). They store no
+    ///     `series_name` now.
+    ///   - **A lot's name with parentheses in it, whole** (the owner's answer 814,
+    ///     `FootnoteCitationScanner.endOfParentheses(inLotNameOf:openedAt:after:)`): a footnote's citation of "S/S–NSC
+    ///     (Miscellaneous) Files: Lot 66 D 95" began at "Files". 769 `external_citations` rows in 74 volumes take the
+    ///     whole name in `raw_text`, 730 of them lot 66 D 95's. No other column changes, and no other kind of row.
+    ///   - **Front matter that is a historical text** (the owner's answer 822,
+    ///     `VolumeSection.historicalFrontMatterKinds`): `is_front_matter` is 2 on 125 sections in 76 volumes, most of them
+    ///     a President's message to Congress, and stays 1 on the 978 pages the volumes' editors wrote. No column is
+    ///     added, and what asks whether the value is 0 answers as it did (`DocumentCacheRow.frontMatterMark`).
+    ///   - **A lot's number ends where its own form ends** (the owner's answer 797, `SourceNoteParser.lotFileNorm(_:)`): the
+    ///     lot's title, a folder or "Lot File" had run into `lot_file_norm` on 39 `document_sources` rows in 21 volumes
+    ///     (`64D563FILESOFTHEPOLICYPLANNINGSTAFF`), and an office's initial on two `volume_sources` rows (`80D212S`). Each
+    ///     now stores its lot's own key, so Archival Neighbors and a collection's documents count it with the others.
+    ///   - **Six documents filed under the Central Decimal File after it had closed** (the owner's answer 797): the five of
+    ///     `frus1989-92v31` that cite STARS alone (d6, d44, d59, d64, d247) are stored as the three that print "Central Foreign
+    ///     Policy File, STARS" are, era `cfpf`, and `frus1961-63v23` d477's "P9L THAI-US" as `POL THAI-US`, era
+    ///     `subject_numeric`.
+    ///   - **Film numbers and file numbers** (the owner's answer 797): 24 documents of the Central Foreign Policy File stored
+    ///     the film number of a telegram that a remark cites, and now store their own citation's, which is none for 23. Another
+    ///     20 documents and two footnotes store the number that they print in another form (`P–820123–1427`, `D750134—1067`).
+    ///     The 91 documents that cite an N-Reel store what they did, and Archival Neighbors matches it now. Three decimal file
+    ///     numbers are read where a sentence in lower case follows them (`frus1955-57v17` d83 and d127, `frus1958-60v06` d321).
+    ///   - **A box with its letter, or its number after a slash** (the owner's answer 797): three rows store the box as printed,
+    ///     `Box 11A` for `Box 11`, `Box 88H` for `Box 88` and `Box 14/15` for `Box 14`. The parser reads a box of one digit too,
+    ///     and the index still leaves it out (`storedBox(_:)`).
+    ///   - **A lot's record group, where its citation prints one** (the owner's answer 797,
+    ///     `SourceNoteParser.lotFileRecordGroup(_:citedIn:)`): ten `lot_file` rows in nine volumes store 330, 383 or 84, which
+    ///     stored the Department's 59.
+    ///   - **A lot whose number is called one** (the owner's answer 797): "Lot File No. 122, Box 50" was read as no source at all.
+    ///     Four documents store their lot, and ten National Archives notes of `frus1945-50Intel` store theirs beside the record
+    ///     group and box they had. Footnotes gain eight rows, and `volume_sources` one lot.
+    ///   - **A volume's list of sources as its page prints it** (the owner's answer 797, `CollectionKeying.printedRow(_:)`): the
+    ///     parser put nothing where a tag stands, a line break included, so `volume_sources` held "INR–NIEFiles" and "Lot 75 D
+    ///     88L/OES Subject". 222 rows in 39 volumes gain 228 spaces in `entry_text`, and nothing else in it moves. With them 46
+    ///     `series_name` values and 24 `decimal_class` ones are read as printed, 11 of those from rows that had no class
+    ///     (`POL S VIET`).
+    public static let currentDateIndexVersion: Int = 81
 
     /// UserDefaults key under which the installed date-index version is persisted.
     public static let dateIndexVersionKey = "frusExplorer.dateIndexVersion"
@@ -7413,13 +7528,19 @@ public actor IndexingPipeline {
         // note). `document_sources` takes the seed's parse of a note rather than parsing it again: from
         // index version 76 every document's note was parsed twice, 20% of a volume's parse.
         var seededParses: [ParsedSourceNote?] = []
+        // The owner's answer 795: a volume of 1906 or earlier prints no source notes. What it tags as one is a mark of
+        // the book's own, "[Translation.]", whose words `extractBodyText(from:)` keeps.
+        let canHaveSourceNotes = SourceNoteParser.volumeCanHaveSourceNotes(volumeId)
 
         // #1978: `position` is the row's place in its volume, the order a fresh index writes them in.
         for (position, astDoc) in astDocs.enumerated() {
             let did = astDoc.documentId
             let header     = Self.extractHeader(from: astDoc.nodes)
             let dateline   = Self.extractDateline(from: astDoc.nodes)
-            let sourceNote = Self.extractSourceNote(from: astDoc.nodes)
+            // A mark of the book's own, "[Translation.]" or "Appendix “A”", is a source note in no volume (the owner's answer
+            // 795). After 1906 it's the only note of ten documents, and in the others it follows their source note.
+            let sourceNote = (canHaveSourceNotes ? Self.extractSourceNote(from: astDoc.nodes) : nil)
+                .flatMap { SourceNoteParser.isPrintedMark($0) ? nil : $0 }
             if let marking = Self.extractOpenerClassification(from: astDoc.nodes) {
                 openerClassifications[did] = marking
             }
@@ -7428,11 +7549,7 @@ public actor IndexingPipeline {
             // traversal that stops at the first accepted segment.
             let despatchSerial = Self.extractDespatchSerial(from: astDoc.nodes)
             let bodyText   = Self.extractBodyText(from: astDoc.nodes)
-            // Prefer the canonical history.state.gov document number — the div's `@n`,
-            // present for every document including early-volume ones unnumbered in print —
-            // so citations resolve to the HSG source. Fall back to the `<head>` leading
-            // number only if `@n` is somehow absent.
-            let docNumber  = astDoc.printedNumber ?? Self.extractDocumentNumber(from: astDoc.nodes)
+            let docNumber  = Self.documentNumber(of: astDoc)
 
             let isEditorialNote: Bool = {
                 guard let first = astDoc.nodes.first, case .editorialNote = first else { return false }
@@ -7595,6 +7712,7 @@ public actor IndexingPipeline {
                 userTagIds: nil, summaryText: nil, noteText: nil,
                 isEditorialNote: isEditorialNote,
                 isFrontMatter: astDoc.isFrontMatter,
+                isHistoricalFrontMatter: astDoc.isHistoricalFrontMatter,
                 despatchSerial: despatchSerial,
                 documentOrder: position,
                 datelineApparentTypo: Self.extractDatelineApparentTypo(from: astDoc.nodes)
@@ -8468,6 +8586,10 @@ public actor IndexingPipeline {
     /// The chain runs over ``ownFieldNodes(of:)``: for a document the TEI tags as an editorial
     /// note, over the nodes inside its wrapper, where the note is (#1854, index version 76). The
     /// generators' mirror, `DocumentNoteExtractor`, reads such a document the same way.
+    ///
+    /// The nodes don't say which volume they are from, so the caller asks
+    /// `SourceNoteParser.volumeCanHaveSourceNotes(_:)` first, and `SourceNoteParser.isPrintedMark(_:)` of the note it gets
+    /// (the owner's answer 795).
     public nonisolated static func extractSourceNote(from nodes: [FRUSASTNode]) -> String? {
         locateSourceNote(in: ownFieldNodes(of: nodes))
     }
@@ -8698,20 +8820,36 @@ public actor IndexingPipeline {
         FRUSASTNode.printedText(of: nodes).normalizedWhitespace
     }
 
+    /// The number a document is cited by, or `nil`: what the index stores as `document_number`, and what the reader titles
+    /// an open document by.
+    ///
+    /// It's the canonical history.state.gov number, the division's `@n`, which every document of the corpus carries, those
+    /// of early volumes unnumbered in print included. A document with no `@n`, as a volume the reader adds from a file may
+    /// hold, takes the number that opens its heading (``extractDocumentNumber(from:)``). A section never does, since the
+    /// number there is the chapter's (`FRUSDocumentAST.isSection`, decision 1155). Until index version 81 it did, and 30
+    /// chapters of six volumes were stored and cited as documents: `frus1943CairoTehran` `ch7` as Document 7, which is a
+    /// message from Stalin.
+    ///
+    /// Public in place of the two steps a host took over the parsed TEI until then, `printedNumber ??
+    /// extractDocumentNumber(from:)`.
+    public nonisolated static func documentNumber(of document: FRUSDocumentAST) -> String? {
+        document.printedNumber ?? (document.isSection ? nil : extractDocumentNumber(from: document.nodes))
+    }
+
     /// Fallback document-number extractor that reads the leading number of the `<head>`
     /// text (e.g. "17. Editorial Note" → "17"), returning `nil` when the head does not begin
     /// with a number.
     ///
     /// Used only when the authoritative `@n` (`FRUSDocumentAST.printedNumber`, the canonical
-    /// history.state.gov document number) is absent. Callers should prefer `@n`.
+    /// history.state.gov document number) is absent, and only for a document. Callers should ask
+    /// ``documentNumber(of:)``, which knows both rules.
     ///
     /// Reads an editorial note's head through its wrapper, as `extractHeader` does (#1372) — its
     /// own example above is a note's head. Every shipped document carries `@n`, so this changes
     /// no stored value; it keeps the two extractors from disagreeing about the same wrapper.
     ///
-    /// Public since FRUS Explorer Light's S25c follow-up: a host numbers a document it opens as the
-    /// app's `DocumentViewModel.load` does, `printedNumber ?? extractDocumentNumber(from:)` over the
-    /// parsed TEI, for the title it gives the document beside ``extractHeader(from:)``'s head.
+    /// Public since FRUS Explorer Light's S25c follow-up, for the number in the title a host gives a
+    /// document beside ``extractHeader(from:)``'s head.
     public nonisolated static func extractDocumentNumber(from nodes: [FRUSASTNode]) -> String? {
         if case .editorialNote(let children)? = nodes.first {
             return extractDocumentNumber(from: children)
@@ -9754,6 +9892,7 @@ public actor IndexingPipeline {
         try? exec("ALTER TABLE document_dates ADD COLUMN date_certainty TEXT")
         try exec("CREATE INDEX IF NOT EXISTS idx_doc_dates ON document_dates(date_iso)")
         try exec("CREATE INDEX IF NOT EXISTS idx_doc_dates_max ON document_dates(date_iso_max)")
+        // `is_front_matter` is 0, 1 or, since index version 81, 2: `DocumentCacheRow.frontMatterMark` says which.
         try exec("""
             CREATE TABLE IF NOT EXISTS document_cache (
                 volume_id TEXT NOT NULL,
@@ -10610,7 +10749,7 @@ public actor IndexingPipeline {
                 auxBindOptional(stmt, 10, row.summaryText)
                 auxBindOptional(stmt, 11, row.noteText)
                 sqlite3_bind_int(stmt, 12, row.isEditorialNote ? 1 : 0)
-                sqlite3_bind_int(stmt, 13, row.isFrontMatter  ? 1 : 0)
+                sqlite3_bind_int(stmt, 13, row.frontMatterMark)
                 auxBindOptional(stmt, 14, row.despatchSerial)
                 if let order = row.documentOrder {
                     sqlite3_bind_int64(stmt, 15, Int64(order))
@@ -11587,6 +11726,18 @@ public actor IndexingPipeline {
         CollectionKeying.centralFilesClass(parsed: parsed, note: rawText, volumeYear: volumeYear)
     }
 
+    /// The box as a National Archives row's `series_name` stores it, after its series: `Box 736`. `nil` for a box of one digit,
+    /// which is not stored.
+    ///
+    /// The parser reads one since index version 81 (the owner's answer 797), and Source Explorer shows it, since it parses the
+    /// note. The index leaves it out, as every version has, because a row's series and box together are the key of an Archives
+    /// Visit's target (`TripPacketBuilder.targetKey`), and a reader's choice for the target is saved under that key. To
+    /// store the short ones would take the saved choices of 1,085 documents from their targets. `1b` is a box of one digit too.
+    nonisolated private static func storedBox(_ box: String) -> String? {
+        let isOneDigit = box.first?.isNumber == true && box.dropFirst().allSatisfy(\.isLetter)
+        return isOneDigit ? nil : "Box \(box)"
+    }
+
     /// The era/columns mapping for each `ParsedSourceNote` case (everything except the
     /// cross-case `decimal_class` column, which `documentSourceRow` fills).
     ///
@@ -11613,7 +11764,7 @@ public actor IndexingPipeline {
                 lotFile: lot, seriesName: fid, citationEra: "lot_file", rawText: rawText,
                 lotFileNorm: SourceNoteParser.lotFileNorm(lot))
         case .naraCollection(let rg, let series, let lot, let box):
-            let sid = [series, box.map { "Box \($0)" }].compactMap { $0 }.joined(separator: ", ")
+            let sid = [series, box.flatMap(storedBox)].compactMap { $0 }.joined(separator: ", ")
             let era: String
             switch form {
             case .subjectNumeric: era = "subject_numeric"
@@ -12560,9 +12711,9 @@ public actor IndexingPipeline {
     /// name, such as one the Office publishes after this build, counts as its documents for the word cloud's
     /// Distinctive (row L137, #2239, the owner's answer 655).
     ///
-    /// Measured 2026-12-17 on a full index (553 volumes, 321,749 pages): the rule picks 314,646 pages, every one of
-    /// the 314,616 documents the bundled list names and 30 chapters the index numbers by their chapter, 21 of them in
-    /// Paris Peace Conference vol. XIII. It leaves out the 1,103 pages of front matter and 6,000 unnumbered chapters.
+    /// Measured on a full index at version 81 (553 volumes, 321,749 pages): the rule picks the 314,616 documents the
+    /// bundled list names and no other page. It leaves out the 1,103 pages of front matter and 6,030 chapters, 30 of which
+    /// the index numbered by their chapter, and the rule picked, until version 81 (decision 1155).
     ///
     /// Queried in chunks of 400 keys, as ``documentBodyTexts(forKeys:)`` is. A key with no `document_cache` row
     /// doesn't come back.
@@ -13377,8 +13528,7 @@ public actor IndexingPipeline {
     /// other wordings: a National-Archives-led RG 59 note, and a note parsed as the Central Foreign
     /// Policy File that gives a Subject-Numeric designation. A note it does not read keeps the
     /// fallback as it was: a lot file, a library collection, a named series, a record-group
-    /// series, and a library-led note the parser read as the Central Foreign Policy File from a
-    /// remark.
+    /// series, and a film number of the Central Foreign Policy File.
     ///
     /// `nonisolated static` so `AliasFallbackCentralFilesTests` asks the rule the query asks.
     nonisolated static func aliasFallbackServes(_ parsed: ParsedSourceNote, note: String) -> Bool {
@@ -13410,10 +13560,11 @@ public actor IndexingPipeline {
     /// 1. The authority's **canonical lot key** (`lotFileNorm`) — the record may be
     ///    lot-keyed even when the entry's own row carries no lot (a heading-level
     ///    series name whose lot lives on a sibling citation).
-    /// 2. Each of the authority's **merged name/alias forms**, in order, retried
+    /// 2. Each of the authority's **merged name/alias forms**, in order, and after each
+    ///    the other ways the index's notes type it (`withStoredTyping(_:)`), retried
     ///    through the same series-scoped path the entry would use (presidential
     ///    library → record group + series → bare series name); the first form with
-    ///    matches wins and is named in the returned `basis`.
+    ///    matches wins and is named in the returned `basis`, as the authority spells it.
     ///
     /// The fallback never runs when a direct path matched (most-specific-first), and
     /// nothing is persisted — the schema is unchanged.
@@ -13570,19 +13721,18 @@ public actor IndexingPipeline {
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .flatMap { Self.isLibraryRepository($0) ? $0 : nil }
         let bareRG = recordGroup?.trimmingCharacters(in: .whitespaces)
-        for form in fallback.names {
-            let name = form.trimmingCharacters(in: .whitespaces)
-            guard name.count >= 4, name != directSeries else { continue }
+        let forms = fallback.names.map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.count >= 4 }
+        for (name, stored) in try withStoredTyping(forms) where stored != directSeries {
             let r: (documents: [RelatedDocument], totalCount: Int)
             if let libraryRepo {
                 r = try relatedByPresidentialLibrary(library: libraryRepo,
-                                                     collection: name, limit: limit,
+                                                     collection: stored, limit: limit,
                                                      excluding: excluding, ordering: ordering)
             } else if let rg = bareRG, !rg.isEmpty {
-                r = try relatedByCollection(recordGroup: rg, series: name, limit: limit,
+                r = try relatedByCollection(recordGroup: rg, series: stored, limit: limit,
                                             excluding: excluding, ordering: ordering)
             } else {
-                r = try relatedBySeriesName(name, limit: limit, excluding: excluding,
+                r = try relatedBySeriesName(stored, limit: limit, excluding: excluding,
                                             ordering: ordering)
             }
             if r.totalCount > 0 {
@@ -13917,7 +14067,7 @@ public actor IndexingPipeline {
     /// (`baseDocumentSourceRow`), so the segment match is a prefix over that stored
     /// form: exact (`CFPF P820123`) or dash-continued (`CFPF P820123–1320`). Both the
     /// en dash the corpus prints and a plain hyphen are matched. The identifier is
-    /// fixed-width (P/D + six digits), so the prefix cannot swallow a longer segment.
+    /// fixed-width (P, D or N, then six digits), so the prefix cannot swallow a longer segment.
     private func relatedByCFPFFilm(
         prefix: String,
         limit: Int,
@@ -14572,7 +14722,54 @@ public actor IndexingPipeline {
     /// Files keeps the 2,150-character paragraph it was named by as a 13th alias, and
     /// as the alphabetically last of its 14 forms that paragraph falls outside this
     /// window. No source note's series begins with it, so neither count moves.
+    /// The other ways the index types these forms (`withStoredTyping(_:)`) aren't counted against it.
     private static let collectionMatchFormCap = 13
+
+    /// `names`, each followed by the other ways in which this index's own notes type it (the owner's answer 797, 2026-12-22).
+    ///
+    /// The queries below find a document by its `series_name`, letter for letter. The text of a note keeps a space at a tag, so
+    /// the Department's file of National Intelligence Estimates is stored as "INR – NIE Files" and "INR– NIE files", and the
+    /// shared list prints it "INR–NIE Files". Compared letter for letter, that name would find none of its documents, and nor
+    /// would 11 others that the list used to print with the notes' own spaces. The volumes also print a hyphen for a dash, and
+    /// two apostrophes. So this asks the index how it types each name (`CollectionKeying.typing(of:)`), and a collection's page
+    /// finds its documents however the list prints it.
+    ///
+    /// Measured over the source notes of the 553 volumes, against the list and the query as they were before: no collection's
+    /// page loses a document, and 66 find 1,281 more. *Central Files 1964–66* missed the 258 whose volumes print "1964-66",
+    /// and *Tom Johnson’s Notes of Meetings*, which had a space before its apostrophe in the list, found none of its 130.
+    ///
+    /// It reads the words before a stored series' first comma, which are what the list makes a collection's key from, and only
+    /// in the rows that begin with a name's own first word: 10 to 25 ms on an index of 264,793 notes.
+    ///
+    /// - Parameter names: The names of one record of the shared list, trimmed.
+    /// - Returns: Each name as the list has it, with a form of it to look for: the name itself, and then the index's, the
+    ///   commonest first.
+    private func withStoredTyping(_ names: [String]) throws -> [(name: String, stored: String)] {
+        let firstWords = Set(names.map { String($0.drop { !$0.isLetter && !$0.isNumber }.prefix { $0.isLetter || $0.isNumber }) })
+            .subtracting([""]).sorted()
+        guard !firstWords.isEmpty else { return names.map { ($0, $0) } }
+        let stmt = try auxPrepare("""
+            SELECT SUBSTR(series_name, 1, INSTR(series_name || ', ', ', ') - 1) AS lead
+            FROM document_sources
+            WHERE \(firstWords.map { _ in "series_name LIKE ? ESCAPE '\\'" }.joined(separator: " OR "))
+            GROUP BY lead ORDER BY COUNT(*) DESC, lead
+            """)
+        defer { sqlite3_finalize(stmt) }
+        for (i, word) in firstWords.enumerated() {
+            sqlite3_bind_text(stmt, Int32(i + 1), Self.likeEscaped(word) + "%", -1, SQLITE_TRANSIENT_IP)
+        }
+        var stored: [String: [String]] = [:]
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            guard let lead = auxColumnString(stmt, 0) else { continue }
+            stored[CollectionKeying.typing(of: lead), default: []].append(lead)
+        }
+        // LIKE takes a capital for its small letter, so a form that differs in no more than that is found already.
+        var seen = Set(names.map { $0.lowercased() })
+        return names.flatMap { name in
+            [(name, name)] + (stored[CollectionKeying.typing(of: name)] ?? [])
+                .filter { seen.insert($0.lowercased()).inserted }.map { (name, $0) }
+        }
+    }
 
     /// Builds the record-level OR-union `WHERE` clause over `document_sources ds` for
     /// one bundled collection-authority record — **the single source of truth** shared
@@ -14589,13 +14786,15 @@ public actor IndexingPipeline {
     ///   - unattributed records: bare comma-boundary series prefix
     ///     (`relatedBySeriesName` shape).
     ///
+    /// Each form is looked for as the index's own notes type it too (`withStoredTyping(_:)`).
+    ///
     /// Returns `nil` when the record yields no usable branch.
     private func collectionMatchClause(
         lotFileNorm: String?,
         repository: String?,
         recordGroup: String?,
         names: [String]
-    ) -> (clause: String, params: [String])? {
+    ) throws -> (clause: String, params: [String])? {
         var branches: [String] = []
         var params: [String] = []
 
@@ -14613,10 +14812,10 @@ public actor IndexingPipeline {
         }.flatMap { $0.isEmpty ? nil : $0 }
 
         var seenNames: Set<String> = []
-        for form in names {
-            let name = form.trimmingCharacters(in: .whitespaces)
-            guard name.count >= 4, seenNames.insert(name.lowercased()).inserted,
-                  seenNames.count <= Self.collectionMatchFormCap else { continue }
+        let forms = names.map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { $0.count >= 4 && seenNames.insert($0.lowercased()).inserted }
+            .prefix(Self.collectionMatchFormCap)
+        for (_, name) in try withStoredTyping(Array(forms)) {
             let esc = Self.likeEscaped(name)
             if isLibrary, let repo {
                 let keyword = Self.libraryKeyword(from: repo)
@@ -14671,7 +14870,7 @@ public actor IndexingPipeline {
         recordGroup: String?,
         names: [String]
     ) throws -> CollectionLocalStats {
-        guard let match = collectionMatchClause(
+        guard let match = try collectionMatchClause(
             lotFileNorm: lotFileNorm, repository: repository,
             recordGroup: recordGroup, names: names) else {
             return CollectionLocalStats(documentCount: 0, volumeCount: 0)
@@ -14840,7 +15039,7 @@ public actor IndexingPipeline {
         limit: Int = 30,
         scopeVolumeIds: Set<String>? = nil
     ) throws -> (documents: [RelatedDocument], totalCount: Int, basis: String?) {
-        guard let match = collectionMatchClause(
+        guard let match = try collectionMatchClause(
             lotFileNorm: lotFileNorm, repository: repository,
             recordGroup: recordGroup, names: names) else {
             return ([], 0, nil)
@@ -15148,6 +15347,7 @@ public actor IndexingPipeline {
             noteText: auxColumnString(stmt, 8),
             isEditorialNote: sqlite3_column_int(stmt, 9) != 0,
             isFrontMatter:   sqlite3_column_int(stmt, 10) != 0,
+            isHistoricalFrontMatter: sqlite3_column_int(stmt, 10) == DocumentCacheRow.historicalFrontMatterMark,
             despatchSerial:  auxColumnString(stmt, 11)
         )
     }
@@ -16768,6 +16968,22 @@ struct DocumentCacheRow: Sendable {
     /// `true` when the document was promoted from a prose-only front-matter structural
     /// section (preface, introduction, prefatoryNote, terms, etc.).
     let isFrontMatter: Bool
+    /// `true` when that front matter is a historical text, such as a President's message to Congress, and not a page the
+    /// volume's editors wrote (`FRUSDocumentAST.isHistoricalFrontMatter`, index version 81).
+    let isHistoricalFrontMatter: Bool
+
+    /// What `document_cache.is_front_matter` holds for front matter that is a historical text.
+    static let historicalFrontMatterMark: Int32 = 2
+
+    /// What `document_cache.is_front_matter` holds for this row (the owner's answer 822, index version 81): 0 for a
+    /// document and for a section that is no front matter, 1 for front matter the volume's editors wrote, and 2 for
+    /// front matter that is a historical text. Before version 81 all front matter was 1.
+    ///
+    /// **So ask whether it is 0, and not whether it is 1**, for front matter of either sort. One column holds both facts,
+    /// and not a second column beside it, because `idx_document_cache_facet` opens on this one, and because SQLite
+    /// writes a stored row again in place only when it keeps its size: a new column makes every row longer, and the
+    /// first index pass after an update would write the whole table's text again for 125 rows.
+    var frontMatterMark: Int32 { isHistoricalFrontMatter ? Self.historicalFrontMatterMark : isFrontMatter ? 1 : 0 }
     /// The pre-1906 despatch/instruction serial printed above the document (#965), as the post
     /// numbered it — `74`, `25½`, `4 (Greek Series)`. `nil` for every document that prints none,
     /// which is the overwhelming majority: the serial is a pre-decimal-file convention.

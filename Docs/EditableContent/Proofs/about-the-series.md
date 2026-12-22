@@ -4,7 +4,7 @@
 
 What a reader gets from the four dashboards of About the Series: each chart's figure and CSV. In each situation the first chart of a dashboard is written in full, and its other charts by what differs.
 
-Read from the bundled files: manifest.json (553 volumes), source-provenance-index.json (generated 2026-10-10), administration-profiles-index.json (generated 2026-12-19) and document-subject-index.json.
+Read from the bundled files: manifest.json (553 volumes), source-provenance-index.json (generated 2026-12-22), administration-profiles-index.json (generated 2026-12-19) and document-subject-index.json.
 
 Taken as given: FRUS Explorer read the live listing of published volumes on the day of the export, when it named the 553 volumes this version offers.
 
@@ -342,7 +342,7 @@ Its CSV does not print: `# Year range: 1861–1993`
 
 ¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `series.plate.coloring.kind` · `analytics.export.credit %@`
 
-> The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.
+> The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 22, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.
 
 ¶3 · caveat · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.provenanceTrend.decades` · `series.plate.provenanceTrend.bands`
 
@@ -374,8 +374,8 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 #
 # Method and caveats
 # Dating: no document date is read. Each source note sits in the coverage decade of the volume that printed it, taken from that volume’s declared date range. The trend starts around 1900. Earlier volumes are published correspondence and carry no archival source notes.
-# Corpus: these figures come from the source notes of the whole published FRUS series, as counted on October 10, 2026: 523 volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
-# Unit: 269,288 source notes that FRUS Explorer read. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” marks a note FRUS Explorer could not sort, not a missing one.
+# Corpus: these figures come from the source notes of the whole published FRUS series, as counted on December 22, 2026: 478 volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+# Unit: 264,628 source notes that FRUS Explorer read. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” marks a note FRUS Explorer could not sort, not a missing one.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
@@ -409,7 +409,7 @@ Everything else is as above. What differs:
 
 ¶2 on its plate · `analytics.export.scope.wholeCorpus` · `series.plate.coloring.kind` · `analytics.export.credit %@`
 
-> The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. Each bar’s length is the number of those source notes that cite its kind of archival collection.
+> The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 22, 2026. Each bar’s length is the number of those source notes that cite its kind of archival collection.
 
 ¶3 on its plate · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.composition.bars`
 
@@ -417,7 +417,7 @@ Its plate does not print: “Archival provenance over time”
 
 Its plate does not print: “Whole corpus · 1861–1993 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
 
-Its plate does not print: “The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
+Its plate does not print: “The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 22, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
 
 ```text
 # Figure: Overall provenance composition
@@ -449,7 +449,7 @@ Everything else is as above. What differs:
 
 ¶2 on its plate · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
 
-> The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. Each bar’s height is the number of source notes in the volumes whose middle year falls in its decade.
+> The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 22, 2026. Each bar’s height is the number of source notes in the volumes whose middle year falls in its decade.
 
 ¶3 on its plate · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.density.bars`
 
@@ -461,7 +461,7 @@ Its plate does not print: “Archival provenance over time”
 
 Its plate does not print: “Whole corpus · 1861–1993 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
 
-Its plate does not print: “The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
+Its plate does not print: “The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 22, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
 
 Its plate does not print: “FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other / Unclassified” marks a note it could not sort, not a missing one.”
 
@@ -912,7 +912,7 @@ Its CSV does not print: `# Year range: 1961–1963`
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `series.plate.coloring.kind` · `analytics.export.credit %@`
 
-> The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.
+> The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 22, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.
 
 ¶3 · caveat · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.provenanceTrend.decades` · `series.plate.provenanceTrend.bands`
 
@@ -948,9 +948,9 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 #
 # Method and caveats
 # Dating: no document date is read. Each source note sits in the coverage decade of the volume that printed it, taken from that volume’s declared date range. The trend starts around 1900. Earlier volumes are published correspondence and carry no archival source notes.
-# Corpus: these figures come from the source notes of the whole published FRUS series, as counted on October 10, 2026: 523 volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+# Corpus: these figures come from the source notes of the whole published FRUS series, as counted on December 22, 2026: 478 volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 # Scoped to 1961-63: every figure below is counted again from that subset’s volumes alone, so it cannot be compared with a whole-series export.
-# Unit: 9,941 source notes that FRUS Explorer read. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” marks a note FRUS Explorer could not sort, not a missing one.
+# Unit: 9,715 source notes that FRUS Explorer read. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” marks a note FRUS Explorer could not sort, not a missing one.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
@@ -985,7 +985,7 @@ Everything else is as above. What differs:
 
 ¶2 on its plate · `series.plate.coloring.kind` · `analytics.export.credit %@`
 
-> The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. Each bar’s length is the number of those source notes that cite its kind of archival collection.
+> The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 22, 2026. Each bar’s length is the number of those source notes that cite its kind of archival collection.
 
 ¶3 on its plate · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.composition.bars`
 
@@ -993,7 +993,7 @@ Its plate does not print: “Archival provenance over time”
 
 Its plate does not print: “1961-63 · 1961–1963 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
 
-Its plate does not print: “The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
+Its plate does not print: “The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 22, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
 
 ```text
 # Figure: Overall provenance composition
@@ -1025,7 +1025,7 @@ Everything else is as above. What differs:
 
 ¶2 on its plate · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
 
-> The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. Each bar’s height is the number of source notes in the volumes whose middle year falls in its decade.
+> The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 22, 2026. Each bar’s height is the number of source notes in the volumes whose middle year falls in its decade.
 
 ¶3 on its plate · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.density.bars`
 
@@ -1037,7 +1037,7 @@ Its plate does not print: “Archival provenance over time”
 
 Its plate does not print: “1961-63 · 1961–1963 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
 
-Its plate does not print: “The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
+Its plate does not print: “The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 22, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
 
 Its plate does not print: “FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other / Unclassified” marks a note it could not sort, not a missing one.”
 
@@ -1494,7 +1494,7 @@ Its CSV does not print: `# Year range: 1861–1993`
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `series.plate.coloring.kind` · `analytics.export.credit %@`
 
-> The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.
+> The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 22, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.
 
 ¶3 · caveat · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.provenanceTrend.decades` · `series.plate.provenanceTrend.bands`
 
@@ -1530,9 +1530,9 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 #
 # Method and caveats
 # Dating: no document date is read. Each source note sits in the coverage decade of the volume that printed it, taken from that volume’s declared date range. The trend starts around 1900. Earlier volumes are published correspondence and carry no archival source notes.
-# Corpus: these figures come from the source notes of the whole published FRUS series, as counted on October 10, 2026: 523 volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+# Corpus: these figures come from the source notes of the whole published FRUS series, as counted on December 22, 2026: 478 volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 # Scoped to Arms Control and Disarmament · Nuclear Weapons: every figure below is counted again from that subset’s volumes alone, so it cannot be compared with a whole-series export.
-# Unit: 145,005 source notes that FRUS Explorer read. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” marks a note FRUS Explorer could not sort, not a missing one.
+# Unit: 142,876 source notes that FRUS Explorer read. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” marks a note FRUS Explorer could not sort, not a missing one.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
@@ -1567,7 +1567,7 @@ Everything else is as above. What differs:
 
 ¶2 on its plate · `series.plate.coloring.kind` · `analytics.export.credit %@`
 
-> The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. Each bar’s length is the number of those source notes that cite its kind of archival collection.
+> The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 22, 2026. Each bar’s length is the number of those source notes that cite its kind of archival collection.
 
 ¶3 on its plate · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.composition.bars`
 
@@ -1575,7 +1575,7 @@ Its plate does not print: “Archival provenance over time”
 
 Its plate does not print: “Arms Control and Disarmament · Nuclear Weapons · 1861–1993 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
 
-Its plate does not print: “The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
+Its plate does not print: “The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 22, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
 
 ```text
 # Figure: Overall provenance composition
@@ -1607,7 +1607,7 @@ Everything else is as above. What differs:
 
 ¶2 on its plate · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
 
-> The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. Each bar’s height is the number of source notes in the volumes whose middle year falls in its decade.
+> The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 22, 2026. Each bar’s height is the number of source notes in the volumes whose middle year falls in its decade.
 
 ¶3 on its plate · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.density.bars`
 
@@ -1619,7 +1619,7 @@ Its plate does not print: “Archival provenance over time”
 
 Its plate does not print: “Arms Control and Disarmament · Nuclear Weapons · 1861–1993 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
 
-Its plate does not print: “The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
+Its plate does not print: “The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 22, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
 
 Its plate does not print: “FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other / Unclassified” marks a note it could not sort, not a missing one.”
 

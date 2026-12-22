@@ -1970,13 +1970,15 @@ struct CollectionCoverageTests {
         #expect(sideloaded.isComplete && sideloaded.line() == nil)
     }
 
-    @Test("The shipped file's figures, which the rule's note gives: 265 volumes tag no one, 53 write no source note")
+    /// 53 wrote no source note until index version 81. 22 volumes of 1906 and earlier had marks counted as notes (row L171,
+    /// the owner's answer 795).
+    @Test("The shipped file's figures, which the rule's note gives: 265 volumes tag no one, 75 write no source note")
     func theShippedFiguresHold() throws {
         let index = try CoverageFixtures.shippedAnnotations()
         let tagNoOne = index.volumeIds { !CollectionBlockCoverage.Layer.people.isGiven(by: $0) }
         let noSourceNote = index.volumeIds { !CollectionBlockCoverage.Layer.sourceNotes.isGiven(by: $0) }
-        #expect(tagNoOne.count == 265 && noSourceNote.count == 53, "\(tagNoOne.count), \(noSourceNote.count)")
-        // All but one of the 53 are from 1865 to 1906; the other is a Paris Peace Conference volume of two documents.
+        #expect(tagNoOne.count == 265 && noSourceNote.count == 75, "\(tagNoOne.count), \(noSourceNote.count)")
+        // All but one of the 75 are from 1861 to 1906; the other is a Paris Peace Conference volume of two documents.
         #expect(noSourceNote.filter { !$0.hasPrefix("frus18") && !$0.hasPrefix("frus190") } == ["frus1919Parisv13"])
     }
 

@@ -3896,7 +3896,7 @@ Filter volumes by research topic — select one or more tags to narrow the list 
 <!-- END SOURCE: browser.catalogue.coverage.one/.many -->
 
 #### Tooltip — No documents in your indexed volumes cite this collection…
-<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | VolumeSourcesView.sourceNodeRow | lines: 442–443 | key: browser.sources.archivalNeighbors.zero.help -->
+<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | VolumeSourcesView.sourceNodeRow | lines: 443–444 | key: browser.sources.archivalNeighbors.zero.help -->
 
 No documents in your indexed volumes cite this collection — indexing more volumes may surface some
 
@@ -3998,7 +3998,7 @@ Died \(died, format: plain)
      in Saudi Arabia until June 5, 1953; … · until 1953") and stands alone as the person sheet's
      Active value, so it starts in lower case. A range prints as "1949–1953" and a year the list
      gives as a start as "1953", neither of them a string. -->
-<!-- SOURCE: FRUSCoreKit/TEI/FRUSASTNode.swift | PersonEntry.eraText | lines: 773–774 | key: people.era.until -->
+<!-- SOURCE: FRUSCoreKit/TEI/FRUSASTNode.swift | PersonEntry.eraText | lines: 800–801 | key: people.era.until -->
 
 until \(end, format: plain)
 

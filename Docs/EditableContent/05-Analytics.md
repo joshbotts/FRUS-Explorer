@@ -4101,7 +4101,7 @@ These documents are drawn as ringed markers, enlarged only so that they can be s
 #### The line under the controls
 *The first sentence of the line. `%1$@` is the term's documents on the map, a count with its noun (“10,374 documents”); `%2$@` and `%3$@` the term's first and last days in the reader's form of a date (“January 20, 1961”), the last being the day before the successor's first; `%4$@` the volumes they fall in, a count with its noun. Where the reader's form of a date puts a comma before the year, `%2$@` takes one after it too: “January 20, 1961, to November 21, 1963” (answer 399). The sitting president's term has no last day.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(term:mask:locale:) | lines: 653–659 | keys: semanticMap.scope.term %@ %@ %@ %@, semanticMap.scope.term.sitting %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(term:mask:locale:) | lines: 654–660 | keys: semanticMap.scope.term %@ %@ %@ %@, semanticMap.scope.term.sitting %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 **A term that has ended:** In scope: the %1$@ on the map dated in the term, %2$@ to %3$@, in %4$@.
 
@@ -4161,21 +4161,21 @@ Processing every indexed document. On a full library this takes about twenty min
 ### Semantic map lenses
 
 #### Too few source notes
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | lines: 197–198 | key: semanticMap.legend.noProvenance.v2 -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | lines: 198–199 | key: semanticMap.legend.noProvenance.v2 -->
 
 Too few source notes
 
 <!-- END SOURCE: semanticMap.legend.noProvenance.v2 -->
 
 #### Each volume takes the category its source notes name most…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | lines: 119–120 | key: semanticMap.lens.provenance.caption.v3 -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | lines: 120–121 | key: semanticMap.lens.provenance.caption.v4 -->
 
-Each volume takes the category its source notes name most often — a plurality, not a majority, for 86 of the 499 volumes it colors. Volumes with fewer than ten notes are left uncolored.
+Each volume takes the category its source notes name most often — a plurality, not a majority, for 76 of the 478 volumes it colors. Volumes with fewer than ten notes are left uncolored.
 
-<!-- END SOURCE: semanticMap.lens.provenance.caption.v3 -->
+<!-- END SOURCE: semanticMap.lens.provenance.caption.v4 -->
 
 #### On This Server (#2197)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.displayName(for:) | lines: 212–213 | key: semanticMap.lens.availability.server -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.displayName(for:) | lines: 213–214 | key: semanticMap.lens.availability.server -->
 
 *The availability lens's name where the host keeps its volumes on a server, as the web edition does, in place of the app's “Downloaded” (`semanticMap.lens.availability`). An exported map's caveat names the lens in effect by it. The app never prints it.*
 
@@ -4184,7 +4184,7 @@ On This Server
 <!-- END SOURCE: semanticMap.lens.availability.server -->
 
 #### Not on this server (#2197)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.legend(for:) | lines: 245–246 | key: semanticMap.legend.notDownloaded.server -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.legend(for:) | lines: 246–247 | key: semanticMap.legend.notDownloaded.server -->
 
 *The availability lens's legend where the host keeps its volumes on a server, as the web edition does: its first entry, in place of the app's “Not downloaded” (`semanticMap.legend.notDownloaded`). The app never prints it.*
 
@@ -4193,7 +4193,7 @@ Not on this server
 <!-- END SOURCE: semanticMap.legend.notDownloaded.server -->
 
 #### On this server (#2197)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.legend(for:) | lines: 247–248 | key: semanticMap.legend.downloaded.server -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.legend(for:) | lines: 248–249 | key: semanticMap.legend.downloaded.server -->
 
 *Its second entry, in place of the app's “Downloaded” (`semanticMap.legend.downloaded`). The app never prints it.*
 
@@ -4202,70 +4202,70 @@ On this server
 <!-- END SOURCE: semanticMap.legend.downloaded.server -->
 
 #### Colored by semantic-map region (Copy-3)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 131–131 | key: semanticMap.lens.cluster.plate -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 132–132 | key: semanticMap.lens.cluster.plate -->
 
 Colored by semantic-map region *(Set in an exported figure’s facts line, after the scope and the years, on the three maps’ short plates.)*
 
 <!-- END SOURCE: semanticMap.lens.cluster.plate -->
 
 #### Colored by era (Copy-3)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 133–133 | key: semanticMap.lens.era.plate -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 134–134 | key: semanticMap.lens.era.plate -->
 
 Colored by era *(Set in an exported figure’s facts line, after the scope and the years, on the three maps’ short plates.)*
 
 <!-- END SOURCE: semanticMap.lens.era.plate -->
 
 #### Colored by whether downloaded on this device (Copy-3)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 135–136 | key: semanticMap.lens.availability.plate -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 136–137 | key: semanticMap.lens.availability.plate -->
 
 Colored by whether downloaded on this device *(Set in an exported figure’s facts line, after the scope and the years, on the three maps’ short plates.)*
 
 <!-- END SOURCE: semanticMap.lens.availability.plate -->
 
 #### Colored by whether each volume is on this server (#2197)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring(for:) | lines: 223–224 | key: semanticMap.lens.availability.plate.server -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring(for:) | lines: 224–225 | key: semanticMap.lens.availability.plate.server -->
 
 Colored by whether each volume is on this server *(Set in an exported figure’s facts line in place of the fragment above where the host keeps its volumes on a server, as the web edition does. The app never prints it.)*
 
 <!-- END SOURCE: semanticMap.lens.availability.plate.server -->
 
 #### Colored by archival category (Copy-3)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 138–138 | key: semanticMap.lens.provenance.plate -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 139–139 | key: semanticMap.lens.provenance.plate -->
 
 Colored by archival category *(Set in an exported figure’s facts line, after the scope and the years, on the three maps’ short plates.)*
 
 <!-- END SOURCE: semanticMap.lens.provenance.plate -->
 
 #### The colors come from similarity clusters measured by an…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 148–149 | key: semanticMap.lens.cluster.plateSentence -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 149–150 | key: semanticMap.lens.cluster.plateSentence -->
 
 The colors come from similarity clusters measured by an AI model. *(Your own wording, from the blind comparison (answer 287). The chronology’s plate, under the regions’ colors.)*
 
 <!-- END SOURCE: semanticMap.lens.cluster.plateSentence -->
 
 #### Each document takes the color of the era its volume covers:…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 151–152 | key: semanticMap.lens.era.plateSentence -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 152–153 | key: semanticMap.lens.era.plateSentence -->
 
 Each document takes the color of the era its volume covers: before 1900, 1900 to 1944, 1945 to 1990, or from 1991. *(The chronology’s plate, under the era’s colors.)*
 
 <!-- END SOURCE: semanticMap.lens.era.plateSentence -->
 
 #### The colors show whether each document’s volume is downloaded…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 154–155 | key: semanticMap.lens.availability.plateSentence -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 155–156 | key: semanticMap.lens.availability.plateSentence -->
 
 The colors show whether each document’s volume is downloaded on this device. *(The chronology’s plate, under the download colors.)*
 
 <!-- END SOURCE: semanticMap.lens.availability.plateSentence -->
 
 #### The colors show whether each document’s volume is on this… (#2197)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence(for:) | lines: 234–235 | key: semanticMap.lens.availability.plateSentence.server -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence(for:) | lines: 235–236 | key: semanticMap.lens.availability.plateSentence.server -->
 
 The colors show whether each document’s volume is on this server. *(The chronology’s plate, in place of the sentence above where the host keeps its volumes on a server, as the web edition does. The app never prints it.)*
 
 <!-- END SOURCE: semanticMap.lens.availability.plateSentence.server -->
 
 #### Each document takes the color of the archival category its…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 157–158 | key: semanticMap.lens.provenance.plateSentence -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 158–159 | key: semanticMap.lens.provenance.plateSentence -->
 
 Each document takes the color of the archival category its volume’s source notes name most often. *(The chronology’s plate, under the archival categories’ colors.)*
 

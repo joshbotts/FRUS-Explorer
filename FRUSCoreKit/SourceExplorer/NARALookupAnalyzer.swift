@@ -87,6 +87,7 @@ public struct NARALookupCandidate: Identifiable, Sendable, Equatable {
 ///   1.1 — FRUS Explorer Light's S22c: in FRUSCoreKit, public; `candidates` takes the three
 ///          indexes it was defaulted to, and the app's two-argument overload passes its stores
 ///          (`NARALookupAnalyzer+App.swift`)
+///   1.2 — 2026-12-22 (L171, the owner's answer 797): a lot is searched for under the record group its passage prints
 public enum NARALookupAnalyzer {
 
     /// How far around the selection the caller should widen, in UTF-16 units.
@@ -176,7 +177,12 @@ public enum NARALookupAnalyzer {
         while cursor < text.endIndex,
               let hit = SourceNoteParser.firstLotReference(in: String(text[cursor...])) {
             let lot = hit.lotNumber
-            let bareRG = CollectionKeying.bareRG(SourceNoteParser.lotFileRecordGroup(lot))
+            // `firstLotReference` returns a range in the SLICE, so it is mapped back through the slice's own start index.
+            let slice = String(text[cursor...])
+            let consumedEnd = slice.distance(from: slice.startIndex, to: hit.matchRange.upperBound)
+            // The record group the passage prints for the lot, and its letter's where it prints none (the owner's answer 797).
+            let bareRG = CollectionKeying.bareRG(SourceNoteParser.lotFileRecordGroup(
+                lot, citedIn: text[..<text.index(cursor, offsetBy: consumedEnd)]))
             out.append(NARALookupCandidate(
                 label: String(format: String(localized: "nara.lookup.candidate.lot %@",
                                              defaultValue: "Lot %@"), lot),
@@ -189,13 +195,9 @@ public enum NARALookupAnalyzer {
                 resolution: ArchivalResolver.documentResolution(
                     lotFile: lot, centralFiles: centralFiles, volumeSources: volumeSources,
                     claimants: claimants)))
-            // Advance past this match. `firstLotReference` returns a range in the SLICE, so it is
-            // mapped back through the slice's own start index; advancing by one character instead
-            // would rescan the same lot forever on any text where the match is a single token.
-            let sliceStart = cursor
-            let consumedEnd = String(text[sliceStart...]).distance(from: String(text[sliceStart...]).startIndex,
-                                                                   to: hit.matchRange.upperBound)
-            cursor = text.index(sliceStart, offsetBy: max(1, consumedEnd), limitedBy: text.endIndex)
+            // Advance past this match: advancing by one character instead would rescan the same lot
+            // forever on any text where the match is a single token.
+            cursor = text.index(cursor, offsetBy: max(1, consumedEnd), limitedBy: text.endIndex)
                 ?? text.endIndex
         }
 

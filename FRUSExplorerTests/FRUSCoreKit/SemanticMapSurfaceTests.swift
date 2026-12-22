@@ -951,7 +951,7 @@ struct SemanticMapSurfaceTests {
     @MainActor
     func provenanceCaptionFiguresAreMeasured() throws {
         let byVolume = try SemanticMapFixture.provenanceByVolume()
-        #expect(byVolume.count == 523, "read \(byVolume.count) volumes")
+        #expect(byVolume.count == 478, "read \(byVolume.count) volumes")
         let dominant = SemanticMapVolumes.dominantProvenance(byVolume: byVolume)
         var pluralityOnly = 0
         for volume in byVolume {
@@ -1948,7 +1948,7 @@ struct SemanticMapExportTests {
     ///
     /// A lens carries a `caption` exactly when its colouring would otherwise overstate the
     /// evidence: the provenance lens assigns each volume the category its source notes name most
-    /// often, which is a plurality and not a majority for 86 of the 499 volumes it colours.
+    /// often, which is a plurality and not a majority for 76 of the 478 volumes it colours.
     /// `provenance` used to
     /// take a lens LABEL, so the caption was structurally unreachable — a figure or CSV taken on
     /// that lens made a stronger claim than the data supports and said nothing about it.

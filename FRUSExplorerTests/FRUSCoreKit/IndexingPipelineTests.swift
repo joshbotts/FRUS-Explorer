@@ -1821,7 +1821,9 @@ struct PrintedBodyTextTests {
         var scanner = FootnoteCitationScanner()
         scanner.beginDocument()
         let clauses = scanner.scan(note: F.d46Footnote).map(\.citation)
-        #expect(clauses == ["files, lot 66 D 95, “NSC Record of Actions”"])
+        // Until index version 81 it began at "files", since a parenthesis ended the clause inside the name (the owner's
+        // answer 814).
+        #expect(clauses == ["S/S – NSC (Miscellaneous) files, lot 66 D 95, “NSC Record of Actions”"])
     }
 
     @Test("A cross-reference's context is its note's printed text (frus1952-54v02p1 d46)")
@@ -1979,7 +1981,7 @@ struct PrintedBodyTextTests {
             #expect(try Self.string(dbURL, "SELECT source_note FROM document_cache WHERE document_id = 'd3'")
                     == [F.d3SourceNote])
             #expect(try Self.string(dbURL, "SELECT raw_text FROM external_citations WHERE document_id = 'd46'")
-                    == ["files, lot 66 D 95, “NSC Record of Actions”"])
+                    == ["S/S – NSC (Miscellaneous) files, lot 66 D 95, “NSC Record of Actions”"])
             #expect(try Self.string(dbURL, "SELECT context FROM cross_references WHERE source_document_id = 'd46'")
                     == [F.d46Footnote])
         }
@@ -2536,6 +2538,70 @@ struct W17RouteArmsTests {
             #expect(result.basis == "CFPF film P820123")
         }
     }
+
+    /// An N-Reel is a film like the others, and a number printed another way is stored in the usual form, so its document
+    /// joins its film (L171, index version 81, the owner's answer 797). The notes are frus1981-88v04 d354's and d358's,
+    /// frus1969-76ve12 d133's, d201's and d222's, and frus1969-76ve14p1 d177's, each cut after what matters here.
+    @Test("An N-Reel's documents are neighbors, and so are those whose number is printed another way")
+    func everyFilmSegment() async throws {
+        func note(_ text: String) -> String { "<note type=\"source\">Source: \(text)</note><p>Text.</p>" }
+        try await withTempDir { dir in
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            let volDir = dir.appendingPathComponent("volumes")
+            try writeTEIVolume(
+                to: volDir.appendingPathComponent("frus1981-88v04.xml"),
+                volumeId: "frus1981-88v04",
+                documents: [
+                    ("d1", "<head>1. Telegram</head>" + note("Department of State, Central Foreign Policy File, Electronic Telegrams, N850001–0117. Secret; Niact Immediate; Nodis.")),
+                    ("d2", "<head>2. Telegram</head>" + note("Department of State, Central Foreign Policy File, Electronic Telegrams, N850001–0159. Secret; Niact Immediate; Nodis.")),
+                    ("d3", "<head>3. Memo</head>" + note("National Archives, RG 59, Central Foreign Policy Files, P–820123–1427. Secret; Nodis.")),
+                    ("d4", "<head>4. Memo</head>" + note("National Archives, RG 59, Central Foreign Policy File, P820123–1082. Secret; Exdis.")),
+                    ("d5", "<head>5. Memo</head>" + note("National Archives, RG 59, Central Foreign Policy Files, P –820117 – 1955. Confidential; Nodis.")),
+                    ("d6", "<head>6. Telegram</head>" + note("National Archives, RG 59, Central Foreign Policy Files. Limited Official Use. Repeated to USUN. USUN’s April 25 reply, telegram 1374, is ibid., P820123–0695.")),
+                ]
+            )
+            try await pipeline.indexVolume("frus1981-88v04")
+
+            let onTheNReel = try await pipeline.archivalNeighbors(forVolumeId: "frus1981-88v04", documentId: "d1")
+            #expect(onTheNReel.documents.map(\.documentId) == ["d2"])
+            #expect(onTheNReel.basis == "CFPF film N850001")
+            let onThePReel = try await pipeline.archivalNeighbors(forVolumeId: "frus1981-88v04", documentId: "d4")
+            #expect(onThePReel.documents.map(\.documentId) == ["d3"], "d6's remark cites that film, and its own citation gives none")
+
+            let stored = try HistoricalFrontMatterTests.column(
+                "SELECT document_id || ' ' || series_name FROM document_sources ORDER BY document_id", in: dir)
+            #expect(stored == ["d1 CFPF N850001–0117", "d2 CFPF N850001–0159", "d3 CFPF P820123–1427", "d4 CFPF P820123–1082",
+                               "d5 CFPF P820117–1955", "d6 CFPF"])
+        }
+    }
+
+    /// The parser reads a box of one digit since index version 81 (the owner's answer 797), and the index leaves it out as it always
+    /// has: the series and its box are the key a reader's choice in an Archives Visit is saved under. The notes are `frus1917-72PubDip`
+    /// appendix-6's, `frus1969-76v32` d23's, `frus1917-72PubDipv07` d40's, `frus1945-50Intel` d12's and d52's.
+    @Test("A box of one digit is not stored with its series, and a longer one is")
+    func storedBoxes() async throws {
+        func note(_ text: String) -> String { "<note type=\"source\">Source: \(text)</note><p>Text.</p>" }
+        try await withTempDir { dir in
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            try writeTEIVolume(
+                to: dir.appendingPathComponent("volumes").appendingPathComponent("frus1969-76v32.xml"),
+                volumeId: "frus1969-76v32",
+                documents: [
+                    ("d1", "<head>1. Memo</head>" + note("National Archives, RG 63, Entry 105, Director’s Office of the Foreign Section, General Correspondence, Box 4, Bjorkman—August 1–20.")),
+                    ("d2", "<head>2. Memo</head>" + note("Washington National Records Center, RG 330, OSD Files: FRC 330–75–103, Box 1b, USSR, 388.3. Top Secret.")),
+                    ("d3", "<head>3. Memo</head>" + note("National Archives, RG 306, Office of Research and Reference: Office of the Assistant Director For Research Analysis: Research Programs Files, 1961–1966, Entry P–89, Box 3, Deputy Director’s Office, 1965–1966. No classification marking.")),
+                    ("d4", "<head>4. Memo</head>" + note("National Archives and Records Administration, RG 80, General Records of the Department of the Navy, Records of Secretary of the Navy James Forrestal 1940–1947, General Correspondence 1944–1947, 80–1–19, Box 129. No classification marking.")),
+                    ("d5", "<head>5. Memo</head>" + note("National Archives and Records Administration, RG 353, Records of Interdepartmental and Intradepartmental Committees—State Department, Lot File No. 122, Records of the Secretary’s Staff Committee, 1944–47, Box 88H. Top Secret.")),
+                ]
+            )
+            try await pipeline.indexVolume("frus1969-76v32")
+
+            let stored = try HistoricalFrontMatterTests.column(
+                "SELECT document_id || ' ' || COALESCE(series_name, 'no series') FROM document_sources ORDER BY document_id", in: dir)
+            #expect(stored == ["d1 Entry 105", "d2 OSD Files: FRC 330–75–103", "d3 no series",
+                               "d4 General Records of the Department of the Navy, Box 129", "d5 Box 88H"])
+        }
+    }
 }
 
 // MARK: - AliasFallbackCentralFilesTests (#1543, landing round 2)
@@ -2828,7 +2894,9 @@ struct AliasFallbackCentralFilesTests {
             ("Source: National Archives, RG 59, Central Files 1960–63, 399.731/7–2561. Secret.",
              .naraCollection, false, "a decimal number cited through the National Archives"),
             ("Source: National Archives, RG 59, Central Files, 1970–1973, POL 15–1 JAM. Confidential. Repeated to Bridgetown. (Ibid., Central Foreign Policy File, [no film number])",
-             .cfpfFile, false, "a designation in a note the parser read as the Central Foreign Policy File"),
+             .naraCollection, false, "a designation with the Central Foreign Policy File in a remark (.cfpfFile until version 81)"),
+            ("Source: National Archives, RG 59, Central Foreign Policy File, 1970–73, POL 27–14 Arab-Israeli. Confidential.",
+             .cfpfFile, false, "a designation cited under the Central Foreign Policy File's name"),
             // Served, as before.
             ("SPA Files: Lot 61-D 146, Box 4581", .lotFile, true, "a lot file"),
             ("Source: National Archives, RG 59, Central Files, 1970–1973, ARA/CAR, Lot 75D393, POL 7 Visits and Meetings. Confidential.",
@@ -2841,7 +2909,9 @@ struct AliasFallbackCentralFilesTests {
              .presidentialLibrary, true, "a library collection"),
             ("Source: SWNCC Files, Series 360. Top Secret.", .namedFileSeries, true, "a named series"),
             ("Source: Carter Library, White House Central Files, Subject File, Federal Government, International Communication Agency, Executive, Box FG–217, FG 298 1/20/77–12/31/78. No classification marking. (National Archives, RG 59, Central Foreign Policy File, P840176–1246)",
-             .cfpfFile, true, "a library-led note read as the Central Foreign Policy File from its remark"),
+             .presidentialLibrary, true, "a library note with the Central Foreign Policy File in a remark (.cfpfFile until version 81)"),
+            ("Source: National Archives, RG 59, Central Foreign Policy File, D780256–0548. Secret; Immediate; Exdis.",
+             .cfpfFile, true, "a film number"),
         ]
         var refused = 0, served = 0
         for fixture in fixtures {
@@ -2851,7 +2921,7 @@ struct AliasFallbackCentralFilesTests {
             #expect(serves == fixture.serves, "\(fixture.why)")
             if fixture.serves { served += 1 } else { refused += 1 }
         }
-        #expect(refused == 7 && served == 7, "read \(refused) refused and \(served) served fixtures")
+        #expect(refused == 8 && served == 8, "read \(refused) refused and \(served) served fixtures")
     }
 }
 
@@ -8017,12 +8087,14 @@ private func writeKeyingFixtureVolume(to url: URL, volumeId: String) throws {
                no responsibility for their accuracy nor endorses their interpretation of the
                events described therein by their respective authors.</p>
             <p>Eisenhower, Dwight D. Waging Peace: The White House Years, 1956–1961. Garden City: Doubleday, 1965.</p>
-            <p>In compliance with the Foreign Relations of the United States statute that
-               requires inclusion of comprehensive documentation on major foreign policy
-               decisions, the editors have further identified within this section the files
-               and collections reviewed but not selected, returning the narrative to
-               ordinary prose after the published rows above.</p>
-            <p>Additional narrative that must stay prose.</p>
+            <div type="section" subtype="note-on-covert-actions" xml:id="actionsstatement">
+              <head>Note on U.S. Covert Actions</head>
+              <p>In compliance with the Foreign Relations of the United States statute that
+                 requires inclusion of comprehensive documentation on major foreign policy
+                 decisions, the editors have identified key documents regarding major covert
+                 actions and intelligence activities.</p>
+              <p>Additional narrative that must stay prose.</p>
+            </div>
           </div>
           <div type="section" subtype="sources" xml:id="published">
             <head>Published sources</head>
@@ -8242,15 +8314,15 @@ struct VolumeSourcesKeyingTests {
         let paper = try entry(entries, containing: "New York Times")
         #expect(paper.kind == .bibliography)
 
-        // A long `Note:` annotation about the list stays in the subtree
-        // (frus1958-60v05's memoirs shape), and the citation after it too.
+        // A long annotation about the list is part of the published part
+        // (frus1958-60v05's memoirs shape), and so is the citation after it.
         let note = try entry(entries, containing: "were consulted at the time")
         #expect(note.kind == .bibliography)
         let memoir = try entry(entries, containing: "Waging Peace")
         #expect(memoir.kind == .bibliography)
 
-        // A long narrative paragraph AFTER the published rows exits the subtree
-        // (frus1964-68v06 continues its sources div with a covert-actions note).
+        // A division of its own after the published rows ends the part
+        // (frus1964-68v06's note on covert actions).
         let exit = try entry(entries, containing: "In compliance with the Foreign Relations")
         #expect(exit.kind == .prose)
         let after = try entry(entries, containing: "Additional narrative")
@@ -8412,6 +8484,74 @@ struct CollectionAuthorityLocalTests {
                 lotFileNorm: nil, repository: "National Archives", recordGroup: "84",
                 names: ["Mos"])
             #expect(short.documentCount == 0)
+        }
+    }
+
+    /// Notes of the Department's file of National Intelligence Estimates, spaced as their tags leave them, and one of another
+    /// file whose name begins alike. A note's text keeps a space at a tag beside a dash (the owner's answer 797).
+    private static let estimates: [(id: String, note: String)] = [
+        // frus1952-54v08 d552 and d633
+        ("d552", "<gloss>INR</gloss>–<gloss>NIE</gloss> files"), ("d633", "<gloss>INR</gloss>–<gloss>NIE</gloss> files"),
+        // frus1952-54v12p2 d395 and frus1952-54v08 d491
+        ("d395", "INR–<gloss>NIE</gloss> files"), ("d491", "<gloss>INR</gloss> files"),
+    ]
+
+    @Test("A collection's documents are found whether their notes print its years with a dash or a hyphen, and another's aren't")
+    func documentsFoundWhateverTheDash() async throws {
+        try await withTempDir { dir in
+            let pipeline = try await indexFixture(dir: dir, volumes: [
+                ("frus1964-68v12", [
+                    ("d101", "Source: National Archives and Records Administration, RG 59, Central Files 1964-66, POL 12 IT. Confidential."),
+                    ("d102", "Source: National Archives and Records Administration, RG 59, Central Files 1964-66, POL 15 IT. Secret; Limdis."),
+                ]),
+                // d46, and d50 of frus1917-72PubDipv08
+                ("frus1917-72PubDipv07", [
+                    ("d46", "Source: National Archives, RG 59, Central Files 1964–66, CUL 8–1. Limited Official Use."),
+                    ("d50", "Source: National Archives, RG 59, Central Files 1967–69, CUL 16 US. Unclassified."),
+                ]),
+                // d131 of frus1917-72PubDipv07, and d100 of frus1961-63v01
+                ("frus1961-63v01", [
+                    ("d131", "Source: Johnson Library, National Security File, Subject File, Box 44, Ramparts—NSA—CIA. Secret; Exdis."),
+                    ("d100", "Source: Kennedy Library, National Security Files, Viet-Nam Country Series. Secret."),
+                ]),
+            ])
+            let centralFiles = try await pipeline.localCollectionStats(
+                lotFileNorm: nil, repository: "Department of State", recordGroup: "59", names: ["Central Files 1964–66"])
+            #expect(centralFiles.documentCount == 3, "1967–69 is another collection; got \(centralFiles.documentCount)")
+            #expect(centralFiles.volumeCount == 2)
+            // The two libraries' collections differ by a letter, and a record with no repository has only the name to go by.
+            let files = try await pipeline.collectionNeighbors(
+                lotFileNorm: nil, repository: nil, recordGroup: nil, names: ["National Security Files"])
+            #expect(files.documents.map(\.documentId) == ["d100"])
+        }
+    }
+
+    @Test("A collection's documents are found however their notes space its name")
+    func documentsFoundWhateverTheSpacing() async throws {
+        try await withTempDir { dir in
+            let pipeline = try await indexFixture(dir: dir, volumes: [("frus1952-54v08", Self.estimates)])
+            // The list prints the name without a tag's spaces, and no note stores it so.
+            let stats = try await pipeline.localCollectionStats(
+                lotFileNorm: nil, repository: nil, recordGroup: nil, names: ["INR–NIE Files"])
+            #expect(stats.documentCount == 3, "INR files is another file; got \(stats.documentCount)")
+            let listed = try await pipeline.collectionNeighbors(
+                lotFileNorm: nil, repository: nil, recordGroup: nil, names: ["INR–NIE Files"])
+            #expect(listed.documents.map(\.documentId) == ["d395", "d552", "d633"])
+            #expect(listed.totalCount == stats.documentCount)
+            #expect(listed.basis == "INR–NIE Files")
+        }
+    }
+
+    @Test("A row of a volume's list finds its documents by its collection's name, spaced as they are")
+    func aliasFallbackWhateverTheSpacing() async throws {
+        try await withTempDir { dir in
+            let pipeline = try await indexFixture(dir: dir, volumes: [("frus1952-54v08", Self.estimates)])
+            let found = try await pipeline.archivalNeighbors(
+                forLotFile: nil, recordGroup: nil, series: "INR–NIE Files",
+                aliasFallback: .init(lotFileNorm: nil, names: ["INR–NIE Files"]))
+            // The first form with documents wins, and the commonest comes first: "INR – NIE files".
+            #expect(found.documents.map(\.documentId) == ["d552", "d633"])
+            #expect(found.basis == "INR–NIE Files (collection authority)", "as the list prints the name; got \(found.basis ?? "nil")")
         }
     }
 
@@ -9875,9 +10015,9 @@ struct SectionOwnTextTests {
         // the editorial-note section the index promotes since version 70 (A18); a section's own
         // text is never one.
         #expect(try column("""
-            SELECT document_id FROM document_cache
-            WHERE volume_id = '\(Self.volumeId)' AND is_front_matter = 1 ORDER BY rowid
-            """, in: dbURL) == ["preface", "s01"])
+            SELECT document_id || ' ' || is_front_matter FROM document_cache
+            WHERE volume_id = '\(Self.volumeId)' AND is_front_matter <> 0 ORDER BY rowid
+            """, in: dbURL) == ["preface 1", "s01 2"], "2 since version 81 for a historical text (L171)")
         #expect(try column("""
             SELECT document_id FROM document_cache
             WHERE volume_id = '\(Self.volumeId)' AND is_editorial_note = 1
@@ -10231,9 +10371,9 @@ struct IndexVersion70Tests {
         let (dir, dbURL, pipeline, _) = try await makeIndexedVolume()
         defer { try? FileManager.default.removeItem(at: dir) }
         #expect(try column("""
-            SELECT document_id FROM document_cache
-            WHERE volume_id = '\(Self.volumeId)' AND is_front_matter = 1 ORDER BY rowid
-            """, in: dbURL) == ["actionsstatement", "note", "message"])
+            SELECT document_id || ' ' || is_front_matter FROM document_cache
+            WHERE volume_id = '\(Self.volumeId)' AND is_front_matter <> 0 ORDER BY rowid
+            """, in: dbURL) == ["actionsstatement 1", "note 1", "message 2"], "2 since version 81 for a historical text (L171)")
         #expect(try column("""
             SELECT document_id FROM document_cache
             WHERE volume_id = '\(Self.volumeId)' AND is_editorial_note = 1 ORDER BY rowid
@@ -11781,5 +11921,333 @@ struct SourceNoteClassAsFootnoteTests {
                 #expect(classes[id] == .some(key), "\(volume) \(id) prints “\(note)”: \(String(describing: classes[id]))")
             }
         }
+    }
+}
+
+// MARK: - L171: a volume of 1906 or earlier has no source notes (index version 81)
+
+/// No document of a volume of 1906 or earlier stores a source note (plan of record row L171, the owner's answer 795, index
+/// version 81), and no document of any volume stores a mark of the book's own as one. The words the volume printed stay in
+/// the text a search reads.
+///
+/// Two letters as their volumes print them, cut to a sentence. `frus1865p4` d3 opens *[Translation.]*, which the index
+/// stored as where the letter is kept. `frus1864p1` d201 opens with the British Treasury's own number, *57013/1.*, which it
+/// also filed under the State Department's Record Group 59. Each is indexed again as a letter of `frus1907p1`, the first
+/// volume that prints source notes: *File No. 3767/5.* is its first. There the number is a source note, and the mark is none.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (L171): initial implementation
+@Suite("L171: a volume of 1906 or earlier has no source notes (index version 81)")
+struct EarlyVolumeSourceNoteTests {
+
+    private static let translation = (id: "d3", mark: "[Translation.]", xml: """
+        <head><persName type="from">Count Meysenbug</persName> to <persName type="from">Baron Wydenbruck</persName></head>
+        <note rend="inline" rendition="#center" type="source">[Translation.]</note>
+        <dateline><placeName><hi rend="smallcaps">Vienna</hi></placeName>, <date calendar="gregorian" when="1865-04-27">\
+        <hi rend="italic">April</hi> 27, 1865</date>.</dateline>
+        <p><hi rend="smallcaps">Baron</hi>: It is with the deepest indignation that the imperial government has heard the news.</p>
+        """)
+    private static let treasury = (id: "d201", mark: "57013/1.", xml: """
+        <note rend="inline" type="source">57013/1.</note>
+        <head><persName type="from">Her Majesty’s Treasury</persName> to <persName type="to">Laird Brothers</persName>.</head>
+        <opener><dateline rendition="#right"><placeName><hi rend="smallcaps">Treasury Chambers,</hi></placeName> \
+        <date calendar="gregorian" when="1864-01-14"><hi rend="italic">January</hi> 14, 1864.</date></dateline></opener>
+        <p><hi rend="smallcaps">Gentlemen:</hi> In reply to your letter of the 12th instant, I am commanded by the lords \
+        commissioners of her Majesty’s treasury to acquaint you.</p>
+        """)
+
+    /// The first column of every row `sql` gives, an empty string for a null.
+    private static func column(_ sql: String, in dbURL: URL) throws -> [String] {
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(dbURL.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK, let db else {
+            throw NSError(domain: "EarlyVolumeSourceNoteTests", code: 1)
+        }
+        defer { sqlite3_close_v2(db) }
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else {
+            throw NSError(domain: "EarlyVolumeSourceNoteTests", code: 2)
+        }
+        defer { sqlite3_finalize(stmt) }
+        var values: [String] = []
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            values.append(sqlite3_column_text(stmt, 0).map { String(cString: $0) } ?? "")
+        }
+        return values
+    }
+
+    /// Indexes both letters twice, each in its own volume and again in `frus1907p1`, and gives the index's file.
+    private func indexed(in dir: URL) async throws -> URL {
+        let (pipeline, _) = try await makeTestPipeline(dir: dir)
+        let volumes = dir.appendingPathComponent("volumes")
+        let letters = [Self.translation, Self.treasury].map { (id: $0.id, xml: $0.xml) }
+        for (volume, documents) in [("frus1865p4", [letters[0]]), ("frus1864p1", [letters[1]]), ("frus1907p1", letters)] {
+            try writeTEIVolume(to: volumes.appendingPathComponent("\(volume).xml"), volumeId: volume, documents: documents)
+            try await pipeline.indexVolume(volume)
+        }
+        return dir.appendingPathComponent("test.sqlite")
+    }
+
+    @Test("A mark a volume of 1906 or earlier prints is stored as no source note, and files its document nowhere")
+    func anEarlyMarkIsNoSourceNote() async throws {
+        #expect(IndexingPipeline.currentDateIndexVersion >= 81, "an index stored before 81 keeps these marks as source notes")
+        try await withTempDir { dir in
+            let db = try await indexed(in: dir)
+            for (volume, id) in [("frus1865p4", "d3"), ("frus1864p1", "d201")] {
+                #expect(try Self.column("SELECT source_note FROM document_cache WHERE volume_id = '\(volume)'", in: db) == [""],
+                        "\(volume) \(id) stores a source note")
+            }
+            #expect(try Self.column("SELECT volume_id || '/' || document_id FROM document_sources ORDER BY 1", in: db)
+                    == ["frus1907p1/d201"], "only the later volume's number has a row")
+            // The same letters in the first volume that prints source notes. The number is one there, by the volume, and the
+            // mark isn't, by its words.
+            #expect(try Self.column("""
+                SELECT source_note FROM document_cache WHERE volume_id = 'frus1907p1' ORDER BY document_id
+                """, in: db) == ["57013/1.", ""])
+        }
+    }
+
+    /// `frus1948v02` d260, whose only source-tagged note is the book's own mark, and `frus1955-57v15` d105, whose mark stands
+    /// over its attachment, after its source note.
+    @Test("A mark in a later volume is no source note either, and a document's own note stays")
+    func aLaterMarkIsNoSourceNote() async throws {
+        try await withTempDir { dir in
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            let volumes = dir.appendingPathComponent("volumes")
+            try writeTEIVolume(to: volumes.appendingPathComponent("frus1948v02.xml"), volumeId: "frus1948v02", documents: [("d260", """
+                <note rend="inline" type="source">Appendix “A”</note>
+                <head><hi rend="smallcaps">Comments of the Ministers-President Conference Regarding Document</hi> I</head>
+                <p rend="flushleft">Subject: Constituent Assembly</p>
+                """)])
+            try writeTEIVolume(to: volumes.appendingPathComponent("frus1955-57v15.xml"), volumeId: "frus1955-57v15", documents: [("d105", """
+                <head>105. Memorandum From the Secretary of State’s Special Assistant (<persName>Russell</persName>) to the \
+                <gloss type="to">Secretary of State</gloss><note n="1" type="source" xml:id="d105fn1">Source: Department of State, \
+                <gloss>NEA</gloss> Files: Lot 59 D 518, Cost of Arab-Israel Settlement. Top Secret; Alpha.</note></head>
+                <note rend="inline" type="source"><hi rend="strong">[Attachment]</hi><note n="3" xml:id="d105fn3">Top Secret; Alpha.</note></note>
+                """)])
+            for volume in ["frus1948v02", "frus1955-57v15"] { try await pipeline.indexVolume(volume) }
+            let db = dir.appendingPathComponent("test.sqlite")
+            #expect(try Self.column("SELECT source_note FROM document_cache WHERE volume_id = 'frus1948v02'", in: db) == [""])
+            #expect(try Self.column("SELECT body_text FROM document_cache WHERE volume_id = 'frus1948v02'", in: db)
+                .first?.contains("Appendix “A”") == true, "the mark stays in the text")
+            #expect(try Self.column("SELECT document_id || ' ' || lot_file_norm FROM document_sources", in: db) == ["d105 59D518"],
+                    "the only row is the memorandum's, filed by its own note")
+        }
+    }
+
+    @Test("The mark's words stay in the document's text, and a search still finds them")
+    func theMarkStaysInTheText() async throws {
+        try await withTempDir { dir in
+            let db = try await indexed(in: dir)
+            for letter in [Self.translation, Self.treasury] {
+                // The same text as the later volume's copy.
+                let texts = try Self.column("SELECT body_text FROM document_cache WHERE document_id = '\(letter.id)'", in: db)
+                #expect(texts.count == 2 && Set(texts).count == 1, "\(letter.id): \(texts)")
+                #expect(texts.first?.contains(letter.mark) == true, "\(letter.id) lost “\(letter.mark)”: \(texts)")
+            }
+            #expect(try Self.column("""
+                SELECT volume_id FROM frus_documents WHERE frus_documents MATCH '"translation"' ORDER BY volume_id
+                """, in: db) == ["frus1865p4", "frus1907p1"])
+        }
+    }
+}
+
+// MARK: - L171: front matter that is a historical text (index version 81)
+
+/// The front matter of a volume is told apart in the index: a historical text the volume prints in front, such as a
+/// President's message to Congress, and a page its editors wrote (plan of record row L171, the owner's answer 822, index
+/// version 81). `document_cache.is_front_matter` is 2 for the first and 1 for the second, and nothing that asks whether a
+/// page is front matter answers differently.
+///
+/// One volume holds a section of each of the seven kinds, cut to a sentence from the volume that prints it, with a
+/// preface, a note on covert actions and an abstract, which the editors wrote. `s02`, a case statement of
+/// `frus1902app1`, holds a document of its own, and the parser decides such a section on another path than a section of
+/// prose alone. `frus1889` prints its message's id as *Message*.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (L171): initial implementation
+@Suite("L171: front matter that is a historical text (index version 81)")
+struct HistoricalFrontMatterTests {
+
+    private static let volumeId = "frus1902app1"
+
+    /// A section, the kind its attributes give, and the volume that prints it.
+    struct Section: Sendable, CustomTestStringConvertible {
+        let id: String
+        let kind: String
+        let from: String
+        let xml: String
+        var testDescription: String { "\(kind) (\(from) \(id))" }
+    }
+
+    static let historical: [Section] = [
+        Section(id: "message-of-the-president", kind: "historical-document", from: "frus1861", xml: """
+            <div subtype="historical-document" type="section" xml:id="message-of-the-president"><head>Message</head>
+            <p rend="flushleft"><hi rend="italic">Fellow-citizens of the Senate and House of Representatives:</hi></p>
+            <p>In the midst of unprecedented political troubles, we have cause of great gratitude to God.</p></div>
+            """),
+        Section(id: "Message", kind: "message", from: "frus1889", xml: """
+            <div type="section" xml:id="Message"><head>Message</head>
+            <p rend="flushleft"><hi rend="italic">To the Senate and House of Representatives:</hi></p>
+            <p>There are few transactions in the administration of the Government that are even temporarily held in the \
+            confidence of those charged with the conduct of the public business.</p></div>
+            """),
+        Section(id: "message1", kind: "message1", from: "frus1863p1", xml: """
+            <div type="section" xml:id="message1"><head>Proclamation.</head>
+            <p>Whereas a rebellion now exists whereby the loyal State governments of several States have for a long time \
+            been subverted.</p></div>
+            """),
+        Section(id: "recommendations", kind: "recommendations", from: "frus1876", xml: """
+            <div type="section" xml:id="recommendations"><head>Recommendations and events.</head>
+            <p>“I earnestly recommend to you, then, such legislation as will insure a gradual return to specie \
+            payments.”</p></div>
+            """),
+        Section(id: "report", kind: "report", from: "frus1896", xml: """
+            <div type="section" xml:id="report"><head>Report of the Secretary of State</head>
+            <p>The relations of the United States with foreign powers continue upon that footing of harmony and \
+            friendliness.</p></div>
+            """),
+        Section(id: "translation-of-the-memorandum", kind: "translation-of-the-memorandum", from: "frus1902app1", xml: """
+            <div type="section" xml:id="translation-of-the-memorandum"><head>Translation of the memorandum of the party \
+            claimant</head><p rend="center">IN THE</p><p rend="center">ARBITRATION AGREED UPON BY THE EXCHANGE OF NOTES</p>\
+            </div>
+            """),
+        Section(id: "united-states", kind: "united-states", from: "frus1902app2", xml: """
+            <div type="section" xml:id="united-states"><head>[Untitled]</head><p rend="center">UNITED STATES vs. \
+            MEXICO.</p><p rend="center">REPORT OF JACKSON H. RALSTON, AGENT OF THE UNITED STATES AND OF COUNSEL,</p></div>
+            """),
+    ]
+
+    static let editorial: [Section] = [
+        Section(id: "preface", kind: "preface", from: "frus1949v01", xml: """
+            <div subtype="preface" type="section" xml:id="preface"><head>Preface</head><p>This volume was prepared in the \
+            Historical Office under the direct supervision of the late S. Everett Gleason.</p></div>
+            """),
+        Section(id: "actionsstatement", kind: "note-on-covert-actions", from: "frus1969-76v06", xml: """
+            <div subtype="note-on-covert-actions" type="section" xml:id="actionsstatement"><head>Note on U.S. Covert \
+            Actions</head><p>The editors have identified key documents regarding major covert actions.</p></div>
+            """),
+        Section(id: "abstract", kind: "abstract", from: "frus1872p2v2", xml: """
+            <div type="section" xml:id="abstract"><head>Papers relating to the treaty of Washington.</head>
+            <p rend="center">Volume II–Geneva arbitration.</p></div>
+            """),
+    ]
+
+    /// The body: a section that holds a document, and a chapter with words of its own.
+    private static let body = """
+        <div subtype="historical-document" type="section" xml:id="s02"><head>The American Schooner “James Hamilton Lewis” \
+        Arrested and Seized in the Bering Sea</head><p>The <hi rend="italic">James Hamilton Lewis</hi> was an American \
+        schooner, duly registered in accordance with the laws of the United States.</p>
+          <div n="48" subtype="historical-document" type="document" xml:id="d48"><head>EXHIBIT A.</head>
+          <p rend="center"><hi rend="italic">Certificate of ownership of vessel.</hi></p></div>
+        </div>
+        <div type="chapter" xml:id="ch1"><head>Rejoinder</head><p>Filed with the arbitrator.</p>
+          <div n="49" subtype="historical-document" type="document" xml:id="d49"><head>EXHIBIT B.</head><p>The log.</p></div>
+        </div>
+        """
+
+    /// Writes the volume into `dir`'s volumes folder, and gives its file.
+    private static func write(into dir: URL) throws -> URL {
+        let volumes = dir.appendingPathComponent("volumes")
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        let url = volumes.appendingPathComponent("\(volumeId).xml")
+        try """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TEI xmlns="http://www.tei-c.org/ns/1.0">
+              <teiHeader><fileDesc><titleStmt><title>\(volumeId)</title></titleStmt></fileDesc></teiHeader>
+              <text><front>\((historical + editorial).map(\.xml).joined(separator: "\n"))</front><body>\(body)</body></text>
+            </TEI>
+            """.write(to: url, atomically: true, encoding: .utf8)
+        return url
+    }
+
+    /// The first column of every row `sql` gives.
+    fileprivate static func column(_ sql: String, in dir: URL) throws -> [String] {
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(dir.appendingPathComponent("test.sqlite").path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK,
+              let db else { throw NSError(domain: "HistoricalFrontMatterTests", code: 1) }
+        defer { sqlite3_close_v2(db) }
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else {
+            throw NSError(domain: "HistoricalFrontMatterTests", code: 2)
+        }
+        defer { sqlite3_finalize(stmt) }
+        var values: [String] = []
+        while sqlite3_step(stmt) == SQLITE_ROW { values.append(sqlite3_column_text(stmt, 0).map { String(cString: $0) } ?? "") }
+        return values
+    }
+
+    @Test("A historical text printed in front is marked as one, whatever the volume calls it", arguments: historical)
+    func aHistoricalText(_ section: Section) async throws {
+        try await withTempDir { dir in
+            let rows = try await FRUSDocumentParser().parse(volumeURL: Self.write(into: dir))
+            let row = try #require(rows.first { $0.documentId == section.id }, "\(section.id) has no row")
+            #expect(row.isFrontMatter && row.isHistoricalFrontMatter)
+            #expect(VolumeSection.historicalFrontMatterKinds.contains(section.kind))
+        }
+    }
+
+    @Test("A page the volume's editors wrote is front matter and no historical text", arguments: editorial)
+    func anEditorsPage(_ section: Section) async throws {
+        try await withTempDir { dir in
+            let rows = try await FRUSDocumentParser().parse(volumeURL: Self.write(into: dir))
+            let row = try #require(rows.first { $0.documentId == section.id }, "\(section.id) has no row")
+            #expect(row.isFrontMatter && !row.isHistoricalFrontMatter)
+        }
+    }
+
+    @Test("A section that holds documents is marked for its own text, and neither its documents nor a chapter is front matter")
+    func aSectionThatHoldsDocuments() async throws {
+        try await withTempDir { dir in
+            let url = try Self.write(into: dir)
+            let rows = try await FRUSDocumentParser().parse(volumeURL: url)
+            let marks = rows.map { "\($0.documentId) \($0.isFrontMatter) \($0.isHistoricalFrontMatter)" }
+            #expect(Array(marks.suffix(4)) == ["d48 false false", "s02 true true", "d49 false false", "ch1 false false"])
+            // The page the reader opens says the same as the row, for a section of either shape.
+            for id in ["s02", "Message", "preface", "ch1"] {
+                let page = try #require(try await FRUSDocumentParser().parseDocument(documentId: id, volumeURL: url))
+                #expect("\(id) \(page.isFrontMatter) \(page.isHistoricalFrontMatter)" == marks.first { $0.hasPrefix(id + " ") })
+                // A reader's own classification changes how a page is drawn, and not what the volume prints.
+                let note = page.applyingClassificationOverride(isEditorialNote: true)
+                #expect(note.isHistoricalFrontMatter == page.isHistoricalFrontMatter)
+            }
+        }
+    }
+
+    @Test("The index stores 2 for a historical text, 1 for an editors' page and 0 for everything else")
+    func theStoredMark() async throws {
+        #expect(IndexingPipeline.currentDateIndexVersion >= 81, "an index stored before 81 has 1 for both")
+        try await withTempDir { dir in
+            _ = try Self.write(into: dir)
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            try await pipeline.indexVolume(Self.volumeId)
+            #expect(try Self.column("SELECT document_id || ' ' || is_front_matter FROM document_cache ORDER BY document_order", in: dir)
+                    == Self.historical.map { "\($0.id) 2" } + Self.editorial.map { "\($0.id) 1" }
+                    + ["d48 0", "s02 2", "d49 0", "ch1 0"])
+        }
+    }
+
+    @Test("Search badges and leaves out front matter of either sort, as it did")
+    func searchReadsBothAsFrontMatter() async throws {
+        try await withTempDir { dir in
+            _ = try Self.write(into: dir)
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            try await pipeline.indexVolume(Self.volumeId)
+            // A word each of them prints: the message's, the preface's, the case statement's and the exhibit's.
+            let words = "troubles OR prepared OR registered OR certificate"
+            let all = try await pipeline.searchDocuments(
+                corpusMatch: words, userContentMatch: nil, filters: SearchSQLFilters(includeFrontMatter: true), limit: 20, offset: 0)
+            #expect(all.map { "\($0.documentId) \($0.isFrontMatter)" }.sorted()
+                    == ["d48 false", "message-of-the-president true", "preface true", "s02 true"])
+            let documents = try await pipeline.searchDocuments(
+                corpusMatch: words, userContentMatch: nil, filters: SearchSQLFilters(includeFrontMatter: false), limit: 20, offset: 0)
+            #expect(documents.map(\.documentId) == ["d48"])
+        }
+    }
+
+    @Test("The seven kinds are front matter kinds, and Browse opens each as a page")
+    func theKindsAreFrontMatter() {
+        #expect(VolumeSection.historicalFrontMatterKinds == Set(Self.historical.map(\.kind)))
+        #expect(VolumeSection.historicalFrontMatterKinds.isSubset(of: VolumeSection.frontMatterKinds))
+        #expect(VolumeSection.historicalFrontMatterKinds.isSubset(of: VolumeSection.proseReadableKinds))
     }
 }

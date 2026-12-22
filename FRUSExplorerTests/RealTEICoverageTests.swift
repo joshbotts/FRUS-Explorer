@@ -927,13 +927,6 @@ struct RealTEISubjectNumericTests {
         let usage = try #require(CollectionUsageIndexStore.shared, "bundled collection-usage-index.json must decode")
         let moved: [SourceProvenanceCategory] = [.centralDecimalFile, .subjectNumericFile,
                                                  .centralForeignPolicyFile, .naraCollection]
-        // frus1961-63v25 d486 prints `399. 731/5–1561`, a class spaced after its dot, which index version 77
-        // reads (#2079) and the bundled usage index, generated with 76's grammar, does not: the index places
-        // the note a decimal central file and the usage index a collection of the National Archives, until
-        // R10 regenerates the usage index with 77's grammar, when the two are equal again.
-        let readFrom77: [String: [SourceProvenanceCategory: Int]] = [
-            "frus1961-63v25": [.centralDecimalFile: 1, .naraCollection: -1],
-        ]
         try await withTempDir { dir in
             let (pipeline, dbURL) = try await makeMirrorPipeline(dir: dir)
             var entered = 0
@@ -950,8 +943,9 @@ struct RealTEISubjectNumericTests {
                 #expect((bundled["subjectNumericFile"] ?? 0) > 0,
                         "the bundled usage index gives \(volumeId) no Subject-Numeric notes")
                 for category in moved {
-                    let shift = readFrom77[volumeId]?[category] ?? 0
-                    #expect([0, shift].contains((stored[category] ?? 0) - (bundled[category.rawValue] ?? 0)), """
+                    // With no exception since the usage index was made again for index version 81 (row L171). Until then
+                    // frus1961-63v25 d486, whose class is spaced after its dot (#2079), was one category here and another there.
+                    #expect((stored[category] ?? 0) == (bundled[category.rawValue] ?? 0), """
                         \(volumeId), \(category.rawValue): the index stored \(stored[category] ?? 0), the \
                         bundled usage index counts \(bundled[category.rawValue] ?? 0). Stored \
                         subject_numeric documents: \
@@ -964,8 +958,10 @@ struct RealTEISubjectNumericTests {
             }
             #expect(entered == 3)
 
-            // The three volumes' Subject-Numeric counts, as measured at corpus 8e5da08c1.
-            #expect(usage.categoryCounts(forVolumeId: "frus1964-68v01")["subjectNumericFile"] == 201)
+            // The three volumes' Subject-Numeric counts. The first was 201 until index version 81: d49, d129 and d155 begin
+            // with the Department's central files, and a remark on the White House copy had put them in the Johnson
+            // Library (row L171, the owner's answer 796).
+            #expect(usage.categoryCounts(forVolumeId: "frus1964-68v01")["subjectNumericFile"] == 204)
             #expect(usage.categoryCounts(forVolumeId: "frus1961-63v25")["subjectNumericFile"] == 70)
             #expect(usage.categoryCounts(forVolumeId: "frus1969-76ve09p2")["subjectNumericFile"] == 10)
 

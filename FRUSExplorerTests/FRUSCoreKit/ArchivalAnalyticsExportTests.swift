@@ -32,6 +32,7 @@ import Testing
 ///         read against `CollectionRelations.coverageEras`
 ///   1.2 — 2026-12-06 (row L118, the owner's answers 237 and 260): the builders' new signatures, and the timeline's
 ///         corpus-wide claim read from its corpus line, which names the count and the day the authority was counted
+///   1.3 — 2026-12-22 (row L171, the owner's answer 798): the hand-offs' coverage line, and what they leave out
 @Suite("Archival analytics — export provenance")
 struct ArchivalAnalyticsExportTests {
 
@@ -43,12 +44,36 @@ struct ArchivalAnalyticsExportTests {
     }
 
     private func flowsData(footnoteShare: Double = 0.953,
-                           sameUnit: Int = 900) -> ArchivalFlowsData {
+                           sameUnit: Int = 900, volumesBetween: Int? = 240) -> ArchivalFlowsData {
         ArchivalFlowsData(
             focus: nil, focusCategory: nil, endpoints: [], allEndpoints: [],
             totalReferences: 100, sameUnitReferences: sameUnit, topPairs: [],
             footnoteShare: footnoteShare, volumesWithEdges: 254, volumesScanned: 552,
-            classBetweenReferences: 4_663, classBetweenPairs: 2_730)
+            classBetweenReferences: 4_663, classBetweenPairs: 2_730, volumesBetweenCollections: volumesBetween)
+    }
+
+    // MARK: - What the hand-offs cover (the owner's answer 798)
+
+    /// The coverage line counts the volumes the table draws from, those with a reference from one collection to another. It
+    /// counted every volume with a cross-reference, and since index version 81 counts a reference to a printed page, that
+    /// would say the table is nearly complete.
+    @Test("The hand-offs' export says how many volumes lead from one collection to another, and what it leaves out")
+    func flowsStateTheirCoverage() {
+        func caveats(_ data: ArchivalFlowsData) -> [String] {
+            ArchivalAnalyticsExport.flows(title: "T", axisLabel: "A", data: data, locale: Locale(identifier: "en_US")).extraCaveats
+        }
+        let rest = " Most volumes that cover the years before 1945 have none, because their source notes name no collection. The "
+            + "figures carry no document dates: the stored data is a pair of archival units and a count. You cannot narrow this view "
+            + "to a period."
+        let many = caveats(flowsData())
+        #expect(many[1] == "Coverage: of the 552 volumes counted, 240 have a reference from one collection to another." + rest)
+        #expect(many[2] == "Excluded: references from one central-file class to another. Across the 552 volumes counted, they number "
+            + "4,663 over 2,730 pairs, under two per pair. This table covers collections only.")
+        #expect(caveats(flowsData(volumesBetween: 1))[1]
+            == "Coverage: of the 552 volumes counted, 1 has a reference from one collection to another." + rest)
+        // A file made before index version 81 doesn't say, so the export doesn't either.
+        let older = caveats(flowsData(volumesBetween: nil))
+        #expect(older.count == many.count - 1 && !older.contains { $0.hasPrefix("Coverage:") }, "\(older)")
     }
 
     // MARK: - No figure claims a dating rule it never applied

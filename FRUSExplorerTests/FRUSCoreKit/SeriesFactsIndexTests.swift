@@ -410,7 +410,7 @@ struct SeriesCatalogFactsTests {
         let withCoverage = index.byNaId.values.filter { $0.coverageStartYear != nil }
         #expect(withCoverage.count >= 150, """
             NARA publishes a coverage pair for a minority of series — 173 of 695 when #1202 \
-            shipped, 174 of 698 today. A collapse to near zero means the harvest field stopped \
+            shipped, 216 of 883 today. A collapse to near zero means the harvest field stopped \
             decoding.
             """)
         // 695 → 698 when a keyed NARA run resolved five more lot files (53D211, 53D403, 57D618,
@@ -418,8 +418,9 @@ struct SeriesCatalogFactsTests {
         // #1202's schema bump added fields without dropping rows; it is not a claim that the row
         // count is fixed for ever, and rows arrive whenever the lot route reaches further into
         // the catalogue. Re-measure with the artifact rather than loosening this to an inequality:
-        // a silent collapse is exactly what it exists to catch.
-        #expect(index.byNaId.count == 698)
+        // a silent collapse is exactly what it exists to catch. 698 → 883 when the generator came to read every series
+        // of a divided lot, 180 of them, and five the app names in its own code (row L171, the owner's answer 817).
+        #expect(index.byNaId.count == 883)
 
         let counterexample = try #require(index.byNaId["604801"], """
             naId 604801 is the case that disproves containment; if it left the artifact, find \

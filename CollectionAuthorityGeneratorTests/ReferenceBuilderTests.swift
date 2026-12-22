@@ -123,6 +123,120 @@ import SourceNoteKit
         #expect(ref?.lotFileNorm == nil)
     }
 
+    /// A volume, a document, its source note's opening as the volume prints it, and the sub-series the note names.
+    struct InitialCase: Sendable, CustomTestStringConvertible {
+        let volume: String, document: String, note: String, subSeries: String?
+        var testDescription: String { "\(volume) \(document)" }
+    }
+
+    /// The sub-series `sample`'s note gives.
+    private static func subSeries(of sample: InitialCase) -> String? {
+        ReferenceBuilder.reference(volumeId: sample.volume, note: sample.note,
+                                   parsed: SourceNoteParser().parse(sample.note))?.subSegment
+    }
+
+    @Test("A sub-series' name goes on past a person's initial", arguments: [
+        InitialCase(volume: "frus1964-68v13", document: "d231", note: """
+            Source: Johnson Library, National Security File, Files of Walt W. Rostow, Box 3. Top Secret. Prepared by Rostow on \
+            December 19.
+            """, subSeries: "Files of Walt W. Rostow"),
+        // The name ends at a stop, and the marking follows it.
+        InitialCase(volume: "frus1961-63v04", document: "d3", note: """
+            Source: Kennedy Library, National Security Files, Chester V. Clifton Series. Top Secret; Eyes Only for the President. \
+            A note on the source text by Clifton indicates that the President read the checklist.
+            """, subSeries: "Chester V. Clifton Series"),
+        // Two initials.
+        InitialCase(volume: "frus1969-76v13", document: "d45", note: """
+            Source: National Archives, Nixon Presidential Materials, Haldeman Diaries, Handwritten Journals and Diaries of H. R. \
+            Haldeman, Box 1, Journal, Vol. VI. No classification marking.
+            """, subSeries: "Handwritten Journals and Diaries of H. R. Haldeman"),
+        // The note ends on the name, which loses its space on one side of the dash (`namesWithoutATagsSpaces` below).
+        InitialCase(volume: "frus1961-63v03", document: "d52", note: """
+            Source: Kennedy Library, President’s Office Files, Staff Memoranda- C. Bowles.
+            """, subSeries: "Staff Memoranda-C. Bowles"),
+        // A collection of the National Archives.
+        InitialCase(volume: "frus1969-76ve15p2", document: "d116", note: """
+            Source: National Archives, RG 59, Records of the Office of the Counselor, Helmut C. Sonnenfeldt, 1955–1977, Entry \
+            5339, Box 3, HS Chron—Official, Jan–March 1976. Confidential; Eyes Only.
+            """, subSeries: "Helmut C. Sonnenfeldt"),
+        InitialCase(volume: "frus1955-57v19", document: "d128", note: """
+            Source: Eisenhower Library, Project Clean Up, U.S. Security Effort. Top Secret. A handwritten notation on the source \
+            text reads: “read by P and approved. RC”.
+            """, subSeries: "U.S. Security Effort"),
+    ])
+    func subSeriesPastAnInitial(_ sample: InitialCase) {
+        #expect(Self.subSeries(of: sample) == sample.subSeries)
+    }
+
+    @Test("A sub-series' name that ends on an initial stays as printed", arguments: [
+        // The marking follows.
+        InitialCase(volume: "frus1964-68v02", document: "d137", note: """
+            Source: Johnson Library, Ball Papers, Vietnam I. No classification marking.
+            """, subSeries: "Vietnam I."),
+        InitialCase(volume: "frus1964-68v29p1", document: "d213", note: """
+            Source: Johnson Library, Tom Johnson’s Notes of Meetings, Pueblo I. Top Secret. Drafted by Tom Johnson. The meeting \
+            was held in the White House.
+            """, subSeries: "Pueblo I."),
+        // A comma ends the name in the citation sentence itself.
+        InitialCase(volume: "frus1969-76ve09p2", document: "d159", note: """
+            Source: Ford Library, National Security Adviser, Kissinger Reports on U.S.S.R., China, and Middle East Discussions, \
+            1974–76, Box 5, Middle East Memcons and Reports, 1975, Folder 8/21–9/1/75, Sinai Disengagement Agreement, Volume I
+            """, subSeries: "Kissinger Reports on U.S.S.R."),
+        // The whole title is longer than a sub-series' name can be, so the note gives none.
+        InitialCase(volume: "frus1981-88v41", document: "d123", note: """
+            Source: Reagan Library, Bandow Files, Report of the U.S. Delegation to the Tenth Session to the Third U.N. Conference \
+            to the LOS, March 9–April 24, 1981. Confidential.
+            """, subSeries: nil),
+    ])
+    func subSeriesThatEndsOnAnInitial(_ sample: InitialCase) {
+        #expect(Self.subSeries(of: sample) == sample.subSeries)
+    }
+
+    /// A document's note keeps the space that a tag left beside a dash or before a plural's "s" (the owner's answer 797). The
+    /// list prints the name without it, and the record is the one it was.
+    @Test("A name from a note is printed without the space a tag left", arguments: [
+        // frus1951-54Iran d14
+        ("Source: Central Intelligence Agency, DDO –IMS Files, Job 80–01795R, Box 4, Folder 8, Office of Policy Coordination (OPC) History.",
+         "DDO–IMS Files", nil, "txt:central intelligence agency|ddo-ims file"),
+        // frus1964-68v24 d53
+        ("Source: Johnson Library, National Security File, NSAM s, NSAM 291, Libya Base Rights. Secret.",
+         "National Security File", "NSAMs", "txt:johnson library|national security file"),
+        // frus1969-76v19p1 d30
+        ("Source: Central Intelligence Agency, ODDI Registry of NIE s and SNIE s, Job 79–R01012A. Secret.",
+         "ODDI Registry of NIEs and SNIEs", nil, "txt:central intelligence agency|oddi registry of nies and snie"),
+    ] as [(String, String, String?, String)])
+    func namesWithoutATagsSpaces(note: String, name: String, subSeries: String?, key: String) throws {
+        let reference = try #require(ReferenceBuilder.reference(volumeId: "frus1964-68v24", note: note,
+                                                               parsed: SourceNoteParser().parse(note)))
+        #expect(reference.leadingSegment == name)
+        #expect(reference.subSegment == subSeries)
+        #expect(AuthorityBuilder.level1Key(for: reference) == key)
+    }
+
+    @Test("A lot is named by its number alone, whatever words the note runs on with", arguments: [
+        ("frus1961-63v02", "d237", "Source: Washington National Records Center, RG 330, OSD Files: Lot 66 A 3542 Vietnam 1962, 000.1-091.",
+         "66 A 3542", "66A3542"),
+        ("frus1969-76v04", "d212", "Source: National Archives, RG 364, Office of the Special Representative for Trade Negotiations: "
+            + "Lot 78 B 1, Nonrubber Footwear—Options Papers by Agencies Other Than STR. No classification marking.", "78 B 1", "78B1"),
+        // A form of its own keeps its text.
+        ("frus1946v02", "d79", "CFM Files: Lot M–88: Box 2063", "M–88", "M88"),
+    ])
+    func lotNumberAlone(volume: String, document: String, note: String, number: String, key: String) throws {
+        let reference = try #require(ReferenceBuilder.reference(volumeId: volume, note: note, parsed: SourceNoteParser().parse(note)))
+        #expect(reference.rawLot == number, "\(volume) \(document)")
+        #expect(reference.lotFileNorm == key)
+    }
+
+    @Test("The name before a lot's number loses that space too")
+    func lotAliasWithoutATagsSpace() throws {
+        // frus1951v05 d28
+        let note = "State– JCS Meetings: Lot 61 D 417"
+        let reference = try #require(ReferenceBuilder.reference(volumeId: "frus1951v05", note: note,
+                                                               parsed: SourceNoteParser().parse(note)))
+        #expect(reference.lotFileNorm == "61D417")
+        #expect(reference.seriesAlias == "State–JCS Meetings")
+    }
+
     @Test func secondaryCopyCitationsMintNoPhantomRepositoryBuckets() {
         // Adversarial review 2026-07-04 finding 1: a State-held original with a
         // library copy cited later parses as .presidentialLibrary(library:
@@ -496,14 +610,23 @@ import SourceNoteKit
         #expect(ref.fullTextAlias == nil)
     }
 
-    @Test("A printed title the item's text does not begin with is not used")
-    func mismatchedLeadKeepsItsText() throws {
-        // A line break inside the title joins its words in the `<hi>`'s own text
-        // ("IndexedCentral Files.") but not in the item's, which spaces every element boundary.
+    @Test("A line break inside a printed title is a space in it, as it is in the item")
+    func lineBreakInsideTheTitle() throws {
+        // Until index version 81 the title was "IndexedCentral Files." and the item "Indexed Central Files. The main …", so
+        // the item's whole text stayed its name. One rule joins both now (`CollectionKeying.printedRow`).
         let item = #"<item><p><hi rend="italic">Indexed<lb/>Central Files.</hi> The main source of documentation for these volumes, 1961–1963, was the indexed central files of the Department.</p></item>"#
         let ref = try level1(Self.stateList(item))
-        #expect(ref.displayName?.hasPrefix("Indexed Central Files. The main source") == true,
-                "\(ref.displayName ?? "nil")")
-        #expect(ref.fullTextAlias == nil)
+        #expect(ref.displayName == "Indexed Central Files")
+        #expect(ref.fullTextAlias?.hasPrefix("Indexed Central Files. The main source") == true, "\(ref.fullTextAlias ?? "nil")")
+    }
+
+    @Test("A printed title the item's text does not begin with is not used")
+    func mismatchedLeadKeepsItsText() {
+        // Made by hand: the extractor joins a title as it joins its item, so no volume gives this now.
+        let row = FrontSourceRow(kind: .item, depth: 0, isHeading: false, repository: nil, recordGroup: nil, lotFile: nil,
+                                 lotFileNorm: nil, decimalClass: nil,
+                                 text: "Indexed Central Files. The main source of documentation for these volumes, 1961–1963, was the "
+                                     + "indexed central files of the Department.", styledLead: "IndexedCentral Files.")
+        #expect(ReferenceBuilder.printedTitle(of: row) == nil)
     }
 }

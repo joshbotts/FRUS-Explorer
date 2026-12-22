@@ -14,8 +14,8 @@ import Foundation
 ///
 /// FRUS source notes name the container a document came out of (`Lot 64 D 199`), never the office
 /// that made it. NARA records the office on the series, and the app already stores the series
-/// NAIDs, so this is a join with no resolution work behind it — 698 series, 398 distinct headings,
-/// ~119 KB.
+/// NAIDs, so this is a join with no resolution work behind it — 883 series, 430 distinct headings,
+/// ~145 KB.
 ///
 /// Built offline by `SeriesFactsIndexGenerator` from the record-group harvest. See that runner
 /// for why the *similarity axis* half of #405 was measured and refused (2.8% corpus reachability),
@@ -90,13 +90,13 @@ public struct SeriesFactsIndex: Codable, Sendable, Equatable {
     /// not, whether what you find can be published, how much of it there is, where it physically
     /// is, and whether NARA has a folder list. FRUS's own citation says none of it.
     public struct Facts: Sendable, Equatable {
-        /// e.g. `Restricted - Partly`. Measured: 483 of 698 app-reachable series are restricted
+        /// e.g. `Restricted - Partly`. Measured: 591 of 883 app-reachable series are restricted
         /// in some degree, so this is usually present and usually consequential.
         public var accessStatus: String?
-        /// e.g. `FOIA (b)(1) National Security` — 400 of 698.
+        /// e.g. `FOIA (b)(1) National Security` — 484 of 883.
         public var accessRestrictions: [String]
         public var useStatus: String?
-        /// Chiefly `Copyright` — 227 of 698.
+        /// Chiefly `Copyright` — 266 of 883.
         public var useRestrictions: [String]
         public var extent: String?
         public var referenceUnit: String?

@@ -480,8 +480,8 @@ struct TripPacketExporterTests {
     /// Both of the packet's heading lookups are pinned, because both went through the fold before
     /// #1459 and each prints College Park's facts for "National Archives at Kansas City" when it
     /// does: the chapter's "Plan your visit" block (`facilitySection`) and the draft's letterhead
-    /// (`inquiryDrafts`). No shipped data reaches this case — `series-facts-index.json` carries two
-    /// reference units, both College Park's — so only this fixture can.
+    /// (`inquiryDrafts`). No shipped data reaches this case — `series-facts-index.json` carries three
+    /// reference units, all College Park's — so only this fixture can.
     @Test("A facility with no curated row gets a draft that says it has no contact")
     func facilityWithoutARowSaysSo() throws {
         let resolution = ArchivalResolution(

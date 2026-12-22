@@ -66,6 +66,8 @@ import SourceNoteKit
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-20: #834 commit 1
+///   1.1 — 2026-12 (plan of record row L171, decision 1105): `ScheduleValidator` composes a key under any of the
+///          schedules `decimal-class-labels.json` ships, and its digest covers them all
 public enum DecimalChannelMeasurement {
 
     // MARK: - Report
@@ -180,7 +182,7 @@ public enum DecimalChannelMeasurement {
             // makes, so "own class" is the same thing it is in provenance-flow-index.json.
             var classOf: [String: String] = [:]
             let volumeYear = SourceNoteParser.volumeYear(ofVolumeId: volumeId)
-            for note in DocumentNoteExtractor.extract(fromXML: data) where !note.documentId.isEmpty {
+            for note in DocumentNoteExtractor.extract(fromXML: data, volumeId: volumeId) where !note.documentId.isEmpty {
                 let parsed = parser.parse(note.note)
                 if let cls = ExportClassification
                     .derivedKeys(for: parsed, note: note.note, volumeYear: volumeYear).decimalClass {
@@ -334,17 +336,16 @@ public enum DecimalChannelMeasurement {
         /// composition does not buy better, and this row exists so the discarded rule is priced
         /// rather than merely abandoned.
         case carriesSerialDotted
-        /// `carriesSerial` restricted to keys that COMPOSE under the 1910-1949 schedule shipped in
-        /// `decimal-class-labels.json` — class digit + country number, the filing system's own
-        /// grammar. This is the rule with the best evidence behind it.
+        /// `carriesSerial` restricted to keys that COMPOSE under one of the schedules shipped in
+        /// `decimal-class-labels.json`, 1910-1949, 1950-1959 and 1960-1963 — class digit + country
+        /// number, the filing system's own grammar. This is the rule with the best evidence behind
+        /// it, and the one that ships.
         ///
-        /// **Two limits, both real, and neither is a detail.** The shipped country table is known
-        /// INCOMPLETE — #828's analysis measured ~290 distinct 1910-49 codes against the 198 that
-        /// shipped — so a key that fails to compose is not thereby proven false. And there is NO
-        /// shipped schedule for 1950 onward (parsed, measured, deliberately skipped because the
-        /// classification was renumbered), so for post-war volumes this rule is testing keys
-        /// against a schedule that does not govern them. Read it for the pre-war band, which is
-        /// the band #834 is about; treat the post-war row as uninterpretable.
+        /// **A key that composes under none is not thereby proven false:** the country tables are
+        /// read from the Department's own lists, and a code a list leaves out is refused.
+        /// `Planning/Completed/decimal-channel-measurement.json` was written on 2026-08-20, when the
+        /// 1910-1949 schedule alone shipped, so its row for the volumes after 1949 tested keys
+        /// against a schedule that does not govern them.
         case carriesSerialComposing
         /// Shape alone — the upper bound, measured to be heavily contaminated. Never a proposal.
         case shapeOnly
@@ -387,22 +388,33 @@ public enum DecimalChannelMeasurement {
 
     // MARK: - Schedule composition
 
-    /// Tests a class key against the State Department's own 1910-1949 classification schedule, as
-    /// parsed by #828 into `decimal-class-labels.json`.
+    /// Tests a class key against the State Department's own classification schedules, 1910-1949,
+    /// 1950-1959 and 1960-1963, as `decimal-class-labels.json` ships them (#828, #1250).
     ///
     /// The filing system is COMPOSITIONAL — class digit + country number + subject suffix — which
-    /// is why a table of 9 classes and 198 countries can price a key it has never seen. This asks
-    /// only the first two: does the key open with a real class digit followed by a real country
-    /// number? The subject suffix is deliberately not required, because the shipped subject
+    /// is why a table of ten classes and a few hundred countries can price a key it has never seen.
+    /// This asks only the first two: does the key open with a real class digit followed by a real
+    /// country number? The subject suffix is deliberately not required, because the shipped subject
     /// vocabulary covers classes 6 and 8 only.
+    ///
+    /// ## Under any schedule, as the app's index asks (decision 1105)
+    /// Most footnotes are in volumes from the 1940s on, and cite files whose numbers only the later
+    /// schedules have: `501.BB`, `888.2553`, `962A.7162B`. The app's index has admitted a key that
+    /// composes under any of the three since version 79 (`DecimalClassLabelTable.composes(_:)`,
+    /// decision 1104), and this asks the same, so the bundled file counts the citations the index
+    /// stores. One schedule must hold both the class digit and the country number: a digit from one
+    /// and a number from another don't make a file.
     public struct ScheduleValidator: Sendable {
-        private let classes: Set<String>
-        private let countries: Set<String>
+        /// One schedule's class digits and its country numbers, the numbers lower-cased.
+        private struct Vocabulary: Sendable {
+            let classes: Set<String>
+            let countries: Set<String>
+        }
+        private let schedules: [Vocabulary]
 
         public init(labelsPath: String) throws {
             struct Payload: Decodable {
                 struct Schedule: Decodable {
-                    let id: String
                     let classes: [String: String]
                     let countries: [String: String]
                 }
@@ -410,14 +422,11 @@ public enum DecimalChannelMeasurement {
             }
             let data = try Data(contentsOf: URL(fileURLWithPath: labelsPath))
             let payload = try JSONDecoder().decode(Payload.self, from: data)
-            // The 1910-1949 schedule specifically. A later schedule would answer a different
-            // question, and none ships today.
-            guard let schedule = payload.schedules.first(where: { $0.id == "1910-1949" })
-                    ?? payload.schedules.first else {
-                throw MeasurementError.noSchedule(labelsPath)
+            guard !payload.schedules.isEmpty else { throw MeasurementError.noSchedule(labelsPath) }
+            schedules = payload.schedules.map { schedule in
+                Vocabulary(classes: Set(schedule.classes.keys),
+                           countries: Set(schedule.countries.keys.map { $0.lowercased() }))
             }
-            classes = Set(schedule.classes.keys)
-            countries = Set(schedule.countries.keys.map { $0.lowercased() })
         }
 
         /// A digest of exactly the vocabulary `composes` reads, for the #1201 parity check.
@@ -429,24 +438,30 @@ public enum DecimalChannelMeasurement {
         /// prompted this GREW — #1201 took the 1910-49 country table from 198 codes to 217, and
         /// every already-stored key went on composing, so nothing noticed for ten days.
         ///
-        /// Over the KEYS only, lower-cased for countries, exactly as the two sets above are built
-        /// — so #1201's five renames (`60f` Ruthenia to Czechoslovakia and the rest) do NOT move
-        /// it. They change what a key is glossed as, never whether it is admitted, and a
-        /// fingerprint that moved on them would cry wolf on every display fix.
+        /// Over the KEYS only, lower-cased for countries, exactly as the sets above are built — so
+        /// #1201's five renames (`60f` Ruthenia to Czechoslovakia and the rest) do NOT move it.
+        /// They change what a key is glossed as, never whether it is admitted, and a fingerprint
+        /// that moved on them would cry wolf on every display fix.
+        ///
+        /// One line for each schedule, since a key must compose within one of them: a code that
+        /// moved from one schedule to another would leave a merged list as it was. The lines are
+        /// sorted, so the order the file gives its schedules in doesn't move it either.
         public var vocabularyDigest: String {
-            let joined = "classes:" + classes.sorted().joined(separator: ",")
-                + "|countries:" + countries.sorted().joined(separator: ",")
+            let joined = schedules.map { schedule in
+                "classes:" + schedule.classes.sorted().joined(separator: ",")
+                    + "|countries:" + schedule.countries.sorted().joined(separator: ",")
+            }.sorted().joined(separator: "\n")
             return SHA256.hash(data: Data(joined.utf8))
                 .map { String(format: "%02x", $0) }.joined()
         }
 
-        /// How many class digits the admission vocabulary carries.
-        public var classCount: Int { classes.count }
+        /// How many class digits the schedules carry between them.
+        public var classCount: Int { schedules.reduce(into: Set<String>()) { $0.formUnion($1.classes) }.count }
 
-        /// How many country numbers the admission vocabulary carries.
-        public var countryCount: Int { countries.count }
+        /// How many country numbers the schedules carry between them.
+        public var countryCount: Int { schedules.reduce(into: Set<String>()) { $0.formUnion($1.countries) }.count }
 
-        /// Whether `key` opens with a schedule class digit and a schedule country number.
+        /// Whether `key` opens with a class digit and a country number of one schedule.
         ///
         /// Country numbers are two digits with an optional letter suffix (`51r` is Algeria), so the
         /// longer match is tried first — otherwise `851R.00` would test `51` (France) and silently
@@ -454,7 +469,9 @@ public enum DecimalChannelMeasurement {
         public func composes(_ key: String) -> Bool {
             // Delegates to the shared rule so the artifact and the indexed table cannot disagree
             // about the same footnote — see `DecimalScheduleComposition`.
-            DecimalScheduleComposition.composes(key, classes: classes, countries: countries)
+            schedules.contains {
+                DecimalScheduleComposition.composes(key, classes: $0.classes, countries: $0.countries)
+            }
         }
     }
 

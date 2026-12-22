@@ -1,5 +1,5 @@
 {
-  "generated" : "2026-09-25",
+  "generated" : "2026-12-22",
   "lots" : {
 
   },
@@ -147,7 +147,7 @@
     {
       "isHeading" : true,
       "key" : "txt:department of state",
-      "occurrences" : 123,
+      "occurrences" : 124,
       "repository" : "Department of State",
       "text" : "Department of State",
       "volumeIds" : [
@@ -262,6 +262,7 @@
         "frus1977-80v06",
         "frus1977-80v08",
         "frus1977-80v13",
+        "frus1977-80v17p2",
         "frus1977-80v17p3",
         "frus1977-80v21",
         "frus1977-80v22",
@@ -279,7 +280,7 @@
     {
       "isHeading" : true,
       "key" : "txt:national archives and records administration, college park, maryland",
-      "occurrences" : 99,
+      "occurrences" : 100,
       "repository" : "National Archives",
       "text" : "National Archives and Records Administration, College Park, Maryland",
       "volumeIds" : [
@@ -377,6 +378,7 @@
         "frus1977-80v17p3",
         "frus1977-80v18",
         "frus1977-80v20",
+        "frus1977-80v22",
         "frus1977-80v23",
         "frus1977-80v29",
         "frus1981-88v03",
@@ -2437,42 +2439,6 @@
       ]
     },
     {
-      "isHeading" : true,
-      "key" : "txt:memoirs",
-      "occurrences" : 28,
-      "text" : "Memoirs",
-      "volumeIds" : [
-        "frus1955-57v16",
-        "frus1955-57v17",
-        "frus1955-57v25",
-        "frus1958-60v07p1",
-        "frus1958-60v08",
-        "frus1958-60v14",
-        "frus1961-63v04",
-        "frus1961-63v23",
-        "frus1964-68v02",
-        "frus1964-68v04",
-        "frus1964-68v05",
-        "frus1964-68v06",
-        "frus1964-68v07",
-        "frus1964-68v19",
-        "frus1964-68v20",
-        "frus1964-68v25",
-        "frus1964-68v29p2",
-        "frus1969-76v01",
-        "frus1969-76v02",
-        "frus1969-76v06",
-        "frus1969-76v11",
-        "frus1969-76v12",
-        "frus1969-76v14",
-        "frus1969-76v17",
-        "frus1969-76v32",
-        "frus1969-76ve04",
-        "frus1969-76ve07",
-        "frus1969-76ve13"
-      ]
-    },
-    {
       "isHeading" : false,
       "key" : "lot:64D563",
       "lotFile" : "64 D 563",
@@ -3119,6 +3085,33 @@
     },
     {
       "isHeading" : false,
+      "key" : "lot:80D212",
+      "lotFile" : "80 D 212",
+      "occurrences" : 18,
+      "text" : "S\/S-NSC Files: Lot 80 D 212",
+      "volumeIds" : [
+        "frus1969-76v01",
+        "frus1969-76v02",
+        "frus1969-76v03",
+        "frus1969-76v04",
+        "frus1969-76v05",
+        "frus1969-76v17",
+        "frus1969-76v19p2",
+        "frus1969-76v20",
+        "frus1969-76v21",
+        "frus1969-76v28",
+        "frus1969-76v30",
+        "frus1969-76v35",
+        "frus1969-76v37",
+        "frus1969-76v40",
+        "frus1969-76v41",
+        "frus1969-76ve10",
+        "frus1969-76ve11p2",
+        "frus1969-76ve13"
+      ]
+    },
+    {
+      "isHeading" : false,
       "key" : "lot:85D240",
       "lotFile" : "85 D 240",
       "occurrences" : 18,
@@ -3141,32 +3134,6 @@
         "frus1964-68v30",
         "frus1969-76v06",
         "frus1969-76v17",
-        "frus1969-76ve13"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:documentary collections",
-      "occurrences" : 18,
-      "text" : "Documentary Collections",
-      "volumeIds" : [
-        "frus1955-57v25",
-        "frus1955-57v26",
-        "frus1958-60v11",
-        "frus1964-68v02",
-        "frus1964-68v04",
-        "frus1964-68v05",
-        "frus1964-68v07",
-        "frus1964-68v28",
-        "frus1964-68v29p2",
-        "frus1969-76v06",
-        "frus1969-76v11",
-        "frus1969-76v12",
-        "frus1969-76v14",
-        "frus1969-76v17",
-        "frus1969-76v20",
-        "frus1969-76v32",
-        "frus1969-76ve07",
         "frus1969-76ve13"
       ]
     },
@@ -3296,32 +3263,6 @@
         "frus1964-68v11",
         "frus1964-68v14",
         "frus1964-68v15"
-      ]
-    },
-    {
-      "isHeading" : false,
-      "key" : "lot:80D212",
-      "lotFile" : "80 D 212",
-      "occurrences" : 17,
-      "text" : "S\/S-NSC Files: Lot 80 D 212",
-      "volumeIds" : [
-        "frus1969-76v01",
-        "frus1969-76v02",
-        "frus1969-76v03",
-        "frus1969-76v04",
-        "frus1969-76v05",
-        "frus1969-76v17",
-        "frus1969-76v20",
-        "frus1969-76v21",
-        "frus1969-76v28",
-        "frus1969-76v30",
-        "frus1969-76v35",
-        "frus1969-76v37",
-        "frus1969-76v40",
-        "frus1969-76v41",
-        "frus1969-76ve10",
-        "frus1969-76ve11p2",
-        "frus1969-76ve13"
       ]
     },
     {
@@ -4146,26 +4087,6 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:documentary collections and periodicals",
-      "occurrences" : 12,
-      "text" : "Documentary Collections and Periodicals",
-      "volumeIds" : [
-        "frus1958-60v05",
-        "frus1958-60v06",
-        "frus1958-60v07p1",
-        "frus1958-60v07p2",
-        "frus1958-60v08",
-        "frus1958-60v09",
-        "frus1958-60v10p2",
-        "frus1958-60v16",
-        "frus1961-63v01",
-        "frus1961-63v02",
-        "frus1961-63v09",
-        "frus1961-63v14"
-      ]
-    },
-    {
-      "isHeading" : true,
       "key" : "txt:rg 330, records of the office of the secretary of defense",
       "occurrences" : 12,
       "recordGroup" : "330",
@@ -4356,21 +4277,22 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:u.s. government documentary collections",
+      "key" : "txt:washington national records center",
       "occurrences" : 11,
-      "text" : "U.S. Government Documentary Collections",
+      "repository" : "Washington National Records Center",
+      "text" : "Washington National Records Center",
       "volumeIds" : [
+        "frus1955-57v09",
+        "frus1955-57v10",
+        "frus1955-57v12",
         "frus1955-57v16",
-        "frus1955-57v17",
-        "frus1961-63v17",
-        "frus1961-63v18",
-        "frus1961-63v19",
-        "frus1964-68v12",
-        "frus1964-68v20",
-        "frus1964-68v25",
-        "frus1969-76v01",
-        "frus1969-76ve04",
-        "frus1969-76ve05p2"
+        "frus1961-63v22",
+        "frus1969-76v19p2",
+        "frus1969-76ve12",
+        "frus1977-80v18",
+        "frus1977-80v22",
+        "frus1977-80v23",
+        "frus1981-88v41"
       ]
     },
     {
@@ -4541,25 +4463,6 @@
         "frus1969-76ve15p2Ed2",
         "frus1977-80v09Ed2",
         "frus1977-80v12"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:washington national records center",
-      "occurrences" : 10,
-      "repository" : "Washington National Records Center",
-      "text" : "Washington National Records Center",
-      "volumeIds" : [
-        "frus1955-57v09",
-        "frus1955-57v10",
-        "frus1955-57v12",
-        "frus1955-57v16",
-        "frus1961-63v22",
-        "frus1969-76v19p2",
-        "frus1977-80v18",
-        "frus1977-80v22",
-        "frus1977-80v23",
-        "frus1981-88v41"
       ]
     },
     {
@@ -7832,19 +7735,6 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:memoirs note: the department of state takes no responsibility for the accuracy of these memoirs nor does it endorse their interpretations.",
-      "occurrences" : 4,
-      "repository" : "Department of State",
-      "text" : "Memoirs Note: The Department of State takes no responsibility for the accuracy of these memoirs nor does it endorse their interpretations.",
-      "volumeIds" : [
-        "frus1958-60v07p2",
-        "frus1958-60v09",
-        "frus1958-60v10p2",
-        "frus1958-60v16"
-      ]
-    },
-    {
-      "isHeading" : true,
       "key" : "txt:minnesota historical society, st. paul, minnesota",
       "occurrences" : 4,
       "text" : "Minnesota Historical Society, St. Paul, Minnesota",
@@ -9595,17 +9485,6 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:government publications and documentary collections",
-      "occurrences" : 3,
-      "text" : "Government Publications and Documentary Collections",
-      "volumeIds" : [
-        "frus1961-63v07",
-        "frus1961-63v08",
-        "frus1964-68v11"
-      ]
-    },
-    {
-      "isHeading" : true,
       "key" : "txt:lot files. for lot files already transferred to the national archives and records administration, see rg 59, national archives and records administration.",
       "occurrences" : 3,
       "recordGroup" : "59",
@@ -9641,17 +9520,6 @@
         "frus1964-68v15",
         "frus1964-68v22",
         "frus1964-68v34"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:memoirs and secondary literature",
-      "occurrences" : 3,
-      "text" : "Memoirs and Secondary Literature",
-      "volumeIds" : [
-        "frus1961-63v09",
-        "frus1961-63v14",
-        "frus1961-63v15"
       ]
     },
     {
@@ -12982,7 +12850,7 @@
       "key" : "lot:73D353",
       "lotFile" : "73 D 353",
       "occurrences" : 2,
-      "text" : "ARA Files (Lots 73 D 353 and 73 D 395)Deputy Assistant Secretary Subject and Country Files, 1969–1975",
+      "text" : "ARA Files (Lots 73 D 353 and 73 D 395) Deputy Assistant Secretary Subject and Country Files, 1969–1975",
       "volumeIds" : [
         "frus1969-76ve10",
         "frus1969-76ve11p1"
@@ -13301,7 +13169,7 @@
       "key" : "lot:76D325",
       "lotFile" : "76 D 325",
       "occurrences" : 2,
-      "text" : "ARA\/PPC Files (Lot 76 D 325)Subject Files, 1970–1975",
+      "text" : "ARA\/PPC Files (Lot 76 D 325) Subject Files, 1970–1975",
       "volumeIds" : [
         "frus1969-76ve10",
         "frus1969-76ve11p1"
@@ -13387,7 +13255,7 @@
       "key" : "lot:77D387",
       "lotFile" : "77 D 387",
       "occurrences" : 2,
-      "text" : "NEA\/INC Files: Lot 77 D 387India political subject files for 1972, maintained by the Office of India, Nepal, and Ceylon Affairs, Bureau of Near Eastern and South Asian Affairs",
+      "text" : "NEA\/INC Files: Lot 77 D 387 India political subject files for 1972, maintained by the Office of India, Nepal, and Ceylon Affairs, Bureau of Near Eastern and South Asian Affairs",
       "volumeIds" : [
         "frus1969-76ve07"
       ]
@@ -13757,7 +13625,7 @@
       "key" : "lot:88D305",
       "lotFile" : "88 D 305",
       "occurrences" : 2,
-      "text" : "IO\/D\/AGR Files: Lot 88 D 305Subject files concerning food and agriculture organizations of the United Nations and the United States Mission to the United Nations",
+      "text" : "IO\/D\/AGR Files: Lot 88 D 305 Subject files concerning food and agriculture organizations of the United Nations and the United States Mission to the United Nations",
       "volumeIds" : [
         "frus1969-76ve14p1",
         "frus1977-80v02"
@@ -13845,7 +13713,7 @@
       "key" : "lot:90D180",
       "lotFile" : "90 D 180",
       "occurrences" : 2,
-      "text" : "OES\/OLP\/OCEANS Files: Lot 90 D 180Law of the Sea policy files concerning deep seabed mining, and bilateral and regional relations.",
+      "text" : "OES\/OLP\/OCEANS Files: Lot 90 D 180 Law of the Sea policy files concerning deep seabed mining, and bilateral and regional relations.",
       "volumeIds" : [
         "frus1969-76ve01",
         "frus1969-76ve10"
@@ -14153,16 +14021,6 @@
       "volumeIds" : [
         "frus1964-68v14",
         "frus1964-68v27"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:documentary collections, congressional documents, and periodicals",
-      "occurrences" : 2,
-      "text" : "Documentary Collections, Congressional Documents, and Periodicals",
-      "volumeIds" : [
-        "frus1961-63v10",
-        "frus1964-68v01"
       ]
     },
     {
@@ -14535,16 +14393,6 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:memoirs, diaries, and histories by participants",
-      "occurrences" : 2,
-      "text" : "Memoirs, Diaries, and Histories by Participants",
-      "volumeIds" : [
-        "frus1961-63v07",
-        "frus1961-63v08"
-      ]
-    },
-    {
-      "isHeading" : true,
       "key" : "txt:mongolia",
       "occurrences" : 2,
       "text" : "Mongolia",
@@ -14644,16 +14492,6 @@
       "volumeIds" : [
         "frus1969-76v07",
         "frus1969-76v09"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:published sources",
-      "occurrences" : 2,
-      "text" : "Published Sources",
-      "volumeIds" : [
-        "frus1969-76v18",
-        "frus1977-80v04"
       ]
     },
     {
@@ -16431,7 +16269,7 @@
       "key" : "lot:00D221",
       "lotFile" : "00 D 221",
       "occurrences" : 1,
-      "text" : "INR\/GGI Files: Lot 00 D 221Office of the Geographer and Global Issues Program files",
+      "text" : "INR\/GGI Files: Lot 00 D 221 Office of the Geographer and Global Issues Program files",
       "volumeIds" : [
         "frus1969-76ve01"
       ]
@@ -16441,7 +16279,7 @@
       "key" : "lot:00D239",
       "lotFile" : "00 D 239",
       "occurrences" : 1,
-      "text" : "INR\/EAP\/SEA Files: Lot 00 D 239Program Files",
+      "text" : "INR\/EAP\/SEA Files: Lot 00 D 239 Program Files",
       "volumeIds" : [
         "frus1969-76ve14p1"
       ]
@@ -16451,7 +16289,7 @@
       "key" : "lot:00D469",
       "lotFile" : "00 D 469",
       "occurrences" : 1,
-      "text" : "IO\/OIC\/A Files: Lot 00 D 469Records of U.S. delegations to international conferences",
+      "text" : "IO\/OIC\/A Files: Lot 00 D 469 Records of U.S. delegations to international conferences",
       "volumeIds" : [
         "frus1969-76ve14p1"
       ]
@@ -16496,6 +16334,16 @@
       "text" : "Lot 05D259: Department of State, Office of the Under Secretary for Arms Control, International Security Affairs, Records of James Timbie",
       "volumeIds" : [
         "frus1989-92v31"
+      ]
+    },
+    {
+      "isHeading" : false,
+      "key" : "lot:122",
+      "lotFile" : "122",
+      "occurrences" : 1,
+      "text" : "Lot File No. 122",
+      "volumeIds" : [
+        "frus1945-50Intel"
       ]
     },
     {
@@ -19854,7 +19702,7 @@
       "key" : "lot:71D224",
       "lotFile" : "71 D 224",
       "occurrences" : 1,
-      "text" : "ARA\/NSC–IG Files (Lots 71 D 224 and 72 D 96)Subject and Country Files, 1966–1970",
+      "text" : "ARA\/NSC–IG Files (Lots 71 D 224 and 72 D 96) Subject and Country Files, 1966–1970",
       "volumeIds" : [
         "frus1969-76ve10"
       ]
@@ -20084,7 +19932,7 @@
       "key" : "lot:72D138",
       "lotFile" : "72 D 138",
       "occurrences" : 1,
-      "text" : "NEA\/PAF Files: Lot 72 D 138Pakistan economic files for 1969, maintained by the Office of Pakistan and Afghanistan Affairs, Bureau of Near Eastern and South Asian Affairs",
+      "text" : "NEA\/PAF Files: Lot 72 D 138 Pakistan economic files for 1969, maintained by the Office of Pakistan and Afghanistan Affairs, Bureau of Near Eastern and South Asian Affairs",
       "volumeIds" : [
         "frus1969-76ve07"
       ]
@@ -20164,7 +20012,7 @@
       "key" : "lot:72D376",
       "lotFile" : "72 D 376",
       "occurrences" : 1,
-      "text" : "IO\/SCT Files: Lot 72 D 376Intergovernmental Oceanographic Commission files and seabeds records",
+      "text" : "IO\/SCT Files: Lot 72 D 376 Intergovernmental Oceanographic Commission files and seabeds records",
       "volumeIds" : [
         "frus1969-76ve01"
       ]
@@ -20194,7 +20042,7 @@
       "key" : "lot:72D464",
       "lotFile" : "72 D 464",
       "occurrences" : 1,
-      "text" : "ARA Files (Lots 72 D 464 and 74 D 343)Deputy Assistant Secretary (Economic Policy) Subject and Country Files, 1968–1975",
+      "text" : "ARA Files (Lots 72 D 464 and 74 D 343) Deputy Assistant Secretary (Economic Policy) Subject and Country Files, 1968–1975",
       "volumeIds" : [
         "frus1969-76ve10"
       ]
@@ -20215,7 +20063,7 @@
       "lotFile" : "72 D 505",
       "occurrences" : 1,
       "repository" : "Department of Defense",
-      "text" : "L\/OA Files: Lot 72 D 505Law of the Sea documents concerning fisheries issues, relations with Canada, seabed arms control, congressional relations, the Committee on International Policy in the Marine Environment, industry interests, communications with the Department of Defense, pollution, and inter–governmental Law of the Sea consultative groups.",
+      "text" : "L\/OA Files: Lot 72 D 505 Law of the Sea documents concerning fisheries issues, relations with Canada, seabed arms control, congressional relations, the Committee on International Policy in the Marine Environment, industry interests, communications with the Department of Defense, pollution, and inter–governmental Law of the Sea consultative groups.",
       "volumeIds" : [
         "frus1969-76ve01"
       ]
@@ -20245,7 +20093,7 @@
       "key" : "lot:72D70",
       "lotFile" : "72 D 70",
       "occurrences" : 1,
-      "text" : "NEA\/PAF Files: Lot 72 D 70Pakistan political files for 1969, maintained by the Office of Pakistan and Afghanistan Affairs, Bureau of Near Eastern and South Asian Affairs",
+      "text" : "NEA\/PAF Files: Lot 72 D 70 Pakistan political files for 1969, maintained by the Office of Pakistan and Afghanistan Affairs, Bureau of Near Eastern and South Asian Affairs",
       "volumeIds" : [
         "frus1969-76ve07"
       ]
@@ -20265,7 +20113,7 @@
       "key" : "lot:72D76",
       "lotFile" : "72 D 76",
       "occurrences" : 1,
-      "text" : "ARA\/ECA Files (Lot 72 D 76)Records Relating to Argentina, 1967–1975",
+      "text" : "ARA\/ECA Files (Lot 72 D 76) Records Relating to Argentina, 1967–1975",
       "volumeIds" : [
         "frus1969-76ve10"
       ]
@@ -20475,7 +20323,7 @@
       "key" : "lot:73D356",
       "lotFile" : "73 D 356",
       "occurrences" : 1,
-      "text" : "NEA\/INS Files: Lot 73 D 356India political and defense files for 1969, maintained by the Office of India, Nepal, and Sri Lanka Affairs, Bureau of Near Eastern and South Asian Affairs",
+      "text" : "NEA\/INS Files: Lot 73 D 356 India political and defense files for 1969, maintained by the Office of India, Nepal, and Sri Lanka Affairs, Bureau of Near Eastern and South Asian Affairs",
       "volumeIds" : [
         "frus1969-76ve07"
       ]
@@ -20505,7 +20353,7 @@
       "key" : "lot:73D391",
       "lotFile" : "73 D 391",
       "occurrences" : 1,
-      "text" : "L\/OA Files: Lot 73 D 391Files of John R. Stevenson for 1969–70 covering regional negotiations, congressional relations, and subject files concerning Law of the Sea and ocean dumping.",
+      "text" : "L\/OA Files: Lot 73 D 391 Files of John R. Stevenson for 1969–70 covering regional negotiations, congressional relations, and subject files concerning Law of the Sea and ocean dumping.",
       "volumeIds" : [
         "frus1969-76ve01"
       ]
@@ -20655,7 +20503,7 @@
       "key" : "lot:74D267",
       "lotFile" : "74 D 267",
       "occurrences" : 1,
-      "text" : "ARA\/PLC Files (Lot 74 D 267)Subject Files, 1971–1973",
+      "text" : "ARA\/PLC Files (Lot 74 D 267) Subject Files, 1971–1973",
       "volumeIds" : [
         "frus1969-76ve10"
       ]
@@ -20775,7 +20623,7 @@
       "key" : "lot:75D243",
       "lotFile" : "75 D 243",
       "occurrences" : 1,
-      "text" : "D\/LOS Files: Lot 75 D 243Material on Law of the Sea negotiations, including chronological files, briefing books, cables, and miscellaneous documents.",
+      "text" : "D\/LOS Files: Lot 75 D 243 Material on Law of the Sea negotiations, including chronological files, briefing books, cables, and miscellaneous documents.",
       "volumeIds" : [
         "frus1969-76ve01"
       ]
@@ -20785,7 +20633,7 @@
       "key" : "lot:75D289",
       "lotFile" : "75 D 289",
       "occurrences" : 1,
-      "text" : "IO\/CMD Files: Lot 75 D 289Interdepartmental Committee (United Nations Economic Committee) records, 1967–1973",
+      "text" : "IO\/CMD Files: Lot 75 D 289 Interdepartmental Committee (United Nations Economic Committee) records, 1967–1973",
       "volumeIds" : [
         "frus1969-76ve14p1"
       ]
@@ -20892,10 +20740,10 @@
     },
     {
       "isHeading" : false,
-      "key" : "lot:75D88L",
-      "lotFile" : "75 D 88L",
+      "key" : "lot:75D88",
+      "lotFile" : "75 D 88",
       "occurrences" : 1,
-      "text" : "L\/OES Files: Lot 75 D 88L\/OES Subject, Country, and Chronological files",
+      "text" : "L\/OES Files: Lot 75 D 88 L\/OES Subject, Country, and Chronological files",
       "volumeIds" : [
         "frus1969-76ve01"
       ]
@@ -21005,7 +20853,7 @@
       "key" : "lot:76D293",
       "lotFile" : "76 D 293",
       "occurrences" : 1,
-      "text" : "L\/OES Files: Lot 76 D 293Political and General Law of the Sea files",
+      "text" : "L\/OES Files: Lot 76 D 293 Political and General Law of the Sea files",
       "volumeIds" : [
         "frus1969-76ve01"
       ]
@@ -21055,7 +20903,7 @@
       "key" : "lot:76D465",
       "lotFile" : "76 D 465",
       "occurrences" : 1,
-      "text" : "ARA\/NCA Files (Lot 76 D 465)Records Relating to Venezuela, 1967–1975",
+      "text" : "ARA\/NCA Files (Lot 76 D 465) Records Relating to Venezuela, 1967–1975",
       "volumeIds" : [
         "frus1969-76ve10"
       ]
@@ -21095,7 +20943,7 @@
       "key" : "lot:76D52",
       "lotFile" : "76 D 52",
       "occurrences" : 1,
-      "text" : "NEA\/PAB Files: Lot 76 D 52Pakistan subject files for 1972, maintained by the Office of Pakistan, Afghanistan, and Bangladesh Affairs, Bureau of Near Eastern and South Asian Affairs",
+      "text" : "NEA\/PAB Files: Lot 76 D 52 Pakistan subject files for 1972, maintained by the Office of Pakistan, Afghanistan, and Bangladesh Affairs, Bureau of Near Eastern and South Asian Affairs",
       "volumeIds" : [
         "frus1969-76ve07"
       ]
@@ -21376,7 +21224,7 @@
       "key" : "lot:78D26",
       "lotFile" : "78 D 26",
       "occurrences" : 1,
-      "text" : "ARA\/ECA Files (Lot 78 D 26)Records Relating to Paraguay, 1965–1974",
+      "text" : "ARA\/ECA Files (Lot 78 D 26) Records Relating to Paraguay, 1965–1974",
       "volumeIds" : [
         "frus1969-76ve10"
       ]
@@ -21743,16 +21591,6 @@
     },
     {
       "isHeading" : false,
-      "key" : "lot:80D212S",
-      "lotFile" : "80D212 S",
-      "occurrences" : 1,
-      "text" : "S\/S Files: Lot 80D212 S\/S-I Files: National Security Study Memoranda (NSSMs) and related papers",
-      "volumeIds" : [
-        "frus1969-76v19p2"
-      ]
-    },
-    {
-      "isHeading" : false,
       "key" : "lot:80D218",
       "lotFile" : "80D218",
       "occurrences" : 1,
@@ -21786,7 +21624,7 @@
       "key" : "lot:80D288",
       "lotFile" : "80 D 288",
       "occurrences" : 1,
-      "text" : "L\/OES Files: Lot 80 D 288Law of the Sea conference files including instructions for delegations to international negotiations, comparisons of draft treaty articles, and development of sea law–related National Security Study Memoranda and National Security Decision Memoranda",
+      "text" : "L\/OES Files: Lot 80 D 288 Law of the Sea conference files including instructions for delegations to international negotiations, comparisons of draft treaty articles, and development of sea law–related National Security Study Memoranda and National Security Decision Memoranda",
       "volumeIds" : [
         "frus1969-76ve01"
       ]
@@ -22146,7 +21984,7 @@
       "key" : "lot:82D211",
       "lotFile" : "82 D 211",
       "occurrences" : 1,
-      "text" : "IO\/DAR Files: Lot 82 D 211Position papers for United States delegations to the United Nations and other related documents",
+      "text" : "IO\/DAR Files: Lot 82 D 211 Position papers for United States delegations to the United Nations and other related documents",
       "volumeIds" : [
         "frus1969-76ve14p1"
       ]
@@ -22717,7 +22555,7 @@
       "key" : "lot:892D126",
       "lotFile" : "892 D 126",
       "occurrences" : 1,
-      "text" : "S\/S–I Files: Lot 892 D 126National Security Council, Council on International Economic Policy, and Under Secretary Committee miscellaneous files",
+      "text" : "S\/S–I Files: Lot 892 D 126 National Security Council, Council on International Economic Policy, and Under Secretary Committee miscellaneous files",
       "volumeIds" : [
         "frus1969-76ve01"
       ]
@@ -22907,7 +22745,7 @@
       "key" : "lot:90D187",
       "lotFile" : "90 D 187",
       "occurrences" : 1,
-      "text" : "OES\/OLP Files: Lot 90 D 187Law of the Sea Congressional documents",
+      "text" : "OES\/OLP Files: Lot 90 D 187 Law of the Sea Congressional documents",
       "volumeIds" : [
         "frus1969-76ve01"
       ]
@@ -22937,7 +22775,7 @@
       "key" : "lot:90D313",
       "lotFile" : "90 D 313",
       "occurrences" : 1,
-      "text" : "S\/WF Files: Lot 90 D 313Records of Edwin M. Martin, Senior Adviser to the Secretary of State and Coordinator of United States participation in the United Nations World Food Conference",
+      "text" : "S\/WF Files: Lot 90 D 313 Records of Edwin M. Martin, Senior Adviser to the Secretary of State and Coordinator of United States participation in the United Nations World Food Conference",
       "volumeIds" : [
         "frus1969-76ve14p1"
       ]
@@ -23157,7 +22995,7 @@
       "key" : "lot:92D208",
       "lotFile" : "92 D 208",
       "occurrences" : 1,
-      "text" : "OES\/OA\/MLP Files: Lot 92 D 208Law of the Sea position papers and instructions for delegations to international negotiations.",
+      "text" : "OES\/OA\/MLP Files: Lot 92 D 208 Law of the Sea position papers and instructions for delegations to international negotiations.",
       "volumeIds" : [
         "frus1969-76ve01"
       ]
@@ -23217,7 +23055,7 @@
       "key" : "lot:92D403",
       "lotFile" : "92 D 403",
       "occurrences" : 1,
-      "text" : "INR\/SEE\/FP Files: Lot 92 D 403Office Subject Files",
+      "text" : "INR\/SEE\/FP Files: Lot 92 D 403 Office Subject Files",
       "volumeIds" : [
         "frus1969-76ve14p1"
       ]
@@ -23388,7 +23226,7 @@
       "key" : "lot:94D064",
       "lotFile" : "94 D 064",
       "occurrences" : 1,
-      "text" : "OES\/OA\/MLP Files: Lot 94 D 064General Law of the Sea Files",
+      "text" : "OES\/OA\/MLP Files: Lot 94 D 064 General Law of the Sea Files",
       "volumeIds" : [
         "frus1969-76ve01"
       ]
@@ -23488,7 +23326,7 @@
       "key" : "lot:94D566",
       "lotFile" : "94 D 566",
       "occurrences" : 1,
-      "text" : "INR\/DDR\/RGE Files: Lot 94 D 566Global Issues Division Records, 1970s–1990s",
+      "text" : "INR\/DDR\/RGE Files: Lot 94 D 566 Global Issues Division Records, 1970s–1990s",
       "volumeIds" : [
         "frus1969-76ve14p1"
       ]
@@ -23629,7 +23467,7 @@
       "key" : "lot:97D304",
       "lotFile" : "97 D 304",
       "occurrences" : 1,
-      "text" : "L\/UNA Files: Lot 97 D 304General United Nations Affairs files",
+      "text" : "L\/UNA Files: Lot 97 D 304 General United Nations Affairs files",
       "volumeIds" : [
         "frus1969-76ve01"
       ]
@@ -24622,15 +24460,6 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:adams, samuel, war of numbers: an intelligence memoir. south royalton, vermont, 1994.",
-      "occurrences" : 1,
-      "text" : "Adams, Samuel, War of Numbers: An Intelligence Memoir. South Royalton, Vermont, 1994.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
       "key" : "txt:administrative history of the johnson administration; foreign policy fact books for republican candidates; transition books, 1968.",
       "occurrences" : 1,
       "text" : "Administrative history of the Johnson administration; foreign policy fact books for Republican candidates; transition books, 1968.",
@@ -24757,15 +24586,6 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:ashmore, harry, and william c. baggs, mission to hanoi. new york: putnam, 1968.",
-      "occurrences" : 1,
-      "text" : "Ashmore, Harry, and William C. Baggs, Mission to Hanoi. New York: Putnam, 1968.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
       "key" : "txt:background papers on asia, 1967–1968.",
       "occurrences" : 1,
       "text" : "Background papers on Asia, 1967–1968.",
@@ -24798,15 +24618,6 @@
       "text" : "Brzezinski Donated Material",
       "volumeIds" : [
         "frus1977-80v13"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:bui diem, with david chanoff, in the jaws of history. boston: houghton mifflin, 1987.",
-      "occurrences" : 1,
-      "text" : "Bui Diem, with David Chanoff, In the Jaws of History. Boston: Houghton Mifflin, 1987.",
-      "volumeIds" : [
-        "frus1964-68v05"
       ]
     },
     {
@@ -24917,10 +24728,10 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:central foreign policy file.see national archives and record administration below.",
+      "key" : "txt:central foreign policy file. see national archives and record administration below.",
       "occurrences" : 1,
       "repository" : "National Archives",
-      "text" : "Central Foreign Policy File.See National Archives and Record Administration below.",
+      "text" : "Central Foreign Policy File. See National Archives and Record Administration below.",
       "volumeIds" : [
         "frus1969-76v22"
       ]
@@ -24997,37 +24808,9 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:clifford, clark, with richard c. holbrooke, counsel to the president: a memoir. new york: random house, 1991.",
-      "occurrences" : 1,
-      "text" : "Clifford, Clark, with Richard C. Holbrooke, Counsel to the President: A Memoir. New York: Random House, 1991.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:colby, william, with james mccargar, lost victory: a firsthand account of america’s sixteen-year involvement in vietnam. chicago: contemporary books, 1989.",
-      "occurrences" : 1,
-      "text" : "Colby, William, with James McCargar, Lost Victory: A Firsthand Account of America’s Sixteen-Year Involvement in Vietnam. Chicago: Contemporary Books, 1989.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
       "key" : "txt:confidential file",
       "occurrences" : 1,
       "text" : "Confidential File",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:cooper, chester l., the lost crusade: the full story of u.s. involvement in vietnam from roosevelt to nixon. new york: dodd, mead, 1970.",
-      "occurrences" : 1,
-      "repository" : "Nixon",
-      "text" : "Cooper, Chester L., The Lost Crusade: The Full Story of U.S. Involvement in Vietnam From Roosevelt to Nixon. New York: Dodd, Mead, 1970.",
       "volumeIds" : [
         "frus1964-68v05"
       ]
@@ -25310,16 +25093,6 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:department of state selected published sources",
-      "occurrences" : 1,
-      "repository" : "Department of State",
-      "text" : "Department of State Selected Published Sources",
-      "volumeIds" : [
-        "frus1977-80v17p2"
-      ]
-    },
-    {
-      "isHeading" : true,
       "key" : "txt:department of state, record group 59, files of the department of state",
       "occurrences" : 1,
       "recordGroup" : "59",
@@ -25395,33 +25168,6 @@
       "text" : "Directorate of Intelligence, Office of Current Intelligence Files",
       "volumeIds" : [
         "frus1977-80v29"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:documentaries and congressional documents",
-      "occurrences" : 1,
-      "text" : "Documentaries and Congressional Documents",
-      "volumeIds" : [
-        "frus1961-63v23"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:documentary collections and diaries",
-      "occurrences" : 1,
-      "text" : "Documentary Collections and Diaries",
-      "volumeIds" : [
-        "frus1969-76v02"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:documentary publications and periodicals",
-      "occurrences" : 1,
-      "text" : "Documentary Publications and Periodicals",
-      "volumeIds" : [
-        "frus1961-63v15"
       ]
     },
     {
@@ -25836,24 +25582,6 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:fulbright, j. william, with seth p. tillman, the price of empire. new york: pantheon books, 1989.",
-      "occurrences" : 1,
-      "text" : "Fulbright, J. William, with Seth P. Tillman, The Price of Empire. New York: Pantheon Books, 1989.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:gavin, james m., with arthur t. hadley, crisis now. new york: random house, 1968.",
-      "occurrences" : 1,
-      "text" : "Gavin, James M., with Arthur T. Hadley, Crisis Now. New York: Random House, 1968.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
       "key" : "txt:general files of the interagency vietnam working group",
       "occurrences" : 1,
       "text" : "General files of the interagency Vietnam Working Group",
@@ -25928,15 +25656,6 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:gibbons, william, the u.s. government and the vietnam war, part iv. washington: u.s. government printing office, 1984–",
-      "occurrences" : 1,
-      "text" : "Gibbons, William, The U.S. Government and the Vietnam War, Part IV. Washington: U.S. Government Printing Office, 1984–",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
       "key" : "txt:harold k. johnson papers",
       "occurrences" : 1,
       "text" : "Harold K. Johnson Papers",
@@ -25973,27 +25692,9 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:herring, george, ed., the secret diplomacy of the vietnam war: the negotiating volumes of the pentagon papers. austin, texas, 1983.",
-      "occurrences" : 1,
-      "text" : "Herring, George, ed., The Secret Diplomacy of the Vietnam War: The Negotiating Volumes of the Pentagon Papers. Austin, Texas, 1983.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
       "key" : "txt:history file, history backup, and comusmacv message files, 1964–1968.",
       "occurrences" : 1,
       "text" : "History File, History Backup, and COMUSMACV Message Files, 1964–1968.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:hoopes, townsend, the limits of intervention: an inside account of how the johnson policy of escalation in vietnam was reversed. new york: d. mckay co., 1969.",
-      "occurrences" : 1,
-      "text" : "Hoopes, Townsend, The Limits of Intervention: An Inside Account of How the Johnson Policy of Escalation in Vietnam Was Reversed. New York: D. McKay Co., 1969.",
       "volumeIds" : [
         "frus1964-68v05"
       ]
@@ -26006,15 +25707,6 @@
       "text" : "Hoover Institution Archives, Palo Alto, California",
       "volumeIds" : [
         "frus1961-63v01"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:humphrey, hubert, education of a public man: my life and politics. garden city, ny: doubleday, 1976.",
-      "occurrences" : 1,
-      "text" : "Humphrey, Hubert, Education of a Public Man: My Life and Politics. Garden City, NY: Doubleday, 1976.",
-      "volumeIds" : [
-        "frus1964-68v05"
       ]
     },
     {
@@ -26192,30 +25884,12 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:johnson, lyndon baines, the vantage point: perspectives of the presidency, 1963–1969. new york: rinehart and winston, 1971.",
-      "occurrences" : 1,
-      "text" : "Johnson, Lyndon Baines, The Vantage Point: Perspectives of the Presidency, 1963–1969. New York: Rinehart and Winston, 1971.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
       "key" : "txt:joint chiefs of staff records, record group 218",
       "occurrences" : 1,
       "recordGroup" : "218",
       "text" : "Joint Chiefs of Staff Records, Record Group 218",
       "volumeIds" : [
         "frus1958-60v03"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:komer, robert w., bureaucracy at war: u.s. performance in the vietnam war. boulder, colorado: westview press, 1986.",
-      "occurrences" : 1,
-      "text" : "Komer, Robert W., Bureaucracy at War: U.S. Performance in the Vietnam War. Boulder, Colorado: Westview Press, 1986.",
-      "volumeIds" : [
-        "frus1964-68v05"
       ]
     },
     {
@@ -26275,15 +25949,6 @@
       "text" : "Library of Congress, Washington, D.C. Manuscript Division Kissinger Papers",
       "volumeIds" : [
         "frus1969-76ve07"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:lodge, henry cabot, the storm has many eyes: a personal narrative. new york: norton, 1973.",
-      "occurrences" : 1,
-      "text" : "Lodge, Henry Cabot, The Storm Has Many Eyes: A Personal Narrative. New York: Norton, 1973.",
-      "volumeIds" : [
-        "frus1964-68v05"
       ]
     },
     {
@@ -26506,122 +26171,11 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:mcnamara, robert s., with brian vandemark, in retrospect: the tragedy and lessons of vietnam. new york: times books, 1995.",
-      "occurrences" : 1,
-      "text" : "McNamara, Robert S., with Brian VanDeMark, In Retrospect: The Tragedy and Lessons of Vietnam. New York: Times Books, 1995.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:mcpherson, harry, a political education. boston: little, brown, 1972.",
-      "occurrences" : 1,
-      "text" : "McPherson, Harry, A Political Education. Boston: Little, Brown, 1972.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
       "key" : "txt:meeting notes file",
       "occurrences" : 1,
       "text" : "Meeting Notes File",
       "volumeIds" : [
         "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:memoir literature",
-      "occurrences" : 1,
-      "text" : "Memoir Literature",
-      "volumeIds" : [
-        "frus1964-68v32"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:memoirs and official military histories",
-      "occurrences" : 1,
-      "text" : "Memoirs and Official Military Histories",
-      "volumeIds" : [
-        "frus1964-68v28"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:memoirs note: the department of state takes no responsibility for the accuracy of these memoirs nor endorses their interpretation of the events.",
-      "occurrences" : 1,
-      "repository" : "Department of State",
-      "text" : "Memoirs Note: The Department of State takes no responsibility for the accuracy of these memoirs nor endorses their interpretation of the events.",
-      "volumeIds" : [
-        "frus1961-63v03"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:memoirs note: the following memoirs were consulted at the time this volume was prepared in 1984. the department takes no responsibility for their accuracy nor endorses their interpretation of the events.",
-      "occurrences" : 1,
-      "text" : "Memoirs Note: The following memoirs were consulted at the time this volume was prepared in 1984. The Department takes no responsibility for their accuracy nor endorses their interpretation of the events.",
-      "volumeIds" : [
-        "frus1961-63v02"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:memoirs note: the following memoirs were consulted. the department of state takes no responsibility for their accuracy nor endorses their interpretation of events.",
-      "occurrences" : 1,
-      "repository" : "Department of State",
-      "text" : "Memoirs Note: The following memoirs were consulted. The Department of State takes no responsibility for their accuracy nor endorses their interpretation of events.",
-      "volumeIds" : [
-        "frus1958-60v11"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:memoirs, autobiographies, diaries",
-      "occurrences" : 1,
-      "text" : "Memoirs, Autobiographies, Diaries",
-      "volumeIds" : [
-        "frus1958-60v03"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:memoirs, autobiographies, diaries note: the publications listed below were consulted at the time this volume was prepared in 1978, 1979, and 1980. the department of state takes no responsibility for their accuracy nor endorses their interpretation of the events.",
-      "occurrences" : 1,
-      "repository" : "Department of State",
-      "text" : "Memoirs, Autobiographies, Diaries Note: The publications listed below were consulted at the time this volume was prepared in 1978, 1979, and 1980. The Department of State takes no responsibility for their accuracy nor endorses their interpretation of the events.",
-      "volumeIds" : [
-        "frus1955-57v19"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:memoirs, autobiographies, diaries, and histories by participants",
-      "occurrences" : 1,
-      "text" : "Memoirs, Autobiographies, Diaries, and Histories by Participants",
-      "volumeIds" : [
-        "frus1964-68v11"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:memoirs, diaries, and reminiscences",
-      "occurrences" : 1,
-      "text" : "Memoirs, Diaries, and Reminiscences",
-      "volumeIds" : [
-        "frus1961-63v01"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:memoirs, diaries, reminiscences",
-      "occurrences" : 1,
-      "text" : "Memoirs, Diaries, Reminiscences",
-      "volumeIds" : [
-        "frus1958-60v06"
       ]
     },
     {
@@ -26761,16 +26315,6 @@
       "text" : "National Archives and Records Administration College Park, Maryland",
       "volumeIds" : [
         "frus1964-68v19"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:national archives and records administration, college park, maryland published sources",
-      "occurrences" : 1,
-      "repository" : "National Archives",
-      "text" : "National Archives and Records Administration, College Park, Maryland Published Sources",
-      "volumeIds" : [
-        "frus1977-80v22"
       ]
     },
     {
@@ -27041,24 +26585,6 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:nguyen cao ky, twenty years and twenty days. new york: stein and day, 1976.",
-      "occurrences" : 1,
-      "text" : "Nguyen Cao Ky, Twenty Years and Twenty Days. New York: Stein and Day, 1976.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:nitze, paul h., with ann m. smith and steven l. rearden, from hiroshima to glasnost: at the center of decision, a memoir. new york: grove weidenfeld, 1989.",
-      "occurrences" : 1,
-      "text" : "Nitze, Paul H., with Ann M. Smith and Steven L. Rearden, From Hiroshima to Glasnost: At the Center of Decision, a Memoir. New York: Grove Weidenfeld, 1989.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
       "key" : "txt:nixon presidential materials project, archives ii, college park, maryland",
       "occurrences" : 1,
       "repository" : "Nixon",
@@ -27085,16 +26611,6 @@
       "text" : "Nixon Presidential Materials, National Archives and Records Administration",
       "volumeIds" : [
         "frus1969-76v23"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:nixon, richard, rn: the memoirs of richard nixon. new york: grossett & dunlap, 1978.",
-      "occurrences" : 1,
-      "repository" : "Nixon",
-      "text" : "Nixon, Richard, RN: The Memoirs of Richard Nixon. New York: Grossett & Dunlap, 1978.",
-      "volumeIds" : [
-        "frus1964-68v05"
       ]
     },
     {
@@ -27155,56 +26671,11 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:official documentary collections",
-      "occurrences" : 1,
-      "text" : "Official Documentary Collections",
-      "volumeIds" : [
-        "frus1955-57v19"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:official documentary collections and narrative studies",
-      "occurrences" : 1,
-      "text" : "Official Documentary Collections and Narrative Studies",
-      "volumeIds" : [
-        "frus1958-60v03"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:official histories, congressional publications, and documentary collections",
-      "occurrences" : 1,
-      "text" : "Official Histories, Congressional Publications, and Documentary Collections",
-      "volumeIds" : [
-        "frus1964-68v32"
-      ]
-    },
-    {
-      "isHeading" : true,
       "key" : "txt:official records of the joint chiefs of staff",
       "occurrences" : 1,
       "text" : "Official Records of the Joint Chiefs of Staff",
       "volumeIds" : [
         "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:official sources and other documentary collections",
-      "occurrences" : 1,
-      "text" : "Official Sources and Other Documentary Collections",
-      "volumeIds" : [
-        "frus1958-60v14"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:official sources, memoirs, and other documentary collections",
-      "occurrences" : 1,
-      "text" : "Official Sources, Memoirs, and Other Documentary Collections",
-      "volumeIds" : [
-        "frus1964-68v26"
       ]
     },
     {
@@ -27263,15 +26734,6 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:palmer, bruce, the 25-year war: america’s military role in vietnam. lexington, ky: university press of kentucky, 1984.",
-      "occurrences" : 1,
-      "text" : "Palmer, Bruce, The 25-Year War: America’s Military Role in Vietnam. Lexington, KY: University Press of Kentucky, 1984.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
       "key" : "txt:papers of james r. schlesinger",
       "occurrences" : 1,
       "text" : "Papers of James R. Schlesinger",
@@ -27313,24 +26775,6 @@
       "text" : "Philippines",
       "volumeIds" : [
         "frus1961-63v23"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:pike, douglas, ed., the bunker papers: reports to the president from vietnam, 1967–1973. 3 vols. berkeley, california: university of california press, 1990.",
-      "occurrences" : 1,
-      "text" : "Pike, Douglas, ed., The Bunker Papers: Reports to the President From Vietnam, 1967–1973. 3 vols. Berkeley, California: University of California Press, 1990.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:pimlott, ben, harold wilson. london: harpercollins, 1972.",
-      "occurrences" : 1,
-      "text" : "Pimlott, Ben, Harold Wilson. London: HarperCollins, 1972.",
-      "volumeIds" : [
-        "frus1964-68v05"
       ]
     },
     {
@@ -28655,36 +28099,9 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:rostow, walt w., the diffusion of power: an essay in recent history. new york: macmillan, 1972.",
-      "occurrences" : 1,
-      "text" : "Rostow, Walt W., The Diffusion of Power: An Essay in Recent History. New York: Macmillan, 1972.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:rusk, dean, as told to richard rusk, as i saw it. new york: w.w. norton, 1990.",
-      "occurrences" : 1,
-      "text" : "Rusk, Dean, as told to Richard Rusk, As I Saw It. New York: W.W. Norton, 1990.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
       "key" : "txt:saigon embassy files",
       "occurrences" : 1,
       "text" : "Saigon Embassy Files",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:salisbury, harrison e., behind the lines: hanoi, december 23, 1966–january 7, 1967. new york: harper and row, 1967.",
-      "occurrences" : 1,
-      "text" : "Salisbury, Harrison E., Behind the Lines: Hanoi, December 23, 1966–January 7, 1967. New York: Harper and Row, 1967.",
       "volumeIds" : [
         "frus1964-68v05"
       ]
@@ -28720,29 +28137,11 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:selected published sources",
-      "occurrences" : 1,
-      "text" : "Selected Published Sources",
-      "volumeIds" : [
-        "frus1981-88v11"
-      ]
-    },
-    {
-      "isHeading" : true,
       "key" : "txt:sfrc files",
       "occurrences" : 1,
       "text" : "SFRC Files",
       "volumeIds" : [
         "frus1961-63v01"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:sharp, ulysses s.g., strategy for defeat: vietnam in retrospect. san rafael, ca: presidio press, 1978.",
-      "occurrences" : 1,
-      "text" : "Sharp, Ulysses S.G., Strategy for Defeat: Vietnam in Retrospect. San Rafael, CA: Presidio Press, 1978.",
-      "volumeIds" : [
-        "frus1964-68v05"
       ]
     },
     {
@@ -28876,15 +28275,6 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:taylor, maxwell, swords and plowshares: a memoir. new york: w.w. norton, 1972.",
-      "occurrences" : 1,
-      "text" : "Taylor, Maxwell, Swords and Plowshares: A Memoir. New York: W.W. Norton, 1972.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
       "key" : "txt:telegrams transmitting the weekly reports of ellsworth bunker to the president, 1967–1973.",
       "occurrences" : 1,
       "text" : "Telegrams transmitting the weekly reports of Ellsworth Bunker to the President, 1967–1973.",
@@ -28899,34 +28289,6 @@
       "text" : "Thailand",
       "volumeIds" : [
         "frus1961-63v23"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:thant, u, view from the un. garden city, ny: doubleday, 1978.",
-      "occurrences" : 1,
-      "text" : "Thant, U, View From the UN. Garden City, NY: Doubleday, 1978.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:the declassified documents quarterly catalog and microfiche. woodbridge, ct, 1975 onwards.",
-      "occurrences" : 1,
-      "text" : "The Declassified Documents Quarterly Catalog and microfiche. Woodbridge, CT, 1975 onwards.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:the pentagon papers: the department of defense history of united states decisionmaking on vietnam, the senator gravel edition. 4 vols. boston: beacon press, 1971.",
-      "occurrences" : 1,
-      "repository" : "Department of Defense",
-      "text" : "The Pentagon Papers: The Department of Defense History of United States Decisionmaking on Vietnam, The Senator Gravel Edition. 4 vols. Boston: Beacon Press, 1971.",
-      "volumeIds" : [
-        "frus1964-68v05"
       ]
     },
     {
@@ -28996,59 +28358,11 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:u.s. department of state. american foreign policy: current documents, 1966, 1967. washington, d.c.: u.s. government printing office, 1969.",
-      "occurrences" : 1,
-      "repository" : "Department of State",
-      "text" : "U.S. Department of State. American Foreign Policy: Current Documents, 1966, 1967. Washington, D.C.: U.S. Government Printing Office, 1969.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:u.s. government documents and documentary collections",
-      "occurrences" : 1,
-      "text" : "U.S. Government Documents and Documentary Collections",
-      "volumeIds" : [
-        "frus1969-76v38p2"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:u.s. house of representatives, armed services committee, united states-vietnam relations, 1945–1967: study prepared by the department of defense. 12 vols. washington, d.c.: u.s. government printing office, 1971.",
-      "occurrences" : 1,
-      "repository" : "Department of Defense",
-      "text" : "U.S. House of Representatives, Armed Services Committee, United States-Vietnam Relations, 1945–1967: Study Prepared by the Department of Defense. 12 vols. Washington, D.C.: U.S. Government Printing Office, 1971.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:u.s. joint chiefs of staff, the history of the joint chiefs of staff: the joint chiefs of staff and the war in vietnam, 1960–1968, part iii. washington, d.c.: joint chiefs of staff, 1970.",
-      "occurrences" : 1,
-      "text" : "U.S. Joint Chiefs of Staff, The History of the Joint Chiefs of Staff: The Joint Chiefs of Staff and the War in Vietnam, 1960–1968, Part III. Washington, D.C.: Joint Chiefs of Staff, 1970.",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
       "key" : "txt:u.s. military history institute, carlisle barracks, pennsylvania",
       "occurrences" : 1,
       "text" : "U.S. Military History Institute, Carlisle Barracks, Pennsylvania",
       "volumeIds" : [
         "frus1964-68v02"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:u.s. national archives and records administration. public papers of the presidents of the united states: lyndon b. johnson, 1966, 1967. washington, d.c.: u.s. government printing office, 1967, 1968.",
-      "occurrences" : 1,
-      "repository" : "National Archives",
-      "text" : "U.S. National Archives and Records Administration. Public Papers of the Presidents of the United States: Lyndon B. Johnson, 1966, 1967. Washington, D.C.: U.S. Government Printing Office, 1967, 1968.",
-      "volumeIds" : [
-        "frus1964-68v05"
       ]
     },
     {
@@ -29199,16 +28513,6 @@
     },
     {
       "isHeading" : true,
-      "key" : "txt:washington national records center published sources",
-      "occurrences" : 1,
-      "repository" : "Washington National Records Center",
-      "text" : "Washington National Records Center Published Sources",
-      "volumeIds" : [
-        "frus1969-76ve12"
-      ]
-    },
-    {
-      "isHeading" : true,
       "key" : "txt:washington national records center, newington and suitland, maryland",
       "occurrences" : 1,
       "repository" : "Washington National Records Center",
@@ -29235,15 +28539,6 @@
       "text" : "Washington National Records Center, Suitland, Maryland 1. 2. 3. 4.",
       "volumeIds" : [
         "frus1955-57v21"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:westmoreland, william c., a soldier reports. garden city, ny: doubleday, 1976.",
-      "occurrences" : 1,
-      "text" : "Westmoreland, William C., A Soldier Reports. Garden City, NY: Doubleday, 1976.",
-      "volumeIds" : [
-        "frus1964-68v05"
       ]
     },
     {
@@ -29278,15 +28573,6 @@
       "key" : "txt:william jorden papers",
       "occurrences" : 1,
       "text" : "William Jorden Papers",
-      "volumeIds" : [
-        "frus1964-68v05"
-      ]
-    },
-    {
-      "isHeading" : true,
-      "key" : "txt:wilson, harold, the labour government, 1964–1970: a personal record. london: weidenfeld and nicolson, 1971.",
-      "occurrences" : 1,
-      "text" : "Wilson, Harold, The Labour Government, 1964–1970: A Personal Record. London: Weidenfeld and Nicolson, 1971.",
       "volumeIds" : [
         "frus1964-68v05"
       ]

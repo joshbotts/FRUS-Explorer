@@ -1,31 +1,48 @@
-collection-authority.json regeneration report — 2026-10-20
+collection-authority.json regeneration report — 2026-12-22
 ============================================================
-volumes parsed:            502
-document notes parsed:     264598
-authority records:         3977 (lot-keyed: 1718, with NAID: 1014)
-sub-series children:       7606
-alias forms:               5187
+volumes parsed:            478
+document notes parsed:     263644
+authority records:         3874 (lot-keyed: 1693, with NAID: 1016)
+sub-series children:       7569
+alias forms:               4983
 unclusterable references:  0
-artifact size:             1844558 bytes
+artifact size:             1811212 bytes
 
 Coverage — Phase-3-keyed front-matter items landing in an authority record:
   lot-keyed:   4261/4261 (100.0%)
-  class-keyed: 4624/5391 (85.8%)
-  text-keyed:  9508/12469 (76.3%)
-  overall:     18393/22121 (83.1%)
+  class-keyed: 4623/5391 (85.8%)
+  text-keyed:  9490/12445 (76.3%)
+  overall:     18374/22097 (83.2%)
 
 Coverage — document source notes by era (parsed → clusterable → landed):
-  1946–1960: 73702 notes → 27767 clusterable (37.7%) → 27438 landed (37.2% of notes, 98.8% of clusterable)
-  1961–1968: 22481 notes → 20812 clusterable (92.6%) → 20132 landed (89.6% of notes, 96.7% of clusterable)
-  1969–1976: 18489 notes → 15980 clusterable (86.4%) → 15566 landed (84.2% of notes, 97.4% of clusterable)
-  1977–1988: 12171 notes → 9232 clusterable (75.9%) → 8539 landed (70.2% of notes, 92.5% of clusterable)
-  1989–…: 239 notes → 169 clusterable (70.7%) → 88 landed (36.8% of notes, 52.1% of clusterable)
-  …–1945: 137516 notes → 4275 clusterable (3.1%) → 3979 landed (2.9% of notes, 93.1% of clusterable)
+  1946–1960: 73809 notes → 27953 clusterable (37.9%) → 27614 landed (37.4% of notes, 98.8% of clusterable)
+  1961–1968: 22481 notes → 21012 clusterable (93.5%) → 20329 landed (90.4% of notes, 96.7% of clusterable)
+  1969–1976: 18490 notes → 16360 clusterable (88.5%) → 15949 landed (86.3% of notes, 97.5% of clusterable)
+  1977–1988: 12171 notes → 9465 clusterable (77.8%) → 8772 landed (72.1% of notes, 92.7% of clusterable)
+  1989–…: 239 notes → 170 clusterable (71.1%) → 88 landed (36.8% of notes, 51.8% of clusterable)
+  …–1945: 136454 notes → 4319 clusterable (3.2%) → 4024 landed (2.9% of notes, 93.2% of clusterable)
 
-Ambiguous clusters left unmerged (same leading segment, different repositories): 391
+Names joined to their lot (printed alone and with its number by the same volumes): 3
+  txt:|cfm file  →  lot:M88
+  txt:|department of state atomic energy file  →  lot:57D688
+  txt:|department of state disarmament file  →  lot:58D133
+
+Names without the mark their volume's list prints after them: 195
+  a period dropped after a short word (is it an abbreviation?): 8
+    Files of the Covert Collection Staff of the Western Hemisphere Division, including materials prepared for the Taylor Committee and records of Special Group meetings relating to Cuba.
+    Files of the Covert Collection Staff of the Western Hemisphere Division, including materials prepared for the Taylor Committee and records of Special Group meetings relating to Cuba.
+    Lot 65 F 51: Subject files for 1956-1958, as maintained by the Embassy in Tel Aviv.
+    Papers of Dwight D. Eisenhower as President of the United States, 1953–1961, maintained by his personal Secretary, Ann C. Whitman. The Whitman File includes the following elements: the Name Series, the Dulles–Herter Series, Eisenhower Diaries, Ann Whitman (ACW) Diaries, National Security Council Records, Miscellaneous Records, Cabinet Papers, Legislative Meetings, International Meetings, the Administration Series, and the International File.
+    Papers of Dwight D. Eisenhower as President, 1953–1961, maintained by his personal secretary, Ann C. Whitman. The Whitman File includes the following elements: the Name Series, Dulles–Herter Series, Eisenhower Diaries, Ann Whitman (ACW) Diaries, National Security Council Records, Miscellaneous Records, Cabinet Papers, Legislative Meetings, International Meetings, Administration Series, and the International File.
+    Records of the National Security Council, Official Meeting Minutes File, and Policy Papers File.
+    Records of the National Security Council, Official Meeting Minutes File, and Policy Papers File.
+    U.S. Information Agency subject files for the Far East.
+
+Ambiguous clusters left unmerged (same leading segment, different repositories): 385
   advisory committee on foreign aid: frc 74 a 58  ←  national archives | washington national records center
   advisory committees on foreign aid: frc 73 a 159  ←  national archives | washington national records center
-  agency file  ←  (unattributed) | carter library | national archives | nixon
+  agency file  ←  (unattributed) | carter library | johnson library | national archives | nixon
+  aid (ida)  ←  (unattributed) | department of state
   aid administrator files: frc 65 a 481  ←  (unattributed) | national archives | washington national records center
   aid administrator files: frc 67 a 1530  ←  (unattributed) | national archives | washington national records center
   aid administrator files: frc 69 a 1866  ←  national archives | washington national records center
@@ -40,15 +57,12 @@ Ambiguous clusters left unmerged (same leading segment, different repositories):
   ball paper  ←  johnson library | kennedy library
   bangkok embassy files: frc 68 a 5612  ←  (unattributed) | department of state
   bromley smith paper  ←  (unattributed) | johnson library | kennedy library
-  brzezinski  ←  department of state | national archives
-  bureau of european affair  ←  department of state | national archives
   bureau of information  ←  (unattributed) | national archives
   bureau of intelligence and research  ←  department of state | national archives
   burke paper  ←  (unattributed) | naval historical
   bush presidential record  ←  (unattributed) | bush library
   c. douglas dillon paper  ←  (unattributed) | kennedy library
   c.d. jackson paper  ←  (unattributed) | eisenhower library
-  carter  ←  department of state | national archives
   central file  ←  department of state | eisenhower library | johnson library
   central policy file  ←  department of state | national archives
   central policy file: frc 85 a 83  ←  (unattributed) | national archives
@@ -58,22 +72,22 @@ Ambiguous clusters left unmerged (same leading segment, different repositories):
   chester b. bowles paper  ←  (unattributed) | yale university
   christian a. herter paper  ←  (unattributed) | kennedy library
   chronological files of c. tracy barne  ←  (unattributed) | central intelligence agency
-  cia file  ←  (unattributed) | central intelligence agency
+  cia file  ←  (unattributed) | central intelligence agency | national archives
   clifford paper  ←  (unattributed) | johnson library
   conference file  ←  department of state | national archives | washington national records center
   conference files: frc 83-0067  ←  department of state | national archives
   conference files: frc 83-0068  ←  department of state | national archives | washington national records center
-  congress and the nation  ←  department of state | national archives
+  council on foreign economic policy (cfep) record  ←  (unattributed) | eisenhower library
   country file  ←  (unattributed) | carter library | johnson library | nixon
   crisis management center  ←  (unattributed) | reagan library
   current economic development  ←  (unattributed) | department of state | washington national records center
-  current economic developments: frc 72 a 6248  ←  department of state | washington national records center
+  current economic developments: frc 72 a 6248  ←  (unattributed) | department of state | washington national records center
   d reel  ←  (unattributed) | national archives
   d-reel  ←  department of state | national archives
   dac material: frc 70 a 5922  ←  national archives | washington national records center
   david d. lloyd paper  ←  (unattributed) | truman library
   david e. bell file  ←  (unattributed) | truman library
-  dci ( dulles ) files: job 80-b0176r  ←  (unattributed) | central intelligence agency
+  dci (dulles) files: job 80-b0176r  ←  (unattributed) | central intelligence agency
   dci (mccone) files: job 80-b01285a  ←  (unattributed) | central intelligence agency
   dci files: job 54-00499r  ←  (unattributed) | central intelligence agency
   dci files: job 85-00664r  ←  (unattributed) | central intelligence agency
@@ -108,6 +122,7 @@ Ambiguous clusters left unmerged (same leading segment, different repositories):
   files of the office of the deputy director for plans covering 1960  ←  (unattributed) | central intelligence agency
   files of the office of the deputy director for plans covering 1961  ←  (unattributed) | central intelligence agency
   files on the pentagon paper  ←  (unattributed) | washington national records center
+  fishel paper  ←  michigan state university archives | michigan state university archives and historical collections
   foia electronic reading room  ←  central intelligence agency | department of state
   ft (ex) us  ←  (unattributed) | department of state
   geopolitical file  ←  (unattributed) | library of congress
@@ -117,13 +132,14 @@ Ambiguous clusters left unmerged (same leading segment, different repositories):
   george shultz paper  ←  (unattributed) | reagan library
   george w. ball paper  ←  (unattributed) | kennedy library
   h. alexander smith paper  ←  (unattributed) | princeton university
-  haldeman  ←  (unattributed) | nixon | washington national records center
+  hannah paper  ←  michigan state university | michigan state university archives
   harriman paper  ←  (unattributed) | columbia university | library of congress
   havana embassy files: frc 68 a 1814  ←  department of state | national archives
   headquarter  ←  (unattributed) | national archives | washington national records center
   headquarters department of the army  ←  (unattributed) | national archives
   henry a. kissinger office file  ←  (unattributed) | national archives | nixon
   henry a. kissinger paper  ←  (unattributed) | library of congress
+  henry kissinger telephone conversation transcripts (kissinger telcons)  ←  national archives | nixon
   herter paper  ←  (unattributed) | eisenhower library | kennedy library
   history staff file  ←  (unattributed) | central intelligence agency | national archives
   howard c. petersen paper  ←  (unattributed) | kennedy library
@@ -148,7 +164,6 @@ Ambiguous clusters left unmerged (same leading segment, different repositories):
   john foster dulles paper  ←  (unattributed) | eisenhower library
   karachi embassy file  ←  department of state | washington national records center
   karachi embassy files: frc 68 a 1814  ←  national archives | washington national records center
-  kissinger  ←  (unattributed) | washington national records center
   kissinger office file  ←  (unattributed) | nixon
   kissinger telephone conversation  ←  department of state | library of congress | nixon
   kissinger telephone conversation transcript  ←  (unattributed) | nixon
@@ -190,7 +205,6 @@ Ambiguous clusters left unmerged (same leading segment, different repositories):
   national security council meeting  ←  (unattributed) | nixon
   national security council staff record  ←  (unattributed) | eisenhower library
   national security file  ←  (unattributed) | carter library | department of state | johnson library | kennedy library | national archives | nixon
-  national security study memoranda  ←  national archives | nixon
   negotiating and planning records for 1977  ←  department of state | national archives
   nicholas rostow file  ←  (unattributed) | reagan library
   nsc agency file  ←  nixon | reagan library
@@ -207,7 +221,6 @@ Ambiguous clusters left unmerged (same leading segment, different repositories):
   office of current intelligence  ←  (unattributed) | central intelligence agency
   office of international monetary affairs: frc 77 a 68  ←  (unattributed) | washington national records center
   office of research  ←  (unattributed) | national archives
-  office of the assistant legal advisor for european affair  ←  department of state | national archives
   office of the assistant secretary for international affairs: frc 83 a 26  ←  (unattributed) | washington national records center
   office of the director  ←  (unattributed) | national archives
   office of the director of central intelligence  ←  (unattributed) | central intelligence agency
@@ -223,6 +236,9 @@ Ambiguous clusters left unmerged (same leading segment, different repositories):
   office of the under secretary of the treasury: frc 79 a 15  ←  (unattributed) | washington national records center
   official file  ←  department of defense | truman library
   osd file  ←  (unattributed) | department of defense | national archives | washington national records center
+  osd files: frc 330 69 a 7425  ←  department of defense | washington national records center
+  osd files: frc 330 70 a 1265  ←  department of defense | washington national records center
+  osd files: frc 330 70 a 4443  ←  department of defense | washington national records center
   osd files: frc 330-76-0197  ←  (unattributed) | department of defense
   osd files: frc 330-76-067  ←  (unattributed) | washington national records center
   osd files: frc 330-76-197  ←  (unattributed) | national archives | washington national records center
@@ -261,7 +277,7 @@ Ambiguous clusters left unmerged (same leading segment, different repositories):
   pol uk-ussr  ←  (unattributed) | department of state
   pol us-ussr  ←  (unattributed) | department of state
   presidential appointment book  ←  (unattributed) | eisenhower library | kennedy library
-  presidential correspondence  ←  (unattributed) | national archives | nixon
+  presidential correspondence  ←  (unattributed) | nixon
   presidential daily appointment  ←  (unattributed) | eisenhower library
   presidential daily briefing  ←  (unattributed) | nixon
   presidential daily diary  ←  (unattributed) | carter library | ford library | johnson library | kennedy library | reagan library
@@ -302,6 +318,7 @@ Ambiguous clusters left unmerged (same leading segment, different repositories):
   taylor paper  ←  (unattributed) | national defense university
   the joint chiefs of staff  ←  (unattributed) | department of defense | washington national records center
   tokyo embassy file  ←  (unattributed) | washington national records center
+  tom johnson's notes of meeting  ←  (unattributed) | department of state | johnson library
   top secret file  ←  (unattributed) | department of state
   truman paper  ←  (unattributed) | truman library
   u.s. mission to the united nations file  ←  (unattributed) | department of state
@@ -327,4 +344,4 @@ Ambiguous clusters left unmerged (same leading segment, different repositories):
   whitman file  ←  (unattributed) | eisenhower library
   william l. stearman file  ←  (unattributed) | reagan library
   yale university  ←  (unattributed) | washington national records center
-  … 87 more, none involving (unattributed)
+  … 80 more, none involving (unattributed)

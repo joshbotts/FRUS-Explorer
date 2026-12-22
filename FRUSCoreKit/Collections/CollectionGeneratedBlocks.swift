@@ -2545,7 +2545,7 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
 /// or partly filled.
 ///
 /// **Why.** A block fills from what a volume's editors marked, and that differs by era. 265 of the 553 volumes tag no
-/// person, so a Persons Index over them is the one row *Nothing to list*; 53, all but one of them from 1865 to 1906,
+/// person, so a Persons Index over them is the one row *Nothing to list*; 75, all but one of them from 1861 to 1906,
 /// print no source note, which Sources & Archives fills from. Run 1 of Wave 6 prep read the first in 1.0 (1861): the
 /// eight telegrams of `frus1946v06`, whose editors tagged no one, printed *Nothing to list*, and nothing said why.
 ///

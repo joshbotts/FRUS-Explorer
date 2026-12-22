@@ -7,6 +7,9 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import Foundation
+#if canImport(SourceNoteKit)
+import SourceNoteKit
+#endif
 
 // MARK: - DigitizedRange
 
@@ -118,6 +121,8 @@ public enum DigitizedRangeMatch: Sendable, Equatable {
 ///   1.2 — 2026-11-11 (FRUS Explorer Light, S22c): `DigitizedRange` and `DigitizedRangeMatch` public, and
 ///          `match(decimalClass:serial:)` and `classAndSerial(fromFileIdentifier:)`, which both Source Explorer
 ///          views read while they draw, for a host that draws what they draw
+///   1.3 — 2026-12-22 (plan of record row L171, the owner's answer 766): `classAndSerial(fromFileIdentifier:)` reads a
+///          file's mark printed apart from its class (`763.72119 P 43/916`), and gives the class as printed
 public struct DigitizedRangeIndex: Codable, Sendable {
     let schemaVersion: Int
     let generated: String
@@ -174,14 +179,20 @@ public struct DigitizedRangeIndex: Codable, Sendable {
     /// `763.72/1476` → `("763.72", 1476)`. A citation with no serial after the slash cannot be
     /// placed in a range, and gets `nil` rather than being matched on class alone — the class
     /// is not the document.
+    ///
+    /// A file's mark is read with its class however it is printed, as the index stores it since version 81
+    /// (`FootnoteCitationScanner.joiningFileMarks(_:)`): `763.72119 P 43/916`, a file of the Paris Peace Conference, is
+    /// in the scan the National Archives calls *763.72119P43/743-1052*. Until then the class read there was `43`. The
+    /// class is given as printed, for a sentence to name, and ``match(decimalClass:serial:)`` folds it.
     public static func classAndSerial(fromFileIdentifier identifier: String) -> (String, Int)? {
+        let identifier = FootnoteCitationScanner.joiningFileMarks(identifier)
         guard let match = citationRegex?.firstMatch(
             in: identifier, range: NSRange(identifier.startIndex..., in: identifier)),
               let classRange = Range(match.range(at: 1), in: identifier),
               let serialRange = Range(match.range(at: 2), in: identifier),
               let serial = Int(identifier[serialRange])
         else { return nil }
-        return (canonicalClass(String(identifier[classRange])), serial)
+        return (identifier[classRange].trimmingCharacters(in: CharacterSet(charactersIn: " .")), serial)
     }
 
     private static let citationRegex: NSRegularExpression? = try? NSRegularExpression(

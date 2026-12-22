@@ -39,6 +39,7 @@ import Foundation
 ///   1.0 — Session 2026-08-20: #235
 ///   1.1 — 2026-11-11 (FRUS Explorer Light, S22c): moved into FRUSCoreKit's suites with the analyzer; the
 ///          resolver-agreement test, which reads the app's one-argument resolver, is Xcode's alone
+///   1.2 — 2026-12-22 (L171, the owner's answer 797): a lot is routed by the record group its passage prints
 @Suite("NARA lookup — candidate analysis")
 struct NARALookupAnalyzerTests {
 
@@ -90,6 +91,20 @@ struct NARALookupAnalyzerTests {
         let lot = try #require(out.first { $0.strategy == .lotFileRG84 || $0.strategy == .lotFileRG59 })
         #expect(lot.strategy == .lotFileRG84,
                 "an F lot is a diplomatic-post record; routing it to RG 59 searches the wrong group")
+    }
+
+    @Test("A lot is searched for under the record group its own citation prints")
+    func printedRecordGroupRoutesTheLot() throws {
+        func strategy(_ passage: String, lot: String) throws -> LookupStrategy {
+            try #require(candidates(passage).first { $0.query == lot }).strategy
+        }
+        // `frus1964-68v16` d265's note: an embassy's file whose lot has no F.
+        #expect(try strategy("Washington National Records Center, RG 84, Athens Post Files: Lot 75 A 02, Greek Desk- Bracken - Brewster.",
+                             lot: "75 A 02") == .lotFileRG84)
+        // `frus1964-68v02` d242's footnote: the record group is another paper's.
+        #expect(try strategy("A memorandum of the former conversation is in Washington National Records Center, RG 84, Saigon Embassy Files: "
+                             + "FRC 68 A 5612, POL VIET. A memorandum of the latter conversation is in Department of State, Bundy Files: "
+                             + "Lot 85 D 240, WPB Chron.", lot: "85 D 240") == .lotFileRG59)
     }
 
     // MARK: - Ranking
