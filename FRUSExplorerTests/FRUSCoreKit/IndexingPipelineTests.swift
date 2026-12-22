@@ -9771,9 +9771,9 @@ struct SectionOwnTextTests {
         // the editorial-note section the index promotes since version 70 (A18); a section's own
         // text is never one.
         #expect(try column("""
-            SELECT document_id FROM document_cache
-            WHERE volume_id = '\(Self.volumeId)' AND is_front_matter = 1 ORDER BY rowid
-            """, in: dbURL) == ["preface", "s01"])
+            SELECT document_id || ' ' || is_front_matter FROM document_cache
+            WHERE volume_id = '\(Self.volumeId)' AND is_front_matter <> 0 ORDER BY rowid
+            """, in: dbURL) == ["preface 1", "s01 2"], "2 since version 81 for a historical text (L171)")
         #expect(try column("""
             SELECT document_id FROM document_cache
             WHERE volume_id = '\(Self.volumeId)' AND is_editorial_note = 1
@@ -10127,9 +10127,9 @@ struct IndexVersion70Tests {
         let (dir, dbURL, pipeline, _) = try await makeIndexedVolume()
         defer { try? FileManager.default.removeItem(at: dir) }
         #expect(try column("""
-            SELECT document_id FROM document_cache
-            WHERE volume_id = '\(Self.volumeId)' AND is_front_matter = 1 ORDER BY rowid
-            """, in: dbURL) == ["actionsstatement", "note", "message"])
+            SELECT document_id || ' ' || is_front_matter FROM document_cache
+            WHERE volume_id = '\(Self.volumeId)' AND is_front_matter <> 0 ORDER BY rowid
+            """, in: dbURL) == ["actionsstatement 1", "note 1", "message 2"], "2 since version 81 for a historical text (L171)")
         #expect(try column("""
             SELECT document_id FROM document_cache
             WHERE volume_id = '\(Self.volumeId)' AND is_editorial_note = 1 ORDER BY rowid
@@ -11774,5 +11774,206 @@ struct EarlyVolumeSourceNoteTests {
                 SELECT volume_id FROM frus_documents WHERE frus_documents MATCH '"translation"' ORDER BY volume_id
                 """, in: db) == ["frus1865p4", "frus1907p1"])
         }
+    }
+}
+
+// MARK: - L171: front matter that is a historical text (index version 81)
+
+/// The front matter of a volume is told apart in the index: a historical text the volume prints in front, such as a
+/// President's message to Congress, and a page its editors wrote (plan of record row L171, the owner's answer 822, index
+/// version 81). `document_cache.is_front_matter` is 2 for the first and 1 for the second, and nothing that asks whether a
+/// page is front matter answers differently.
+///
+/// One volume holds a section of each of the seven kinds, cut to a sentence from the volume that prints it, with a
+/// preface, a note on covert actions and an abstract, which the editors wrote. `s02`, a case statement of
+/// `frus1902app1`, holds a document of its own, and the parser decides such a section on another path than a section of
+/// prose alone. `frus1889` prints its message's id as *Message*.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (L171): initial implementation
+@Suite("L171: front matter that is a historical text (index version 81)")
+struct HistoricalFrontMatterTests {
+
+    private static let volumeId = "frus1902app1"
+
+    /// A section, the kind its attributes give, and the volume that prints it.
+    struct Section: Sendable, CustomTestStringConvertible {
+        let id: String
+        let kind: String
+        let from: String
+        let xml: String
+        var testDescription: String { "\(kind) (\(from) \(id))" }
+    }
+
+    static let historical: [Section] = [
+        Section(id: "message-of-the-president", kind: "historical-document", from: "frus1861", xml: """
+            <div subtype="historical-document" type="section" xml:id="message-of-the-president"><head>Message</head>
+            <p rend="flushleft"><hi rend="italic">Fellow-citizens of the Senate and House of Representatives:</hi></p>
+            <p>In the midst of unprecedented political troubles, we have cause of great gratitude to God.</p></div>
+            """),
+        Section(id: "Message", kind: "message", from: "frus1889", xml: """
+            <div type="section" xml:id="Message"><head>Message</head>
+            <p rend="flushleft"><hi rend="italic">To the Senate and House of Representatives:</hi></p>
+            <p>There are few transactions in the administration of the Government that are even temporarily held in the \
+            confidence of those charged with the conduct of the public business.</p></div>
+            """),
+        Section(id: "message1", kind: "message1", from: "frus1863p1", xml: """
+            <div type="section" xml:id="message1"><head>Proclamation.</head>
+            <p>Whereas a rebellion now exists whereby the loyal State governments of several States have for a long time \
+            been subverted.</p></div>
+            """),
+        Section(id: "recommendations", kind: "recommendations", from: "frus1876", xml: """
+            <div type="section" xml:id="recommendations"><head>Recommendations and events.</head>
+            <p>“I earnestly recommend to you, then, such legislation as will insure a gradual return to specie \
+            payments.”</p></div>
+            """),
+        Section(id: "report", kind: "report", from: "frus1896", xml: """
+            <div type="section" xml:id="report"><head>Report of the Secretary of State</head>
+            <p>The relations of the United States with foreign powers continue upon that footing of harmony and \
+            friendliness.</p></div>
+            """),
+        Section(id: "translation-of-the-memorandum", kind: "translation-of-the-memorandum", from: "frus1902app1", xml: """
+            <div type="section" xml:id="translation-of-the-memorandum"><head>Translation of the memorandum of the party \
+            claimant</head><p rend="center">IN THE</p><p rend="center">ARBITRATION AGREED UPON BY THE EXCHANGE OF NOTES</p>\
+            </div>
+            """),
+        Section(id: "united-states", kind: "united-states", from: "frus1902app2", xml: """
+            <div type="section" xml:id="united-states"><head>[Untitled]</head><p rend="center">UNITED STATES vs. \
+            MEXICO.</p><p rend="center">REPORT OF JACKSON H. RALSTON, AGENT OF THE UNITED STATES AND OF COUNSEL,</p></div>
+            """),
+    ]
+
+    static let editorial: [Section] = [
+        Section(id: "preface", kind: "preface", from: "frus1949v01", xml: """
+            <div subtype="preface" type="section" xml:id="preface"><head>Preface</head><p>This volume was prepared in the \
+            Historical Office under the direct supervision of the late S. Everett Gleason.</p></div>
+            """),
+        Section(id: "actionsstatement", kind: "note-on-covert-actions", from: "frus1969-76v06", xml: """
+            <div subtype="note-on-covert-actions" type="section" xml:id="actionsstatement"><head>Note on U.S. Covert \
+            Actions</head><p>The editors have identified key documents regarding major covert actions.</p></div>
+            """),
+        Section(id: "abstract", kind: "abstract", from: "frus1872p2v2", xml: """
+            <div type="section" xml:id="abstract"><head>Papers relating to the treaty of Washington.</head>
+            <p rend="center">Volume II–Geneva arbitration.</p></div>
+            """),
+    ]
+
+    /// The body: a section that holds a document, and a chapter with words of its own.
+    private static let body = """
+        <div subtype="historical-document" type="section" xml:id="s02"><head>The American Schooner “James Hamilton Lewis” \
+        Arrested and Seized in the Bering Sea</head><p>The <hi rend="italic">James Hamilton Lewis</hi> was an American \
+        schooner, duly registered in accordance with the laws of the United States.</p>
+          <div n="48" subtype="historical-document" type="document" xml:id="d48"><head>EXHIBIT A.</head>
+          <p rend="center"><hi rend="italic">Certificate of ownership of vessel.</hi></p></div>
+        </div>
+        <div type="chapter" xml:id="ch1"><head>Rejoinder</head><p>Filed with the arbitrator.</p>
+          <div n="49" subtype="historical-document" type="document" xml:id="d49"><head>EXHIBIT B.</head><p>The log.</p></div>
+        </div>
+        """
+
+    /// Writes the volume into `dir`'s volumes folder, and gives its file.
+    private static func write(into dir: URL) throws -> URL {
+        let volumes = dir.appendingPathComponent("volumes")
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        let url = volumes.appendingPathComponent("\(volumeId).xml")
+        try """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TEI xmlns="http://www.tei-c.org/ns/1.0">
+              <teiHeader><fileDesc><titleStmt><title>\(volumeId)</title></titleStmt></fileDesc></teiHeader>
+              <text><front>\((historical + editorial).map(\.xml).joined(separator: "\n"))</front><body>\(body)</body></text>
+            </TEI>
+            """.write(to: url, atomically: true, encoding: .utf8)
+        return url
+    }
+
+    /// The first column of every row `sql` gives.
+    private static func column(_ sql: String, in dir: URL) throws -> [String] {
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(dir.appendingPathComponent("test.sqlite").path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK,
+              let db else { throw NSError(domain: "HistoricalFrontMatterTests", code: 1) }
+        defer { sqlite3_close_v2(db) }
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else {
+            throw NSError(domain: "HistoricalFrontMatterTests", code: 2)
+        }
+        defer { sqlite3_finalize(stmt) }
+        var values: [String] = []
+        while sqlite3_step(stmt) == SQLITE_ROW { values.append(sqlite3_column_text(stmt, 0).map { String(cString: $0) } ?? "") }
+        return values
+    }
+
+    @Test("A historical text printed in front is marked as one, whatever the volume calls it", arguments: historical)
+    func aHistoricalText(_ section: Section) async throws {
+        try await withTempDir { dir in
+            let rows = try await FRUSDocumentParser().parse(volumeURL: Self.write(into: dir))
+            let row = try #require(rows.first { $0.documentId == section.id }, "\(section.id) has no row")
+            #expect(row.isFrontMatter && row.isHistoricalFrontMatter)
+            #expect(VolumeSection.historicalFrontMatterKinds.contains(section.kind))
+        }
+    }
+
+    @Test("A page the volume's editors wrote is front matter and no historical text", arguments: editorial)
+    func anEditorsPage(_ section: Section) async throws {
+        try await withTempDir { dir in
+            let rows = try await FRUSDocumentParser().parse(volumeURL: Self.write(into: dir))
+            let row = try #require(rows.first { $0.documentId == section.id }, "\(section.id) has no row")
+            #expect(row.isFrontMatter && !row.isHistoricalFrontMatter)
+        }
+    }
+
+    @Test("A section that holds documents is marked for its own text, and neither its documents nor a chapter is front matter")
+    func aSectionThatHoldsDocuments() async throws {
+        try await withTempDir { dir in
+            let url = try Self.write(into: dir)
+            let rows = try await FRUSDocumentParser().parse(volumeURL: url)
+            let marks = rows.map { "\($0.documentId) \($0.isFrontMatter) \($0.isHistoricalFrontMatter)" }
+            #expect(Array(marks.suffix(4)) == ["d48 false false", "s02 true true", "d49 false false", "ch1 false false"])
+            // The page the reader opens says the same as the row, for a section of either shape.
+            for id in ["s02", "Message", "preface", "ch1"] {
+                let page = try #require(try await FRUSDocumentParser().parseDocument(documentId: id, volumeURL: url))
+                #expect("\(id) \(page.isFrontMatter) \(page.isHistoricalFrontMatter)" == marks.first { $0.hasPrefix(id + " ") })
+                // A reader's own classification changes how a page is drawn, and not what the volume prints.
+                let note = page.applyingClassificationOverride(isEditorialNote: true)
+                #expect(note.isHistoricalFrontMatter == page.isHistoricalFrontMatter)
+            }
+        }
+    }
+
+    @Test("The index stores 2 for a historical text, 1 for an editors' page and 0 for everything else")
+    func theStoredMark() async throws {
+        #expect(IndexingPipeline.currentDateIndexVersion >= 81, "an index stored before 81 has 1 for both")
+        try await withTempDir { dir in
+            _ = try Self.write(into: dir)
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            try await pipeline.indexVolume(Self.volumeId)
+            #expect(try Self.column("SELECT document_id || ' ' || is_front_matter FROM document_cache ORDER BY document_order", in: dir)
+                    == Self.historical.map { "\($0.id) 2" } + Self.editorial.map { "\($0.id) 1" }
+                    + ["d48 0", "s02 2", "d49 0", "ch1 0"])
+        }
+    }
+
+    @Test("Search badges and leaves out front matter of either sort, as it did")
+    func searchReadsBothAsFrontMatter() async throws {
+        try await withTempDir { dir in
+            _ = try Self.write(into: dir)
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            try await pipeline.indexVolume(Self.volumeId)
+            // A word each of them prints: the message's, the preface's, the case statement's and the exhibit's.
+            let words = "troubles OR prepared OR registered OR certificate"
+            let all = try await pipeline.searchDocuments(
+                corpusMatch: words, userContentMatch: nil, filters: SearchSQLFilters(includeFrontMatter: true), limit: 20, offset: 0)
+            #expect(all.map { "\($0.documentId) \($0.isFrontMatter)" }.sorted()
+                    == ["d48 false", "message-of-the-president true", "preface true", "s02 true"])
+            let documents = try await pipeline.searchDocuments(
+                corpusMatch: words, userContentMatch: nil, filters: SearchSQLFilters(includeFrontMatter: false), limit: 20, offset: 0)
+            #expect(documents.map(\.documentId) == ["d48"])
+        }
+    }
+
+    @Test("The seven kinds are front matter kinds, and Browse opens each as a page")
+    func theKindsAreFrontMatter() {
+        #expect(VolumeSection.historicalFrontMatterKinds == Set(Self.historical.map(\.kind)))
+        #expect(VolumeSection.historicalFrontMatterKinds.isSubset(of: VolumeSection.frontMatterKinds))
+        #expect(VolumeSection.historicalFrontMatterKinds.isSubset(of: VolumeSection.proseReadableKinds))
     }
 }

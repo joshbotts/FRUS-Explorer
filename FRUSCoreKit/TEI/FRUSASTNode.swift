@@ -31,6 +31,8 @@ import Foundation
 ///          1981–88 vol. XVI names the people and terms a document mentions.
 ///   1.6 — 2026-12-22 (L171, index version 81, decision 1155): `isSection`, which tells a chapter the
 ///          parser gives a page of its own from a document.
+///   1.7 — 2026-12-22 (L171, index version 81, the owner's answer 822): `isHistoricalFrontMatter`, which tells a
+///          President's message printed in front of a volume from the preface its editors wrote.
 public struct FRUSDocumentAST: Sendable {
     /// The value of the `xml:id` attribute on the `<div type="document">` element.
     /// e.g. `"d1"`, `"d42"`. Stable identifier used to locate documents within a volume.
@@ -66,6 +68,13 @@ public struct FRUSDocumentAST: Sendable {
     /// `false` for primary-source documents (`<div type="document">`) and editorial
     /// notes (`<div type="editorialNote">`).
     public let isFrontMatter: Bool
+
+    /// `true` when this front matter is a historical text the volume prints, and not a page its editors wrote: a
+    /// President's message to Congress, a statement of a case (`VolumeSection.historicalFrontMatterKinds`, the owner's
+    /// answer 822). ``isFrontMatter`` is `true` too wherever this is, and an ordinary document has neither.
+    ///
+    /// `IndexingPipeline` stores it as 2 in `document_cache.is_front_matter`.
+    public let isHistoricalFrontMatter: Bool
 
     /// `true` when this is a section of the volume that the parser gives a page of its own, and not a
     /// document: a chapter with words of its own, a preface, a list opened by its id (decision 1155).
@@ -145,6 +154,7 @@ public struct FRUSDocumentAST: Sendable {
         dateTimeMin: String? = nil,
         dateTimeMax: String? = nil,
         isFrontMatter: Bool = false,
+        isHistoricalFrontMatter: Bool = false,
         isSection: Bool = false,
         printedNumber: String? = nil,
         startPage: PageNumber? = nil,
@@ -156,6 +166,7 @@ public struct FRUSDocumentAST: Sendable {
         self.dateTimeMin = dateTimeMin
         self.dateTimeMax = dateTimeMax
         self.isFrontMatter = isFrontMatter
+        self.isHistoricalFrontMatter = isHistoricalFrontMatter
         self.isSection = isSection
         self.printedNumber = printedNumber
         self.startPage = startPage
@@ -181,7 +192,8 @@ public struct FRUSDocumentAST: Sendable {
     /// This AST with `pages` added after any pages a container already carried to it (#1510).
     func carrying(_ pages: [PageNumber]) -> FRUSDocumentAST {
         FRUSDocumentAST(documentId: documentId, nodes: nodes, dateTimeMin: dateTimeMin,
-                        dateTimeMax: dateTimeMax, isFrontMatter: isFrontMatter, isSection: isSection,
+                        dateTimeMax: dateTimeMax, isFrontMatter: isFrontMatter,
+                        isHistoricalFrontMatter: isHistoricalFrontMatter, isSection: isSection,
                         printedNumber: printedNumber, startPage: startPage,
                         carriedPages: carriedPages + pages,
                         annotatedReferences: annotatedReferences)
@@ -227,6 +239,7 @@ extension FRUSDocumentAST {
             dateTimeMin: dateTimeMin,
             dateTimeMax: dateTimeMax,
             isFrontMatter: isFrontMatter,
+            isHistoricalFrontMatter: isHistoricalFrontMatter,
             isSection: isSection,
             printedNumber: printedNumber,
             startPage: startPage,

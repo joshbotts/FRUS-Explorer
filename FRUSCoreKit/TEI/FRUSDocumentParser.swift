@@ -187,6 +187,8 @@ import SourceNoteKit
 ///   2.22 — 2026-12-22 (L171, index version 81): a Sources section's published part is read by the rule the generators
 ///          share (`CollectionKeying.PublishedSourcesPart`);
 ///          and a section given a page of its own is marked as one (`FRUSDocumentAST.isSection`)
+///   2.23 — 2026-12-22 (L171, index version 81): front matter that is a historical text is marked as one
+///          (`FRUSDocumentAST.isHistoricalFrontMatter`, `VolumeSection.historicalFrontMatterKinds`)
 public actor FRUSDocumentParser {
 
     public init() {}
@@ -1333,7 +1335,9 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
                 // message under its own pagination — would otherwise be the page's answer. Its own
                 // breaks, in its nodes, are indexed as they always were.
                 documents.append(FRUSDocumentAST(documentId: docId, nodes: nodes,
-                                                 isFrontMatter: decision.isFrontMatter, isSection: true))
+                                                 isFrontMatter: decision.isFrontMatter,
+                                                 isHistoricalFrontMatter: decision.isHistoricalFrontMatter,
+                                                 isSection: true))
                 emitted.append((frame.openIndex, true))
             }
             if !stack.isEmpty {
@@ -1431,6 +1435,9 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
         var nodes: [FRUSASTNode]?
         /// Whether the row is front matter (`document_cache.is_front_matter`).
         var isFrontMatter = false
+        /// Whether that front matter is a historical text, and not a page the volume's editors wrote (the owner's
+        /// answer 822). It goes by the section's kind alone, as ``isFrontMatter`` does for these kinds.
+        var isHistoricalFrontMatter = false
         /// The breaks a container of sections leaves, for ``finishParse()`` (#1510).
         var carried: [(divsOpenedBefore: Int, page: PageNumber)] = []
     }
@@ -1475,6 +1482,8 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
         let isFrontMatter = kind == "editorial-note"
             ? stack.contains { $0.elementName == "front" || $0.elementName == "back" }
             : VolumeSection.frontMatterKinds.contains(kind) && kind != "front"
+        // Index version 81: which of it is a historical text, for the choice that leaves the editors' pages out of Search.
+        let isHistorical = VolumeSection.historicalFrontMatterKinds.contains(kind)
 
         if frame.hasChildDocuments {
             // Its own text is what is written directly inside it. What a division inside it
@@ -1485,7 +1494,7 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
             guard Self.printsTextOfItsOwn(nodes) || Self.headingHoldsNote(nodes) else {
                 return SectionDecision(nodes: nil)
             }
-            return SectionDecision(nodes: nodes, isFrontMatter: isFrontMatter)
+            return SectionDecision(nodes: nodes, isFrontMatter: isFrontMatter, isHistoricalFrontMatter: isHistorical)
         }
 
         // Prose-only structural section (preface, press release, summary, etc.)
@@ -1498,7 +1507,8 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
         // noise to full-text search. The section becomes its own indexed
         // entity; children are not bubbled to the parent.
         guard Self.promotableQuasiDocumentKinds.contains(kind), !frame.children.isEmpty else { return nil }
-        var decision = SectionDecision(nodes: frame.children, isFrontMatter: isFrontMatter)
+        var decision = SectionDecision(nodes: frame.children, isFrontMatter: isFrontMatter,
+                                       isHistoricalFrontMatter: isHistorical)
         // #1510 (owner decision D1): a compilation, chapter or subchapter holding a section the
         // parser promotes is a CONTAINER, which history.state.gov shows as a list of what it
         // holds. One that holds nothing but its heading is not indexed at all; one with text of

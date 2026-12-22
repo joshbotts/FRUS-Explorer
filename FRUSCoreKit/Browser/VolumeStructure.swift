@@ -44,6 +44,8 @@ import Foundation
 ///   2.4 — 2026-12-05 (R10c, decision 513): both take `acknowledgements`, the corpus schema's
 ///          spelling, which `frus1917-72PubDip` prints since corpus `e971439bc`, so its
 ///          Acknowledgements are flagged front matter and open in the reader again.
+///   2.5 — 2026-12-22 (L171, index version 81): ``historicalFrontMatterKinds``, the front matter that is a historical
+///          text and not the editors' own page. No stored value of this type changes.
 public struct VolumeSection: Sendable, Identifiable, Codable, Hashable {
 
     /// The `xml:id` attribute of the enclosing `<div>`, or a generated stable string
@@ -114,6 +116,21 @@ public struct VolumeSection: Sendable, Identifiable, Codable, Hashable {
         // `frus1917-72PubDip`'s Acknowledgements, under the schema's spelling since corpus
         // `e971439bc` (R10c, decision 513).
         "acknowledgements",
+    ]
+
+    /// The front matter kinds that are historical texts and not the editors' own pages (the owner's answer 822): a
+    /// President's message to Congress or proclamation (`historical-document`, `message`, `message1`), the
+    /// recommendations of 1876, the Secretary of State's report of 1896, and a memorandum and a report of two
+    /// arbitrations in 1902. Every other kind of ``frontMatterKinds`` is the editors', `abstract` with them: in two
+    /// volumes of the Treaty of Washington papers it says what the volume holds.
+    ///
+    /// They go by the section's kind and not by where it stands. At corpus `e971439bc` they are 125 sections in 76
+    /// volumes: 87 in a volume's `<front>`, 21 in its body (the papers of 1902's two arbitrations, 14 of which hold
+    /// documents) and 17 in its `<back>` (*Public Diplomacy*'s appendixes). A document's own `subtype` is
+    /// `historical-document` too, but a document is no front matter and never has the mark.
+    public static let historicalFrontMatterKinds: Set<String> = [
+        "historical-document", "message", "message1", "recommendations", "report",
+        "translation-of-the-memorandum", "united-states",
     ]
 
     /// Kinds whose content is prose (or a rendered list) that `DocumentView` can

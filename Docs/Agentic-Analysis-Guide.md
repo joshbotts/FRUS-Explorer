@@ -415,7 +415,7 @@ the three volumes published only in part ([§1](#1-what-you-are-working-with)).
 | `source_note` | The editors' source note, verbatim: where the printed document came from. |
 | `body_text` | Flattened document text. **Footnotes are included** — see [§7.2](#72-footnotes-are-inside-body_text). |
 | `is_editorial_note` | 1 for editorial notes — the editors' own connective prose, not a historical document. From index version 76, 138 rows the TEI tags as editorial notes are printed documents it gives a source note of their own (memoranda, telegrams, letters and minutes, 132 of them in the volumes covering 1932–1954, such as `frus1941-43` d291, Churchill's memorandum of June 15, 1942): they carry that note in `source_note`, 131 their `dateline`, and each a `document_sources` row ([§4.4](#44-archival-provenance)), 114 with a marking. The flag stays 1 on them, since the TEI tags them so; before 76 their three fields were empty. |
-| `is_front_matter` | 1 for front matter (preface, sources section, abbreviations, persons list). |
+| `is_front_matter` | 0 for a document and for a section of the volume's body. Above 0 for front matter, and from index version 81 the value says which sort: **1** for a page the volume's editors wrote (a preface, a list of abbreviations, a press release, a note on covert actions; 978 rows in the full index), **2** for a historical text the volume prints there (a President's message to Congress, the statement of a case; 125 rows in 76 volumes). Before 81 both sorts are 1. So write `= 0` to leave front matter out and `> 0` to keep it alone, and count it with `SUM(is_front_matter > 0)`: `= 1` misses the historical texts, and a plain `SUM` counts each of them twice. |
 | `despatch_serial` | The pre-1906 despatch/instruction serial number, where one exists. |
 | `document_order` | From index version 76, the row's place in its volume, from 0: the order the volume's file prints its rows in, which every re-index writes. **Order a volume's rows by it, not by `rowid`**: a re-index keeps a row's `rowid`, since the FTS index keys on it, so a document a later index version or a corrected file added has a `rowid` after the rest of its volume, and in a library upgraded in place 361 of the 553 volumes had another `rowid` order than a fresh index of the same files. `NULL` on a volume indexed before 76. |
 | `summary_text`, `note_text` | **Yours**, not the corpus. One row per document, not one per note: `note_text` holds **every** note on the document, oldest first, joined by a blank line. See [§7.6](#76-summaries-are-not-sources). |
@@ -920,7 +920,7 @@ Run this before anything else, every session, and put its output in your notes.
 ```sql
 SELECT COUNT(DISTINCT volume_id) AS volumes,
        COUNT(*)                  AS rows_total,
-       SUM(is_front_matter)      AS front_matter,
+       SUM(is_front_matter > 0)  AS front_matter,
        SUM(is_editorial_note)    AS editorial_notes
 FROM document_cache;
 ```
@@ -1616,7 +1616,7 @@ do not answer it in SQL. An approximation here is indistinguishable from an answ
 
 COVERAGE
 - Before anything else, run the coverage query and report it:
-  SELECT COUNT(DISTINCT volume_id), COUNT(*), SUM(is_front_matter), SUM(is_editorial_note)
+  SELECT COUNT(DISTINCT volume_id), COUNT(*), SUM(is_front_matter > 0), SUM(is_editorial_note)
   FROM document_cache;
 - The full series is 553 volumes. This database has only what I downloaded. Every count is
   conditional on that; say so in every summary, with the volume count.
@@ -1627,7 +1627,8 @@ IDENTITY
 - Never use or report document_cache.rowid as an identifier.
 
 EXCLUSIONS
-- Exclude is_front_matter = 1 and is_editorial_note = 1 unless I ask for them.
+- Exclude front matter (is_front_matter > 0) and editorial notes (is_editorial_note = 1) unless I
+  ask for them.
 - NEVER read or quote summary_text or note_text. They are my own AI summaries and notes, not
   historical sources.
 - Exclude cross_references where is_broken = 1.

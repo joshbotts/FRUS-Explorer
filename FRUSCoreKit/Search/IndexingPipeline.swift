@@ -684,6 +684,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         "File", "Files" or "Folder" alone. No code here changed
 ///  4.92 — 2026-12-22 (L171, index version 81, the owner's answer 814): a footnote's citation keeps a lot's name whole
 ///         where the name holds parentheses. No code here changed
+///  4.93 — 2026-12-22 (L171, index version 81, the owner's answer 822): front matter that is a historical text stores 2 in
+///         `is_front_matter`, and the editors' own stores 1 as before (`DocumentCacheRow.frontMatterMark`)
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2121,6 +2123,10 @@ public actor IndexingPipeline {
     ///     `FootnoteCitationScanner.endOfParentheses(inLotNameOf:openedAt:after:)`): a footnote's citation of "S/S–NSC
     ///     (Miscellaneous) Files: Lot 66 D 95" began at "Files". 769 `external_citations` rows in 74 volumes take the
     ///     whole name in `raw_text`, 730 of them lot 66 D 95's. No other column changes, and no other kind of row.
+    ///   - **Front matter that is a historical text** (the owner's answer 822,
+    ///     `VolumeSection.historicalFrontMatterKinds`): `is_front_matter` is 2 on 125 sections in 76 volumes, most of them
+    ///     a President's message to Congress, and stays 1 on the 978 pages the volumes' editors wrote. No column is
+    ///     added, and what asks whether the value is 0 answers as it did (`DocumentCacheRow.frontMatterMark`).
     public static let currentDateIndexVersion: Int = 81
 
     /// UserDefaults key under which the installed date-index version is persisted.
@@ -7603,6 +7609,7 @@ public actor IndexingPipeline {
                 userTagIds: nil, summaryText: nil, noteText: nil,
                 isEditorialNote: isEditorialNote,
                 isFrontMatter: astDoc.isFrontMatter,
+                isHistoricalFrontMatter: astDoc.isHistoricalFrontMatter,
                 despatchSerial: despatchSerial,
                 documentOrder: position,
                 datelineApparentTypo: Self.extractDatelineApparentTypo(from: astDoc.nodes)
@@ -9781,6 +9788,7 @@ public actor IndexingPipeline {
         try? exec("ALTER TABLE document_dates ADD COLUMN date_certainty TEXT")
         try exec("CREATE INDEX IF NOT EXISTS idx_doc_dates ON document_dates(date_iso)")
         try exec("CREATE INDEX IF NOT EXISTS idx_doc_dates_max ON document_dates(date_iso_max)")
+        // `is_front_matter` is 0, 1 or, since index version 81, 2: `DocumentCacheRow.frontMatterMark` says which.
         try exec("""
             CREATE TABLE IF NOT EXISTS document_cache (
                 volume_id TEXT NOT NULL,
@@ -10637,7 +10645,7 @@ public actor IndexingPipeline {
                 auxBindOptional(stmt, 10, row.summaryText)
                 auxBindOptional(stmt, 11, row.noteText)
                 sqlite3_bind_int(stmt, 12, row.isEditorialNote ? 1 : 0)
-                sqlite3_bind_int(stmt, 13, row.isFrontMatter  ? 1 : 0)
+                sqlite3_bind_int(stmt, 13, row.frontMatterMark)
                 auxBindOptional(stmt, 14, row.despatchSerial)
                 if let order = row.documentOrder {
                     sqlite3_bind_int64(stmt, 15, Int64(order))
@@ -15174,6 +15182,7 @@ public actor IndexingPipeline {
             noteText: auxColumnString(stmt, 8),
             isEditorialNote: sqlite3_column_int(stmt, 9) != 0,
             isFrontMatter:   sqlite3_column_int(stmt, 10) != 0,
+            isHistoricalFrontMatter: sqlite3_column_int(stmt, 10) == DocumentCacheRow.historicalFrontMatterMark,
             despatchSerial:  auxColumnString(stmt, 11)
         )
     }
@@ -16794,6 +16803,22 @@ struct DocumentCacheRow: Sendable {
     /// `true` when the document was promoted from a prose-only front-matter structural
     /// section (preface, introduction, prefatoryNote, terms, etc.).
     let isFrontMatter: Bool
+    /// `true` when that front matter is a historical text, such as a President's message to Congress, and not a page the
+    /// volume's editors wrote (`FRUSDocumentAST.isHistoricalFrontMatter`, index version 81).
+    let isHistoricalFrontMatter: Bool
+
+    /// What `document_cache.is_front_matter` holds for front matter that is a historical text.
+    static let historicalFrontMatterMark: Int32 = 2
+
+    /// What `document_cache.is_front_matter` holds for this row (the owner's answer 822, index version 81): 0 for a
+    /// document and for a section that is no front matter, 1 for front matter the volume's editors wrote, and 2 for
+    /// front matter that is a historical text. Before version 81 all front matter was 1.
+    ///
+    /// **So ask whether it is 0, and not whether it is 1**, for front matter of either sort. One column holds both facts,
+    /// and not a second column beside it, because `idx_document_cache_facet` opens on this one, and because SQLite
+    /// writes a stored row again in place only when it keeps its size: a new column makes every row longer, and the
+    /// first index pass after an update would write the whole table's text again for 125 rows.
+    var frontMatterMark: Int32 { isHistoricalFrontMatter ? Self.historicalFrontMatterMark : isFrontMatter ? 1 : 0 }
     /// The pre-1906 despatch/instruction serial printed above the document (#965), as the post
     /// numbered it — `74`, `25½`, `4 (Greek Series)`. `nil` for every document that prints none,
     /// which is the overwhelming majority: the serial is a pre-decimal-file convention.
