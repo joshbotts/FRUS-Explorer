@@ -14715,6 +14715,71 @@ private final class RestingCapEditorHost {
         return controller == nil
     }
 }
+
+// MARK: - CollectionSettingsRowDrawnTests
+
+/// The Outline's **Collection settings** row as an iPhone's list draws it, read back from its picture (L165, the owner's
+/// answer 732).
+///
+/// At an accessibility text size a list sets a label's icon inside the first line of its words. At the largest, on an
+/// iPhone 17, the gear left that line too narrow for *Collection*, which broke inside the word: "Collec-tion settings".
+/// The row draws its words alone there since L165. The width is the list's to give, so the row is drawn in one.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (plan of record row L165): initial implementation
+@Suite("The Collection settings row as drawn (L165)")
+@MainActor
+struct CollectionSettingsRowDrawnTests {
+
+    /// The lines Vision reads in the row, in a list as wide as an iPhone 17's screen at text size `size`.
+    private func lines(at size: UIContentSizeCategory) async throws -> [String] {
+        let scene = try #require(
+            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+            "The test host has no window scene to draw the row in")
+        let list = NavigationStack {
+            List {
+                NavigationLink {
+                    EmptyView()
+                } label: {
+                    CollectionSettingsRowLabel(
+                        caption: "Exports the full text of each document, with your notes and footnotes.")
+                }
+            }
+        }
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 402, height: 600)
+        window.overrideUserInterfaceStyle = .light
+        window.traitOverrides.preferredContentSizeCategory = size
+        window.rootViewController = UIHostingController(rootView: list)
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        // A list lays its rows out over a pass or two of the run loop.
+        var read: [String] = []
+        for _ in 0..<15 where !read.contains(where: { $0.contains("Exports") }) {
+            try await Task.sleep(for: .milliseconds(200))
+            window.layoutIfNeeded()
+            read = try RestingCapEditorHost.recognizedLines(in: window)
+        }
+        return read
+    }
+
+    @Test("At the largest text size the row breaks between its two words, not inside one (L165)")
+    func theLargestSizeKeepsCollectionWhole() async throws {
+        let read = try await lines(at: .accessibilityExtraExtraExtraLarge)
+        #expect(read.contains("Collection"), "\(read)")
+        #expect(read.contains("settings"), "\(read)")
+    }
+
+    @Test("At the default size the row's title is on one line, over its caption (L165)")
+    func theDefaultSizeKeepsOneLine() async throws {
+        let read = try await lines(at: .large)
+        #expect(read.contains("Collection settings"), "\(read)")
+        #expect(read.contains { $0.contains("Exports the full text") }, "\(read)")
+    }
+}
 #endif
 
 // MARK: - CollectionProseAppearanceTests
