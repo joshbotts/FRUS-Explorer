@@ -134,8 +134,9 @@ import SourceNoteKit
 ///   1.16 — L112: a cell of a row the volume marks as a label (`<row role="label">`) says so (`TableCell.inLabelRow`),
 ///          which Word reads. The reader's HTML and the flat text do not read it, so `kVersion` does not move
 ///   1.17 — L173: a note tagged as a source note in a volume of 1906 or earlier is words of the book's own, such as
-///          "[Translation.]", and converts to them (`.printedMark`) in place of a marker and a body (the owner's
-///          answer 795). The counter still counts it, so every later note keeps its key. **`kVersion` is deliberately
+///          "[Translation.]", and so is a later one that is only a mark ("[Enclosure]"). Each converts to its words
+///          (`.printedMark`) in place of a marker and a body (the owner's answer 795). The counter still counts it, so
+///          every later note keeps its key. **`kVersion` is deliberately
 ///          NOT bumped:** `flatText` skips the mark as it skipped the marker, so every document's flat text and
 ///          `body_hash` are byte-identical and no stored highlight goes stale
 public struct ASTToRenderNodeConverter {
@@ -674,11 +675,14 @@ public struct ASTToRenderNodeConverter {
 
     /// Whether the note holding `children`, which the file tags as a source note, is words of the book's own.
     ///
-    /// The rule is the shared parser's, so that the page and the index can't come to differ. A converter that isn't
-    /// told its volume keeps every note a note: the index's builds only the flat text, which holds neither.
+    /// The rule is the shared parser's, so that the page and the index can't come to differ. It judges the note by its
+    /// own words: 28 of the later marks hold a footnote ("[Attachment]", then the footnote's number), whose text isn't
+    /// the mark's. A converter that isn't told its volume keeps every note a note: the index's builds only the flat
+    /// text, which holds neither.
     private func isPrintedMark(_ children: [FRUSASTNode]) -> Bool {
         guard let volumeId else { return false }
-        return !SourceNoteParser.volumeCanHaveSourceNotes(volumeId)
+        let words = FRUSASTNode.printedText(of: children, excludingFootnotes: true)
+        return SourceNoteParser.sourceNote(words, inVolume: volumeId) == nil
     }
 
     // MARK: - Figures (#1516)

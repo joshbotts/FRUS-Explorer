@@ -367,7 +367,8 @@ struct NamedReferencesTests {
 // MARK: - Words of the book's own, tagged as a source note (L173)
 
 /// Documents in which the volume's file tags words the book prints, such as "[Extract.]", as a source note (the owner's
-/// answer 795), each cut down to what the tests read, and one that prints a real source note.
+/// answer 795), each cut down to what the tests read: three of 1906 and earlier, whose volumes print no source notes,
+/// and three later ones. ``despatch`` prints a real source note alone.
 ///
 /// Version history:
 ///   1.0 — L173: initial implementation
@@ -381,6 +382,15 @@ enum PrintedMarkFixtures {
         let body: String
         /// The words of the book's own, each as it is drawn, with its footnote's mark, and the text drawn after it.
         let marks: [(drawn: String, next: String)]
+        /// The document's real source note, where it prints one.
+        var sourceNote: String?
+        /// The numbers of its other notes, as printed.
+        var labels: [String] = []
+
+        /// The marks printed in brackets, without a footnote's number: words that stand nowhere else in the document.
+        var bracketed: [String] {
+            marks.filter { $0.drawn.hasPrefix("[") }.map { String($0.drawn.prefix { $0 != "]" }) + "]" }
+        }
 
         /// The document's `<div>`, as the volume holds it.
         var xml: String {
@@ -427,7 +437,7 @@ enum PrintedMarkFixtures {
         <p><hi rend="smallcaps">Sir</hi>: I have had the honor to receive the note which your excellency has been pleased to send me, dated the 23d instant.</p>
         <closer><signed>ALVARO COVARRUBIAS,</signed></closer>
         </frus:attachment>
-        """, marks: [("A.", "Mr. Kilpatrick to Mr. Covarrubias"), ("B.", "[Translation.]")])
+        """, marks: [("A.", "Mr. Kilpatrick to Mr. Covarrubias"), ("B.", "[Translation.]")], labels: ["*"])
 
     /// `frus1863p2` d293: the words above the heading, with a footnote of their own.
     static let circular = Document(volume: "frus1863p2", id: "d293", body: """
@@ -436,7 +446,7 @@ enum PrintedMarkFixtures {
         <opener><dateline rendition="#right"><placeName><hi rend="smallcaps">Department of State</hi>, <hi rend="italic">Washington</hi>,</placeName> <date calendar="gregorian" when="1863-06-16"><hi rend="italic">June</hi> 16, 1863.</date></dateline></opener>
         <p><hi rend="smallcaps">Sir:</hi> The military situation in the southwest remains unchanged.</p>
         <closer><signed>WILLIAM H. SEWARD.</signed></closer>
-        """, marks: [("[Circular.]*", "Mr. Seward to Mr. Koerner")])
+        """, marks: [("[Circular.]*", "Mr. Seward to Mr. Koerner")], labels: ["*"])
 
     /// `frus1909` d32: the file's number between the heading and the opener, which says where the despatch is kept.
     static let despatch = Document(volume: "frus1909", id: "d32", body: """
@@ -446,10 +456,52 @@ enum PrintedMarkFixtures {
         <seg rendition="#left">No. 374.]</seg></opener>
         <p><hi rend="smallcaps">Sir</hi>: I inclose for the embassy’s information copy of a note<note n="1" xml:id="d32fn3">Supra, note of October 25.</note> to the ambassador of Austria-Hungary.</p>
         <p>I am, etc.,</p>
-        """, marks: [])
+        """, marks: [], sourceNote: "File No. 14867/7.", labels: ["1"])
+
+    /// `frus1952-54v09p1` d339: a letter whose file number stands above the heading, and its enclosure under a mark.
+    static let laterEnclosure = Document(volume: "frus1952-54v09p1", id: "d339", body: """
+        <note rend="inline" type="source">886A.2553/4–1654</note>
+        <head>No. 339<lb/><hi rend="italic">The Secretary of Defense (<persName type="from">Wilson</persName>) to the <gloss type="to">Secretary of State</gloss></hi><note n="1" xml:id="d339fn1">The source text was attached to a memorandum by Cottman to Hadsel, dated Apr. 20, not printed.</note></head>
+        <opener><seg rendition="#left"><hi rend="smallcaps">secret</hi></seg>
+        <dateline rendition="#right"><placeName><hi rend="smallcaps">Washington</hi></placeName>, <date calendar="gregorian" when="1954-04-16">April 16, 1954</date>.</dateline></opener>
+        <p><hi rend="smallcaps">Dear Mr. Secretary:</hi> I should like to call your attention to the prospective conclusion of an agreement between the Saudi Arabian Government and the A. S. Onassis Company, as reported in American Embassy Jidda cable number 333 of 6 February 54.<note n="2" xml:id="d339fn2">Document 329.</note></p>
+        <closer><signed><hi rend="smallcaps">C. E. Wilson</hi></signed></closer>
+        <frus:attachment>
+        <note rend="inline" type="source">[Enclosure]</note>
+        <opener><dateline rendition="#right">[<placeName><hi rend="smallcaps">Washington</hi></placeName>,] <date calendar="gregorian" when="1954-03-18">March 18, 1954</date>.</dateline></opener>
+        <p><hi rend="smallcaps">My Dear Mr. Secretary:</hi> I refer to a recent State Department telegram which reported the prospective conclusion of an agreement.</p>
+        </frus:attachment>
+        """, marks: [("[Enclosure]", "[Washington,] March 18, 1954.")], sourceNote: "886A.2553/4–1654", labels: ["1", "2"])
+
+    /// `frus1955-57v15` d105: a memorandum whose heading calls its source note, and its attachment under a mark that holds
+    /// a footnote.
+    static let laterAttachment = Document(volume: "frus1955-57v15", id: "d105", body: """
+        <head>105. Memorandum From the Secretary of State’s Special Assistant (<persName type="from">Russell</persName>) to the <gloss type="to">Secretary of State</gloss><note n="1" type="source" xml:id="d105fn1">Source: Department of State, NEA Files: Lot 59 D 518, Cost of Arab-Israel Settlement. Top Secret; Alpha.</note></head>
+        <opener><dateline rendition="#right"><placeName><hi rend="italic">Washington</hi></placeName>, <date calendar="gregorian" when="1956-02-20"><hi rend="italic">February 20, 1956</hi></date>.</dateline></opener>
+        <p>I am listing in a separate memorandum<note n="2" xml:id="d105fn2">Not printed.</note> some of the points which I suggest for Mr. Anderson’s use.</p>
+        <frus:attachment>
+        <note rend="inline" type="source"><hi rend="strong">[Attachment]</hi><note n="3" xml:id="d105fn3">Top Secret; Alpha.</note></note>
+        <opener><dateline rendition="#right"><date calendar="gregorian" when="1956-02-17"><hi rend="italic">February 17, 1956.</hi></date></dateline></opener>
+        <p rend="center">A. THE NEGEV</p>
+        <p>This could be phrased in more general terms as the cession of the central Negev.</p>
+        </frus:attachment>
+        """, marks: [("[Attachment]3", "February 17, 1956.")],
+        sourceNote: "Source: Department of State, NEA Files: Lot 59 D 518, Cost of Arab-Israel Settlement. Top Secret; Alpha.",
+        labels: ["2", "3"])
+
+    /// `frus1948v02` d260: one of the ten later documents whose only note is a mark, so that nothing says where it's kept.
+    static let laterAppendix = Document(volume: "frus1948v02", id: "d260", body: """
+        <note rend="inline" type="source">Appendix “A”</note>
+        <opener><seg rendition="#center">[Translation]</seg></opener>
+        <head><hi rend="smallcaps">Comments of the Ministers-President Conference Regarding Document</hi> I</head>
+        <opener><seg rendition="#left"><hi rend="smallcaps">restricted</hi></seg>
+        <dateline rendition="#right">[<placeName><hi rend="smallcaps">Koblenz</hi></placeName>, <date calendar="gregorian" when="1948-07-10">July 10, 1948</date>.]</dateline></opener>
+        <p rend="flushleft">Subject: Constituent Assembly</p>
+        <p>The Ministers-President will assume the powers delegated to them on 1 July 1948 by the Military Governors of the American, British and French Zones.</p>
+        """, marks: [("Appendix “A”", "[Translation]")])
 
     /// The documents that hold such words.
-    static let marked = [letter, enclosures, circular]
+    static let marked = [letter, enclosures, circular, laterEnclosure, laterAttachment, laterAppendix]
 
     /// Converts `document` as the reader does. With `volumeKnown` false, as a converter that isn't told its volume does:
     /// every note stays a note, as it did before the row.
@@ -484,9 +536,12 @@ struct PrintedMarkRenderingTests {
         for mark in document.marks {
             #expect(page.contains(F.compact(mark.drawn + mark.next)), "“\(mark.drawn)” isn't above “\(mark.next)”: \(page)")
         }
-        #expect(!page.contains("[Extract.][Extract.]") && page.components(separatedBy: "[Circular.]").count <= 2)
+        for words in document.bracketed {
+            #expect(page.components(separatedBy: words).count == 2, "“\(words)” stands more than once: \(page)")
+        }
         let model = try await F.model(document)
-        #expect(model.sourceNoteKeys.isEmpty, "the page still has a source note: \(model.sourceNoteKeys)")
+        #expect(model.sourceNoteKeys.count == (document.sourceNote == nil ? 0 : 1), "\(model.sourceNoteKeys)")
+        if let note = document.sourceNote { #expect(page.contains(F.compact(note)), "the source note is gone: \(page)") }
     }
 
     @Test("A letter whose only note was such words has no symbol, no “Source note” and no list of footnotes")
@@ -500,23 +555,29 @@ struct PrintedMarkRenderingTests {
 
     @Test("A footnote inside the words keeps its mark after them and its text among the footnotes")
     func aFootnoteInsideTheWords() async throws {
-        let page = FRUSRenderNodeHTMLSerializer.reader.serialize(try await F.model(F.circular))
-        #expect(page.contains("data-skip=\"1\">[Circular.]<button class=\"fn-marker\""), "\(page)")
-        #expect(page.contains("popovertarget=\"fn-d293fn1\""), "\(page)")
-        #expect(page.components(separatedBy: "Same to other legations in Europe.").count >= 2, "\(page)")
-        // What an export asks before it prints a note: whether the text calls it.
-        let calls = FRUSDocumentRenderModel.callKeys(in: try await F.model(F.circular).bodyNodes)
-        #expect(calls.contains("d293fn1"), "\(calls)")
+        for (document, words, note, text) in [
+            (F.circular, "[Circular.]", "d293fn1", "Same to other legations in Europe."),
+            (F.laterAttachment, "<strong>[Attachment]</strong>", "d105fn3", "Top Secret; Alpha.")] {
+            let model = try await F.model(document)
+            let page = FRUSRenderNodeHTMLSerializer.reader.serialize(model)
+            #expect(page.contains("<p class=\"body printed-mark\" data-skip=\"1\">\(words)<button class=\"fn-marker\""), "\(page)")
+            #expect(page.contains("popovertarget=\"fn-\(note)\""), "\(page)")
+            #expect(page.contains(text), "\(page)")
+            // What an export asks before it prints a note: whether the text calls it.
+            let calls = FRUSDocumentRenderModel.callKeys(in: model.bodyNodes)
+            #expect(calls.contains(note), "\(calls)")
+        }
     }
 
     @Test("No highlight moves: the text that highlights are measured on is what it was", arguments: PrintedMarkFixtures.marked)
     func noHighlightMoves(_ document: PrintedMarkFixtures.Document) async throws {
         let now = try await F.model(document), before = try await F.model(document, volumeKnown: false)
-        #expect(!before.sourceNoteKeys.isEmpty, "the fixture has no note to turn into words")
+        #expect(before.sourceNoteKeys.count == now.sourceNoteKeys.count + document.marks.count,
+                "the fixture's notes aren't the ones turned into words")
         #expect(buildFlatText(from: now) == buildFlatText(from: before))
         #expect(ASTToRenderNodeConverter.renderingVersion(for: now)
                 == ASTToRenderNodeConverter.renderingVersion(for: before))
-        #expect(!buildFlatText(from: now).contains("[Extract.]") && !buildFlatText(from: now).contains("[Circular.]"))
+        for words in document.bracketed { #expect(!buildFlatText(from: now).contains(words)) }
     }
 
     @Test("A highlight made before the row is drawn on its own words, and one that crosses the mark leaves it whole")
@@ -546,7 +607,7 @@ struct PrintedMarkRenderingTests {
         }
         let now = notes(try await F.model(document)), before = notes(try await F.model(document, volumeKnown: false))
         #expect(now == before)
-        if document.id != F.letter.id { #expect(now.count == 1, "\(now)") }
+        #expect(now.count == document.labels.count, "\(now)")
     }
 
     @Test("From 1907 on, the file's number above a despatch stays its source note")

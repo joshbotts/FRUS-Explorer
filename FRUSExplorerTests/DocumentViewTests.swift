@@ -198,10 +198,10 @@ struct DocumentViewTests {
 
     /// A letter of 1861 prints "[Extract.]" under its heading, which its file tags as a source note. The page draws the
     /// words and has no note to hand on, so Source Explorer says there's none (the owner's answer 795). A despatch of 1909
-    /// prints its file's number there, which is its source.
-    @Test("The page hands Source Explorer no note for words of the book's own, and a later despatch's own (L173)")
+    /// prints its file's number there, which is its source, and a later letter's mark is its enclosure's, not its own.
+    @Test("The page hands Source Explorer a document's real source note, and none for words of the book's own (L173)")
     func sourceNoteHandedOn() async throws {
-        for (document, note) in [(PrintedMarkFixtures.letter, nil), (PrintedMarkFixtures.despatch, "File No. 14867/7.")] {
+        for document in PrintedMarkFixtures.marked + [PrintedMarkFixtures.despatch] {
             let xml = """
             <?xml version="1.0" encoding="UTF-8"?>
             <TEI xmlns="http://www.tei-c.org/ns/1.0" xmlns:frus="http://history.state.gov/frus/ns/1.0">
@@ -216,7 +216,7 @@ struct DocumentViewTests {
                                        parser: FRUSDocumentParser())
             await vm.load(volumeURL: url)
             #expect(vm.renderModel != nil && vm.loadError == nil)
-            #expect(vm.sourceNote == note, "\(document.volume): \(vm.sourceNote ?? "none")")
+            #expect(vm.sourceNote == document.sourceNote, "\(document.volume): \(vm.sourceNote ?? "none")")
         }
     }
 

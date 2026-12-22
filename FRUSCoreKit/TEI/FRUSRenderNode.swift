@@ -130,7 +130,7 @@ public indirect enum FRUSRenderNode: Sendable {
     // MARK: Printed Marks (L173)
 
     /// Words the book prints in its text that the volume's file tags as a source note: `[Translation.]`,
-    /// `[Extract.]`, `No. 263.` (the owner's answer 795). The children are the note's own.
+    /// `[Extract.]`, `No. 263.`, `[Enclosure]` (the owner's answer 795). The children are the note's own.
     ///
     /// Drawn as text where the note stands: a line of its own between blocks, and part of the line
     /// inside one. It cites nothing, so no archival symbol stands for it and no list of notes holds it.

@@ -54,6 +54,16 @@ enum SourceNoteCallFixtures {
         volume: "frus1867p2", id: "d154", xml: PrintedMarkFixtures.enclosures.body, sourceWords: "A.",
         passage: "I have the honor to transmit to your excellency a copy of a communication received from my government.")
 
+    /// `frus1952-54v09p1` d339, a letter with a source note, whose enclosure stands under a mark (L173).
+    static let laterEnclosure = Document(
+        volume: "frus1952-54v09p1", id: "d339", xml: PrintedMarkFixtures.laterEnclosure.body,
+        sourceWords: "886A.2553/4–1654", passage: "I should like to call your attention to the prospective conclusion")
+
+    /// `frus1948v02` d260, whose only note is a mark (L173).
+    static let laterAppendix = Document(
+        volume: "frus1948v02", id: "d260", xml: PrintedMarkFixtures.laterAppendix.body, sourceWords: "Appendix “A”",
+        passage: "The Ministers-President will assume the powers delegated to them on 1 July 1948")
+
     static let despatch = Document(
         volume: "frus1861", id: "d5",
         xml: """
@@ -98,7 +108,7 @@ enum SourceNoteCallFixtures {
     static let documents = [fileNumber, directive, memorandum]
 
     /// Every document here, those that print words of the book's own among them (L173).
-    static let all = documents + [despatch, enclosures]
+    static let all = documents + [despatch, enclosures, laterEnclosure, laterAppendix]
 
     /// Writes each fixture volume, its one document numbered as the corpus numbers it.
     static func writeVolumes(to directory: URL) throws -> [String: URL] {
@@ -425,11 +435,35 @@ struct CollectionPrintedMarkTests {
         }
     }
 
+    @Test("A later document prints its enclosure's mark above it and its own source note, and none where a mark is the only note")
+    func laterVolumes() async throws {
+        try await withOmissionMarksDirectory { dir in
+            let store = try await F.store(in: dir)
+            for (doc, fixture) in [(F.laterEnclosure, PrintedMarkFixtures.laterEnclosure),
+                                   (F.laterAppendix, PrintedMarkFixtures.laterAppendix)] {
+                for sourceNote in [false, true] {
+                    let words = compact(OmissionMarkFixtures.printedWords(
+                        try await F.page(doc, depth: .full, sourceNote: sourceNote, store: store)))
+                    let at = "\(doc.id), Source note \(sourceNote): \(words)"
+                    for mark in fixture.marks {
+                        #expect(words.contains(compact(mark.drawn + mark.next)), "“\(mark.drawn)” isn't above its text, \(at)")
+                        #expect(words.components(separatedBy: compact(mark.drawn)).count == 2, "it doesn't print once, \(at)")
+                    }
+                    let source = sourceNote ? fixture.sourceNote : nil
+                    #expect(words.components(separatedBy: "Source:").count == (source == nil ? 1 : 2), "\(at)")
+                    if let source { #expect(words.contains(compact("Source:" + source)), "\(at)") }
+                }
+            }
+        }
+    }
+
     @Test("Word prints the words as a paragraph of the text, and neither as a footnote nor as a source")
     func word() async throws {
         try await withOmissionMarksDirectory { dir in
             let store = try await F.store(in: dir)
-            for (doc, words) in [(F.despatch, ["[Extract.]"]), (F.enclosures, ["A.", "B."])] {
+            for (doc, words, source) in [(F.despatch, ["[Extract.]"], nil), (F.enclosures, ["A.", "B."], nil),
+                                         (F.laterEnclosure, ["[Enclosure]"], "Source: 886A.2553/4–1654"),
+                                         (F.laterAppendix, ["Appendix “A”"], nil)] as [(F.Document, [String], String?)] {
                 for sourceNote in [false, true] {
                     let collection = try F.collection(doc, depth: .full, sourceNote: sourceNote, store: store)
                     let data = DocxCollectionExporter().documentData(
@@ -445,9 +479,10 @@ struct CollectionPrintedMarkTests {
                         #expect(paragraphs.filter { $0 == mark }.count == 1,
                                 "\(doc.id): “\(mark)” isn't one paragraph, Source note \(sourceNote): \(paragraphs)")
                     }
-                    #expect(!paragraphs.contains { $0.contains("Source:") }, "\(doc.id), Source note \(sourceNote)")
+                    #expect(paragraphs.filter { $0.contains("Source:") } == (sourceNote ? [source].compactMap { $0 } : []),
+                            "\(doc.id), Source note \(sourceNote): \(paragraphs)")
                     let notes = CrossReferenceLinkFixtures.part("word/footnotes.xml", root: "w:footnotes", in: package) ?? ""
-                    #expect(!notes.contains("[Extract.]") && !notes.contains(">A.<") && !notes.contains(">B.<"), "\(notes)")
+                    for mark in words { #expect(!notes.contains(">\(mark)<"), "\(notes)") }
                 }
             }
         }

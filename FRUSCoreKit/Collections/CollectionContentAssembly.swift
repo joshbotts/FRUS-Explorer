@@ -1523,7 +1523,7 @@ public struct CollectionContentAssembly {
             let stored = try? await source.indexingPipeline?
                 .fetchDocumentSourceNote(volumeId: ref.volumeId,
                                          documentId: ref.documentId)
-            // An index made before the rule still holds the marks a volume of 1906 or earlier prints (L173).
+            // An index made before the rule still holds words of the book's own as a note (L173).
             resolvedSourceNote = SourceNoteParser.sourceNote(stored, inVolume: ref.volumeId)
         } else {
             resolvedSourceNote = nil

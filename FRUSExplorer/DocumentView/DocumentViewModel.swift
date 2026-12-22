@@ -624,7 +624,7 @@ public final class DocumentViewModel {
         // Store plain text for summarization before converting to render model
         documentPlainText = SummarizationService.documentText(from: ast.nodes)
 
-        // The note Source Explorer reads, where the volume has source notes at all (the owner's answer 795).
+        // The note Source Explorer reads, where it says where the document is kept (the owner's answer 795).
         sourceNote = SourceNoteParser.sourceNote(extractSourceNote(from: ast.nodes), inVolume: entry.volumeId)
 
         // Convert AST → render model with the reader's lookups (FRUSCoreKit's
