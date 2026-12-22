@@ -695,6 +695,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         neighbors. No code here changed
 ///  4.97 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 6): the parser reads a box of one digit, and the
 ///         index leaves it out of `series_name` as it always has (`storedBox(_:)`)
+///  4.98 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 7): a lot's row stores the record group that its
+///         citation prints. No code here changed
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2149,6 +2151,12 @@ public actor IndexingPipeline {
     ///     20 documents and two footnotes store the number that they print in another form (`P–820123–1427`, `D750134—1067`).
     ///     The 91 documents that cite an N-Reel store what they did, and Archival Neighbors matches it now. Three decimal file
     ///     numbers are read where a sentence in lower case follows them (`frus1955-57v17` d83 and d127, `frus1958-60v06` d321).
+    ///   - **A box with its letter, or its number after a slash** (the owner's answer 797): three rows store the box as printed,
+    ///     `Box 11A` for `Box 11`, `Box 88H` for `Box 88` and `Box 14/15` for `Box 14`. The parser reads a box of one digit too,
+    ///     and the index still leaves it out (`storedBox(_:)`).
+    ///   - **A lot's record group, where its citation prints one** (the owner's answer 797,
+    ///     `SourceNoteParser.lotFileRecordGroup(_:citedIn:)`): ten `lot_file` rows in nine volumes store 330, 383 or 84, which
+    ///     stored the Department's 59.
     public static let currentDateIndexVersion: Int = 81
 
     /// UserDefaults key under which the installed date-index version is persisted.

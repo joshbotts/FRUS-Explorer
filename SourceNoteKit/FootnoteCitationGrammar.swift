@@ -164,6 +164,7 @@ public struct FootnoteArchivalCitation: Sendable, Equatable {
 ///          number is not the word "no" of an absence claim
 ///   1.10 — 2026-12-22 (L171, index version 81, the owner's answer 797): a film number is read in every form the volumes
 ///          print (``SourceNoteParser/printedFilmNumber(in:)``)
+///   1.11 — 2026-12-22 (L171, the owner's answer 797): a lot has the record group its clause prints
 public struct FootnoteCitationScanner: Sendable {
 
     /// How many body footnotes back an `Ibid.` may reach for the unit it inherits.
@@ -372,7 +373,7 @@ public struct FootnoteCitationScanner: Sendable {
                 let lot = String(clause[captured]).trimmingCharacters(in: .whitespaces)
                 results.append(FootnoteArchivalCitation(
                     anchor: .lotFile,
-                    parsed: .lotFile(recordGroup: SourceNoteParser.lotFileRecordGroup(lot),
+                    parsed: .lotFile(recordGroup: SourceNoteParser.lotFileRecordGroup(lot, citedIn: clause[..<whole.upperBound]),
                                      lotNumber: lot,
                                      fileIdentifier: boxOrFolder(in: clause)),
                     citation: clause, inherited: false))
@@ -390,7 +391,7 @@ public struct FootnoteCitationScanner: Sendable {
                 let lot = String(clause[captured]).trimmingCharacters(in: .whitespaces)
                 results.append(FootnoteArchivalCitation(
                     anchor: .lotFile,
-                    parsed: .lotFile(recordGroup: SourceNoteParser.lotFileRecordGroup(lot),
+                    parsed: .lotFile(recordGroup: SourceNoteParser.lotFileRecordGroup(lot, citedIn: clause[..<whole.upperBound]),
                                      lotNumber: lot,
                                      fileIdentifier: boxOrFolder(in: clause)),
                     citation: clause, inherited: false))

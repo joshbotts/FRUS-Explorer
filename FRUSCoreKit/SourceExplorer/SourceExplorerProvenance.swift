@@ -56,9 +56,9 @@ public enum SourceExplorerProvenance {
     ///
     /// Two producers reach this row and the view collapses them with `??`:
     ///
-    /// - `SourceNoteParser.lotFileRecordGroup(_:)` is a pure rule over the printed lot string —
-    ///   `RG-84` for an F-designator, `RG-59` otherwise. It reads the volumes and nothing else, so
-    ///   its answer is `.frusText`.
+    /// - `SourceNoteParser.lotFileRecordGroup(_:citedIn:)` reads the record group the citation
+    ///   prints before the lot, and where it prints none goes by the lot's letter: `RG-84` for an
+    ///   F-designator, `RG-59` otherwise. It reads the volumes and nothing else, so its answer is `.frusText`.
     /// - `CuratedLotResolutionsStore.recordGroup(forRawLot:)` is the owner's archival judgement
     ///   against NARA's catalogue, so its answer is `.naraCatalog`.
     ///

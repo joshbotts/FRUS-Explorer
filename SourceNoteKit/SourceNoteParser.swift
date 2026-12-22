@@ -664,6 +664,8 @@ public struct ArchiveCitation: Sendable {
 ///          is read
 ///   1.38 — 2026-12-22 (L171, index version 81, the owner's answer 797): a box of one digit is read in the National Archives'
 ///          notes and the CIA's, and a box's letter with its number (`extractBoxNumber(from:)`)
+///   1.39 — 2026-12-22 (L171, index version 81, the owner's answer 797): a lot is filed under the record group its own citation
+///          prints (`lotFileRecordGroup(_:citedIn:)`), and by its letter where the citation prints none
 public struct SourceNoteParser {
 
     public init() {}
@@ -2661,7 +2663,7 @@ public struct SourceNoteParser {
         let afterLot = String(scope[lotRange.upperBound...]).trimmingCharacters(in: .whitespaces)
         let (lotNumber, box) = splitLotAndBox(afterLot)
         guard !lotNumber.isEmpty else { return nil }
-        let rg = Self.lotFileRecordGroup(lotNumber)
+        let rg = Self.lotFileRecordGroup(lotNumber, citedIn: scope[..<lotRange.upperBound])
         return .lotFile(recordGroup: rg, lotNumber: lotNumber, fileIdentifier: box)
     }
 
@@ -2942,8 +2944,8 @@ public struct SourceNoteParser {
     )
 
     /// Extracts the record group number from a text string.
-    private func extractRG(from text: String) -> String? {
-        guard let regex = Self.rgRegex else { return nil }
+    private static func extractRG(from text: String) -> String? {
+        guard let regex = rgRegex else { return nil }
         let ns = NSRange(text.startIndex..., in: text)
         guard let match = regex.firstMatch(in: text, range: ns) else { return nil }
         if match.range(at: 1).location != NSNotFound,
@@ -3013,6 +3015,32 @@ public struct SourceNoteParser {
 
     private static let filmNumberRegex: NSRegularExpression? = try? NSRegularExpression(
         pattern: #"\b\#(filmNumberPattern)\b"#)
+
+    /// The record group of a lot, read from the citation that names it (the owner's answer 797, 2026-12-22): the one the citation
+    /// prints before the lot, or, where it prints none, the one the lot's letter names (``lotFileRecordGroup(_:)``).
+    ///
+    /// Of the 13,982 documents filed by a lot, 13,024 print no record group for it and 958 print one. Until index version 81 the
+    /// letter decided for them all, and ten were filed under the Department's Record Group 59 while their citation prints another:
+    /// *RG 330, OSD Files: Lot 63 A 1770* (`frus1958-60v06` d95), *RG 383, ACDA/DD Files: Lot 77 A 17* (`frus1961-63v07` d57),
+    /// *RG 84, Baghdad Post Files: Lot 76D453* (`frus1969-76v27` d231).
+    ///
+    /// **A post's lot stays in Record Group 84 where its citation prints 59.** The letter F marks a post's records: 163 source
+    /// notes print 84 before an F lot, and one prints 59, *RG 59, Addis Ababa Embassy Files: Lot 77 F 121* (`frus1969-76ve06`
+    /// d113), a lot that nine notes of its volume cite under 84. Three footnotes of `frus1964-68v31` do the same for the embassy at Lima.
+    ///
+    /// **The citation is the clause the lot stands in** (`FootnoteCitationScanner.clauses(of:)`), so that a record group printed
+    /// for another paper, before a semicolon, a parenthesis or the end of a sentence, is not taken for the lot's.
+    ///
+    /// - Parameters:
+    ///   - lotNumber: The lot as printed.
+    ///   - citation: The text that cites it, up to the lot, with the word "Lot".
+    /// - Returns: The record group as the parser writes one, `RG-330`.
+    public static func lotFileRecordGroup(_ lotNumber: String, citedIn citation: some StringProtocol) -> String {
+        let byLetter = lotFileRecordGroup(lotNumber)
+        guard let clause = FootnoteCitationScanner.clauses(of: String(citation)).last,
+              let printed = extractRG(from: clause) else { return byLetter }
+        return byLetter == "RG-84" && printed == "59" ? byLetter : "RG-\(printed)"
+    }
 
     /// Determines the record group for a lot file based on its letter designator.
     ///
@@ -3395,7 +3423,7 @@ public struct SourceNoteParser {
         let repositoryLeads = naraAcronymLeads || naraKeywords.contains {
             body.range(of: $0, options: [.caseInsensitive, .anchored]) != nil
         }
-        var rg = extractRG(from: body)
+        var rg = Self.extractRG(from: body)
         if rg == nil {
             // Nixon Presidential Materials without an explicit RG is its own
             // collection identity (the NARA-held White House materials, cited as
@@ -3413,7 +3441,7 @@ public struct SourceNoteParser {
                 rg = extractFRCRecordGroup(from: Self.strippingParentheticals(body))
             }
             // "Gift Collection (Record Group 200)" (`frus1964-68v15` d141): the opening's own record group, in parentheses.
-            if rg == nil { rg = extractRG(from: claim.text) }
+            if rg == nil { rg = Self.extractRG(from: claim.text) }
         }
         guard let rg else {
             // No RG number — fall through to let lot file or central files handle it
@@ -3565,9 +3593,7 @@ public struct SourceNoteParser {
         let afterLot = String(scope[lotKeyRange.upperBound...])
         let (lotNumber, box) = splitLotAndBox(afterLot)
         guard !lotNumber.isEmpty else { return nil }
-        // Determine RG from lot file letter designator:
-        // F-designator → RG 84 (post records); D-designator and others → RG 59
-        let rg = Self.lotFileRecordGroup(lotNumber)
+        let rg = Self.lotFileRecordGroup(lotNumber, citedIn: scope[..<lotKeyRange.upperBound])
         return .lotFile(recordGroup: rg, lotNumber: lotNumber, fileIdentifier: box)
     }
 
@@ -4125,7 +4151,7 @@ public struct SourceNoteParser {
         guard let (lotNumber, fullRange) = Self.firstLotReference(in: scope) else { return nil }
         let remainder = String(scope[fullRange.upperBound...])
         let box = extractBoxOrFileString(from: remainder)
-        return .lotFile(recordGroup: Self.lotFileRecordGroup(lotNumber),
+        return .lotFile(recordGroup: Self.lotFileRecordGroup(lotNumber, citedIn: scope[..<fullRange.upperBound]),
                         lotNumber: lotNumber, fileIdentifier: box)
     }
 
