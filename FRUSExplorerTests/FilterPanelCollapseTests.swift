@@ -36,6 +36,8 @@ import Testing
 /// Version history:
 ///   1.0 — filter-panel collapse: initial implementation
 ///   1.1 — 2026-12-13: L124 — ``FilterPersonFieldTests``, which types into the panel itself
+///   1.2 — 2026-12-22 (row L170, the owner's answer 789): ``FilterSearchScopeTests``, *Search Scope* in a Keywords search
+///         alone
 @Suite("Filter panel collapse and ordering")
 struct FilterPanelCollapseTests {
 
@@ -209,6 +211,147 @@ struct FilterPanelCollapseTests {
     }
 }
 
+// MARK: - FilterSearchScopeTests
+
+/// Filters offers *Search Scope* only where a Keywords search will read it (the owner's answer 789).
+///
+/// Until 1.1.1 the section stood in a Meaning search as well, with four choices that search never reads, and with
+/// document text off it said *Results will match only in summaries and/or research notes*, which was untrue there. The
+/// panel is hosted for real on iPhone, by `Form`'s own count of its sections and rows; which engine each host passes is
+/// read in its source, since no test can open the Mac's window.
+///
+/// Version history:
+///   1.0 — 2026-12-22: L170
+@Suite("Filters ▸ Search Scope, in a Keywords search alone") @MainActor
+struct FilterSearchScopeTests {
+
+    /// A view model over an index with nothing in it, which is all these tests need of one.
+    private static func viewModel() async throws -> (vm: SearchViewModel, remove: () -> Void) {
+        let fixture = try await PersonIndexFixture()
+        return (SearchViewModel(searchService: fixture.service), { fixture.remove() })
+    }
+
+    @Test("What a search reads counts as a filter in a Keywords search, and in a Meaning search it doesn't: the glyph stays unlit and Clear isn't offered")
+    func whatASearchReadsCountsInKeywordsAlone() async throws {
+        let (vm, remove) = try await Self.viewModel()
+        defer { remove() }
+        vm.documentTypeFilter = .all
+        let choices: [(name: String, turnOff: () -> Void, turnOn: () -> Void)] = [
+            ("document text", { vm.includeDocumentText = false }, { vm.includeDocumentText = true }),
+            ("summaries", { vm.includeSummaries = false }, { vm.includeSummaries = true }),
+            ("research notes", { vm.includeNotes = false }, { vm.includeNotes = true }),
+            ("front matter", { vm.includeFrontMatter = false }, { vm.includeFrontMatter = true }),
+        ]
+        for choice in choices { choice.turnOn() }
+        for choice in choices {
+            choice.turnOff()
+            vm.searchMode = .keywords
+            #expect(vm.hasActiveFilters, "\(choice.name) is off, and a Keywords search reads it")
+            vm.searchMode = .meaning
+            #expect(!vm.hasActiveFilters, "\(choice.name) is off, and a Meaning search never reads it")
+            choice.turnOn()
+        }
+        // A filter both engines read counts in both.
+        vm.documentTypeFilter = .editorialNotesOnly
+        for mode in SearchMode.allCases {
+            vm.searchMode = mode
+            #expect(vm.hasActiveFilters, "the document type narrows a \(mode.rawValue) search")
+        }
+    }
+
+    /// The compiler makes each host pass an engine. Only its source says that it's the window's own: the Mac's panel has a
+    /// view model of its own, whose engine nothing sets.
+    @Test("Both hosts pass the engine their own search runs on")
+    func hostsPassTheirOwnEngine() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+        for (path, engine) in [("FRUSExplorer/Search/SearchView.swift", "searchMode: vm.searchMode"),
+                               ("FRUSExplorer/App/SearchSheet.swift", "searchMode: searchVM.searchMode")] {
+            let source = try String(contentsOf: root.appending(path: path), encoding: .utf8)
+            let calls = source.components(separatedBy: "SearchFilterView(").dropFirst()
+            #expect(calls.count == 1, "\(path) makes the panel \(calls.count) times")
+            for call in calls { #expect(call.prefix(300).contains(engine), "\(path) doesn't pass \(engine)") }
+        }
+    }
+
+    /// The Mac's body can't be hosted by this target, so its source says that the section waits for the same question.
+    @Test("Each platform's body asks for the engine before it draws Search Scope")
+    func bothBodiesAskForTheEngine() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appending(path: "FRUSExplorer/Search/SearchFilterView.swift"),
+                                encoding: .utf8)
+        let drawn = source.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { $0.contains("{ scopeSection }") || $0 == "scopeSection" }
+        #expect(drawn.count == 2, "the two bodies draw it on \(drawn.count) lines: \(drawn)")
+        for line in drawn { #expect(line.hasPrefix("if searchMode == .keywords"), "\(line)") }
+    }
+
+    #if os(iOS)
+    @Test("In a Meaning search Filters has every section but Search Scope, and with document text off says nothing of it")
+    func searchScopeIsLeftOutOfAMeaningSearch() async throws {
+        let (vm, remove) = try await Self.viewModel()
+        defer { remove() }
+        vm.includeDocumentText = true
+        let keywords = try await Self.form(vm, in: .keywords)
+        let meaning = try await Self.form(vm, in: .meaning)
+        #expect(keywords.sections - meaning.sections == 1, "keywords \(keywords), meaning \(meaning)")
+        #expect(keywords.rows - meaning.rows == 4, "its four choices: keywords \(keywords), meaning \(meaning)")
+
+        // The held list's two directions run the engine the field runs, so each has what that engine has.
+        #expect(try await Self.form(vm, in: SearchLayerDirection.wordsInMatches.fieldEngine) == keywords)
+        #expect(try await Self.form(vm, in: SearchLayerDirection.rankByMeaning.fieldEngine) == meaning)
+
+        // With document text off, a Keywords search gains the sentence that says so, and the Clear Filters row.
+        vm.includeDocumentText = false
+        let narrowed = try await Self.form(vm, in: .keywords)
+        #expect(narrowed.rows - keywords.rows == 2, "the sentence and Clear Filters: \(narrowed)")
+        #expect(try await Self.form(vm, in: .meaning) == meaning, "a Meaning search doesn't say it")
+        #expect(!vm.includeDocumentText, "the choice is kept for the next Keywords search")
+    }
+
+    /// Filters hosted in a window of the test host's, and what its form counts.
+    private static func form(_ vm: SearchViewModel, in mode: SearchMode) async throws -> Counts {
+        let container = try ModelContainer(
+            for: Schema(ModelContainer.frusModelTypes),
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let scene = try #require(
+            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+            "The test host has no window scene to host Filters in")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 700)
+        window.rootViewController = UIHostingController(
+            rootView: SearchFilterView(vm: vm, searchMode: mode).environment(AppState()).modelContainer(container))
+        window.isHidden = false
+        window.layoutIfNeeded()
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        func form() -> UICollectionView? { all(UICollectionView.self, in: window).first }
+        let deadline = ContinuousClock.now.advanced(by: .seconds(20))
+        while form().map({ $0.numberOfSections == 0 }) ?? true, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        let drawn = try #require(form(), "Filters drew no form")
+        return Counts(sections: drawn.numberOfSections,
+                      rows: (0..<drawn.numberOfSections).reduce(0) { $0 + drawn.numberOfItems(inSection: $1) })
+    }
+
+    /// How many sections and rows a form has.
+    private struct Counts: Equatable, CustomStringConvertible {
+        let sections: Int
+        let rows: Int
+        var description: String { "\(sections) sections, \(rows) rows" }
+    }
+
+    /// Every view of one kind in `view`'s tree, `view` included, outermost first.
+    private static func all<Kind: UIView>(_ kind: Kind.Type, in view: UIView) -> [Kind] {
+        [view as? Kind].compactMap(\.self) + view.subviews.flatMap { all(kind, in: $0) }
+    }
+    #endif
+}
+
 #if os(iOS)
 // MARK: - FilterPersonFieldTests
 
@@ -238,7 +381,7 @@ struct FilterPersonFieldTests {
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 390, height: 520)
         window.rootViewController = UIHostingController(
-            rootView: SearchFilterView(vm: SearchViewModel(searchService: fixture.service))
+            rootView: SearchFilterView(vm: SearchViewModel(searchService: fixture.service), searchMode: .keywords)
                 .environment(appState).modelContainer(container))
         window.isHidden = false
         window.layoutIfNeeded()

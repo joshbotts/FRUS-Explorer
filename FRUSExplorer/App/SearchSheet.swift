@@ -1688,7 +1688,9 @@ struct MacSearchWindowView: View {
                 // `filterVM` is the sheet's own view model and `syncToFilterVM` copies
                 // `phrase` but not `keywords`, so counting against its own parameters
                 // would describe a different result set than the one behind the sheet.
+                // Nor does it hold the window's engine, which is passed for the same reason (the owner's answer 789).
                 SearchFilterView(vm: filterVM,
+                                 searchMode: searchVM.searchMode,
                                  tagCountScope: searchVM.userTagCountScope,
                                  tagCountVersion: searchVM.executedSearchVersion)
                     .frame(width: 480, height: 560)

@@ -2883,7 +2883,20 @@ final class SearchViewModel {
         // Caller re-runs the search, matching this view model's existing convention.
     }
 
-    var hasActiveFilters: Bool {
+    /// Whether a filter is set that this view model's own search reads, for the filter glyph:
+    /// ``hasActiveFilters(in:)`` for the engine that search runs on.
+    var hasActiveFilters: Bool { hasActiveFilters(in: searchMode) }
+
+    /// Whether a filter is set that a search on `mode`'s engine reads: what lights the filter glyph and puts **Clear** in
+    /// Filters.
+    ///
+    /// What a search reads (document text, summaries, research notes and front matter) counts in a Keywords search alone.
+    /// A Meaning search reads none of it, and Filters leaves the section out then (the owner's answer 789), so counting it
+    /// lit the glyph and offered Clear with nothing in the panel to clear.
+    ///
+    /// - Parameter mode: The engine the search runs on: the Mac's window passes its own, since the view model behind its
+    ///   filter panel doesn't hold it.
+    func hasActiveFilters(in mode: SearchMode) -> Bool {
         if documentTypeFilter != .all { return true }
         if personRollupId != nil { return true }
         if !personRefText.trimmingCharacters(in: .whitespaces).isEmpty { return true }
@@ -2901,8 +2914,10 @@ final class SearchViewModel {
         if !excludedTermsText.isEmpty { return true }
         if !phrase.isEmpty { return true }
         if !prefixWildcard.isEmpty { return true }
-        if !includeDocumentText || !includeSummaries || !includeNotes { return true }
-        if !includeFrontMatter { return true }
+        if mode == .keywords {
+            if !includeDocumentText || !includeSummaries || !includeNotes { return true }
+            if !includeFrontMatter { return true }
+        }
         if projectScope != .off { return true }
         // An applied working corpus gates every row, so the filter glyph must say so. It was
         // missing here because a corpus is applied through its own field rather than through the
