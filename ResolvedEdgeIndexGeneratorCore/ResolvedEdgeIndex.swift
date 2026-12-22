@@ -58,12 +58,21 @@ import Foundation
 /// stores at version 71. "ff." and a range across documents stay references to the volume. The
 /// funnel counts them in `crossVolumePageReferences` and `pageEdges`.
 ///
+/// ## A section is cited too (plan of record row L159)
+/// A row the kit's parser gives a section of another volume is a cited target, as a document is.
+/// Examples are a chapter whose only text of its own is the footnote on its heading, and an
+/// appendix. The index stores a reference to one under the section's id. At index version 79, six
+/// such pairs were in a full index and missing from this file, all of them found in October as
+/// A18b. The funnel counts them in `sectionTargetEdges`, apart from the document counts.
+///
 /// Version history:
 ///   1.0 — Session 2026-08-09: #262
 ///   1.1 — #1693: a section's row cites, and the funnel counts it in `referencesInSections`,
 ///          `sectionEdges` and `sameVolumeSectionEdges`; `storedEdges` adds the section edges
 ///   1.2 — A18b: a page of another volume cites under rule C, through the page map the run writes;
 ///          the funnel counts `crossVolumePageReferences` and `pageEdges`, which `storedEdges` adds
+///   1.3 — Plan of record row L159: a section of another volume is cited; the funnel counts
+///          `sectionTargetEdges`, which `storedEdges` adds
 public struct ResolvedEdgeIndex: Codable, Sendable, Equatable {
 
     /// One cited document and everything outside its own volume that cites it.
@@ -144,23 +153,31 @@ public struct ResolvedEdgeIndex: Codable, Sendable, Equatable {
         /// as a citation of that document, as the app's index stores it at version 71. A cross-volume
         /// page reference is in no document-to-document count, so none is counted twice.
         public let pageEdges: Int
-        /// Distinct cited documents in the index.
+        /// References from a document or a section to a row the kit's parser gives a section of
+        /// another volume, such as a chapter whose only text is its heading's footnote (plan of
+        /// record row L159). Each is stored as the index stores it. They are counted here and in
+        /// no other field, so `documentEdges` and `sameVolumeEdges` stay the series maps' (their
+        /// tool checks them against its own count), and `sectionEdges` stays a count of documents
+        /// cited.
+        public let sectionTargetEdges: Int
+        /// Distinct cited rows in the index: documents, and since L159 the sections cited.
         public let targetCount: Int
         /// Volumes contributing at least one cross-volume citation.
         public let citingVolumeCount: Int
 
         /// Cross-volume references stored, from documents, from sections and from references to a
-        /// page. A source citing a target more than once is one source in its row, so a row's
-        /// sources can be fewer.
+        /// page, to a document or (L159) to a section. A source citing a target more than once is
+        /// one source in its row, so a row's sources can be fewer.
         public var storedEdges: Int {
             documentEdges - sameVolumeEdges + sectionEdges - sameVolumeSectionEdges + pageEdges
+                + sectionTargetEdges
         }
 
         /// Creates a coverage block.
         public init(volumesScanned: Int, referencesScanned: Int, referencesInsideDocuments: Int,
                     documentEdges: Int, sameVolumeEdges: Int, referencesInSections: Int,
                     sectionEdges: Int, sameVolumeSectionEdges: Int, crossVolumePageReferences: Int,
-                    pageEdges: Int, targetCount: Int, citingVolumeCount: Int) {
+                    pageEdges: Int, sectionTargetEdges: Int = 0, targetCount: Int, citingVolumeCount: Int) {
             self.volumesScanned = volumesScanned
             self.referencesScanned = referencesScanned
             self.referencesInsideDocuments = referencesInsideDocuments
@@ -171,6 +188,7 @@ public struct ResolvedEdgeIndex: Codable, Sendable, Equatable {
             self.sameVolumeSectionEdges = sameVolumeSectionEdges
             self.crossVolumePageReferences = crossVolumePageReferences
             self.pageEdges = pageEdges
+            self.sectionTargetEdges = sectionTargetEdges
             self.targetCount = targetCount
             self.citingVolumeCount = citingVolumeCount
         }
@@ -183,9 +201,9 @@ public struct ResolvedEdgeIndex: Codable, Sendable, Equatable {
     /// Volume ids appearing at either end, sorted.
     public let volumes: [String]
     /// The xml:ids at an endpoint per volume, parallel to ``volumes``, each sorted: a document's,
-    /// or a citing section's (#1693).
+    /// a citing section's (#1693), or a cited section's (L159).
     public let documents: [[String]]
-    /// One row per cited document, sorted by (volume, document).
+    /// One row per cited document or section, sorted by (volume, document).
     public let targets: [TargetEdges]
     /// The funnel.
     public let coverage: Coverage
