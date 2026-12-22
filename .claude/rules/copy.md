@@ -41,6 +41,9 @@ before→after pairs.
 - **Write to "you".**
 - **Contractions** on screens and the website. None in exports a reader may quote or print.
 - **American spelling.**
+- **A period or a comma goes inside a closing quotation mark,** on screen and in exports, after the
+  app's own words and after a name the reader typed: "Added 31 documents to “Chile.”" A name that
+  ends in a question mark or an exclamation point keeps it and gains no period.
 - **Numbers:** digits with commas for every count the app computes. Words for numbers that
   structure a sentence ("three ways").
 - **The app's name** (decision 568): on screen, "the app" where the app acts in a sentence, and
@@ -179,7 +182,9 @@ a few of these rules' mechanics, and each failure says what to do:
   issue number or a code identifier in text the reader is shown (rule 14); a `%lld` written in the
   text, whatever word follows it, unless it is a year, a page or another number that is not a
   quantity (rule 19); and a string of six words or more with neither an EditableContent block nor
-  a place in a proof (decision 636): give it a block with its key and its text.
+  a place in a proof (decision 636): give it a block with its key and its text;
+- since L169, a period or a comma after a closing curly quotation mark, but for seven strings listed
+  by key, each quoting something with a mark of its own.
 
 None of them reads the voice itself. `Planning/app-copy-strategy/proof_metrics.py` reports each
 proof's plate against its budget, with its sentences, and fails nothing.
