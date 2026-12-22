@@ -9887,3 +9887,28 @@ Row L163 of the plan of record from 2026-12-12, built from `v2` at `bb54ab91` (#
 **Records.** The plan: the row's record, decisions 1186 to 1196, and L162's Merged line. Both manuals, the generators' runbook (`REPARSE_COUNTRY_ROLLS`) and the kit's. EditableContent: three blocks in `06-Archives.md`, 32 ranges re-pointed, and the Amendment-Log's bullet.
 
 **Found, and left for after 1.1.1,** and **not run:** the plan's record.
+
+## Session 2026-12-22 — L177, one note to the Office of the Historian on errors in its files: wrong dates, wrong page links, and papers filed inside others (the owner's answer 827)
+
+Row L177 of the plan of record from 2026-12-12, built from `v2` at `73aec70f` (#2325) on `claude/l177-office-note`, in a session of its own. It changes files under `Planning/` alone: no app code, no test and no bundled file. Nothing was posted to the Office.
+
+**Why.** The owner said "Yes, draft it" to one note that joins November's finished draft, which was never filed, and the errors found since. The brief's first look had 272 wrong dates, 95 wrong time zones and 16 wrong page links in one volume.
+
+**What it made.** `Planning/OH-Note-2026-12-22.md`: Part A is the text for the Office, and Part B is the owner's alone. Beside it, `office_errors.py`, its printout and ten lists. November's note is marked as replaced, where it stands.
+
+**What it found,** at the Office's `e971439bc`, each count "at least": 383 documents' own dates, 2,115 page links, 196 papers filed inside others, 237 old-style dates, 96 times in the wrong zone, 214 clock times, 194 dates inside documents, 331 dates the editors corrected and the file didn't, and the smaller items. All of November's still stand.
+
+**How it was read.**
+- **Rules pick out the candidates, and reading each one decides.** The session did the reading. The script holds each verdict and its reason, and stops when a rule finds a date or a link that has none. That stopped it on about 80 that had been read as right and never written down.
+- **Something in the files has to settle a row:** a file number, a List of Papers, a reply, a receipt, a heading, or the same meeting in another volume. Otherwise it's a question. For a link, it's what the sentence says it cites.
+- **Rows are found again by their words.** At a later commit the script looks for each by the text around it, so it gives the new line after lines and document numbers have moved.
+
+**What went wrong on the way,** and what caught it.
+- **A letter called right that wasn't:** `frus1881`'s `d636` prints the old style alone, and says so in a note. Checking the note's claims against the files found it, and a search for others like it found eight.
+- **Quotations mended without meaning to:** two of the note's and the lists' had a misread word silently put right ("feeing" for "being," "Former" for "Forster"). A script that looks up every quotation in the files found the first. The second was in the note itself, and was found by reading its source again.
+
+**Checks.** Forty confirmed rows drawn at random and read again: none changed its mark. Forty links more: none wrong, and a missed neighbor added. All 348 quotations looked up. The script run twice, its eleven files the same byte for byte; then at a made-up later commit in a clone of the row's own, where it told corrected from standing and named the one new error; then at the Office's files of 2025-09-29. November's two scripts run again, both lists byte for byte. `Scripts/check_repo_hygiene.py`: all 7 passed.
+
+**Records.** The plan: the row, its brief and record, decisions D-L177-1 to D-L177-11, and the owner's step in §8.
+
+**Not done.** No page image was downloaded, so 191 rows wait on the page. The Office's own date rule was copied and not run. The note's five choices, and filing it, are the owner's.

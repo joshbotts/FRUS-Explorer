@@ -1,0 +1,156 @@
+HistoryAtState/frus at e971439bc93cff20e2e72f7ed8a70118b336b954
+744 files; 553 files with documents; 314,616 documents; 306,319 documents with a date of their own; 343,042 dates inside documents; 98,175 page links inside documents
+
+dates-of-documents.csv: documents' own dates that are not the date printed
+    383 rows, 383 documents, 122 volumes: 354 confirmed, 20 question, 9 printed date looks like the slip
+page-links.csv: page links that open the wrong page
+    2,115 rows, 1,074 documents, 219 volumes: 2,115 confirmed
+papers-filed-inside.csv: papers filed inside an earlier paper
+    204 rows, 172 documents, 46 volumes: 196 confirmed, 8 question
+dates-in-old-style.csv: dates printed in the old style, alone or beside the new, and stored as if they were new
+    237 rows, 180 documents, 45 volumes: 237 confirmed
+dates-corrected-in-print.csv: dates the volume's own editors corrected in brackets, stored uncorrected
+    331 rows, 318 documents, 134 volumes: 201 question, 130 confirmed
+times-of-documents.csv: clock times that are not the time printed
+    214 rows, 214 documents, 116 volumes: 104 question, 90 confirmed, 20 printed date looks like the slip
+times-in-zulu.csv: times printed in Zulu and stored in another zone
+    96 rows, 93 documents, 7 volumes: 96 confirmed
+dates-inside-documents.csv: dates of enclosures, receipts and closings that are not the date printed
+    194 rows, 165 documents, 76 volumes: 164 confirmed, 19 question, 11 printed date looks like the slip
+numbers-as-source-notes.csv: printed numbers stored as source notes
+    385 rows, 382 documents, 9 volumes: 385 question
+single-items.csv: single items
+    12 rows, 12 documents, 10 volumes: 10 confirmed, 2 question
+papers-filed-inside.csv, the confirmed alone: 196 papers in 44 volumes, inside 164 documents
+
+dates-of-documents.csv, what is wrong
+       211  the day
+       133  the month
+        19  more than one part
+        14  the year
+         6  nothing: the stored date looks right
+dates-of-documents.csv, the volumes with most
+        70  frus1977-80v03
+        28  frus1865p3
+        20  frus1865p4
+        19  frus1950v07
+        16  frus1870
+        12  frus1958-60v03mSupp
+         9  frus1949v08
+         8  frus1916Supp
+         6  frus1914Supp
+dates-of-documents.csv, settled by
+       203  something else
+        92  the List of Papers
+        59  the file number
+frus1977-80v03, documents dated in the first dateline
+        70  printed 4th to 9th: stored as the 1st
+       254  printed another day: right
+dates-of-documents.csv, that take the month of their receipt: 19
+frus1865p4, letters of June 1865 stored as July: 11
+frus1865p3, d371 to d403: 21 in dates-of-documents.csv
+frus1950v07, d800 to d822: 18 in dates-of-documents.csv
+page-links.csv, what the words cite
+     1,287  another work
+       559  a page of the paper itself, or of the paper it cites
+       177  another Foreign Relations volume
+        50  the page number it prints, which is not the page it opens
+        27  an archive or another work, by “ibid.”
+        15  a number that is not a page
+page-links.csv, what they open
+     1,734  a page of their own volume
+       381  a page of another volume
+page-links.csv, the volumes with most
+       133  frus1872p2v3
+        92  frus1969-76v04
+        89  frus1945Malta
+        67  frus1951v01
+        50  frus1943
+        49  frus1945v03
+        48  frus1944Quebec
+        46  frus1934v01
+        37  frus1914-20v01
+        36  frus1950v07
+        33  frus1943CairoTehran
+        33  frus1955-57v16
+dates-in-old-style.csv, by date
+       204  an enclosure
+        33  the document
+       207  The print gives both days; the file has the old-style one.
+        17  The print gives one day in two styles; the file has them as a span of days.
+         5  The print marks it “O. S.”
+         4  The print gives both days; the file has neither.
+         1  Its own note: “Old style; 16th day of March new style.”
+         1  The print adds “New style August 24.”
+         1  The print marks it “o. s.”
+         1  The print marks it “old style.”
+       112  others print both and store the new one
+times-in-zulu.csv, by volume
+        80  frus1977-80v12
+         9  frus1969-76ve05p1
+         3  frus1981-88v11
+         1  frus1969-76ve05p2
+         1  frus1969-76ve06
+         1  frus1969-76ve08
+         1  frus1977-80v15
+        15  of frus1977-80v12’s Zulu times are right
+times-of-documents.csv, what seems to have happened
+       108  another hour or minute
+        76  a.m. and p.m. exchanged
+        13  the end of the range read into the start
+        11  a time that cannot be
+         3  a.m. and p.m. exchanged at the end
+         3  only the end is stored
+dates-inside-documents.csv, by date
+       190  an enclosure
+         2  a closing
+         1  a receipt
+         1  another date
+        23  of them a lunar month taken for a Western one
+dates-corrected-in-print.csv, what was corrected
+       108  time, question
+        96  day, confirmed
+        89  day, question
+        16  month, confirmed
+        16  year, confirmed
+         4  month, question
+         2  month and day, confirmed
+        10  already follow the editors: day
+         2  already follow the editors: month
+         2  already follow the editors: month and day
+         2  already follow the editors: time
+        29  already follow the editors: year
+numbers-as-source-notes.csv, by volume
+       298  frus1870
+        73  frus1872p2v5
+         6  frus1866p1
+         2  frus1867p1
+         2  frus1915
+         1  frus1865p3
+         1  frus1888p1
+         1  frus1915Supp
+         1  frus1917Supp01v01
+the Office’s own rule, schema/frus-dates.sch “date-matches-attributes”, transcribed (not run)
+    306,737  dates the Office's rule covers
+       198  dates-corrected-in-print.csv: cannot read the words
+       118  dates-corrected-in-print.csv: says nothing
+         1  dates-corrected-in-print.csv: warns
+        16  dates-in-old-style.csv: cannot read the words
+         1  dates-in-old-style.csv: says nothing
+        16  dates-in-old-style.csv: warns
+         2  dates-inside-documents.csv: cannot read the words
+         2  dates-inside-documents.csv: warns
+        38  dates-of-documents.csv: cannot read the words
+         2  dates-of-documents.csv: says nothing
+       343  dates-of-documents.csv: warns
+        90  times-in-zulu.csv: warns
+         1  times-of-documents.csv: cannot read the words
+        66  times-of-documents.csv: says nothing
+       147  times-of-documents.csv: warns
+     3,774  warnings
+       164  warnings, in the October report
+       594  warnings, in these lists
+     1,136  warnings, only for a time that the file leaves out
+     1,183  warnings, only for “p. m.” or “p.m” in place of “p.m.”
+       697  warnings, other
+     3,811  words it cannot read
