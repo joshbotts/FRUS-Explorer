@@ -1608,6 +1608,61 @@ public struct SourceNoteParser {
     /// The last year whose volumes print no source notes (``volumeCanHaveSourceNotes(_:)``).
     private static let lastYearWithoutSourceNotes = 1906
 
+    /// Whether a note's own words are only a mark of the book's own, which cites nothing: "[Enclosure]", "[Extract]",
+    /// "Tab A", "[Annex 1—Tab A]".
+    ///
+    /// The volumes after 1906 do print source notes, and tag these marks as the same (corpus `e971439bc`). Most head an
+    /// attachment, after the document's own source note. Two other kinds count as marks:
+    /// - a despatch's number, printed above it ("No. 2285");
+    /// - the notice printed in place of an attachment that is withheld, where it names no source ("[Top Secret. 13 pages
+    ///   not declassified]").
+    ///
+    /// Every word decides, and one that isn't a mark's makes the note a source: "Annex 2953b" is the Reparation
+    /// Commission's number for a document, "[Source: … 2 pages not declassified.]" names the withheld document's file,
+    /// and "(No file number found.)" says that there is no source to name.
+    ///
+    /// The page and the index both ask this, as they ask ``volumeCanHaveSourceNotes(_:)``.
+    ///
+    /// - Parameter words: The note's own words, without those of a footnote inside it: 28 marks hold one ("[Attachment]",
+    ///   then a footnote's "Top Secret; Alpha.").
+    public static func isPrintedMark(_ words: String) -> Bool {
+        let parts = words.lowercased().split { !$0.isLetter && !$0.isNumber }
+        if parts.contains(where: { markWords.contains(String($0)) }) {
+            return parts.allSatisfy { part in
+                markWords.contains(String(part)) || wordsBesideAMark.contains(String(part)) || isMarkLabel(part)
+            }
+        }
+        if parts.count == 2, parts[0] == "no" { return isDigits(parts[1]) }
+        return parts.suffix(3) == ["pages", "not", "declassified"]
+            && parts.dropLast(3).allSatisfy { classificationWords.contains(String($0)) || isDigits($0) }
+    }
+
+    /// The words that make a note a mark (``isPrintedMark(_:)``), in lower case.
+    private static let markWords: Set<String> = [
+        "enclosure", "enclosures", "inclosure", "inclosures", "subenclosure", "attachment", "attachments",
+        "subattachment", "annex", "annexes", "appendix", "tab", "exhibit", "part", "extract", "extracts", "translation",
+        "paraphrase", "postscript", "unnumbered",
+    ]
+
+    /// The words a mark may hold beside those: what the enclosure is ("[Enclosure—Telegram]"), where it belongs
+    /// ("Appendix to Enclosure “B”", "Section VI—Annex A"), and the pieces of "[Sub enclosure]" and "Annex No. 1".
+    private static let wordsBesideAMark: Set<String> = [
+        "document", "draft", "memorandum", "telegram", "section", "to", "sub", "no",
+    ]
+
+    /// The words of a classification, in the notice printed for an attachment that is withheld.
+    private static let classificationWords: Set<String> = ["top", "secret", "confidential"]
+
+    /// Whether `part` is the letter or number a mark goes by: "A", "3", "II".
+    private static func isMarkLabel(_ part: Substring) -> Bool {
+        part.count == 1 || part.allSatisfy { "ivx".contains($0) } || (part.count == 2 && isDigits(part))
+    }
+
+    /// Whether `part` is written in the digits 0 to 9.
+    private static func isDigits(_ part: Substring) -> Bool {
+        part.allSatisfy { $0.isASCII && $0.isNumber }
+    }
+
     // MARK: - A number's own respellings (index version 77)
 
     /// The lead a file number follows at the head of a note: the central files' wording, a *File No.* label, or none.
