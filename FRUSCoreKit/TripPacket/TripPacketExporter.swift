@@ -1235,7 +1235,7 @@ public struct TripPacketExporter {
     /// before " — file" and the line ends in the packet's own (#1392); the designation's comes off
     /// too, because a designation can arrive with the note's own stop attached. The builder cuts a
     /// central-file one back to its file number (`TripPacketBuilder.centralFileDesignation(_:)`);
-    /// the other kinds arrive as parsed, less a bare "File" (`folderDesignation(_:)`), and 843
+    /// the other kinds arrive as parsed, less a phrase like "Files of Harry McPherson" (`folderDesignation(_:)`), and 70
     /// library designations corpus-wide end in a period ("files under 741.6111/10–1144."). Naming
     /// none, the citation stands alone and keeps the formatter's period.
     public static func drawnFromLine(for document: TripPacketModel.Group.DocumentRef) -> String {

@@ -680,6 +680,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         stores a source note (`SourceNoteParser.volumeCanHaveSourceNotes(_:)`)
 ///  4.90 — 2026-12-22 (L171, index version 81, the owner's answer 796): a document is filed by where its source note
 ///         begins, not by an archive that a later remark names (`SourceNoteParser.opening(of:)`)
+///  4.91 — 2026-12-22 (L171, index version 81, the owner's answer 810): a lot stores no file where it would be the word
+///         "File", "Files" or "Folder" alone. No code here changed
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2110,6 +2112,9 @@ public actor IndexingPipeline {
     ///     in 198 volumes change archive, 1,038 of them to a presidential library. 271 keep theirs and take the name, the
     ///     box, the lot or the job number of their own citation. In 843 more a remark's words leave the collection or the
     ///     lot's file, or the library takes its one name.
+    ///   - **A lot's file is never the word "File", "Files" or "Folder" alone** (the owner's answer 810): 564 `lot_file`
+    ///     rows in 134 volumes stored one, from a series' own name or a remark ("ECA Cable File"). They store no
+    ///     `series_name` now.
     public static let currentDateIndexVersion: Int = 81
 
     /// UserDefaults key under which the installed date-index version is persisted.

@@ -651,6 +651,8 @@ public struct ArchiveCitation: Sendable {
 ///   1.33 — 2026-12-22 (L171, index version 81, the owner's answer 796): a foreign archive is known by its own name, where
 ///          "Archives" in any word was enough, and a National Archives note with no record group is a series that archive
 ///          holds. A printed source in a note's opening keeps a remark's archive from its document
+///   1.34 — 2026-12-22 (L171, index version 81, the owner's answer 810): a note whose box, folder or file would be the word
+///          "File", "Files" or "Folder" alone gives none
 public struct SourceNoteParser {
 
     public init() {}
@@ -4536,6 +4538,16 @@ public struct SourceNoteParser {
         return (lot: lot, box: extractBoxOrFileString(from: remainder))
     }
 
+    /// The word "File", "Files", "Folder" or "Box" with nothing after it but closing punctuation. It names no file: it ends
+    /// a collection's own name ("National Security Files", `frus1961-63v06` d15; "ECA Cable File", `frus1951v06p2` d10) or a
+    /// phrase like "unlabeled folder" (`frus1977-80v02` d189). Until index version 81 it was the document's file: Source
+    /// Explorer's **File Identifier** said "Files", and an export's Sources & Archives began a lot's line with it (the
+    /// owner's answer 810). About 10,100 notes at libraries, 270 of agencies' series and 212 of lots print no more.
+    private static let bareContainerRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"^(?:files?|filed|folders?|box(?:es)?)[\s.,:;"”’)\]]*$"#, options: .caseInsensitive)
+
+    /// The box, folder or file a citation gives after its collection or its lot, up to the next comma: the first "Box", or
+    /// else the first "Folder", or else the first "File". `nil` where that is the word alone (``bareContainerRegex``).
     private func extractBoxOrFileString(from text: String) -> String? {
         // Word-anchored, because a substring match lands MID-WORD (#960 item 6): the corpus
         // prints `[unfoldered material]` and `Unfoldered Subject File`, and a bare "Folder"
@@ -4549,7 +4561,7 @@ public struct SourceNoteParser {
                 let fragment = String(text[r.lowerBound...])
                     .components(separatedBy: ",").first?
                     .trimmingCharacters(in: .whitespaces)
-                if let f = fragment, !f.isEmpty { return f }
+                if let f = fragment, !f.isEmpty { return Self.matches(Self.bareContainerRegex, f) ? nil : f }
             }
         }
         return nil

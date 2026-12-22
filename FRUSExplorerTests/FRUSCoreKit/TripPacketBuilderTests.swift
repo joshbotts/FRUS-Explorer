@@ -742,9 +742,10 @@ struct TripPacketBuilderTests {
 
     // MARK: - A drawn-from line names a file only when the note names one (build 48)
 
-    /// frus1961-63v06 d3's source note, verbatim. The parser reads Lot 66 D 204 and hands over,
+    /// frus1961-63v06 d3's source note, verbatim. The parser read Lot 66 D 204 and handed over,
     /// as the lot's folder, the word "Files" — found in "National Security Files", a sentence
-    /// about ANOTHER copy.
+    /// about ANOTHER copy. Since index version 81 it hands over none, for two reasons: the lot is read
+    /// from the note's opening (the owner's answer 796), and the word alone is no file (answer 810).
     private static let v06d3Note = "Source: Department of State, Presidential Correspondence: "
         + "Lot 66 D 204. No classification marking. The source text is a Department of State "
         + "translation of a commercial telegram from Moscow. Another copy of this message is in "
@@ -763,8 +764,9 @@ struct TripPacketBuilderTests {
         + "Also printed in Public Papers of the Presidents of the United States:John F. Kennedy, "
         + "1961, p. 3, and American Foreign Policy: Current Documents, 1961, p. 560."
 
-    /// frus1961-63v06 d15's source note, verbatim; d22's opens the same way. The parser hands
-    /// over the "Files" of the collection's own name, "National Security Files".
+    /// frus1961-63v06 d15's source note, verbatim; d22's opens the same way. The parser handed
+    /// over the "Files" of the collection's own name, "National Security Files", until index version 81
+    /// (the owner's answer 810).
     private static let v06d15Note = "Source: Kennedy Library, National Security Files, Countries "
         + "Series, USSR, Khrushchev Correspondence. Secret; Niact; Verbatim Text. Repeated to "
         + "Moscow. Another copy is in Department of State, Central Files, 761.13/5-1661. A copy of "
@@ -795,11 +797,7 @@ struct TripPacketBuilderTests {
             return
         }
         #expect(lot == "66 D 204", "fixture drift: d3's lot is \(lot)")
-        #expect(identifier == "Files", """
-            fixture drift: the parser no longer hands over the word "Files" as d3's folder \
-            (\(identifier ?? "nil")), so this test no longer holds the builder to anything — \
-            re-derive it
-            """)
+        #expect(identifier == nil, "the parser hands over \(identifier ?? "") as d3's folder again")
         #expect(TripPacketBuilder.fileDesignation(from: parsed) == nil)
         #expect(Self.drawnFromLine(for: Self.v06d3Note) == "FRUS 1961–1963 VI, Document 1.")
     }
@@ -824,10 +822,7 @@ struct TripPacketBuilderTests {
             }
             #expect(library == "Kennedy Library" && collection == "National Security Files",
                     "fixture drift: \(library), \(collection)")
-            #expect(identifier == "Files", """
-                fixture drift: the parser no longer hands over the word "Files" \
-                (\(identifier ?? "nil")) — re-derive this test
-                """)
+            #expect(identifier == nil, "the parser hands over \(identifier ?? "") as the file again")
             #expect(TripPacketBuilder.fileDesignation(from: parsed) == nil, "\(note)")
             #expect(Self.drawnFromLine(for: note) == "FRUS 1961–1963 VI, Document 1.")
         }
@@ -924,7 +919,9 @@ struct TripPacketBuilderTests {
             // Refused: a keyword followed by prose, from a collection's own name.
             ("Source: Johnson Library, Office Files of Harry McPherson, Memoranda for the "
                 + "President, 1967. No classification marking.", nil),           // frus1964-68v05
-            // Refused: the number is in a LATER sentence, so the first sentence is "File." alone.
+            // None from the parser: the note's opening ends on "Whitman File", and the word alone is no file (the
+            // owner's answers 796 and 810). Until index version 81 it was "File. Secret. Drafted on July 13 …", which
+            // this rule refused by its first sentence.
             ("Source: Eisenhower Library, Whitman File. Secret. Drafted on July 13 by "
                 + "Goodpaster.", nil),                                           // frus1955-57v05
         ]
