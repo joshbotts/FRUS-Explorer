@@ -2074,7 +2074,7 @@ They are the planning session's, and the owner can change any of them.
 
 ### L177's, 2026-12-22
 
-*1231 and 1232 are the owner's: answers 827 and 841. The rest are L177's own, and stand until the owner keeps them or says otherwise.*
+*1231, 1232 and 1243 are the owner's: answers 827, 841 and 843. The rest are L177's own, and stand until the owner keeps them or says otherwise.*
 
 1231. **One note to the Office of the Historian is drafted, for the owner to read, change and file** (the owner's answer 827, "Yes, draft it", at 13:23:11 UTC on 2026-12-22, over "Not now" and over hearing more first). It joins November's finished draft, `OH-Note-2026-11-06.md`, which was never filed, and the errors found since. Nothing goes to the Office unless the owner sends it. The orchestrator's advice, given with the question: send it after 1.1.1 is out, because the Office's corrections change volumes the release is built from.
 
@@ -2099,6 +2099,9 @@ They are the planning session's, and the owner can change any of them.
 1241. **November's note is marked as replaced, and stays where it is.** The session log cites its path, and the new script reads its list of papers.
 
 1242. **The note says that an AI model read the rows,** and asks the Office to look at one before it changes a file, in a sentence the owner can take out. October's report didn't say who had read its rows. "Confirmed" is a request to change a file, so the reader should know whose word it is.
+
+1243. **The note goes into the public repository as it stands** (the owner's answer 843, "Yes, as it stands", at 16:44:23 UTC on 2026-12-22, the recommended choice, over changing it first, and over hearing more first), so that its links to the lists work. The two sentences on October's report, the one that says an AI model did the reading, and the questions all stay in. The owner was told that anyone can read it there before it's sent, Part B included, and that it can still be changed. **This isn't a yes to sending it:** nothing goes to the Office but by the owner's own hand, and the advice is after 1.1.1.
+    - **Changed since the owner read it,** at the orchestrator's request: item 4 says why two of the dates change year, and Part B says what the orchestrator checked and names the four volumes of 1945 that have a List of Papers. Naming them showed that one sentence of Part A's limits was wrong, and it now gives the count, 161 of 553.
 
 ---
 
@@ -4128,7 +4131,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Not run:** the Office's own rule, which was copied into Python (it gives the right answer on all seven dates of the Office's test of it); and any build or test here, since no code changed. No page image was downloaded: 191 rows wait on the page, and Part B lists them. Links outside documents weren't read.
 - **Repository checks:** `Scripts/check_repo_hygiene.py` passed 7 of 7.
 - **For the TestFlight notes:** none.
-- **What waits on the owner:** B.1's five choices, and filing it. The links in Part A work once this is on `v2`.
+- **The owner let it into the repository** as it stands (decision 1243). **What still waits on the owner:** B.1's five choices, and sending it. The links in Part A work once this is on `v2`.
 - **Owed:** after the merge, the memory hub's record. No shared code changed, so the web edition has no note.
 
 ---

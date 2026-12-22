@@ -9948,6 +9948,6 @@ Row L177 of the plan of record from 2026-12-12, built from `v2` at `73aec70f` (#
 
 **Checks.** Forty confirmed rows drawn at random and read again: none changed its mark. Forty links more: none wrong, and a missed neighbor added. All 348 quotations looked up. The script run twice, its eleven files the same byte for byte; then at a made-up later commit in a clone of the row's own, where it told corrected from standing and named the one new error; then at the Office's files of 2025-09-29. November's two scripts run again, both lists byte for byte. Then the orchestrator's own check: all 4,159 rows looked up at their lines, and 62 at random read with their reasons and agreed with. `Scripts/check_repo_hygiene.py`: all 7 passed.
 
-**Records.** The plan: the row, its brief and record, decisions 1231 to 1242 (1232 is the owner's answer 841, on L169's and L167's choices), L167's Merged line, and the owner's step in §8.
+**Records.** The plan: the row, its brief and record, decisions 1231 to 1243 (1232 is the owner's answer 841, on L169's and L167's choices, and 1243 is answer 843, which lets the note into the repository), L167's Merged line, and the owner's step in §8.
 
-**Not done.** No page image was downloaded, so 191 rows wait on the page. The Office's own date rule was copied and not run. The note's five choices, and filing it, are the owner's.
+**Not done.** No page image was downloaded, so 191 rows wait on the page. The Office's own date rule was copied and not run. The note's five choices, and sending it, are the owner's.
