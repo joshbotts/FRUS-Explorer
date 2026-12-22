@@ -686,6 +686,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         where the name holds parentheses. No code here changed
 ///  4.93 — 2026-12-22 (L171, index version 81, the owner's answer 822): front matter that is a historical text stores 2 in
 ///         `is_front_matter`, and the editors' own stores 1 as before (`DocumentCacheRow.frontMatterMark`)
+///  4.94 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 2): a lot's `lot_file_norm` ends where the
+///         lot's own form ends. No code here changed
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2127,6 +2129,10 @@ public actor IndexingPipeline {
     ///     `VolumeSection.historicalFrontMatterKinds`): `is_front_matter` is 2 on 125 sections in 76 volumes, most of them
     ///     a President's message to Congress, and stays 1 on the 978 pages the volumes' editors wrote. No column is
     ///     added, and what asks whether the value is 0 answers as it did (`DocumentCacheRow.frontMatterMark`).
+    ///   - **A lot's number ends where its own form ends** (the owner's answer 797, `SourceNoteParser.lotFileNorm(_:)`): the
+    ///     lot's title, a folder or "Lot File" had run into `lot_file_norm` on 39 `document_sources` rows in 21 volumes
+    ///     (`64D563FILESOFTHEPOLICYPLANNINGSTAFF`), and an office's initial on two `volume_sources` rows (`80D212S`). Each
+    ///     now stores its lot's own key, so Archival Neighbors and a collection's documents count it with the others.
     public static let currentDateIndexVersion: Int = 81
 
     /// UserDefaults key under which the installed date-index version is persisted.

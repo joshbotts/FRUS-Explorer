@@ -653,6 +653,8 @@ public struct ArchiveCitation: Sendable {
 ///          holds. A printed source in a note's opening keeps a remark's archive from its document
 ///   1.34 — 2026-12-22 (L171, index version 81, the owner's answer 810): a note whose box, folder or file would be the word
 ///          "File", "Files" or "Folder" alone gives none
+///   1.35 — 2026-12-22 (L171, index version 81, the owner's answer 797): a lot's key ends where the lot's own form ends
+///          (`lotFileNorm(_:)`), and an office's initials after a number aren't the lot's letter
 public struct SourceNoteParser {
 
     public init() {}
@@ -791,15 +793,41 @@ public struct SourceNoteParser {
     /// (`"M–88: Box 2063"` → `"M88"`, `"68 F 8) Received at 9"` → `"68F8"`), so
     /// the key always reduces to the audit's compact form.
     ///
+    /// The number ends where a lot's own form ends (``lotNumberFormRegex``), since what follows it may be the lot's title or
+    /// a folder's with no comma between: "64D563 Files of the Policy Planning Staff" is lot 64D563, and "File 84D241" is
+    /// 84D241. Until index version 81 those words joined the number, and 38 documents stood apart from their lots in 29
+    /// collections of their own (the owner's answer 797).
+    ///
     /// - Parameter raw: A lot number in any observed formatting (spacing, ASCII
     ///   hyphen, en/em-dash, lowercase designator).
     /// - Returns: The compact uppercase key.
     public static func lotFileNorm(_ raw: String) -> String {
         let head = raw.components(separatedBy: CharacterSet(charactersIn: ":()")).first ?? raw
-        return head.uppercased().filter {
+        return (lotNumberForm(atStartOf: head) ?? head).uppercased().filter {
             !$0.isWhitespace && $0 != "-" && $0 != "–" && $0 != "—"
         }
     }
+
+    /// The lot number `text` begins with, without the words after it, or `nil` where it has another form.
+    private static func lotNumberForm(atStartOf text: String) -> String? {
+        guard let match = lotNumberFormRegex?.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              let range = Range(match.range(at: 1), in: text) ?? Range(match.range(at: 2), in: text) else { return nil }
+        return String(text[range])
+    }
+
+    /// A lot number in the form most of them have: two to four digits, a letter and up to four digits, in any spacing and
+    /// with any dash, after "File" or a repeated "Lot" if the note prints one. It is read from the text as printed, since
+    /// "55F124 312 SC" would run together as 55F1243.
+    ///
+    /// A single letter after it is part of the number ("61 D 282A", "54 D 361 E") unless a slash or another letter follows: an
+    /// office's initials begin that way ("Lot 80D212 S/S–I Files"). The second form is a plain number before the word "Lots",
+    /// which `frus1948v01p1` d206 repeats ("Lot 428 Lots 428 and 55D323").
+    ///
+    /// A number in any other form keeps all its text, as it did: "M–88", "F–96", "W–1444" and the volumes' misprints
+    /// ("6D379", "64 D").
+    private static let lotNumberFormRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"^\s*(?:(?:Files?|Lots?)\s+)?(?:(\d{2,4}\s*[–—-]?\s*[A-Z]\s*[–—-]?\s*\d{1,4}(?!\d)(?:\s?[A-Z](?![A-Z/]))?)|(\d{1,4})(?=\s+Lots?\b))"#,
+        options: .caseInsensitive)
 
     // MARK: - Decimal / subject-numeric class keys (shared grammar)
 
@@ -3939,7 +3967,9 @@ public struct SourceNoteParser {
     ///   two sides' `lotFileNorm` keys diverge (`61D282` vs `61D282A` — found by the
     ///   Phase 3 verification bucket run; the spaced form by the adversarial-review
     ///   norm-parity sweep). The negative lookahead keeps run-together prose
-    ///   (`313Records…`) and following words (`563 and…`) out of the key.
+    ///   (`313Records…`) and following words (`563 and…`) out of the key, and, since index version 81, an
+    ///   office's initials (`Lot 75 D 88 L/OES Subject … files`, `Lot 80D212 S/S-I Files`): those two volumes'
+    ///   lists gave their lots a letter no document's note has.
     /// The prefix accepts **two to four** digits (#809).
     ///
     /// Modern State lot numbers carry a four-digit accession year — `Lot 2015D608` — and the
@@ -3956,7 +3986,7 @@ public struct SourceNoteParser {
     /// #809 records the scope as "exactly 1 collection in 1 volume"; that is understated. It is
     /// three lots across three volumes, and it grows with each new volume published.
     private static let looseLotRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"\bLots?\s+(?:Files?\s+)?((?:\d{2,4}\s*[–—\-]?\s*)?[A-Za-z]\s*[–—\-]?\s*\d+(?:\s?[A-Za-z](?![A-Za-z]))?|\d{1,4}(?![0-9A-Za-z]|\s*[–—\-]\s*\d))"#,
+        pattern: #"\bLots?\s+(?:Files?\s+)?((?:\d{2,4}\s*[–—\-]?\s*)?[A-Za-z]\s*[–—\-]?\s*\d+(?:\s?[A-Za-z](?![A-Za-z/]))?|\d{1,4}(?![0-9A-Za-z]|\s*[–—\-]\s*\d))"#,
         options: .caseInsensitive
     )
 
@@ -4531,8 +4561,11 @@ public struct SourceNoteParser {
     /// with `:`, and a parenthesized citation (`(… Lot 68 F 8) Received at 9:32
     /// a.m.`) closes with `)` straight into remark prose — neither may be baked
     /// into the lot key.
+    ///
+    /// "Lot No. 64–D–563" (`frus1948v09` d115) names lot 64–D–563: the words "No." ahead of the number aren't the lot.
     private func splitLotAndBox(_ text: String) -> (lot: String, box: String?) {
-        let parts = text.components(separatedBy: CharacterSet(charactersIn: ",.:()"))
+        let parts = text.replacingOccurrences(of: #"^Nos?\.\s+"#, with: "", options: .regularExpression)
+            .components(separatedBy: CharacterSet(charactersIn: ",.:()"))
         let lot   = parts.first?.trimmingCharacters(in: .whitespaces) ?? ""
         let remainder = parts.dropFirst().joined(separator: ",")
         return (lot: lot, box: extractBoxOrFileString(from: remainder))
