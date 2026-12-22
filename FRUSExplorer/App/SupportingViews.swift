@@ -1201,6 +1201,8 @@ enum DocumentExportSupport {
 ///         "Unnumbered (d710a-1)" (`CitableDocumentNumber.captionLabel`, review round 1)
 ///   1.5 — L165 (the owner's answer 732): the identity line of a section of the volume, which has no number, is the
 ///         volume's id alone (`identityLine`), where it said "Doc persons" over the heading *List of Names*
+///   1.6 — 2026-12-22 (row L173, the owner's answer 776): a BibTeX file that can't be saved says why, as the Zotero file
+///         did, and both under one title (`ExportDestinationWriter.saveOrSayWhy`)
 struct CitationPopoverView: View {
     let entry: DocumentBrowserEntry
 
@@ -1481,7 +1483,7 @@ struct CitationPopoverView: View {
         panel.title = "Save BibTeX Citation"
         panel.begin { response in
             guard response == .OK, let url = panel.url else { return }
-            try? content.write(to: url, atomically: true, encoding: .utf8)
+            ExportDestinationWriter.saveOrSayWhy(content, to: url)
         }
     }
 
@@ -1746,23 +1748,13 @@ struct DocumentSharePopover: View {
     /// Saves a Zotero-importable file via `NSSavePanel`, then opens it in Zotero
     /// (if installed) or reveals it in Finder.
     private func sendToZoteroFile(_ content: String, ext: String, type: UTType) {
-        guard let data = content.data(using: .utf8) else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [type]
         panel.nameFieldStringValue = "\(entry.volumeId)-\(entry.documentId).\(ext)"
         panel.title = "Export for Zotero"
         panel.begin { response in
-            guard response == .OK, let url = panel.url else { return }
-            do {
-                try data.write(to: url, options: .atomic)
-            } catch {
-                let alert = NSAlert()
-                alert.alertStyle = .warning
-                alert.messageText = "Could Not Save File"
-                alert.informativeText = error.localizedDescription
-                alert.runModal()
-                return
-            }
+            guard response == .OK, let url = panel.url,
+                  ExportDestinationWriter.saveOrSayWhy(content, to: url) else { return }
             if let zoteroURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "org.zotero.zotero") {
                 NSWorkspace.shared.open([url], withApplicationAt: zoteroURL,
                                         configuration: NSWorkspace.OpenConfiguration())
