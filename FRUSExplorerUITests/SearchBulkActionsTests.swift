@@ -706,32 +706,37 @@ final class ResultSelectionBarFitTests: XCTestCase {
     }
 
     /// Reads the Collocates reading's controls again and again, a tenth of a second between readings, until twenty in a
-    /// row agree, and returns that one. Fails, giving the last two places they were in, when they never do.
+    /// row agree, and returns that one. Fails, giving the last two places they were in, when they have changed place ten
+    /// times first, or don't agree in ``BulkActionsScreen/patience``.
     ///
     /// Twenty, because on a screen that keeps changing between two places two readings can agree by chance, and which
-    /// place they agreed on would then decide the test.
+    /// place they agreed on would then decide the test. Ten, because such a screen can stand still for a while as well:
+    /// with the banner's limit taken out, this one did for twenty readings after about 22 seconds of changing (L166).
+    /// With the limit in place it doesn't change at all.
     private func collocatesReadingAtRest(file: StaticString = #filePath, line: UInt = #line) -> CollocatesReading? {
-        let deadline = Date().addingTimeInterval(BulkActionsScreen.patience)
+        let began = Date()
         var before: CollocatesReading?
         var last: CollocatesReading?
         var agreeing = 0
-        repeat {
-            let now = (try? app.snapshot()).flatMap { CollocatesReading($0) }
-            if let now, now == last {
-                agreeing += 1
-                if agreeing == 20 { return now }
-            } else {
-                before = last
-                last = now
-                agreeing = now == nil ? 0 : 1
+        var changes = 0
+        while changes < 10, Date().timeIntervalSince(began) < BulkActionsScreen.patience {
+            if let now = (try? app.snapshot()).flatMap({ CollocatesReading($0) }) {
+                if now == last {
+                    agreeing += 1
+                    if agreeing == 20 { return now }
+                } else {
+                    if last != nil { changes += 1 }
+                    before = last
+                    last = now
+                    agreeing = 1
+                }
             }
             Thread.sleep(forTimeInterval: 0.1)
-        } while Date() < deadline
+        }
         XCTFail("""
-            the search field, the mode picker, More and Rank by did not come to rest in \
-            \(Int(BulkActionsScreen.patience)) s, so there is nothing to compare. They were last at \
-            \(before?.description ?? "no place this test could read"), then at \
-            \(last?.description ?? "no place this test could read").
+            the search field, the mode picker, More and Rank by did not come to rest: they changed place \(changes) \
+            times in \(Int(Date().timeIntervalSince(began))) s, so there is nothing to compare. They were last at \
+            \(before?.description ?? "no other place"), then at \(last?.description ?? "no place this test could read").
             """, file: file, line: line)
         return nil
     }
