@@ -1630,6 +1630,27 @@ public struct SourceNoteParser {
         return Int(digits)
     }
 
+    /// Whether a note printed in this volume can be a source note. In a volume of 1906 or earlier none can, whatever
+    /// its tag says (the owner's answer 795).
+    ///
+    /// Those volumes don't say where a document is kept. Their files still tag 2,034 notes in 45 volumes with
+    /// `type="source"` (corpus `e971439bc`), and each is a mark or a heading of the book's own: "[Translation.]",
+    /// "[Extract.]", "No. 263.", an enclosure's "A." The first file numbers are printed in the volumes for 1907
+    /// ("File No. 3767/5.").
+    ///
+    /// The index, the files made from the volumes, and the page all ask this one function, so that a mark can't be a
+    /// source in one of them and text in another. Its words stay in the document's text.
+    ///
+    /// - Parameter volumeId: The volume's id (`frus1865p4`), whose year is the one the volume covers. An id that gives
+    ///   no year is taken for a later volume's.
+    public static func volumeCanHaveSourceNotes(_ volumeId: String) -> Bool {
+        guard let year = volumeYear(ofVolumeId: volumeId) else { return true }
+        return year > lastYearWithoutSourceNotes
+    }
+
+    /// The last year whose volumes print no source notes (``volumeCanHaveSourceNotes(_:)``).
+    private static let lastYearWithoutSourceNotes = 1906
+
     // MARK: - A number's own respellings (index version 77)
 
     /// The lead a file number follows at the head of a note: the central files' wording, a *File No.* label, or none.
