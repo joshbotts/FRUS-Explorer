@@ -14,7 +14,7 @@ import SwiftData
 // MARK: - ProjectLeadsServiceTests
 
 /// Tests for the seed-gathering and upsert persistence (#377 Phase 3). The `recompute` engine
-/// path needs an indexed corpus + `AppState`, so it is exercised on-device rather than here.
+/// path needs an indexed corpus + `AppState`: ``ProjectLeadsRecomputeTests`` runs it over a small one (row L172).
 @MainActor
 struct ProjectLeadsServiceTests {
 
@@ -324,5 +324,97 @@ struct ProjectHomeEngagedSetTests {
             The engaged set still holds the collection Manage just detached, so Plan a Visit would seed a \
             new plan from it.
             """)
+    }
+}
+
+// MARK: - ProjectLeadsRecomputeTests
+
+/// *Suggested Next*'s whole pass, over an index of a few documents: the project's notes read from the store, each noted
+/// document ranked over the app's own index, and the leads saved (row L172).
+///
+/// Every document here cites a decimal file and nothing else relates them, so a lead is one the archival axis found.
+///
+/// Version history:
+///   1.0 — row L172 (the owner's answers 739 and 747): the filing period of each seed, and the two editions of a volume
+@MainActor
+struct ProjectLeadsRecomputeTests {
+
+    /// A document to index: its volume and id, its source note as printed, its date, and whether it has a text.
+    private struct Filed {
+        let volume: String, id: String, note: String, date: String
+        var isWithheld = false
+    }
+
+    /// The leads *Suggested Next* saves for a project whose notes are on `noted`, over an index of `documents`.
+    private func leads(notedOn noted: [String], over documents: [Filed]) async throws -> Set<String> {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSProjectLeads-\(UUID().uuidString)", isDirectory: true)
+        let volumes = dir.appendingPathComponent("volumes", isDirectory: true)
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        for (volume, filed) in Dictionary(grouping: documents, by: \.volume) {
+            let divisions = filed.map { document in
+                """
+                <div type="document" xml:id="\(document.id)" frus:doc-dateTime-min="\(document.date)" \
+                frus:doc-dateTime-max="\(document.date)"><head>Memorandum \(document.id)</head>\
+                <note rend="inline" type="source">\(document.note)</note>\
+                \(document.isWithheld ? "" : "<p>The matter was discussed at length.</p>")</div>
+                """
+            }.joined(separator: "\n")
+            try Data("""
+                <?xml version="1.0" encoding="UTF-8"?>
+                <TEI xmlns="http://www.tei-c.org/ns/1.0" xmlns:frus="http://history.state.gov/frus/ns/1.0">
+                  <teiHeader><fileDesc><titleStmt><title>\(volume)</title></titleStmt>
+                  <publicationStmt><date>1965</date></publicationStmt>
+                  <sourceDesc><p>Test fixture</p></sourceDesc></fileDesc></teiHeader>
+                  <text><body>\(divisions)</body></text></TEI>
+                """.utf8).write(to: volumes.appendingPathComponent("\(volume).xml"))
+        }
+        let database = dir.appendingPathComponent("test.sqlite")
+        let suite = "FRUSTests.ProjectLeads.\(UUID().uuidString)"
+        let stamps = try #require(UserDefaults(suiteName: suite))
+        defer { stamps.removePersistentDomain(forName: suite) }
+        let pipeline = try IndexingPipeline(fts5Store: try FTS5Store(databaseURL: database), databaseURL: database,
+                                            volumesDirectory: volumes, defaults: stamps)
+        for volume in Set(documents.map(\.volume)).sorted() { try await pipeline.indexVolume(volume) }
+        let appState = AppState()
+        appState.indexingPipeline = pipeline
+
+        let container = try ModelContainer.makeTestContainer()
+        let context = ModelContext(container)
+        let project = UUID()
+        for key in noted {
+            let document = try #require(DocumentKey(compositeString: key))
+            context.insert(ResearchNote(documentId: document.documentId, volumeId: document.volumeId, projectIds: [project]))
+        }
+        await ProjectLeadsService.recompute(forProject: project, appState: appState, in: context)
+        let saved = try context.fetch(FetchDescriptor<ProjectLeadEntry>(predicate: #Predicate { $0.projectId == project }))
+        return Set(saved.filter { !$0.dismissed }.map(\.documentKey))
+    }
+
+    @Test("A document's file number leads to its own filing period, and not to a later one that used the number again")
+    func theSeedsOwnFilingPeriod() async throws {
+        // The owner's example: 611.61 in May 1941, and in 1950 and after, when the classes had changed their meaning.
+        let found = try await leads(notedOn: ["frus1941v01/d877"], over: [
+            Filed(volume: "frus1941v01", id: "d877", note: "611.61/27b: Telegram", date: "1941-05-23"),
+            Filed(volume: "frus1940v03", id: "d210", note: "611.61/24: Telegram", date: "1940-11-02"),
+            Filed(volume: "frus1950v04", id: "d592", note: "611.61/1–2450: Telegram", date: "1950-01-24"),
+            Filed(volume: "frus1961-63v05", id: "d61", note: "611.61/2–2061: Telegram", date: "1961-02-20"),
+        ])
+        #expect(found == ["frus1940v03/d210"])
+    }
+
+    @Test("A document in the project in one edition is not suggested in the other, but one its edition withheld is")
+    func theOtherEdition() async throws {
+        let first = "frus1951-54Iran", second = "frus1951-54IranEd2"
+        let note = "Source: National Archives, RG 59, Central Files 1950–1954, 788.00/11–2652. Top Secret."
+        func filed(_ volume: String, _ id: String) -> Filed { Filed(volume: volume, id: id, note: note, date: "1952-11-26") }
+        let found = try await leads(notedOn: ["\(first)/d148", "\(first)/d150"], over: [
+            Filed(volume: first, id: "d148", note: "[\(note) 4 pages not declassified.]", date: "1952-11-26", isWithheld: true),
+            filed(first, "d150"), filed(first, "d151"),
+            filed(second, "d148"), filed(second, "d150"), filed(second, "d151"),
+        ])
+        // Document 148 in the edition that prints it, and 151, which the project has in neither, once.
+        #expect(found == ["\(second)/d148", "\(first)/d151"])
     }
 }

@@ -255,6 +255,10 @@ enum ProjectLeadsService {
             return .none
         }
         let seedSet = Set(seedKeys)
+        // Each seed's own year, as Related Documents gives its document's (row L172): without it the archival axis
+        // matched a decimal file on its number alone, across the filing periods that used it again.
+        let seedYears = await RelatedDocumentsEngine.anchorYears(
+            of: seedKeys.prefix(seedCap).compactMap(DocumentKey.init(compositeString:)), in: appState.indexingPipeline)
         var perSeed: [(seed: String, related: [(key: String, score: Double)])] = []
         var recordByKey: [String: CandidateRecord] = [:]   // display fields for the shown leads
         var rankingTime = Duration.zero
@@ -274,7 +278,7 @@ enum ProjectLeadsService {
             let seedState = signposter.beginInterval("rank-seed", id: signposter.makeSignpostID())
             let seedStartedAt = clock.now
             let result = await RelatedDocumentsEngine.rank(
-                anchor: anchor, anchorYear: nil, weights: weights,
+                anchor: anchor, anchorYear: seedYears[anchor], weights: weights,
                 scopeVolumeIds: nil, limit: perSeedRelatedLimit,
                 includeSnippets: false, includeOffIndexLeads: false, appState: appState)
             let seedElapsed = clock.now - seedStartedAt
