@@ -662,6 +662,8 @@ public struct ArchiveCitation: Sendable {
 ///          number its own citation prints, never a remark's, and the number is read in every form the volumes print
 ///          (`printedFilmNumber(in:)`). An N-Reel has archival neighbors, and a file number before a sentence in lower case
 ///          is read
+///   1.38 — 2026-12-22 (L171, index version 81, the owner's answer 797): a box of one digit is read in the National Archives'
+///          notes and the CIA's, and a box's letter with its number (`extractBoxNumber(from:)`)
 public struct SourceNoteParser {
 
     public init() {}
@@ -2960,16 +2962,24 @@ public struct SourceNoteParser {
         return String(text[r]).trimmingCharacters(in: .whitespaces)
     }
 
+    /// The number of the first box `text` names, as it prints it, or `nil`. The National Archives' notes and the CIA's are read by
+    /// this; a library's box and a lot's are read by ``extractBoxOrFileString(from:)``.
+    ///
+    /// A box of one digit is read since 2026-12-22 (the owner's answer 797). The rule wanted a character before the last digit,
+    /// so it passed over "Box 1, Folder 3", and could take the box of another record that a remark cites. A letter after the
+    /// number is part of it (`11A`, `88H`), and so is a number after a slash (`4/4`).
     private func extractBoxNumber(from text: String) -> String? {
-        // En/em-dash box designations ("Box H–115", the Nixon H-Files) are as
-        // common as hyphens in modern volumes, so the capture includes them.
-        let pat = #"\bBox\s+([\w\-–—\.]+\d+)"#
-        guard let regex = try? NSRegularExpression(pattern: pat, options: .caseInsensitive) else { return nil }
+        guard let regex = Self.boxNumberRegex else { return nil }
         let ns = NSRange(text.startIndex..., in: text)
         guard let match = regex.firstMatch(in: text, range: ns),
               let r = Range(match.range(at: 1), in: text) else { return nil }
         return String(text[r])
     }
+
+    /// En/em-dash box designations ("Box H–115", the Nixon H-Files) are as common as hyphens in modern volumes, so the capture
+    /// includes them. It ends where a word ends, so "Box 3rd" is no box.
+    private static let boxNumberRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"\bBox\s+([\w\-–—./]*\d[A-Za-z]?)(?!\w)"#, options: .caseInsensitive)
 
     /// The first CFPF film number in `text` — a P-, D- or N-Reel number, `P840114–1808`,
     /// `D740218–0840`, `N760031–0012` — or `nil`. The rule a source note's `.cfpfFile` case has

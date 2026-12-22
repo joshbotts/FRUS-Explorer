@@ -693,6 +693,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///  4.96 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 4): a document in the Central Foreign Policy File
 ///         stores the film number its own citation prints, in the usual form, and an N-Reel's documents are archival
 ///         neighbors. No code here changed
+///  4.97 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 6): the parser reads a box of one digit, and the
+///         index leaves it out of `series_name` as it always has (`storedBox(_:)`)
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -11642,6 +11644,18 @@ public actor IndexingPipeline {
         CollectionKeying.centralFilesClass(parsed: parsed, note: rawText, volumeYear: volumeYear)
     }
 
+    /// The box as a National Archives row's `series_name` stores it, after its series: `Box 736`. `nil` for a box of one digit,
+    /// which is not stored.
+    ///
+    /// The parser reads one since index version 81 (the owner's answer 797), and Source Explorer shows it, since it parses the
+    /// note. The index leaves it out, as every version has, because a row's series and box together are the key of an Archives
+    /// Visit's target (`TripPacketBuilder.targetKey`), and a reader's choice for the target is saved under that key. To
+    /// store the short ones would take the saved choices of 1,085 documents from their targets. `1b` is a box of one digit too.
+    nonisolated private static func storedBox(_ box: String) -> String? {
+        let isOneDigit = box.first?.isNumber == true && box.dropFirst().allSatisfy(\.isLetter)
+        return isOneDigit ? nil : "Box \(box)"
+    }
+
     /// The era/columns mapping for each `ParsedSourceNote` case (everything except the
     /// cross-case `decimal_class` column, which `documentSourceRow` fills).
     ///
@@ -11668,7 +11682,7 @@ public actor IndexingPipeline {
                 lotFile: lot, seriesName: fid, citationEra: "lot_file", rawText: rawText,
                 lotFileNorm: SourceNoteParser.lotFileNorm(lot))
         case .naraCollection(let rg, let series, let lot, let box):
-            let sid = [series, box.map { "Box \($0)" }].compactMap { $0 }.joined(separator: ", ")
+            let sid = [series, box.flatMap(storedBox)].compactMap { $0 }.joined(separator: ", ")
             let era: String
             switch form {
             case .subjectNumeric: era = "subject_numeric"

@@ -2574,6 +2574,34 @@ struct W17RouteArmsTests {
                                "d5 CFPF P820117–1955", "d6 CFPF"])
         }
     }
+
+    /// The parser reads a box of one digit since index version 81 (the owner's answer 797), and the index leaves it out as it always
+    /// has: the series and its box are the key a reader's choice in an Archives Visit is saved under. The notes are `frus1917-72PubDip`
+    /// appendix-6's, `frus1969-76v32` d23's, `frus1917-72PubDipv07` d40's, `frus1945-50Intel` d12's and d52's.
+    @Test("A box of one digit is not stored with its series, and a longer one is")
+    func storedBoxes() async throws {
+        func note(_ text: String) -> String { "<note type=\"source\">Source: \(text)</note><p>Text.</p>" }
+        try await withTempDir { dir in
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            try writeTEIVolume(
+                to: dir.appendingPathComponent("volumes").appendingPathComponent("frus1969-76v32.xml"),
+                volumeId: "frus1969-76v32",
+                documents: [
+                    ("d1", "<head>1. Memo</head>" + note("National Archives, RG 63, Entry 105, Director’s Office of the Foreign Section, General Correspondence, Box 4, Bjorkman—August 1–20.")),
+                    ("d2", "<head>2. Memo</head>" + note("Washington National Records Center, RG 330, OSD Files: FRC 330–75–103, Box 1b, USSR, 388.3. Top Secret.")),
+                    ("d3", "<head>3. Memo</head>" + note("National Archives, RG 306, Office of Research and Reference: Office of the Assistant Director For Research Analysis: Research Programs Files, 1961–1966, Entry P–89, Box 3, Deputy Director’s Office, 1965–1966. No classification marking.")),
+                    ("d4", "<head>4. Memo</head>" + note("National Archives and Records Administration, RG 80, General Records of the Department of the Navy, Records of Secretary of the Navy James Forrestal 1940–1947, General Correspondence 1944–1947, 80–1–19, Box 129. No classification marking.")),
+                    ("d5", "<head>5. Memo</head>" + note("National Archives and Records Administration, RG 353, Records of Interdepartmental and Intradepartmental Committees—State Department, Lot File No. 122, Records of the Secretary’s Staff Committee, 1944–47, Box 88H. Top Secret.")),
+                ]
+            )
+            try await pipeline.indexVolume("frus1969-76v32")
+
+            let stored = try HistoricalFrontMatterTests.column(
+                "SELECT document_id || ' ' || COALESCE(series_name, 'no series') FROM document_sources ORDER BY document_id", in: dir)
+            #expect(stored == ["d1 Entry 105", "d2 OSD Files: FRC 330–75–103", "d3 no series",
+                               "d4 General Records of the Department of the Navy, Box 129", "d5 Box 88H"])
+        }
+    }
 }
 
 // MARK: - AliasFallbackCentralFilesTests (#1543, landing round 2)
