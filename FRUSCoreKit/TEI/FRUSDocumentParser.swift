@@ -185,7 +185,8 @@ import SourceNoteKit
 ///   2.21 — L112: a `<row>`'s `@role` is kept on `.tableRow` (`FRUSASTNode` 1.6), for Word's header rows. No index
 ///          version: nothing the index stores or the reader draws reads it
 ///   2.22 — 2026-12-22 (L171, index version 81): a Sources section's published part is read by the rule the generators
-///          share (`CollectionKeying.PublishedSourcesPart`)
+///          share (`CollectionKeying.PublishedSourcesPart`);
+///          and a section given a page of its own is marked as one (`FRUSDocumentAST.isSection`)
 public actor FRUSDocumentParser {
 
     public init() {}
@@ -1332,7 +1333,7 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
                 // message under its own pagination — would otherwise be the page's answer. Its own
                 // breaks, in its nodes, are indexed as they always were.
                 documents.append(FRUSDocumentAST(documentId: docId, nodes: nodes,
-                                                 isFrontMatter: decision.isFrontMatter))
+                                                 isFrontMatter: decision.isFrontMatter, isSection: true))
                 emitted.append((frame.openIndex, true))
             }
             if !stack.isEmpty {
@@ -1362,7 +1363,7 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
             // so the reader can open it by id. A section names no page, so it carries no start
             // page (#1503 review round 1).
             let docId = frame.attributes["xml:id"] ?? frame.attributes["id"] ?? ""
-            let doc = FRUSDocumentAST(documentId: docId, nodes: frame.children)
+            let doc = FRUSDocumentAST(documentId: docId, nodes: frame.children, isSection: true)
             documents.append(doc)
             emitted.append((frame.openIndex, true))
             foundTargetDocument = true

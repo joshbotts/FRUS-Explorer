@@ -341,7 +341,8 @@ public struct DocumentBrowserEntry: Sendable, Identifiable, Hashable {
     /// The volume this document belongs to.
     public let volumeId: String
 
-    /// Printed document number extracted from the `<head>`, if present.
+    /// The number the document is cited by (`IndexingPipeline.documentNumber(of:)`), or `nil` for a page that isn't a
+    /// document, such as a chapter.
     public let documentNumber: String?
 
     /// Document heading / title line.

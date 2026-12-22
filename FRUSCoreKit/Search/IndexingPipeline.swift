@@ -668,6 +668,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///  4.84 — 2026-12-22 (plan of record row L171, index version 81, the owner's answer 746): a volume's published sources
 ///         are `bibliography` rows to the end of their part, wherever and however the volume prints its heading
 ///         (`CollectionKeying.PublishedSourcesPart`). `currentDateIndexVersion` → 81
+///  4.85 — 2026-12-22 (L171, index version 81, the owner's answer 747): `documentNumber(of:)`, so a chapter with a page
+///         of its own takes no document number from its heading
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2071,6 +2073,9 @@ public actor IndexingPipeline {
     ///     the sources. Four headings printed as items become `prose`, and in three volumes the heading leaves the
     ///     archive's name it had run into (`Washington National Records Center Published Sources`) for a row of its
     ///     own.
+    ///   - **A chapter has no document number** (the owner's answer 747): 30 chapters of six volumes took the number
+    ///     that opens their heading (`documentNumber(of:)`). `frus1943CairoTehran` `ch7`, *7. The President's Log at
+    ///     Tehran*, was stored as Document 7, which is a message from Stalin.
     public static let currentDateIndexVersion: Int = 81
 
     /// UserDefaults key under which the installed date-index version is persisted.
@@ -7387,11 +7392,7 @@ public actor IndexingPipeline {
             // traversal that stops at the first accepted segment.
             let despatchSerial = Self.extractDespatchSerial(from: astDoc.nodes)
             let bodyText   = Self.extractBodyText(from: astDoc.nodes)
-            // Prefer the canonical history.state.gov document number — the div's `@n`,
-            // present for every document including early-volume ones unnumbered in print —
-            // so citations resolve to the HSG source. Fall back to the `<head>` leading
-            // number only if `@n` is somehow absent.
-            let docNumber  = astDoc.printedNumber ?? Self.extractDocumentNumber(from: astDoc.nodes)
+            let docNumber  = Self.documentNumber(of: astDoc)
 
             let isEditorialNote: Bool = {
                 guard let first = astDoc.nodes.first, case .editorialNote = first else { return false }
@@ -8657,20 +8658,36 @@ public actor IndexingPipeline {
         FRUSASTNode.printedText(of: nodes).normalizedWhitespace
     }
 
+    /// The number a document is cited by, or `nil`: what the index stores as `document_number`, and what the reader titles
+    /// an open document by.
+    ///
+    /// It's the canonical history.state.gov number, the division's `@n`, which every document of the corpus carries, those
+    /// of early volumes unnumbered in print included. A document with no `@n`, as a volume the reader adds from a file may
+    /// hold, takes the number that opens its heading (``extractDocumentNumber(from:)``). A section never does, since the
+    /// number there is the chapter's (`FRUSDocumentAST.isSection`, decision 1155). Until index version 81 it did, and 30
+    /// chapters of six volumes were stored and cited as documents: `frus1943CairoTehran` `ch7` as Document 7, which is a
+    /// message from Stalin.
+    ///
+    /// Public in place of the two steps a host took over the parsed TEI until then, `printedNumber ??
+    /// extractDocumentNumber(from:)`.
+    public nonisolated static func documentNumber(of document: FRUSDocumentAST) -> String? {
+        document.printedNumber ?? (document.isSection ? nil : extractDocumentNumber(from: document.nodes))
+    }
+
     /// Fallback document-number extractor that reads the leading number of the `<head>`
     /// text (e.g. "17. Editorial Note" → "17"), returning `nil` when the head does not begin
     /// with a number.
     ///
     /// Used only when the authoritative `@n` (`FRUSDocumentAST.printedNumber`, the canonical
-    /// history.state.gov document number) is absent. Callers should prefer `@n`.
+    /// history.state.gov document number) is absent, and only for a document. Callers should ask
+    /// ``documentNumber(of:)``, which knows both rules.
     ///
     /// Reads an editorial note's head through its wrapper, as `extractHeader` does (#1372) — its
     /// own example above is a note's head. Every shipped document carries `@n`, so this changes
     /// no stored value; it keeps the two extractors from disagreeing about the same wrapper.
     ///
-    /// Public since FRUS Explorer Light's S25c follow-up: a host numbers a document it opens as the
-    /// app's `DocumentViewModel.load` does, `printedNumber ?? extractDocumentNumber(from:)` over the
-    /// parsed TEI, for the title it gives the document beside ``extractHeader(from:)``'s head.
+    /// Public since FRUS Explorer Light's S25c follow-up, for the number in the title a host gives a
+    /// document beside ``extractHeader(from:)``'s head.
     public nonisolated static func extractDocumentNumber(from nodes: [FRUSASTNode]) -> String? {
         if case .editorialNote(let children)? = nodes.first {
             return extractDocumentNumber(from: children)
@@ -12519,9 +12536,9 @@ public actor IndexingPipeline {
     /// name, such as one the Office publishes after this build, counts as its documents for the word cloud's
     /// Distinctive (row L137, #2239, the owner's answer 655).
     ///
-    /// Measured 2026-12-17 on a full index (553 volumes, 321,749 pages): the rule picks 314,646 pages, every one of
-    /// the 314,616 documents the bundled list names and 30 chapters the index numbers by their chapter, 21 of them in
-    /// Paris Peace Conference vol. XIII. It leaves out the 1,103 pages of front matter and 6,000 unnumbered chapters.
+    /// Measured on a full index at version 81 (553 volumes, 321,749 pages): the rule picks the 314,616 documents the
+    /// bundled list names and no other page. It leaves out the 1,103 pages of front matter and 6,030 chapters, 30 of which
+    /// the index numbered by their chapter, and the rule picked, until version 81 (decision 1155).
     ///
     /// Queried in chunks of 400 keys, as ``documentBodyTexts(forKeys:)`` is. A key with no `document_cache` row
     /// doesn't come back.
