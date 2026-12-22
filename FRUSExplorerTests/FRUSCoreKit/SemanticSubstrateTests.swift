@@ -41,6 +41,9 @@ import SemanticVectorsKit
 ///          the package and from the test host's bundle in Xcode, where the first test still checks the
 ///          app's own load of its bundle; the shard store and the launch's wiring are the app's, so their
 ///          tests are Xcode's alone
+///   1.2 — 2026-12-22: row L166 of the plan of record from 2026-12-12 (#2320) — `bundledTiersLoad` loads the app's
+///          tiers again keeping the ones it holds, where it emptied the loader under the suites beside it, and tells the
+///          new load's tiers from the held ones by their address
 @Suite("Semantic substrate")
 struct SemanticSubstrateTests {
 
@@ -54,13 +57,24 @@ struct SemanticSubstrateTests {
         // The load a host outside the app makes, by URL, of the files the app bundles.
         let (index, vectors) = try BundledTiersFixture.tiers()
         #else
-        BundledSemanticVectors.resetForTesting()
+        // The app's load runs again and keeps the tiers it holds until it succeeds, since suites beside this one read
+        // them (#2320). Until L166 this test emptied the loader first.
+        await BundledSemanticVectors.prepare()
+        let held = BundledSemanticVectors.corpusVectors
+        await BundledSemanticVectors.reloadForTesting()
+        // Queued before this test waits, so it looks before the load finishes, as a suite beside this one may.
+        let beside = Task { @MainActor in BundledSemanticVectors.isAvailable }
         await BundledSemanticVectors.prepare()
 
         #expect(BundledSemanticVectors.isAvailable,
                 "semantic artifacts are not loading: \(BundledSemanticVectors.availability)")
+        #expect(await beside.value, "the loader had no tiers while it loaded again, so a suite beside this one finds none")
         let index = try #require(BundledSemanticVectors.index)
         let vectors = try #require(BundledSemanticVectors.corpusVectors)
+        // A refused load leaves the held tiers in place, and the loader still says it has them. Each load maps the file
+        // afresh, and the held tiers are alive until this line, so only a load that succeeded has another address.
+        #expect(Self.address(of: vectors) != held.map(Self.address(of:)),
+                "the load was refused, and these tiers are the ones held before it")
         #endif
 
         // The two tiers must describe the same corpus, or a row means different things to each.
@@ -75,6 +89,13 @@ struct SemanticSubstrateTests {
         // v16 joins the existing 1981-88 group rather than opening one.
         #expect(vectors.centroidCount == index.volumes.count + index.file.subseries.count)
     }
+
+    #if !SWIFT_PACKAGE
+    /// Where a corpus tier's sign bits are in memory, which tells one load's tier from another's while both are held.
+    private static func address(of vectors: SemanticCorpusVectors) -> UInt {
+        vectors.withSignBits { base, _ in UInt(bitPattern: base) }
+    }
+    #endif
 
     /// Row keying over the real artifact: a spot-check that the identity layer survived packing.
     @MainActor

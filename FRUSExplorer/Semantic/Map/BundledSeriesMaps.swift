@@ -29,6 +29,7 @@ import Foundation
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
 ///   1.1 — 2026-12-04 (row L97, #2157): a second caller waits for a load in flight, since a president's scope on the
 ///          map reads the days too
+///   1.2 — 2026-12-22 (row L166, #2320): the test reset, which nothing called, is gone
 @MainActor
 public enum BundledSeriesMaps {
 
@@ -117,14 +118,4 @@ public enum BundledSeriesMaps {
             failure = reason
         }
     }
-
-    #if DEBUG
-    /// Resets to the unloaded state so a test can exercise `prepare()` again.
-    public static func resetForTesting() {
-        loaded = nil
-        loadStarted = false
-        failure = nil
-        inFlight = nil
-    }
-    #endif
 }

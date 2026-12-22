@@ -13677,6 +13677,9 @@ struct SmartCollectionEntriesFromBeforeLinkTests {
 ///   1.5 — Session 2026-10-28 (FRUS Explorer Light): the host gives UIKit 15 s, not 3, to put up or take down what
 ///          it presents, and the link-alert test waits for the alert to finish appearing; the link-alert and
 ///          colour-picker tests had failed at random on those waits, at `v2` as at #1785's, #1807's and #1809's heads
+///   1.6 — 2026-12-22 (L166, #2320): the colour-picker test asks for the picker again when none has come. UIKit drops
+///          the presentation when the picker's own process isn't ready in 3 s, as can happen on a boot's first run, and
+///          then no wait is long enough
 @MainActor
 @Suite("A capped rich-text editor rests on its opening lines and lifts the cap to edit (#1360)", .serialized)
 struct RichTextRestingCapTests {
@@ -13903,9 +13906,19 @@ struct RichTextRestingCapTests {
         let open = try await host.openMidEdit(textView, selecting: NSRange(location: 300, length: 12))
         #expect(open, "The fixture's block did not open to the 220 pt editing height")
 
-        #expect(RestingCapEditorHost.sendFormattingAction("Text Color", of: textView), "The bar has no Text Color")
-        let picker = try #require(await host.presented(UIColorPickerViewController.self),
-                                  "Text Color presented no colour picker")
+        // iOS draws the picker in a process of its own. When that isn't ready in 3 s UIKit drops the presentation and
+        // logs nothing, and on a simulator's first use of it after a boot it took 2.5 to 3.3 s (L166: eight boots, iOS
+        // 27.0 and 27.2, read in the simulators' system logs). A reader would tap again, and by then the process is
+        // running. With the process held for 4 s as it started, the picker came at the second ask, on both.
+        var shown: UIColorPickerViewController?
+        var asks = 0
+        while shown == nil, asks < 5 {
+            asks += 1
+            #expect(RestingCapEditorHost.sendFormattingAction("Text Color", of: textView), "The bar has no Text Color")
+            shown = await host.presented(UIColorPickerViewController.self, within: .seconds(5))
+        }
+        print("[RichTextRestingCapTests] colour picker up: \(shown != nil), times asked: \(asks)")
+        let picker = try #require(shown, "Text Color presented no colour picker, asked \(asks) times")
         if textView.isFirstResponder {
             #expect(textView.resignFirstResponder(), "The hosted editor could not give up focus to the picker")
         }
@@ -14580,11 +14593,11 @@ private final class RestingCapEditorHost {
     /// the 3 s that ``settle(timeout:until:)`` allows by default ran out first in 4 of them.
     static let presentationTimeout: Duration = .seconds(15)
 
-    /// The view controller this window's root presents, once it is a `T` — `nil` if none appears within
-    /// ``presentationTimeout``.
-    func presented<T: UIViewController>(_ type: T.Type) async -> T? {
+    /// The view controller this window's root presents, once it is a `T` — `nil` if none appears within `timeout`.
+    func presented<T: UIViewController>(_ type: T.Type,
+                                        within timeout: Duration = RestingCapEditorHost.presentationTimeout) async -> T? {
         var found: T?
-        _ = await Self.settle(timeout: Self.presentationTimeout) {
+        _ = await Self.settle(timeout: timeout) {
             found = window?.rootViewController?.presentedViewController as? T
             return found != nil
         }

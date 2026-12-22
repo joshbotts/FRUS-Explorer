@@ -32,6 +32,8 @@ import Foundation
 /// Version history:
 ///   1.0 — after the owner's on-device frame-probe run
 ///   1.1 — 2026-12-18 (L156): the settle window's test waits first for AppState to read the volume's end
+///   1.2 — 2026-12-22 (L166, #2320): each test sets the settle on its own `AppState`, where it set the whole process's,
+///         and `aQueuesQuietIsItsOwn` holds one queue open for an hour beside another that must still end
 @Suite("Indexing — main-thread cost and queue teardown")
 struct IndexingMainThreadCostTests {
 
@@ -43,11 +45,8 @@ struct IndexingMainThreadCostTests {
     /// banner — and its backdrop, and its `@State` — once per volume.
     @Test("An empty backlog does not end the queue on the spot")
     func emptyBacklogStartsACountdownRatherThanEnding() async throws {
-        let restore = await MainActor.run { AppState.indexingBatchSettleSeconds }
-        await MainActor.run { AppState.indexingBatchSettleSeconds = 3600 }
-        defer { Task { @MainActor in AppState.indexingBatchSettleSeconds = restore } }
-
         try await withOneVolumePipeline { pipeline, appState in
+            await MainActor.run { appState.indexingBatchSettleSeconds = 3600 }
             try await pipeline.indexVolume("frus1969-76v01")
             _ = try await waitUntil(in: appState) { ($0.indexingBatch?.completed ?? 0) >= 1 }
 
@@ -63,11 +62,8 @@ struct IndexingMainThreadCostTests {
 
     @Test("...but it does end once the settle window passes with nothing happening")
     func emptyBacklogEndsAfterTheSettleWindow() async throws {
-        let restore = await MainActor.run { AppState.indexingBatchSettleSeconds }
-        await MainActor.run { AppState.indexingBatchSettleSeconds = 0.3 }
-        defer { Task { @MainActor in AppState.indexingBatchSettleSeconds = restore } }
-
         try await withOneVolumePipeline { pipeline, appState in
+            await MainActor.run { appState.indexingBatchSettleSeconds = 0.3 }
             try await pipeline.indexVolume("frus1969-76v01")
             // `indexingBatch == nil` holds before the queue begins as well (L156), and then this
             // would pass without testing anything: wait first for AppState to read the volume's end.
@@ -75,6 +71,36 @@ struct IndexingMainThreadCostTests {
             #expect(read, "AppState never read the volume's end")
             let ended = try await waitUntil(in: appState, timeout: .seconds(5)) { $0.indexingBatch == nil }
             #expect(ended, "a queue that is genuinely done must still finish, and promptly")
+        }
+    }
+
+    /// What the two tests above change is their own queue's (#2320). Until L166 the two settings were the process's, and
+    /// Swift Testing runs suites side by side: a queue in another suite whose settle began while the first test held it
+    /// at an hour stayed up for that hour, and one that began while `IndexingBatchLifecycleTests` held the stall timeout
+    /// at 0.4 s could end between two volumes. The second queue here changes nothing, as those suites' queues don't, so
+    /// it also holds the app to the seconds it ships with.
+    @Test("A queue held open for an hour leaves the queue beside it to end in its own two seconds (#2320)")
+    func aQueuesQuietIsItsOwn() async throws {
+        try await withOneVolumePipeline { heldPipeline, held in
+            await MainActor.run {
+                held.indexingBatchSettleSeconds = 3600
+                held.indexingBatchStallTimeout = 3600
+            }
+            try await heldPipeline.indexVolume("frus1969-76v01")
+            let counted = try await waitUntil(in: held, timeout: .seconds(30)) { ($0.indexingBatch?.completed ?? 0) >= 1 }
+            #expect(counted, "the held queue never counted its volume")
+
+            try await withOneVolumePipeline { pipeline, beside in
+                #expect(await beside.indexingBatchSettleSeconds == 2, "the queue beside it took the held queue's settle")
+                #expect(await beside.indexingBatchStallTimeout == 15, "the queue beside it took the held queue's timeout")
+                try await pipeline.indexVolume("frus1969-76v01")
+                // As above: the queue is nil before it begins, so wait first for AppState to read the volume's end.
+                let read = try await waitUntil(in: beside, timeout: .seconds(30)) { $0.indexedVolumeIds.contains("frus1969-76v01") }
+                #expect(read, "AppState never read the volume's end")
+                let ended = try await waitUntil(in: beside, timeout: .seconds(30)) { $0.indexingBatch == nil }
+                #expect(ended, "a queue nobody held open stayed up: it waited out another queue's settle")
+            }
+            #expect(await held.indexingBatch != nil, "the held queue ended with the one beside it")
         }
     }
 
