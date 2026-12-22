@@ -655,10 +655,7 @@ final class ResultSelectionBarFitTests: XCTestCase {
                       "The Search tab draws no mode picker, so this test has nothing to measure")
         let more = screen.element("search.actions.more")
         XCTAssertTrue(more.waitForExistence(timeout: BulkActionsScreen.patience), "The actions bar has no More menu")
-        let reading = try XCTUnwrap(collocatesReadingAtRest(), """
-            the search field, the mode picker, More and Rank by did not come to rest within \
-            \(Int(BulkActionsScreen.patience)) s, so there is nothing to compare
-            """)
+        guard let reading = collocatesReadingAtRest() else { return }
         print("[#1576] collocates AX5 \(reading)")
         XCTAssertGreaterThanOrEqual(reading.picker.minY, reading.field.maxY - 0.5, """
             the mode picker is behind the search field: its top is at \(reading.picker.minY) and the field's foot at \
@@ -669,9 +666,9 @@ final class ResultSelectionBarFitTests: XCTestCase {
 
     /// Where the Collocates reading's controls are, in one snapshot of the screen.
     ///
-    /// One, because each frame asked for on its own is a query of its own, seconds apart from the next on this screen.
-    /// The bar above the results moved between two of them, so the test compared where the field had been with where the
-    /// picker then was, and its message gave a third place (#2320).
+    /// One, because each frame asked for on its own is a query of its own, and the screen can change between two. In
+    /// L152's run m3 the queries were about 50 ms apart and this screen kept changing between two places, 44 points
+    /// apart: the test compared the picker's top at 116 and its message gave 160 (#2320).
     private struct CollocatesReading: Equatable, CustomStringConvertible {
         /// The search field.
         var field = CGRect.null
@@ -707,17 +704,34 @@ final class ResultSelectionBarFitTests: XCTestCase {
         }
     }
 
-    /// Reads the Collocates reading's controls once a second until they are where they were a second before, or `nil`
-    /// when they never are.
-    private func collocatesReadingAtRest() -> CollocatesReading? {
+    /// Reads the Collocates reading's controls again and again, a tenth of a second between readings, until twenty in a
+    /// row agree, and returns that one. Fails, giving the last two places they were in, when they never do.
+    ///
+    /// Twenty, because on a screen that keeps changing between two places two readings can agree by chance, and which
+    /// place they agreed on would then decide the test.
+    private func collocatesReadingAtRest(file: StaticString = #filePath, line: UInt = #line) -> CollocatesReading? {
         let deadline = Date().addingTimeInterval(BulkActionsScreen.patience)
         var before: CollocatesReading?
+        var last: CollocatesReading?
+        var agreeing = 0
         repeat {
             let now = (try? app.snapshot()).flatMap { CollocatesReading($0) }
-            if let now, now == before { return now }
-            before = now
-            Thread.sleep(forTimeInterval: 1)
+            if let now, now == last {
+                agreeing += 1
+                if agreeing == 20 { return now }
+            } else {
+                before = last
+                last = now
+                agreeing = now == nil ? 0 : 1
+            }
+            Thread.sleep(forTimeInterval: 0.1)
         } while Date() < deadline
+        XCTFail("""
+            the search field, the mode picker, More and Rank by did not come to rest in \
+            \(Int(BulkActionsScreen.patience)) s, so there is nothing to compare. They were last at \
+            \(before?.description ?? "no place this test could read"), then at \
+            \(last?.description ?? "no place this test could read").
+            """, file: file, line: line)
         return nil
     }
 
