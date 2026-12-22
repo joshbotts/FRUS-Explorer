@@ -556,8 +556,8 @@ struct PrintedMarkRenderingTests {
     @Test("A footnote inside the words keeps its mark after them and its text among the footnotes")
     func aFootnoteInsideTheWords() async throws {
         for (document, words, note, text) in [
-            (F.circular, "[Circular.]", "d293fn1", "Same to other legations in Europe."),
-            (F.laterAttachment, "<strong>[Attachment]</strong>", "d105fn3", "Top Secret; Alpha.")] {
+            (F.circular, "[Circular.]", "x-d293fn1", "Same to other legations in Europe."),
+            (F.laterAttachment, "<strong>[Attachment]</strong>", "x-d105fn3", "Top Secret; Alpha.")] {
             let model = try await F.model(document)
             let page = FRUSRenderNodeHTMLSerializer.reader.serialize(model)
             #expect(page.contains("<p class=\"body printed-mark\" data-skip=\"1\">\(words)<button class=\"fn-marker\""), "\(page)")
