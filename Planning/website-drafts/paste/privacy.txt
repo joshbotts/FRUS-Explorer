@@ -1,4 +1,4 @@
-<!-- frusexplorer.app/privacy · from Docs/Website/privacy.html · fingerprint b14b21cf -->
+<!-- frusexplorer.app/privacy · from Docs/Website/privacy.html · fingerprint 71af250c -->
 <style>
   .frus-page a { text-decoration: underline; }
 </style>
@@ -70,7 +70,7 @@
 
 <h2 id="sending-feedback">Sending feedback</h2>
 
-<p><strong>Semantic Match Feedback</strong> (<strong>Settings → System → Data &amp; Recovery</strong>) keeps the verdicts you give on the experimental semantic matches in Related Documents. Each verdict records the two documents, your judgement, the match score, which release of the match files it applies to, and when you gave it. The app sends none of it on its own. If you choose to share the file, by email to <a href="mailto:feedback@frusexplorer.app">feedback@frusexplorer.app</a> or any other way your device offers, it goes where you send it.</p>
+<p><strong>Semantic Match Feedback</strong> (<strong>Settings → System → Data &amp; Recovery</strong>) keeps the verdicts you give on the experimental semantic matches in Related Documents. Each verdict records the two documents, your judgment, the match score, which release of the match files it applies to, and when you gave it. The app sends none of it on its own. If you choose to share the file, by email to <a href="mailto:feedback@frusexplorer.app">feedback@frusexplorer.app</a> or any other way your device offers, it goes where you send it.</p>
 
 <p>If you write to the developer with a question, a bug report or the feedback file, the developer receives your message, your email address and anything you attach. The developer uses them only to answer you and to improve the app. They are not sold or shared, and you can ask for them to be deleted.</p>
 

@@ -4563,6 +4563,8 @@ extension CodingStandardsAuditTests {
 /// Version history:
 ///   1.0 — 2026-12-21: row L169 (the owner's answer 738). On `bb54ab91` it flagged 20 literals: the nineteen that row
 ///         changed, and the one in `britishSpellingExceptions`
+///   1.1 — 2026-12-22: row L174 (the owner's answer 779). It reads the two manuals, the two quick starts, the Support page,
+///         the Privacy Policy and the README too, and found 30 words in the manuals and the policy
 extension CodingStandardsAuditTests {
 
     /// Entries in `britishSpellingExceptions`. Lower it with every entry deleted.
@@ -4605,6 +4607,23 @@ extension CodingStandardsAuditTests {
             britishSpellingExceptions holds \(listed.count) entries against a pinned \(Self.britishSpellingExceptionsCeiling). \
             It only shrinks: lower the ceiling with every entry deleted.
             """)
+    }
+
+    /// The documents a reader opens from the app, from its website or on GitHub (row L174, the owner's answer 779).
+    static let spelledDocuments = ["Docs/iOS-User-Manual.md", "Docs/macOS-User-Manual.md", "Docs/iOS-Quick-Start.md",
+                                   "Docs/macOS-Quick-Start.md", "Docs/Support.md", "Docs/Privacy-Policy.md", "README.md"]
+
+    /// No document a reader opens is spelled the British way. A word quoted from the volumes, or in another body's title,
+    /// would keep its spelling. None of the seven has one, so there is no list of exceptions; the first to need one starts it.
+    @Test("CodingStandardsAudit: the manuals and the public pages are spelled the American way (row L174)",
+          arguments: spelledDocuments)
+    func documentIsSpelledTheAmericanWay(_ path: String) throws {
+        let text = try String(contentsOf: Self.copyScanSourceRoot.deletingLastPathComponent().appendingPathComponent(path), encoding: .utf8)
+        #expect(text.count >= 2_000, "\(path) holds \(text.count) characters: the wrong file was read, not a clean one.")
+        let words = SpellingScan.prose(ofMarkdown: text).components(separatedBy: "\n").enumerated().flatMap { index, line in
+            SpellingScan.britishWords(in: line).map { "\(path):\(index + 1): \($0)" }
+        }
+        #expect(words.isEmpty, "\(words.count) word(s) are spelled the British way. Spell them the American way:\n\(words.joined(separator: "\n"))")
     }
 
     /// The spelling scan's rules.
@@ -4650,6 +4669,11 @@ extension CodingStandardsAuditTests {
         /// Whether `text` is code of its own: a style sheet, a script or a shader, which has braces and semicolons.
         static func isCode(_ text: String) -> Bool {
             text.contains("{") && text.contains("}") && text.contains(";")
+        }
+
+        /// `markdown` less its code, the addresses of its links and images, and its bare addresses, line for line.
+        static func prose(ofMarkdown markdown: String) -> String {
+            markdown.replacingOccurrences(of: #"`[^`\n]*`|\]\([^)\n]*\)|https?://\S+"#, with: " ", options: .regularExpression)
         }
 
         /// The British spellings in `text`, in order.
@@ -4708,5 +4732,14 @@ extension CodingStandardsAuditTests {
         let found = SpellingScan.texts(in: LexedSource(fixture.source))
             .flatMap { SpellingScan.britishWords(in: $0.catalogText) }
         #expect(found == fixture.words)
+    }
+
+    /// A document's words are read, and its code and addresses aren't.
+    @Test("CodingStandardsAudit: the spelling scan reads a document's words, not its code or its links (row L174)")
+    func spellingScanReadsProse() {
+        let markdown = "The *catalogue* is grey ([labelled](https://example.org/catalogue#colour)).\n"
+            + "Run `git log --grey`, or see https://example.org/behaviour for a judgement."
+        #expect(SpellingScan.prose(ofMarkdown: markdown).components(separatedBy: "\n").map(SpellingScan.britishWords(in:))
+                == [["catalogue", "grey", "labelled"], ["judgement"]])
     }
 }
