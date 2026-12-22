@@ -249,6 +249,8 @@ Three routes, all equivalent:
 
 Downloads queue; progress appears in the indexing banner (Section 4.8) and in Settings. **Options** in Volumes & Storage sets concurrent downloads and whether cellular downloads are allowed. A volume's figure images — maps, charts, facsimiles and other illustrations — are fetched with it from history.state.gov, under the same cellular setting, and kept beside it; they come to 141 MB across the whole series, and most volumes have none. A volume you downloaded before this version gets its images the next time you open the app while you are online, under that same setting; until then, a document or an export fetches the image it needs.
 
+Browse follows what you do in Settings and, on iPad, in another window. Download, update, index or remove a volume in **Settings → Library → Volumes & Storage**, and its row and its page in Browse change as you do. Once the app has indexed an update, the volume's page and any chapter of it you have open show the new file's contents. If you remove a volume while one of its chapters is open, the chapter offers **Download Volume**, as the volume's page does.
+
 ### 5.1a Side-Loaded Volumes
 
 **Sideload XML File…** exists for volumes you obtained somewhere other than the published
@@ -267,7 +269,8 @@ the catalog's:
   safer than one that claims wrongly.
 - **Check for Corrections** skips it — there is no published copy to compare against.
 - Removing it is final: **the app cannot download it again.** The remove dialog says so; if you
-  no longer have the file, keep the volume.
+  no longer have the file, keep the volume. If its page or one of its chapters is still open in
+  Browse, it reads **Volume Removed** and says where to add the file again.
 - Its figures read **[Figure]** in place of the image. The app fetches a volume's figure images
   from history.state.gov by the catalog volume's ID, and a file of your own has no such address.
   (A file whose name *is* a catalog volume's ID — a corrected copy, say — is the exception: its
@@ -336,7 +339,7 @@ Below the doors, **Your sets** holds the collections you assemble yourself — *
 
 ### 6.1a The Hierarchy
 
-Tap **Subseries** for the era directory, then a subseries — *1969–1976*, say — to see its volumes; tap a volume for its table of contents, each document labeled with number, heading, and date. A long volume title takes up to two lines in the bar at the top, or three in a narrow iPad window, and the page's own heading always gives it whole. A toggle in the Browse toolbar limits the list to **downloaded volumes only** — useful when you want to see exactly what's available offline, on a flight or in an archive basement. With nothing downloaded yet, the Subseries list says so, with **Download Volumes…** and **Show All Volumes**, rather than standing empty. Subseries and volume rows now show a **document count** for every volume — even ones you haven't downloaded — alongside the publication year and the download/index badges.
+Tap **Subseries** for the era directory, then a subseries — *1969–1976*, say — to see its volumes; tap a volume for its table of contents, each document labeled with number, heading, and date. A long volume title takes up to two lines in the bar at the top, or three in a narrow iPad window, and the page's own heading always gives it whole. A toggle in the Browse toolbar limits the list to **downloaded volumes only** — useful when you want to see exactly what's available offline, on a flight or in an archive basement. With nothing downloaded yet, the Subseries list says so, with **Download Volumes…** and **Show All Volumes**, rather than standing empty. A subseries page that the toggle leaves empty says so too, with **Show All Volumes**. Subseries and volume rows now show a **document count** for every volume — even ones you haven't downloaded — alongside the publication year and the download/index badges.
 
 A subseries page opens with its counts — **Published**, and where they apply **Partial**, **Side-loaded** and **Planned** — under the subseries's name on an iPad, as the Subseries list shows it, and a **Filter by Tag** section: tap **Add Tag Filter** and pick one or more tags — people, places, or topics — to narrow the list to the volumes that carry all of them. Each active tag shows as a chip with its own ✕, and **Clear All** removes them. The word-cloud button in the toolbar draws a cloud of the whole subseries, and a volume row's long-press menu offers **Word Cloud** for that volume.
 

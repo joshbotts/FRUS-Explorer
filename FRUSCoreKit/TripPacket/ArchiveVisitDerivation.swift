@@ -112,9 +112,9 @@ public enum ArchiveVisitDerivation {
     /// note and footnotes through its data source, and the caller's data source reads the manifest.
     /// The one index change the signature sees is a seed's volume joining or leaving the indexed set.
     /// A volume indexed AGAIN while it is already in the set — a volume update, say — leaves the set
-    /// as it was (`AppState` inserts an id already present), so the signature does not move, and a
-    /// screen open across that re-index keeps the derivation it had until it is reopened or the plan
-    /// changes.
+    /// as it was (`AppState` inserts an id already present), so the signature does not move. A screen
+    /// that can be open across that re-index keys on the passes finished over ``indexedSeedVolumes``
+    /// as well, as the app's editor and list do (row L162).
     public struct InputSignature: Hashable, Sendable {
 
         /// One seed as the derivation reads it: its key and its two contribution flags.

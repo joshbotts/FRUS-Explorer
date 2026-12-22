@@ -28,6 +28,8 @@ import SwiftData
 ///   1.0 — #1051 B-3: initial implementation
 ///   1.1 — #1070: adopts the #861 keyboard Done bar — the name field re-introduced the
 ///          exact stuck-TextField shape the bar was written for
+///   1.2 — L162 (#2314): the picker's Downloaded and Indexed marks ask `AppState`, so they follow a volume
+///          downloaded, indexed or removed while it is open
 struct ScopeEditorView: View {
 
     /// The scope under edit, resolved live.
@@ -223,8 +225,8 @@ struct ScopeEditorView: View {
                 },
                 status: { [appState] id in
                     VolumeCatalogueStatus(
-                        isDownloaded: appState.downloadManager?.isVolumeDownloaded(id) ?? false,
-                        isIndexed: (try? appState.indexingPipeline?.isVolumeIndexed(id)) == true,
+                        isDownloaded: appState.isVolumeDownloaded(id),
+                        isIndexed: appState.isVolumeIndexed(id),
                         isDownloading: appState.downloadQueue.contains(id)
                     )
                 },

@@ -61,6 +61,21 @@ import UIKit
 ///   confirmation, the sheet read "No Removable Volumes" and no longer listed the volume. What the
 ///   sheet may NOT keep — a volume another removal took meanwhile — needs a second removal in a
 ///   second window, which this suite cannot drive; `DownloadedVolumesListModelTests` pins it.
+/// - ``testBrowseFollowsARemoval()`` — **both idioms** (#2315), and the one test that is in Browse when
+///   the volume goes. It asks for the catalogue volume's removal, held as above, goes to the volume's row
+///   there before the removal runs, and touches nothing more: the row must lose its Downloaded and Indexed
+///   marks and stay listed. To that list it is a removal made in another window, which this suite
+///   cannot drive. On the code before L162 the row kept both marks after the volume had gone.
+/// - ``testARemovedOwnFilesPageSaysSo()`` — **both idioms** (the owner's answer 738). It opens a seeded
+///   row's page in Browse, a volume the app has no address for, as one from the reader's own file has
+///   none, removes it in Settings and goes back: the page must say Volume Removed, with how to have the
+///   volume back and no Download Volume. On the code before L162 it said Download Required, over a
+///   button that led to "Downloading…" for good.
+/// - ``testAnEmptiedSubseriesSaysWhy()`` — **both idioms** (the owner's answer 790). Launched with Show
+///   downloaded volumes only on, it opens the catalogue volume's subseries in Browse, removes the volume in
+///   Settings and goes back: the page must say that none is downloaded, and its Show All Volumes must list
+///   the volume again. On the code before L162 it said "No volumes match the selected tags." with no tag
+///   chosen, and had no button. It needs a simulator with no other volume of 1961-63 downloaded.
 ///
 /// Three checks ride along, each in a test that runs on both idioms:
 /// - ``testFreeUpSpaceKeepsItsVolumeWhileRemovingIt()`` taps the row being removed, mid-removal,
@@ -104,6 +119,8 @@ import UIKit
 ///   1.4 — R5 (1.0 (1823)): `removalHoldSeconds` 40 → 90 and `freeUpHoldSeconds` 20 → 45, the fix
 ///          each timing guard names, after L20 measured both walks past their holds under Xcode 27.2
 ///   1.5 — L142 (#2251): a popover is closed by the dismiss region whose frame is the window's
+///   1.6 — L162 (#2315): `testBrowseFollowsARemoval`; and `testARemovedOwnFilesPageSaysSo` and
+///          `testAnEmptiedSubseriesSaysWhy` (the owner's answers 738 and 790)
 //
 // Note: the XCUI APIs are main-actor isolated, so the class is `@MainActor` and overrides the ASYNC
 // `setUp`/`tearDown` (see the note at the head of `UIObstructionTests`).
@@ -121,10 +138,17 @@ final class VolumeRemovalTests: XCTestCase {
     /// Free Up Space's one candidate.
     private static let catalogueVolumeId = "frus1961-63v06"
 
-    /// A phrase from the catalogue volume's title, which is how Free Up Space names its row.
+    /// A phrase from the catalogue volume's title, which is how Free Up Space and Browse name its row.
     private static let catalogueTitle = "Kennedy-Khrushchev"
 
-    /// How long `testRemovalMarkSurvivesLeavingTheHub` holds the removal open, in seconds. Leaving
+    /// How Browse's row for the catalogue volume's subseries begins.
+    private static let catalogueSubseries = "Subseries 1961-63"
+
+    /// What Browse's row for a volume on the device reads: its two marks' accessibility labels.
+    private static let browseMarks = ["Downloaded", "Indexed"]
+
+    /// How long `testRemovalMarkSurvivesLeavingTheHub`, and `testBrowseFollowsARemoval` after it, hold
+    /// the removal open, in seconds. The first is the longer walk, and the one measured here. Leaving
     /// and re-entering takes Back, Back, the Volumes & Storage row and Show all at XCUITest's pace:
     /// measured, 13.8 s on iPad Pro 11-inch at iOS 26.4 and 17.1 s at iOS 27.0, so 25 s left too
     /// little room for a loaded machine. Under Xcode 27.2 the same walk took 43.6 to 50.2 s on the
@@ -150,6 +174,19 @@ final class VolumeRemovalTests: XCTestCase {
     /// localization, so the default value is what renders.
     private static let removingLabel = "removing…"
 
+    /// What the page of a volume from the reader's own file says once the volume has gone, the start of
+    /// its sentence, and what it must not offer. The app ships no localization, so these are drawn.
+    private static let removedHeading = "Volume Removed"
+    private static let removedSentence = "You added this volume from your own file"
+    private static let downloadButton = "Download Volume"
+
+    /// What a subseries's page says when the downloaded-only filter has emptied it, and its way out of that.
+    private static let noneDownloaded = "This list shows downloaded volumes only, and none of these is downloaded."
+    private static let showAllVolumes = "Show All Volumes"
+
+    /// What Browse says on the page of a volume that prints no chapters, as the seeded rows print none.
+    private static let noSections = "No structural sections found in this volume."
+
     /// A phrase only the side-loaded confirmation carries (#777).
     private static let sideLoadedWarning = "side-loaded"
 
@@ -164,6 +201,9 @@ final class VolumeRemovalTests: XCTestCase {
 
     /// The title the side-load catalogue reads from ``targetVolumeId``'s header.
     private static let targetTitle = "UI Test Storage Row 04"
+
+    /// The end of that title, which Browse's volume search finds it by.
+    private static let targetSearch = "Row 04"
 
     /// How far, in points, a popover's facing edge may sit from its source's facing edge. Covers
     /// the arrow, which XCUI may or may not count in the popover's frame (measured with the fix, it
@@ -435,7 +475,208 @@ final class VolumeRemovalTests: XCTestCase {
         requireListStillShowsTheNeighbour()
     }
 
+    // MARK: - #2315
+
+    /// A volume's row in Browse loses its marks when the volume goes, with nothing touched, and stays
+    /// listed.
+    func testBrowseFollowsARemoval() throws {
+        launchApp(holdingRemovalsFor: Self.removalHoldSeconds)
+        try openVolumeList()
+        _ = try askToRemove(Self.catalogueVolumeId)
+        try requireConfirmButton().tap()
+        let confirmedAt = Date()
+
+        // The removal is held at its first step, so the volume is still here when its row comes up.
+        let row = openTheCatalogueRowInBrowse()
+        let held = row.label
+        let arrived = Date().timeIntervalSince(confirmedAt)
+        print("[VolumeRemovalTests] in Browse's list "
+              + String(format: "%.1f s after the confirmation", arrived) + "; the row reads \"\(held)\"")
+        XCTAssertLessThan(arrived, Double(Self.removalHoldSeconds) - 2, """
+            Going from the confirmation to Browse's list took \(Int(arrived)) s, so the \
+            \(Self.removalHoldSeconds)-s hold may have ended and nothing below can be read. Raise \
+            `removalHoldSeconds`.
+            """)
+        for mark in Self.browseMarks {
+            XCTAssertTrue(held.contains(mark), """
+                While its removal is held, \(Self.catalogueVolumeId)'s row in Browse reads "\(held)", \
+                without "\(mark)", so its losing the mark below would say nothing.
+                """)
+        }
+
+        // The removal finishes; nothing is touched.
+        let unmarked = NSPredicate(format: "exists == true AND NOT (label CONTAINS %@) AND NOT (label CONTAINS %@)",
+                                   argumentArray: Self.browseMarks)
+        let followed = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: unmarked, object: row)],
+                                        timeout: TimeInterval(Self.removalHoldSeconds + 30)) == .completed
+        let left = row.exists ? "\"\(row.label)\"" : "nothing: it is no longer listed"
+        print("[VolumeRemovalTests] "
+              + String(format: "%.1f s after the confirmation", Date().timeIntervalSince(confirmedAt))
+              + " the row in Browse reads \(left)")
+        keepScreenshot(named: "Browse's list after the removal")
+        XCTAssertTrue(followed, """
+            \(Self.catalogueVolumeId) has been removed, and \(Self.removalHoldSeconds + 30) s after the \
+            confirmation its row in Browse reads \(left). A list on screen does not hear a removal \
+            made in another window (#2315).
+            """)
+
+        // A launch opens on the tab the last run left, and this suite's others begin in Settings.
+        navigator.select(.settings)
+    }
+
+    /// The page of a volume from the reader's own file says that it was removed, and how to have it back,
+    /// where it offered a download that could not start.
+    func testARemovedOwnFilesPageSaysSo() throws {
+        launchApp()
+        openTheOwnFilesPageInBrowse()
+        let heading = app.staticTexts[Self.removedHeading].firstMatch
+        XCTAssertFalse(heading.exists, "\(Self.targetVolumeId) is said to be removed while it is here")
+
+        XCTAssertTrue(navigator.select(.settings, resolveTimeout: 20).tapped, "The Settings tab could not be selected")
+        try openVolumeList()
+        let row = try askToRemove(Self.targetVolumeId)
+        try requireConfirmButton().tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 30), "precondition: \(Self.targetVolumeId) was not removed")
+
+        // Browse kept the page the reader was on.
+        XCTAssertTrue(navigator.select(.browse).tapped, "The Browse tab could not be selected")
+        let said = heading.waitForExistence(timeout: 15)
+        keepScreenshot(named: "The page of a removed volume from the reader's own file")
+        XCTAssertTrue(said, """
+            The page of \(Self.targetVolumeId), added from the reader's own file and removed since, does not \
+            say "\(Self.removedHeading)". Tree:
+            \(app.debugDescription)
+            """)
+        XCTAssertTrue(app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@", Self.removedSentence)).firstMatch.exists, """
+            "\(Self.removedHeading)" stands without the sentence that says how to have the volume back. Tree:
+            \(app.debugDescription)
+            """)
+        XCTAssertFalse(app.buttons[Self.downloadButton].firstMatch.exists, """
+            The page offers "\(Self.downloadButton)" for a volume the app has no address for.
+            """)
+
+        // A launch opens on the tab the last run left, and this suite's others begin in Settings.
+        navigator.select(.settings)
+    }
+
+    /// A subseries that Show downloaded volumes only leaves empty says so, and its button lists every volume again.
+    func testAnEmptiedSubseriesSaysWhy() throws {
+        // On for this launch alone: the app never stores an argument's value.
+        app.launchArguments += ["-frus.filterDownloadedOnly", "YES"]
+        launchApp()
+        let row = openTheCatalogueRowInBrowse()
+        XCTAssertTrue(app.staticTexts["Volumes (1)"].firstMatch.exists, """
+            precondition: \(Self.catalogueVolumeId) is not \(Self.catalogueSubseries)'s one downloaded volume, so its \
+            removal would not empty the list. Take the app off this simulator and run again. Tree:
+            \(app.debugDescription)
+            """)
+
+        XCTAssertTrue(navigator.select(.settings, resolveTimeout: 20).tapped, "The Settings tab could not be selected")
+        try openVolumeList()
+        let listed = try askToRemove(Self.catalogueVolumeId)
+        try requireConfirmButton().tap()
+        XCTAssertTrue(listed.waitForNonExistence(timeout: 120),
+                      "precondition: \(Self.catalogueVolumeId) was not removed")
+
+        // Browse kept the page the reader was on.
+        XCTAssertTrue(navigator.select(.browse).tapped, "The Browse tab could not be selected")
+        let sentence = app.staticTexts[Self.noneDownloaded].firstMatch
+        let said = sentence.waitForExistence(timeout: 15)
+        keepScreenshot(named: "A subseries with nothing downloaded, showing downloaded volumes only")
+        XCTAssertTrue(said, """
+            With downloaded volumes only shown and none of \(Self.catalogueSubseries)'s here, its page does not say \
+            "\(Self.noneDownloaded)". Tree:
+            \(app.debugDescription)
+            """)
+        let showAll = app.buttons[Self.showAllVolumes].firstMatch
+        XCTAssertTrue(dragUntilReachable(showAll), """
+            The page says that none is downloaded, with no reachable button "\(Self.showAllVolumes)". Tree:
+            \(app.debugDescription)
+            """)
+        showAll.tap()
+        XCTAssertTrue(sentence.waitForNonExistence(timeout: 10), "\(Self.showAllVolumes) left the list as it was")
+        XCTAssertTrue(dragUntilReachable(row), """
+            After \(Self.showAllVolumes), \(Self.catalogueSubseries) does not list \(Self.catalogueVolumeId). Tree:
+            \(app.debugDescription)
+            """)
+        keepScreenshot(named: "The same subseries after Show All Volumes")
+
+        // A launch opens on the tab the last run left, and this suite's others begin in Settings.
+        navigator.select(.settings)
+    }
+
     // MARK: - Navigation
+
+    /// Browse's volume search ▸ the page of ``targetVolumeId``, whose title the search finds.
+    private func openTheOwnFilesPageInBrowse() {
+        XCTAssertTrue(navigator.select(.browse).tapped, "The Browse tab could not be selected")
+        let field = app.textFields["browse.root.searchField"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 20), "Browse's root shows no volume search")
+        let result = app.buttons["browse.root.searchResult.\(Self.targetVolumeId)"].firstMatch
+        // A loaded simulator's keyboard can drop a key or repeat one, so a search that reads anything else is typed
+        // again. Return puts the keyboard away, and with it any key still repeating.
+        for _ in 0..<5 where !(result.exists && field.value as? String == Self.targetSearch) {
+            let clear = app.buttons["Clear volume search"].firstMatch
+            if clear.exists { clear.tap() }
+            field.tap()
+            field.typeText(Self.targetSearch + "\n")
+            _ = result.waitForExistence(timeout: 8)
+        }
+        XCTAssertTrue(result.exists, """
+            Browse's volume search finds no "\(Self.targetTitle)". Tree:
+            \(app.debugDescription)
+            """)
+        result.tap()
+        XCTAssertTrue(app.staticTexts[Self.noSections].firstMatch.waitForExistence(timeout: 20), """
+            The page of \(Self.targetVolumeId) did not open on the volume's contents. Tree:
+            \(app.debugDescription)
+            """)
+    }
+
+    /// Browse ▸ Subseries ▸ the catalogue volume's subseries, scrolled to the volume's row.
+    private func openTheCatalogueRowInBrowse() -> XCUIElement {
+        XCTAssertTrue(navigator.select(.browse).tapped, "The Browse tab could not be selected")
+        let tile = app.buttons["browse.root.subseriesTile"].firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 20), "Browse's root shows no Subseries tile")
+        tile.tap()
+        let subseries = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH %@", Self.catalogueSubseries)).firstMatch
+        XCTAssertTrue(dragUntilReachable(subseries), """
+            Browse's subseries show no reachable row beginning "\(Self.catalogueSubseries)". Tree:
+            \(app.debugDescription)
+            """)
+        subseries.tap()
+        let row = app.buttons.matching(
+            NSPredicate(format: "label CONTAINS[c] %@", Self.catalogueTitle)).firstMatch
+        XCTAssertTrue(dragUntilReachable(row), """
+            \(Self.catalogueSubseries) shows no reachable row for \(Self.catalogueVolumeId). Tree:
+            \(app.debugDescription)
+            """)
+        return row
+    }
+
+    /// Drags Browse's list up until `element` is reachable above the window's last quarter, or gives up.
+    ///
+    /// An iPhone that is not signed in to iCloud draws a banner in that quarter, and it takes the taps
+    /// of the rows under it. Each drag moves the list less than a screen, so no row goes by unseen, and
+    /// is made at 70% of the width, which is the detail pane where an iPad draws two.
+    private func dragUntilReachable(_ element: XCUIElement, drags: Int = 16) -> Bool {
+        _ = element.waitForExistence(timeout: 5)
+        let window = app.windows.firstMatch
+        func isReachable() -> Bool {
+            element.exists && element.isHittable
+                && element.frame.midY < window.frame.minY + window.frame.height * 0.75
+        }
+        for _ in 0..<drags where !isReachable() {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.75))
+                .press(forDuration: 0.05,
+                       thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.35)),
+                       withVelocity: .slow, thenHoldForDuration: 0.1)
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        return isReachable()
+    }
 
     /// Waits out a boot indexing pass, closing the education sheet its banner opens.
     ///

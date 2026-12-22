@@ -170,6 +170,7 @@ struct AppSourceTreeTests {
         "BundledArtifactProvenanceTests.swift": "lists FRUSExplorer/Resources, bundled data and not source",
         "CloudKitSchemaInventoryTests.swift": "writers of AnnotationReview, a SwiftData model",
         "CodingStandardsAuditTests+CopyScans.swift": "reads FRUSCoreKit/ too, by a list of its own",
+        "CorpusBrowserFollowsTheLibraryTests.swift": "Browse's views and view model that ask DownloadManager, an app type, whether a volume is here",
         "DetachedHostingEnvironmentTests.swift": "SwiftUI modifiers whose content is hosted outside the view",
         "DiscoveryTipWiringAuditTests.swift": "TipKit tips and the views that anchor them",
         "EducationDashboardTests.swift": "the Research Guide's entry points, SwiftUI views",

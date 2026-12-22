@@ -44,6 +44,8 @@ import SwiftData
 ///         seed's flag and a seed's volume finishing indexing never move.
 ///   1.5 — 2026-11-24 (FRUS Explorer Light, S30b): Rename reads its draft by FRUSCoreKit's rule
 ///         (`ArchiveVisitPlanWrites.name(fromDraft:)`); unchanged.
+///   1.6 — 2026-12-22 (row L162, the owner's answer 732): a row's summary is derived again when a seed's volume is
+///         indexed again, as after an update; it had kept the old index's counts.
 struct ArchiveVisitListView: View {
 
     @Environment(AppState.self) private var appState
@@ -59,9 +61,10 @@ struct ArchiveVisitListView: View {
     /// under ``SummaryKey``, so a change to anything the derivation reads invalidates the line.
     @State private var summaries: [SummaryKey: String] = [:]
 
-    /// What a row's summary is derived and cached under (#1456 review, round 1): the plan, and
+    /// What a row's summary is derived and cached under (#1456 review, round 1): the plan,
     /// everything the derivation reads from it and which of its seed volumes are indexed
-    /// (``ArchiveVisitDerivation/InputSignature``) — the editor's own key, less its counter.
+    /// (``ArchiveVisitDerivation/InputSignature``), and the index passes that have finished over those
+    /// volumes (row L162) — the editor's own key, less its counter.
     ///
     /// It was the plan's id and `lastModified`, and `ModelModificationStamper` stamps only the rows
     /// a save changed. A seed's flag turned off in the editor changes the seed row alone, and a seed's
@@ -71,8 +74,17 @@ struct ArchiveVisitListView: View {
     private struct SummaryKey: Hashable {
         /// The plan.
         let planId: UUID
-        /// Everything the derivation reads from it.
+        /// Everything the derivation reads from it, and which of its seeds' volumes are indexed.
         let inputs: ArchiveVisitDerivation.InputSignature
+        /// How many index passes have finished over each of those volumes.
+        let indexPasses: [String: Int]
+
+        /// The key over `finishedPasses`, every volume's (`AppState.finishedIndexingPasses`).
+        init(planId: UUID, inputs: ArchiveVisitDerivation.InputSignature, finishedPasses: [String: Int]) {
+            self.planId = planId
+            self.inputs = inputs
+            indexPasses = inputs.indexPasses(in: finishedPasses)
+        }
     }
 
     var body: some View {
@@ -242,11 +254,12 @@ struct ArchiveVisitListView: View {
     }
 
     /// `plan`'s ``SummaryKey`` over the device's indexed volumes — the set ``loadSummary(_:cachingUnder:)``
-    /// hands the derivation.
+    /// hands the derivation — and the passes that have finished over them.
     private func summaryKey(for plan: ArchiveVisitPlan) -> SummaryKey {
         SummaryKey(planId: plan.id,
                    inputs: ArchiveVisitDerivation.inputSignature(plan: plan,
-                                                                 indexedVolumeIds: appState.indexedVolumeIds))
+                                                                 indexedVolumeIds: appState.indexedVolumeIds),
+                   finishedPasses: appState.finishedIndexingPasses)
     }
 
     /// Derives the row's target/repository counts through the ONE derivation path — cached under

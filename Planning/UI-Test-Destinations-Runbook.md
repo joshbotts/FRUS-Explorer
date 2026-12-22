@@ -816,15 +816,15 @@ xcodebuild test \
   -only-testing FRUSExplorerUITests/AuxWindowCloseTests
 ```
 
-**`VolumeRemovalTests` (#1356/#1357) needs an iPad for two of its five tests, and iOS 27 is where
-both issues were found.** The two confirmation-anchor tests exist only where a confirmation dialog
+**`VolumeRemovalTests` (#1356/#1357, #2315) needs an iPad for two of its eight tests, and iOS 27 is where
+the first two issues were found.** The two confirmation-anchor tests exist only where a confirmation dialog
 is a popover — a regular-width size class — so a phone skips them, since there it is an action
 sheet with no source. The skip reads the idiom, not the size class, so run the iPad full-screen:
 a compact Split View or Slide Over window would present an action sheet too, and the tests would
 fail on `app.popovers` instead of skipping (reasoned, not measured). The row
 test asks from two rows and reads each popover against its own row's frame, so it does not depend
-on where one device happens to put a misanchored popover. The other three tests run on both idioms:
-a removed row leaving *Volumes on This Device* with nothing touched while the list itself stays —
+on where one device happens to put a misanchored popover. The other six tests run on both idioms:
+L162's three, below; a removed row leaving *Volumes on This Device* with nothing touched while the list itself stays —
 it PASSED against unfixed `v2` (1.1 s), so it guards wiring, not #1356's symptom;
 `testRemovalMarkSurvivesLeavingTheHub`, which holds the removal open for 40 s through
 `FRUS_UI_TEST_HOLD_STORAGE_REMOVAL` and requires the row to read *removing…* both before and after
@@ -834,7 +834,7 @@ requires the sheet to go on listing the volume it is removing — never "No Remo
 then to close on its own. That test removes the browse fixture's catalogue volume; the next launch
 that seeds the fixture writes it and indexes it again. The suite seeds five side-loaded rows through
 `FRUS_UI_TEST_SEED_STORAGE_ROWS`, which every launch WITHOUT it removes again, and runs with
-`FRUS_UI_TEST_DISABLE_ANIMATIONS=1`. Expect **5 tests, 0 skipped on iPad** and **5 with 2 skipped
+`FRUS_UI_TEST_DISABLE_ANIMATIONS=1`. Expect **8 tests, 0 skipped on iPad** and **8 with 2 skipped
 on iPhone**, and run it on an iOS 27 iPad as well as an iOS 26 one:
 
 ```bash
@@ -875,6 +875,29 @@ after, each iPad warmed and given 600 s, the suite in one run:
   CoreSimulator's launch "did not return a process handle nor launch error", and no crash report was written. The
   13-inch's run before the change launched it in the same order and read it at 19.0 s, so the failure comes and
   goes: L20's twice, R5's twice. R5 runs it alone on both iPads after the suite, in its checklist, and its bullet in the plan of record gives the reading.
+
+**Three of its tests stand in Browse (L162), on an iPhone as on an iPad:**
+- `testBrowseFollowsARemoval` (#2315) asks for the catalogue volume's removal, held for 90 s, goes to the volume's row
+  in Browse before the removal runs, and touches nothing more. The row must lose its *Downloaded* and *Indexed* marks
+  and stay listed. To that list it is a removal made in another window, which the suite does not drive. On the code
+  before L162 it fails on both, 207.7 s on the iPad mini (A17 Pro) and 203.6 s on the iPhone 17, the row still
+  reading both marks two minutes after the confirmation.
+- `testARemovedOwnFilesPageSaysSo` (the owner's answer 738) opens a seeded row's page, removes the volume in Settings
+  and goes back: the page must read *Volume Removed*, with its sentence and no **Download Volume**. On the code before
+  L162 it fails on both at the heading, the page reading *Download Required* (82.5 s on the iPhone 17,
+  114.9 s on the iPad mini).
+- `testAnEmptiedSubseriesSaysWhy` (the owner's answer 790) is launched with *Show downloaded volumes only* on, by an
+  argument that the app never stores. It opens the subseries of the catalogue volume, the only volume of 1961-63 on the
+  device, removes it in Settings and goes back: the page must say that none is downloaded, and its **Show All Volumes**
+  must list the volume again. On the code before L162 it fails on both (79.5 s on the iPhone 17, 118.2 s on the
+  iPad mini), the removed volume still in the list. A simulator with another volume of 1961-63 stops it at its first check.
+
+With L162's change (`0f619a7b8`, 2026-12-22) all eight pass on the iPad mini (A17 Pro), in 572 s under iOS 27.0 and in
+551 s under 26.5. On the iPhone 17 under iOS 27.0 six pass and the two anchor tests skip, in 445 s.
+
+An iPad mini upright shows its tabs on two pages, and the walk from Settings to Browse turns the bar back. The *Previous
+Page* button is still in the tree a moment after the first page has come up, and gone at the tap (*No matches found*), so
+since L162 `TabBarNavigator` waits 1.5 s after each turn back.
 
 **`DownloadCancelAllTests` and `OnboardingBackCancelsDownloadsTests` (#1920, L20, HCD-2, in
 `VolumeRemovalTests.swift`) run on an iPhone and an iPad, and nothing skips.** Both stand on the download
@@ -1988,8 +2011,10 @@ with it (*Test crashed with signal kill*). Each entry says where: at a launch (R
 13-inch); as a second test launched the app (L57); as a window opened or closed (L79's map, and L56's save, five runs of
 five); and 22 seconds into a scenario on the 11-inch (L110). In R11 (2026-12-10 to 12) it killed a warm-up on the 27.0
 13-inch (`9AB3A0C9`) and 8 of `AuxWindowCloseTests`' 11 cases there, and the 13-inch's suites were moved to 27.2,
-where none aborted. None of these came under 27.2. The iPad mini (A17 Pro) has run clean under 27.0 since #1620 was
-closed, in L27's runs and R11's, and keeps it; this Mac has no iPad mini (A17 Pro) under 27.2. So the index names 27.0
+where none aborted. None of these came under 27.2. The iPad mini (A17 Pro) ran clean under 27.0 in L27's
+runs and R11's, and keeps it. It has aborted five times since, with the same frames, each with two of the app's windows up,
+as a walk of L162's dragged one by its bar or its corner, or closed the second by its close button. Narrowing the only
+window by its corner has not done it. This Mac has no iPad mini (A17 Pro) under 27.2. So the index names 27.0
 for an iPad Pro only where the row says why, and a row that names no runtime runs an iPhone and the iPad mini (A17 Pro)
 under 27.0, and any other iPad under 27.2. Of the rows L142 moved, R11 read most on its 27.2 iPad and found what L142 fixed; it read
 `FilterVolumeListTests`, `BrowseRootSelectionTests` and `ResearchSidebarSelectionTests` on 27.0 only, after their 27.2

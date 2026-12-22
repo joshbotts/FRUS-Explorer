@@ -66,6 +66,9 @@ import Foundation
 ///          cited this suite for that, and it had read only two files
 ///   2.9 — 2026-12-18 (row L139, #2229): the measured-sparsity counts are grouped through `CountCopy.phrase`,
 ///          which also says one in the singular, where they interpolated `.formatted()`
+///   2.10 — 2026-12-22 (row L162, the owner's answer 732): both keys carry the passes finished over the seeds'
+///          volumes, and a derivation that a newer one has replaced writes nothing
+///          (``aReplacedDerivationWritesNothing()``)
 @Suite("Archives Visit entry-point parity (#830 / Phase 3)")
 struct TripPacketEntryPointParityTests {
 
@@ -981,6 +984,17 @@ struct TripPacketEntryPointParityTests {
         #expect(Self.argument("plan", in: signatures[0]) == "plan")
         #expect(Self.argument("indexedVolumeIds", in: signatures[0]) == "appState.indexedVolumeIds")
 
+        // The passes finished over the seeds' volumes, for one indexed again (row L162).
+        #expect(Self.argument("finishedPasses", in: keys[0]) == "appState.finishedIndexingPasses", """
+            The derivation key does not read AppState's finished passes, so a seed's volume indexed again, as after \
+            an update, leaves the old index's targets on screen. Key: \(id)
+            """)
+        let key = try #require(Self.body(after: "private struct DerivationKey: Equatable", in: editor),
+                               "the editor no longer declares DerivationKey")
+        #expect(editor[key].contains("indexPasses = inputs.indexPasses(in: finishedPasses)"), """
+            The derivation key does not keep the passes over the seeds' own volumes: \(editor[key])
+            """)
+
         // The key must read the set the derivation is handed, or the two can disagree about what
         // is indexed.
         let deriveBody = try #require(Self.body(after: "private func derive() async", in: editor),
@@ -991,6 +1005,27 @@ struct TripPacketEntryPointParityTests {
         #expect(Self.argument("indexedVolumeIds", in: derives[0]) == "appState.indexedVolumeIds", """
             derive() hands the derivation a different indexed set from the one its key reads.
             """)
+    }
+
+    /// **A derivation that a newer one has replaced writes nothing** (row L162, the owner's answer 732). A key that
+    /// moves cancels the run before it, and that run still ends its queries, so an old run that ended last would leave
+    /// the plan's old targets on screen. Each of `derive()`'s three writes asks first, and so does the flag that
+    /// clears the placeholder.
+    ///
+    /// A source scan, comments stripped: the same answer on every test destination.
+    @Test("A derivation that a newer one has replaced writes nothing over it")
+    func aReplacedDerivationWritesNothing() throws {
+        let editor = Self.strippingComments(
+            try Self.source("FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift"))
+        let body = try #require(Self.body(after: "private func derive() async", in: editor),
+                                "the editor no longer declares derive()")
+        let derive = editor[body].split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        for write in ["derived = latest", "sparsity = measured.map", "seedFacts = facts"] {
+            #expect(derive.contains("guard !Task.isCancelled else { return } \(write)"),
+                    "derive() writes «\(write)» without asking whether it is still the run wanted: \(derive)")
+        }
+        #expect(derive.contains("defer { if !Task.isCancelled { isDeriving = false } }"),
+                "a replaced run says the newer one has ended: \(derive)")
     }
 
     /// **The Archives Visits list's row re-derives its summary when its plan's inputs change**
@@ -1025,6 +1060,14 @@ struct TripPacketEntryPointParityTests {
         try #require(signatures.count == 1, "the row's key is not built from inputSignature: \(keyBody)")
         #expect(Self.argument("plan", in: signatures[0]) == "plan")
         #expect(Self.argument("indexedVolumeIds", in: signatures[0]) == "appState.indexedVolumeIds")
+        #expect(Self.argument("finishedPasses", in: keys[0]) == "appState.finishedIndexingPasses", """
+            The row's key does not read AppState's finished passes, so a seed's volume indexed again, as after an \
+            update, leaves the row's old counts (row L162): \(keyBody)
+            """)
+        let keyType = collapsed(try #require(Self.body(after: "private struct SummaryKey: Hashable", in: list),
+                                             "ArchiveVisitListView no longer declares SummaryKey"))
+        #expect(keyType.contains("indexPasses = inputs.indexPasses(in: finishedPasses)"),
+                "the row's key does not keep the passes over the seeds' own volumes: \(keyType)")
         #expect(!keyBody.contains("lastModified"), """
             The row's key reads lastModified, which a seed's flag and a seed's volume finishing indexing \
             never move, and which a rename moves for nothing: \(keyBody)
@@ -1099,7 +1142,10 @@ struct TripPacketEntryPointParityTests {
         let derive = collapsed(editor, try #require(
             Self.body(after: "private func derive() async", in: editor),
             "the editor no longer declares derive()"))
-        #expect(derive.contains("derived = await ArchiveVisitDerivation.derive("), """
+        // Through `latest`, which `derive()` keeps only while its run is the one wanted
+        // (``aReplacedDerivationWritesNothing()``).
+        #expect(derive.contains("let latest = await ArchiveVisitDerivation.derive(")
+                && derive.contains("derived = latest"), """
             derive() no longer assigns the editor's `derived` from the derivation, so what the keyed \
             task re-derives is not what the summary counts: \(derive)
             """)

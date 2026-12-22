@@ -1877,6 +1877,76 @@ They are the planning session's, and the owner can change any of them.
 
 1174. **A Browse tile's title may shrink to 70% of its size,** from 85%. It's a floor: *Administrations* is drawn at about 78% in the narrowest tile, and at about 72% there with Bold Text. No other title shrinks.
 
+### L162's, 2026-12-21 and 22
+
+*1180 is the owner's answer 738, and 1185 answer 790. 1178, 1179 and 1184 say how the row built what decisions 1146 and 1158 record (answers 732 and 752). The rest are L162's own choices, where its brief left them to the row, 1181 on the orchestrator's word, and each stands until the owner keeps it or says otherwise.*
+
+1175. **AppState counts each volume's finished indexing passes and its cancelled downloads, and the Mac's page follows its volume's two counts** (#2312, #2313; the brief's design).
+    - **What a reader sees:** a volume's page open in the Corpus Browser shows an update's contents as the pass over it ends, where it kept the old file's until it was opened again. A page on *Downloading…* offers **Download Volume** again when the download is cancelled in Settings, or, when the download was an update, the contents of the file already there.
+    - **Why counts:** an update in place changes no other answer about its volume. The file was there before it and is there after it, and so were its rows in the index. A download that leaves the queue may have been cancelled, or may be waiting to try again. Only a count moves in each case.
+    - **How:** `AppState.finishedIndexingPasses` and `cancelledDownloads`, by volume id. `markVolumeIndexed(_:)` adds to the first, at the end of each pass over one volume, and `recordDownloadOutcome(_:outcome:)` to the second. A pass over the whole library ends with no volume named, so it adds nothing: it reads again the files already here. `CorpusVolumePresence` holds both counts, and `CorpusVolumePageFollow` has the rule.
+    - **It changes one answer of the page's rule** (`CorpusVolumePageFollow`, decision 946). An update in place kept the contents, as L132's test `anUpdateInPlaceKeepsTheContents` said. The test is now `anUpdateInPlaceIsReadAgain`.
+    - **Kept by a test:** `CorpusVolumePageFollowTests` (each step of the rule), `VolumeFilesSignalTests` (the counts, driven by a real download manager and pipeline) and `CorpusBrowserFollowsTheLibraryWiringTests`.
+
+1176. **Browse on iPhone and iPad asks AppState about a volume's file and hears its index change, and the index itself still says whether a volume is indexed** (#2315; the row's own choice, where its brief would have asked AppState for both).
+    - **What a reader sees:** a volume removed, downloaded or indexed in Settings or in another window changes Browse as soon as it's done: its row's marks and VoiceOver value, *Show downloaded volumes only*, and its page.
+    - **How:** Browse's view model is handed `AppState.isVolumeDownloaded(_:)` and `isVolumeIndexed(_:)` when it's made. It answers "downloaded" with the first. For "indexed" it reads the second, so that a list hears it change, and then asks the index.
+    - **Why not the set alone:** `AppState`'s set lags the index in two places. **Rebuild From Scratch** empties it, and its pass names no volume until it ends, so the volumes the pass had already reached would read as not indexed. A removal empties the index a moment before the set lets the volume go, so a chapter's list opened in that moment would be read as empty and kept.
+    - **What it leaves:** the two drills that ask the download manager themselves (`ClustersBrowseView.swift`, `CorpusBrowseView.swift`). Beside it they read `AppState`'s set, which a removal writes once more after the file has gone (`onVolumeDeleted`), so they follow a removal already. Walked in the corpus drill on the unfixed app: "3 of 4 documents indexed" became "0 of 4".
+    - **The scope editor** (#2314) asks both of `AppState`, as L132's lists do: it draws two marks and loads nothing by them.
+    - **Kept by a test:** `BrowseFollowsTheLibraryTests`, whose last test reads Browse's sources and names those two as its exceptions, and `VolumeRemovalTests.testBrowseFollowsARemoval` on an iPad and an iPhone.
+
+1177. **A chapter's page offers its volume's download once the volume has gone** (#2315; the row's own choice).
+    - **What a reader sees:** a volume removed while one of its chapters is open in Browse, on an iPhone or iPad. The chapter shows the volume page's own *Download Required* block, with **Download Volume**. Before L162 it went on listing the documents. Hearing the removal alone would have put *Index Required* there, for a file that isn't on the device.
+    - **How:** `VolumeDownloadSection`, the volume page's block made a view of its own, which both pages draw. A chapter names its volume from the manifest store, since Browse's own lists leave a volume with no file out under *Show downloaded volumes only*.
+    - **No new text.**
+
+1178. **What Browse has read of a volume is read again once an indexing pass over it has ended, and so is a chapter open in the Mac's Corpus Browser** (the first of L162's two in decision 1146; the shape is the row's).
+    - **What a reader sees:** after an update, a volume's page and its chapters in Browse show the new file's contents. On an iPhone or iPad they kept the old ones until the app was relaunched, and on the Mac an open chapter did until the volume's page was opened again.
+    - **How:** Browse's view model keeps, beside what it read, how many of the volume's passes had ended when it read it, and reads again when the count has moved. The count is in the load keys (`BrowseLoadKey`), so the page on screen asks as it moves. The rows stay on screen until the new ones are in, so the list keeps its place, and a read that a later one has overtaken keeps nothing. A chapter finds its section again by id in the volume's new contents (`VolumeStructure.section(withId:)`).
+    - **What it leaves:** the breadcrumb keeps the name a chapter had when it was opened.
+    - **Kept by a test:** `BrowseFollowsTheLibraryTests`, `BrowseLoadKeyTests` and `CorpusBrowserFollowsTheLibraryWiringTests`.
+
+1179. **An open Archives Visit, and the list of visits, count again when one of a plan's volumes is indexed again** (the second of L162's two in decision 1146; the list of visits is the row's own choice within it, on the orchestrator's word at 00:28 UTC on 2026-12-22).
+    - **What a reader sees:** the plan's targets and counts are the updated volume's. They were the old volume's until the plan was opened again.
+    - **How:** the key that starts the count carries the passes finished over the plan's own documents' volumes (`InputSignature.indexPasses(in:)`), so indexing the rest of a library counts nothing again. In the editor, a count that a newer one has replaced now writes nothing.
+    - **What it leaves:** an open packet sheet keeps the packet it built.
+    - **Kept by a test:** `ArchiveVisitInputSignatureTests`, `VolumeFilesSignalTests.anUpdateReachesAnOpenVisit()` and `TripPacketEntryPointParityTests`.
+
+1180. **A volume that came from the reader's own file says *Volume Removed* once it has gone** (the owner's answer 738, "Use it all", at 00:34:02 UTC on 2026-12-22, part 8 of `Last-wordings-2026-12-22.md`).
+    - **The words,** the same on the volume's page and a chapter's, with no button, on every platform: "You added this volume from your own file, so the app can’t download it. To read it again, add that file in Settings → Volumes & Storage."
+    - **What they replace:** on an iPhone or iPad, *Download Required* over a button that stayed on *Downloading…* for good. On the Mac, a blank page: the catalogue lets such a volume go as it's removed, so the page now keeps the entry it was opened with (`CorpusVolumePage`).
+    - **When they show** (the row's own choice): when neither the live catalogue nor the bundled one has an address for the volume (`ManifestStore.downloadableEntry(forVolumeId:)`). A volume that the Office has taken out of its repository has no address in the live catalogue, though the reader didn't add it, so its page keeps **Download Volume**, which then says that it failed. No volume has ever left the bundled catalogue (13 committed versions compared).
+    - **What it leaves:** a document of such a volume, opened again from History, a note or a collection, offers a download that can't work, on every platform. The words wouldn't be true there, and row L173 has its own (answer 747).
+    - **Kept by a test:** `VolumeRemovedTests`, `CorpusBrowserFollowsTheLibraryWiringTests.aRemovedOwnFileIsNamed()`, and `VolumeRemovalTests.testARemovedOwnFilesPageSaysSo` on an iPad and an iPhone.
+
+1181. **On the Mac, an open chapter whose volume is removed offers the volume's download, in the page's own words** (the row's own choice, on the orchestrator's word at 00:18 UTC on 2026-12-22; the owner was told then and hasn't objected).
+    - **What a reader sees:** *Volume Not Downloaded*, "Download this volume to browse its chapters, compilations, and documents." and **Download Volume**, as the volume's page has them one step up. The chapter went on listing the documents of a volume that had gone. Issue #2315 says "The Mac isn't affected", which was so of its lists and its volume page, since #2287.
+    - **How:** the page's two views moved out of it (`CorpusVolumeNotDownloadedView`, `CorpusVolumeDownloadingView`), and the chapter draws them. The download asked for there ends by the page's own tested rule.
+    - **When that download fails,** the chapter says why, with **Retry**, as the page does. The first form of this drew the chapter's title 38 points too high then, under the toolbar: the failure's line may not be compressed, so the window's least height became that line wrapped at no width, some 890 points. The volume's page has had a floor since L94. The view that draws the line now asks for no height itself.
+    - **It can be taken out:** it's `5ef89a1dc`, `5eb446b5e` (the failed download) and the manual's sentence, `83a14c03a`. Revert the three, newest first, and re-point EditableContent's ranges. The one conflict is a line of a test's version history.
+    - **Kept by a test:** `CorpusBrowserFollowsTheLibraryWiringTests.theChapterFollowsARemoval()` and `theOfferAsksForNoHeight()`.
+
+1182. **A volume opened in another's place, on an iPad with two columns, starts with no download asked for** (the row's own choice; three lines in code the row changed).
+    - **What a reader saw** on the unfixed app: **Download Volume** pressed on one volume, then another volume chosen. The second one's page said *Downloading…*, while the only download queued was the first one's.
+
+1183. **In the UI tests, `TabBarNavigator`'s way back to the tab bar's first page waits 1.5 s after each turn** (the row's own choice; test code only).
+    - **Why:** on an iPad mini (A17 Pro) the bar shows its tabs on two pages. The *Previous Page* button was still in the tree 0.1 s after a turn, and gone at the tap. The row's own test met it, and any suite on that iPad can.
+
+1184. **The Mac's Cross-Reference Graph window lists the volumes that are indexed now** (L162's part of decision 1158; the shape is the row's).
+    - **What a reader sees:** the list that Window ▸ Cross-Reference Graph opens on gains a volume as it's indexed and loses one as it's removed. It was read once, as the window opened. A window opened with nothing indexed went on saying "Download and index at least one volume in the Corpus Browser to use the graph picker" to a reader who just had.
+    - **How:** the list asks `AppState.isVolumeIndexed(_:)`, where the window filled a set of its own. A window that macOS brings back at launch was right already, since it waits for the app's start (L125, held by `WindowBootTests`).
+    - **While Settings rebuilds the whole index** (**Rebuild From Scratch**) the list is empty, and it fills when the rebuild ends, as the Corpus Browser's marks do and as the main window's "0 volumes indexed" says. A graph drawn from half an index would leave connections out. On the unfixed app a window opened in the middle of a rebuild listed the 12 volumes done by then, and still listed 12 of the 79 once it was over.
+    - **No new text,** and a commit of its own, `021fb60e0`, with one name added to a test's list in `34d0f6743`.
+    - **Kept by a test:** `CorpusBrowserFollowsTheLibraryWiringTests.theGraphWindowsListAsksAppState()`. L125's guard on what a graph window may read of `AppState` (`MacWindowFrontingTests`) names the new read, which is an answer about the index and not something another window's button writes.
+
+1185. **In Browse on iPhone and iPad, an empty subseries says which filter emptied it, and offers every volume where that helps** (the owner's answer 790, "Yes, say why", at 04:28:19 UTC on 2026-12-22, the recommended choice, over mending the sentence alone, and over hearing more).
+    - **What a reader saw:** "No volumes match the selected tags.", whichever of three filters had emptied the list, and with no tag chosen too. The three are *Show downloaded volumes only*, the tags chosen on the page, and a scope being browsed within. The sentence dates from when tags were the only one. L162 found it, and its own mend of #2315 made it easier to meet: a removed volume now leaves the list.
+    - **What it says:** where turning *Show downloaded volumes only* off would list a volume, "This list shows downloaded volumes only, and none of these is downloaded.", with **Show All Volumes** under it, which turns that filter off. Otherwise, "No volumes match the current filters." The heading, *No Matching Volumes*, stays.
+    - **How:** `BrowserViewModel.emptyReason(for:within:)`. The filter is blamed only where the tags and the scope let a volume through, and only once the download manager has booted, since nothing reads as downloaded before that. The button is a row of its own, so that VoiceOver stops at it.
+    - **Two new keys** take the place of `browser.subseries.emptyState`. A commit of its own, `5b0e44b23`.
+    - **Kept by a test:** `BrowserViewTests.emptySubseriesBlamesTheRightFilter()` (eleven cases, over the page's own two calls), `BrowseFollowsTheLibraryTests.anEmptySubseriesOffersEveryVolume()`, and `VolumeRemovalTests.testAnEmptiedSubseriesSaysWhy` on an iPad and an iPhone.
+
 ---
 
 ## 1. The rows, in landing order
@@ -1930,7 +2000,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L160 | — | The days two presidents share: a study | Its rules, the disputed five, and what the app does with them (answers 714 to 723, and 729) | L159 |
 | **After the reset** | | **What 1.1.1 takes if the Office hasn't published by 2026-12-31 (decisions 1131, 1141, 1148 and 1155)** | | |
 | L161 | — | The November plan's unfiled findings, read against the code, with 23 earlier proposals | What to file, and each proposal | — |
-| L162 | #2312, #2313, #2314, #2315 | Views that keep a volume's old state | What a removed volume says, and a page more (answers 738 and 752) | — |
+| L162 | #2312, #2313, #2314, #2315 | Views that keep a volume's old state | What a removed volume says, a page more, and why a subseries is empty (answers 738, 752 and 790) | — |
 | L163 | #2316 | Source Explorer before 1906 | How far the dateline's rule goes, and three sentences (answers 735 and 736) | — |
 | L164 | #2317 | The captions' gray in an iPhone list | The gray, from pictures | L163 |
 | L165 | #2318, #2319 | A third title line in a narrow iPad window, four Mac windows' "+", and the titles in exported citations | The line, a document window's "+", and the citations (answers 733, 734 and 742) | — |
@@ -3314,7 +3384,73 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 **L162. Views that keep a volume's old state** (#2312, #2313, #2314, #2315; found by L132). Small; app code. Started 2026-12-21.
 - **What's wrong:** a volume's page on the Mac keeps its old contents after a correction, or stays on *Downloading…* after Cancel All. Edit Scope's volume list keeps a volume's old state, and Browse on the iPad may too. That last one, #2315, has not been seen in the app, so the row looks for it first.
 - **The fix** is L132's pattern (#2287): a view asks `AppState`, which it observes, and not the disk or the index. `AppState` counts each volume's finished passes and cancels, and the page follows them.
-- **Added by the owner on 2026-12-22:** Browse's contents and an open Archives Visit after an update (answer 732), *Volume Removed* (738), and the Mac's Cross-Reference Graph window (752).
+- **Added by the owner on 2026-12-22:** Browse's contents and an open Archives Visit after an update (answer 732), *Volume Removed* (738), the Mac's Cross-Reference Graph window (752), and why a subseries on iPhone and iPad is empty (790).
+
+**L162's record, 2026-12-21 and 22.** Built on `claude/l162-stale-volume-state` from `v2` at `bb54ab91` (#2311), in its own session and worktree, `l162-stale-volume-state-053efb`. Commits: `09a4292b3` (the four issues, and an update in Browse and in the Mac's open chapter), `82e92a1e4` (the Archives Visit), `9355f0d94` (*Volume Removed*), `5ef89a1dc` (the Mac's open chapter after a removal, alone), `9093cb834` (the UI tests' tab bar), `bcdbf3a91` and `3e620e207` (EditableContent), `021fb60e0` (the graph window's list, alone), `5eb446b5e` (a failed download asked for from the Mac's open chapter), `5b0e44b23` (the empty subseries, alone), `34d0f6743` (one name on the graph window's guard, which goes with `021fb60e0`), `0f619a7b8` (four comments), `76ab31732` (the manuals and the UI-test guides), `83a14c03a` (the Mac manual's sentence on an open chapter, which goes with `5ef89a1dc`), `fc2c541e6` (the UI-test index's longest row, cut to what a run needs), and `ddda509e6` (the merge of L165's head, #2323's `5788165c`, which the landing set ran on); then the records (`3e751194a`), `ec61f4abf` (the merge of `v2` once #2323 had landed, which changes no file) and L165's Merged line.
+- **What was wrong,** in one line: a view redraws when something it reads can say that it has changed. The disk and the index can't, so a view that asks them itself keeps what it drew.
+- **The defect, shown first** (decision 183), at `bb54ab91`, from 23:32 UTC on 2026-12-21 to 06:52 on 2026-12-22:
+
+| What | Where | What it showed |
+|---|---|---|
+| #2312 | The Mac's check copy, a stand-in update | "899 docs" with 946 in the index. "946 docs" once the page was opened again |
+| A chapter over the same update | The same | "Documents (519)" with 566 in the index |
+| A chapter over a removal | The same | Still "Documents (519)", with nothing of the volume in the index |
+| #2313 | The Mac's check copy, its download answered from this Mac | "Downloading… Indexing will begin automatically when the download completes." 23 seconds after **Cancel All Downloads**. Opened again, **Download Volume** |
+| #2314 | iPhone 17 simulator | The list still marked the volume Downloaded and Indexed six seconds after its file had gone |
+| #2315 | iPad mini and iPhone 17 simulators | `testBrowseFollowsARemoval` fails on both (207.7 s and 203.6 s) |
+| #2315 in two windows | iPad mini simulator | Seven seconds after the volume was removed in the second window its file had gone, and its row in the first still said "Downloaded, Indexed" (04:11 UTC) |
+| Browse after an update | iPhone 17 simulator | The index gained a document, and the section still said "Documents (3)", also when opened afresh |
+| The reader's own file, removed | All three | A download that never came (iPhone, iPad) and a blank page (Mac), with a chapter of it still listing its 120 documents. `testARemovedOwnFilesPageSaysSo` fails on the iPhone 17 (82.5 s) and the iPad mini (114.9 s) |
+| The iPad's two columns | iPad mini simulator | *Downloading…* on a volume nobody had asked for |
+| The graph window's list of volumes | The Mac's check copy | A removed volume still in the list 12 seconds later. Opened with nothing indexed, *No Indexed Volumes* with one indexed. Opened while Settings rebuilt the index, 12 volumes, and still 12 of 79 when the rebuild was over. Right again once the window was opened afresh |
+| An open Archives Visit after an update | The Mac's check copy | "4 targets" before and after, the pictures the same byte for byte. Opened again, "3 targets" |
+| An empty subseries (answer 790) | iPad mini simulator, two panes | With *Show downloaded volumes only* on, "No volumes match the selected tags.", with no tag chosen (04:10 UTC). `testAnEmptiedSubseriesSaysWhy` fails on the iPhone 17 (79.5 s) and the iPad mini (118.2 s), where the removed volume was still in the list |
+
+- **After, in the Mac's check copy,** built from `021fb60e0` and walked from 03:06 to 03:30 UTC on 2026-12-22, and again from `5b0e44b23` for a removal, a cancel and the chapter's download (05:01 to 05:09), with the settings found again as they were each time:
+
+| Walk | On the fixed app, with nothing opened again |
+|---|---|
+| A volume's page over an update (#2312) | "899 docs", then "946 docs" once the pass had ended. The picture then is the same as the page opened afresh |
+| A chapter over the same update | "Documents (519)", then "Documents (566)" |
+| A download cancelled (#2313) | 8 seconds after **Cancel All Downloads**, the page is as it was before the download was asked for, pixel for pixel |
+| A chapter over a removal | *Volume Not Downloaded*, with **Download Volume**, and so does the section above it and the volume's page |
+| That chapter's own **Download Volume** | *Downloading…*, then the button again once cancelled in Settings. Asked for again, the file came and was indexed, and the chapter listed its 120 documents, pixel for pixel as before the removal |
+| The same, with no file to be had | *Downloading…* through three attempts, then "The download failed: GitHub did not send the volume.", with **Retry**. On `021fb60e0` the title went 38 points up, under the toolbar. Walked again on `5b0e44b23` (05:03 UTC), it stays in its place, in a window 820 points tall and in one 560 points tall |
+| The reader's own file, removed | *Volume Removed* on its page and on a chapter, with no button, and also for a volume whose id is the reader's own. Its row has left the subseries' list |
+| An open Archives Visit | "4 targets", then "3 targets": the lot that the updated volume no longer cites has gone. Its picture then is byte for byte what the unfixed app draws once the plan is opened again (05:14 and 05:16 UTC) |
+| The graph window's list | The removed volume has gone from it, and a volume indexed while it was open is in it. Empty while Settings rebuilt 79 volumes, and all 79 in it once the rebuild was over |
+
+- **After, on the iPhone 17 simulator** (iOS 27.0, from 03:29 to 03:42 UTC on 2026-12-22, nine walks), with nothing opened again:
+
+| Walk | On the fixed app |
+|---|---|
+| A scope's list of volumes over a removal (#2314) | Both marks while the removal was held, neither six seconds after the file had gone |
+| A volume's page and an open section over a removal (#2315) | "Documents (3)", then *Download Required* with **Download Volume** on both. The subseries' list has the row without its marks, and with only downloaded volumes shown it doesn't have the row |
+| That button on the section | *Downloading… Contents will appear when the download completes.* With no connection, "The download failed: no connection.", with **Retry** |
+| The volume put back and indexed | Both marks again, with Browse on screen all through |
+| An update | The section went from "Documents (3)" to "Documents (4)", under its new title, and the volume's page has that title too. Opened afresh, both are the same but for the section's breadcrumb, which had kept the old title |
+| The reader's own file, removed | *Volume Removed* on its page and on its section, with no button |
+| A subseries whose one downloaded volume was removed, with downloaded volumes only shown (05:43 UTC) | *No Matching Volumes*, the reason, and **Show All Volumes**, which listed the subseries again with that volume in it |
+
+- **After, on the iPad mini** (A17 Pro): the reader's own file reads the same, and a second volume chosen in the first's place had its own **Download Volume**. In two panes, the switch in Browse's bar emptied an open subseries: its page gave the reason, and its **Show All Volumes** turned the switch off again and listed the volume (05:48 UTC). With a tag that none of a subseries's volumes has, the page said "No volumes match the current filters.", with no button, whether the switch was on or off (05:49 UTC, and on the iPhone 17 at 06:28). `VolumeRemovalTests` passes 8 of 8, with none skipped (572 s), and 8 of 8 under iOS 26.5 on a second iPad mini (551 s).
+- **Two iPad windows, the same walk over both apps** (04:43 to 04:48 UTC). Browse's list was open in the first window, and the volume was removed, put back, indexed and removed again in the second, which stood in front. The first window's row, read without touching it:
+
+| | Unfixed | Fixed |
+|---|---|---|
+| Before | Downloaded, Indexed | Downloaded, Indexed |
+| Two seconds after **Remove** was confirmed, the file gone, and still seven seconds after | Downloaded, Indexed | Neither |
+| Put back and indexed | Downloaded, Indexed | Downloaded, Indexed |
+| Removed again, at two seconds and at seven | Downloaded, Indexed | Neither |
+
+- **Checks,** each heavy job through `Scripts/heavy.sh`. The unit suites that read or call what changed: 1,348 tests in 156 suites at `5b0e44b23`, one failed, L125's guard on what a graph window may read, which lacked the new read's name and has it since `34d0f6743`. Then the same and every suite that reads a document the row edits, at `83a14c03a`: 2,447 tests in 287 suites, none failed and one skipped, for want of its corpus files. Mutation controls at `0f619a7b8`: 76 pieces taken out, 42 of them in code the tests run, one at a time, and 34 of them wiring that the source-reading tests hold. Each failed a named test, and each of the 34 broke an expectation of its own; with nothing taken out, the same 162 tests pass. `VolumeRemovalTests` at `0f619a7b8`: 8 of 8 on the iPad mini (A17 Pro) under iOS 27.0 and under 26.5, and on the iPhone 17 6 passed and 2 skipped, the two that need an iPad.
+- **The landing set** is the run at `ddda509e6`, from 08:09 to 08:34 UTC on 2026-12-22, in one `Scripts/heavy.sh` call: the kit's build, no warning; `swift test`, 6,112 tests in 40 runs, all passed; build-for-testing on the row's iPhone 17 (iOS 27.0) and the Mac build, the two known warnings alone; the unit target there, 9,760 tests in 1,234 suites, 9,743 passed and 17 skipped, none failed; and hygiene's seven checks. Only `Planning/` changes after it.
+- **Found in passing:** `backboardd` aborted five times on the iPad mini under iOS 27.0, with #1620's frames, each with two of the app's windows up. A walk dragged one by its bar (01:18:59 UTC on 2026-12-22) or by its corner (04:11:59 and 04:15:05), or closed the second by its close button (04:44:42 and 04:48:30). Narrowing the only window by its corner didn't do it. The rules file and the runbook now say so.
+- **Found here, and L173's to mend,** by the owner's word: a document opened before its volume is on the device doesn't appear once it is (answer 752), and Volumes & Storage doesn't count a volume that arrives while the page is open (answer 761, "Yes, in 1.1.1", at 02:03:57 UTC on 2026-12-22). Both were seen on the unfixed app, on the Mac and an iPhone, and the readings are in part 5 of `L162-findings.md`, in the orchestrator's notes.
+- **Offered, not taken:** an open List of Persons, List of Sources or packet sheet keeps what it read over an update, among the small improvements to file after 1.1.1 (the owner's answer 747); a document of a removed volume from the reader's own file offers a download that can't work, which row L173 mends (the same answer); and on the Mac, when the update of a volume that was never indexed fails, its open page stays on *Preparing…* until it's opened again (about five lines, and very rare).
+- **Not done:** a real download (the walks' driver answered the app's requests from this Mac) and a device.
+- **Captures:** none goes stale. Screens at rest are the unfixed app's, pixel for pixel, and the empty subseries is in none of the 75 iPhone and iPad captures.
+- **For the TestFlight notes,** if there's room. On iPhone and iPad: "Browse and Archives Visits now follow a volume as you update or remove it. They used to keep showing the old one." On the Mac: "The Corpus Browser and Archives Visits now follow a volume as you update or remove it, or cancel its download. They used to keep showing the old one."
+- **Owed:** after the merge, the web edition's note (one doc comment in the kit) and the memory hub's record.
 
 **L163. Source Explorer before 1906** (#2316; found by L138). Medium; shared code. Started 2026-12-21.
 - **What's wrong:** four kinds of letter from before 1906 are misplaced: those whose dateline names no place, a U.S. mission in a form the app doesn't list, or another nation's legation, and those written away from the legation.
@@ -3381,6 +3517,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
     - The Mac window's title names a section by its id, *1961-63 v6 · persons*, by decision 219's rule.
     - History still says *Exact match* for a visit 1.1 recorded to one of the seven documents that print no heading.
 - **Owed:** after the merge, the memory hub's record. No shared code changed, so the web edition has no note.
+- **Merged** as #2323, `303db546`, a squash onto `2965fbad` (#2322) at 08:54:50 UTC on 2026-12-22, by the orchestrator on green, from its head `5788165c`, whose tree, `752ddf42d`, it keeps; auto-merge was off, and it closed #2318 and #2319. A and B passed. Recorded by L162, at its head.
 
 **L166. Three timing faults in the tests** (#2320; found by L147, L152 and L156). Small; test code, and two of `AppState`'s settings. After L162, which changes `AppState.swift` too.
 
@@ -3752,8 +3889,9 @@ The question is the owner's, of 2026-12-06 (answers 268 and 269), kept in the pl
 - **Before the app is updated,** nothing tells them, and that stays so (decision 849). Their exports already stop short of claiming the whole series, once the app has read the Office's list (decision 564).
 - **After it is updated,** they hold 553 volumes of 554. L133's notice names the new one, and offers it.
 
-### Found by L132, to be filed as an issue after 1.1.1's submission: (c)
+### Found by L132, filed as #2312 and mended by L162: (c)
 
+- **Mended** by row L162 (decision 1175).
 - **Title:** On the Mac, a volume's page keeps its old contents after Keeping Current updates the volume
 - **Found:** by L132, reading the code at `v2` `941e2062` on 2026-12-17. Not seen in the app. The Mac, under macOS 26.0 or later; L132's check copies ran under macOS 27.3.
 - **Steps:**
@@ -3775,8 +3913,9 @@ The question is the owner's, of 2026-12-06 (answers 268 and 269), kept in the pl
 - **Timing:** after 1.1.1's submission (answer 624).
 - **Records:** answer 624 ("File all four", 12:50:06 UTC on 2026-12-17); L132's #2287 (`941e2062`), which fixed #2230 in the Corpus Browser. No earlier issue among the 36 open on 2026-12-17 at 13:04 UTC. Related: #2243, the iPad's reader during an update in place from Keeping Current, a different point.
 
-### Found by L132, to be filed as an issue after 1.1.1's submission: (d)
+### Found by L132, filed as #2313 and mended by L162: (d)
 
+- **Mended** by row L162 (decision 1175).
 - **Title:** On the Mac, a volume's page stays on *Downloading…* after Cancel All stops its download
 - **Found:** by L132, reading the code at `v2` `941e2062` on 2026-12-17. Not seen in the app: seeing it needs a real download. The Mac, under macOS 26.0 or later. The iPhone's and iPad's page isn't affected: it leaves *Downloading…* when the volume leaves the queue (`FRUSExplorer/Browser/VolumeView.swift:218–222`).
 - **Steps:**
@@ -3795,8 +3934,9 @@ The question is the owner's, of 2026-12-06 (answers 268 and 269), kept in the pl
 - **Timing:** after 1.1.1's submission (answer 624).
 - **Records:** answer 624 ("File all four", 12:50:06 UTC on 2026-12-17); L132's #2287 (`941e2062`), which fixed #2230 in the Corpus Browser; L20's #1920, which added Cancel All. No earlier issue among the 36 open on 2026-12-17 at 13:04 UTC.
 
-### Found by L132, to be filed as an issue after 1.1.1's submission: (e)
+### Found by L132, filed as #2314 and mended by L162: (e)
 
+- **Mended** by row L162 (decision 1176).
 - **Title:** In Edit Scope, the Add Volumes… list keeps showing a volume's old download and index state
 - **Found:** by L132, reading the code at `v2` `941e2062` on 2026-12-17. Not seen in the app. The Mac, the iPhone and the iPad, under macOS or iOS 26.0 or later: the file is shared. The Mac opens Edit Scope in the Corpus Browser (`FRUSExplorer/App/MacCorpusBrowserWindow.swift:380`), and the iPhone and iPad from a scope in Browse (`FRUSExplorer/Browser/ScopeBrowseView.swift:696`).
 - **Steps:**
@@ -3813,8 +3953,9 @@ The question is the owner's, of 2026-12-06 (answers 268 and 269), kept in the pl
 - **Timing:** after 1.1.1's submission (answer 624).
 - **Records:** answer 624 ("File all four", 12:50:06 UTC on 2026-12-17); L132's #2287 (`941e2062`), which fixed #2230 in the Corpus Browser. No earlier issue among the 36 open on 2026-12-17 at 13:04 UTC.
 
-### Found by L132, to be filed as an issue after 1.1.1's submission: (f)
+### Found by L132, filed as #2315 and mended by L162: (f)
 
+- **Mended** by row L162 (decisions 1176 and 1177).
 - **Title:** On the iPad, Browse may keep showing a volume's old download and index state
 - **Found:** by L132, reading the code at `v2` `941e2062` on 2026-12-17. **Not checked on a device**, as #2230 says of its first two faults on an iPad with two windows. The iPad with two windows, under iPadOS 26.0 or later. The same reading says an iPhone moving between the Settings and Browse tabs may show it too, also not checked. The Mac has no Browse (`FRUSExplorer/Browser/BrowserView.swift` is iOS only), and its Corpus Browser is #2230's, which L132 fixed.
 - **Steps:**
