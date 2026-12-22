@@ -28,13 +28,16 @@ import Testing
 ///
 /// The trail holds one row of each kind the appendix reads differently: an exact count, a floor inside
 /// a working corpus of 1,200 documents (whose counts must be grouped as Foundation groups `%lld`), a
-/// keyword zero, two Meaning rows (one a zero, which is no term's absence, one ranked inside a held
-/// keyword list), a count complete without a total, and a row written before M-2 with no time, which
-/// sorts last. Its one searched corpus was captured short of its matches, and research logging is off.
+/// keyword zero, three Meaning rows (a question that ranked a held keyword list under a filter; a zero, which is no
+/// term's absence, whose filters were applied only to the closest matches; and one that 1.0 or 1.1 wrote, whose filters
+/// were not recorded), a count complete without a total, for a search by one subject, and a row written before M-2 with no
+/// time, which sorts last. Its one searched corpus was captured short of its matches, and research logging is off.
 ///
 /// Version history:
 ///   1.0 — Session 2026-10-25 (FRUS Explorer Light, S17b): initial implementation, with the appendix's
 ///          move into the kit
+///   1.1 — 2026-12-22 (row L170, the owner's answers 832 and 833): a Meaning row names its filters, one of 1.0 or 1.1 says
+///          that its were not recorded, and a search by one subject names it
 @Suite("The method appendix of a fixture trail, the same file on every platform")
 struct QueryMethodAppendixFixtureTests {
 
@@ -47,6 +50,9 @@ struct QueryMethodAppendixFixtureTests {
 
     /// The corpus's 1,200 documents, in the order they were captured.
     static let corpusKeys = (1...1_200).map { "frus1948v04/d\($0)" }
+
+    /// What the question that ranked the 212 results for "wheat shipments" ran under: the list, and *Documents only*.
+    static let heldList = SearchParameters(documentIds: Array(corpusKeys.prefix(212)), documentTypeFilter: .documentsOnly)
 
     static func row(_ number: Int) -> UUID {
         UUID(uuidString: String(format: "00000000-0000-0000-0000-%012lld", Int64(number)))!
@@ -85,7 +91,15 @@ struct QueryMethodAppendixFixtureTests {
             RecordedSearch(
                 id: row(7), queryText: "a question nobody asked", resultCount: 0, projectId: projectOne,
                 executedAt: date("2026-10-23T08:30:00Z"), loadedCount: 0, matchCount: 0, fetchLimit: 100,
-                indexedVolumeCount: 553, scopeSignature: SearchScopeSignature.semanticRouteSignature),
+                indexedVolumeCount: 553,
+                scopeSignature: SearchScopeSignature.semanticSignature(
+                    for: SearchParameters(yearKeys: ["1973"], documentTypeFilter: .documentsOnly),
+                    route: .meaning, askedOf: 100)),
+            // As 1.0 and 1.1 record it, whatever filters were set.
+            RecordedSearch(
+                id: row(8), queryText: "why did the price of wheat rise", resultCount: 100, projectId: projectOne,
+                executedAt: date("2026-10-23T09:10:00Z"), loadedCount: 100, matchCount: 100, fetchLimit: 100,
+                indexedVolumeCount: 553, scopeSignature: "route=semantic;engine=on-device"),
             RecordedSearch(
                 id: row(2), queryText: "wheat | embargo", resultCount: 7_500, projectId: projectOne,
                 executedAt: date("2026-10-21T16:40:00Z"), loadedCount: 7_500, matchCount: nil, fetchLimit: 7_500,
@@ -100,15 +114,16 @@ struct QueryMethodAppendixFixtureTests {
                 indexedVolumeCount: 12,
                 scopeSignature: SearchScopeSignature.signature(for: SearchParameters(
                     keywords: "Bevin", excludedTerms: ["Attlee"], prefixWildcard: "negoti",
-                    includeSummaries: false, includeNotes: false)),
+                    includeSummaries: false, includeNotes: false,
+                    subjectRef: "collective-security", subjectName: "Collective Security")),
                 renderedExpression: "\"bevin\" negoti* NOT \"attlee\""),
             RecordedSearch(
                 id: row(4), queryText: "how did the embassy respond to the embargo", resultCount: 100,
                 projectId: projectOne, executedAt: date("2026-10-23T08:00:00Z"), loadedCount: 100, matchCount: nil,
                 fetchLimit: 100, indexedVolumeCount: 553,
                 scopeSignature: SearchScopeSignature.layered(
-                    SearchScopeSignature.semanticRouteSignature, parameters: SearchParameters(),
-                    basePart: "base=keywords:212:%22wheat%20shipments%22")),
+                    SearchScopeSignature.semanticSignature(for: heldList, route: .rankedByMeaning(unranked: 0), askedOf: nil),
+                    parameters: heldList, basePart: "base=keywords:212:%22wheat%20shipments%22")),
         ]
     }
 
@@ -151,16 +166,17 @@ struct QueryMethodAppendixFixtureTests {
         **Project:** Grain and the Cold War
         **Research question:** How did grain shipments shape alliance politics, 1948–1955?
         **Generated:** FRUS Explorer 1.0, October 25, 2026 at 2:30\#u{202F}PM
-        **Searches:** 7
+        **Searches:** 8
 
         | Executed | Query | Results | Volumes indexed | Scope |
         | --- | --- | ---: | ---: | --- |
         | 10/20/2026, 9:15\#u{202F}AM | Berlin airlift | 212 | 553 | searched document text, summaries, research notes, and front matter; dated June 1, 1948, to May 31, 1949 |
         | 10/21/2026, 4:40\#u{202F}PM | wheat \| embargo | at least 7,500 | 553 | in the working corpus “Grain diplomacy”; searched document text; any term matches; 1,200 documents |
         | 10/22/2026, 11:05\#u{202F}AM | "offset agreement" | 0 | 553 | searched document text, summaries, research notes, and front matter; years 1951, 1953; 2 volumes; 2 of your tags; documents only, leaving out editorial notes and the front matter that the volumes’ editors wrote; filtered by one volume’s code for a person, which can miss that person in other volumes and include other people; phrase search; your tags limited to one project |
-        | 10/23/2026, 8:00\#u{202F}AM | how did the embassy respond to the embargo | 100 | 553 | ranked by meaning, not by keywords; the search’s words did not have to appear; inside the results of a keyword search for “wheat shipments” (212 documents) |
-        | 10/23/2026, 8:30\#u{202F}AM | a question nobody asked | 0 | 553 | ranked by meaning, not by keywords; the search’s words did not have to appear |
-        | 10/24/2026, 1:20\#u{202F}PM | Bevin | 37 | 12 | searched document text and front matter; words matched by their beginnings; with excluded terms |
+        | 10/23/2026, 8:00\#u{202F}AM | how did the embassy respond to the embargo | 100 | 553 | ranked by meaning, not by keywords; the search’s words did not have to appear; ranked inside a set of 212 documents, not across the whole series; documents only, leaving out editorial notes and the front matter that the volumes’ editors wrote; inside the results of a keyword search for “wheat shipments” (212 documents) |
+        | 10/23/2026, 8:30\#u{202F}AM | a question nobody asked | 0 | 553 | ranked by meaning, not by keywords; the search’s words did not have to appear; years 1973; documents only, leaving out editorial notes; filters applied only to the 100 closest matches |
+        | 10/23/2026, 9:10\#u{202F}AM | why did the price of wheat rise | 100 | 553 | ranked by meaning, not by keywords; the search’s words did not have to appear; its filters, if any, were not recorded |
+        | 10/24/2026, 1:20\#u{202F}PM | Bevin | 37 | 12 | searched document text and front matter; subject Collective Security; words matched by their beginnings; with excluded terms |
         | — | Kennan | 41 (as reported) | — | not recorded |
 
         ## How much of each working corpus you examined
@@ -172,7 +188,7 @@ struct QueryMethodAppendixFixtureTests {
         ## How to read this table
         - Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again. Run today, in other volumes or a newer version of FRUS Explorer, the same search may give a different count.
         - One of these searches found nothing. No document in the volumes downloaded at the time matched it, which does not mean that the FRUS series holds none.
-        - Of these searches, 2 ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
+        - Of these searches, 3 ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
         - One search reached the limit on how many documents FRUS Explorer lists for a search. Its count, shown as “at least N,” is a lower bound, not a total. Do not add it to the other counts.
         - One search was run in an earlier version of FRUS Explorer, which saved only its count. It did not save the search’s scope, the limit on its list, or how many volumes were indexed. Its count is marked “as reported” and cannot be checked against the others.
 
@@ -191,7 +207,7 @@ struct QueryMethodAppendixFixtureTests {
         #,"Project: Grain and the Cold War"
         #,"Research question: How did grain shipments shape alliance politics, 1948–1955?"
         #,"Generated: FRUS Explorer 1.0, October 25, 2026 at 2:30\#u{202F}PM"
-        #,"Searches: 7"
+        #,"Searches: 8"
         #
         #,"How much of each working corpus you examined"
         #,"Coverage counts the documents in each working corpus that you opened, annotated, or placed in a collection in this project. It does not count what the searches found."
@@ -202,7 +218,7 @@ struct QueryMethodAppendixFixtureTests {
         #,"How to read this table"
         #,"Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again. Run today, in other volumes or a newer version of FRUS Explorer, the same search may give a different count."
         #,"One of these searches found nothing. No document in the volumes downloaded at the time matched it, which does not mean that the FRUS series holds none."
-        #,"Of these searches, 2 ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent."
+        #,"Of these searches, 3 ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent."
         #,"One search reached the limit on how many documents FRUS Explorer lists for a search. Its count, shown as “at least N,” is a lower bound, not a total. Do not add it to the other counts."
         #,"One search was run in an earlier version of FRUS Explorer, which saved only its count. It did not save the search’s scope, the limit on its list, or how many volumes were indexed. Its count is marked “as reported” and cannot be checked against the others."
         #
@@ -215,9 +231,10 @@ struct QueryMethodAppendixFixtureTests {
         2026-10-20T09:15:00Z,"Berlin airlift",exact,212,212,,,553,"",00000000-0000-0000-0000-00000000F001,"mode=and;dates=1948-06-01..1949-05-31;years=any;vols=none;docs=none;exdocs=none;subj=any;stags=empty;utags=empty;type=all;person=none;phrase=0;prefix=0;excl=0;text=1;summ=1;notes=1;front=1;proj=none","""berlin"" AND ""airlift"""
         2026-10-21T16:40:00Z,"wheat | embargo",floor,,7500,7500,,553,"Grain diplomacy",00000000-0000-0000-0000-00000000F001,"mode=or;dates=none;years=any;vols=none;docs=1200/fa817d16ee49;exdocs=none;subj=any;stags=empty;utags=empty;type=all;person=none;phrase=0;prefix=0;excl=0;text=1;summ=0;notes=0;front=0;proj=none",""
         2026-10-22T11:05:00Z,"""offset agreement""",exact,0,0,,,553,"",00000000-0000-0000-0000-00000000F001,"mode=and;dates=none;years=1951,1953;vols=2/3b84192e2ca1;docs=none;exdocs=none;subj=any;stags=empty;utags=2/56b91a1c7d24;type=documents;person=ref:c3d6e9883529;phrase=1;prefix=0;excl=0;text=1;summ=1;notes=1;front=1;edfront=0;proj=00000000-0000-0000-0000-00000000F001",""
-        2026-10-23T08:00:00Z,"how did the embassy respond to the embargo",exact,100,100,,,553,"",00000000-0000-0000-0000-00000000F001,"route=semantic;engine=on-device;base=keywords:212:%22wheat%20shipments%22",""
-        2026-10-23T08:30:00Z,"a question nobody asked",exact,0,0,,,553,"",00000000-0000-0000-0000-00000000F001,"route=semantic;engine=on-device",""
-        2026-10-24T13:20:00Z,"Bevin",complete,37,37,,,12,"",00000000-0000-0000-0000-00000000F002,"mode=and;dates=none;years=any;vols=none;docs=none;exdocs=none;subj=any;stags=empty;utags=empty;type=all;person=none;phrase=0;prefix=1;excl=1;text=1;summ=0;notes=0;front=1;proj=none","""bevin"" negoti* NOT ""attlee"""
+        2026-10-23T08:00:00Z,"how did the embassy respond to the embargo",exact,100,100,,,553,"",00000000-0000-0000-0000-00000000F001,"route=semantic;engine=on-device;docs=212/24278308390c;filters=set;type=documents;edfront=0;base=keywords:212:%22wheat%20shipments%22",""
+        2026-10-23T08:30:00Z,"a question nobody asked",exact,0,0,,,553,"",00000000-0000-0000-0000-00000000F001,"route=semantic;engine=on-device;filters=set;years=1973;type=documents;top=100",""
+        2026-10-23T09:10:00Z,"why did the price of wheat rise",exact,100,100,,,553,"",00000000-0000-0000-0000-00000000F001,"route=semantic;engine=on-device",""
+        2026-10-24T13:20:00Z,"Bevin",complete,37,37,,,12,"",00000000-0000-0000-0000-00000000F002,"mode=and;dates=none;years=any;vols=none;docs=none;exdocs=none;subj=any;topic=collective-security:Collective%20Security;stags=empty;utags=empty;type=all;person=none;phrase=0;prefix=1;excl=1;text=1;summ=0;notes=0;front=1;proj=none","""bevin"" negoti* NOT ""attlee"""
         ,"Kennan",unrecorded,,,,41,,"",,"",""
 
         """#
@@ -227,7 +244,7 @@ struct QueryMethodAppendixFixtureTests {
         "Method appendix: the search log",
         "— Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again. Run today, in other volumes or a newer version of FRUS Explorer, the same search may give a different count.",
         "— One of these searches found nothing. No document in the volumes downloaded at the time matched it, which does not mean that the FRUS series holds none.",
-        "— Of these searches, 2 ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.",
+        "— Of these searches, 3 ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.",
         "— One search reached the limit on how many documents FRUS Explorer lists for a search. Its count, shown as “at least N,” is a lower bound, not a total. Do not add it to the other counts.",
         "— One search was run in an earlier version of FRUS Explorer, which saved only its count. It did not save the search’s scope, the limit on its list, or how many volumes were indexed. Its count is marked “as reported” and cannot be checked against the others.",
         "",
@@ -244,9 +261,10 @@ struct QueryMethodAppendixFixtureTests {
         "10/20/2026, 9:15\u{202F}AM · “Berlin airlift” · 212 results · 553 volumes indexed · searched document text, summaries, research notes, and front matter; dated June 1, 1948, to May 31, 1949",
         "10/21/2026, 4:40\u{202F}PM · “wheat | embargo” · at least 7,500 results · 553 volumes indexed · in the working corpus “Grain diplomacy”; searched document text; any term matches; 1,200 documents",
         "10/22/2026, 11:05\u{202F}AM · “\"offset agreement\"” · 0 results · 553 volumes indexed · searched document text, summaries, research notes, and front matter; years 1951, 1953; 2 volumes; 2 of your tags; documents only, leaving out editorial notes and the front matter that the volumes’ editors wrote; filtered by one volume’s code for a person, which can miss that person in other volumes and include other people; phrase search; your tags limited to one project",
-        "10/23/2026, 8:00\u{202F}AM · “how did the embassy respond to the embargo” · 100 results · 553 volumes indexed · ranked by meaning, not by keywords; the search’s words did not have to appear; inside the results of a keyword search for “wheat shipments” (212 documents)",
-        "10/23/2026, 8:30\u{202F}AM · “a question nobody asked” · 0 results · 553 volumes indexed · ranked by meaning, not by keywords; the search’s words did not have to appear",
-        "10/24/2026, 1:20\u{202F}PM · “Bevin” · 37 results · 12 volumes indexed · searched document text and front matter; words matched by their beginnings; with excluded terms",
+        "10/23/2026, 8:00\u{202F}AM · “how did the embassy respond to the embargo” · 100 results · 553 volumes indexed · ranked by meaning, not by keywords; the search’s words did not have to appear; ranked inside a set of 212 documents, not across the whole series; documents only, leaving out editorial notes and the front matter that the volumes’ editors wrote; inside the results of a keyword search for “wheat shipments” (212 documents)",
+        "10/23/2026, 8:30\u{202F}AM · “a question nobody asked” · 0 results · 553 volumes indexed · ranked by meaning, not by keywords; the search’s words did not have to appear; years 1973; documents only, leaving out editorial notes; filters applied only to the 100 closest matches",
+        "10/23/2026, 9:10\u{202F}AM · “why did the price of wheat rise” · 100 results · 553 volumes indexed · ranked by meaning, not by keywords; the search’s words did not have to appear; its filters, if any, were not recorded",
+        "10/24/2026, 1:20\u{202F}PM · “Bevin” · 37 results · 12 volumes indexed · searched document text and front matter; subject Collective Security; words matched by their beginnings; with excluded terms",
         "— · “Kennan” · 41 results (as reported) · not recorded",
     ]
 
@@ -317,13 +335,13 @@ struct QueryMethodAppendixFixtureTests {
         let appendix = Self.appendix()
         #expect(appendix.rows.map(\.queryText) == [
             "Berlin airlift", "wheat | embargo", "\"offset agreement\"", "how did the embassy respond to the embargo",
-            "a question nobody asked", "Bevin", "Kennan",
+            "a question nobody asked", "why did the price of wheat rise", "Bevin", "Kennan",
         ])
         #expect(appendix.rows.map(\.count.basisToken)
-                == ["exact", "floor", "exact", "exact", "exact", "complete", "unrecorded"])
+                == ["exact", "floor", "exact", "exact", "exact", "exact", "complete", "unrecorded"])
         #expect(appendix.floorRowCount == 1 && appendix.unrecordedRowCount == 1)
         #expect(appendix.zeroResultRowCount == 2 && appendix.keywordZeroResultRowCount == 1)
-        #expect(appendix.semanticRowCount == 2)
+        #expect(appendix.semanticRowCount == 3)
         #expect(appendix.applicableCoverage.map(\.corpusName) == ["Grain diplomacy"])
         #expect(appendix.corpusCoverage.map(\.corpusName) == ["Grain diplomacy", "Unsearched corpus"])
     }

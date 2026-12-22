@@ -519,7 +519,8 @@ final class MacSearchViewModel {
                        appliedCorpusTruncation: filterVM?.appliedWorkingCorpusTruncation,
                        route: executedRoute,
                        // #1758: the filters the rows were found under.
-                       narrowing: ResultSetScope.narrowing(ofRowsSignedBy: filterSignatureOfTheRows))
+                       narrowing: ResultSetScope.narrowing(ofRowsSignedBy: filterSignatureOfTheRows, route: executedRoute,
+                                                           askedOf: semanticDisclosure?.filtersAskedOf))
             .describingLayer(over: pinnedBase, filtersNarrowed: lastLayerFiltersNarrowed, sortOrder: sortOrder)
     }
 
@@ -971,10 +972,11 @@ final class MacSearchViewModel {
     /// does not fetch them again (``AnsweredSearchTrigger``).
     @ObservationIgnored private var answeredTrigger = AnsweredSearchTrigger()
 
-    /// The trail's signature of the documents the last ranking of a whole match ranked inside, written with its rows
-    /// (#1577 lane 6) and read only while ``executedRoute`` is that ranking's (``meaningSignature``).
+    /// The trail's signature of the last Meaning run, written with its rows from the parameters it ran under, so that a
+    /// filter changed while it ran is not recorded as one it used (the owner's answer 833). A ranking of a list's whole
+    /// match brings its own, of the documents it ranked inside, which no parameter value holds (#1577 lane 6).
     /// `SearchViewModel`'s is its twin.
-    @ObservationIgnored private var rankedSetSignature: String?
+    @ObservationIgnored private var meaningSignature = SearchScopeSignature.semanticRouteSignature
 
     /// The way a layer over the rows on screen would run, or `nil` when none can start now: no rows
     /// shown, a search under way or failed, a list already held (no deeper stacks), rows that are a
@@ -2144,15 +2146,17 @@ final class MacSearchViewModel {
         // Taken before the run: the filters can change while it is under way, and the selection
         // is settled by the search that was sent (#1576 lane 4). So are the filters the rows are
         // found under, which a list held from them compares a layer's with (#1577 lane 5).
-        let sentAnchor = ChecklistAnchor(query: query, parameters: parameters)
-        let sentFilterSignature = SearchScopeSignature.signature(for: parameters)
+        // The row it writes to the trail names their filters, too (the owner's answer 833).
+        let ran = parameters
+        let sentAnchor = ChecklistAnchor(query: query, parameters: ran)
+        let sentFilterSignature = SearchScopeSignature.signature(for: ran)
         do {
             // Inside a held keyword list or browse this run ranks it by the question (#1577 lane 5).
             // Its failures are this function's, in the `catch`es below.
             if let base = pinnedBase {
                 return try await rankHeldList(run: run, base: base, backend: backend)
             }
-            let outcome = try await backend.run(query: query, parameters: parameters)
+            let outcome = try await backend.run(query: query, parameters: ran)
             // A Meaning run a later search replaced writes nothing, nor does its failure below
             // (#1648): the Meaning engine does not stop a search across the series when its task is
             // cancelled, as the kit's keyword search stops since #1680, and stops a search inside a set
@@ -2166,6 +2170,8 @@ final class MacSearchViewModel {
             executedRoute = .meaning
             beyondLibraryHits = outcome.beyondLibrary
             semanticDisclosure = outcome.disclosure
+            meaningSignature = SearchScopeSignature.semanticSignature(for: ran, route: .meaning,
+                                                                      askedOf: outcome.disclosure.filtersAskedOf)
             // nil, not the hit count: the SavedSearch freshness watermark diffs matchCount
             // against a later FTS count, and a semantic number there mints phantom deltas.
             totalMatchCount = nil
@@ -2189,6 +2195,7 @@ final class MacSearchViewModel {
             semanticDisclosure = nil
             totalMatchCount = nil
             lastRenderedExpression = nil
+            meaningSignature = SearchScopeSignature.semanticSignature(for: ran, route: .meaning, askedOf: nil)
             semanticNeedsModel = true
             hasSearched = true
             executedSearchVersion &+= 1
@@ -2235,14 +2242,15 @@ final class MacSearchViewModel {
             return try await rankWholeMatch(run: run, base: base, match: ran, backend: backend)
         }
         let query = submittedQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-        let ranking = try await backend.rerank(query: query, base: base.members,
-                                               parameters: LayeredResultComposer.gating(parameters, inside: base))
+        let ran = LayeredResultComposer.gating(parameters, inside: base)
+        let ranking = try await backend.rerank(query: query, base: base.members, parameters: ran)
         guard searchRuns.isLatest(run) else { return false }
         results = ranking.results
         executedRoute = .rankedByMeaning(unranked: ranking.results.filter { $0.semanticScore == nil }.count)
         endSelecting()
         beyondLibraryHits = ranking.beyondLibrary
         semanticDisclosure = ranking.disclosure
+        meaningSignature = SearchScopeSignature.semanticSignature(for: ran, route: executedRoute, askedOf: nil)
         totalMatchCount = base.totalMatchCount
         lastFetchLimit = base.fetchLimit
         lastRenderedExpression = SemanticSearchBackend.renderedExpression(rankingAll: base.members.count)
@@ -2264,7 +2272,7 @@ final class MacSearchViewModel {
     /// parameters outside the held list, ``parameters``, whose gate is a working corpus applied since, never the
     /// list's rows. It runs in the window's search task, which the window cancels when its trigger changes, and the
     /// kit then stops its statements and the searcher stops between its steps. The match's keys are kept with the held
-    /// list, and the trail signs the documents ranked inside (``rankedSetSignature``).
+    /// list, and the trail signs the documents ranked inside (``meaningSignature``).
     ///
     /// - Parameters:
     ///   - run: This run's number, from `performSearch(service:)` (#1648).
@@ -2286,7 +2294,7 @@ final class MacSearchViewModel {
         endSelecting()
         beyondLibraryHits = whole.outcome.beyondLibrary
         semanticDisclosure = whole.outcome.disclosure
-        rankedSetSignature = whole.setSignature
+        meaningSignature = whole.setSignature
         totalMatchCount = base.totalMatchCount
         lastFetchLimit = base.fetchLimit
         // The held list as it is now, with its match's keys, so that its part counts the match (`signaturePart`).
@@ -2322,14 +2330,6 @@ final class MacSearchViewModel {
     /// refresh the anchored row rather than minting a second one — but the row's scope and counts
     /// become the ones it finally ran under, which is the M-2 fix.
     private var historyAnchor: SearchHistoryWriter.Anchor?
-
-    /// The Meaning signature the trail records for the rows on screen: the documents a ranking of a whole match
-    /// ranked inside (#1577 lane 6), which ``submittedSearchParameters`` does not hold, or the set the parameters
-    /// hold. `SearchViewModel`'s is its twin.
-    private var meaningSignature: String {
-        if case .rankedByMeaning(_, _?) = executedRoute, let rankedSetSignature { return rankedSetSignature }
-        return SearchScopeSignature.semanticSignature(for: submittedSearchParameters)
-    }
 
     /// Records the most recently executed search — the macOS half of the trail's search producer.
     ///
@@ -2368,9 +2368,10 @@ final class MacSearchViewModel {
                 appliedCorpusId: filterVM?.appliedWorkingCorpusId,
                 renderedExpression: lastRenderedExpression,
                 // See the iOS twin: a Meaning run records the route signature, never an
-                // FTS-shaped scope the appendix would decode into keyword claims. Inside a
-                // document set it names the set as well (#1577 lane 1), and a layer adds its list
-                // (`base=`, lane 5), which an earlier build passes over.
+                // FTS-shaped scope the appendix would decode into keyword claims. It names the
+                // set it ranked inside (#1577 lane 1) and the filters it ran under (the owner's
+                // answer 833), and a layer adds its list (`base=`, lane 5). An earlier build
+                // passes over each.
                 signatureOverride: SearchScopeSignature.layered(
                     lastRunWasSemantic ? meaningSignature : nil,
                     parameters: submittedSearchParameters, base: layer),

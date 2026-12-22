@@ -47,6 +47,7 @@ import Crypto
 /// Version history:
 ///   1.0 — FRUS Explorer Light S17a: initial implementation
 ///   1.1 — index version 72: the pin re-taken for the rows' stored classification marking
+///   1.2 — 2026-12-22 (row L170): the pin re-taken for *Documents only*, which leaves out the editors' own front matter
 @Suite("FRUSCoreKit — the app's search statements on its user half, by their text")
 struct SearchStatementTextTests {
 
@@ -194,7 +195,11 @@ struct SearchStatementTextTests {
         // statements, `c80c2976…`) and this one differ in 85 statements, each the rows' select list
         // gaining `ds.classification` and a `LEFT JOIN document_sources ds` on the row's
         // `(volume_id, document_id)`, and in nothing else. The user half reads as it did.
-        let pinned = (count: 365, sha256: "ab7a4ce9873413e2d6576a60eda688798a8bcfa23ae32c33fa046f44e12e30d7")
+        // Re-taken for row L170, when *Documents only* began leaving out the front matter that a volume's editors wrote
+        // (the owner's answer 822). Its condition stands 12 times in the record, where `dc.is_editorial_note = 0` stood
+        // alone; put back, the record's digest is the one it had (`ab7a4ce9…`), so nothing else in it moved. None
+        // of these searches asks for a phrase, so the same row's rule for one (`PhraseAcrossHeading`) left them as they were.
+        let pinned = (count: 365, sha256: "7a0859a2108a622584ca2b887ee8e370cc7d8aeb31c887197f21a9bd03d1ccaf")
         if statements.count != pinned.count || digest != pinned.sha256 {
             let record = FileManager.default.temporaryDirectory
                 .appendingPathComponent("SearchStatementText-\(digest.prefix(12)).txt")

@@ -927,7 +927,8 @@ struct ResultSetScopeRouteTests {
 // MARK: - What narrowed the list (#1758)
 
 /// What a working corpus records of the filters its rows were found under, beside its query
-/// (`ResultSetScope.narrowing`, `ResultSetScope.narrowing(ofRowsSignedBy:)`).
+/// (`ResultSetScope.narrowing`, `ResultSetScope.narrowing(ofRowsSignedBy:route:askedOf:)`). What a Meaning list's corpus
+/// records is `SearchLogFiltersTests`'.
 ///
 /// S1's capture on an iPad Pro: *"long telegram"* narrowed by Facets to 1945, five documents, recorded as
 /// *From "long telegram"* and nothing else, so neither the sheet nor the corpus said how the five were chosen.
@@ -938,15 +939,18 @@ struct ResultSetScopeRouteTests {
 struct ResultSetScopeNarrowingTests {
 
     /// The phrases for the rows of a search run with `parameters`.
-    private func narrowing(_ parameters: SearchParameters) -> [String] {
-        ResultSetScope.narrowing(ofRowsSignedBy: SearchScopeSignature.signature(for: parameters))
+    private func narrowing(_ parameters: SearchParameters, route: ExecutedSearchRoute = .keywords) -> [String] {
+        ResultSetScope.narrowing(ofRowsSignedBy: SearchScopeSignature.signature(for: parameters), route: route, askedOf: nil)
     }
 
     @Test("A search narrowed by nothing but its words records no narrowing")
     func nothingNarrowed() {
         #expect(narrowing(SearchParameters(keywords: "long telegram")).isEmpty)
-        #expect(ResultSetScope.narrowing(ofRowsSignedBy: nil).isEmpty, "no rows have arrived")
-        #expect(ResultSetScope.narrowing(ofRowsSignedBy: "not a signature").isEmpty, "a key that does not decode")
+        for route in [ExecutedSearchRoute.keywords, .meaning] {
+            #expect(ResultSetScope.narrowing(ofRowsSignedBy: nil, route: route, askedOf: nil).isEmpty, "no rows have arrived")
+            #expect(ResultSetScope.narrowing(ofRowsSignedBy: "not a signature", route: route, askedOf: nil).isEmpty,
+                    "a key that does not decode")
+        }
     }
 
     @Test("A facet's narrowing is said in the method appendix's words")
@@ -985,6 +989,8 @@ struct ResultSetScopeNarrowingTests {
         let first = try #require(phrases.first)
         #expect(first.hasPrefix("searched document text"), "\(phrases)")
         #expect(!first.contains("summaries"))
+        #expect(narrowing(SearchParameters(keywords: "x", includeSummaries: false, includeNotes: false), route: .meaning).isEmpty,
+                "a Meaning search looks in none of them (the owner's answer 833)")
     }
 
     @Test("A capture's record says what narrowed it, after what it is and before how it was cut")

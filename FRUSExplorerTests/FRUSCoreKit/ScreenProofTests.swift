@@ -222,12 +222,19 @@ struct ScreenProofTests {
         ]
         for parameters in narrowings {
             let narrowing = ResultSetScope.narrowing(ofRowsSignedBy: SearchScopeSignature.signature(for: parameters),
-                                                     resources: .none, locale: locale)
+                                                     route: .keywords, askedOf: nil, resources: .none, locale: locale)
             let scope = ResultSetScope(loaded: 96, shown: 96, fetchLimit: 1_000, totalMatchCount: nil,
                                        documentsOnPage: 25, pageCount: 4, narrowing: narrowing, locale: locale)
             document.shows(scope.captureProvenanceDescription,
                            "the record, for a search narrowed beyond its words", separators: ["; ", " (", ")"])
         }
+        let meaning = ResultSetScope.narrowing(
+            ofRowsSignedBy: SearchScopeSignature.signature(for: SearchParameters(yearKeys: ["1961"])),
+            route: .meaning, askedOf: 100, resources: .none, locale: locale)
+        document.shows(ResultSetScope(loaded: 7, shown: 7, fetchLimit: 100, totalMatchCount: nil, documentsOnPage: 7,
+                                      pageCount: 1, route: .meaning, narrowing: meaning, locale: locale)
+                        .captureProvenanceDescription,
+                       "the record, for a Meaning search with a filter", separators: ["; ", " (", ")"])
     }
 
     /// Sections 3 and 4: Facets and the Query Inspector.

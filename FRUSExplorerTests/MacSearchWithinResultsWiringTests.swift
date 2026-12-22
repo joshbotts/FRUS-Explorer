@@ -136,7 +136,7 @@ struct MacSearchWithinResultsWiringTests {
             ("private func performSearch(run: Int, service: SearchService?) async -> Bool {",
              "var params = LayeredResultComposer.gating(parameters, inside: base)"),
             ("private func rankHeldList(run: Int, base: PinnedResultBase, backend: any MeaningSearchRunning)",
-             "parameters: LayeredResultComposer.gating(parameters, inside: base))"),
+             "let ran = LayeredResultComposer.gating(parameters, inside: base)"),
         ] {
             let body = Self.squeezedCode(try Self.declaration(header, in: Self.model))
             #expect(body.contains(Self.squeezed(call)), "`\(header)` does not gate its value by the composer")
@@ -271,7 +271,7 @@ struct MacSearchWithinResultsWiringTests {
             if let base = pinnedBase {
                 return try await rankHeldList(run: run, base: base, backend: backend)
             }
-            let outcome = try await backend.run(query: query, parameters: parameters)
+            let outcome = try await backend.run(query: query, parameters: ran)
             """)), "a question over a held list runs the plain Meaning search")
     }
 
@@ -302,7 +302,8 @@ struct MacSearchWithinResultsWiringTests {
                           "totalMatchCount = base.totalMatchCount",
                           "lastFetchLimit = base.fetchLimit",
                           "lastRenderedExpression = SemanticSearchBackend.renderedExpression(rankingAll: base.members.count) + base.renderedExpressionSuffix",
-                          "let ranking = try await backend.rerank(query: query, base: base.members,"] {
+                          "let ranking = try await backend.rerank(query: query, base: base.members, parameters: ran)",
+                          "meaningSignature = SearchScopeSignature.semanticSignature(for: ran, route: executedRoute, askedOf: nil)"] {
             #expect(rank.contains(Self.squeezed(statement)), "rankHeldList lost `\(statement)`")
         }
         let model = Self.code(try Self.source(Self.model))
@@ -571,7 +572,7 @@ struct MacSearchWithinResultsWiringTests {
             "executedRoute = .rankedByMeaning(unranked: whole.outcome.results.filter { $0.semanticScore == nil }.count, wholeMatch: whole.ranking)",
             "endSelecting()",
             "semanticDisclosure = whole.outcome.disclosure",
-            "rankedSetSignature = whole.setSignature",
+            "meaningSignature = whole.setSignature",
             "totalMatchCount = base.totalMatchCount",
             "lastFetchLimit = base.fetchLimit",
             "lastRenderedExpression = SemanticSearchBackend.renderedExpression(rankingAll: whole.ranking.size, listing: base.fetchLimit) + (pinnedBase ?? base).renderedExpressionSuffix",
@@ -601,9 +602,6 @@ struct MacSearchWithinResultsWiringTests {
                                   pendingSetSize: searchVM.documentSetSize)
             }
             """)), "the window holds the strip back over a cut list whose ranked set is not known")
-        let signature = Self.squeezedCode(try Self.declaration("private var meaningSignature: String {", in: Self.model))
-        #expect(signature.contains(Self.squeezed(
-            "if case .rankedByMeaning(_, _?) = executedRoute, let rankedSetSignature { return rankedSetSignature }")))
         let record = Self.squeezedCode(try Self.declaration("func recordSearchHistory(projectId: UUID?,", in: Self.model))
         #expect(record.contains(Self.squeezed("lastRunWasSemantic ? meaningSignature : nil,")),
                 "the trail signs a Meaning row through the whole match's signature")

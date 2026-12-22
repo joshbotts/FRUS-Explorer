@@ -771,13 +771,14 @@ struct MacResultSelectionWiringTests {
         // that check, and the selection is still settled with them. Since #1577 lane 5 a question over
         // a held list goes to the ranking first, which ends a selection rather than settling it.
         #expect(meaning.contains(Self.squeezed("""
-            let sentAnchor = ChecklistAnchor(query: query, parameters: parameters)
-            let sentFilterSignature = SearchScopeSignature.signature(for: parameters)
+            let ran = parameters
+            let sentAnchor = ChecklistAnchor(query: query, parameters: ran)
+            let sentFilterSignature = SearchScopeSignature.signature(for: ran)
             do {
                 if let base = pinnedBase {
                     return try await rankHeldList(run: run, base: base, backend: backend)
                 }
-                let outcome = try await backend.run(query: query, parameters: parameters)
+                let outcome = try await backend.run(query: query, parameters: ran)
                 guard searchRuns.isLatest(run) else { return false }
                 results = outcome.results
                 settleSelection(for: sentAnchor)

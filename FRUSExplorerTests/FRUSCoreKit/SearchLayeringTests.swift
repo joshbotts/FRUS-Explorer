@@ -243,7 +243,8 @@ struct SearchLayeringTests {
         let keywordBase = base(direction: .rankByMeaning, kind: .keywords, query: "offset agreement",
                                rows: keywordRows(212), route: .keywords, fetchLimit: 1_000)
         let ranked = try #require(SearchScopeSignature.layered(
-            SearchScopeSignature.semanticSignature(for: gated), parameters: gated, base: keywordBase))
+            SearchScopeSignature.semanticSignature(for: gated, route: .rankedByMeaning(unranked: 0), askedOf: nil),
+            parameters: gated, base: keywordBase))
         #expect(ranked.hasPrefix("route=semantic"), "an earlier build must still read a Meaning row as one")
         let rankedProse = try #require(SearchScopeSignature.describe(ranked))
         #expect(rankedProse.contains("ranked inside a set of 2 documents, not across the whole series"))
@@ -752,7 +753,8 @@ struct SearchLayerHoldingRulesTests {
         #expect(whole.signaturePart == "base=keywords:212:%22offset%20agreement%22", "recorded as typed")
         #expect(whole.query == "\"offset agreement\"", "and leaving gives the field the words as typed")
         let ranked = try #require(SearchScopeSignature.layered(
-            SearchScopeSignature.semanticSignature(for: gated), parameters: gated, base: whole))
+            SearchScopeSignature.semanticSignature(for: gated, route: .rankedByMeaning(unranked: 0), askedOf: nil),
+            parameters: gated, base: whole))
         #expect(SearchScopeSignature.describe(ranked)?.last
                 == "inside the results of a keyword search for “offset agreement” (212 documents)")
 
@@ -795,7 +797,8 @@ struct SearchLayerHoldingRulesTests {
         #expect(beside.accessibilityLabel == "Searching within 18 results for “\"offset agreement\" wheat”")
         #expect(beside.captureLabel == "“\"offset agreement\" wheat”")
         let besideRanked = try #require(SearchScopeSignature.layered(
-            SearchScopeSignature.semanticSignature(for: gated), parameters: gated, base: beside))
+            SearchScopeSignature.semanticSignature(for: gated, route: .rankedByMeaning(unranked: 0), askedOf: nil),
+            parameters: gated, base: beside))
         #expect(SearchScopeSignature.describe(besideRanked)?.last
                 == "inside the results of a keyword search for “\"offset agreement\" wheat” (18 documents)")
     }
