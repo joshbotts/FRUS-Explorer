@@ -263,7 +263,9 @@ struct BootStateHonestyTests {
 ///
 /// Version history:
 ///   1.0 — L125
-///   1.1 — 2026-12-22 (L173, answer 799): the gate holds a window whose index would not open, until there is one
+///   1.1 — 2026-12-22 (L166, #2320): the vectors' load runs again keeping what was loaded, where the test emptied the
+///         loader under the suites beside it, so each caller now answers whether a load finished before it went on
+///   1.2 — 2026-12-22 (L173, answer 799): the gate holds a window whose index would not open, until there is one
 @Suite("Windows and the app's start", .serialized)
 struct WindowBootTests {
 
@@ -453,21 +455,28 @@ struct WindowBootTests {
 
     // MARK: The meaning vectors, asked for by two at once
 
+    /// The load runs again keeping what was loaded, since other suites read the vectors meanwhile (#2320). So a caller
+    /// that went on too soon would find vectors as well, the held ones, and each answers instead whether a load has
+    /// finished since the test asked for one.
     @MainActor
-    @Test("The launch and a map's window that ask for the meaning vectors at once both find them")
-    func whoeverAsksDuringTheLoadWaitsForIt() async {
-        BundledSemanticVectors.resetForTesting()
+    @Test("The launch and a map's window that ask for the meaning vectors at once both wait for them")
+    func whoeverAsksDuringTheLoadWaitsForIt() async throws {
+        await BundledSemanticVectors.prepare()
+        try #require(BundledSemanticVectors.isAvailable, "the bundled vectors did not load")
+        await BundledSemanticVectors.reloadForTesting()
+        let before = BundledSemanticVectors.loadsFinishedForTesting
         // All four are queued on the main actor before this test first waits, so the last three ask while the first
         // one's load is under way.
         let callers = (0..<4).map { _ in
             Task { @MainActor in
                 await BundledSemanticVectors.prepare()
-                return BundledSemanticVectors.index != nil
+                return BundledSemanticVectors.loadsFinishedForTesting > before
             }
         }
-        var found: [Bool] = []
-        for caller in callers { found.append(await caller.value) }
-        #expect(found == [true, true, true, true])
+        var waited: [Bool] = []
+        for caller in callers { waited.append(await caller.value) }
+        #expect(waited == [true, true, true, true],
+                "a caller that asked while the vectors loaded went on before the load finished: \(waited)")
     }
 }
 

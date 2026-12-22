@@ -1339,8 +1339,8 @@ struct LiveActivityQueueTests {
             await #expect(throws: (any Error).self) { try await pipeline.indexVolume("frus1969-76v02") }
             #expect(try await pipeline.unindexedDownloadedVolumeIds().contains("frus1969-76v02"),
                     "the premise: the volume is still waiting")
-            // The backlog's settle is two seconds; the stall timeout, fifteen (not read here:
-            // `IndexingBatchLifecycleTests` shortens it while one of its tests runs).
+            // The backlog's settle is two seconds; the stall timeout, fifteen. Both are this queue's own
+            // (#2320), so no suite running beside this one shortens either.
             // Waiting first for the first volume's end (L156): the failed volume stays in the backlog
             // until the app has read its failure, so the queue cannot end before that either.
             let ended = try await queueEnded(after: ["frus1969-76v01"], in: appState, within: .seconds(8))

@@ -2125,8 +2125,6 @@ They are the planning session's, and the owner can change any of them.
 
 1252. **A gray on a heading's or footer's outermost stack or label stays,** since iOS doesn't halve it, and `HeadingGraySourceTests` reads texts alone. `CaptionStyleTests.aGrayOnAGray` fails if iOS changes either.
 
----
-
 ### L171's, 2026-12-22
 
 *1253 to 1261 are the owner's: answers 795 to 798, 810, 814, 817, 822 and 829. The orchestrator said yes to 1262, 1276, 1277 and 1278 first. The rest are L171's own, and stand until the owner keeps them or says otherwise.*
@@ -2193,6 +2191,30 @@ They are the planning session's, and the owner can change any of them.
 1279. **A lot that no volume's list names is called by its number alone** (`SourceNoteParser.lotNumberAlone(_:)`): 21 lots lose words that their notes print after it.
 
 1280. **`source-provenance-index.json` counts by today's rule for decades,** and L176 makes it again (the owner's answer 793), so its decades move once more. It holds 264,628 notes in 478 volumes and nine decades.
+
+### L166's, 2026-12-22
+
+*All are the row's own, and provisional until the owner keeps them. The row itself is decision 1131.*
+
+1281. **The two settings are each `AppState`'s,** `@ObservationIgnored`, at the values they had. Nothing in the app writes either.
+
+1282. **A new load is told from the held one by its address in memory,** not by a count of loads: a count goes up for a refused load too.
+
+1283. **`reloadForTesting()` waits until no load is in flight,** in both loaders, since two suites use each.
+
+1284. **Whether a caller waited is asked of the count of finished loads,** once the loader keeps what it held.
+
+1285. **The Collocates test reads one snapshot at rest:** twenty in a row, a tenth of a second between them, with the same four frames. Two would agree by chance on a screen that keeps changing between two places, and such a screen can pause for twenty. So ten changes of place are a failure of their own, which gives the last two places. Not fewer: a keyboard going away or a list filling in moves things a few times and then rests.
+
+1286. **`BrowseRootSelectionTests` takes the rail's pin as well.** Its two-pane doesn't depend on the rail, so this only spares it a setting an earlier suite left.
+
+1287. **The watchdog's test holds its queue open until it has read it.** The row had only to move the setting; this takes out the 0.4 s it had to be quick in.
+
+1288. **The citation style's preference takes its defaults from the caller,** with the app's as `current`'s.
+
+1289. **The color picker's test asks up to five times, five seconds apart.** iOS drops the picker when its process isn't ready in three seconds, and no wait is long enough then. The app is left to ask once, as it does.
+
+---
 
 ## 1. The rows, in landing order
 
@@ -3808,7 +3830,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **For the TestFlight notes:** "On iPhone and iPad, Increase Contrast now darkens the captions in lists too."
 - **Captures this makes stale:** none. Chronology's line is in `ios/chronology`, `ipad/chronology`, `ipad/chronology-save-corpus`, three App Store pictures and the tour's step 11, and the owner keeps those until they're next retaken (840).
 - **Seen and left alone:**
-    - **Two lines in a chosen row on an iPad** are dark gray on blue, with the switch on or off, and by the code in 1.1 too: a working corpus's coverage line in Settings, and the line in Browse that says a corpus was cut short. They ask for `Color.secondary`, which no style reaches.
+    - **Two lines in a chosen row on an iPad** keep a color of their own on the blue, with the switch on or off, and by the code in 1.1 too: a working corpus's coverage line in Settings, and the line in Browse that says a corpus was cut short. As a warning the line is brown, which is harder to read (1.58:1 in Settings, with the switch off), and otherwise dark gray (2.04:1). Settings' line warns when part of the corpus isn't on the device, and Browse's when the search matched more than was saved. No style reaches either color. The owner said to mend them in 1.1.1 (answer 844, "Yes, in 1.1.1", at 19:42:36 UTC on 2026-12-22). On the Mac the warning in Settings has the same fault, at 1.03:1, while the gray line turns pale by itself. L174 carries L164's mend of both. The owner was asked about the iPad alone; they were told of the Mac's at 20:00 UTC, and can refuse it. This said dark gray alone until L166's head corrected it, from L164's own correction.
     - With the switch off, a caption in a light list stays at 4.00:1, and iOS's own headings and footers at 3.29:1. That's choice A.
     - A dimmed button in a list keeps a bright blue icon beside black words, such as *Copy to Clipboard* with no log. SwiftUI draws it so.
     - The Corpus Browser's *Error* title is still a plain literal.
@@ -3873,6 +3895,71 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Merged** as #2323, `303db546`, a squash onto `2965fbad` (#2322) at 08:54:50 UTC on 2026-12-22, by the orchestrator on green, from its head `5788165c`, whose tree, `752ddf42d`, it keeps; auto-merge was off, and it closed #2318 and #2319. A and B passed. Recorded by L162, at its head.
 
 **L166. Three timing faults in the tests** (#2320; found by L147, L152 and L156). Small; test code, and two of `AppState`'s settings. After L162, which changes `AppState.swift` too.
+
+**L166's record, 2026-12-22.** Built on `claude/l166-test-timing` from `v2` at `73aec70fb`, in its own session and worktree, `l166-test-timing-ae6401`, after the orchestrator's go. It mends the three faults of #2320, two more of the same kind that the orchestrator added to the row (the semantic vectors' loader and the citation style's two tests), and the color picker's test, which has failed now and then since October. The app does what it did. No index version, no stored property, no text a reader sees. Commits: `5e75d16e3` (the two settings), `9e3556212` (the map), `e1f76d54a` (the vectors), `4ef36fe4d` (the citation style), `a02da29de` (the rail), `86513c81e` (the Collocates test), `84b99bafa` (the watchdog's test), `8e22acff5`, `6310993cf` and `9a2dd47b2` (the Collocates test again), `a55ad280f` and `bf72f132a` (the color picker's test), `febfffd63` (the UI runbook).
+
+- **1. The map that every suite shares.** `SemanticMapSurfaceTests.bundledMapLoads` emptied the loader and loaded it again. It now keeps the map it holds and asks for another load (`BundledSemanticMap.reloadForTesting()`, L147's), and a reader queued beside it must find a map while that load runs.
+    - **How it knows the new load is the one that succeeded:** a refused load leaves the held map in place, and the loader still says it has one. Each load maps the file afresh, so the test compares the addresses of the two maps while it holds the first.
+    - **The hook waits its turn.** L147's version let go of a load in flight. With one suite using it that was safe. With two, one could let go of the load the other had just begun, and the next caller of `prepare()` returned before anything had loaded. It now returns only when no load is in flight.
+    - **Every reader waits.** 49 functions in the unit target read one of the two loaders: 44 call `prepare()` first, four load the map through a helper that does, and one only names the loader in a failure message.
+- **The vectors' loader, the same way.** `SemanticSubstrateTests.bundledTiersLoad` emptied it, and so did `WindowBootTests.whoeverAsksDuringTheLoadWaitsForIt` (L125's). Both use a hook of the same kind now. The second asked each of four callers whether it found vectors, which a loader that keeps its own would always answer yes. It asks instead whether a load has finished since the test asked for one.
+- **The three resets are gone,** `BundledSeriesMaps`' among them, which nothing called.
+- **2. The Collocates test** (`ResultSelectionBarFitTests.testCollocatesTallerThanTheirRoomLeaveTheModePickerInPlace`) reads the search field, the mode picker, More and Rank by from one snapshot of the screen, a tenth of a second between readings, until twenty in a row agree. It compares, prints and reports from that one reading. If the four change place ten times first, or don't agree in 30 seconds, it fails and gives the last two places they were in.
+    - **What L152 saw** was the app's. In its run m3 the queries were about 50 ms apart, and the picker's top read 116, 160, 160 and 116: the whole column kept changing between two places, 44 points apart. m3 failed, and g1, on the same app, passed. Both ran before L152 capped the banner (`862bdb85`), when the account's banner was 356 points tall at AX5 and its own place "didn't hold still". The runbook gave m3's printed line as g1's, which this row corrects.
+    - **Two versions of the mend weren't enough.** The first (`86513c81e`) took two snapshots a second apart, and on a screen that keeps changing between two places two can agree by chance. The second (`8e22acff5`) asked for twenty. With L152's cap out, one of its three tries found twenty in a row at 116 after about 22 seconds of changing. It failed there, as it should, but a pause at 160 would have passed. So ten changes of place are a failure of their own.
+    - **Measured** (11:29 to 11:35 UTC, from one build of `8e22acff5` with throwaway switches, on the row's iPhone SE (3rd generation) under iOS 27.0 at AX5):
+
+      | The app | Where the picker's top was, in 60 snapshots | The test |
+      |---|---|---|
+      | Today's, the list and Collocates | 160 every time | the old one passed 3 of 3 (11:03 UTC); the new one, at `9a2dd47b2`, 5 of 5 here and once on the iPhone 17 (14:11 to 14:14 UTC) |
+      | L152's cap taken off the banner | 116 and 160 by turns: 50 changes with the list, 45 with Collocates, the banner's own top between 228 and 395 | the old one failed: «("116.0") is less than ("143.5") … its top is at 160.0»; the new one, tried ten times over three jobs, failed nine: six at the menu, which shuts or is missed while the column moves, one after 30 s without rest, one at rest at 116, and one on ten changes of place in a second. The tenth passed, at rest at 160 after fewer than ten changes |
+      | #1576's anchor taken out | not probed | the new one failed: the picker's top at 125.5 against the field's foot at 143.5, the same in its line, its comparison and its message |
+
+    - **Today's screen never moves:** in all 12 of its runs at `6310993cf` and `9a2dd47b2` the test read exactly twenty snapshots. And the test isn't what guards L152's cap. `SyncStatusBannerTextSizeTests` is, which compares the banner's heights and doesn't depend on when the screen is read.
+    - **So L152's cap is what stopped it.** With the cap out the banner's top was at 228 or at 395, over a tab bar at 584: its full height of 356 points, and 189. The code fits that: the tab shell sets aside the height it measures for the banner (`TabShellBannerModifier`) and lays the banner out in the room that is left, so a banner taller than that room is squeezed, gives room back and grows again. That arrangement stands. The one other place tried, the SE on its side at AX5, held still in 120 snapshots.
+- **3. The two indexing settings** (`AppState.indexingBatchSettleSeconds` and `indexingBatchStallTimeout`) belong to each `AppState`, at 2 and 15 seconds as before, outside observation. The comment that said there was "nothing to race" is corrected. Each of the three tests that set one sets its own queue's.
+    - **A new guard,** `IndexingMainThreadCostTests.aQueuesQuietIsItsOwn`: one queue is held open for an hour, and the queue beside it must still read 2 and 15 and end.
+    - **The watchdog's test no longer has a moment to catch.** `IndexingBatchLifecycleTests.wedgedQueueEndsOnTheWatchdog` set the timeout to 0.4 s and then had to find its queue standing within it. Both settings are an hour now until the queue has been read; then the same volume is indexed again under 0.4 s. The settle stays at an hour, so only the watchdog can end the queue. It wasn't seen to fail before.
+- **4. The Research rail** is pinned open (`-frus.document.researchPanel.visible YES`) in `TwoPaneDocumentTests`, in `BrowseRootSelectionTests`, which is in the same file, and in `AuxWindowCloseTests`. None of them toggles it. Over a stored setting of *closed*, the two and `BrowseRootSelectionTests` passed 6 of 6 with the pin, and the setting was still *closed* after.
+- **The citation style's two tests** write to defaults of their own. `CitationStyle.current` reads and writes through `current(in:)` and `setCurrent(_:in:)`, which take the defaults; no call in the app changed.
+- **5. `RichTextRestingCapTests` on an iPad:** the test was wrong, not the app, and is mended.
+    - **What failed.** On the row's iPad Pro 13-inch (M5) under iOS 27.2 the suite passed 21 of 21 at 12:15 UTC, after other tests had run there. At 14:50 UTC, on the first run after the simulator had been erased and booted, one of the 21 failed: «Text Color presented no colour picker». Two had failed on an iPad on 2026-10-11. The other, the link alert's, passed both times; its wait went from 3 seconds to 15 on 2026-10-28 (#1811).
+    - **Why.** iOS draws the color picker in a process of its own. The simulator's log has all of it: the app asked at 14:50:10.477; at 14:50:13.479, three seconds later, the app's UIKit gave the picker up and logged no error; and at 14:50:13.766 the picker was ready. So a longer wait couldn't help, and the 15 seconds didn't.
+    - **The mend.** The test asks again, up to five times, five seconds apart, as a reader who saw nothing would tap again. By then the picker's process is running.
+    - **Shown:** a script stopped the picker's own process for four seconds as the simulator started it, on a fresh boot each time, from 18:26 to 18:30 UTC. On the row's iPhone 17 under iOS 27.0 and its iPad under 27.2 the test as it was failed, in the words of 14:50, and the mended one passed at its second ask. All four times iOS gave the first ask up after 3.0 seconds. Left alone, the picker was in time on seven fresh boots, twice with the old test and five times with the new (15:44 to 15:51 UTC): ready 2.5 to 2.8 seconds after it was asked for, of the three it has, and the suite passed 21 of 21 each time. So on a boot's first run there is little to spare, and a busy Mac can use it up.
+    - **It looks like the failure the landing scripts run the suite again for,** and the one CI's job C skips the test by name for (`ci.yml`): no picker in 15 seconds, and no warning from UIKit. Neither was traced to it. Both are left as they are; job C could try the test again.
+    - **What a reader could meet:** on an iPhone or iPad that takes more than three seconds to start the picker, the first tap on Text Color does nothing and the second opens it. That's iOS's own rule, for any app that uses its picker. It hasn't been seen on a device.
+
+- **Shown first** (decision 183), from one build of `84b99bafa` with throwaway switches, on the row's iPhone SE (3rd generation) under iOS 27.0, from 10:36 to 10:43 UTC on 2026-12-22. With no switch on, all 21 tests passed: the row's own, the rest of their three small suites, and four throwaway ones.
+
+| What was put back | What failed |
+|---|---|
+| The two settings, the process's again, and the resets that empty a loader | 3 of 14: `aQueuesQuietIsItsOwn` (the second queue read 3,600 for both settings, and was still up after 30 s), `bundledMapLoads` and `bundledTiersLoad` (each reader beside them found nothing) |
+| A second load that is refused | `bundledMapLoads` and `bundledTiersLoad`, each at its address check: the map's was 4825743424 both times |
+| `prepare()` without its wait | `whoeverAsksDuringTheLoadWaitsForIt` and L147's `everyCallerWaitsForTheMap`: one caller of four waited. All four found vectors, so the question L125's test asked would have passed |
+| L147's hook, used by two suites at once | 3 of the 4 orders tried: in each, no caller of four waited for a load. With the hook that waits its turn, all 16 did |
+| The queue's watchdog, never armed while a volume waits | `wedgedQueueEndsOnTheWatchdog`, after its 30 s |
+| The rail left closed by the app, and no pin (12:10 to 12:12 UTC, on the row's iPad Pro 13-inch (M5) under iOS 27.2) | Both tests tried: `TwoPaneDocumentTests`' one («The Research rail is not present…») and `AuxWindowCloseTests.testSourceExplorerDoneReturnsToTheDocument` («The document opened without its Research rail…») |
+
+- **The citation style, measured** in the same run: its two tests as they were, run at the same time 2,000 times over the app's own settings, read a wrong style 929 and 934 times. Each over settings of its own, none.
+- **Checks on the final code,** each heavy job through `Scripts/heavy.sh`, on simulators of the row's own:
+    - `swift test --filter FRUSCoreKitTests`: 3,958 tests in 483 suites passed.
+    - 44 unit suites on an iPhone 17 under iOS 27.0, the ones this row changes and the ones that read what it changes: 648 tests passed.
+    - The Collocates test, 5 of 5 on the iPhone SE and once on the iPhone 17, as above. The runs before it are at `6310993cf`. The four commits after that change this test, the color picker's and the UI runbook, and nothing else.
+    - On the iPad: the rail's 6 of 6 and `RichTextRestingCapTests`, as above, and the whole of `AuxWindowCloseTests` in Windowed Apps, 15 of 15, with the rail's stored setting left closed before it and still closed after (14:51 to 15:00 UTC, on a simulator just erased).
+    - The builds gave the two known warnings and no other.
+    - **The landing set,** at `6d5b71864` (tree `d9541c885`), this row merged with L171's tested head, from 19:25 to 19:50 UTC: the kit's build; `swift test`, 6,327 tests in 752 suites over 40 runs; `build-for-testing`; the unit target on the row's iPhone 17 under iOS 27.0, 9,884 tests in 1,252 suites, 17 of them skipped; the Mac build; and the 7 repository checks. Nothing failed, and the builds gave the two known warnings alone. Held against L171's own landing run test by test, the unit run has one test more, `aQueuesQuietIsItsOwn`, and lacks none. `swift test` ran as many as L171's.
+- **Of the same kind, listed and left** (the orchestrator's word):
+    - `TabShellBannerReserveTests` shortens `roomSettleDelay`, which is the process's.
+    - Three suites put stand-ins into `BundledKeynessBaseline` (`BundledKeynessBaselineTests`, `KeynessCloudTests`, `PrintedFormFallbackTests`), and `BundledCloudVectorsTests` into `BundledCloudVectors`. Every suite shares both loaders.
+    - `UserTagAdmin.pendingReindex` is the process's too.
+    - `BundledSemanticVectors.injectForTesting(index:vectors:)` has no caller, and neither does the setter of `CitationStyle.current` now.
+    - Ten other test files write the app's own settings (`UserDefaults.standard`), which every suite shares. Only the citation style's was looked into.
+- **Found on the way, offered and left.** On the iPhone SE on its side at AX5, with the iCloud banner showing, Search has room for its field, the actions bar and the banner alone. The mode picker (y 107 to 138) is behind the field (24 to 148), and no result or reading shows. It holds still. Only AX5 was measured. Picture: `L166-SE-on-its-side-AX5-search.png`, in the orchestrator's notes folder.
+- **Not run:** a device; anything on the Mac's screen, since nothing there changes; `RichTextRestingCapTests` on an iPad under iOS 27.0 or 26.5, where it failed in October; the color picker on an iPhone or iPad just restarted. That the banner's own measuring is what makes the screen change places was read in the code, not traced.
+- **For the TestFlight notes:** none. A tester sees no change.
+- **Captures this makes stale:** none.
+- **Owed:** after the merge, the memory hub's record. In the kits' folders only tests changed, inside the branches that Xcode alone compiles, and two version-history comments, so the web edition has no note.
 
 **L167. Two data fixes carried since October** (the owner's answer 712, decision 1132). Small; `AppState.swift` and shared code. After L162, and before L168, which changes `CollectionGeneratedBlocks.swift` too. No index change.
 - **A14:** a volume whose indexing fails partway is marked nowhere until the next launch, and Volumes & Storage counts it as indexed. It matters most in 1.1.1's own re-index. The fix is in the `.failed` branch of `AppState.swift`, with the set filled again after a whole-library pass.
@@ -4055,6 +4142,8 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | *Rostow Files* | 1 | 69 D 196 | An entry in the list of `frus1969-76v34`. |
 
 The three that join: *CFM Files* is printed alone in 380 documents of five volumes, *Department of State Atomic Energy Files* in about 262 of six, and *Department of State Disarmament Files* in about 58 of four. The misprints "Lot 58 C 133" (twice) and "Lot 58 5 133" (once) are all in `frus1955-57v20`, which gives the name as *Disarmament Files*, so they don't touch the rule.
+
+- **Merged** as #2330, `6bddc19d`, a squash onto `462e9eba` (#2329, L164's) at 20:18:54 UTC on 2026-12-22, by the orchestrator, from its head `32c0d4c86`, whose tree, `7f58ed588`, it keeps; auto-merge was off, and it closed no issue. A and B passed. Recorded by L166, at its head.
 
 **L172. Places where the app shows something wrong or partial and doesn't say so** (decisions 1148, 1149, 1152, 1153 and 1155). Medium; ten commits, some of them shared code. In any free place. No index change.
 - **The six of decision 1148:** a collection PDF's highlight color, drawn 72 points left of its words and 92 below them; the word clouds of a date range and of a saved search; the end-of-queue card; a search row that doesn't show its match; and a lead that's already in the project in the volume's other edition.
