@@ -281,6 +281,10 @@ enum DocumentSheet: Identifiable {
 ///          where there is one and in the reader's sheet where there is not
 ///   3.26 — 2026-12-18 (row L147, #2272): the rail's On the Map menu opens Series Maps on the map chosen
 ///          (`AppState.seriesMapChoice`)
+///   3.27 — L165 (the owner's answer 732): the sheet for a changed document is titled as the bar is (`displayTitle`),
+///          where a document opened from a cross-reference read `d34`
+///   3.28 — L165 (the owner's answer 742): Handoff sends the document's own heading once it's read, where it sent what
+///          the route in had passed (`DocumentViewModel.entryAsRead`); the bar falls back to the same name (`title(of:)`)
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -331,8 +335,15 @@ struct DocumentView: View {
     /// else the document id so the bar is never blank.
     private var displayTitle: String {
         if let title = vm?.documentTitle, !title.isEmpty { return title }
-        return entry.header.isEmpty ? entry.documentId
-            : DocumentHeaderDisplay.trimmedHeader(entry.header)
+        return Self.title(of: vm?.entryAsRead ?? entry)
+    }
+
+    /// The name an entry gives its document: its heading, without a source note that ran on into it, or its id where it
+    /// has none. The bar shows it until the document is read, and Handoff sends it.
+    ///
+    /// - Parameter document: The entry, as read (`DocumentViewModel.entryAsRead`) once there is one.
+    static func title(of document: DocumentBrowserEntry) -> String {
+        document.header.isEmpty ? document.documentId : DocumentHeaderDisplay.trimmedHeader(document.header)
     }
     /// Drives the single consolidated sheet for all DocumentView-level presentations (F-024).
     @State private var activeSheet: DocumentSheet?
@@ -664,10 +675,9 @@ struct DocumentView: View {
             }
         }
         #endif
-        .userActivity(AppActivityTypes.document, element: entry) { entry, activity in
-            activity.title = entry.header.isEmpty ? entry.documentId
-                : DocumentHeaderDisplay.trimmedHeader(entry.header)
-            activity.userInfo = ["volumeId": entry.volumeId, "documentId": entry.documentId]
+        .userActivity(AppActivityTypes.document, element: vm?.entryAsRead ?? entry) { document, activity in
+            activity.title = Self.title(of: document)
+            activity.userInfo = ["volumeId": document.volumeId, "documentId": document.documentId]
             activity.isEligibleForHandoff = true
         }
         // UI review F-6 / P-12: this reader's keyboard commands, published for the iOS
@@ -1154,7 +1164,7 @@ struct DocumentView: View {
                 NARACatalogLookupView(initialText: text, blockContext: blockContext)
             case .reviewChanges:
                 DocumentChangeReviewSheet(volumeId: entry.volumeId, documentId: entry.documentId,
-                                          title: entry.header, currentVersion: currentRenderingVersion)
+                                          title: displayTitle, currentVersion: currentRenderingVersion)
             case .brokenRefExplanation(let info):
                 BrokenRefExplanationSheet(info: info)
                     .presentationDetents([.medium])

@@ -74,6 +74,8 @@ import AppKit
 ///          number (`MacDocumentTitle.windowTitle(for:volume:)`), and its centre is the head
 ///   1.10 — L125 (#2214, #2211): `bringMacWindowToFront(id:)` raises a window of the scene with that
 ///          id and no other (`SceneWindowName`), where it took any window whose name began with the id
+///   1.11 — L165 (the owner's answer 732): the title and the center name the document as it names itself once it's
+///          read (`shownEntry`), where a cross-reference left `d34`
 @MainActor
 struct MainWindowView: View {
 
@@ -100,6 +102,9 @@ struct MainWindowView: View {
 
     /// Shared highlight state passed to MacDocumentView (text selection, floating selection bar, and SwiftData insertion).
     @State private var highlightCoordinator = HighlightCoordinator()
+
+    /// The documents this window has read, under their own headings and numbers (`MacDocumentView.documentsRead`).
+    @State private var documentsRead: [String: DocumentBrowserEntry] = [:]
 
     /// Measured window content width (≈ titlebar width) and trailing-tools width, driving the
     /// centred identity pill's yield behaviour (see `pillBudget`).
@@ -128,6 +133,12 @@ struct MainWindowView: View {
         navigationPath.last
     }
 
+    /// The open document, as it names itself once it's read and as the route in named it until then: what the title
+    /// and the center draw (L165).
+    private var shownEntry: DocumentBrowserEntry? {
+        currentEntry.map { documentsRead[$0.id] ?? $0 }
+    }
+
     /// The window's title (L21, UI review MAC-1): where the open document is, its volume's tag and
     /// its number ("1946 v6 · Doc 475") since L38 (F2), by the rule the standalone document window
     /// uses, so the Window menu and Mission Control tell two ⌘N windows apart. It was the printed
@@ -136,7 +147,7 @@ struct MainWindowView: View {
     /// title windows with your app name" is about a window that shows something, and an empty
     /// window shows nothing.
     private var windowTitle: String {
-        guard let entry = currentEntry else {
+        guard let entry = shownEntry else {
             return String(localized: "mainwindow.title.empty", defaultValue: "FRUS Explorer")
         }
         return MacDocumentTitle.windowTitle(for: entry,
@@ -170,7 +181,8 @@ struct MainWindowView: View {
                         MacDocumentView(
                             entry: entry,
                             navigationPath: $navigationPath,
-                            highlightCoordinator: highlightCoordinator
+                            highlightCoordinator: highlightCoordinator,
+                            documentsRead: $documentsRead
                         )
                     }
             }
@@ -270,7 +282,7 @@ struct MainWindowView: View {
 
     private var documentTitle: some View {
         Group {
-            if let entry = currentEntry, pillBudget >= 60 {
+            if let entry = shownEntry, pillBudget >= 60 {
                 // The document's head, drawn by the standalone document window's own view (L21,
                 // MAC-1), where this showed the raw "frus1946v06/d475" in monospace. Since L38 (F2)
                 // the volume and number are the window's title, so the centre says what the title

@@ -66,6 +66,8 @@ import SwiftUI
 ///   1.8 — #1977: the Document no. field takes a number as printed — a letter, a dash — on iOS,
 ///          where its number pad typed digits alone
 ///   1.9 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.10 — L165 (the owner's answer 742): a result opens its document under no heading, where it passed the match's
+///          label, *Exact match*, which an export then took for the document's title
 struct CitationLookupView: View {
 
     @Environment(AppState.self) private var appState
@@ -452,17 +454,18 @@ struct CitationLookupView: View {
     private func openMatch(_ match: CitationMatch) {
         guard !match.documentId.isEmpty else { return }
         #if os(macOS)
-        // The header doubles as the window/tab title (MacDocumentWindowView pins it), so a
-        // bare TEI id would leave two "d15" windows indistinguishable — include the volume.
+        // The header is the window's title until the document is read, and a bare TEI id would
+        // leave two "d15" windows indistinguishable — include the volume. It's the pair of ids
+        // History knows a visit by, so it's never stored as a document's title (L165).
         // (CitationMatch carries no document heading; volumeManifestEntry is only populated
         // on manifest-only matches, which are never openable.)
         openWindow(value: DocumentWindowID(
             volumeId: match.volumeId,
             documentId: match.documentId,
-            header: "\(match.volumeId) — \(match.documentId)"
+            header: ReadingHistoryTitle.identifier(volumeId: match.volumeId, documentId: match.documentId)
         ))
         #else
-        if let entry = makeEntry(for: match) {
+        if let entry = Self.entry(for: match) {
             navigationPath.append(entry)
         }
         #endif
@@ -643,16 +646,14 @@ struct CitationLookupView: View {
         AccessibilityNotification.Announcement(batchSummary).post()
     }
 
-    private func makeEntry(for match: CitationMatch) -> DocumentBrowserEntry? {
+    /// The document a result opens, under no heading, since a match carries none: the reader names it by its id until
+    /// it's read. Until L165 it carried the match's label, so the bar said *Exact match* while the document loaded.
+    ///
+    /// - Parameter match: The result chosen.
+    /// - Returns: The document, or `nil` for a result that names only its volume.
+    static func entry(for match: CitationMatch) -> DocumentBrowserEntry? {
         guard !match.documentId.isEmpty else { return nil }
-        return DocumentBrowserEntry(
-            documentId: match.documentId,
-            volumeId: match.volumeId,
-            documentNumber: nil,
-            header: match.confidenceLabel,
-            dateline: nil,
-            sourceNote: nil
-        )
+        return DocumentBrowserEntry(documentId: match.documentId, volumeId: match.volumeId, header: "")
     }
 
     private func initiateDownload(for match: CitationMatch) {

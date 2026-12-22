@@ -197,6 +197,8 @@ import UIKit
 ///   2026-12-03 — L89 (#2136): a document opened from the outline, the iPhone's drill-in or a Mac sheet carries its
 ///          heading as its row shows it (`CollectionEntryData.readerEntry(for:headers:numbers:)`), where it carried the
 ///          row's title override, else the document's id
+///   2026-12-22 — L165 (the owner's answer 732): the iPhone's Collection settings row draws its words without the gear
+///          at an accessibility text size, where *Collection* broke inside the word (`CollectionSettingsRowLabel`)
 struct CollectionEditorView: View {
 
     @Environment(AppState.self) private var appState
@@ -860,18 +862,7 @@ struct CollectionEditorView: View {
             NavigationLink {
                 iPhoneCollectionSettingsScreen
             } label: {
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(String(localized: "collection.editor.settings.title",
-                                    defaultValue: "Collection settings"))
-                        Text(caption)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                    }
-                } icon: {
-                    Image(systemName: "gearshape")
-                }
+                CollectionSettingsRowLabel(caption: caption)
             }
             // `CollectionEditorTitleTests` (#1359): the iPhone route to the name field.
             .accessibilityIdentifier("collection.editor.settings.row")
@@ -2592,6 +2583,46 @@ final class NewCollectionSession {
     /// Ends a session no view event ended: the editor's state is being torn down, so the editor is gone.
     isolated deinit {
         end()
+    }
+}
+
+// MARK: - CollectionSettingsRowLabel
+
+/// The Outline's **Collection settings** row: its title over a line saying what the collection exports, beside a gear.
+///
+/// At an accessibility text size the words stand without the gear (L165, the owner's answer 732). There a list sets a
+/// label's icon inside the first line of its words, and at the largest size on an iPhone 17 the gear left that line too
+/// narrow for *Collection*, which broke inside the word: "Collec-tion settings".
+///
+/// Version history:
+///   1.0 — 2026-12-22 (plan of record row L165; the owner's answer 732): initial implementation, from
+///         `CollectionEditorView.collectionSettingsDrillInSection`, whose row always drew the gear
+struct CollectionSettingsRowLabel: View {
+
+    /// The line under the title: the template's name, or what the collection exports.
+    let caption: String
+
+    /// The reader's text size: at an accessibility size the row draws its words alone.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            words
+        } else {
+            Label { words } icon: { Image(systemName: "gearshape") }
+        }
+    }
+
+    /// The title, and the line under it.
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(String(localized: "collection.editor.settings.title",
+                        defaultValue: "Collection settings"))
+            Text(caption)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+        }
     }
 }
 

@@ -34,10 +34,13 @@ private func makeDocumentFixture(documentId: String = "d1", bodyText: String = "
     return url
 }
 
-/// Writes a one-document volume whose document div carries `attributes` and holds `head` (omitted
-/// when `nil`) — the shapes #1361's reading-history tests load through the real parser.
-private func makeVolumeFixture(documentId: String, attributes: String = "", head: String?) throws -> URL {
+/// Writes a one-document volume whose document div carries `attributes` and holds `head` and
+/// `dateline`, each its element's content and omitted when `nil` — the shapes #1361's
+/// reading-history tests and L165's citation tests load through the real parser.
+private func makeVolumeFixture(documentId: String, attributes: String = "", head: String?,
+                               dateline: String? = nil) throws -> URL {
     let headElement = head.map { "<head>\($0)</head>" } ?? ""
+    let opener = dateline.map { "<opener><dateline>\($0)</dateline></opener>" } ?? ""
     let xml = """
     <?xml version="1.0" encoding="UTF-8"?>
     <TEI xmlns="http://www.tei-c.org/ns/1.0">
@@ -45,6 +48,7 @@ private func makeVolumeFixture(documentId: String, attributes: String = "", head
       <text><body>
         <div type="document" xml:id="\(documentId)" \(attributes)>
           \(headElement)
+          \(opener)
           <p>The document body.</p>
         </div>
       </body></text>
@@ -67,6 +71,49 @@ private let cubaVolumeTitle =
 private func deepLinkEntry(documentId: String, volumeId: String = "frus1961-63v11",
                            header: String = cubaVolumeTitle) -> DocumentBrowserEntry {
     DocumentBrowserEntry(documentId: documentId, volumeId: volumeId, header: header)
+}
+
+/// A way into Document 34 of 1961–1963, Volume VI, and the entry it opens the document with: what each of the app's
+/// doors has to pass (L165, the owner's answer 742).
+struct DocumentWayIn: Sendable, CustomTestStringConvertible {
+
+    /// The door, and what it passes for the heading.
+    let testDescription: String
+
+    /// The entry the reader is opened with.
+    let entry: DocumentBrowserEntry
+
+    /// A door that passes `heading`, and the number and dateline where it has them.
+    init(_ door: String, heading: String, number: String? = nil, dateline: String? = nil) {
+        testDescription = door
+        entry = DocumentBrowserEntry(documentId: "d34", volumeId: "frus1961-63v06", documentNumber: number,
+                                     header: heading, dateline: dateline)
+    }
+
+    /// The document's heading and dateline, as the volume prints them and the index stores them.
+    static let heading = "34. Letter From President Kennedy to Chairman Khrushchev"
+    static let dateline = "Washington, February 15, 1962."
+
+    /// The doors. The first passes everything, and the others are held to what it gives.
+    static let all = [
+        DocumentWayIn("Browse, Search or Chronology: all of it", heading: heading, number: "34", dateline: dateline),
+        DocumentWayIn("Citation Lookup on an iPhone or iPad, until L165: the match's label", heading: "Exact match"),
+        DocumentWayIn("Citation Lookup on the Mac, until L165: the two ids", heading: "frus1961-63v06 — d34"),
+        DocumentWayIn("Citation Lookup, or a collection whose headings aren't loaded: none", heading: ""),
+        DocumentWayIn("a cross-reference, or Source Explorer's list: the document's id", heading: "d34"),
+        DocumentWayIn("a frusexplorer:// link: the volume's title",
+                      heading: "Foreign Relations of the United States, 1961–1963, Volume VI, Kennedy-Khrushchev Exchanges"),
+        DocumentWayIn("a visit with no title, from History: the two ids",
+                      heading: ReadingHistoryTitle.identifier(volumeId: "frus1961-63v06", documentId: "d34")),
+        DocumentWayIn("History, Research, a collection or Continue Reading: the heading, and no dateline", heading: heading),
+    ]
+
+    /// Writes the document as its volume encodes its heading and dateline.
+    fileprivate static func volumeFixture() throws -> URL {
+        try makeVolumeFixture(
+            documentId: "d34", attributes: #"n="34""#, head: heading,
+            dateline: #"<placeName>Washington</placeName>, <date when="1962-02-15">February 15, 1962</date>."#)
+    }
 }
 
 private func makeEntry(documentId: String = "d1", volumeId: String = "frus1969-76v01") -> DocumentBrowserEntry {
@@ -375,6 +422,217 @@ struct DocumentViewTests {
 
         let record = try #require(try ctx.fetch(FetchDescriptor<ReadingHistoryEntry>()).first)
         #expect(record.displayTitle == nil, "the identifier pair was stored as the visit's title")
+    }
+
+    // MARK: - The document as read (L165)
+
+    /// **Whatever a route in passed, a document that's been read goes by its own heading and number** (the owner's
+    /// answer 732). A cross-reference passes its target's id as the heading, Citation Lookup the volume's id and the
+    /// document's, a `frusexplorer://` link its volume's title, and none of the three a number. Until L165 the Mac
+    /// drew whichever it was handed for as long as the document was open. Driven through the real load, so the
+    /// heading and the number are the parse's, not values the test set.
+    @Test("A document that's been read goes by its own heading and number, whoever opened it (L165)",
+          arguments: ["d34", "frus1961-63v06 — d34", "Foreign Relations of the United States, 1961–1963, Volume VI, Kennedy-Khrushchev Exchanges", ""])
+    func theDocumentReadNamesItself(passed: String) async throws {
+        let heading = "34. Letter From President Kennedy to Chairman Khrushchev"
+        let url = try makeVolumeFixture(documentId: "d34", attributes: #"n="34""#, head: heading)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let entry = DocumentBrowserEntry(documentId: "d34", volumeId: "frus1961-63v06", header: passed,
+                                         footnoteAnchor: "d34fn2")
+        let vm = DocumentViewModel(entry: entry, volumeEntry: ManifestStore().entry(forVolumeId: "frus1961-63v06"),
+                                   parser: FRUSDocumentParser())
+        #expect(vm.entryAsRead == entry, "until it's read, what the route in passed is all there is")
+
+        await vm.load(volumeURL: url)
+
+        #expect(vm.renderModel != nil)
+        #expect(vm.entryAsRead.header == heading)
+        #expect(vm.entryAsRead.documentNumber == "34")
+        #expect(vm.entryAsRead.id == entry.id, "the same document, under its own name")
+        #expect(vm.entryAsRead.footnoteAnchor == "d34fn2", "and the rest of what was passed")
+    }
+
+    /// The heading handed on is the one the volume prints, not the name a list shows. A note headed only *Editorial
+    /// Note* is listed as *Editorial Note 245* (#1372), and Research passes that name; a citation prints the heading,
+    /// and names the document's number itself.
+    @Test("A note opened from a list goes by its printed heading, not by the list's name for it (L165)")
+    func theNoteReadGoesByItsPrintedHeading() async throws {
+        let url = try makeVolumeFixture(documentId: "d245", attributes: #"n="245" subtype="editorial-note""#,
+                                        head: "Editorial Note")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let volume = try #require(ManifestStore().entry(forVolumeId: "frus1964-68v02"))
+        let vm = DocumentViewModel(entry: deepLinkEntry(documentId: "d245", volumeId: "frus1964-68v02",
+                                                        header: "Editorial Note 245"),
+                                   volumeEntry: volume, parser: FRUSDocumentParser())
+        await vm.load(volumeURL: url)
+        #expect(vm.documentTitle == "Editorial Note 245", "the name a list and the iPhone's bar show")
+        #expect(vm.entryAsRead.header == "Editorial Note")
+        #expect(vm.entryAsRead.documentNumber == "245")
+        // Its exports: the heading once, and Zotero's line for a note, which the door passed no flag for.
+        #expect(vm.bibtexCitation?.contains("  title     = {Editorial Note},") == true, "\(vm.bibtexCitation ?? "-")")
+        let item = try #require(vm.zoteroItem(tags: [], notes: []))
+        #expect(item.title == "Document 245: Editorial Note")
+        #expect(item.extra == "Editorial note")
+    }
+
+    /// A page with neither a heading nor a number keeps a real heading that was passed, and takes none from a stand-in:
+    /// the bare id, the volume's title or History's pair of ids. No page in the 553 volumes is one (index version 79),
+    /// so this is the rule for a copy of the reader's own. The places that draw a heading then show the id by their own
+    /// rule, the Mac's toolbar in its monospaced face (`MacDocumentTitle.isFallback`).
+    @Test("A page with no heading and no number keeps a real heading that was passed, and no stand-in (L165)")
+    func theHeadlessPageTakesNoStandIn() async throws {
+        let volume = try #require(ManifestStore().entry(forVolumeId: "frus1961-63v11"))
+        let url = try makeVolumeFixture(documentId: "d7", head: nil)
+        defer { try? FileManager.default.removeItem(at: url) }
+        var headings: [String: String] = [:]
+        for passed in ["Memorandum for the Record", "d7", volume.displayTitle,
+                       ReadingHistoryTitle.identifier(volumeId: "frus1961-63v11", documentId: "d7")] {
+            let vm = DocumentViewModel(entry: deepLinkEntry(documentId: "d7", header: passed),
+                                       volumeEntry: volume, parser: FRUSDocumentParser())
+            await vm.load(volumeURL: url)
+            #expect(vm.renderModel != nil && vm.printedHeading == nil)
+            headings[passed] = vm.entryAsRead.header
+        }
+        #expect(headings.removeValue(forKey: "Memorandum for the Record") == "Memorandum for the Record")
+        #expect(headings.count == 3 && headings.values.allSatisfy(\.isEmpty), "\(headings)")
+    }
+
+    /// A load that failed read nothing, so the document keeps the name it came with: for a link into a volume that
+    /// isn't on this Mac, the volume's title, over the page that offers to download it.
+    @Test("A document that couldn't be read keeps the name it was opened under (L165)")
+    func theUnreadDocumentKeepsItsName() async throws {
+        let missing = FileManager.default.temporaryDirectory
+            .appendingPathComponent("frus-docview-missing-\(UUID().uuidString).xml")
+        let entry = deepLinkEntry(documentId: "d21")
+        let vm = DocumentViewModel(entry: entry, volumeEntry: ManifestStore().entry(forVolumeId: "frus1961-63v11"),
+                                   parser: FRUSDocumentParser())
+        await vm.load(volumeURL: missing)
+        #expect(vm.loadError != nil)
+        #expect(vm.entryAsRead == entry)
+    }
+
+    // MARK: - The document as cited (L165, the owner's answer 742)
+
+    /// **Whichever way a document was opened, its exports and its citation say the same.** In 1.1 each printed what the
+    /// door had passed. Document 34, opened from Citation Lookup, went into BibTeX, RIS and Zotero under the title
+    /// *Exact match*, and a Chicago note for it opened *Exact match, in…*; from a cross-reference the title was *d34*,
+    /// and from a link the volume's. And from every door that passes no dateline, which is most, a Chicago or Turabian
+    /// note left out the place and the date, and Zotero's item its document date. Handoff sent the same stand-ins.
+    ///
+    /// Driven through the real load with the volume's real catalogue entry, one case for each door, the first holding
+    /// what the rest must give.
+    @Test("A document is cited and exported the same whichever way it was opened (L165)", arguments: DocumentWayIn.all)
+    func everyDoorCitesTheDocumentAlike(_ door: DocumentWayIn) async throws {
+        let volume = try #require(ManifestStore().entry(forVolumeId: "frus1961-63v06"))
+        let url = try DocumentWayIn.volumeFixture()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let vm = DocumentViewModel(entry: door.entry, volumeEntry: volume, parser: FRUSDocumentParser())
+        await vm.load(volumeURL: url)
+        try #require(vm.renderModel != nil, "the fixture did not load")
+
+        let bibtex = try #require(vm.bibtexCitation)
+        #expect(bibtex.contains("\n  title     = {\(DocumentWayIn.heading)},\n"), "\(bibtex)")
+        let ris = try #require(vm.risCitation)
+        #expect(ris.contains("\nTI  - \(DocumentWayIn.heading)\n"), "\(ris)")
+        let zotero = try #require(vm.zoteroItem(tags: [], notes: []))
+        #expect(zotero.title == "Document 34: Letter From President Kennedy to Chairman Khrushchev")
+        #expect(zotero.extra == "Document date: Washington, February 15, 1962.")
+
+        // Each style formats the document itself, never by way of `CitationStyle.current`, which another suite may be
+        // switching meanwhile.
+        let volumeCited = FRUSVolumeMetadata(volume)
+        func note(_ style: CitationStyle, _ document: FRUSDocumentMetadata) -> String {
+            style.makeFormatter().format(document: document, volume: volumeCited)
+        }
+        for style in [CitationStyle.chicago, .turabian] {
+            let words = note(style, vm.citedDocument)
+            #expect(words.hasPrefix("President Kennedy to Chairman Khrushchev, letter, Washington, February 15, 1962, in "),
+                    "\(style): \(words)")
+        }
+        // The history.state.gov style, the one a new reader has, names a document by its number alone, so it was right
+        // from every door in 1.1 too.
+        #expect(note(.historyAtState, vm.citedDocument)
+                == note(.historyAtState, FRUSDocumentMetadata(citing: door.entry, printedNumber: "34")))
+
+        #expect(DocumentView.title(of: vm.entryAsRead) == DocumentWayIn.heading, "the title Handoff sends")
+    }
+
+    /// The seven documents that print no heading are all numbered, and each is cited by its id, whatever was passed. A
+    /// visit to one is recorded under the heading its door passed (``DocumentViewModel/readingHistoryTitle``), so
+    /// History can hold *Exact match* for one, stored by 1.1, and hand it back.
+    @Test("A numbered document that prints no heading is cited by its id, whatever was passed (L165)",
+          arguments: ["Exact match", "frus1946v04 — d93", "frus1946v04 · d93", "d93", "Memorandum for the Record", ""])
+    func theHeadlessDocumentIsCitedByItsId(passed: String) async throws {
+        let volume = try #require(ManifestStore().entry(forVolumeId: "frus1946v04"))
+        let url = try makeVolumeFixture(documentId: "d93", attributes: #"n="93""#, head: nil,
+                                        dateline: "<date>undated</date>")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let vm = DocumentViewModel(entry: deepLinkEntry(documentId: "d93", volumeId: "frus1946v04", header: passed),
+                                   volumeEntry: volume, parser: FRUSDocumentParser())
+        await vm.load(volumeURL: url)
+        #expect(vm.renderModel != nil && vm.printedHeading == nil)
+        #expect(vm.entryAsRead.header.isEmpty, "\(vm.entryAsRead.header)")
+        #expect(vm.bibtexCitation?.contains("\n  title     = {d93},\n") == true, "\(vm.bibtexCitation ?? "-")")
+        #expect(vm.risCitation?.contains("\nTI  - d93\n") == true, "\(vm.risCitation ?? "-")")
+        #expect(vm.zoteroItem(tags: [], notes: [])?.title == "Document 93: d93")
+        #expect(DocumentView.title(of: vm.entryAsRead) == "d93")
+    }
+
+    /// The dateline is read from the parse before the reader's own classification reshapes it: a document wrapped as a
+    /// note gives none of its own (`IndexingPipeline.ownFieldNodes(of:)`). The classification is the reader's, so
+    /// Zotero is told the document is a note.
+    @Test("A document the reader has called an editorial note keeps its heading and dateline in a citation (L165)")
+    func theDatelineOutlivesTheReadersClassification() async throws {
+        let url = try DocumentWayIn.volumeFixture()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let vm = DocumentViewModel(entry: deepLinkEntry(documentId: "d34", volumeId: "frus1961-63v06", header: "d34"),
+                                   volumeEntry: ManifestStore().entry(forVolumeId: "frus1961-63v06"),
+                                   parser: FRUSDocumentParser())
+        vm.effectiveClassificationLookup = { _, _ in true }
+        await vm.load(volumeURL: url)
+        #expect(vm.parsedIsEditorialNote == false && vm.effectiveIsEditorialNote == true,
+                "the classification did not take effect, or this test is vacuous")
+        #expect(vm.citedDocument.header == DocumentWayIn.heading)
+        #expect(vm.citedDocument.dateline == DocumentWayIn.dateline)
+        #expect(vm.zoteroItem(tags: [], notes: [])?.extra == "Editorial note\nDocument date: Washington, February 15, 1962.")
+    }
+
+    /// Handoff's title is set in a view modifier, which no unit test can reach, so its source is read: the document goes
+    /// as read, under `DocumentView.title(of:)`, whose words the test above holds. The Mac's reader sends `shown`, the
+    /// same value (`MacChromeHonestyTests`).
+    @Test("Handoff sends a document under its own heading once it's read (L165)")
+    func handoffSendsTheDocumentAsRead() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer/DocumentView/DocumentView.swift")
+        let source = try String(contentsOf: file, encoding: .utf8)
+        let activity = try #require(CitationLookupViewWiringTests.body(
+            after: ".userActivity(AppActivityTypes.document, element: vm?.entryAsRead ?? entry)", in: source),
+            "Handoff no longer sends the document as read")
+        #expect(activity.hasPrefix("{ document, activity in activity.title = Self.title(of: document) "), "\(activity)")
+    }
+
+    /// Citation Lookup hands a document no heading, since a match has none to give. In 1.1 it handed the match's label,
+    /// so the iPhone's bar said *Exact match* while the document loaded, and for good where the document prints no
+    /// heading of its own.
+    @Test("Citation Lookup opens a result under no heading, and the Mac under the pair of ids History knows (L165)")
+    func citationLookupPassesNoStandIn() throws {
+        let match = CitationMatch(documentId: "d34", volumeId: "frus1961-63v06", rank: 1,
+                                  matchStrategy: .exactDocumentNumber, confidenceLabel: "Exact match")
+        let entry = try #require(CitationLookupView.entry(for: match))
+        #expect(entry.header.isEmpty && entry.documentId == "d34" && entry.volumeId == "frus1961-63v06")
+        #expect(DocumentView.title(of: entry) == "d34", "the bar's name for it until it's read")
+        let volumeOnly = CitationMatch(documentId: "", volumeId: "frus1961-63v06", rank: 1,
+                                       matchStrategy: .manifestOnly, confidenceLabel: "Volume found")
+        #expect(CitationLookupView.entry(for: volumeOnly) == nil)
+
+        // The Mac's half is not in this target's build, so its source is read.
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer/Citation/CitationLookupView.swift")
+        let open = try #require(CitationLookupViewWiringTests.body(
+            after: "private func openMatch(_ match: CitationMatch)", in: try String(contentsOf: file, encoding: .utf8)))
+        #expect(open.contains("header: ReadingHistoryTitle.identifier(volumeId: match.volumeId, documentId: match.documentId)"),
+                "\(open)")
+        #expect(!open.contains("confidenceLabel"))
     }
 
     // MARK: - Cross-Project Note Indicator

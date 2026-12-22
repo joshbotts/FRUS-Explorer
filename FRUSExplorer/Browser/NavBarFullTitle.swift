@@ -25,6 +25,10 @@ import SwiftUI
 /// A screen may pass `drawnTitle`, shorter words to draw in place of `title`: a volume's page passes its title
 /// without the series' name (`VolumeBarTitle`). VoiceOver reads `title` whole either way.
 ///
+/// ## A third line (L165, #2318, the owner's answer 733)
+/// A screen may pass `titleLines`, the most lines its title may take. A volume's page passes three in a narrow iPad
+/// window, whose bar leaves the title less room than an iPhone's (`VolumeBarTitle.titleLines(isPad:isRegularWidth:)`).
+///
 /// Mirrors the existing principal-toolbar precedent in `ArchivalNeighborsSheet`.
 ///
 /// ## The parent line (UI review F-17)
@@ -46,6 +50,8 @@ import SwiftUI
 ///         stacked principal item
 ///   1.2 — L136 (#2261): the title asks for the height of its lines, which iOS 27's bar held to one
 ///   1.3 — L150 (answers 614 and 635): `drawnTitle`, words drawn in place of the title, which VoiceOver reads whole
+///   1.4 — L165 (#2318, answer 733): `titleLines`, the most lines the title may take, two unless a screen says
+///         otherwise
 struct TwoLineNavTitleView: View {
     /// The complete title: drawn unless `drawnTitle` stands in for it, and read whole by VoiceOver.
     let title: String
@@ -57,14 +63,19 @@ struct TwoLineNavTitleView: View {
     /// The words drawn in place of `title`, or `nil` to draw `title` itself (L150). VoiceOver reads `title`.
     var drawnTitle: String?
 
+    /// The most lines the title may take where no `parent` rides below it: #237's two, unless a screen says otherwise
+    /// (L165, #2318).
+    var titleLines = 2
+
     var body: some View {
         VStack(spacing: 1) {
             Text(drawnTitle ?? title)
                 .font(.subheadline.weight(.semibold))
                 // One line when a parent rides below: two lines of subheadline plus a caption
                 // overflows an inline navigation bar, and the full title is in the content header
-                // either way. Without a parent this is #237's original two-line behaviour.
-                .lineLimit(parent == nil ? 2 : 1)
+                // either way. Without a parent the title may take `titleLines`: #237's two, or a volume's
+                // three in a narrow iPad window (L165).
+                .lineLimit(parent == nil ? titleLines : 1)
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.8)
                 // #2261: the height its lines need. Under iOS 27 the bar offers a principal item about
@@ -112,8 +123,9 @@ struct TwoLineNavTitleView: View {
 /// without the series' name, which no volume differs by (L150, the owner's answers 614, 634, 635 and 636). On an
 /// iPhone 17 the bar's title view is 258 points wide: of the 553 titles drawn whole, 5 fit its two lines whole and
 /// 407 ran out; of the words drawn here, 396 fit whole and 106 run out, among them the 79 titles drawn whole. In an
-/// iPad window at its least width the view is 175 points, where no whole title fit and 220 of these words do.
-/// VoiceOver still reads the whole title (`TwoLineNavTitleView.title`), and the page's heading prints it.
+/// iPad window at its least width the view is 175 points, where no whole title fit, and 220 of these words fit on two
+/// lines and 394 on the three the bar gives them there (`titleLines(isPad:isRegularWidth:)`, L165). VoiceOver still
+/// reads the whole title (`TwoLineNavTitleView.title`), and the page's heading prints it.
 ///
 /// The volume's crumb in Browse's breadcrumb bar draws the same words (`breadcrumbDrawnLabel`, in
 /// `BrowserBreadcrumbBar.swift`; the owner's answer 649), in one line of 220 points at 12 points, which the series'
@@ -126,6 +138,7 @@ struct TwoLineNavTitleView: View {
 /// Version history:
 ///   1.0 — L150 (answers 614, 634, 635 and 636): initial implementation
 ///   1.1 — L150 (answer 649): the volume's crumb draws the same words
+///   1.2 — L165 (#2318, answer 733): `titleLines(isPad:isRegularWidth:)`, a third line in a narrow iPad window
 enum VolumeBarTitle {
     /// The openings the bar weighs, each with whether it leaves the opening off. Of those a title begins with, the
     /// longest decides, and a title that begins with none is drawn whole.
@@ -156,5 +169,21 @@ enum VolumeBarTitle {
         let rest = title.dropFirst(opening.text.count)
         guard let first = rest.first, first.isUppercase || first.isNumber else { return title }
         return String(rest)
+    }
+
+    /// The most lines the bar gives a volume's title (L165, #2318, the owner's answer 733): three in an iPad window
+    /// narrow enough to put the tabs at the bottom, and two everywhere else.
+    ///
+    /// An iPhone 17's bar leaves the title 258 points. An iPad window at its least width, 375 points, leaves it 175,
+    /// since the window's own buttons share the bar there: on two lines 248 of the 553 titles are cut, and on three
+    /// 115. Once the tabs move to the top the bar leaves it about 500 points or more, where two lines cut 16 at most.
+    /// A title that fits on two lines takes two.
+    ///
+    /// - Parameters:
+    ///   - isPad: Whether the device is an iPad.
+    ///   - isRegularWidth: Whether the window's width is regular, which puts the tabs at the top.
+    /// - Returns: The most lines the title may take (`TwoLineNavTitleView.titleLines`).
+    static func titleLines(isPad: Bool, isRegularWidth: Bool) -> Int {
+        isPad && !isRegularWidth ? 3 : 2
     }
 }

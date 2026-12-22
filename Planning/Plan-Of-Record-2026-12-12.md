@@ -921,6 +921,7 @@ They are the planning session's, and the owner can change any of them.
     - **What stays:** decision 942's two lines, in a narrow window as everywhere. A third line would make the bar a line taller there, a layout no row has tried.
     - **After the release:** §3, as *Found by L150*, with what an issue needs. It's filed after 1.1.1's submission, with the owner's word on its text (answers 538 to 540).
     - **No test pins the two lines:** the narrow window's test asks for none of the series' name and the volume's own words first, so a third line changes `TwoLineNavTitleView`'s line limit and the counts above, and no test's assertion.
+    - **Amended on 2026-12-22 by decision 1166:** the third line goes into 1.1.1 after all (the owner's answers 711 and 733). The bar is no taller for it.
 
 998. **The rule is one table in the app** (L150's own choice).
     - **How:** `VolumeBarTitle.openings` lists the openings the bar weighs, each with whether it's left off, and of those a title begins with, the longest decides. Three are left off: the series' name, the name with *Diplomatic Papers*, and the older name. Three are kept: the older name before *Transmitted*, *With* and *For the Year*. A title under no listed name is drawn whole, and so is one whose words left would be none, or would begin with neither a capital nor a digit. No title in the catalogue is either; a title the Office publishes later might be.
@@ -1840,6 +1841,41 @@ They are the planning session's, and the owner can change any of them.
 1164. **The Privacy Policy and both manuals take American spelling** (answer 779, "Yes, all of them", at 02:56:46 UTC on 2026-12-22, the recommended choice, over leaving them, and over hearing more). 30 words, in L174. The spelling test then reads them, with the Quick Starts, the README and Support. The Privacy page's date stays December 3, 2026, since nothing about the handling of data changes, and the owner pastes the page again. Answer 738 had left the policy and the manuals alone.
 
 1165. **Search keeps the reader's notes, summaries, tags and corrected types whatever writes the index** (answer 785, "Yes, in 1.1.1", at 03:27:45 UTC on 2026-12-22, the recommended choice, over after 1.1.1, and over hearing more). Search reads a copy of them kept in the index. Rebuild From Scratch left all four out of it until the next launch; a download left out tags; a file of the reader's own, and a volume that came down while the app was closed, left out notes, summaries and tags. The owner was asked about the first three. The orchestrator found the fourth, and the corrected types, on the same day while writing the brief: the whole re-index at an update leaves out corrected types too, and 1.1.1 brings one. No words and no index version. Row L173.
+
+### L165's, 2026-12-21 and 22
+
+*1166 to 1168 are the owner's: answers 733, 734 and 742. 1169 to 1174 are L165's own choices, where its brief and those answers left them to the row, and each stands until the owner keeps it or says otherwise. The owner's answer 732, on the small faults near the row's code, is decision 1146.*
+
+1166. **A volume's title may take three lines in an iPad window with its tabs at the bottom, and two everywhere else** (#2318; the owner's answer 733, "Add the third line", at 00:15:18 UTC on 2026-12-22, the recommended choice). It amends decision 997.
+    - **Chosen over** a third line only up to about 460 points, over keeping two lines, and over hearing more.
+    - **What it changes** in the narrowest window, of the 553 titles: 248 are cut on two lines and 115 on three. A title that fits on two lines takes two, and the bar is 54 points tall either way.
+    - **Where:** `VolumeBarTitle.titleLines(isPad:isRegularWidth:)`, which `VolumeView` passes to `TwoLineNavTitleView`. A section's page, whose bar names its volume on a second line, is unchanged.
+    - **Kept by a test:** `VolumeBarTitleTests.testTheNarrowWindowsBarLeavesOffTheSeriesName`, which now reads the whole title from the screen's picture, and `VolumeBarTitleRuleTests` for the rule.
+
+1167. **The "+" in a document's own Mac window opens the start page** (#2319; the owner's answer 734, "Open the start page", at 00:18:45 UTC on 2026-12-22, the recommended choice).
+    - **Chosen over** no tabs in document windows, over tabs without the "+" (a private class of Apple's), and over hearing more.
+    - **What it gives:** the page a new main window opens on, with *Search*, *Browse the Corpus* and *Continue reading*. A document chosen from it opens in that tab.
+    - **Accepted with it:** the tab has the main window's toolbar, and at the next launch it comes back on the start page and not on the document.
+    - **The other three windows,** Archival Neighbors, Related Documents and Cross-Volume Provenance, take no tabs, as #2319 asked.
+    - **Kept by a test:** `AppSceneSourceTests`, which reads every window group the Mac declares.
+
+1168. **A citation or an export gives a document as its volume prints it, whichever way it was opened** (the owner's answer 742, "Mend it in L165", at 00:47:53 UTC on 2026-12-22, the recommended choice).
+    - **Chosen over** filing the fault for after 1.1.1, and over hearing more.
+    - **What it covers,** on every platform: the heading, the number, the place and date, whether the document is an editorial note, and the title Handoff sends.
+    - **Where:** `DocumentViewModel.entryAsRead`, which every citation and the Zotero item read. The Mac draws the same (decision 1146).
+    - **Kept by a test:** `DocumentViewTests`, which opens one document eight ways through the real load and reads each citation and export.
+
+1169. **A numbered document that prints no heading takes none, whatever was passed.** There are seven, and an export titles each by its id, such as *d93*, with its number where the format prints one. History can hold a stand-in that 1.1 stored for one, *Exact match* among them, and nothing tells such a stand-in from a real heading.
+
+1170. **Citation Lookup passes no heading,** since a match has none to give. The bar shows the document's id until it's read, where it showed *Exact match*. On the Mac the window opens under the volume's id and the document's, written as History writes the pair (`frus1961-63v06 · d34`), so History never stores it as a title.
+
+1171. **On the Mac, a chapter whose heading opens with a number has no document's number.** The index stores one for 30 chapters, 21 of them in `frus1919Parisv13`. The window's title is then the volume and the chapter's id, *1919 Paris v13 · ch25*, where it was *1919 Paris v13 · Doc 1*. A citation still prints the stored number, on every platform, until L171 takes it out of the index (decision 1155).
+
+1172. **A related document's chips wrap,** and at an accessibility text size each has a line of its own. A chip wider than the row is cut in its middle where its end is a count, and at its end otherwise.
+
+1173. **The Outline's *Collection settings* row has no gear at an accessibility text size.** A list sets a label's icon inside the first line of its words there, which is what broke *Collection* inside the word.
+
+1174. **A Browse tile's title may shrink to 70% of its size,** from 85%. It's a floor: *Administrations* is drawn at about 78% in the narrowest tile, and at about 72% there with Bold Text. No other title shrinks.
 
 ---
 
@@ -3260,6 +3296,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Not run:** the app on screen, on a device or in the check copy. No view changed: each draws the class the index stores, and `SourceNoteClassAsFootnoteTests` asks the index for seven source notes' keys.
 - **For the TestFlight notes:** "A collection's Sources & Archives section and an Archives Visit now read a central file's initials, or its name in words, in a document's source note. So a document whose note names the European War file is filed under that file."
 - **Owed:** after the merge, the web edition's note (the source note's reader, index version 80, and the edge index's `sectionTargetEdges`) and the memory hub's record.
+- **Merged** as #2322, `2965fbad`, a squash onto `bb54ab91` (#2311) at 04:32:58 UTC on 2026-12-22, by the orchestrator on green, from its head `18b038a8`, whose tree, `51488c04f`, it keeps; auto-merge was off, and it closed no issue. A and B passed. Recorded by L165, at its head.
 
 **L160. The days two presidents share** (the owner's answer 706, decision 1112; the study of decision 617). A study, with no heavy job expected. It starts after the 2026-12-23 16:00 UTC reset, alongside L159, and touches no file another row does.
 - **In the owner's words** (answer 301, 2026-12-07): "For later, we should identify the documents whose date is a transition day shared by two presidents and then read through them to determine if there are definitive ways to attribute them to one administration or the other, either through a rule or a bespoke manifest listing each document, its assigned administration, and the justification for assigning it to that administration."
@@ -3292,6 +3329,58 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **#2318:** in an iPad window 375 points wide, two lines cut 248 of the 553 volume titles, and three would cut 115. The owner took the third line there, and two everywhere else (answer 733).
 - **#2319:** in four of the Mac's windows, the tab bar's "+" opens an empty tab. Three stop taking tabs, as Project Home and the note window did in #2289. A document's window keeps its tabs, and its "+" opens the start page (answer 734).
 - **Added by the owner on 2026-12-22:** the small faults near its code (answer 732), and the titles that exported citations take from the page a document was opened from (742).
+
+**L165's record, 2026-12-21 and 22.** Built on `claude/l165-bar-title-and-tabs` from `v2` at `bb54ab91` (#2311), in its own session and worktree, `l165-bar-title-and-tabs-eb997d`. It takes issues #2318 and #2319, and what the owner added on 2026-12-22: the small faults near its code (answer 732, decision 1146) and the citation titles (answer 742, decision 1168). Commits: `9f59a413`, three windows' tab bars; `c78f8a57` and `3a78d0ed`, the document window's "+"; `9afbada0`, the title's third line; `311dac11`, documents by their own heading on the Mac; `4e0bb927`, sections by theirs; `967348e4` and `c684e4dd`, the *Administrations* tile; `e90cfc1c`, the citation titles, alone; `beebb709`, the two iPhone finds; `2104cd84`, the title's test; `3a6de67a`, the comments on the tile's width, the runbook's runs and EditableContent's bullet; `6f6884cc`, the merge of `v2` at `2965fbad` (#2322); then the records.
+- **What a reader sees:**
+
+| Where | Before | Now |
+|---|---|---|
+| iPad, a window narrow enough to put the tabs at the bottom: a volume's title in the bar | two lines, which cut the titles of 248 of the 553 volumes at the narrowest width | up to three, which cut 115 |
+| Mac, the "+" in the tab bar of a document's own window | a tab that says *No Document* | a tab on the start page: *Search*, *Browse the Corpus* and *Continue reading* |
+| Mac, the same "+" in Archival Neighbors, Related Documents and Cross-Volume Provenance | a tab that says *No Archival Source*, *No Document Selected* or *No Collection* | the windows take no tabs, so there's no "+" |
+| Mac, a document opened from a cross-reference, Citation Lookup or a link | *d34*, the two ids or the volume's title, in the toolbar, the bar at the foot, the Cite and Share panels, and the sheet for a changed document | its own heading and number, once it's read |
+| Mac, a volume's own pages in the bar at a document's foot | *Doc persons* | *List of Names* |
+| Mac, the same pages in the Cite panel and Search's rows | *Doc preface* over *Preface* | the volume's id alone over *Preface* |
+| Every platform, a citation or export made from a document opened that way | the same stand-in for its title; and no place or date, from most ways in | its own heading, place and date |
+| iPhone, a related document's chips | *Lot 66…* for *Lot 66 D 204 · 1 of 61*; no words at the largest text size | whole, on as many lines as they need |
+| iPhone, the Outline's row at the largest text size | *Collec-tion settings* | *Collection settings* |
+| iPad, Browse's tile | *Administrati…* | *Administrations* |
+
+- **The title's third line** (#2318, decision 1166): `VolumeBarTitle.titleLines(isPad:isRegularWidth:)` gives three lines on an iPad at a compact width, which is where the tabs go to the bottom, and two everywhere else. The bar is 54 points tall with two lines or three, so nothing below it moves. At 375 points the title has 175, and by Core Text 220 titles are whole on two lines, 85 only in smaller text and 248 cut; on three, 394, 44 and 115. An iPhone 17, with 258 points, has 396, 51 and 106 on two.
+- **The "+"** (#2319, decision 1167): SwiftUI answers it with a new window of the same group and no value. The three windows are about something chosen elsewhere, so they carry `.windowTabbingDisallowed()`, as Project Home and the Research Note window have since L149. The document window's group draws `ContentView()` for no value, the page a new main window opens on.
+- **A document as read** (decisions 1146 and 1168): `DocumentViewModel.entryAsRead` is the document under the heading, number, dateline and kind its volume prints, once it's read. The Mac draws it, both Mac windows keep it by document beside their navigation path (`documentsRead`), and every citation cites it. A route in passes what it has: a cross-reference and Source Explorer's list the id, Citation Lookup the match's label or the two ids, a `frusexplorer://` link the volume's title.
+- **Which exports were wrong in 1.1,** for a document opened any way but from Browse's lists, Search, Chronology or the cross-reference graph:
+    - **Titles** in BibTeX, RIS and Zotero, how a Chicago or Turabian note opens, and Handoff's title: from Citation Lookup, a cross-reference, Source Explorer's list and a `frusexplorer://` link; and by the code, less often, from Handoff, Spotlight, an untitled visit in History, an Archives Visit document whose details weren't loaded, and an editorial note opened by its list name.
+    - **Place and date** in a Chicago or Turabian note, and Zotero's document date: from every other way in.
+    - **Zotero's *Editorial note* line,** wherever the way in didn't say the document is one.
+    - The history.state.gov style, the default, was right: it prints neither.
+- **A section's name** (decision 1146): `MacDocumentTitle.pageLabel(for:)`. *Doc persons* and its like named 8,891 sections in all 553 volumes. A chapter whose heading opens with a number was called by that number: chapter 25 of `frus1919Parisv13` was *Doc 1*, and 30 chapters were (decision 1171).
+- **Related Documents' chips** (decisions 1146 and 1172): `WhyRelatedChips` wraps a row's chips, cuts the archival one in its middle where it's wider than the row, so its count stays, and gives each a line of its own at an accessibility text size. Of 120,172 documents that share an archival container with another, 82% have a chip wider than 150 points.
+- **The Outline's row** (decisions 1146 and 1173): at an accessibility text size `CollectionSettingsRowLabel` draws its words without the gear, which a list sets inside their first line.
+- **The *Administrations* tile** (decisions 1146 and 1174): the spacer after a tile's title took 8 points from it and pushed nothing. Without it the word has 85 points in the narrowest tile, 145 wide beside the tab sidebar on iPadOS 26.5 and 27.0, and needs about 78% of its size there: the system font sets small type wider, so at 80% it was still cut, which the tile's own test found. A title may now shrink to 70%, not 85%, which leaves room for Bold Text.
+- **Shown first** (decision 183):
+    - **The "+":** in the check copy at `bb54ab91`, each of the four windows' "+" opened a second, empty tab. `AppSceneSourceTests` over that scene file: 3 issues, and none with the three windows mended; over the three windows' commit, its two tests for the document window: 3 issues, and none after.
+    - **The citations:** `DocumentViewTests` over 1.1's rule, 83 issues in six tests: of eight ways into Document 34 through the real load, only the one from Browse is cited rightly. Mended, none.
+    - **The chips and the Outline's row:** drawn and read back over 1.1's drawing, 19 issues in three tests and 2 in one. Mended, none.
+    - **On the Mac,** the same walk over `bb54ab91` and `c684e4dd`: *Doc persons*, *Doc terms*, *Doc 13*, *Doc index* and *Doc ch24subch1* on the buttons at a document's foot, and *d1*, *persons*, *ch36subsubch1* and *ch25* between them, became the pages' own headings and *Doc 1*.
+    - **The title:** `VolumeBarTitleTests` on the iPad Pro 13-inch (M5) under iOS 27.2, the window narrowed to 375 points. On two lines, 4 tests, 2 failed: the title is 175 × 31 points and reads *1961-1963, Volume VI, Kennedy-Khrushchev Exch...*. On three, 4 passed: 175 × 47 points, read whole, and the same under iOS 27.0 and 26.5. At the largest text size, in the same window, two lines end at *Kennedy-Khrushchev…* and three hold the whole title, in a bar as tall (`L165-title-volume-vi-largest-text.png`, in the orchestration's notes).
+    - **The title's test had to change too:** it cut its picture from the bar's, and in the narrow window the frame of a title of three lines begins 1.5 points above the bar's own (30.5 against 32). The cut took the top off the first line, and Vision read *1961–1963, Volume VI* as *190-3, volme v* where the app drew it whole. It cuts from the screen's picture now (`2104cd84`).
+    - **The tile:** on the iPad Pro 13-inch (M5) under iOS 27.2, on its side, 1.1's says *Administrati…* with the tab sidebar and without it, and *Administra…* in Bold Text; mended, *Administrations* in all four. The page's other five tiles are drawn the same, pixel for pixel, at five widths from 145 to 300 points. `BrowseGridTileTitleTests` over 1.1's tile: 2 issues, one for each weight; mended, none. Beside an open pane, *Editors*, the same in both layouts and both weights. Under iOS 26.5 and 27.0 the tiles are narrower, 145 points beside the tab sidebar and 149 without it, against 151 in both under 27.2: 1.1's says *Administra…* and *Administrati…* there, and mended it's *Administrations* in both (`L165-ipad-administrations-tile-before-and-after.png`).
+- **Checks:**
+    - **In development,** one iPhone 17 build at the working tree of `e90cfc1c`, `beebb709` and the tile at 80%: 1,871 unit tests in 190 suites under iOS 27.0, one failure, the tile's own test, which `c684e4dd` mends. Then, from one build of `2104cd84` (04:25 to 04:38 UTC on 2026-12-22): on the iPad under iOS 27.2, `VolumeBarTitleTests` 4 of 4 and Browse's tiles in pictures; on the iPhone 17 under iOS 27.0, the tile's test (1 test, both weights) and `VolumeBarTitleTests`, 3 passed and 1 skipped, its title on two lines as before. The same build then ran on two more iPads of that model, `VolumeBarTitleTests` and the tiles' pictures, 5 tests, 5 passed on each: under iOS 27.0 (04:48 to 04:54 UTC) and under 26.5 (05:53 to 05:58).
+    - **The suites that read the app's source** (07:18 to 07:23 UTC on 2026-12-22): every other unit suite that does, or shares a file with one that does, from the build of `2104cd84` on the iPhone 17 under iOS 27.0, over the tree at `3a6de67a`: 3,050 tests in 398 suites, 3,046 passed and 4 skipped, which need the query encoder's model file. With the first run, 4,921 of the unit target's tests, none in both.
+    - **On the Mac,** the check copy at `c684e4dd` (AppStore configuration; no warning but the two known ones and the one the check copy's own patch adds), walked from inside the app over a scratch library of five or six volumes: the three windows' missing tab bars; the start page from a document window's "+", and a document chosen from it; a document from a link, a page link and Citation Lookup; the bar at the foot at 900 and 1,200 points; the Cite panel in Chicago style; and Search's rows. SwiftUI's own tooltip object gives a cut heading whole, and the numbered documents' buttons keep *Next document in this volume*. VoiceOver itself wasn't run on the Mac: a button's accessibility label is the whole heading, and its hint which way it goes.
+    - **The landing set** at `6f6884cc`, the merge of `v2` at `2965fbad`, from 07:31 to 08:02 UTC on 2026-12-22, in one `Scripts/heavy.sh` call: the kit's build, no warning; `swift test`, 6,112 tests in 40 runs, all passed; build-for-testing on the iPhone 17 (iOS 27.0) and the Mac build, the two known warnings alone; `VolumeBarTitleTests`, each device after a warm-up pass, on the iPhone 17 (iOS 27.0) 4 tests, 3 passed and 1 skipped, and on the iPad Pro 13-inch (M5) (iOS 27.2) 4 of 4; the unit target on the iPhone 17 (iOS 27.0), 9,728 tests in 1,232 suites, 9,711 passed and 17 skipped, none failed; and hygiene's seven checks. Only `Planning/` changes after it.
+- **Not run:** a device; VoiceOver on the Mac; and, on the screen of an iPad under iOS 26.5 or 27.0, Bold Text on the tile, which its own test draws at the width it has there.
+- **For the TestFlight notes:** "On a Mac, a document opened from a cross-reference or a citation now shows its own heading, and on every device its exported citations carry its own title, place and date."
+- **Captures this makes stale, by one word:** 23 of the 67 iPad captures show the tile as *Administrati…* or *Administra…* (Vision over all 124 pictures in `Docs/screenshots` and `Docs/Website`): `browse-administrations`, `browse-administrations-truman`, `browse-all-volumes`, `browse-annotations`, `browse-archives`, `browse-archives-collection-citing`, `browse-archives-collection-detail`, `browse-archives-collections`, `browse-archives-provenance`, `browse-clusters`, `browse-clusters-detail`, `browse-corpus-drill`, `browse-editors`, `browse-root`, `browse-scopes`, `browse-scopes-banner`, `browse-scopes-editor`, `browse-working-corpora`, `browse-working-corpora-select`, `cite-sheet-actions`, `people-list`, `sidebar-landscape` and `topic-index`. No manual's sentence depends on the word. The iPad's `related-documents` stays right, since its rows hold every chip on one line, and the Mac's `cite-popover` and `research-strip` show numbered documents. The orchestrator puts them on the owner's list for the next retake.
+- **Seen and left alone:**
+    - **A chapter is cited as a document,** which goes to row L171 with index version 81 (the owner's answer 747, decision 1155), since the index stores the number. Where a page prints no number, `IndexingPipeline.extractDocumentNumber(from:)` takes the one that opens its heading, and a citation prints it: *7. The President's Log at Tehran* (`frus1943CairoTehran`, `ch7`) is cited as Document 7. It reaches 30 chapters in six volumes. For 14 of them the volume also holds a real document of that number. Found by reading, in 1.1 too, on every platform.
+    - On a subseries' page, *Add Tag Filter* breaks inside a word at the largest text size in a 375-point iPad window (`SubseriesView`).
+    - The Outline's line under *Collection settings* is cut at two lines at every accessibility text size, as it was.
+    - The Mac window's title names a section by its id, *1961-63 v6 · persons*, by decision 219's rule.
+    - History still says *Exact match* for a visit 1.1 recorded to one of the seven documents that print no heading.
+- **Owed:** after the merge, the memory hub's record. No shared code changed, so the web edition has no note.
 
 **L166. Three timing faults in the tests** (#2320; found by L147, L152 and L156). Small; test code, and two of `AppState`'s settings. After L162, which changes `AppState.swift` too.
 
@@ -3742,8 +3831,9 @@ The question is the owner's, of 2026-12-06 (answers 268 and 269), kept in the pl
 - **Timing:** after 1.1.1's submission (answer 624).
 - **Records:** answer 624 ("File all four", 12:50:06 UTC on 2026-12-17); L132's #2287 (`941e2062`), which fixed #2230 in the Corpus Browser; #2230's line on the iPhone and iPad. No earlier issue among the 36 open on 2026-12-17 at 13:04 UTC.
 
-### Found by L150, to be filed as an issue after 1.1.1's submission: a third line in a narrow iPad window
+### Found by L150, filed as #2318 and built by L165: a third line in a narrow iPad window
 
+- **Built** by row L165 (decision 1166). The bar stays 54 points tall with three lines, not 18 points taller as **Fix** expected, and nothing under it moves.
 - **Title:** In an iPad window at its least width, a volume's page cuts nearly half the titles in its bar
 - **Found:** by L150 on 2026-12-17, on the iPad Pro 13-inch (M5) simulator under iPadOS 27.2 in Windowed Apps, at `v2` `4bc5432f` with L150's change, and over the catalogue with Core Text in the bar's font. The iPad only: an iPhone's bar gives the title more room, 258 points on an iPhone 17.
 - **Steps:**
