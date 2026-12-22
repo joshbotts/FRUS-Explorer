@@ -65,6 +65,9 @@ import Foundation
 ///   1.5 — 2026-12-19 (#2197): where the host's volumes are (``Host/place``, `coverageLines(place:locale:)`): on a
 ///          server, as the web edition's are, the coverage block counts what this server records, and the caveats
 ///          speak of the server or device that ran each search
+///   1.6 — 2026-12-22 (row L170, the owner's answer 832): the first caveat says that the same search can give another
+///          count in a newer version, as well as over other volumes. It said that a search over more volumes may find
+///          more, and 1.1.1 finds fewer in the same volumes for a phrase and for *Documents only*
 public struct QueryMethodAppendix: Sendable, Equatable {
 
     /// One recorded search, already resolved against the models it points at.
@@ -651,10 +654,10 @@ public struct QueryMethodAppendix: Sendable, Equatable {
     private func caveats(place: LibraryPlace, locale: Locale) -> [String] {
         var caveats: [String] = [
             place == .server
-                ? String(localized: "appendix.caveat.snapshot.server",
-                         defaultValue: "Each count is what the search found when it ran, in the volumes indexed on the server or device that ran it at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.")
-                : String(localized: "appendix.caveat.snapshot",
-                         defaultValue: "Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.")
+                ? String(localized: "appendix.caveat.snapshot.server.v2",
+                         defaultValue: "Each count is what the search found when it ran, in the volumes indexed on the server or device that ran it at the time. FRUS Explorer does not run the search again. Run today, in other volumes or a newer version of FRUS Explorer, the same search may give a different count.")
+                : String(localized: "appendix.caveat.snapshot.v2",
+                         defaultValue: "Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again. Run today, in other volumes or a newer version of FRUS Explorer, the same search may give a different count."),
         ]
         if keywordZeroResultRowCount > 0 {
             // The owner's wording (row *1.1's copy pass*, answer 374). It speaks of the search, not of a term: a search

@@ -252,6 +252,29 @@ struct ScreenProofTests {
         document.shows(FacetPanelCopy.undated(7, locale: locale), "under Years")
         document.shows(FacetPanelCopy.undated(1, locale: locale), "under Years, when one match has no date")
         document.shows(FacetPanelCopy.concentration(0.62), "under Volumes, when three volumes hold most of the match")
+        // *Covert action*, *Skybolt*, *Euromissiles* and "editorial methodology", as the full index counts them.
+        let documentsRow = FacetBucket(key: "0", label: "Documents", count: 1_868)
+        let notesRow = FacetBucket(key: "1", label: "Editorial notes", count: 57)
+        let inNoRow: [(count: Int, rows: [FacetBucket], where: String)] = [
+            (106, [documentsRow, notesRow], "under Document type, when some matches are the editors' own front matter"),
+            (1, [documentsRow], "under Document type, when one match is"),
+            (12, [notesRow], "under Document type, with no Documents row to choose"),
+            (1, [notesRow], "under Document type, with no Documents row and one such match"),
+            (208, [], "under Document type, when every match is"),
+            (1, [], "under Document type, when the only match is"),
+        ]
+        for (count, types, place) in inNoRow {
+            let facets = ResultSetFacets(matchCount: count + types.reduce(0) { $0 + $1.count }, years: [], undatedCount: 0,
+                                         volumes: [], people: [], documentTypes: types, editorsFrontMatterCount: count,
+                                         provenance: [], provenanceCoverage: ProvenanceCoverage(parsed: 0, withRecordGroup: 0,
+                                                                                                matchCount: count),
+                                         subjects: [], subjectCoverage: 0, subjectsPrepared: true, bounds: [:])
+            guard let line = FacetPanelCopy.editorsFrontMatter(facets, locale: locale) else {
+                Issue.record("no line \(place)")
+                continue
+            }
+            document.shows(line, place)
+        }
         let rows = (1...25).map { FacetBucket(key: "row\($0)", label: "Row \($0)", count: 1) }
         document.shows(FacetPanelCopy.pageRange(FacetPage(rows: rows, matchingCount: 96, totalCount: 96, pageIndex: 0,
                                                           pageCount: 4, firstRowNumber: 1), locale: locale),
@@ -267,14 +290,16 @@ struct ScreenProofTests {
         let coverage = ProvenanceCoverage(parsed: 380, withRecordGroup: 301, matchCount: 412)
         for prepared in [true, false] {
             let facets = ResultSetFacets(matchCount: 412, years: [], undatedCount: 7, volumes: [], people: [],
-                                         documentTypes: [], provenance: [], provenanceCoverage: coverage, subjects: [],
+                                         documentTypes: [], editorsFrontMatterCount: 0, provenance: [],
+                                         provenanceCoverage: coverage, subjects: [],
                                          subjectCoverage: 371, subjectsPrepared: prepared, bounds: [:])
             document.shows(FacetPanelCopy.subjectsCoverage(facets, locale: locale),
                            prepared ? "under Subjects" : "under Subjects, while subjects are still being prepared")
         }
         let single = ProvenanceCoverage(parsed: 1, withRecordGroup: 1, matchCount: 1)
         let oneMatch = ResultSetFacets(matchCount: 1, years: [], undatedCount: 0, volumes: [], people: [],
-                                       documentTypes: [], provenance: [], provenanceCoverage: single, subjects: [],
+                                       documentTypes: [], editorsFrontMatterCount: 0, provenance: [],
+                                       provenanceCoverage: single, subjects: [],
                                        subjectCoverage: 1, subjectsPrepared: true, bounds: [:])
         document.shows(FacetPanelCopy.subjectsCoverage(oneMatch, locale: locale), "under Subjects, over one match")
         document.shows(FacetPanelCopy.provenanceCoverage(coverage, locale: locale), "under Provenance")

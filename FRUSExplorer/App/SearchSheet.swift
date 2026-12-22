@@ -1486,22 +1486,19 @@ struct MacSearchWindowView: View {
     private func inlineEditorMenuItems(for field: SearchFilterField) -> some View {
         switch field {
         case .type:
-            // The trio stays exclusive and keeps `DocumentTypeFilter.searchUIOptions`' wording, so
-            // the menu and the Advanced popover's picker (where it survives, on iOS) agree.
-            ForEach(DocumentTypeFilter.searchUIOptions, id: \.label) { option in
+            // The trio stays exclusive, under the names Filters has for it on iPhone and iPad.
+            ForEach([DocumentTypeFilter.all, .documentsOnly, .editorialNotesOnly], id: \.self) { choice in
                 Button {
-                    searchVM.setDocumentTypeFilter(option.filter)
+                    searchVM.setDocumentTypeFilter(choice)
                 } label: {
-                    if searchVM.parameters.documentTypeFilter == option.filter {
-                        Label(option.label, systemImage: "checkmark")
+                    if searchVM.parameters.documentTypeFilter == choice {
+                        Label(choice.searchName, systemImage: "checkmark")
                     } else {
-                        Text(option.label)
+                        Text(choice.searchName)
                     }
                 }
-                // The three explanations the removed Type row carried in its tooltips. They say
-                // what each option DOES, which the three-word labels do not, so they follow the
-                // control rather than being retired with the row.
-                .help(documentTypeHelpText(for: option.filter))
+                // What each choice does, which its name doesn't say. The removed Type row had them.
+                .help(documentTypeHelpText(for: choice))
             }
         case .frontMatter:
             Button {
@@ -2705,14 +2702,14 @@ struct MacSearchWindowView: View {
     private func documentTypeHelpText(for filter: DocumentTypeFilter) -> String {
         switch filter {
         case .all:
-            return String(localized: "search.docType.both.help",
-                          defaultValue: "Include both primary-source documents and editorial notes in results")
+            return String(localized: "search.docType.all.help",
+                          defaultValue: "Find documents and editorial notes, and front matter unless you exclude it")
         case .documentsOnly:
-            return String(localized: "search.docType.documents.help",
-                          defaultValue: "Restrict results to numbered primary-source documents only")
+            return String(localized: "search.docType.documentsOnly.help",
+                          defaultValue: "Leave out editorial notes and the front matter that a volume’s editors wrote, such as its preface")
         case .editorialNotesOnly:
-            return String(localized: "search.docType.editorialNotes.help",
-                          defaultValue: "Restrict results to FRUS editorial notes only")
+            return String(localized: "search.docType.editorialNotesOnly.help",
+                          defaultValue: "Find only editorial notes")
         }
     }
 
@@ -3275,20 +3272,6 @@ private struct TipNoteItem: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
-}
-
-// MARK: - DocumentTypeFilter helpers
-
-extension DocumentTypeFilter {
-    struct UIOption {
-        let label: String
-        let filter: DocumentTypeFilter
-    }
-    static let searchUIOptions: [UIOption] = [
-        UIOption(label: "Both",              filter: .all),
-        UIOption(label: "Primary documents", filter: .documentsOnly),
-        UIOption(label: "Editorial notes",   filter: .editorialNotesOnly),
-    ]
 }
 
 #endif // os(macOS)

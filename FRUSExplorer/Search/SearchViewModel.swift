@@ -2833,11 +2833,7 @@ final class SearchViewModel {
                                                       defaultValue: "%@ tags")))))
         }
         if documentTypeFilter != .all {
-            out.append(ActiveNarrowing(
-                id: "type",
-                label: documentTypeFilter == .editorialNotesOnly
-                    ? String(localized: "search.narrowing.notes", defaultValue: "Editorial notes")
-                    : String(localized: "search.narrowing.documents", defaultValue: "Documents")))
+            out.append(ActiveNarrowing(id: "type", label: documentTypeFilter.searchName))
         }
         if let bucket = subjectBucketKey
             .flatMap({ DocumentSubjectStore.shared?.bucketVocabulary.id(forKey: $0) }) ?? subjectBucket {

@@ -155,9 +155,9 @@ struct QueryMethodAppendixFixtureTests {
 
         | Executed | Query | Results | Volumes indexed | Scope |
         | --- | --- | ---: | ---: | --- |
-        | 10/20/2026, 9:15\#u{202F}AM | Berlin airlift | 212 | 553 | searched document text, summaries, notes, and front matter; dated June 1, 1948, to May 31, 1949 |
+        | 10/20/2026, 9:15\#u{202F}AM | Berlin airlift | 212 | 553 | searched document text, summaries, research notes, and front matter; dated June 1, 1948, to May 31, 1949 |
         | 10/21/2026, 4:40\#u{202F}PM | wheat \| embargo | at least 7,500 | 553 | in the working corpus “Grain diplomacy”; searched document text; any term matches; 1,200 documents |
-        | 10/22/2026, 11:05\#u{202F}AM | "offset agreement" | 0 | 553 | searched document text, summaries, notes, and front matter; years 1951, 1953; 2 volumes; 2 of your tags; documents only; filtered by one volume’s code for a person, which can miss that person in other volumes and include other people; phrase search; your tags limited to one project |
+        | 10/22/2026, 11:05\#u{202F}AM | "offset agreement" | 0 | 553 | searched document text, summaries, research notes, and front matter; years 1951, 1953; 2 volumes; 2 of your tags; documents only, leaving out editorial notes and the front matter that the volumes’ editors wrote; filtered by one volume’s code for a person, which can miss that person in other volumes and include other people; phrase search; your tags limited to one project |
         | 10/23/2026, 8:00\#u{202F}AM | how did the embassy respond to the embargo | 100 | 553 | ranked by meaning, not by keywords; the search’s words did not have to appear; inside the results of a keyword search for “wheat shipments” (212 documents) |
         | 10/23/2026, 8:30\#u{202F}AM | a question nobody asked | 0 | 553 | ranked by meaning, not by keywords; the search’s words did not have to appear |
         | 10/24/2026, 1:20\#u{202F}PM | Bevin | 37 | 12 | searched document text and front matter; words matched by their beginnings; with excluded terms |
@@ -170,7 +170,7 @@ struct QueryMethodAppendixFixtureTests {
         - Research logging is off, so the count of documents opened may be lower than the number you opened.
 
         ## How to read this table
-        - Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.
+        - Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again. Run today, in other volumes or a newer version of FRUS Explorer, the same search may give a different count.
         - One of these searches found nothing. No document in the volumes downloaded at the time matched it, which does not mean that the FRUS series holds none.
         - Of these searches, 2 ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.
         - One search reached the limit on how many documents FRUS Explorer lists for a search. Its count, shown as “at least N,” is a lower bound, not a total. Do not add it to the other counts.
@@ -200,7 +200,7 @@ struct QueryMethodAppendixFixtureTests {
         #,"Research logging is off, so the count of documents opened may be lower than the number you opened."
         #
         #,"How to read this table"
-        #,"Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more."
+        #,"Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again. Run today, in other volumes or a newer version of FRUS Explorer, the same search may give a different count."
         #,"One of these searches found nothing. No document in the volumes downloaded at the time matched it, which does not mean that the FRUS series holds none."
         #,"Of these searches, 2 ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent."
         #,"One search reached the limit on how many documents FRUS Explorer lists for a search. Its count, shown as “at least N,” is a lower bound, not a total. Do not add it to the other counts."
@@ -214,7 +214,7 @@ struct QueryMethodAppendixFixtureTests {
         executed_at,query,count_basis,match_count,loaded_count,fetch_limit,reported_count,indexed_volume_count,working_corpus,project_id,scope_signature,rendered_expression
         2026-10-20T09:15:00Z,"Berlin airlift",exact,212,212,,,553,"",00000000-0000-0000-0000-00000000F001,"mode=and;dates=1948-06-01..1949-05-31;years=any;vols=none;docs=none;exdocs=none;subj=any;stags=empty;utags=empty;type=all;person=none;phrase=0;prefix=0;excl=0;text=1;summ=1;notes=1;front=1;proj=none","""berlin"" AND ""airlift"""
         2026-10-21T16:40:00Z,"wheat | embargo",floor,,7500,7500,,553,"Grain diplomacy",00000000-0000-0000-0000-00000000F001,"mode=or;dates=none;years=any;vols=none;docs=1200/fa817d16ee49;exdocs=none;subj=any;stags=empty;utags=empty;type=all;person=none;phrase=0;prefix=0;excl=0;text=1;summ=0;notes=0;front=0;proj=none",""
-        2026-10-22T11:05:00Z,"""offset agreement""",exact,0,0,,,553,"",00000000-0000-0000-0000-00000000F001,"mode=and;dates=none;years=1951,1953;vols=2/3b84192e2ca1;docs=none;exdocs=none;subj=any;stags=empty;utags=2/56b91a1c7d24;type=documents;person=ref:c3d6e9883529;phrase=1;prefix=0;excl=0;text=1;summ=1;notes=1;front=1;proj=00000000-0000-0000-0000-00000000F001",""
+        2026-10-22T11:05:00Z,"""offset agreement""",exact,0,0,,,553,"",00000000-0000-0000-0000-00000000F001,"mode=and;dates=none;years=1951,1953;vols=2/3b84192e2ca1;docs=none;exdocs=none;subj=any;stags=empty;utags=2/56b91a1c7d24;type=documents;person=ref:c3d6e9883529;phrase=1;prefix=0;excl=0;text=1;summ=1;notes=1;front=1;edfront=0;proj=00000000-0000-0000-0000-00000000F001",""
         2026-10-23T08:00:00Z,"how did the embassy respond to the embargo",exact,100,100,,,553,"",00000000-0000-0000-0000-00000000F001,"route=semantic;engine=on-device;base=keywords:212:%22wheat%20shipments%22",""
         2026-10-23T08:30:00Z,"a question nobody asked",exact,0,0,,,553,"",00000000-0000-0000-0000-00000000F001,"route=semantic;engine=on-device",""
         2026-10-24T13:20:00Z,"Bevin",complete,37,37,,,12,"",00000000-0000-0000-0000-00000000F002,"mode=and;dates=none;years=any;vols=none;docs=none;exdocs=none;subj=any;stags=empty;utags=empty;type=all;person=none;phrase=0;prefix=1;excl=1;text=1;summ=0;notes=0;front=1;proj=none","""bevin"" negoti* NOT ""attlee"""
@@ -225,7 +225,7 @@ struct QueryMethodAppendixFixtureTests {
     /// The lines a collection's PDF, HTML and Word exports print.
     static let plainTextLines = [
         "Method appendix: the search log",
-        "— Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.",
+        "— Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again. Run today, in other volumes or a newer version of FRUS Explorer, the same search may give a different count.",
         "— One of these searches found nothing. No document in the volumes downloaded at the time matched it, which does not mean that the FRUS series holds none.",
         "— Of these searches, 2 ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.",
         "— One search reached the limit on how many documents FRUS Explorer lists for a search. Its count, shown as “at least N,” is a lower bound, not a total. Do not add it to the other counts.",
@@ -241,9 +241,9 @@ struct QueryMethodAppendixFixtureTests {
         "FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.",
         "FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.",
         "",
-        "10/20/2026, 9:15\u{202F}AM · “Berlin airlift” · 212 results · 553 volumes indexed · searched document text, summaries, notes, and front matter; dated June 1, 1948, to May 31, 1949",
+        "10/20/2026, 9:15\u{202F}AM · “Berlin airlift” · 212 results · 553 volumes indexed · searched document text, summaries, research notes, and front matter; dated June 1, 1948, to May 31, 1949",
         "10/21/2026, 4:40\u{202F}PM · “wheat | embargo” · at least 7,500 results · 553 volumes indexed · in the working corpus “Grain diplomacy”; searched document text; any term matches; 1,200 documents",
-        "10/22/2026, 11:05\u{202F}AM · “\"offset agreement\"” · 0 results · 553 volumes indexed · searched document text, summaries, notes, and front matter; years 1951, 1953; 2 volumes; 2 of your tags; documents only; filtered by one volume’s code for a person, which can miss that person in other volumes and include other people; phrase search; your tags limited to one project",
+        "10/22/2026, 11:05\u{202F}AM · “\"offset agreement\"” · 0 results · 553 volumes indexed · searched document text, summaries, research notes, and front matter; years 1951, 1953; 2 volumes; 2 of your tags; documents only, leaving out editorial notes and the front matter that the volumes’ editors wrote; filtered by one volume’s code for a person, which can miss that person in other volumes and include other people; phrase search; your tags limited to one project",
         "10/23/2026, 8:00\u{202F}AM · “how did the embassy respond to the embargo” · 100 results · 553 volumes indexed · ranked by meaning, not by keywords; the search’s words did not have to appear; inside the results of a keyword search for “wheat shipments” (212 documents)",
         "10/23/2026, 8:30\u{202F}AM · “a question nobody asked” · 0 results · 553 volumes indexed · ranked by meaning, not by keywords; the search’s words did not have to appear",
         "10/24/2026, 1:20\u{202F}PM · “Bevin” · 37 results · 12 volumes indexed · searched document text and front matter; words matched by their beginnings; with excluded terms",

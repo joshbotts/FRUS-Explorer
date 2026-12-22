@@ -2179,6 +2179,10 @@ public actor IndexingPipeline {
     ///     (`POL S VIET`).
     public static let currentDateIndexVersion: Int = 81
 
+    /// The first index version that tells front matter which is a historical text from a page the volume's editors wrote
+    /// (`DocumentCacheRow.frontMatterMark`), as *Documents only* needs (the owner's answer 822).
+    public static let historicalFrontMatterIndexVersion = 81
+
     /// UserDefaults key under which the installed date-index version is persisted.
     public static let dateIndexVersionKey = "frusExplorer.dateIndexVersion"
 
@@ -5749,17 +5753,22 @@ public actor IndexingPipeline {
 
         let documentTypes = try section(
             .documentType,
-            sql: """
-                SELECT CAST(dc.is_editorial_note AS TEXT) AS k, COUNT(*) AS c
-                FROM temp.facet_mset ms
-                CROSS JOIN document_cache dc ON dc.rowid = ms.docrowid
-                GROUP BY k ORDER BY c DESC
-                """,
+            sql: Self.documentTypeFacetSQL,
             distinctSQL: """
                 SELECT COUNT(DISTINCT dc.is_editorial_note)
                 FROM temp.facet_mset ms
                 CROSS JOIN document_cache dc ON dc.rowid = ms.docrowid
+                WHERE NOT (\(Self.editorsFrontMatterCondition))
                 """)
+        // In neither of those rows, and reported beside them, as the undated are beside the years.
+        let editorsFrontMatter = request.sections.contains(.documentType)
+            ? try scalar("""
+                SELECT COUNT(*)
+                FROM temp.facet_mset ms
+                CROSS JOIN document_cache dc ON dc.rowid = ms.docrowid
+                WHERE \(Self.editorsFrontMatterCondition)
+                """)
+            : 0
 
         // Archival provenance (#2224): the categories Browse ▸ Archives names, each a stored citation form read with its
         // repository, since the one form `structured` is a presidential library, the CIA or the National Archives.
@@ -5844,6 +5853,7 @@ public actor IndexingPipeline {
         return ResultSetFacets(
             matchCount: matchCount, years: years, undatedCount: undated,
             volumes: volumes, people: people, documentTypes: documentTypes,
+            editorsFrontMatterCount: editorsFrontMatter,
             provenance: provenance, provenanceCoverage: coverage,
             subjects: subjects, subjectCoverage: subjectCoverage,
             subjectsPrepared: subjectsPrepared, bounds: bounds)
@@ -6157,6 +6167,17 @@ public actor IndexingPipeline {
         return buckets
     }
 
+    /// Document type's rows (the owner's answer 822): the match's editorial notes, keyed `1`, and its documents, keyed `0`,
+    /// each counted by the rule the filter keeps it by (`filterConditions`), so that a row's count is what choosing it
+    /// gives. Front matter that the volumes' editors wrote is in neither.
+    private static let documentTypeFacetSQL = """
+        SELECT CAST(dc.is_editorial_note AS TEXT) AS k, COUNT(*) AS c
+        FROM temp.facet_mset ms
+        CROSS JOIN document_cache dc ON dc.rowid = ms.docrowid
+        WHERE NOT (\(editorsFrontMatterCondition))
+        GROUP BY k ORDER BY c DESC
+        """
+
     /// The match's source notes by stored citation form and repository, the pairs Archival provenance's rows are folded
     /// from (#2224). Driven from the match set, as every facet aggregate is.
     ///
@@ -6253,12 +6274,8 @@ public actor IndexingPipeline {
                     GROUP BY k ORDER BY c DESC
                     """
             case .documentType:
-                sql = """
-                    SELECT CAST(dc.is_editorial_note AS TEXT) AS k, COUNT(*) AS c
-                    FROM temp.facet_mset ms
-                    CROSS JOIN document_cache dc ON dc.rowid = ms.docrowid
-                    GROUP BY k ORDER BY c DESC
-                    """
+                // The statement itself, so there is no copy of it to keep close.
+                sql = Self.documentTypeFacetSQL
             case .provenance:
                 // The statement itself (#2224): its rows are folded in Swift, so there is no copy of it to keep close.
                 sql = Self.provenanceFacetSQL
@@ -6658,6 +6675,19 @@ public actor IndexingPipeline {
         let readsUnindexedColumns: Bool
     }
 
+    /// What *Documents only* keeps (the owner's answer 822): neither an editorial note nor front matter that a volume's
+    /// editors wrote.
+    ///
+    /// Until 1.1.1 it left out editorial notes alone, so a search for *covert action* listed one *Note on U.S. Covert Actions*
+    /// after another. Front matter that is a historical text, such as a President's message to Congress, stays
+    /// (`DocumentCacheRow.frontMatterMark` is 2 for it), unless **Include front matter** is off, which leaves out both
+    /// sorts. An index made before version 81 has 1 for both, and leaves out both here until it is made again.
+    private static let documentsOnlyCondition = "dc.is_front_matter <> 1 AND dc.is_editorial_note = 0"
+
+    /// The front matter that *Documents only* leaves out and *Editorial notes only* doesn't find: what a volume's editors
+    /// wrote, but for the four pages of it that are editorial notes too.
+    private static let editorsFrontMatterCondition = "dc.is_front_matter = 1 AND dc.is_editorial_note = 0"
+
     /// Renders `filters` to a `WHERE` clause and its bind values.
     ///
     /// Tag conditions wrap the space-separated tag-ID columns in spaces and use
@@ -6879,7 +6909,7 @@ public actor IndexingPipeline {
 
         switch filters.documentTypeFilter {
         case .documentsOnly:
-            conditions.append("dc.is_editorial_note = 0")
+            conditions.append(Self.documentsOnlyCondition)
         case .editorialNotesOnly:
             conditions.append("dc.is_editorial_note = 1")
         case .all:

@@ -69,6 +69,9 @@ import FTS5Store
 ///   1.7 — 2026-12-13: L124 (#2210) — `describe(_:)` says both faults of a filter by one volume's code for a person,
 ///          where it called the code a spelling of the name
 ///   1.8 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.9 — 2026-12-22 (row L170, the owner's answers 822 and 832): a *Documents only* search records that it left out
+///          front matter the volumes' editors wrote (`edfront=0`), and `describe(_:)` says what each such search left out;
+///          the reader's notes are "research notes"
 public enum SearchScopeSignature {
 
     /// The signature for `parameters`.
@@ -188,6 +191,11 @@ public enum SearchScopeSignature {
         parts.append("summ=\(parameters.includeSummaries ? "1" : "0")")
         parts.append("notes=\(parameters.includeNotes ? "1" : "0")")
         parts.append("front=\(parameters.includeFrontMatter ? "1" : "0")")
+        // The owner's answer 822: from 1.1.1 *Documents only* leaves out front matter that the volumes' editors wrote. The
+        // key says so, because a row is worded when it is printed, and one that 1.0 or 1.1 recorded left out editorial
+        // notes alone. Only such a search has the part, so every other search signs as it did; an earlier build passes over
+        // it, as it passes over any part it doesn't know. With front matter excluded, `front=0` has said it already.
+        if parameters.documentTypeFilter == .documentsOnly, parameters.includeFrontMatter { parts.append("edfront=0") }
         parts.append("proj=\(parameters.projectId?.uuidString ?? "none")")
         return parts.joined(separator: ";")
     }
@@ -302,7 +310,8 @@ public enum SearchScopeSignature {
         let fields = [
             (pairs["text"], String(localized: "appendix.scope.field.text", defaultValue: "document text")),
             (pairs["summ"], String(localized: "appendix.scope.field.summaries", defaultValue: "summaries")),
-            (pairs["notes"], String(localized: "appendix.scope.field.notes", defaultValue: "notes")),
+            // The name Filters has for the notes a reader writes. "Notes" beside "editorial notes only" read as FRUS's own.
+            (pairs["notes"], String(localized: "appendix.scope.field.researchNotes", defaultValue: "research notes")),
             (pairs["front"], String(localized: "appendix.scope.field.frontMatter", defaultValue: "front matter"))
         ].compactMap { $0.0 == "1" ? $0.1 : nil }
         if fields.isEmpty {
@@ -382,14 +391,7 @@ public enum SearchScopeSignature {
                                               defaultValue: "\($0) of your tags", locale: locale) },
                                empty: nil)
 
-        switch pairs["type"] {
-        case "documents":
-            phrases.append(String(localized: "appendix.scope.type.documents", defaultValue: "documents only"))
-        case "editorial":
-            phrases.append(String(localized: "appendix.scope.type.editorial",
-                                  defaultValue: "editorial notes only"))
-        default: break
-        }
+        if let type = typePhrase(pairs) { phrases.append(type) }
         if let person = pairs["person"], person != "none" {
             phrases.append(person.hasPrefix("rollup:")
                            ? String(localized: "appendix.scope.person.rollup",
@@ -415,6 +417,30 @@ public enum SearchScopeSignature {
             phrases.append(phrase)
         }
         return phrases
+    }
+
+    /// What a filter by document type kept, from the signature's `type` part and the two that say what became of front
+    /// matter; `nil` with no such filter.
+    ///
+    /// *Documents only* says what it left out, because that differs from one version to the next (the owner's answers 822
+    /// and 832): editorial notes alone in 1.0 and 1.1, which record no `edfront`, and the editors' own front matter as well
+    /// since. The text a reader meets a year later has to be true of the search that ran.
+    private static func typePhrase(_ pairs: [String: String]) -> String? {
+        switch pairs["type"] {
+        case "documents" where pairs["front"] == "0":
+            return String(localized: "appendix.scope.type.documents.noFrontMatter",
+                          defaultValue: "documents only, leaving out editorial notes and all front matter")
+        case "documents" where pairs["edfront"] == "0":
+            return String(localized: "appendix.scope.type.documents.noEditorsFrontMatter",
+                          defaultValue: "documents only, leaving out editorial notes and the front matter that the volumes’ editors wrote")
+        case "documents":
+            return String(localized: "appendix.scope.type.documents.noEditorialNotes",
+                          defaultValue: "documents only, leaving out editorial notes")
+        case "editorial":
+            return String(localized: "appendix.scope.type.editorial", defaultValue: "editorial notes only")
+        default:
+            return nil
+        }
     }
 
     /// The date filter's days, written out ("dated June 1, 1948, to May 31, 1949", the owner's wording in row *1.1's

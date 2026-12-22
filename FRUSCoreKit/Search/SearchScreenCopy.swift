@@ -828,6 +828,45 @@ public enum FacetPanelCopy {
                          locale: locale)
     }
 
+    /// Under Document type, the matches in neither of its rows: front matter that the volumes' editors wrote, which is
+    /// neither a document nor an editorial note, and which choosing *Documents* leaves out (the owner's answers 822 and
+    /// 832). Where every match is such a page it is the whole of the section, in place of *Nothing to break down here.*
+    ///
+    /// - Parameters:
+    ///   - facets: The panel's facets.
+    ///   - locale: The locale that groups the count; the user's own unless a test passes one.
+    /// - Returns: The line, or `nil` where every match is in a row.
+    public static func editorsFrontMatter(_ facets: ResultSetFacets, locale: Locale = .autoupdatingCurrent) -> String? {
+        let count = facets.editorsFrontMatterCount
+        guard count > 0 else { return nil }
+        guard !facets.documentTypes.isEmpty else {
+            return CountCopy.phrase(
+                count,
+                one: String(localized: "facets.type.editorsFrontMatter.all.one",
+                            defaultValue: "The one match is front matter that a volume’s editors wrote, such as a preface."),
+                many: String(localized: "facets.type.editorsFrontMatter.all.many",
+                             defaultValue: "All %@ matches are front matter that the volumes’ editors wrote, such as prefaces."),
+                locale: locale)
+        }
+        // With no *Documents* row there is nothing to choose that would leave them out.
+        guard facets.documentTypes.contains(where: { $0.key == "0" }) else {
+            return CountCopy.phrase(
+                count,
+                one: String(localized: "facets.type.editorsFrontMatter.one",
+                            defaultValue: "Another match is front matter that a volume’s editors wrote, such as a preface."),
+                many: String(localized: "facets.type.editorsFrontMatter.many",
+                             defaultValue: "Another %@ matches are front matter that the volumes’ editors wrote, such as prefaces."),
+                locale: locale)
+        }
+        return CountCopy.phrase(
+            count,
+            one: String(localized: "facets.type.editorsFrontMatter.leftOut.one",
+                        defaultValue: "Another match is front matter that a volume’s editors wrote, such as a preface. Choosing Documents leaves it out."),
+            many: String(localized: "facets.type.editorsFrontMatter.leftOut.many",
+                         defaultValue: "Another %@ matches are front matter that the volumes’ editors wrote, such as prefaces. Choosing Documents leaves them out."),
+            locale: locale)
+    }
+
     /// A section cut at the fetch's ceiling: the house rule is no silent truncation.
     ///
     /// - Parameters:

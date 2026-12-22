@@ -225,7 +225,7 @@ enum SearchFilterTokens {
         case .tags:   return labels.tags
         case .type:
             guard parameters.documentTypeFilter != .all else { return nil }
-            return typeValueLabel(parameters.documentTypeFilter)
+            return parameters.documentTypeFilter.searchName
         case .frontMatter:
             guard !parameters.includeFrontMatter else { return nil }
             return String(localized: "search.token.frontMatter.excluded", defaultValue: "excluded")
@@ -247,24 +247,6 @@ enum SearchFilterTokens {
             // in force with nothing on screen naming it.
             return parameters.subjectName
                 ?? String(localized: "search.token.topic.unknown", defaultValue: "filtered")
-        }
-    }
-
-    /// The token value for a non-default document-type filter.
-    ///
-    /// Deliberately not `DocumentTypeFilter.searchUIOptions`' labels: that table's first entry is
-    /// "Both", which is the default and therefore never a token, and its other two read as menu
-    /// items rather than as the tail of "Type · …".
-    static func typeValueLabel(_ filter: DocumentTypeFilter) -> String {
-        switch filter {
-        case .all:
-            return String(localized: "search.token.type.all", defaultValue: "all types")
-        case .documentsOnly:
-            return String(localized: "search.token.type.documents",
-                          defaultValue: "Primary documents")
-        case .editorialNotesOnly:
-            return String(localized: "search.token.type.editorialNotes",
-                          defaultValue: "Editorial notes")
         }
     }
 

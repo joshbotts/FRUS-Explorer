@@ -428,6 +428,8 @@ final class FacetPanelController {
             volumes: section == .volumes ? new.volumes : base.volumes,
             people: section == .people ? new.people : base.people,
             documentTypes: section == .documentType ? new.documentTypes : base.documentTypes,
+            editorsFrontMatterCount: section == .documentType
+                ? new.editorsFrontMatterCount : base.editorsFrontMatterCount,
             provenance: section == .provenance ? new.provenance : base.provenance,
             provenanceCoverage: section == .provenance
                 ? new.provenanceCoverage : base.provenanceCoverage,
@@ -851,9 +853,11 @@ struct FacetPanelView: View {
                 }
             } else if let facets = controller.facets {
                 let buckets = rows(for: kind, in: facets)
+                // The matches in neither of Document type's rows (the owner's answer 822).
+                let inNoRow = kind == .documentType ? FacetPanelCopy.editorsFrontMatter(facets) : nil
                 if buckets.isEmpty {
-                    Text(String(localized: "facets.none",
-                                defaultValue: "Nothing to break down here."))
+                    Text(inNoRow ?? String(localized: "facets.none",
+                                           defaultValue: "Nothing to break down here."))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 } else {
@@ -877,6 +881,12 @@ struct FacetPanelView: View {
                         // Reported, not dropped: otherwise the bars sum to less than the
                         // match with nothing explaining the gap.
                         Text(FacetPanelCopy.undated(facets.undatedCount))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    if let inNoRow {
+                        // Reported for the same reason: the two rows add up to less than the match.
+                        Text(inNoRow)
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }

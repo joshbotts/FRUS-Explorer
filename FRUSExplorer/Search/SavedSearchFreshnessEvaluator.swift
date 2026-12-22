@@ -36,6 +36,8 @@ import SwiftData
 ///   taken by the number or the volume's id it was saved with, as 1.0 and 1.1 took every one, is backfilled too.
 /// - **The person can't be counted on this device** (#2210): its index hasn't gathered its people yet, or none of its
 ///   volumes names them. No count is taken, and the mark stays as it was for the reader's other devices.
+/// - **The index can't tell which front matter to leave out** (row L170): a *Documents only* search on an index from before
+///   version 81, which the update makes again. No count is taken until it has.
 /// - **No count of this device's own since the last run** (#2264): each device counts only the volumes it holds, so it
 ///   compares with its own count, which it takes the first time it looks after a run on any device. That look is a
 ///   backfill too.
@@ -60,6 +62,8 @@ import SwiftData
 ///          search that could be for several people, once the reader has chosen
 ///   1.4 — 2026-12-17: #2264 (L145) — each device compares with its own count (``thisDevice``, made by
 ///          ``deviceName(in:)``), and a run keeps the count of the device that ran it
+///   1.5 — 2026-12-22 (row L170, the owner's answer 822): no count of a *Documents only* search is taken from an index
+///          that can't tell front matter's two sorts apart (``canCount(_:indexVersion:)``)
 @MainActor
 enum SavedSearchFreshnessEvaluator {
 
@@ -196,6 +200,20 @@ enum SavedSearchFreshnessEvaluator {
         try? context.save()
     }
 
+    /// Whether an index at `indexVersion` counts `parameters`' search as the search will go on counting.
+    ///
+    /// *Documents only* leaves out front matter that the volumes' editors wrote and keeps the historical texts printed there,
+    /// and an index tells the two apart from version 81 on. Until an update's pass has made the index again it leaves out
+    /// both. So a count taken before then is short by up to the series' 125 such texts, and each would read as new after it.
+    ///
+    /// - Parameters:
+    ///   - parameters: The saved search's parameters.
+    ///   - indexVersion: The version this device's index was made at (`IndexingPipeline.installedDateIndexVersion`).
+    static func canCount(_ parameters: SearchParameters, indexVersion: Int) -> Bool {
+        parameters.documentTypeFilter != .documentsOnly || !parameters.includeFrontMatter
+            || indexVersion >= IndexingPipeline.historicalFrontMatterIndexVersion
+    }
+
     /// What `saved` finds now, and whether that counts a person found in the index: the one count, which a badge compares
     /// and a run stamps. Its person is found first, as the search finds them when it is opened, so a badge never counts
     /// someone else's documents as new.
@@ -205,6 +223,9 @@ enum SavedSearchFreshnessEvaluator {
     /// other devices, where everything the person is in would then read as new.
     private static func count(of saved: SavedSearch, service: SearchService,
                               people: PersonMentionStore?) async -> (matches: Int?, byPerson: Bool) {
+        guard canCount(saved.searchParameters, indexVersion: service.pipeline.installedDateIndexVersion) else {
+            return (nil, false)
+        }
         // Asked before the person is looked for: people gathered in between must not let the number a search keeps be counted.
         let holdsPeople = (try? await people?.holdsPeople()) == true
         let parameters = await saved.searchParameters.findingPerson(using: people)

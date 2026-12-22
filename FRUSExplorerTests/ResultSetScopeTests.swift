@@ -957,7 +957,8 @@ struct ResultSetScopeNarrowingTests {
                                                                                latest: "1945-12-31")))
                 == ["dated January 1, 1945, to December 31, 1945"], "month first (row 1.1's copy pass, answer 376)")
         #expect(narrowing(SearchParameters(keywords: "x", yearKeys: ["1945"], documentTypeFilter: .documentsOnly))
-                == ["years 1945", "documents only"])
+                == ["years 1945", "documents only, leaving out editorial notes and the front matter that the volumes’ editors wrote"],
+                "it says what the choice left out (the owner's answer 832)")
         #expect(narrowing(SearchParameters(keywords: "x", personRollupId: 77, personLabel: "Acheson, Dean"))
                 == ["filtered to one person"])
     }
@@ -993,9 +994,9 @@ struct ResultSetScopeNarrowingTests {
         #expect(five.captureProvenanceDescription == "Search results (years 1945)")
 
         let cut = ResultSetScope(loaded: 7_500, shown: 7_500, fetchLimit: 7_500, totalMatchCount: 195_519,
-                                 documentsOnPage: 20, pageCount: 375, narrowing: ["years 1945", "documents only"])
+                                 documentsOnPage: 20, pageCount: 375, narrowing: ["years 1945", "documents only, leaving out editorial notes and the front matter that the volumes’ editors wrote"])
         #expect(cut.captureProvenanceDescription
-                == "Search results (years 1945; documents only) — the highest-scoring 7,500 of 195,519 matches")
+                == "Search results (years 1945; documents only, leaving out editorial notes and the front matter that the volumes’ editors wrote) — the highest-scoring 7,500 of 195,519 matches")
 
         let meaning = ResultSetScope(loaded: 37, shown: 37, fetchLimit: 100, totalMatchCount: nil,
                                      documentsOnPage: 25, pageCount: 2, route: .meaning, narrowing: ["years 1945"])

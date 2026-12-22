@@ -382,14 +382,14 @@ struct FacetPanelControllerTests {
         let first = ResultSetFacets(
             matchCount: 10,
             years: [FacetBucket(key: "1948", label: "1948", count: 4)], undatedCount: 1,
-            volumes: [], people: [], documentTypes: [], provenance: [],
+            volumes: [], people: [], documentTypes: [], editorsFrontMatterCount: 0, provenance: [],
             provenanceCoverage: ProvenanceCoverage(parsed: 0, withRecordGroup: 0, matchCount: 10),
             subjects: [], subjectCoverage: 0, subjectsPrepared: true, bounds: [.years: FacetBound(shown: 1, total: 3)])
         let second = ResultSetFacets(
             matchCount: 10,
             years: [], undatedCount: 0,
             volumes: [FacetBucket(key: "v1", label: "v1", count: 10)], people: [],
-            documentTypes: [], provenance: [],
+            documentTypes: [], editorsFrontMatterCount: 0, provenance: [],
             provenanceCoverage: ProvenanceCoverage(parsed: 0, withRecordGroup: 0, matchCount: 10),
             subjects: [], subjectCoverage: 0, subjectsPrepared: true, bounds: [.volumes: FacetBound(shown: 1, total: 1)])
 

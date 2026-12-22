@@ -80,6 +80,7 @@ import SwiftData
 ///         closing quotation mark
 ///   1.14 — 2026-12-22 (row L170, the owner's answer 789): Search Scope is here for a Keywords search alone, the only one
 ///         that reads it, by the engine the host passes (`searchMode`)
+///   1.15 — 2026-12-22 (row L170, the owner's answers 822 and 832): *Document Type* says what *Documents only* leaves out
 struct SearchFilterView: View {
 
     @Bindable var vm: SearchViewModel
@@ -480,6 +481,8 @@ struct SearchFilterView: View {
 
     // MARK: - Document Type
 
+    /// The three choices, with what *Documents only* leaves out under them in a Keywords search, whichever is chosen, so
+    /// that a reader sees it before choosing. A Meaning search finds no front matter, so there is less to say there.
     private var documentTypeSection: some View {
         Section {
             Picker(
@@ -487,15 +490,9 @@ struct SearchFilterView: View {
                        defaultValue: "Document type"),
                 selection: $vm.documentTypeFilter
             ) {
-                Text(String(localized: "search.doctype.all",
-                            defaultValue: "All"))
-                    .tag(DocumentTypeFilter.all)
-                Text(String(localized: "search.doctype.documents",
-                            defaultValue: "Documents only"))
-                    .tag(DocumentTypeFilter.documentsOnly)
-                Text(String(localized: "search.doctype.editorial",
-                            defaultValue: "Editorial notes only"))
-                    .tag(DocumentTypeFilter.editorialNotesOnly)
+                ForEach([DocumentTypeFilter.all, .documentsOnly, .editorialNotesOnly], id: \.self) { choice in
+                    Text(choice.searchName).tag(choice)
+                }
             }
             .pickerStyle(.segmented)
             .accessibilityLabel(
@@ -505,6 +502,8 @@ struct SearchFilterView: View {
         } header: {
             Text(String(localized: "search.section.doctype",
                         defaultValue: "Document Type"))
+        } footer: {
+            if searchMode == .keywords { Text(DocumentTypeFilter.documentsOnlyNote) }
         }
     }
 

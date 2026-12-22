@@ -225,9 +225,22 @@ struct SearchFilterTokensTests {
         }
     }
 
-    @Test("the type token names the value, never the default's label")
-    func typeValueLabels() {
-        #expect(SearchFilterTokens.typeValueLabel(.documentsOnly) == "Primary documents")
-        #expect(SearchFilterTokens.typeValueLabel(.editorialNotesOnly) == "Editorial notes")
+    /// One set of names for one choice (the owner's answers 822 and 832). The Mac had names of its own until 1.1.1, and a
+    /// chip on iPhone and iPad said *Documents*, which is a row in Facets.
+    @Test("The type token, the chip and Filters give a choice of document type one name")
+    @MainActor func typeNames() async throws {
+        #expect(DocumentTypeFilter.all.searchName == "All")
+        #expect(DocumentTypeFilter.documentsOnly.searchName == "Documents only")
+        #expect(DocumentTypeFilter.editorialNotesOnly.searchName == "Editorial notes only")
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let vm = SearchViewModel(searchService: fixture.service)
+        for choice in [DocumentTypeFilter.documentsOnly, .editorialNotesOnly] {
+            let token = SearchFilterTokens.tokens(parameters: SearchParameters(documentTypeFilter: choice), labels: .init())
+            #expect(token == [SearchFilterToken(field: .type, value: choice.searchName)])
+            vm.documentTypeFilter = choice
+            #expect(vm.activeNarrowings.map(\.label) == [choice.searchName])
+        }
+        #expect(SearchFilterTokens.tokens(parameters: SearchParameters(), labels: .init()).isEmpty, "the default is no token")
     }
 }
