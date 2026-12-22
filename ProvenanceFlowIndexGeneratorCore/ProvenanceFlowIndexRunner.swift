@@ -121,7 +121,7 @@ public enum ProvenanceFlowIndexRunner {
             let volumeId = VolumeCorpusEnumerator.volumeId(for: file)
             documentIds[volumeId] = DocumentIdInventory.documentIds(in: data)
             let volumeYear = SourceNoteParser.volumeYear(ofVolumeId: volumeId)
-            for note in DocumentNoteExtractor.extract(fromXML: data) where !note.documentId.isEmpty {
+            for note in DocumentNoteExtractor.extract(fromXML: data, volumeId: volumeId) where !note.documentId.isEmpty {
                 let key = "\(volumeId)/\(note.documentId)"
                 let parsed = parser.parse(note.note)
                 if let record = authority.record(forParsed: parsed, note: note.note) {

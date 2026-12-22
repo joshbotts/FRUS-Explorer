@@ -1037,3 +1037,32 @@ struct PublishedSourcesPartTests {
         #expect(rows(shape.front) == shape.rows)
     }
 }
+
+// MARK: - The volume decides (the owner's answer 795)
+
+/// What a generator reads of a volume of 1906 or earlier: no source notes (plan of record row L171, the owner's answer
+/// 795), as the app's index stores none. The letter is `frus1865p4` d3's, whose mark is *[Translation.]*.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (L171): initial implementation
+@Suite("A volume of 1906 or earlier has no source notes (the owner's answer 795)")
+struct EarlyVolumeNoteTests {
+
+    private static let letter = Data("""
+        <TEI><text><body><div type="chapter">
+          <div type="document" n="3" subtype="historical-document" xml:id="d3">
+            <head><persName type="from">Count Meysenbug</persName> to <persName type="from">Baron Wydenbruck</persName></head>
+            <note rend="inline" rendition="#center" type="source">[Translation.]</note>
+            <p><hi rend="smallcaps">Baron</hi>: It is with the deepest indignation that the imperial government has heard.</p>
+          </div>
+        </div></body></text></TEI>
+        """.utf8)
+
+    @Test("The same letter gives no note in frus1865p4 and one in frus1907p1")
+    func theVolumeDecides() {
+        #expect(DocumentNoteExtractor.extract(fromXML: Self.letter, volumeId: "frus1865p4").map(\.note) == [])
+        let later = DocumentNoteExtractor.extract(fromXML: Self.letter, volumeId: "frus1907p1")
+        #expect(later.map(\.note) == ["[Translation.]"])
+        #expect(later.map(\.documentId) == ["d3"])
+    }
+}

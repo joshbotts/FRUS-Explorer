@@ -182,7 +182,7 @@ public enum DecimalChannelMeasurement {
             // makes, so "own class" is the same thing it is in provenance-flow-index.json.
             var classOf: [String: String] = [:]
             let volumeYear = SourceNoteParser.volumeYear(ofVolumeId: volumeId)
-            for note in DocumentNoteExtractor.extract(fromXML: data) where !note.documentId.isEmpty {
+            for note in DocumentNoteExtractor.extract(fromXML: data, volumeId: volumeId) where !note.documentId.isEmpty {
                 let parsed = parser.parse(note.note)
                 if let cls = ExportClassification
                     .derivedKeys(for: parsed, note: note.note, volumeYear: volumeYear).decimalClass {

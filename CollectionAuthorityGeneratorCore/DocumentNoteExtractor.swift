@@ -61,6 +61,8 @@ import FoundationXML
 ///   1.3 — 2026-11-26 (#1854, index version 76): a document the TEI tags as an editorial note yields
 ///         the source note it prints of its own, as the app now stores it; until then such a
 ///         document's notes were skipped
+///   1.4 — 2026-12-22 (L171, index version 81, the owner's answer 795): a generator passes the volume's id
+///         (``extract(fromXML:volumeId:)``), and a volume of 1906 or earlier yields no notes
 public final class DocumentNoteExtractor: NSObject, XMLParserDelegate, @unchecked Sendable {
 
     /// One extracted document source note.
@@ -71,8 +73,12 @@ public final class DocumentNoteExtractor: NSObject, XMLParserDelegate, @unchecke
         public let note: String
     }
 
-    /// Extracts every document's source note from a volume's TEI XML.
-    public static func extract(fromXML data: Data) -> [DocumentNote] {
+    /// Extracts every document's source note from a volume's TEI XML, whatever the volume.
+    ///
+    /// A generator calls ``extract(fromXML:volumeId:)``, which first asks whether the volume prints source notes at
+    /// all. This one is internal so that none can leave the volume out. The unit target compiles this file without
+    /// SourceNoteKit, where that rule is, and compares the chain alone with the app's.
+    static func extract(fromXML data: Data) -> [DocumentNote] {
         let delegate = DocumentNoteExtractor()
         let parser = XMLParser(data: data)
         parser.delegate = delegate

@@ -676,6 +676,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         its class, are joined to it (`FootnoteCitationScanner.joiningFileMarks(_:)`)
 ///  4.88 — 2026-12-22 (L171, index version 81, the owner's answer 765): a file's initials are read in the prints
 ///         version 80 left (`FootnoteCitationScanner.joiningInitials(_:)`, `givingQualifiersAsInitials(_:)`)
+///  4.89 — 2026-12-22 (L171, index version 81, the owner's answer 795): no document of a volume of 1906 or earlier
+///         stores a source note (`SourceNoteParser.volumeCanHaveSourceNotes(_:)`)
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2095,6 +2097,10 @@ public actor IndexingPipeline {
     ///     (D) E.D.B./854` and the war files' misprints are read as the prints beside them are
     ///     (`FootnoteCitationScanner.joiningInitials(_:)`). 246 source notes in 46 volumes change class. Footnotes gain
     ///     10 rows, and six change class.
+    ///   - **No source notes in a volume of 1906 or earlier** (the owner's answer 795,
+    ///     `SourceNoteParser.volumeCanHaveSourceNotes(_:)`): 1,082 documents and 5 chapters in 24 volumes store no
+    ///     `source_note` and no `document_sources` row. Theirs was the book's own mark, "[Translation.]" or "No. 23.",
+    ///     and the mark stays in `body_text`.
     public static let currentDateIndexVersion: Int = 81
 
     /// UserDefaults key under which the installed date-index version is persisted.
@@ -7396,13 +7402,16 @@ public actor IndexingPipeline {
         // note). `document_sources` takes the seed's parse of a note rather than parsing it again: from
         // index version 76 every document's note was parsed twice, 20% of a volume's parse.
         var seededParses: [ParsedSourceNote?] = []
+        // The owner's answer 795: a volume of 1906 or earlier prints no source notes. What it tags as one is a mark of
+        // the book's own, "[Translation.]", whose words `extractBodyText(from:)` keeps.
+        let canHaveSourceNotes = SourceNoteParser.volumeCanHaveSourceNotes(volumeId)
 
         // #1978: `position` is the row's place in its volume, the order a fresh index writes them in.
         for (position, astDoc) in astDocs.enumerated() {
             let did = astDoc.documentId
             let header     = Self.extractHeader(from: astDoc.nodes)
             let dateline   = Self.extractDateline(from: astDoc.nodes)
-            let sourceNote = Self.extractSourceNote(from: astDoc.nodes)
+            let sourceNote = canHaveSourceNotes ? Self.extractSourceNote(from: astDoc.nodes) : nil
             if let marking = Self.extractOpenerClassification(from: astDoc.nodes) {
                 openerClassifications[did] = marking
             }
@@ -8447,6 +8456,9 @@ public actor IndexingPipeline {
     /// The chain runs over ``ownFieldNodes(of:)``: for a document the TEI tags as an editorial
     /// note, over the nodes inside its wrapper, where the note is (#1854, index version 76). The
     /// generators' mirror, `DocumentNoteExtractor`, reads such a document the same way.
+    ///
+    /// The nodes don't say which volume they are from, so the caller asks
+    /// `SourceNoteParser.volumeCanHaveSourceNotes(_:)` first (the owner's answer 795).
     public nonisolated static func extractSourceNote(from nodes: [FRUSASTNode]) -> String? {
         locateSourceNote(in: ownFieldNodes(of: nodes))
     }

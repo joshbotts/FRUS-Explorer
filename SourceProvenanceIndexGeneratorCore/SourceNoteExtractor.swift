@@ -10,6 +10,7 @@ import Foundation
 #if canImport(FoundationXML)
 import FoundationXML
 #endif
+import SourceNoteKit
 
 /// Extracts every per-document source note from a FRUS volume's TEI XML.
 ///
@@ -40,14 +41,22 @@ import FoundationXML
 ///         nothing changes on Apple platforms
 ///   1.2 — 2026-12 (plan of record row L171, decision 906): the notices the Office prints for documents not yet
 ///         released aren't collected
+///   1.3 — 2026-12-22 (L171, the owner's answer 795): the caller passes the volume's id, and a volume of 1906 or
+///         earlier yields nothing
 public final class SourceNoteExtractor: NSObject, XMLParserDelegate, @unchecked Sendable {
 
     /// Extracts the whitespace-collapsed text of every `type="source"` element from a
     /// volume's TEI XML. Returns an empty array when the volume has no source notes.
     ///
-    /// - Parameter data: The raw TEI XML bytes.
+    /// A volume of 1906 or earlier has none, whatever it tags as one
+    /// (`SourceNoteParser.volumeCanHaveSourceNotes(_:)`, the owner's answer 795).
+    ///
+    /// - Parameters:
+    ///   - data: The raw TEI XML bytes.
+    ///   - volumeId: The volume's id, the name of its file.
     /// - Returns: One string per source note, in document order.
-    public static func extract(fromXML data: Data) -> [String] {
+    public static func extract(fromXML data: Data, volumeId: String) -> [String] {
+        guard SourceNoteParser.volumeCanHaveSourceNotes(volumeId) else { return [] }
         let delegate = SourceNoteExtractor()
         let parser = XMLParser(data: data)
         parser.delegate = delegate

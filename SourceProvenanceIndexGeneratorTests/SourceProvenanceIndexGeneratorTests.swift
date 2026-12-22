@@ -240,7 +240,7 @@ struct SourceNoteExtractorTests {
           </body></text>
         </TEI>
         """.utf8)
-        let notes = SourceNoteExtractor.extract(fromXML: xml)
+        let notes = SourceNoteExtractor.extract(fromXML: xml, volumeId: "frus1952-54v01")
         #expect(notes.count == 3)
         #expect(notes[0] == "763.72110/8937: Telegram")
         #expect(notes[1] == "Source: Department of State, S/S Files: Lot 60 D 627")
@@ -254,7 +254,7 @@ struct SourceNoteExtractorTests {
           <note type="source">Source: <hi type="source">RG 59</hi>, Central Files</note>
         </body></text></TEI>
         """.utf8)
-        let notes = SourceNoteExtractor.extract(fromXML: xml)
+        let notes = SourceNoteExtractor.extract(fromXML: xml, volumeId: "frus1961-63v01")
         #expect(notes.count == 1)
         #expect(notes[0] == "Source: RG 59, Central Files")
     }
@@ -278,11 +278,24 @@ struct SourceNoteExtractorTests {
           </div>
         </body></text></TEI>
         """.utf8)
-        let notes = SourceNoteExtractor.extract(fromXML: xml)
+        let notes = SourceNoteExtractor.extract(fromXML: xml, volumeId: "frus1981-88v16")
         #expect(notes == ["""
             Source: Central Intelligence Agency, Office of Support Services (DI), Job 90T00114R: Intelligence \
             Publications Files (1986–1987), Box 1, Folder 38. Secret; Noforn.
             """], "What is counted as a source note: \(notes)")
+    }
+
+    /// `frus1865p4` d3's mark, as its volume tags it and as the same words would be read in `frus1907p1`.
+    @Test("A mark in a volume of 1906 or earlier isn't a source note (the owner's answer 795)")
+    func anEarlyVolumeHasNone() {
+        let xml = Data("""
+        <TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body>
+          <div type="document" n="3" xml:id="d3"><head>Count Meysenbug to Baron Wydenbruck</head>
+          <note rend="inline" rendition="#center" type="source">[Translation.]</note></div>
+        </body></text></TEI>
+        """.utf8)
+        #expect(SourceNoteExtractor.extract(fromXML: xml, volumeId: "frus1865p4") == [])
+        #expect(SourceNoteExtractor.extract(fromXML: xml, volumeId: "frus1907p1") == ["[Translation.]"])
     }
 }
 

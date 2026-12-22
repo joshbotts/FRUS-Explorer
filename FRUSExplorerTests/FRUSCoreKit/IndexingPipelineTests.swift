@@ -11673,3 +11673,100 @@ struct SourceNoteClassAsFootnoteTests {
         }
     }
 }
+
+// MARK: - L171: a volume of 1906 or earlier has no source notes (index version 81)
+
+/// No document of a volume of 1906 or earlier stores a source note (plan of record row L171, the owner's answer 795, index
+/// version 81), and the words the volume printed stay in the text a search reads.
+///
+/// Two letters as their volumes print them, cut to a sentence. `frus1865p4` d3 opens *[Translation.]*, which the index
+/// stored as where the letter is kept. `frus1864p1` d201 opens with the British Treasury's own number, *57013/1.*, which it
+/// also filed under the State Department's Record Group 59. Each is indexed again as a letter of `frus1907p1`, the first
+/// volume that prints source notes, where a note of either shape is one: *File No. 3767/5.* is that volume's first.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (L171): initial implementation
+@Suite("L171: a volume of 1906 or earlier has no source notes (index version 81)")
+struct EarlyVolumeSourceNoteTests {
+
+    private static let translation = (id: "d3", mark: "[Translation.]", xml: """
+        <head><persName type="from">Count Meysenbug</persName> to <persName type="from">Baron Wydenbruck</persName></head>
+        <note rend="inline" rendition="#center" type="source">[Translation.]</note>
+        <dateline><placeName><hi rend="smallcaps">Vienna</hi></placeName>, <date calendar="gregorian" when="1865-04-27">\
+        <hi rend="italic">April</hi> 27, 1865</date>.</dateline>
+        <p><hi rend="smallcaps">Baron</hi>: It is with the deepest indignation that the imperial government has heard the news.</p>
+        """)
+    private static let treasury = (id: "d201", mark: "57013/1.", xml: """
+        <note rend="inline" type="source">57013/1.</note>
+        <head><persName type="from">Her Majesty’s Treasury</persName> to <persName type="to">Laird Brothers</persName>.</head>
+        <opener><dateline rendition="#right"><placeName><hi rend="smallcaps">Treasury Chambers,</hi></placeName> \
+        <date calendar="gregorian" when="1864-01-14"><hi rend="italic">January</hi> 14, 1864.</date></dateline></opener>
+        <p><hi rend="smallcaps">Gentlemen:</hi> In reply to your letter of the 12th instant, I am commanded by the lords \
+        commissioners of her Majesty’s treasury to acquaint you.</p>
+        """)
+
+    /// The first column of every row `sql` gives, an empty string for a null.
+    private static func column(_ sql: String, in dbURL: URL) throws -> [String] {
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(dbURL.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK, let db else {
+            throw NSError(domain: "EarlyVolumeSourceNoteTests", code: 1)
+        }
+        defer { sqlite3_close_v2(db) }
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else {
+            throw NSError(domain: "EarlyVolumeSourceNoteTests", code: 2)
+        }
+        defer { sqlite3_finalize(stmt) }
+        var values: [String] = []
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            values.append(sqlite3_column_text(stmt, 0).map { String(cString: $0) } ?? "")
+        }
+        return values
+    }
+
+    /// Indexes both letters twice, each in its own volume and again in `frus1907p1`, and gives the index's file.
+    private func indexed(in dir: URL) async throws -> URL {
+        let (pipeline, _) = try await makeTestPipeline(dir: dir)
+        let volumes = dir.appendingPathComponent("volumes")
+        let letters = [Self.translation, Self.treasury].map { (id: $0.id, xml: $0.xml) }
+        for (volume, documents) in [("frus1865p4", [letters[0]]), ("frus1864p1", [letters[1]]), ("frus1907p1", letters)] {
+            try writeTEIVolume(to: volumes.appendingPathComponent("\(volume).xml"), volumeId: volume, documents: documents)
+            try await pipeline.indexVolume(volume)
+        }
+        return dir.appendingPathComponent("test.sqlite")
+    }
+
+    @Test("A mark a volume of 1906 or earlier prints is stored as no source note, and files its document nowhere")
+    func anEarlyMarkIsNoSourceNote() async throws {
+        #expect(IndexingPipeline.currentDateIndexVersion >= 81, "an index stored before 81 keeps these marks as source notes")
+        try await withTempDir { dir in
+            let db = try await indexed(in: dir)
+            for (volume, id) in [("frus1865p4", "d3"), ("frus1864p1", "d201")] {
+                #expect(try Self.column("SELECT source_note FROM document_cache WHERE volume_id = '\(volume)'", in: db) == [""],
+                        "\(volume) \(id) stores a source note")
+            }
+            #expect(try Self.column("SELECT volume_id || '/' || document_id FROM document_sources ORDER BY 1", in: db)
+                    == ["frus1907p1/d201", "frus1907p1/d3"], "only the later volume's letters have a row")
+            // The same letters in the first volume that prints source notes: the rule goes by the volume, not the words.
+            #expect(try Self.column("""
+                SELECT source_note FROM document_cache WHERE volume_id = 'frus1907p1' ORDER BY document_id
+                """, in: db) == ["57013/1.", "[Translation.]"])
+        }
+    }
+
+    @Test("The mark's words stay in the document's text, and a search still finds them")
+    func theMarkStaysInTheText() async throws {
+        try await withTempDir { dir in
+            let db = try await indexed(in: dir)
+            for letter in [Self.translation, Self.treasury] {
+                // The same text as the later volume's copy, whose mark is stored as its source note too.
+                let texts = try Self.column("SELECT body_text FROM document_cache WHERE document_id = '\(letter.id)'", in: db)
+                #expect(texts.count == 2 && Set(texts).count == 1, "\(letter.id): \(texts)")
+                #expect(texts.first?.contains(letter.mark) == true, "\(letter.id) lost “\(letter.mark)”: \(texts)")
+            }
+            #expect(try Self.column("""
+                SELECT volume_id FROM frus_documents WHERE frus_documents MATCH '"translation"' ORDER BY volume_id
+                """, in: db) == ["frus1865p4", "frus1907p1"])
+        }
+    }
+}

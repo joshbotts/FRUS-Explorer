@@ -279,7 +279,7 @@ public enum ExternalCitationIndexRunner {
             // Decision 191: each document's parsed source note, which seeds an `Ibid.` that names
             // a file of its own first in the document — as `IndexingPipeline` seeds it.
             var sourceNoteOf: [String: (parsed: ParsedSourceNote, note: String)] = [:]
-            for note in DocumentNoteExtractor.extract(fromXML: data) where !note.documentId.isEmpty {
+            for note in DocumentNoteExtractor.extract(fromXML: data, volumeId: volumeId) where !note.documentId.isEmpty {
                 let parsed = parser.parse(note.note)
                 sourceNoteOf[note.documentId] = (parsed, note.note)
                 if let record = authority.record(forParsed: parsed, note: note.note) {

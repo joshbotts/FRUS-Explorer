@@ -134,7 +134,7 @@ public enum CollectionAuthorityRunner {
         guard let data = try? Data(contentsOf: url) else { return nil }
         let volumeId = url.deletingPathExtension().lastPathComponent
         let frontRows = FrontMatterSourcesExtractor.extract(fromXML: data)
-        let notes = DocumentNoteExtractor.extract(fromXML: data)
+        let notes = DocumentNoteExtractor.extract(fromXML: data, volumeId: volumeId)
         guard !frontRows.isEmpty || !notes.isEmpty else { return nil }
         return VolumeExtraction(volumeId: volumeId, frontRows: frontRows, notes: notes)
     }
