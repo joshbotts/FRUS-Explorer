@@ -691,6 +691,32 @@ struct CaptionStyleTests {
             """)
     }
 
+    // MARK: In a heading or a footer
+
+    /// iOS grays a grouped list's footer itself. A gray on a text there is half of that one, which is why no text in a heading
+    /// or a footer has one (`HeadingGraySourceTests`); a gray on the footer's outermost stack is not halved.
+    @Test("A gray on a text in a footer is half the list's own, and one on the footer's outermost stack is not",
+          arguments: Setting.all.filter { $0.contrast == .normal })
+    func aGrayOnAGray(_ setting: Setting) async throws {
+        let frames = SampleFrames()
+        let read = try await Self.read(List {
+            Section { Text(verbatim: "1") } footer: { SampleText(name: "own", frames: frames) { $0 } }
+            Section { Text(verbatim: "2") } footer: { SampleText(name: "text", frames: frames) { $0.foregroundStyle(.secondary) } }
+            Section { Text(verbatim: "3") } footer: {
+                VStack { SampleText(name: "stack", frames: frames) { $0 } }.foregroundStyle(.secondary)
+            }
+        }, frames, in: setting)
+        let own = try #require(read["own"]), text = try #require(read["text"]), stack = try #require(read["stack"])
+        #expect(Self.same(stack.gray, own.gray), """
+            \(setting.testDescription): a gray on the footer's outermost stack is \(Self.name(stack.gray)), and the list's own \
+            \(Self.name(own.gray)). iOS halves it now, so `HeadingGraySourceTests` should read stacks and labels too
+            """)
+        #expect(Self.ratio(text.gray, text.ground) < Self.ratio(own.gray, own.ground) - 1, """
+            \(setting.testDescription): a gray on a text in a footer reads \(String(format: "%.2f", Self.ratio(text.gray, text.ground))):1, \
+            and the list's own \(String(format: "%.2f", Self.ratio(own.gray, own.ground))):1. iOS no longer halves it, so the rule can go
+            """)
+    }
+
     // MARK: In a chosen row
 
     /// Two rows are chosen, because SwiftUI's own mark for a chosen row reached the first of two and not the second.

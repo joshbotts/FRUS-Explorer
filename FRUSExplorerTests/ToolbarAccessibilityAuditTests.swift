@@ -3923,6 +3923,181 @@ extension MaskedSwift {
     }
 }
 
+// MARK: - HeadingGraySourceTests (L164)
+
+/// Source gate: **on iPhone and iPad, no text in a list's heading or footer has a gray of its own.**
+///
+/// ## The defect it stops
+/// iOS draws a section's heading, and a grouped list's footer, in a gray of its own, and `.foregroundStyle(.secondary)` on
+/// a text there is half of that gray: 1.71:1 on the gray around the list and 1.74:1 in a plain list, beside words at 3.29:1
+/// and 3.44:1. Seven lines read so (the owner's answer 828), the Archives Visits list's footer among them.
+///
+/// ## What it pins
+/// Every `Text` in the heading or footer of a `Section` or a `WrappingFooterSection`, as iOS compiles it, chains no
+/// `.secondary`, `.tertiary` or `.quaternary`: written there, passed to `header:` or `footer:`, or in a member of the same
+/// type that is named there. ``waiting`` lists the one line that has an answer of its own to wait for.
+///
+/// A gray on the slot's OUTERMOST stack or label is not read, because iOS doesn't halve that one: New Batch Run's footer
+/// under **Start** has one, and reads 3.29:1. `CaptionStyleTests.aGrayOnAGray` draws both.
+///
+/// ## Where it can fail
+/// Source scans, so the same answer on every destination. A heading that is a view type of its own is not followed, and a
+/// gray on a stack inside the outermost one, which iOS halves as it does a text's, is not read. A plain list's footer has no
+/// gray of its own on iOS, so a text there may have one; none does.
+///
+/// Version history:
+///   1.0 — L164: initial implementation
+struct HeadingGraySourceTests {
+
+    /// One text with a gray of its own in a heading or a footer.
+    struct Gray: Hashable, CustomStringConvertible {
+        /// The file, under the source root.
+        let path: String
+        /// The 1-based line of the `Text`.
+        let line: Int
+        /// The text's arguments, with comments and strings blanked and the spaces taken out.
+        let text: String
+        var description: String { "\(path):\(line) Text\(text)" }
+    }
+
+    /// The lines that wait for the owner, each a file and its text's arguments. Chronology's line under each day's heading is
+    /// in three screenshots and three App Store pictures.
+    static let waiting: Set<String> = ["Chronology/ChronologyView.swift (aggregateLine(group))"]
+
+    /// How many headings and footers iOS compiles: a floor, so a scan that found none cannot pass.
+    static let slotFloor = 250
+
+    /// The app's source root.
+    private static let sourceRoot: URL = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .appendingPathComponent("FRUSExplorer")
+
+    /// Every heading and footer in `source` as iOS compiles it, and each text in one that has a gray of its own.
+    static func read(_ source: String, path: String) -> (slots: Int, grays: Set<Gray>) {
+        let code = MaskedSwift(source).compiled(for: .iOS).code
+        let types = code.typeDeclarations(file: 0)
+        let members = types.flatMap { type in code.members(in: type.body).map { (type: type.name, name: $0.name, body: $0.body) } }
+        var slots = 0
+        var grays: Set<Gray> = []
+        /// Reads the texts in `range`, then those of each member of `type` it names.
+        func read(_ range: Range<Int>, in type: String?, visited: inout Set<String>) {
+            for offset in code.wordOffsets("Text", in: range) {
+                guard let text = code.call(named: "Text", at: offset), let arguments = text.arguments else { continue }
+                let isGray = code.modifierChain(after: text.end).contains { modifier in
+                    guard modifier.name == "foregroundStyle", let style = modifier.arguments else { return false }
+                    return ["(.secondary)", "(.tertiary)", "(.quaternary)"].contains(code.text(style).filter { !$0.isWhitespace })
+                }
+                if isGray {
+                    grays.insert(Gray(path: path, line: code.line(at: offset),
+                                      text: code.text(arguments).filter { !$0.isWhitespace }))
+                }
+            }
+            for member in members where member.type == type && !member.body.contains(range.lowerBound) {
+                guard code.wordOffsets(member.name, in: range).contains(where: { code.referencesOwnMember(at: $0) }),
+                      visited.insert(member.name).inserted else { continue }
+                read(member.body, in: type, visited: &visited)
+            }
+        }
+        for name in ["Section", "WrappingFooterSection"] {
+            for offset in code.wordOffsets(name) {
+                guard let call = code.call(named: name, at: offset) else { continue }
+                let type = types.filter { $0.body.contains(offset) }.min { $0.body.count < $1.body.count }?.name
+                var ranges = call.labelledClosures.filter { ["header", "footer"].contains($0.label) }.map(\.range)
+                if let arguments = call.arguments, ["header", "footer"].contains(where: { code.passesLabel($0, arguments) }) {
+                    ranges.append(arguments)
+                }
+                for range in ranges {
+                    slots += 1
+                    var visited: Set<String> = []
+                    read(range, in: type, visited: &visited)
+                }
+            }
+        }
+        return (slots, grays)
+    }
+
+    @Test("No text in a list's heading or footer has a gray of its own on iPhone and iPad, but the lines that wait for the owner")
+    func noTextHasAGrayOfItsOwn() throws {
+        let paths = try FileManager.default.subpathsOfDirectory(atPath: Self.sourceRoot.path)
+            .filter { $0.hasSuffix(".swift") }
+            .sorted()
+        #expect(paths.count > 300, "scanned \(paths.count) Swift files under \(Self.sourceRoot.path)")
+        var slots = 0
+        var grays: Set<Gray> = []
+        for path in paths {
+            let found = Self.read(try String(contentsOf: Self.sourceRoot.appendingPathComponent(path), encoding: .utf8), path: path)
+            slots += found.slots
+            grays.formUnion(found.grays)
+        }
+        #expect(slots >= Self.slotFloor, "the scan found \(slots) headings and footers, under \(Self.slotFloor): it is not finding them")
+        let unexpected = grays.filter { !Self.waiting.contains("\($0.path) \($0.text)") }
+        #expect(unexpected.isEmpty, """
+            \(unexpected.count) line(s) of a heading or footer are grayed twice on iPhone and iPad, once by the list and once \
+            by the app. Take the app's gray off: \(unexpected.map(\.description).sorted().joined(separator: ", "))
+            """)
+        let mended = Self.waiting.subtracting(grays.map { "\($0.path) \($0.text)" })
+        #expect(mended.isEmpty, "no longer grayed twice, so take it off the waiting list: \(mended.sorted())")
+    }
+
+    /// One fixture: a file, and the texts in it that have a gray of their own in a heading or footer.
+    struct Fixture: Sendable, CustomTestStringConvertible {
+        /// What the fixture shows.
+        let label: String
+        /// The file.
+        let source: String
+        /// The arguments of each text the scan should find, in no order.
+        let expected: Set<String>
+        var testDescription: String { label }
+
+        /// Every fixture, one rule each.
+        static let all: [Fixture] = [
+            Fixture(label: "a text in a footer", source: """
+                struct V: View { var body: some View { List { Section { Text(a) } footer: { Text(b).font(.caption).foregroundStyle(.secondary) } } } }
+                """, expected: ["(b)"]),
+            Fixture(label: "a count inside a heading's stack", source: """
+                struct V: View { var body: some View { List { Section { Text(a) } header: { HStack { Text(b); Text(c).foregroundStyle( .tertiary ) } } } } }
+                """, expected: ["(c)"]),
+            Fixture(label: "a gray on the footer's outermost stack, which iOS doesn't halve (control)", source: """
+                struct V: View { var body: some View { List { Section { Text(a) } footer: { VStack { Text(b) }.foregroundStyle(.secondary) } } } }
+                """, expected: []),
+            Fixture(label: "a gray in a row (control)", source: """
+                struct V: View { var body: some View { List { Section { Text(a).foregroundStyle(.secondary) } footer: { Text(b) } } } }
+                """, expected: []),
+            Fixture(label: "a color, which is no level (control)", source: """
+                struct V: View { var body: some View { List { Section { Text(a) } footer: { Text(b).foregroundStyle(Color.secondary) } } } }
+                """, expected: []),
+            Fixture(label: "a text in a function the heading names", source: """
+                struct V: View {
+                    var body: some View { List { Section { Text(a) } header: { title(1) } } }
+                    private func title(_ n: Int) -> some View { VStack { Text(b); Text(c).foregroundStyle(.secondary) } }
+                }
+                """, expected: ["(c)"]),
+            Fixture(label: "a text passed to footer:", source: """
+                struct V: View { var body: some View { Form { Section(footer: Text(b).foregroundStyle(.secondary)) { Text(a) } } } }
+                """, expected: ["(b)"]),
+            Fixture(label: "a gray only the Mac compiles (control)", source: """
+                struct V: View { var body: some View { List { Section { Text(a) } footer: {
+                    Text(b)
+                    #if os(macOS)
+                        .foregroundStyle(.secondary)
+                    #endif
+                } } } }
+                """, expected: []),
+            Fixture(label: "a WrappingFooterSection's footer", source: """
+                struct V: View { var body: some View { List { WrappingFooterSection { Text(a) } footer: { Text(b).foregroundStyle(.secondary) } } } }
+                """, expected: ["(b)"]),
+        ]
+    }
+
+    @Test("The scan reads each fixture as it should", arguments: Fixture.all)
+    func theScanReadsAFixture(_ fixture: Fixture) {
+        let found = Self.read(fixture.source, path: "F.swift")
+        #expect(found.slots == 1, "\(fixture.label): the scan found \(found.slots) headings and footers in it, expected one")
+        #expect(Set(found.grays.map(\.text)) == fixture.expected, "\(fixture.label): the scan found \(found.grays.map(\.description))")
+    }
+}
+
 // MARK: - ChosenRowSourceTests (L164)
 
 /// Source gate for #2317: **each list whose rows can be chosen on an iPhone or iPad says which rows are.**

@@ -2478,7 +2478,7 @@ struct SourceExplorerView: View {
                     if !relatedDocs.isEmpty {
                         Text("\(relatedTotalCount)")
                             .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            // No gray of its own: the list grays a heading, and iOS would halve it (`HeadingGraySourceTests`).
                     }
                 }
             } footer: {

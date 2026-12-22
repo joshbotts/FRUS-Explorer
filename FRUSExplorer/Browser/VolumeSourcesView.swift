@@ -909,7 +909,7 @@ struct CrossVolumeProvenanceContent: View {
             } footer: {
                 Text(collectionTitle)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    // No gray of its own: the list grays a footer, and iOS would halve it (`HeadingGraySourceTests`).
             }
         }.measuresLastRows()
     }
