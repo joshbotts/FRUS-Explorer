@@ -344,7 +344,7 @@ struct CorporaIndexView: View {
             // While choosing, the List's own selection takes the row, so it is no button. Its texts stay as they are, as a
             // row of Settings' list has them, and the List's cell carries the selection.
             rowLabel(corpus)
-                .tag(corpus.id)
+                .chosenInList(selection.contains(corpus.id)).tag(corpus.id)
             #endif
         } else {
             openButton(corpus)
@@ -698,7 +698,7 @@ struct CorpusDocumentsView: View {
                     }
                     #else
                     // While choosing, the List's own selection takes the row, so it opens nothing.
-                    chosenRow(ref).tag(ref.key)
+                    chosenRow(ref).chosenInList(chosen.contains(ref.key)).tag(ref.key)
                     #endif
                 } else {
                     documentRow(ref, state: state, entry: entry, isDownloading: isDownloading,

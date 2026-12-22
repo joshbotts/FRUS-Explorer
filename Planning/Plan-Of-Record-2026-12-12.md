@@ -2072,6 +2072,59 @@ They are the planning session's, and the owner can change any of them.
 1229. **A job number is told by its repository.** All 2,420 source notes with one have "Central Intelligence Agency" as theirs, and no other lot number does.
 1230. **A lot cited through the National Archives keeps the box its note stores** (68 notes). There each box is a target of its own, so its label has to say which.
 
+### L177's, 2026-12-22
+
+*1231, 1232 and 1243 are the owner's: answers 827, 841 and 843. The rest are L177's own, and stand until the owner keeps them or says otherwise.*
+
+1231. **One note to the Office of the Historian is drafted, for the owner to read, change and file** (the owner's answer 827, "Yes, draft it", at 13:23:11 UTC on 2026-12-22, over "Not now" and over hearing more first). It joins November's finished draft, `OH-Note-2026-11-06.md`, which was never filed, and the errors found since. Nothing goes to the Office unless the owner sends it. The orchestrator's advice, given with the question: send it after 1.1.1 is out, because the Office's corrections change volumes the release is built from.
+
+1232. **The owner kept L169's and L167's own choices** (the owner's answer 841, "Keep them all", at 15:57:53 UTC on 2026-12-22, the recommended choice, over changing some, and over hearing more): decisions 1198 to 1204, 1207 to 1217 and 1220 to 1230, 29 in all. The owner had a list of the 13 a reader would notice, with the way not taken where there was one, and a picture of the four menus of 1216 and 1217 before and after, and was told that keeping them all covers the other 16. The introductions of the two lists above stay as they are: this decision answers them.
+
+1233. **What settles a wrong date:** a file number, a List of Papers, a reply, a receipt, a heading, or the same meeting in another volume. A document's place between its neighbors counts only when the printed date fits there and the stored one doesn't. An enclosure can't be later than the despatch that carried it. A row that none of these settles is a question.
+
+1234. **What settles a wrong page link** is what its own sentence says it cites. Where that is another *Foreign Relations* volume, both pages were read.
+
+1235. **A date the volume's editors corrected in brackets is an error when the correction is a firm day, month or year,** since the Office's guidelines have a mark for a value corrected to follow the editors (`#date_editorial-correction`). A correction the editors doubted, or one of an hour, is a question about the Office's practice.
+
+1236. **A time printed "Z" and stored in another zone is an error.** The Office's own stylesheet gives such a time `+00:00`.
+
+1237. **The note's order:** documents' own dates first, since the stored date decides where a document falls in a search by date; then page links; then papers filed inside others; and questions about practice last.
+
+1238. **One script holds the rules and the verdicts,** and stops when a rule finds a date or a link that no verdict covers, so no row can go out unread. It reads the files from git, and touches no checkout. At a later commit it looks for each row by the words around it, since lines and document numbers move.
+
+1239. **Of November's three findings in passing, one goes in:** the five inclosures of `frus1871`'s paper No. 153 made documents of their own, which the List of Papers settles. The two wrong page numbers in `frus1870`'s List of Papers, and the year of `frus1867p1`'s `d380`, stay out: only the page can settle the first, and the print has the second.
+
+1240. **October's report is corrected on one point,** in two sentences the owner can take out. It said that none of its errors is visible to validation. The Office's rule `date-matches-attributes` warns about 343 of the 383 wrong dates. That comes from a copy of the rule in Python, and not from a run of the Office's.
+
+1241. **November's note is marked as replaced, and stays where it is.** The session log cites its path, and the new script reads its list of papers.
+
+1242. **The note says that an AI model read the rows,** and asks the Office to look at one before it changes a file, in a sentence the owner can take out. October's report didn't say who had read its rows. "Confirmed" is a request to change a file, so the reader should know whose word it is.
+
+1243. **The note goes into the public repository as it stands** (the owner's answer 843, "Yes, as it stands", at 16:44:23 UTC on 2026-12-22, the recommended choice, over changing it first, and over hearing more first), so that its links to the lists work. The two sentences on October's report, the one that says an AI model did the reading, and the questions all stay in. The owner was told that anyone can read it there before it's sent, Part B included, and that it can still be changed. **This isn't a yes to sending it:** nothing goes to the Office but by the owner's own hand, and the advice is after 1.1.1.
+    - **Changed since the owner read it,** at the orchestrator's request: item 4 says why two of the dates change year, and Part B says what the orchestrator checked and names the four volumes of 1945 that have a List of Papers. Naming them showed that one sentence of Part A's limits was wrong, and it now gives the count, 161 of 553.
+
+### L164's, 2026-12-22
+
+*1244 to 1246 are the owner's: answers 835, 828 and 840. 1247 is the orchestrator's, told to the owner, who can still say no. The rest are L164's own, and stand until the owner keeps them or says otherwise; the orchestrator agreed to 1251 first.*
+
+1244. **Captions in lists keep today's gray, and darken when Increase Contrast is on** (the owner's answer 835, "A, as recommended", at 15:04:40 UTC on 2026-12-22). Over 4.5:1 or more for everyone, which would have put 112 of 114 screenshots out of date, and over iOS's own caption gray, which is paler than today's in a light list. The Mac keeps its own captions.
+
+1245. **Three small faults are mended** (the owner's answer 828, "Yes, all three", at 13:27:55 UTC on 2026-12-22): no word cloud behind the indexing banners under Increase Contrast or Reduce Transparency; a red icon on **Clear Log**, **Clear Filters**, **Clear working corpus**, **Delete Tag** and **Delete Project**; and headings and footers grayed once. The answer was given on eleven lines. Six of them are doubled, and those are mended, with History's "Showing N of M", which the orchestrator added at 15:46 UTC as the same fault.
+
+1246. **Chronology's line under each day's heading is grayed once, in 1.1.1** (the owner's answer 840, "Yes, in 1.1.1", at 15:55:50 UTC on 2026-12-22). The pictures that show it stay until they're next retaken.
+
+1247. **With Increase Contrast on, a caption that is itself a link takes the link's own color whole,** so it still looks like one. A caption under a link's title, an arrow beside one and the subject beside **Filter by subject…** turn gray with the rest.
+
+1248. **The gray is given once, by an overload, and only the two calls that named their type are edited.** A new `.foregroundStyle(.secondary)` anywhere in the app has it from the start.
+
+1249. **In a row chosen in a list, a caption takes the row's own text color once the switch is on,** and the list says which rows are chosen, since SwiftUI's own mark reaches one of several.
+
+1250. **Without its cloud, the indexing banner is as short as its lines,** as it already was whenever the cloud was elsewhere. The picture the owner saw kept the taller band.
+
+1251. **The red icons are mended on iPhone and iPad alone.** The Mac's buttons have black words.
+
+1252. **A gray on a heading's or footer's outermost stack or label stays,** since iOS doesn't halve it, and `HeadingGraySourceTests` reads texts alone. `CaptionStyleTests.aGrayOnAGray` fails if iOS changes either.
+
 ---
 
 ## 1. The rows, in landing order
@@ -2147,6 +2200,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L155 | — | The watchdog ends a launch hang at once and records the runner's disk | After L154 (answers 675 and 677) | — |
 | L156 | — | The Live Activity tests wait for the queue to open before they wait for it to end | After L155 (answer 683) | — |
 | L157 | — | C's watchdog times a silence from the log's last write and keeps its evidence through a failure or a cancellation | After L156 (answer 685) | — |
+| L177 | — | One note to the Office of the Historian, on errors in its files | The note itself: to read, change and file (answer 827) | — |
 
 **After the reset:** the copy rows for Archives and the analytics screens are L175 and L176. The analytics one follows L171 and L172, whose sentences it mustn't undo.
 
@@ -2172,7 +2226,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - Source Explorer's two views, `SourceExplorerView.swift` and `MacSourceExplorerView.swift`: L163, L164 for one line, L173, L175.
 - `CentralFilesClassifier.swift`: L163, L175.
 - `CompilationView.swift` and `MacCorpusBrowserWindow.swift`: L162, L175, and L164 for one line of the first.
-- `AnalyticsView.swift`: L164 for one line, L169, L173, L174, L176.
+- `AnalyticsView.swift`: L169, L173, L174, L176.
 - `ArchivalAnalyticsExport.swift`: L169, L171, L176.
 
 ### Wave 1
@@ -3653,6 +3707,46 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **What's wrong:** the system's gray for captions measures 4.00:1 in a light list, under the 4.5:1 the app holds its own colors to.
 - **First:** whether one shared setting can reach every list, since the app asks for that gray in about 1,250 places. Then the owner chooses from pictures.
 
+**L164's record, 2026-12-22.** Built on `claude/l164-caption-gray` from `v2` at `b47112aa` (#2326), in its own session and worktree, `l164-caption-gray-013908`. It takes issue #2317, on the owner's answers 835, 828 and 840. No index version, no stored property, no setting, no shared code. Commits, each able to come out alone: `ab6ee5ce2`, the captions; `691420dc8`, the lines that are links; `6e12c7b7c`, the banner; `6334f734d`, the red icons; `272b9aa7a`, seven headings and footers; `4a101851a`, the Mac's line; `b6a807bcd`, Chronology's line; the merge of `v2` at `97611d5c`, `8cd72d975`; and the plan's records.
+
+- **What a reader meets, with Increase Contrast on, on iPhone and iPad:**
+
+| Where | Before | Now |
+|---|---|---|
+| A caption in a list: on white; in dark, on a card | 4.00:1; 4.98:1 | 5.97:1; 7.11:1 |
+| The palest gray in a list, such as a volume's id: on white; in dark, on a card | 1.84:1; 2.28:1 | 4.45:1; 4.95:1 |
+| A caption on a bar or a see-through card, in light appearance | 2.8:1 to 3.4:1 | 5.6:1 or more |
+| A caption in a row chosen in a list: on an iPad, blue; on an iPhone, gray | 2.25:1; 3.42:1 | the row's own text color, 4.57:1; 11.09:1 |
+| A caption that is itself a link: three credits in Full Notices, and the filing manuals | half the link's blue, 2.06:1 | the link's own blue, 4.57:1 |
+| A caption or a small arrow under or beside a blue title | half the title's blue, 2.06:1 | gray, 5.97:1 |
+| The line and the icon beside **Rebuild From Scratch** | pale red, 2.35:1 | gray, 5.97:1 |
+| The indexing banner, its blue line | about 3.1:1 over the word cloud | 4.2:1; no cloud, under Reduce Transparency too |
+
+- **With the switch off,** five red buttons have a red icon where it was blue; seven headings and footers read 3.29:1 where they read 1.71:1; and Chronology's line under each day reads 3.44:1 where it read 1.74:1. No caption changes.
+- **On the Mac,** the line under *Downloading…* takes the captions' gray in place of the palest. It, *Downloading…* and *Loading contents…* are localized.
+- **Why lists were left out:** SwiftUI's `.secondary` is half of whatever style is around it. In a list's row that is plain black or white, and half of it takes no notice of the switch.
+- **The captions' style,** `CaptionStyle` in `Theme/FRUSTheme.swift`, and two `foregroundStyle` overloads on iPhone and iPad that take it alone. Swift prefers them to SwiftUI's generic one wherever the argument can be `.primary`, `.secondary` or `.tertiary`, a line that chooses between two included. The app asks for `.secondary` 1,259 times and for `.tertiary` 180, and every one that iOS compiles takes it with no edit. Two lines that named their type were changed by hand (the paper said sixteen: six of those are colors, which answer the switch by themselves, two are the Mac's, and six are caught). With the switch off it returns SwiftUI's own level.
+- **Chosen rows.** On an iPad a chosen row is solid blue, where the system's gray reads 2.06:1, under today's 2.25:1. SwiftUI's `backgroundProminence` should mark such a row and marked the first of two under iPadOS 27.0, and none in a Catalyst list, so each of the four lists whose rows can be chosen says which are (`chosenInList(_:)`).
+- **Which headings and footers were doubled.** iOS halves a gray the app puts on a text in a heading or a grouped list's footer, and doesn't halve one on the slot's outermost stack or label. A first scan counted eleven lines, and five of them are of the second kind and always read 3.29:1: the headings of Corpus Analytics' table, the Session Log's footer, both footers under **Start** in New Batch Run, and the footer of an Archives Visit's documents. They're left alone. A better scan, which follows helpers, found History's and Chronology's.
+- **The red icons:** a tint on the button doesn't reach a label's icon. A foreground style does, and fades with the words when the button is off. On the Mac these are push buttons with a black icon and black words, so nothing is done there.
+- **Shown first** (decision 183):
+    - **The captions, the links, the banner and the red icons:** from one build, with the old behavior put back by a throwaway switch, 8 of the 12 drawing tests failed, with 37 issues. As committed, none.
+    - **The headings and footers:** `HeadingGraySourceTests` reads 296, and over `v2` it fails on exactly the eight. The shipping app shows one of them: in `ios/chronology`, "3 volumes · 1 subseries" is #C4C4C6 on white, 1.74:1.
+    - **The chosen rows:** `ChosenRowSourceTests` fails over `v2` on all three files that hold the four lists. The row's own first build drew the second of two chosen rows dark gray on blue, which its pictures caught and its tests had not.
+- **Checks:**
+    - **Small test apps** on iOS 27.0 and iPadOS 27.0, with macOS 27.3 for the Mac: each way of putting a gray on, on every ground the app uses. With the switch off, the style and SwiftUI's own read the same in 1,192 of 1,196 samples; the other four are on an iPad's see-through bars, whose texture moves a color by up to five levels. The captions' grays were read under iOS 26.5 and 27.2 too, and match 27.0.
+    - **The real screens,** 184 pictures from two builds, before and after, light and dark, switch off and on: a volume's page, Search, its Filters, Volumes & Storage, Full Notices, the catalog lookup's filing manuals, Sync Diagnostics with and without a log, Archives Visits, Chronology, both banners and a list with chosen rows, on an iPhone 17; chosen rows, banners, Full Notices, storage and the manuals on an iPad Air 11-inch (M4). With the switch off, the 32 pairs that hold nothing mended are the same picture, pixel for pixel.
+    - **In development,** at the tree of `b6a807bcd`: 12 drawing tests; 3,012 tests in 343 suites that read what the row changed, 3,007 passed and 5 skipped, four of which need the volumes' folder; the interface tests that choose rows, 3 of 3 on the iPhone and on the iPad (`WorkingCorpusCombineUITests`, and `CollectionListManagementTests`' Edit); and the Mac build. No warning but the two known ones.
+    - **The landing set,** at `8cd72d975` (tree `246adbaac`), over `v2` at `97611d5c`, from 17:43 to 18:03 UTC on 2026-12-22: build-for-testing on an iPhone 17 under iOS 27.0; the whole unit target, 9,845 tests in 1,247 suites, 9,828 passed and 17 skipped, as before; the Mac build; and the hygiene checks, 7 of 7. No warning but the two known ones. The diff names no package input, so `swift test` wasn't owed.
+- **Not run:** a device; VoiceOver, which none of this touches; and the Mac's one line on its own screen, which was only built.
+- **For the TestFlight notes:** "On iPhone and iPad, Increase Contrast now darkens the captions in lists too."
+- **Captures this makes stale:** none. Chronology's line is in `ios/chronology`, `ipad/chronology`, `ipad/chronology-save-corpus`, three App Store pictures and the tour's step 11, and the owner keeps those until they're next retaken (840).
+- **Seen and left alone:**
+    - **Two lines in a chosen row on an iPad** are dark gray on blue, with the switch on or off, and by the code in 1.1 too: a working corpus's coverage line in Settings, and the line in Browse that says a corpus was cut short. They ask for `Color.secondary`, which no style reaches.
+    - With the switch off, a caption in a light list stays at 4.00:1, and iOS's own headings and footers at 3.29:1. That's choice A.
+    - A dimmed button in a list keeps a bright blue icon beside black words, such as *Copy to Clipboard* with no log. SwiftUI draws it so.
+    - The Corpus Browser's *Error* title is still a plain literal.
+
 **L165. A third title line in a narrow iPad window, four Mac windows' "+", and the titles in exported citations** (#2318 and #2319; found by L150 and L149). Medium; app code. Started 2026-12-21.
 - **#2318:** in an iPad window 375 points wide, two lines cut 248 of the 553 volume titles, and three would cut 115. The owner took the third line there, and two everywhere else (answer 733).
 - **#2319:** in four of the Mac's windows, the tab bar's "+" opens an empty tab. Three stop taking tabs, as Project Home and the note window did in #2289. A document's window keeps its tabs, and its "+" opens the start page (answer 734).
@@ -3775,6 +3869,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Captures it makes stale,** the owner's to retake: `ipad/trip-packet.png`, `ipad/trip-packet-options.png` and `macos/trip-packet.png`, whose first target is now *S/S–NSC Files, Lot 63 D 351, RG 59, Department of State*. The App Store's frame 05 is made from the first and the last of them, and the website's tour picture `packet.jpg` is cut from the first. All of them are right for 1.1, so they go with 1.1.1's own.
 - **For the TestFlight notes:** "An Archives Visit now calls a lot file by the name FRUS prints for it, such as S/S–NSC Files. And a volume that couldn't be indexed is marked at once, not after the next launch."
 - **Owed after the merge:** the web edition's note, and the memory hub's record.
+- **Merged** as #2327, `4c8efe9c`, a squash onto `b47112aa` (#2326, L169's) at 16:00:10 UTC on 2026-12-22, by the orchestrator, from its head `f31adb7a`, whose tree, `c60bed0f1`, it keeps; auto-merge was off, and it closed no issue. A passed, and GitHub gave B no runner, so it merged on the Mac's landing set (the owner's answer 648). Recorded by L177, at its head.
 
 **L168. The days two presidents share, in the app** (the owner's answers 722 and 723, decisions 1139 and 1140). Medium, about L97's size; shared code, and a new bundled file. After L167. No index change.
 - **What it does:** 146 documents are placed one by one, from a list that ships with the app, and a rule places any that aren't on it. Three places take the list: the administration profiles' generator, the semantic map's term scope, and the Collections chronology.
@@ -4059,6 +4154,48 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **For the TestFlight notes:** none; testers see no change.
 - **Owed:** after the merge, the memory hub's record. No shared code changed, so the web edition has no note.
 - **Merged** as #2307, `6918a187`, a squash onto `b6addd78` (#2306, L156's) at 19:53:36 UTC on 2026-12-18, from its head `d398d1de`, whose tree, `6439ae7a7`, it keeps; auto-merge was off, and it closed no issue. A and B passed. Recorded by L143, at its head.
+
+**L177. One note to the Office of the Historian, on errors in its files** (the owner's answer 827, decision 1231). Documents and data only, and a great deal of reading. Started 2026-12-22. R14 doesn't wait for it.
+- **What it makes:** the note, in two parts: one the owner can send as it stands, and one for the owner alone. Beside it, one read-only script and a list for each kind of error. November's note is marked as replaced.
+- **What it may not do:** post anything, download a page image, or put a row in the note that nobody has read.
+- **After it lands:** one command says what still stands at any later commit of the Office's, and on which line.
+
+**L177's record, 2026-12-22.** Built on `claude/l177-office-note` from `v2` at `73aec70f` (#2325), in its own session, in the worktree L163 left, `l163-pre-1906-placement-e5de95`. It changes files under `Planning/` alone: no app code, no test and no bundled file. Nothing was posted to the Office. `v2` was merged in at `4c8efe9c` (#2327): the plan's decisions and the session log met L169's and L167's, which stay first.
+
+- **What it made:** `OH-Note-2026-12-22.md`, and in the folder of that name `office_errors.py` (standard library alone), its printout `summary.txt`, and ten lists.
+- **What the note reports,** at the Office's `e971439bc`, each count "at least":
+
+| | What | How many |
+|---|---|---|
+| 1 | Documents' own dates that aren't the ones printed | 383 in 122 volumes |
+| 2 | Page links that open the wrong page | 2,115 in 219 volumes |
+| 3 | Papers filed inside an earlier paper (November's) | 196 in 44 volumes, and 8 questions |
+| 4 | Old-style dates stored as if new style | 237 in 45 volumes |
+| 5 | Times printed "Z" and stored in another zone | 96 in 7 volumes |
+| 6 | Clock times that aren't the ones printed | 214 in 116 volumes |
+| 7 | Dates of enclosures, and others inside documents | 194 in 76 volumes |
+| 8 | Dates the editors corrected, stored uncorrected | 331 in 134 volumes, 201 of them questions |
+| 9 to 11 | Two volumes' lists, printed numbers stored as source notes, and single items (November's, but for most of the last) | 2, 385 and 10 |
+
+- **More than the brief had.** Its first look read only a plain "Month D, YYYY" in a document's first date, and one volume's links. Part B's B.2 sets the two side by side.
+- **One cause each, by the look of it:** `frus1977-80v03`'s 70 dates, where every 4th to 9th of a month is stored as the 1st; `frus1950v07`'s 18, a month early; the month of receipt in `frus1870` and `frus1871`; `frus1865p3`'s 21 between `d371` and `d403`, each stored as the 3rd, the 4th or the 8th of its month; and page numbers linked wherever one was printed, 1,734 of them to a page of their own volume.
+- **Found on the way:**
+    - The Office's own rule warns about most of the wrong dates already. It gives 3,774 warnings in all. For 1,183 the only reason is an afternoon hour printed `p. m.` with a space, or `p.m`, which it reads as morning.
+    - `frus1881`'s `d636` was first called right, and isn't: it prints the old style alone, and its own note says so. A search for others like it found eight.
+- **Checked:**
+    - **November's two scripts,** run again at `e971439bc`: all five items on the same lines, and both lists byte for byte.
+    - **Every candidate,** read where it stands. The script stopped on about 80 that had been read as right and not recorded.
+    - **Forty confirmed rows at random, read again** as if new: none changed its mark, and one got a better reason. **Forty links more:** none wrong, and one missed neighbor added.
+    - **All 348 quotations in the lists** looked up in the files. Three weren't word for word, and were corrected.
+    - **The script twice at `e971439bc`:** the same eleven files, byte for byte. **At a made-up later commit,** in a clone of the row's own (corrections, moved lines, a paper restored with every document after it renumbered, and one new error): it found every row, said which were corrected, and named the new error. **At the Office's files of 2025-09-29:** every row but two, whose volumes had no documents yet.
+    - **By the orchestrator,** before the owner saw the note (from 16:34 to 16:41 UTC): all 4,159 rows looked up at their lines, 62 drawn at random read with their reasons and agreed with, both commands run, and the group claims tried with code of its own. It asked why the year of two old-style dates changes, which the list now says, and for the names of the four later volumes that have a List of Papers.
+    - **Naming those four found a wrong sentence.** The note had said that every volume after 1945 but four has none, as November's summary does. The four are of 1945 (`frus1945v01`, `frus1945Malta`, `frus1945Berlinv01` and `frus1945Berlinv02`), and no volume from 1946 on has one. A second count of all 553, by November's definition, gives its figures: 161 have one and 392 have none. The note now gives the whole count.
+- **Not run:** the Office's own rule, which was copied into Python (it gives the right answer on all seven dates of the Office's test of it); and any build or test here, since no code changed. No page image was downloaded: 191 rows wait on the page, and Part B lists them. Links outside documents weren't read.
+- **Repository checks:** `Scripts/check_repo_hygiene.py` passed 7 of 7.
+- **For the TestFlight notes:** none.
+- **The owner let it into the repository** as it stands (decision 1243). **What still waits on the owner:** B.1's five choices, and sending it. The links in Part A work once this is on `v2`.
+- **Owed:** after the merge, the memory hub's record. No shared code changed, so the web edition has no note.
+- **Merged** as #2328, `97611d5c`, a squash onto `4c8efe9c` (#2327, L167's) at 17:40:19 UTC on 2026-12-22, by the orchestrator, from its head `3789dfd8`, whose tree, `0d0e587f8`, it keeps; auto-merge was off, and it closed no issue. A and B passed. Recorded by L164, at its head.
 
 ---
 
@@ -4469,6 +4606,7 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 - **Once 1.1.1 is done and checked, if the Office hasn't published:** whether it waits (decision 851).
 - **For 1.1.1:** the version number; TestFlight's archives, uploads and tags; the device pass; the map's region names; the shard push; App Store Connect; and the Privacy Policy pasted again, once L174 lands (decision 1164).
 - **For after 1.1.1:** the iCloud schema deploy that a collection's own numbers need (decision 1156, answer 764).
+- **After 1.1.1 is out:** reading, changing and filing the note to the Office of the Historian, `OH-Note-2026-12-22.md` (L177). Its Part B has the five things to decide, and the command that says what still stands that day.
 - **Keep until R14 has used it:** `~/Library/Caches/FRUS-Explorer/r11/`.
 - **Whenever they like:** deleting R12's test leftovers, and the iPad's sysdiagnose in Downloads, which has been read (the owner's checklist, §5); and archiving R11's session from the sidebar.
 

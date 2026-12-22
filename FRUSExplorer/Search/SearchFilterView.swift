@@ -901,7 +901,7 @@ struct SearchFilterView: View {
                         Label(String(localized: "search.corpus.clear",
                                      defaultValue: "Clear working corpus"),
                               systemImage: "xmark.circle")
-                    }
+                    }.destructiveRowColor()
                 }
             }
         }
@@ -1450,7 +1450,7 @@ struct SearchFilterView: View {
                            defaultValue: "Clear Filters"),
                     systemImage: "xmark.circle"
                 )
-            }
+            }.destructiveRowColor()
             .accessibilityLabel(
                 String(localized: "search.clearfilters.a11y",
                        defaultValue: "Clear all filters")

@@ -9925,3 +9925,43 @@ Row L167 of the plan of record from 2026-12-12, built from `v2` at `6dee55b1` (#
 **Records.** The plan: the row's record and decisions 1220 to 1230. Both manuals' §14.8, one sentence pair. EditableContent: a block for *Job %@*, 109 ranges re-pointed, and the Amendment-Log's bullet. `Docs/screenshots/README.md` marks the three captures that go stale.
 
 **Seen and left,** and **not run:** the plan's record.
+
+## Session 2026-12-22 — L177, one note to the Office of the Historian on errors in its files: wrong dates, wrong page links, and papers filed inside others (the owner's answer 827)
+
+Row L177 of the plan of record from 2026-12-12, built from `v2` at `73aec70f` (#2325) on `claude/l177-office-note`, in a session of its own. It changes files under `Planning/` alone: no app code, no test and no bundled file. Nothing was posted to the Office.
+
+**Why.** The owner said "Yes, draft it" to one note that joins November's finished draft, which was never filed, and the errors found since. The brief's first look had 272 wrong dates, 95 wrong time zones and 16 wrong page links in one volume.
+
+**What it made.** `Planning/OH-Note-2026-12-22.md`: Part A is the text for the Office, and Part B is the owner's alone. Beside it, `office_errors.py`, its printout and ten lists. November's note is marked as replaced, where it stands.
+
+**What it found,** at the Office's `e971439bc`, each count "at least": 383 documents' own dates, 2,115 page links, 196 papers filed inside others, 237 old-style dates, 96 times in the wrong zone, 214 clock times, 194 dates inside documents, 331 dates the editors corrected and the file didn't, and the smaller items. All of November's still stand.
+
+**How it was read.**
+- **Rules pick out the candidates, and reading each one decides.** The session did the reading. The script holds each verdict and its reason, and stops when a rule finds a date or a link that has none. That stopped it on about 80 that had been read as right and never written down.
+- **Something in the files has to settle a row:** a file number, a List of Papers, a reply, a receipt, a heading, or the same meeting in another volume. Otherwise it's a question. For a link, it's what the sentence says it cites.
+- **Rows are found again by their words.** At a later commit the script looks for each by the text around it, so it gives the new line after lines and document numbers have moved.
+
+**What went wrong on the way,** and what caught it.
+- **A letter called right that wasn't:** `frus1881`'s `d636` prints the old style alone, and says so in a note. Checking the note's claims against the files found it, and a search for others like it found eight.
+- **Quotations mended without meaning to:** two of the note's and the lists' had a misread word silently put right ("feeing" for "being," "Former" for "Forster"). A script that looks up every quotation in the files found the first. The second was in the note itself, and was found by reading its source again.
+- **A sentence copied from November's summary:** "after 1945, every volume but four" has no List of Papers. The orchestrator asked for the four by name, and they are of 1945. No volume from 1946 on has one. The note now gives a count of all 553 volumes, made twice: 161 have one.
+
+**Checks.** Forty confirmed rows drawn at random and read again: none changed its mark. Forty links more: none wrong, and a missed neighbor added. All 348 quotations looked up. The script run twice, its eleven files the same byte for byte; then at a made-up later commit in a clone of the row's own, where it told corrected from standing and named the one new error; then at the Office's files of 2025-09-29. November's two scripts run again, both lists byte for byte. Then the orchestrator's own check: all 4,159 rows looked up at their lines, and 62 at random read with their reasons and agreed with. `Scripts/check_repo_hygiene.py`: all 7 passed.
+
+**Records.** The plan: the row, its brief and record, decisions 1231 to 1243 (1232 is the owner's answer 841, on L169's and L167's choices, and 1243 is answer 843, which lets the note into the repository), L167's Merged line, and the owner's step in §8.
+
+**Not done.** No page image was downloaded, so 191 rows wait on the page. The Office's own date rule was copied and not run. The note's five choices, and sending it, are the owner's.
+
+## Session 2026-12-22 — L164, the captions' gray: Increase Contrast darkens a caption in an iPhone or iPad list as it does one outside, a link's caption stays blue, five red buttons get red icons, and eight headings and footers are no longer grayed twice
+
+Row L164 of the plan of record from 2026-12-12, built from `v2` at `b47112aa` (#2326) on `claude/l164-caption-gray`, in its own session and worktree. The owner chose the gray from pictures (answer 835), and approved the small faults found on the way (828 and 840). No index version, no stored property and no setting.
+
+**Why.** L140 found that a caption in an iPhone list reads 4.00:1 on white, and that Increase Contrast, which darkens every caption outside a list, did nothing to it. SwiftUI's `.secondary` is half of the style around it, and in a list's row that is plain black.
+
+**What changed.** One style and two overloads reach every caption on iPhone and iPad, and return SwiftUI's own gray while the switch is off. Lists whose rows can be chosen say which are, so a caption on an iPad's blue row is white. Five captions that are links keep the link's blue. The indexing banners draw no word cloud under Increase Contrast or Reduce Transparency. Five red buttons have red icons. Eight headings and footers are grayed once where they had been grayed twice. On the Mac, one explanatory line left the palest gray.
+
+**Checks.** With the old behavior put back by a throwaway switch, 8 of the 12 drawing tests failed, with 37 issues; as committed, none. Over `v2`, one source gate fails on exactly the eight headings and footers, and the other on the three files that hold the four lists. Of 184 pictures of the real screens, the 32 pairs taken with the switch off that hold nothing mended match pixel for pixel. In development: 3,012 unit tests in 343 suites, the interface tests that choose rows on an iPhone and an iPad, and the Mac build. The landing set, at `8cd72d975`: the unit target, 9,845 tests in 1,247 suites with 17 skipped, as before; the Mac build; and the hygiene checks. Nothing failed.
+
+**Found.** A small test app has to copy where a view sits in the tree, and not only what it is: the first one put every stack a level down, and counted five lines as doubled that aren't. And two chosen rows showed what one had hidden: SwiftUI marks a chosen row on an iPad only once.
+
+**Records.** The plan: the row's record and decisions 1244 to 1252. EditableContent: three blocks, two ranges and the Amendment-Log's bullet. No manual describes any of this.

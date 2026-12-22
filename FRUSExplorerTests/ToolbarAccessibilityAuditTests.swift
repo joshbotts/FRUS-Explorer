@@ -3923,6 +3923,236 @@ extension MaskedSwift {
     }
 }
 
+// MARK: - HeadingGraySourceTests (L164)
+
+/// Source gate: **on iPhone and iPad, no text in a list's heading or footer has a gray of its own.**
+///
+/// ## The defect it stops
+/// iOS draws a section's heading, and a grouped list's footer, in a gray of its own, and `.foregroundStyle(.secondary)` on
+/// a text there is half of that gray: 1.71:1 on the gray around the list and 1.74:1 in a plain list, beside words at 3.29:1
+/// and 3.44:1. Eight lines read so (the owner's answers 828 and 840), Chronology's under each day's heading among them.
+///
+/// ## What it pins
+/// Every `Text` in the heading or footer of a `Section` or a `WrappingFooterSection`, as iOS compiles it, chains no
+/// `.secondary`, `.tertiary` or `.quaternary`: written there, passed to `header:` or `footer:`, or in a member of the same
+/// type that is named there.
+///
+/// A gray on the slot's OUTERMOST stack or label is not read, because iOS doesn't halve that one: New Batch Run's footer
+/// under **Start** has one, and reads 3.29:1. `CaptionStyleTests.aGrayOnAGray` draws both.
+///
+/// ## Where it can fail
+/// Source scans, so the same answer on every destination. A heading that is a view type of its own is not followed, and a
+/// gray on a stack inside the outermost one, which iOS halves as it does a text's, is not read. A plain list's footer has no
+/// gray of its own on iOS, so a text there may have one; none does.
+///
+/// Version history:
+///   1.0 — L164: initial implementation
+struct HeadingGraySourceTests {
+
+    /// One text with a gray of its own in a heading or a footer.
+    struct Gray: Hashable, CustomStringConvertible {
+        /// The file, under the source root.
+        let path: String
+        /// The 1-based line of the `Text`.
+        let line: Int
+        /// The text's arguments, with comments and strings blanked and the spaces taken out.
+        let text: String
+        var description: String { "\(path):\(line) Text\(text)" }
+    }
+
+    /// How many headings and footers iOS compiles: a floor, so a scan that found none cannot pass.
+    static let slotFloor = 250
+
+    /// The app's source root.
+    private static let sourceRoot: URL = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .appendingPathComponent("FRUSExplorer")
+
+    /// Every heading and footer in `source` as iOS compiles it, and each text in one that has a gray of its own.
+    static func read(_ source: String, path: String) -> (slots: Int, grays: Set<Gray>) {
+        let code = MaskedSwift(source).compiled(for: .iOS).code
+        let types = code.typeDeclarations(file: 0)
+        let members = types.flatMap { type in code.members(in: type.body).map { (type: type.name, name: $0.name, body: $0.body) } }
+        var slots = 0
+        var grays: Set<Gray> = []
+        /// Reads the texts in `range`, then those of each member of `type` it names.
+        func read(_ range: Range<Int>, in type: String?, visited: inout Set<String>) {
+            for offset in code.wordOffsets("Text", in: range) {
+                guard let text = code.call(named: "Text", at: offset), let arguments = text.arguments else { continue }
+                let isGray = code.modifierChain(after: text.end).contains { modifier in
+                    guard modifier.name == "foregroundStyle", let style = modifier.arguments else { return false }
+                    return ["(.secondary)", "(.tertiary)", "(.quaternary)"].contains(code.text(style).filter { !$0.isWhitespace })
+                }
+                if isGray {
+                    grays.insert(Gray(path: path, line: code.line(at: offset),
+                                      text: code.text(arguments).filter { !$0.isWhitespace }))
+                }
+            }
+            for member in members where member.type == type && !member.body.contains(range.lowerBound) {
+                guard code.wordOffsets(member.name, in: range).contains(where: { code.referencesOwnMember(at: $0) }),
+                      visited.insert(member.name).inserted else { continue }
+                read(member.body, in: type, visited: &visited)
+            }
+        }
+        for name in ["Section", "WrappingFooterSection"] {
+            for offset in code.wordOffsets(name) {
+                guard let call = code.call(named: name, at: offset) else { continue }
+                let type = types.filter { $0.body.contains(offset) }.min { $0.body.count < $1.body.count }?.name
+                var ranges = call.labelledClosures.filter { ["header", "footer"].contains($0.label) }.map(\.range)
+                if let arguments = call.arguments, ["header", "footer"].contains(where: { code.passesLabel($0, arguments) }) {
+                    ranges.append(arguments)
+                }
+                for range in ranges {
+                    slots += 1
+                    var visited: Set<String> = []
+                    read(range, in: type, visited: &visited)
+                }
+            }
+        }
+        return (slots, grays)
+    }
+
+    @Test("No text in a list's heading or footer has a gray of its own on iPhone and iPad")
+    func noTextHasAGrayOfItsOwn() throws {
+        let paths = try FileManager.default.subpathsOfDirectory(atPath: Self.sourceRoot.path)
+            .filter { $0.hasSuffix(".swift") }
+            .sorted()
+        #expect(paths.count > 300, "scanned \(paths.count) Swift files under \(Self.sourceRoot.path)")
+        var slots = 0
+        var grays: Set<Gray> = []
+        for path in paths {
+            let found = Self.read(try String(contentsOf: Self.sourceRoot.appendingPathComponent(path), encoding: .utf8), path: path)
+            slots += found.slots
+            grays.formUnion(found.grays)
+        }
+        #expect(slots >= Self.slotFloor, "the scan found \(slots) headings and footers, under \(Self.slotFloor): it is not finding them")
+        #expect(grays.isEmpty, """
+            \(grays.count) line(s) of a heading or footer are grayed twice on iPhone and iPad, once by the list and once by the \
+            app. Take the app's gray off: \(grays.map(\.description).sorted().joined(separator: ", "))
+            """)
+    }
+
+    /// One fixture: a file, and the texts in it that have a gray of their own in a heading or footer.
+    struct Fixture: Sendable, CustomTestStringConvertible {
+        /// What the fixture shows.
+        let label: String
+        /// The file.
+        let source: String
+        /// The arguments of each text the scan should find, in no order.
+        let expected: Set<String>
+        var testDescription: String { label }
+
+        /// Every fixture, one rule each.
+        static let all: [Fixture] = [
+            Fixture(label: "a text in a footer", source: """
+                struct V: View { var body: some View { List { Section { Text(a) } footer: { Text(b).font(.caption).foregroundStyle(.secondary) } } } }
+                """, expected: ["(b)"]),
+            Fixture(label: "a count inside a heading's stack", source: """
+                struct V: View { var body: some View { List { Section { Text(a) } header: { HStack { Text(b); Text(c).foregroundStyle( .tertiary ) } } } } }
+                """, expected: ["(c)"]),
+            Fixture(label: "a gray on the footer's outermost stack, which iOS doesn't halve (control)", source: """
+                struct V: View { var body: some View { List { Section { Text(a) } footer: { VStack { Text(b) }.foregroundStyle(.secondary) } } } }
+                """, expected: []),
+            Fixture(label: "a gray in a row (control)", source: """
+                struct V: View { var body: some View { List { Section { Text(a).foregroundStyle(.secondary) } footer: { Text(b) } } } }
+                """, expected: []),
+            Fixture(label: "a color, which is no level (control)", source: """
+                struct V: View { var body: some View { List { Section { Text(a) } footer: { Text(b).foregroundStyle(Color.secondary) } } } }
+                """, expected: []),
+            Fixture(label: "a text in a function the heading names", source: """
+                struct V: View {
+                    var body: some View { List { Section { Text(a) } header: { title(1) } } }
+                    private func title(_ n: Int) -> some View { VStack { Text(b); Text(c).foregroundStyle(.secondary) } }
+                }
+                """, expected: ["(c)"]),
+            Fixture(label: "a text passed to footer:", source: """
+                struct V: View { var body: some View { Form { Section(footer: Text(b).foregroundStyle(.secondary)) { Text(a) } } } }
+                """, expected: ["(b)"]),
+            Fixture(label: "a gray only the Mac compiles (control)", source: """
+                struct V: View { var body: some View { List { Section { Text(a) } footer: {
+                    Text(b)
+                    #if os(macOS)
+                        .foregroundStyle(.secondary)
+                    #endif
+                } } } }
+                """, expected: []),
+            Fixture(label: "a WrappingFooterSection's footer", source: """
+                struct V: View { var body: some View { List { WrappingFooterSection { Text(a) } footer: { Text(b).foregroundStyle(.secondary) } } } }
+                """, expected: ["(b)"]),
+        ]
+    }
+
+    @Test("The scan reads each fixture as it should", arguments: Fixture.all)
+    func theScanReadsAFixture(_ fixture: Fixture) {
+        let found = Self.read(fixture.source, path: "F.swift")
+        #expect(found.slots == 1, "\(fixture.label): the scan found \(found.slots) headings and footers in it, expected one")
+        #expect(Set(found.grays.map(\.text)) == fixture.expected, "\(fixture.label): the scan found \(found.grays.map(\.description))")
+    }
+}
+
+// MARK: - ChosenRowSourceTests (L164)
+
+/// Source gate for #2317: **each list whose rows can be chosen on an iPhone or iPad says which rows are.**
+///
+/// ## The defect it stops
+/// With Increase Contrast on, a caption is the system's label gray, and a row chosen on an iPad is solid blue: dark gray on
+/// blue, 2.06:1. `CaptionStyle` gives a chosen row's captions the row's own text color instead, and knows a chosen row by
+/// `View.chosenInList(_:)`, since SwiftUI marks only one of several.
+///
+/// ## What it pins
+/// Every `List(selection:)` iOS compiles is in a file that applies `chosenInList` at least once for each such list, but the
+/// ones in ``neverChosen``. `CaptionStyleTests.aCaptionInAChosenRow` reads what the mark does.
+///
+/// ## Where it can fail
+/// A source scan: it counts the marks and doesn't follow them to their list, and can't see that a row is marked by the
+/// wrong choice.
+///
+/// Version history:
+///   1.0 — L164 (#2317): initial implementation
+struct ChosenRowSourceTests {
+
+    /// Files whose list takes a selection and whose rows iOS never chooses: the Research sidebar's are buttons with no tag.
+    static let neverChosen: Set<String> = ["Research/ResearchView.swift"]
+
+    /// How many lists let a reader choose rows on an iPhone or iPad: Collections, Settings' working corpora, and Browse's
+    /// working corpora and a corpus's documents. A floor, so a scan that found none cannot pass.
+    static let listFloor = 4
+
+    /// The app's source root.
+    private static let sourceRoot: URL = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .appendingPathComponent("FRUSExplorer")
+
+    /// How many lists in `source` take a selection as iOS compiles it, and how many times it marks a row.
+    static func read(_ source: String) -> (lists: Int, marks: Int) {
+        let code = MaskedSwift(source).compiled(for: .iOS).code
+        let lists = code.wordOffsets("List").filter { offset in
+            code.call(named: "List", at: offset)?.arguments.map { code.opensWithLabel("selection", $0) } == true
+        }
+        return (lists.count, code.wordOffsets("chosenInList").count)
+    }
+
+    @Test("#2317: each list whose rows can be chosen on an iPhone or iPad says which are")
+    func eachListSaysWhichRowsAreChosen() throws {
+        let paths = try FileManager.default.subpathsOfDirectory(atPath: Self.sourceRoot.path)
+            .filter { $0.hasSuffix(".swift") }
+            .sorted()
+        #expect(paths.count > 300, "scanned \(paths.count) Swift files under \(Self.sourceRoot.path)")
+        var lists = 0
+        for path in paths where !Self.neverChosen.contains(path) {
+            let found = Self.read(try String(contentsOf: Self.sourceRoot.appendingPathComponent(path), encoding: .utf8))
+            lists += found.lists
+            #expect(found.lists == 0 || found.marks >= found.lists, """
+                \(path) has \(found.lists) list(s) whose rows can be chosen, and marks a row \(found.marks) time(s). Give each \
+                row .chosenInList(…), or its captions are dark gray on blue when it is chosen on an iPad with Increase Contrast on
+                """)
+        }
+        #expect(lists >= Self.listFloor, "the scan found \(lists) such lists, under the \(Self.listFloor) there are")
+    }
+}
+
 // MARK: - MacListLastRowsSourceTests
 
 /// Source gate for #2088: **every `List` the Mac compiles has its last rows measured before a scroll reaches them.**
@@ -4738,7 +4968,7 @@ struct SystemOrangeAuditTests {
 
 /// Source gate for #2260's caveats: **a caveat a reader must read is drawn in the captions' gray, not the palest.**
 /// The owner's answer 681 moved 36 caveats from `.tertiary`, the gray for what a reader may pass over, to `.secondary`,
-/// the gray the app draws its dates, ids and most captions in.
+/// the gray the app draws its dates, ids and most captions in. L164 moved one line more, which explains and is no caveat.
 ///
 /// ## The defect it stops
 /// On `v2` at `d47d940c` 36 caveats, each saying what a figure, a list or a count leaves out or can't show, were
@@ -4751,12 +4981,13 @@ struct SystemOrangeAuditTests {
 /// within eight lines, must be `.foregroundStyle(.secondary)`.
 ///
 /// ## Where it can fail
-/// It names 36 caveats, not a rule: a caveat added in the palest gray passes it, and the other 185 uses of
+/// It names 37 lines, not a rule: a caveat added in the palest gray passes it, and the other 185 uses of
 /// `.tertiary` on `v2` at `d47d940c` (ids, dates, counts, separators, hints and icons, which a reader may pass over)
 /// are outside it by design. A caveat whose code is rewritten fails until its anchor follows it.
 ///
 /// Version history:
 ///   1.0 — L140 (#2260, the owner's answer 681): initial implementation
+///   1.1 — L164: the Mac's line under *Downloading…*, that indexing will begin when the download completes
 struct CaveatGrayAuditTests {
 
     /// A caveat, by its file and the anchor that finds it.
@@ -4780,7 +5011,8 @@ struct CaveatGrayAuditTests {
         }
     }
 
-    /// The 36 caveats: 31 the iPhone draws, 16 of them in a list's rows and 15 outside one, and 5 the Mac alone.
+    /// The 36 caveats, 31 the iPhone draws, 16 of them in a list's rows and 15 outside one, and 5 the Mac alone; and one
+    /// line of the Mac's that explains.
     static let caveats: [Caveat] = [
         // The iPhone, in a list's rows.
         Caveat("FRUSExplorer/Browser/ClustersBrowseView.swift", #""browser.clusters.row.notIndexed""#),
@@ -4824,6 +5056,7 @@ struct CaveatGrayAuditTests {
         Caveat("FRUSExplorer/App/SearchSheet.swift", "if let caption = filterRowCaption {"),
         Caveat("FRUSExplorer/Settings/MacVolumesStorageHub.swift", #""settings.storage.compact.caveat""#),
         Caveat("FRUSExplorer/Settings/MacVolumesStorageHub.swift", #""settings.hub.freeUp.recovery.detail""#),
+        Caveat("FRUSExplorer/App/MacCorpusBrowserWindow.swift", #""corpus.volume.downloading.detail""#),
     ]
 
     /// The repository root.
@@ -4831,9 +5064,9 @@ struct CaveatGrayAuditTests {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     }
 
-    @Test("#2260: the list names 36 caveats")
-    func namesThirtySix() {
-        #expect(Self.caveats.reduce(0) { $0 + $1.count } == 36)
+    @Test("#2260: the list names 36 caveats and the Mac's line")
+    func namesThirtySeven() {
+        #expect(Self.caveats.reduce(0) { $0 + $1.count } == 37)
     }
 
     @Test("#2260: each caveat is drawn in the captions' gray, not the palest (the owner's answer 681)",

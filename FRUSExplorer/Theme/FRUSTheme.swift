@@ -455,6 +455,8 @@ extension FeatureInfoButton where Footer == EmptyView {
 ///         words drawn as the reader draws a highlight
 ///   1.6 — L140 (#2260): `warningText` and `warningPlatformColor`, the one color the app draws a warning in: a
 ///         deep orange in light appearance and the system's orange in dark (the owner's answer 680)
+///   1.7 — L164 (#2317): ``CaptionStyle``, below, the gray of every caption on iPhone and iPad, which answers Increase
+///         Contrast in a list's rows (the owner's answer 835)
 enum FRUSTheme {
 
     // MARK: Typography
@@ -998,6 +1000,157 @@ extension ReaderAppearance {
     /// The reader's palette for a SwiftUI colour scheme: dark for `.dark`, light otherwise.
     init(_ colorScheme: ColorScheme) {
         self = colorScheme == .dark ? .dark : .light
+    }
+}
+
+// MARK: - The captions' gray (#2317)
+
+/// The gray the app draws a caption in on iPhone and iPad: SwiftUI's own, until the reader turns on Increase Contrast, and
+/// the system's label gray from then on, in a list's rows as everywhere else (#2317; the owner's answer 835, on
+/// 2026-12-22).
+///
+/// ## The defect it mends
+/// SwiftUI's `.secondary` is a level and not a color: it draws at half of whatever style is around it. In a list's row
+/// UIKit gives plain black or white, and half of that takes no notice of Increase Contrast. A caption there read 4.00:1
+/// on white with the switch on or off, and the palest gray 1.84:1, where the same captions outside a list go from 3.44:1
+/// to 5.97:1. On a bar or a see-through card they took no notice either, and read 2.8:1 to 3.4:1. In this style, with the
+/// switch on, a caption in a row reads 5.97:1 on white and 7.11:1 on a dark card, the palest gray 4.45:1 and 4.95:1, and
+/// a caption on a bar or a see-through card 5.6:1 or more. Each was drawn and read on iOS 27.0 (L164).
+///
+/// ## How a view comes to use it
+/// It doesn't ask. On iPhone and iPad the two `foregroundStyle` overloads below take this type alone, and Swift prefers
+/// them to SwiftUI's generic one wherever the argument can be one of its levels. So `.foregroundStyle(.secondary)`
+/// anywhere in the app is this style, and so is `.foregroundStyle(isEmpty ? .secondary : .primary)`, which is why it has
+/// a ``primary``. A style typed before it gets there is SwiftUI's own: `AnyShapeStyle(.secondary)` would be, so a view
+/// that needs the wrapper writes `AnyShapeStyle(CaptionStyle.secondary)`, and one that wants SwiftUI's own writes
+/// `HierarchicalShapeStyle.secondary`. `Color.secondary` is a color, and answers the switch by itself.
+///
+/// ## What it leaves alone
+/// With the switch off, everything: it returns SwiftUI's own level then, so every view draws as it did. And the Mac, which
+/// has no such overload: its captions darken under Increase Contrast by themselves, in lists too, from 3.95:1 to 10.70:1.
+///
+/// ## In a chosen row
+/// A row chosen in a list is solid blue under white words on an iPad, and a deeper gray under black ones on an iPhone. With
+/// the switch on, the system's gray reads 2.06:1 and 3.85:1 there, so a caption takes the row's own text color whole: 4.57:1
+/// and 11.09:1. The list says which rows those are (`chosenInList(_:)`, below).
+///
+/// `CaptionStyleTests` draws the app's own rows and reads the gray back.
+///
+/// Version history:
+///   1.0 — L164 (#2317): initial implementation
+struct CaptionStyle: ShapeStyle {
+
+    /// SwiftUI's three levels of text.
+    enum Level: Sendable {
+        /// The words themselves.
+        case primary
+        /// A caption.
+        case secondary
+        /// The palest gray, for an id or a date.
+        case tertiary
+    }
+
+    /// The level the style stands for.
+    let level: Level
+
+    /// The words themselves, the same with the switch on or off.
+    static var primary: CaptionStyle { CaptionStyle(level: .primary) }
+    /// A caption.
+    static var secondary: CaptionStyle { CaptionStyle(level: .secondary) }
+    /// The palest gray, for an id or a date.
+    static var tertiary: CaptionStyle { CaptionStyle(level: .tertiary) }
+
+    /// SwiftUI's own level, or on iPhone and iPad with Increase Contrast on, the system's label gray.
+    func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
+        #if os(iOS)
+        if environment.colorSchemeContrast == .increased, level != .primary {
+            return environment.isInAChosenRow
+                ? AnyShapeStyle(HierarchicalShapeStyle.primary)
+                : AnyShapeStyle(Color(uiColor: level == .secondary ? .secondaryLabel : .tertiaryLabel))
+        }
+        #endif
+        return switch level {
+        case .primary: AnyShapeStyle(HierarchicalShapeStyle.primary)
+        case .secondary: AnyShapeStyle(HierarchicalShapeStyle.secondary)
+        case .tertiary: AnyShapeStyle(HierarchicalShapeStyle.tertiary)
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// Whether a view is in a row the reader has chosen in a list, for ``CaptionStyle`` (`chosenInList(_:)`).
+    @Entry fileprivate(set) var isInAChosenRow = false
+}
+
+extension View {
+    /// Tells a row's captions whether the reader has chosen the row in its list. Apply it to each row of a list whose rows can
+    /// be chosen on an iPhone or iPad (`List(selection:)` in Edit mode).
+    ///
+    /// SwiftUI has a value that should say so, `backgroundProminence`, and it can't be relied on: under iPadOS 27.0 it marked
+    /// the first of two chosen rows and not the second, which was left dark gray on blue (L164). Nothing but ``CaptionStyle``
+    /// reads this one, and only with Increase Contrast on, so nothing changes with the switch off.
+    func chosenInList(_ isChosen: Bool) -> some View { environment(\.isInAChosenRow, isChosen) }
+}
+
+/// The color of a caption that is itself a link, or a button's only words: half the link's own blue, as any caption in a
+/// link is, until the reader turns on Increase Contrast on an iPhone or iPad, and all of it from then on.
+///
+/// ``CaptionStyle`` would turn such a line gray with the switch on, and a gray line doesn't look like a link. Half the blue
+/// reads 1.88:1 on white, and 2.06:1 with the switch on; all of it reads 4.57:1, and 7.20:1 on a dark card (measured on
+/// iOS 27.0, L164). A caption under a link's own title, and an arrow beside one, are ``CaptionStyle``'s and turn gray: the
+/// title is the link. The Mac draws every such line as it always has.
+///
+/// Version history:
+///   1.0 — L164: initial implementation, for the credits in About and the filing manuals in Source Explorer
+struct LinkCaptionStyle: ShapeStyle {
+    /// Half the link's own style, or on iPhone and iPad with Increase Contrast on, all of it.
+    func resolve(in environment: EnvironmentValues) -> HierarchicalShapeStyle {
+        #if os(iOS)
+        if environment.colorSchemeContrast == .increased { return .primary }
+        #endif
+        return .secondary
+    }
+}
+
+extension ShapeStyle where Self == LinkCaptionStyle {
+    /// The color of a caption that is itself a link (``LinkCaptionStyle``).
+    static var linkCaption: LinkCaptionStyle { LinkCaptionStyle() }
+}
+
+#if os(iOS)
+extension Text {
+    /// `.foregroundStyle(.secondary)` and its two sister levels on a text, in the app's own gray (``CaptionStyle``).
+    func foregroundStyle(_ style: CaptionStyle) -> Text { foregroundStyle(AnyShapeStyle(style)) }
+}
+
+extension View {
+    /// `.foregroundStyle(.secondary)` and its two sister levels on any other view, in the app's own gray
+    /// (``CaptionStyle``).
+    func foregroundStyle(_ style: CaptionStyle) -> some View { foregroundStyle(AnyShapeStyle(style)) }
+}
+#endif
+
+// MARK: - A destructive button's icon
+
+extension View {
+    /// Draws the icon of a destructive button in a list's or a form's row in the red its words are in, on iPhone and iPad.
+    ///
+    /// For a `Button(role: .destructive)` whose label is a `Label`, SwiftUI reddens the words alone there and leaves the icon
+    /// in the accent color: **Clear Log** was a blue trash can beside red words, and once it was dimmed, black words beside
+    /// the same bright blue. A tint on the button doesn't reach the icon. This colors both, and both fade when the button is
+    /// off, so apply it before `.disabled`. Measured on iOS 27.0 (L164).
+    ///
+    /// On the Mac such a button is a push button whose icon and words are one color already, so nothing is done there.
+    ///
+    /// Version history:
+    ///   1.0 — L164: initial implementation, for the five such buttons in the app (the owner's answer 828)
+    @ViewBuilder
+    func destructiveRowColor() -> some View {
+        #if os(iOS)
+        foregroundStyle(.red)
+        #else
+        self
+        #endif
     }
 }
 

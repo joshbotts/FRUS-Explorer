@@ -1,0 +1,332 @@
+mark,volume,document,line,page,date of,printed,stored,should be,evidence
+confirmed,frus1862,d198,31041,p. 242,the document,"January 4, 1861 [2.]",1861-01-04,year 1862,"The editors’ own correction, in brackets."
+confirmed,frus1895p1,d544,56744,p. 583,the document,"January 4, 1895[6]",1895-01-04,year 1896,"The editors’ own correction, in brackets."
+confirmed,frus1895p1,d545,56807,p. 584,the document,"January 6, 1895[6]",1895-01-06,year 1896,"The editors’ own correction, in brackets."
+confirmed,frus1898,d325,55408,p. 395,the document,"November 16 [October 16], 1897",1897-11-16,month and day October 16,"The editors’ own correction, in brackets."
+question,frus1905,d1047,93222,p. 939,an enclosure,"August 20 [15?], 1904",1904-08-20,day 15,The editors doubt their own correction.
+confirmed,frus1907p2,d191,24626,p. 774,the document,"September 19 [20], 1907",1907-09-19,day 20,"The editors’ own correction, in brackets."
+question,frus1914-20v01,d587,54949,p. 626,the document,"March 16 [17?], 1917.",1917-03-16,day 17,The editors doubt their own correction.
+confirmed,frus1915,d837,88734,p. 662,the document,"January [March] 8, 1915",1915-01-08,month March,"The editors’ own correction, in brackets."
+confirmed,frus1916,d964,82843,p. 682,an enclosure,"November 10, [15] 1916",1916-11-10,day 15,"The editors’ own correction, in brackets."
+confirmed,frus1917Supp01v01,d191,43569,p. 172,the document,"February 26, [16] 1917",1917-02-26,day 16,"The editors’ own correction, in brackets."
+confirmed,frus1918Russiav01,d92,24191,p. 116,the document,"June 14[15], 1917",1917-06-14,day 15,"The editors’ own correction, in brackets."
+question,frus1918Russiav01,d396,46291,p. 394,the document,"March 10 [9?], 1918, 2 a.m.",1918-03-10T02:00:00+02:31,day 9,The editors doubt their own correction.
+confirmed,frus1918Russiav01,d446,52154,p. 477,the document,"January 13 [14], 1918, 1 a.m.",1918-01-13T01:00:00+02:31,day 14,"The editors’ own correction, in brackets."
+confirmed,frus1918Russiav01,d537,58135,p. 549,the document,"June 11 [2], 1918, 7 p.m.",1918-06-11T19:00:00+04:31,day 2,"The editors’ own correction, in brackets."
+question,frus1918Russiav01,d557,59364,p. 564,the document,"June 19, 1918, 1[11?] p.m.",1918-06-19T13:00:00+04:31,time 23:00,The editors doubt their own correction.
+confirmed,frus1918Russiav02,d238,30974,p. 183,the document,"May 21 [31], 1918, 6 p.m.",1918-05-21T18:00:00+02:31,day 31,"The editors’ own correction, in brackets."
+confirmed,frus1918Russiav02,d473,45242,p. 386,the document,"September 25 [23], 1918",1918-09-25,day 23,"The editors’ own correction, in brackets."
+question,frus1918Supp01v01,d576,69460,p. 645,the document,"April 28 [27?], 1918, 1 p.m.",1918-04-28T13:00:00+09:00,day 27,The editors doubt their own correction.
+confirmed,frus1918Supp01v02,d190,32082,p. 1067,the document,"October 10 [11], 1918, 6 p.m.",1918-10-10T18:00:00+01:00,day 11,"The editors’ own correction, in brackets."
+confirmed,frus1918Supp01v02,d338,45342,p. 1226,the document,"May 10 [11], 1918, 5 p.m.",1918-05-10T17:00:00+01:00,day 11,"The editors’ own correction, in brackets."
+confirmed,frus1918Supp01v02,d517,64183,p. 1463,the document,"April 11 [13], 1918, 6 p.m.",1918-04-11T18:00:00+01:19,day 13,"The editors’ own correction, in brackets."
+confirmed,frus1918Supp01v02,d559,67177,p. 1502,the document,"June 14 [13], 1918, 3 [4] p.m.",1918-06-14T15:00:00+01:19,day 13,"The editors’ own correction, in brackets."
+question,frus1918Supp01v02,d559,67177,p. 1502,the document,"June 14 [13], 1918, 3 [4] p.m.",1918-06-14T15:00:00+01:19,time 16:00,"The editors’ own correction, in brackets."
+confirmed,frus1918Supp01v02,d855,88170,p. 1759,the document,"June [July] 17, 1918",1918-06-17,month July,"The editors’ own correction, in brackets."
+confirmed,frus1919Parisv02,d336,42553,p. 400,the document,"December 5 [27], 1918—4 p.m.",1918-12-05T16:00:00+01:44,day 27,"The editors’ own correction, in brackets."
+confirmed,frus1919Parisv02,d419,47598,p. 478,the document,"December 28 [27], 1918—5 a.m. [p.m.]",1918-12-28T05:00:00-05:00,day 27,"The editors’ own correction, in brackets."
+question,frus1919Parisv02,d419,47598,p. 478,the document,"December 28 [27], 1918—5 a.m. [p.m.]",1918-12-28T05:00:00-05:00,time 17:00,"The editors’ own correction, in brackets."
+question,frus1919Parisv07,d27,35458,p. 496,an enclosure,"July 26 [28?], 1919",1919-07-26,day 28,The editors doubt their own correction.
+confirmed,frus1919Parisv09,d33,46203,p. 679,an enclosure,"December 27 [26], 1919",1919-12-27,day 26,"The editors’ own correction, in brackets."
+confirmed,frus1919Parisv11,d362,44195,p. 659,the document,"November 6 [8], 1919—1 p.m.",1919-11-06T13:00:00-05:00,day 8,"The editors’ own correction, in brackets."
+question,frus1919Parisv12,d327,49219,p. 701,the document,"October 16 [13?], 1919",1919-10-16,day 13,The editors doubt their own correction.
+confirmed,frus1919Russia,d47,21032,p. 69,the document,"February 18 [17], 1919",1919-02-18,day 17,"The editors’ own correction, in brackets."
+confirmed,frus1919Russia,d353,36488,p. 323,the document,"January 8, 1919 [January 9, noon.]",1919-01-08,month and day January 9,"The editors’ own correction, in brackets."
+confirmed,frus1919Russia,d473,44052,p. 444,the document,"October 22 [25], 1919, 11 p.m.",1919-10-22T23:00:00+00:00,day 25,"The editors’ own correction, in brackets."
+question,frus1919Russia,d485,44686,p. 455,the document,"May 4 [14?], 1919, 6 p.m.",1919-05-04T18:00:00+08:26,day 14,The editors doubt their own correction.
+question,frus1919Russia,d884,63490,p. 762,the document,"May 6 [7?], 1919",1919-05-06,day 7,The editors doubt their own correction.
+confirmed,frus1919v01,d207,24986,p. 159,the document,"June 25 [28], 1919, 10 p.m.",1919-06-25T22:00:00+01:00,day 28,"The editors’ own correction, in brackets."
+question,frus1919v01,d636,52974,p. 653,the document,"June 11 [10?], 1918, 11 p.m.",1918-06-11T23:00:00+01:00,day 10,The editors doubt their own correction.
+question,frus1919v01,d744,58259,p. 745,the document,"September 9 [4?], 1919, 3 p.m.",1919-09-09T15:00:00-05:00,day 4,The editors doubt their own correction.
+question,frus1919v02,d179,28036,p. 239,the document,"July 15 [16?], 1919, 1 p.m.",1919-07-15T13:00:00+01:00,day 16,The editors doubt their own correction.
+question,frus1919v02,d327,36140,p. 381,the document,"July 23 [21?], 1919, 11 p.m.",1919-07-23T23:00:00-05:48,day 21,The editors doubt their own correction.
+confirmed,frus1919v02,d544,47613,p. 579,the document,"October 25 [26], 1919, 7 p.m.",1919-10-25T19:00:00-06:36,day 26,"The editors’ own correction, in brackets."
+question,frus1920v01,d339,34378,p. 329,the document,"March 15, 1920—10 a.m. [noon]",1920-03-15T10:00:00-04:32,time 12:00,"The editors’ own correction, in brackets."
+question,frus1920v01,d340,34419,p. 330,the document,"March 17 [16?], 1920—4 p.m.",1920-03-17T16:00:00-04:42,day 16,The editors doubt their own correction.
+confirmed,frus1920v02,d478,46977,p. 574,the document,"November 19 [23], 1919—3 [6] p.m.",1919-11-19T15:00:00+00:00,day 23,"The editors’ own correction, in brackets."
+question,frus1920v02,d478,46977,p. 574,the document,"November 19 [23], 1919—3 [6] p.m.",1919-11-19T15:00:00+00:00,time 18:00,"The editors’ own correction, in brackets."
+question,frus1920v02,d644,56683,p. 741,the document,"April 8, 1920—9 [8] p.m.",1920-04-08T21:00:00-06:36,time 20:00,"The editors’ own correction, in brackets."
+question,frus1920v03,d72,20242,p. 96,the document,"September 16 [15?], 1920—5 p.m.",1920-09-16T17:00:00-00:44,day 15,The editors doubt their own correction.
+confirmed,frus1920v03,d258,26684,p. 205,an enclosure,"January 21 [22], 1920.",1920-01-21,day 22,"The editors’ own correction, in brackets."
+confirmed,frus1920v03,d859,54898,p. 702,the document,"February 7[6], 1920—10 p.m.",1920-02-07T22:00:00+00:00,day 6,"The editors’ own correction, in brackets."
+question,frus1921v01,d734,64634,p. 789,the document,"June [July ?] 27, 1921",1921-06-27,month July,The editors doubt their own correction.
+confirmed,frus1921v02,d778,60685,p. 807,an enclosure,"June [July] 23, 1921",1921-06-23,month July,"The editors’ own correction, in brackets."
+confirmed,frus1922v01,d252,50052,p. 516,the document,"November 15 [14], 1922—9 p.m.",1922-11-15T21:00:00-04:42,day 14,"The editors’ own correction, in brackets."
+confirmed,frus1922v01,d380,57162,p. 645,an enclosure,"May 6, 1921 [1922]",1921-05-06,year 1922,"The editors’ own correction, in brackets."
+confirmed,frus1922v02,d725,63309,p. 839,the document,"May 18 [17], 1922",1922-05-18,day 17,"The editors’ own correction, in brackets."
+question,frus1922v02,d794,66257,p. 891,the document,"January 3 [2?], 1923—6 p.m.",1923-01-03T18:00:00-06:00,day 2,The editors doubt their own correction.
+confirmed,frus1922v02,d879,71410,p. 990,the document,"May 6 [5], 1920—3 [6] p.m.",1920-05-06T15:00:00-04:30,day 5,"The editors’ own correction, in brackets."
+question,frus1922v02,d879,71410,p. 990,the document,"May 6 [5], 1920—3 [6] p.m.",1920-05-06T15:00:00-04:30,time 18:00,"The editors’ own correction, in brackets."
+question,frus1923v01,d271,37779,p. 393,the document,"September 26 [27?], 1923—6 p.m.",1923-09-26T18:00:00+01:00,day 27,The editors doubt their own correction.
+question,frus1924v01,d360,36651,p. 393,the document,"November 11 [12?], 1924—4 p.m.",1924-11-11T16:00:00+08:00,day 12,The editors doubt their own correction.
+question,frus1924v01,d459,41420,p. 479,the document,"March 11 [12?], 1924—11 a.m.",1924-03-11T11:00:00+08:00,day 12,The editors doubt their own correction.
+question,frus1924v02,d213,28345,p. 269,the document,"March 12, 1924—10 a.m. [p.m.]",1924-03-12T10:00:00+02:00,time 22:00,"The editors’ own correction, in brackets."
+question,frus1925v01,d552,55210,p. 703,the document,"September 4, 1925—9 p.m. [a.m.]",1925-09-04T21:00:00+08:00,time 9:00,"The editors’ own correction, in brackets."
+question,frus1925v01,d600,57452,p. 741,the document,"June 5[6?], 1925—3[4?] p.m.",1925-06-05T15:00:00+08:00,day 6,The editors doubt their own correction.
+question,frus1925v01,d600,57452,p. 741,the document,"June 5[6?], 1925—3[4?] p.m.",1925-06-05T15:00:00+08:00,time 16:00,The editors doubt their own correction.
+confirmed,frus1925v02,d17,13990,p. 27,the document,"October 22, 1924 [1925]",1924-10-22,year 1925,"The editors’ own correction, in brackets."
+confirmed,frus1925v02,d121,19668,p. 134,the document,"January 3, 1924 [1925]—8 p.m.",1924-01-03T20:00:00-05:00,year 1925,"The editors’ own correction, in brackets."
+confirmed,frus1925v02,d238,28302,p. 288,the document,"May 14, 1923 [1925]",1923-05-14,year 1925,"The editors’ own correction, in brackets."
+question,frus1925v02,d468,45881,p. 618,the document,"January 3[5?], 1925—10 a.m.",1925-01-03T10:00:00-05:45,day 5,The editors doubt their own correction.
+question,frus1926v01,d10,18807,p. 7,the document,"January [March?] 26, 1926",1926-01-26,month March,The editors doubt their own correction.
+confirmed,frus1926v01,d723,69750,p. 937,the document,"January 5, 1926 [1927]—9 a.m.",1926-01-05T09:00:00+08:00,year 1927,"The editors’ own correction, in brackets."
+question,frus1926v02,d207,36683,p. 388,an enclosure,"July 30 [20?], 1926",1926-07-30,day 20,The editors doubt their own correction.
+question,frus1926v02,d666,69898,p. 999,an enclosure,"February 17 [18?], 1926",1926-02-17,day 18,The editors doubt their own correction.
+question,frus1927v02,d260,30097,p. 265,the document,"March 25, 1927—9 [4] p.m.",1927-03-25T21:00:00+08:00,time 16:00,"The editors’ own correction, in brackets."
+question,frus1927v02,d516,41262,p. 440,the document,"July 28 [29?], 1927—3 p.m.",1927-07-28T15:00:00+08:00,day 29,The editors doubt their own correction.
+confirmed,frus1927v02,d548,42808,p. 464,the document,"February 21, 1926 [1927].",1926-02-21,year 1927,"The editors’ own correction, in brackets."
+confirmed,frus1927v02,d636,48666,p. 571,an enclosure,"12 May, 1925 [1926]",1925-05-12,year 1926,"The editors’ own correction, in brackets."
+confirmed,frus1927v03,d81,18821,p. 66,the document,"August 18, 1926 [1927]—1 p.m.",1926-08-18T13:00:00-05:00,year 1927,"The editors’ own correction, in brackets."
+question,frus1928v01,d92,23975,p. 111,the document,"July 18, 1928—11 a.m. [p.m?]",1928-07-18T11:00:00+01:00,time 23:00,The editors doubt their own correction.
+question,frus1928v01,d96,24448,p. 119,an enclosure,"July 8 [17?], 1928",1928-07-08,day 17,The editors doubt their own correction.
+question,frus1928v01,d442,55684,p. 678,the document,"October 12[11?], 1928—1 p.m.",1928-10-12T13:00:00-04:32,day 11,The editors doubt their own correction.
+question,frus1928v01,d766,69663,p. 907,the document,"May 28 [27?], 1928—6 p.m.",1928-05-28T18:00:00+01:00,day 27,The editors doubt their own correction.
+question,frus1928v02,d512,47143,p. 519,the document,"November 11 [12?], 1928—8 p.m.",1928-11-11T20:00:00+08:00,day 12,The editors doubt their own correction.
+confirmed,frus1928v03,d575,53481,p. 683,the document,"January 17 [18], 1928—8 [7] p.m.",1928-01-17T20:00:00+03:25,day 18,"The editors’ own correction, in brackets."
+question,frus1928v03,d575,53481,p. 683,the document,"January 17 [18], 1928—8 [7] p.m.",1928-01-17T20:00:00+03:25,time 19:00,"The editors’ own correction, in brackets."
+question,frus1928v03,d626,56224,p. 729,an enclosure,"May 10 [14?], 1928",1928-05-10,day 14,The editors doubt their own correction.
+question,frus1928v03,d784,68001,p. 950,the document,"April 28[29?], 1928—11 a.m.",1928-04-28T11:00:00+02:00,day 29,The editors doubt their own correction.
+question,frus1929v01,d600,60044,p. 761,the document,"April 8 [9?], 1929—6 p.m.",1929-04-08T18:00:00-05:00,day 9,The editors doubt their own correction.
+question,frus1929v02,d753,63294,p. 755,the document,"February 21, 1929—1 [3] p.m.",1929-02-21T13:00:00+08:00,time 15:00,"The editors’ own correction, in brackets."
+question,frus1929v02,d968,74663,p. 953,the document,"May 11, 1929—12 a.m. [noon]",1929-05-11T00:00:00+02:00,time 12:00,"The editors’ own correction, in brackets."
+question,frus1929v03,d378,36125,p. 342,the document,"March 4, 1929—10 a.m. [p.m.]",1929-03-04T10:00:00-06:00,time 22:00,"The editors’ own correction, in brackets."
+confirmed,frus1929v03,d725,53412,p. 642,the document,"January 7, 1928 [1929]—3 p.m.",1928-01-07T15:00:00-05:45,year 1929,"The editors’ own correction, in brackets."
+question,frus1930v02,d397,34207,p. 324,the document,"January 23, 1930—11 [3?] p.m.",1930-01-23T23:00:00+08:00,time 15:00,The editors doubt their own correction.
+question,frus1930v02,d664,49331,p. 597,the document,"June 19 [20?], 1930—6 p.m. [noon?]",1930-06-19T18:00:00+08:00,day 20,The editors doubt their own correction.
+question,frus1930v02,d664,49331,p. 597,the document,"June 19 [20?], 1930—6 p.m. [noon?]",1930-06-19T18:00:00+08:00,time 12:00,The editors doubt their own correction.
+question,frus1930v02,d737,52489,p. 650,the document,"July 10, 1930—4 [3?] p.m.",1930-07-10T16:00:00-05:00,time 15:00,The editors doubt their own correction.
+question,frus1930v03,d625,52992,p. 695,the document,"March 14 [13?], 1930—5 p.m.",1930-03-14T17:00:00-05:45,day 13,The editors doubt their own correction.
+question,frus1930v03,d663,55122,p. 736,the document,"August 30 [29?], 1930—10 p.m.",1930-08-30T22:00:00-05:00,day 29,The editors doubt their own correction.
+confirmed,frus1931-41v01,d494,50306,p. 673,the document,"December 26, 1938 [1939]—7 p.m.",1938-12-26T19:00:00+09:00,year 1939,"The editors’ own correction, in brackets."
+question,frus1931v01,d3,16415,p. 3,the document,"June 2, 1931—8 [9?] p.m.",1931-06-02T20:00:00+01:00,time 21:00,The editors doubt their own correction.
+question,frus1931v01,d333,40666,p. 448,the document,"September 18 [19?], 1931—midnight",1931-09-18T00:00:00+01:00,day 19,The editors doubt their own correction.
+question,frus1931v01,d521,51891,p. 659,the document,"June 15, 1931—1 [2?] p.m.",1931-06-15T13:00:00+01:00,time 14:00,The editors doubt their own correction.
+question,frus1931v01,d631,58230,p. 767,the document,"October 17 [18?], 1931—10 a.m.",1931-10-17T10:00:00-03:32,day 18,The editors doubt their own correction.
+question,frus1931v02,d191,28245,p. 171,the document,"December 3, 1931—9 a.m. [p.m.]",1931-12-03T09:00:00-06:00,time 21:00,"The editors’ own correction, in brackets."
+confirmed,frus1931v02,d492,46338,p. 513,the document,"July 20 [21], 1931—1 p.m.",1931-07-20T13:00:00-05:00,day 21,"The editors’ own correction, in brackets."
+question,frus1931v03,d19,18684,p. 17,the document,"September 20, 1931—11 p.m. [a.m.?]",1931-09-20T23:00:00+08:00,time 11:00,The editors doubt their own correction.
+confirmed,frus1931v03,d167,26321,p. 154,the document,"October 10 [11], 1931—8 a.m.",1931-10-10T08:00:00+08:00,day 11,"The editors’ own correction, in brackets."
+question,frus1931v03,d267,33085,p. 276,the document,"October 20, 1931—9 a.m. [p.m.?]",1931-10-20T09:00:00+01:00,time 21:00,The editors doubt their own correction.
+question,frus1931v03,d461,44888,p. 484,the document,"November 18, 1931—2 p.m. [midnight.]",1931-11-18T14:00:00+00:00,time 0:00,"The editors’ own correction, in brackets."
+question,frus1931v03,d490,47407,p. 531,the document,"November 23[22?], 1931—3 p.m.",1931-11-23T15:00:00+08:00,day 22,The editors doubt their own correction.
+question,frus1931v03,d496,47794,p. 538,the document,"November 23, 1931—1 p.m. [a.m.]",1931-11-23T13:00:00+00:00,time 1:00,"The editors’ own correction, in brackets."
+question,frus1931v03,d497,47858,p. 539,the document,"November 23, 1931—2 p.m. [a.m.]",1931-11-23T14:00:00+00:00,time 2:00,"The editors’ own correction, in brackets."
+question,frus1931v03,d508,48490,p. 550,the document,"November 23, 1931—2 p.m. [midnight.]",1931-11-23T14:00:00+00:00,time 0:00,"The editors’ own correction, in brackets."
+question,frus1931v03,d546,50647,p. 586,the document,"November 27 [28?], 1931—8 p.m.",1931-11-27T20:00:00+08:00,day 28,The editors doubt their own correction.
+question,frus1931v03,d614,55824,p. 672,the document,"December 10, 1931—10 [11?] p.m.",1931-12-10T22:00:00+00:00,time 23:00,The editors doubt their own correction.
+question,frus1931v03,d654,57719,p. 706,the document,"December 23 [24?], 1931—7 p.m.",1931-12-23T19:00:00+08:00,day 24,The editors doubt their own correction.
+confirmed,frus1931v03,d780,66293,p. 862,the document,"May 19 [20], 1931—7 p.m.",1931-05-19T19:00:00-04:00,day 20,"The editors’ own correction, in brackets."
+confirmed,frus1931v03,d840,70004,p. 931,the document,"December 31 [30], 1931—1 p.m.",1931-12-31T13:00:00+08:00,day 30,"The editors’ own correction, in brackets."
+question,frus1932v01,d19,21889,p. 39,the document,"February 16, 1932—midnight [10 p.m.?]",1932-02-16T00:00:00+01:00,time 22:00,The editors doubt their own correction.
+question,frus1932v03,d85,19474,p. 77,the document,"January 27, 1932—noon [4 p.m.?]",1932-01-27T12:00:00+01:00,time 16:00,The editors doubt their own correction.
+question,frus1932v03,d384,36635,p. 364,the document,"February 16, 1932—10 a.m. [p.m.?]",1932-02-16T10:00:00+09:00,time 22:00,The editors doubt their own correction.
+question,frus1932v03,d402,37618,p. 380,the document,"February 18, 1932—3 [7] p.m.",1932-02-18T15:00:00+08:00,time 19:00,"The editors’ own correction, in brackets."
+question,frus1932v03,d625,50063,p. 583,the document,"March 14 [15?], 1932—11 p.m. [5 a.m.]",1932-03-14T23:00:00+08:00,day 15,The editors doubt their own correction.
+question,frus1932v03,d625,50063,p. 583,the document,"March 14 [15?], 1932—11 p.m. [5 a.m.]",1932-03-14T23:00:00+08:00,time 5:00,"The editors’ own correction, in brackets."
+question,frus1932v03,d719,55718,p. 678,the document,"April 8, 1932—10 p.m. [midnight]",1932-04-08T22:00:00+08:00,time 0:00,"The editors’ own correction, in brackets."
+question,frus1932v04,d546,45408,p. 514,the document,"May 19, 1932—11 a.m. [p.m.]",1932-05-19T11:00:00+08:00,time 23:00,"The editors’ own correction, in brackets."
+question,frus1932v04,d593,47941,p. 550,the document,"November 27, 1932—4 a.m. [noon?]",1932-11-27T04:00:00+08:00,time 12:00,The editors doubt their own correction.
+question,frus1932v04,d607,48760,p. 561,the document,"August 3, 1932—5 [8] p.m.",1932-08-03T17:00:00+08:00,time 20:00,"The editors’ own correction, in brackets."
+question,frus1932v05,d573,57686,p. 512,the document,"February 15, 1932—7 p.m. [a.m.]",1932-02-15T19:00:00-06:00,time 7:00,"The editors’ own correction, in brackets."
+confirmed,frus1932v05,d576,57850,p. 514,the document,"February 12 [16], 1932—11 a.m.",1932-02-12T11:00:00-06:00,day 16,"The editors’ own correction, in brackets."
+confirmed,frus1932v05,d577,57911,p. 515,the document,"February 16 [17], 1932—10 a.m.",1932-02-16T10:00:00-06:00,day 17,"The editors’ own correction, in brackets."
+confirmed,frus1933-39,d660,76523,p. 847,the document,"August 29 [30], 1939",1939-08-29,day 30,"The editors’ own correction, in brackets."
+question,frus1933-39,d742,82627,p. 938,the document,"September 17, 1939—2 a.m. [p.m.]",1939-09-17T02:00:00+02:00,time 14:00,"The editors’ own correction, in brackets."
+confirmed,frus1933v02,d417,55003,p. 579,the document,"June [July] 14, 1933—5 p.m.",1933-06-14T17:00:00-04:00,month July,"The editors’ own correction, in brackets."
+question,frus1933v02,d442,57028,p. 609,an enclosure,"April 21 [20?], 1933",1933-04-21,day 20,The editors doubt their own correction.
+question,frus1933v03,d410,35298,p. 369,the document,"July 1 [3?], 1933—noon",1933-07-01T12:00:00+08:00,day 3,The editors doubt their own correction.
+question,frus1933v03,d574,45307,p. 549,the document,"December 12 [16?], 1933—6 p.m.",1933-12-12T18:00:00+08:00,day 16,The editors doubt their own correction.
+confirmed,frus1933v03,d706,51391,p. 650,the document,"September 14 [15], 1933—[11 a.m.]",1933-09-14T11:00:00+08:00,day 15,"The editors’ own correction, in brackets."
+question,frus1933v04,d8,14157,p. 5,the document,"April [May?] 10, 1933",1933-04-10,month May,The editors doubt their own correction.
+question,frus1933v04,d233,31504,p. 301,the document,"April 7, 1933—11 p.m. [a.m.?]",1933-04-07T23:00:00-04:00,time 11:00,The editors doubt their own correction.
+question,frus1933v04,d536,43628,p. 505,the document,"March 18, 1933—4 [1?] p.m.",1933-03-18T16:00:00+01:00,time 13:00,The editors doubt their own correction.
+question,frus1933v05,d649,53095,p. 704,the document,"December 21, 1932—1 [3?] p.m.",1932-12-21T13:00:00-05:00,time 15:00,The editors doubt their own correction.
+question,frus1933v05,d663,54406,p. 730,the document,"February 27, 1933—1 [3?] p.m.",1933-02-27T13:00:00-05:00,time 15:00,The editors doubt their own correction.
+question,frus1934v03,d748,61486,p. 847,the document,"August 20, 1934—11 p.m. [a.m.?]",1934-08-20T23:00:00+07:00,time 11:00,The editors doubt their own correction.
+question,frus1934v04,d444,32233,p. 349,the document,"May 10, 1934—11 a.m. [p.m.?]",1934-05-10T11:00:00-03:00,time 23:00,The editors doubt their own correction.
+confirmed,frus1934v05,d531,41317,p. 540,the document,"February 27 [26], 1934—midnight",1934-02-27T00:00:00-05:45,day 26,"The editors’ own correction, in brackets."
+confirmed,frus1935v03,d346,40019,p. 397,the document,"November 1 [3], 1935—12 noon",1935-11-01T12:00:00+08:00,day 3,"The editors’ own correction, in brackets."
+question,frus1935v04,d176,25636,p. 165,the document,"October 18, 1935—10 a.m. [p.m.]",1935-10-18T10:00:00-04:00,time 22:00,"The editors’ own correction, in brackets."
+confirmed,frus1936v01,d387,44973,p. 471,the document,"October 2 [3], 1936—5 p.m.",1936-10-02T17:00:00+01:00,day 3,"The editors’ own correction, in brackets."
+question,frus1936v02,d417,41775,p. 490,the document,"August 17, 1936—7 [5?] p.m.",1936-08-17T19:00:00-04:00,time 17:00,The editors doubt their own correction.
+confirmed,frus1936v02,d844,59613,p. 786,the document,"January 4, 1935 [1936]—2 p.m.",1935-01-04T14:00:00-05:00,year 1936,"The editors’ own correction, in brackets."
+confirmed,frus1936v02,d881,61973,p. 831,the document,"December 23, 1935 [1936]—5 p.m.",1935-12-23T17:00:00-05:00,year 1936,"The editors’ own correction, in brackets."
+confirmed,frus1936v03,d490,33584,p. 403,the document,"February 17 [12], 1936",1936-02-17,day 12,"The editors’ own correction, in brackets."
+question,frus1936v05,d437,44512,p. 516,the document,"December 21 [23?], 1936—1 p.m.",1936-12-21T13:00:00-03:00,day 23,The editors doubt their own correction.
+question,frus1937v03,d330,25936,p. 310,the document,"August 1, 1937—1 [5?] p.m.",1937-08-01T13:00:00+08:00,time 17:00,The editors doubt their own correction.
+question,frus1937v03,d416,30173,p. 380,the document,August 11 [12?] 1937—3 p.m.,1937-08-11T15:00:00+08:00,day 12,The editors doubt their own correction.
+question,frus1937v03,d433,30952,p. 392,the document,"August 13, 1937—11 p.m. [a.m.?]",1937-08-13T23:00:00+08:00,time 11:00,The editors doubt their own correction.
+question,frus1937v03,d463,32318,p. 414,the document,"August 14, 1937—noon [midnight].",1937-08-14T12:00:00+08:00,time 0:00,"The editors’ own correction, in brackets."
+confirmed,frus1937v03,d467,32478,p. 417,the document,"August 14 [15], 1937—9 p.m.",1937-08-14T21:00:00+08:00,day 15,"The editors’ own correction, in brackets."
+question,frus1937v03,d821,52164,p. 743,the document,"December 2 [1?], 1937—midnight",1937-12-02T00:00:00,day 1,The editors doubt their own correction.
+question,frus1937v04,d33,8406,p. 28,the document,"September 21, 1937—11 a.m. [p.m.]",1937-09-21T11:00:00+01:00,time 23:00,"The editors’ own correction, in brackets."
+confirmed,frus1937v04,d151,14929,p. 140,the document,"November 2 [1], 1937—midnight",1937-11-02T00:00:00+00:00,day 1,"The editors’ own correction, in brackets."
+question,frus1937v04,d462,29337,p. 382,the document,"November 29, 1937—3 [4?] p.m.",1937-11-29T15:00:00+08:00,time 16:00,The editors doubt their own correction.
+question,frus1937v04,d698,39138,p. 543,the document,"October 6 [9?], 1937—2 p.m.",1937-10-06T14:00:00+08:00,day 9,The editors doubt their own correction.
+question,frus1937v05,d90,10975,p. 85,the document,"October 14 [13?], 1937",1937-10-14,day 13,The editors doubt their own correction.
+confirmed,frus1937v05,d163,14983,p. 153,the document,"August 11 [10], 1937—5 p.m.",1937-08-11T17:00:00-04:30,day 10,"The editors’ own correction, in brackets."
+question,frus1937v05,d200,16938,p. 188,the document,"June [July?] 12, 1937",1937-06-12,month July,The editors doubt their own correction.
+question,frus1937v05,d702,46451,p. 724,the document,"August 17, 1937—11 p.m. [a.m.?]",1937-08-17T23:00:00-04:00,time 11:00,The editors doubt their own correction.
+question,frus1938v04,d174,13675,p. 153,the document,"June 29 [30?], 1938—12:12 p.m.",1938-06-29T12:12:00+08:00,day 30,The editors doubt their own correction.
+question,frus1938v04,d565,30141,p. 420,the document,"July 27, 1938—9 a.m. [p.m.]",1938-07-27T09:00:00+08:00,time 21:00,"The editors’ own correction, in brackets."
+question,frus1938v05,d537,37509,p. 531,the document,"August 8, 1938—5 [1?] p.m.",1938-08-08T17:00:00-05:00,time 13:00,The editors doubt their own correction.
+question,frus1938v05,d847,58807,p. 923,the document,"January 10 [11?], 1938—3 p.m.",1938-01-10T15:00:00-03:00,day 11,The editors doubt their own correction.
+question,frus1939v01,d18,9367,p. 24,the document,"February 20 [26?], 1939",1939-02-20,day 26,The editors doubt their own correction.
+confirmed,frus1939v01,d331,28926,p. 337,the document,"August 22 [21], 1939—midnight",1939-08-22T00:00:00+03:00,day 21,"The editors’ own correction, in brackets."
+confirmed,frus1939v01,d1085,72030,p. 985,the document,"October 28 [30], 1939—9 p.m.",1939-10-28T21:00:00+03:00,day 30,"The editors’ own correction, in brackets."
+confirmed,frus1939v02,d761,52655,p. 787,the document,"January [February] 2, 1939—5 p.m.",1939-01-02T17:00:00+00:00,month February,"The editors’ own correction, in brackets."
+question,frus1939v03,d96,12781,p. 104,the document,"February 11, 1939—10 p.m. [a.m.?]",1939-02-11T22:00:00+00:00,time 10:00,The editors doubt their own correction.
+question,frus1939v03,d150,16313,p. 160,the document,"April 17, 1939—10 p.m. [a.m.?]",1939-04-17T22:00:00+07:00,time 10:00,The editors doubt their own correction.
+question,frus1939v03,d207,20855,p. 237,the document,"September 6, 1939—7 [5] p.m.",1939-09-06T19:00:00+09:00,time 17:00,"The editors’ own correction, in brackets."
+question,frus1939v03,d534,41762,p. 562,the document,"July 31, 1939—10 p.m. [a.m.]",1939-07-31T22:00:00+07:00,time 10:00,"The editors’ own correction, in brackets."
+question,frus1939v04,d763,48849,p. 703,the document,"January 24 [23?], 1939—noon",1939-01-24T12:00:00+02:00,day 23,The editors doubt their own correction.
+confirmed,frus1939v05,d686,53398,p. 742,the document,"May [October] 23, 1939",1939-05-23,month October,"The editors’ own correction, in brackets."
+confirmed,frus1940v01,d686,48294,p. 643,the document,"August 26 [25], 1940—3 p.m.",1940-08-26T15:00:00+09:00,day 25,"The editors’ own correction, in brackets."
+question,frus1940v03,d93,15027,p. 112,the document,"March 20, 1940—10 a.m. [p.m.?]",1940-03-20T10:00:00+01:00,time 22:00,The editors doubt their own correction.
+question,frus1940v03,d178,20137,p. 191,the document,"March 29, 1940—10 a.m. [p.m.?]",1940-03-29T10:00:00+03:00,time 22:00,The editors doubt their own correction.
+confirmed,frus1940v03,d619,51557,p. 686,the document,"August [October] 19, 1940",1940-08-19,month October,"The editors’ own correction, in brackets."
+question,frus1940v04,d35,8856,p. 24,the document,"June 13, 1940—9 p.m. [a.m.]",1940-06-13T21:00:00+07:00,time 9:00,"The editors’ own correction, in brackets."
+question,frus1940v04,d77,10801,p. 57,the document,"July 28 [27?], 1940—3 p.m.",1940-07-28T15:00:00+07:00,day 27,The editors doubt their own correction.
+confirmed,frus1940v04,d163,15238,p. 136,the document,"September 21 [20], 1940—8 p.m.",1940-09-21T20:00:00+07:00,day 20,"The editors’ own correction, in brackets."
+question,frus1940v04,d169,15509,p. 141,the document,"September 22, 1940—8 [7] p.m.",1940-09-22T20:00:00+07:00,time 19:00,"The editors’ own correction, in brackets."
+question,frus1940v04,d456,31933,p. 428,the document,"October 18, 1940—2[9] p.m.",1940-10-18T14:00:00+07:00,time 21:00,"The editors’ own correction, in brackets."
+question,frus1940v04,d1038,62261,p. 926,the document,"October 22, 1940—1 [6] p.m.",1940-10-22T13:00:00+08:00,time 18:00,"The editors’ own correction, in brackets."
+question,frus1940v04,d1042,62425,p. 929,the document,"November 8 [7?], 1940—1 p.m.",1940-11-08T13:00:00+08:00,day 7,The editors doubt their own correction.
+question,frus1940v05,d162,17326,p. 129,the document,"August 24, 1940—10 p.m. [a.m.?]",1940-08-24T22:00:00-05:00,time 10:00,The editors doubt their own correction.
+question,frus1941-43,d245,42956,p. 401,the document,"January 15 [14?], 1942",1942-01-15,day 14,The editors doubt their own correction.
+question,frus1941-43,d309,49252,p. 483,the document,"June 25 [27?], 1942",1942-06-25,day 27,The editors doubt their own correction.
+confirmed,frus1941v01,d258,24937,p. 249,the document,"August 17 [16], 7 [6] p.m.",1941-08-17T19:00:00+03:00,day 16,"The editors’ own correction, in brackets."
+question,frus1941v01,d258,24937,p. 249,the document,"August 17 [16], 7 [6] p.m.",1941-08-17T19:00:00+03:00,time 18:00,"The editors’ own correction, in brackets."
+confirmed,frus1941v01,d958,72098,p. 1002,the document,"October 4 [6], 1941—midnight [noon]",1941-10-04T00:00:00+03:00,day 6,"The editors’ own correction, in brackets."
+question,frus1941v01,d958,72098,p. 1002,the document,"October 4 [6], 1941—midnight [noon]",1941-10-04T00:00:00+03:00,time 12:00,"The editors’ own correction, in brackets."
+confirmed,frus1941v02,d3,8058,p. 7,the document,"February [January] 25, 1941",1941-02-25,month January,"The editors’ own correction, in brackets."
+question,frus1941v02,d532,44660,p. 590,the document,"June 8 [7?], 1941—3 p.m.",1941-06-08T15:00:00+03:00,day 7,The editors doubt their own correction.
+question,frus1941v03,d396,33445,p. 415,the document,"August 25, 1941—9 p.m. [a.m.]",1941-08-25T21:00:00+03:25,time 9:00,"The editors’ own correction, in brackets."
+confirmed,frus1941v03,d413,34352,p. 429,the document,"August 26 [27], 1941—7 p.m.",1941-08-26T19:00:00+03:00,day 27,"The editors’ own correction, in brackets."
+confirmed,frus1941v03,d632,46237,p. 611,the document,"May [June] 4, 1941",1941-05-04,month June,"The editors’ own correction, in brackets."
+confirmed,frus1941v03,d765,53652,p. 724,the document,"June 7 [6], 1941—10 p.m.",1941-06-07T22:00:00+02:00,day 6,"The editors’ own correction, in brackets."
+question,frus1941v03,d842,57834,p. 782,the document,"August 15, 1941—11 p.m. [a.m.]",1941-08-15T23:00:00+02:00,time 11:00,"The editors’ own correction, in brackets."
+question,frus1941v04,d511,49857,p. 699,the document,"November 30, 1941—3 [10] a.m.",1941-11-30T03:00:00+07:00,time 10:00,"The editors’ own correction, in brackets."
+question,frus1941v05,d180,18104,p. 175,the document,"June 10, 1941—10 p.m. [a.m.]",1941-06-10T22:00:00+09:00,time 10:00,"The editors’ own correction, in brackets."
+confirmed,frus1941v05,d203,19419,p. 195,the document,July 3 [4] 1941—2 p.m. [7 a.m.],1941-07-03T14:00:00+07:00,day 4,"The editors’ own correction, in brackets."
+question,frus1941v05,d203,19419,p. 195,the document,July 3 [4] 1941—2 p.m. [7 a.m.],1941-07-03T14:00:00+07:00,time 7:00,"The editors’ own correction, in brackets."
+question,frus1941v05,d406,30996,p. 375,the document,"December 7 [8?], 1941—8 a.m.",1941-12-07T08:00:00+07:00,day 8,The editors doubt their own correction.
+question,frus1941v06,d574,39303,p. 559,the document,"December 2, 1941—noon [midnight?",1941-12-02T12:00:00-04:00,time 0:00,The editors doubt their own correction.
+question,frus1942v01,d463,39657,p. 543,the document,"April 16 [17?], 1942",1942-04-16,day 17,The editors doubt their own correction.
+confirmed,frus1942v03,d358,32453,p. 412,the document,"January 29 [28], 1942—midnight",1942-01-29T00:00:00+03:00,day 28,"The editors’ own correction, in brackets."
+confirmed,frus1942v03,d418,37050,p. 484,the document,"December 12 [11], 1942—noon",1942-12-12T12:00:00+03:00,day 11,"The editors’ own correction, in brackets."
+question,frus1942v03,d687,56887,p. 796,the document,"December 21 [20?], 1942",1942-12-21,day 20,The editors doubt their own correction.
+confirmed,frus1942v04,d646,42550,p. 529,the document,"January 4, 1942 [1943]—11 p.m.",1942-01-04T23:00:00+01:00,year 1943,"The editors’ own correction, in brackets."
+question,frus1943China,d491,42223,p. 578,the document,"November 24, 1943—midnight [noon?]",1943-11-24T00:00:00+07:00,time 12:00,The editors doubt their own correction.
+confirmed,frus1943China,d628,49613,p. 696,the document,"February 4 [10], 1943—7 p.m.",1943-02-04T19:00:00-04:00,day 10,"The editors’ own correction, in brackets."
+question,frus1943v01,d242,25836,p. 267,the document,"March 11 [10?], 1943—midnight",1943-03-11T00:00:00+01:00,day 10,The editors doubt their own correction.
+confirmed,frus1943v01,d625,52709,p. 690,the document,"October 30 [31], 1943—8 p.m.",1943-10-30T20:00:00+03:00,day 31,"The editors’ own correction, in brackets."
+question,frus1943v02,d605,50546,p. 675,the document,"April 23 [22?], 1943—10 a.m.",1943-04-23T10:00:00-04:00,day 22,The editors doubt their own correction.
+confirmed,frus1944v03,d329,37286,p. 398,the document,"September 5 [6], 1944—6 p.m.",1944-09-05T18:00:00+02:00,day 6,"The editors’ own correction, in brackets."
+confirmed,frus1944v03,d1202,98869,p. 1306,the document,"August 8 [7], 1944—midnight",1944-08-08T00:00:00+03:00,day 7,"The editors’ own correction, in brackets."
+question,frus1944v06,d758,68655,p. 1018,the document,"May 4, 1944—9 p.m. [a.m.?]",1944-05-04T21:00:00+07:00,time 9:00,The editors doubt their own correction.
+confirmed,frus1945Berlinv01,d61,32642,p. 97,the document,14 [15] June 1945,1945-06-14,day 15,"The editors’ own correction, in brackets."
+confirmed,frus1945Berlinv01,d203,44553,p. 234,the document,9 [8] July 1945,1945-07-09,day 8,"The editors’ own correction, in brackets."
+question,frus1945Berlinv02,d912,93518,p. 854,the document,"July 22 [21?], 1945",1945-07-22,day 21,The editors doubt their own correction.
+question,frus1945v03,d244,31386,p. 298,the document,"May 19, 1945—9 [1?] p.m.",1945-05-19T21:00:00+02:00,time 13:00,The editors doubt their own correction.
+question,frus1945v04,d174,22290,p. 186,the document,"April 16, 1945, 11 p.m. [a.m.]",1945-04-16T23:00:00+02:00,time 11:00,"The editors’ own correction, in brackets."
+question,frus1945v05,d862,79077,p. 1114,the document,"February 3, 1945—4 [9] p.m.",1945-02-03T16:00:00+03:00,time 21:00,"The editors’ own correction, in brackets."
+question,frus1945v06,d535,62908,p. 751,the document,"October 13, 1945—midnight [noon?]",1945-10-13T00:00:00+03:00,time 12:00,The editors doubt their own correction.
+question,frus1945v07,d54,15941,p. 89,the document,"April 11, 1945—1 [10] a.m.",1945-04-11T01:00:00+07:00,time 10:00,"The editors’ own correction, in brackets."
+question,frus1945v07,d162,23994,p. 230,the document,"February 18, 1945—11 p.m. [a.m.]",1945-02-18T23:00:00+07:00,time 11:00,"The editors’ own correction, in brackets."
+confirmed,frus1945v07,d222,28548,p. 308,the document,"May [March] 31, 1945—4 p.m.",1945-05-31T16:00:00-04:00,month March,"The editors’ own correction, in brackets."
+question,frus1945v07,d351,39179,p. 496,the document,"August 11 [12?], 1945",1945-08-11,day 12,The editors doubt their own correction.
+question,frus1945v07,d363,39874,p. 505,the document,"August 19, 1945—1 p.m. [a.m.]",1945-08-19T13:00:00+07:00,time 1:00,"The editors’ own correction, in brackets."
+confirmed,frus1945v07,d483,48585,p. 644,the document,20 [19] November 1945,1945-11-20,day 19,"The editors’ own correction, in brackets."
+question,frus1945v07,d653,64414,p. 921,the document,"July 9 [8?], 1945",1945-07-09,day 8,The editors doubt their own correction.
+confirmed,frus1945v07,d654,64558,p. 924,the document,"July 9 [8], 1945",1945-07-09,day 8,"The editors’ own correction, in brackets."
+confirmed,frus1945v07,d657,64725,p. 926,the document,"July 11 [10], 1945",1945-07-11,day 10,"The editors’ own correction, in brackets."
+confirmed,frus1945v07,d658,64793,p. 928,the document,"July 11 [10], 1945",1945-07-11,day 10,"The editors’ own correction, in brackets."
+confirmed,frus1945v07,d666,65956,p. 948,the document,20 [19] July 1945,1945-07-20,day 19,"The editors’ own correction, in brackets."
+question,frus1945v07,d969,87852,p. 1310,the document,"March 20, 1945—6 [11?] a.m.",1945-03-20T06:00:00+07:00,time 11:00,The editors doubt their own correction.
+question,frus1945v07,d1051,93411,p. 1403,the document,"November 4, 1945—4 a.m. [p.m.]",1945-11-04T04:00:00+08:00,time 16:00,"The editors’ own correction, in brackets."
+confirmed,frus1945v08,d409,38646,p. 439,the document,"November 20 [21], 1945—9 a.m.",1945-11-20T09:00:00+03:25,day 21,"The editors’ own correction, in brackets."
+question,frus1945v08,d1269,96058,p. 1298,the document,"January 26 [27?], 1945—8 p.m.",1945-01-26T20:00:00+02:00,day 27,The editors doubt their own correction.
+confirmed,frus1946v01,d25,14403,p. 36,the document,September 12 [5] 3:45 p.m.,1946-09-12T15:45:00-05:00,day 5,"The editors’ own correction, in brackets."
+question,frus1946v01,d654,93007,p. 1292,the document,"February 12 [23?], 1946—noon",1946-02-12T12:00:00+00:00,day 23,The editors doubt their own correction.
+confirmed,frus1946v05,d440,49092,p. 672,the document,"April 20 [19], 1946—6 p.m.",1946-04-20T18:00:00+02:00,day 19,"The editors’ own correction, in brackets."
+confirmed,frus1946v07,d469,47022,p. 608,the document,19 [18] May 1946—6 p.m.,1946-05-19T18:00:00+01:00,day 18,"The editors’ own correction, in brackets."
+question,frus1946v08,d100,13297,p. 78,the document,"December 22 [24?], 1946—4 p.m.",1946-12-22T16:00:00+07:00,day 24,The editors doubt their own correction.
+confirmed,frus1946v09,d38,17796,p. 142,the document,24 [23] January 1946,1946-01-24,day 23,"The editors’ own correction, in brackets."
+confirmed,frus1946v09,d71,20529,p. 193,the document,24 [23] January 1946,1946-01-24,day 23,"The editors’ own correction, in brackets."
+confirmed,frus1946v09,d141,29619,p. 365,the document,"January 18 [17], 1946",1946-01-18,day 17,"The editors’ own correction, in brackets."
+question,frus1946v09,d145,29783,p. 368,the document,17 [18?] January 1946,1946-01-17,day 18,The editors doubt their own correction.
+confirmed,frus1946v09,d152,30087,p. 373,the document,24 [23] January 1946,1946-01-24,day 23,"The editors’ own correction, in brackets."
+confirmed,frus1946v09,d569,67889,p. 1099,the document,"June 17 [18], 1946",1946-06-17,day 18,"The editors’ own correction, in brackets."
+question,frus1946v09,d709,84316,p. 1413,the document,"July 23 [26?], 1946—2 p.m.",1946-07-23T14:00:00+09:00,day 26,The editors doubt their own correction.
+question,frus1946v10,d263,38283,p. 499,the document,"November 9 [10?], 1946",1946-11-09,day 10,The editors doubt their own correction.
+confirmed,frus1946v11,d508,43738,p. 562,the document,January 16 [17] 1946—8 p.m.,1946-01-16T20:00:00-05:00,day 17,"The editors’ own correction, in brackets."
+confirmed,frus1947v01,d88,18917,p. 144,the document,"September 30 [29], 1947",1947-09-30,day 29,"The editors’ own correction, in brackets."
+question,frus1947v03,d165,28552,p. 283,the document,"June 25 [26?], 1947",1947-06-25,day 26,The editors doubt their own correction.
+question,frus1947v06,d50,12348,p. 44,the document,"September 19, 1947—11 a.m. [p.m.]",1947-09-19T11:00:00+06:30,time 23:00,"The editors’ own correction, in brackets."
+confirmed,frus1947v06,d562,57944,p. 744,the document,"August 5 [6], 1947",1947-08-05,day 6,"The editors’ own correction, in brackets."
+question,frus1947v06,d565,58128,p. 746,the document,"August 9 [10?], 1947",1947-08-09,day 10,The editors doubt their own correction.
+confirmed,frus1947v06,d602,60853,p. 785,the document,"September 10 [9], 1947",1947-09-10,day 9,"The editors’ own correction, in brackets."
+confirmed,frus1947v06,d624,62845,p. 817,the document,"26 [29] September, 1947",1947-09-26,day 29,"The editors’ own correction, in brackets."
+question,frus1947v06,d768,73209,p. 967,the document,"June 30, 1947—10 a.m. [p.m.]",1947-06-30T10:00:00+07:30,time 22:00,"The editors’ own correction, in brackets."
+question,frus1947v07,d47,13855,p. 49,the document,"March 4 [2?], 1947—noon",1947-03-04T12:00:00+08:00,day 2,The editors doubt their own correction.
+confirmed,frus1947v07,d386,39836,p. 484,the document,"January 21 [18], 1947",1947-01-21,day 18,"The editors’ own correction, in brackets."
+question,frus1947v07,d573,53127,p. 707,an enclosure,6 [3?] August 1947,1947-08-06,day 3,The editors doubt their own correction.
+confirmed,frus1947v07,d814,71282,p. 994,the document,May 20 [10] 1947—4 [6] p.m.,1947-05-20T16:00:00+09:00,day 10,"The editors’ own correction, in brackets."
+question,frus1947v07,d814,71282,p. 994,the document,May 20 [10] 1947—4 [6] p.m.,1947-05-20T16:00:00+09:00,time 18:00,"The editors’ own correction, in brackets."
+question,frus1947v07,d1051,90696,p. 1311,the document,"June 12, 1947—10 [11] a.m.",1947-06-12T10:00:00+09:00,time 11:00,"The editors’ own correction, in brackets."
+question,frus1948v05p2,d231,36548,p. 930,the document,"May 8 [7?], 1948",1948-05-08,day 7,The editors doubt their own correction.
+confirmed,frus1948v05p2,d765,82808,p. 1595,the document,"November 15 [16], 1948—noon",1948-11-15T12:00:00+01:00,day 16,"The editors’ own correction, in brackets."
+question,frus1948v06,d115,21293,p. 149,the document,"April 20 [21?], 1948—11 a. m.",1948-04-20T11:00:00+07:30,day 21,The editors doubt their own correction.
+question,frus1948v06,d117,21509,p. 152,the document,"April 21 [22?], 1948—9 a. m.",1948-04-21T09:00:00+07:30,day 22,The editors doubt their own correction.
+question,frus1948v06,d118,21632,p. 153,the document,"April 21 [22?], 1948—11 a. m.",1948-04-21T11:00:00+07:30,day 22,The editors doubt their own correction.
+question,frus1948v06,d258,35062,p. 341,the document,"September 17, 1948—4 p. m. [a. m.?]",1948-09-17T16:00:00+08:00,time 4:00,The editors doubt their own correction.
+confirmed,frus1948v06,d437,51719,p. 581,the document,"December 18 [19], 1948—1 p. m.",1948-12-18T13:00:00+08:00,day 19,"The editors’ own correction, in brackets."
+confirmed,frus1948v06,d890,99943,p. 1302,the document,"September 11 [14], 1948—1 p. m.",1948-09-11T13:00:00+01:00,day 14,"The editors’ own correction, in brackets."
+question,frus1948v08,d743,56093,p. 849,the document,"October 11 [13?], 1948—noon.",1948-10-11T12:00:00+08:00,day 13,The editors doubt their own correction.
+question,frus1948v08,d842,60359,p. 921,the document,"December 8, 1948—2 a.m. [p.m.?]",1948-12-08T02:00:00+08:00,time 14:00,The editors doubt their own correction.
+confirmed,frus1949v03,d500,84919,p. 1007,the document,"June 16 [15,] 1949—11 p.m.",1949-06-16T23:00:00+01:00,day 15,"The editors’ own correction, in brackets."
+question,frus1949v07p1,d99,14684,p. 126,the document,"January 4, 1949—10 a. m. [p. m.]",1949-01-04T10:00:00+08:00,time 22:00,"The editors’ own correction, in brackets."
+question,frus1949v07p1,d124,17514,p. 166,the document,"January 18, 1949—10 a. m. [p. m.]",1949-01-18T10:00:00+08:00,time 22:00,"The editors’ own correction, in brackets."
+question,frus1949v07p2,d84,16880,p. 754,the document,"May 24 [23?], 1949",1949-05-24,day 23,The editors doubt their own correction.
+question,frus1949v08,d396,32352,p. 338,the document,"May 20, 1949—2 [7?] p. m.",1949-05-20T14:00:00+08:00,time 19:00,The editors doubt their own correction.
+question,frus1949v08,d524,40202,p. 459,the document,"July 27, 1949—10 p. m. [a. m.?]",1949-07-27T22:00:00+08:00,time 10:00,The editors doubt their own correction.
+question,frus1949v08,d611,45269,p. 536,the document,"September 24 [26?], 1949—noon",1949-09-24T12:00:00+08:00,day 26,The editors doubt their own correction.
+question,frus1949v08,d631,46477,p. 554,the document,"October 19, 1949—5 a. m. [p. m.?]",1949-10-19T05:00:00+07:00,time 17:00,The editors doubt their own correction.
+question,frus1949v08,d651,47549,p. 570,the document,"October 29, 1949—10 p. m. [a. m?]",1949-10-29T22:00:00+07:00,time 10:00,The editors doubt their own correction.
+question,frus1949v08,d724,51381,p. 627,the document,"December 13, 1949—11 a. m.[p. m.?]",1949-12-13T11:00:00+08:00,time 23:00,The editors doubt their own correction.
+confirmed,frus1949v08,d840,57244,p. 715,the document,"October 1 [11], 1949—1 p. m.",1949-10-01T13:00:00+09:00,day 11,"The editors’ own correction, in brackets."
+question,frus1949v08,d890,59419,p. 745,the document,"May 14, 1949—4[1?]p. m.",1949-05-14T16:00:00+08:00,time 13:00,The editors doubt their own correction.
+confirmed,frus1949v08,d980,64225,p. 816,the document,"June [August] 19, 1949—5 p. m.",1949-06-19T17:00:00+08:00,month August,"The editors’ own correction, in brackets."
+question,frus1949v08,d1157,73180,p. 946,the document,"March 18 [17?], 1949—11 a.m.",1949-03-18T11:00:00+08:00,day 17,The editors doubt their own correction.
+question,frus1949v08,d1158,73219,p. 947,the document,"March 18 [17?], 1949—11 a. m.",1949-03-18T11:00:00+08:00,day 17,The editors doubt their own correction.
+confirmed,frus1949v08,d1524,91423,p. 1197,the document,"June [July] 6, 1949—5 p. m.",1949-06-06T17:00:00+08:00,month July,"The editors’ own correction, in brackets."
+confirmed,frus1949v08,d1536,92087,p. 1207,the document,"June [July] 8, 1949—5 p. m.",1949-06-08T17:00:00+08:00,month July,"The editors’ own correction, in brackets."
+confirmed,frus1949v08,d1571,93988,p. 1235,the document,"June [July] 18, 1949—6 p. m.",1949-06-18T18:00:00+08:00,month July,"The editors’ own correction, in brackets."
+confirmed,frus1949v08,d1619,96300,p. 1268,the document,"August 9 [7], 1949—9 [11] a. m.",1949-08-09T09:00:00+08:00,day 7,"The editors’ own correction, in brackets."
+question,frus1949v08,d1619,96300,p. 1268,the document,"August 9 [7], 1949—9 [11] a. m.",1949-08-09T09:00:00+08:00,time 11:00,"The editors’ own correction, in brackets."
+question,frus1949v08,d1621,96425,p. 1270,the document,"August 8, 1949—9 a. m. [p. m.?]",1949-08-08T09:00:00+08:00,time 21:00,The editors doubt their own correction.
+question,frus1949v09,d380,32224,p. 334,the document,"May 9 [18?], 1949—9 a. m.",1949-05-09T09:00:00+09:00,day 18,The editors doubt their own correction.
+question,frus1949v09,d475,39079,p. 445,the document,"December 14, 1949—3 a. m. [p. m.?]",1949-12-14T03:00:00+08:00,time 15:00,The editors doubt their own correction.
+question,frus1949v09,d613,50522,p. 624,the document,"February 17, 1949—4 a. [p.] m.",1949-02-17T04:00:00+08:00,time 16:00,"The editors’ own correction, in brackets."
+confirmed,frus1949v09,d723,58860,p. 766,the document,"April [May] 3, 1949—noon.",1949-04-03T12:00:00+08:00,month May,"The editors’ own correction, in brackets."
+question,frus1949v09,d1121,83017,p. 1141,the document,"October 1 [2?], 1949",1949-10-01,day 2,The editors doubt their own correction.
+question,frus1950v04,d634,87539,p. 1138,the document,"April 4, 1950—1 [8?] p. m.",1950-04-04T13:00:00+03:00,time 20:00,The editors doubt their own correction.
+confirmed,frus1950v05,d234,50671,p. 521,the document,"April 25 [26], 1950",1950-04-25,day 26,"The editors’ own correction, in brackets."
+question,frus1950v05,d235,50923,p. 526,the document,"April 26 [24?], 1950",1950-04-26,day 24,The editors doubt their own correction.
+question,frus1951v01,d478,95400,p. 1283,the document,"March 18 [17?], 1951—9 p. m.",1951-03-18T21:00:00+00:00,day 17,The editors doubt their own correction.
+question,frus1951v01,d619,106885,p. 1445,the document,"August 29 [30?], 1951",1951-08-29,day 30,The editors doubt their own correction.
+question,frus1952-54v03,d142,40356,p. 366,the document,"November 9, 1953—12 a.m. [noon]",1953-11-09T00:00:00+00:00,time 12:00,"The editors’ own correction, in brackets."
+question,frus1952-54v05p1,d102,29901,p. 170,the document,"February 26 [27?], 1952—11 a.m.",1952-02-26T11:00:00+00:00,day 27,The editors doubt their own correction.
+confirmed,frus1952-54v06p2,d500,13194,p. 1157,the document,"February 11 [12], 1952—1 a.m.",1952-02-11T01:00:00+01:00,day 12,"The editors’ own correction, in brackets."
+question,frus1952-54v13p1,d742,92155,p. 1321,the document,"April 13, 1954—1 p.m. [a.m.]",1954-04-13T13:00:00+01:00,time 1:00,"The editors’ own correction, in brackets."
+confirmed,frus1952-54v14p1,d127,24564,p. 233,the document,"July 21 [22], 1953—6 p.m.",1953-07-21T18:00:00+09:00,day 22,"The editors’ own correction, in brackets."
+confirmed,frus1952-54v16,d82,24054,p. 145,the document,"April 24 [26], 1954—8 p.m.",1954-04-24T20:00:00+08:30,day 26,"The editors’ own correction, in brackets."
+confirmed,frus1952-54v16,d87,24726,p. 155,the document,"April 28 [29], 1954—10 p.m.",1954-04-28T22:00:00+01:00,day 29,"The editors’ own correction, in brackets."
+confirmed,frus1952-54v16,d413,58431,p. 669,the document,"April [May] 4, 1954—1 a.m.",1954-04-04T01:00:00+01:00,month May,"The editors’ own correction, in brackets."
+confirmed,frus1952-54v16,d621,77163,p. 945,the document,"May 27 [28], 1954—noon",1954-05-27T12:00:00+01:00,day 28,"The editors’ own correction, in brackets."
+confirmed,frus1952-54v16,d640,78868,p. 970,the document,"May 28 [29], 1954—midnight",1954-05-28T00:00:00+01:00,day 29,"The editors’ own correction, in brackets."
+question,frus1952-54v16,d674,83086,p. 1037,the document,"June 4, 1954—10 a.m. [p.m.]",1954-06-04T10:00:00+01:00,time 22:00,"The editors’ own correction, in brackets."
+confirmed,frus1952-54v16,d977,111067,p. 1449,the document,"July 18 [19], 1954—1 p.m.",1954-07-18T13:00:00+01:00,day 19,"The editors’ own correction, in brackets."
+confirmed,frus1955-57v03,d21,9115,p. 33,the document,"August 12 [13], 1955—1 p.m.",1955-08-12T13:00:00+01:00,day 13,"The editors’ own correction, in brackets."
+confirmed,frus1969-76ve15p2Ed2,d251,55376,p. 790,the document,"November 23 [24], 1976",1976-11-23,day 24,"The editors’ own correction, in brackets."

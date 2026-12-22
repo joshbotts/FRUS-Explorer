@@ -134,7 +134,7 @@ struct WorkingCorporaView: View {
             }
         } else {
             Section {
-                ForEach(corpora) { corpus in row(corpus).tag(corpus.id) }
+                ForEach(corpora) { corpus in row(corpus).chosenInList(selection.contains(corpus.id)).tag(corpus.id) }
                     .onDelete(perform: delete)
             }
 
