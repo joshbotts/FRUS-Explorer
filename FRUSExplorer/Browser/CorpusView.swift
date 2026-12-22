@@ -472,10 +472,10 @@ struct CorpusView: View {
                                  defaultValue: "Volumes filed by the editors named on their title pages"))
 
                     // "Annotations", not the axis's own "Editors’ Annotations": a grid tile holds one
-                    // line, and in the iPad's 340 pt list pane a title has 85 to 91 pt beside its icon
+                    // line, and in the iPad's 340 pt list pane a title has 85 to 92 pt beside its icon
                     // (iPad Pro 13-inch: 145 pt tiles beside the tab sidebar, 149 without it). The full
-                    // name needs 114 even at the tile's 85% minimum scale, and "Annotations" 80 at full
-                    // size (Core Text, 14 pt medium); "Administrations" already truncates there.
+                    // name needs 107 even at the tile's 80% minimum scale, and "Annotations" 80 at full
+                    // size (Core Text, 14 pt medium).
                     // VoiceOver hears the full name from the label; the level it opens is titled in full.
                     BrowseAxisGridTile(
                         title: String(localized: "browser.corpus.tile.annotations",
@@ -869,6 +869,8 @@ struct BrowseAxisTile: View {
 ///   1.0 — #1051 B-2: initial implementation
 ///   1.1 — #1431: `isOpen`, as on `BrowseAxisTile`
 ///   1.2 — L21 (UI review A11Y-5, #1921): `spokenLabel`, as on `BrowseAxisTile`
+///   1.3 — L165 (the owner's answer 732): *Administrations* is drawn whole in the iPad's list pane, where it read
+///          *Administrati…*: no spacer after the title, and a title may shrink to 80%, not 85%
 struct BrowseAxisGridTile: View {
     let title: String
     let systemImage: String
@@ -888,16 +890,18 @@ struct BrowseAxisGridTile: View {
                     .font(.system(size: 21))
                     .foregroundStyle(Color.accentColor)
                     .accessibilityHidden(true)
+                // *Administrations* takes 82% in the narrowest tile, 145 pt wide beside the iPad's tab sidebar, and
+                // 86% to 88% without the sidebar. The other titles are drawn at their full size (L165).
                 Text(title)
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                Spacer(minLength: 0)
+                    .minimumScaleFactor(0.8)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 14)
-            // Both modifiers, in this order — the #312 full-row tap-target idiom.
+            // Both modifiers, in this order — the #312 full-row tap-target idiom. The frame alone sets the row to the
+            // leading edge: a spacer after the title pushed nothing, and took 8 pt from it (L165).
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             // #1431: the open fill replaces the card colour — see `BrowseOpenDoor`, "The look".
