@@ -160,6 +160,16 @@ public protocol CollectionGeneratedBlockDataSource {
     /// Chronology heads its documents by where they fall under more than one. The default is none, which prints no
     /// heading.
     var administrations: [AdministrationProfile] { get }
+
+    /// The days the presidency changed, with the documents dated on them (L168; `presidential-handovers.json`), by which
+    /// the Chronology puts such a document under the president in office when it was written. The default is none, and
+    /// then a document goes by its first day alone, the incoming president's on a day of change.
+    var presidentialHandovers: PresidentialHandovers? { get }
+
+    /// What each of `documents` prints of the hour it was written (L168; ``PrintedDate``), keyed
+    /// `"volumeId/documentId"`, read from its volume. The Chronology asks only for a document dated on or beside a day of
+    /// change that the list lacks. A document whose volume isn't here is absent; the default gives none.
+    func printedDates(for documents: [(volumeId: String, documentId: String)]) async -> [String: PrintedDate]
 }
 
 extension CollectionGeneratedBlockDataSource {
@@ -217,6 +227,12 @@ extension CollectionGeneratedBlockDataSource {
 
     /// No administrations (L54): the Chronology prints no heading.
     public var administrations: [AdministrationProfile] { [] }
+
+    /// No list (L168): the Chronology goes by each document's first day.
+    public var presidentialHandovers: PresidentialHandovers? { nil }
+
+    /// No hours (L168): a document of a day of change that the list lacks goes by Washington's working day.
+    public func printedDates(for documents: [(volumeId: String, documentId: String)]) async -> [String: PrintedDate] { [:] }
 }
 
 // MARK: - CollectionGeneratedBlocks
@@ -236,7 +252,8 @@ extension CollectionGeneratedBlockDataSource {
 ///   doesn't apply).
 /// - **Chronology** — `document_dates` metadata, formatted at its true precision
 ///   (year/month/day); date order, membership order breaking ties; undated documents in
-///   a trailing "Undated" group; a heading for each president where the documents fall under more than one (L54).
+///   a trailing "Undated" group; a heading for each president where the documents fall under more than one (L54), with
+///   a document of a day the presidency changed under the one in office when it was written (L168).
 /// - **Sources & Archives** — `document_sources` structured rows grouped by archival
 ///   collection, a central file by its class (L54), enriched with the bundled NARA Catalog resolutions (lot file
 ///   first, else record group); referencing documents listed beneath at indent 1, with a scan where there is one.
@@ -323,6 +340,9 @@ extension CollectionGeneratedBlockDataSource {
 ///   1.18 — L167 (the owner's answer 741): Sources & Archives lists a lot the index stores under a bare "Files" by the
 ///          name its notes print before the number (``PrintedLotName``), as an Archives Visit names every lot; and the
 ///          Central Intelligence Agency's job number is a "Job" in both, where it was a "Lot"
+///   1.19 — L168 (the owner's answers 717 to 723, 729 and 743): the Chronology puts a document dated on the day the
+///          presidency changed, or to a span of a month or less that includes it, under the president in office when it
+///          was written (``PresidentialHandovers``), where it gave the day a heading of its own
 public enum CollectionGeneratedBlocks {
 
     /// Resolves one generated block from the collection's resolved document membership.
@@ -356,8 +376,8 @@ public enum CollectionGeneratedBlocks {
         // What the block leaves out of what the documents give it (L52): *Abbreviations & Terms*' terms the collection
         // does not print, which its line says after the line of coverage.
         var leftOut: TermsLeftOut?
-        // Whether the Chronology heads its documents by administration (L54), which its line then says how.
-        var headsByAdministration = false
+        // How the Chronology's headings fall, where it heads its documents by administration (L54).
+        var chronologyLine: String?
         switch type {
         case .bibliography:
             rows = await bibliographyRows(documents: documents, numbers: numbers, dataSource: dataSource)
@@ -365,7 +385,7 @@ public enum CollectionGeneratedBlocks {
             let chronology = await chronologyRows(documents: documents, numbers: numbers,
                                                   dataSource: dataSource, locale: locale)
             rows = chronology.rows
-            headsByAdministration = chronology.headsByAdministration
+            chronologyLine = chronology.line
         case .archivalSources:
             let listing = await archivalSourceRows(documents: documents, numbers: numbers,
                                                    dataSource: dataSource)
@@ -405,8 +425,7 @@ public enum CollectionGeneratedBlocks {
         let omission = leftOut?.line(locale: locale)
         // What the block lists, said on every page that prints it (L53): *Archival Files Cited*'s kinds of file by years;
         // and how the Chronology's headings fall, wherever it prints one (L54).
-        let statement = type == .archivalFilesCited ? archivalFilesCitedLine
-            : (headsByAdministration ? chronologyByAdministrationLine : nil)
+        let statement = type == .archivalFilesCited ? archivalFilesCitedLine : chronologyLine
         let line = [coverage?.line(locale: locale), omission, statement].compactMap { $0 }.joined(separator: " ")
         // Where no volume gives the block anything, or it leaves out all it was given, its line says so and why, in the
         // place of "Nothing to list".
@@ -709,14 +728,20 @@ public enum CollectionGeneratedBlocks {
     /// **By administration** (L54; the Collections design's A11): where the dated documents fall under more than one
     /// president, a heading opens each president's documents, "Harry S. Truman, 1945–1953", and they follow at indent
     /// 1, as the undated do; a collection under one president prints as it did (``AdministrationHeading``). With the
-    /// rows, whether it printed a heading, which the block's line then explains (``chronologyByAdministrationLine``).
+    /// rows, the block's line, which says how the headings fall, or `nil` where it prints none
+    /// (``chronologyByAdministrationLine(placesSharedDays:)``).
+    ///
+    /// **A document of a day the presidency changed goes under the president in office when it was written** (L168;
+    /// decisions 1135 to 1143): by the list its host passes, or by the list's rule where it isn't on it
+    /// (``PresidentialHandovers``), which may read the hour the document prints. A document dated to a span of a month or
+    /// less that includes such a day goes the same way. Every other document goes by its first day.
     @MainActor
     private static func chronologyRows(
         documents: [(volumeId: String, documentId: String)],
         numbers: [String: String],
         dataSource: some CollectionGeneratedBlockDataSource,
         locale: Locale
-    ) async -> (rows: [CollectionGeneratedRow], headsByAdministration: Bool) {
+    ) async -> (rows: [CollectionGeneratedRow], line: String?) {
         let metadata = await dataSource.dateMetadata(for: documents)
 
         var dated: [(index: Int, doc: (volumeId: String, documentId: String),
@@ -729,19 +754,36 @@ public enum CollectionGeneratedBlocks {
                 undated.append(doc)
             }
         }
-        // ISO `yyyy-MM-dd` strings sort correctly as strings; membership order breaks ties.
-        dated.sort {
-            ($0.meta.dateISO, $0.index) < ($1.meta.dateISO, $1.index)
+
+        // The heading each dated document falls under, and whether a day of change decided it (L168).
+        let terms = dataSource.administrations.sorted { $0.start < $1.start }
+        let handovers = terms.isEmpty ? nil : dataSource.presidentialHandovers
+        let days = dated.map { (first: String($0.meta.dateISO.prefix(10)),
+                                last: String(($0.meta.dateISOMax ?? $0.meta.dateISO).prefix(10))) }
+        let unlisted = zip(dated, days).filter { item, day in
+            handovers?.needsPrintedDate(volumeId: item.doc.volumeId, documentId: item.doc.documentId,
+                                        first: day.first, last: day.last) ?? false
+        }.map { $0.0.doc }
+        let printed = unlisted.isEmpty ? [:] : await dataSource.printedDates(for: unlisted)
+        var entries = zip(dated, days).map { item, day in
+            let id = handovers?.administrationID(volumeId: item.doc.volumeId, documentId: item.doc.documentId,
+                                                 first: day.first, last: day.last, printed: printed[documentKey(item.doc)])
+            let term = id.flatMap { id in terms.firstIndex { $0.id == id } }
+            return (item: item, heading: term.map(AdministrationHeading.term) ?? AdministrationHeading(day: day.first, terms: terms),
+                    placedByHandover: term != nil)
+        }
+        // By president first, since two documents of one day may fall under two and each president's stay together; then
+        // by date (ISO `yyyy-MM-dd` strings sort correctly as strings); membership order breaks ties.
+        entries.sort {
+            ($0.heading?.order ?? 0, $0.item.meta.dateISO, $0.item.index)
+                < ($1.heading?.order ?? 0, $1.item.meta.dateISO, $1.item.index)
         }
 
-        // The heading each dated document falls under, by its first day; a heading opens each run of them only where
-        // there is more than one (L54).
-        let terms = dataSource.administrations.sorted { $0.start < $1.start }
-        let headings = dated.map { AdministrationHeading(day: String($0.meta.dateISO.prefix(10)), terms: terms) }
-        let headsByAdministration = Set(headings.compactMap { $0 }).count > 1
+        // A heading opens each president's documents only where there is more than one president (L54).
+        let headsByAdministration = Set(entries.compactMap { $0.heading }).count > 1
         var rows: [CollectionGeneratedRow] = []
         var current: AdministrationHeading?
-        for (item, heading) in zip(dated, headings) {
+        for (item, heading, _) in entries {
             if headsByAdministration, let heading, heading != current {
                 rows.append(CollectionGeneratedRow(text: heading.text(terms: terms, locale: locale)))
                 current = heading
@@ -764,53 +806,49 @@ public enum CollectionGeneratedBlocks {
                                        indentLevel: 1)
             })
         }
-        return (rows, headsByAdministration)
+        let line = headsByAdministration
+            ? chronologyByAdministrationLine(placesSharedDays: entries.contains { $0.placedByHandover }) : nil
+        return (rows, line)
     }
 
-    /// The heading a dated document falls under in the Chronology (L54; the Collections design's A11), by the first day
-    /// of its date: a president's term, the day the presidency changed, or the days before the first term the app holds.
+    /// The heading a dated document falls under in the Chronology (L54; the Collections design's A11): a president's
+    /// term, or the days before the first term the app holds.
     ///
-    /// ## The rule at a change (the third review's J48)
-    /// A term runs from its first day to the day the next begins, and the app's administrations give that day to both:
-    /// `administration-profiles-index.json` ends each term on the day the next starts, and counts a range in every term it
-    /// touches. On such a day the presidency changed at an hour the dates do not hold, after a death (12 April 1945,
-    /// Roosevelt's, in the afternoon), a resignation (9 August 1974, at noon) or an inauguration (20 January, at noon):
-    /// `frus1945v05` d174, the Secretary of State's telegram of 2 p.m. on 12 April 1945, was sent under Roosevelt, and
-    /// Truman wrote that evening. So a document dated on that day is listed under a heading of the day's own, between the
-    /// two presidents', which names both and claims neither. Measured over a full index at version 76 (2026-11-28), 245
-    /// of its 319,676 dated documents begin on such a day: 123 on 15 April 1865, 26 on 12 April 1945, 19 on 14 September
-    /// 1901, 17 on 9 August 1974. `administrations.json`, from which that file is generated, reads its terms half-open
-    /// and gives a day of change to the successor, as the Administration Profiles dashboard counts a document dated
-    /// then; d174 shows why a list of documents cannot.
+    /// ## By its first day, but for a day of change
+    /// A term runs from its first day to the day the next begins, so the first day a document is dated says who was in
+    /// office, except on the day the presidency changed. Until L168 a document of such a day had a heading of the day's
+    /// own, between the two presidents', which named both and claimed neither (the third review's J48). Each of those
+    /// documents has since been read and placed, and ``PresidentialHandovers`` gives its president before this type is
+    /// asked. Where a host passes no list, the day is the incoming president's.
     ///
     /// **A range, or a date known only to its month or year, falls under its first day** (the padded start the index
-    /// stores), and the block's line says so: 3,774 ranges run across a change. **A day before the first term** the app
-    /// holds, Lincoln's of 4 March 1861, falls under a heading of those days: 507 documents are dated before it, from 1620
-    /// on.
+    /// stores), and the block's line says so: 3,774 ranges run across a change (a full index at version 76, 2026-11-28).
+    /// A range of a month or less that includes one is placed with the day's documents (L168). **A day before the first
+    /// term** the app holds, Lincoln's of 4 March 1861, falls under a heading of those days: 507 documents are dated before
+    /// it, from 1620 on.
     enum AdministrationHeading: Hashable {
         /// Before the first term.
         case before
         /// The term at this index of the sorted terms.
         case term(Int)
-        /// The day the presidency passed from the term at the index before this one to the term at this one.
-        case change(day: String, to: Int)
 
         /// The heading `day` (`yyyy-MM-dd`) falls under among `terms`, sorted by their first day; `nil` where there are
         /// no terms.
         init?(day: String, terms: [AdministrationProfile]) {
             guard let first = terms.first else { return nil }
-            guard day >= first.start else { self = .before; return }
             // The last term to begin on or before the day.
-            let index = terms.lastIndex { $0.start <= day } ?? 0
-            if index > 0, terms[index].start == day, terms[index - 1].end == day {
-                self = .change(day: day, to: index)
-            } else {
-                self = .term(index)
+            self = day < first.start ? .before : .term(terms.lastIndex { $0.start <= day } ?? 0)
+        }
+
+        /// Where the heading stands in the block, the days before the first term ahead of every president.
+        var order: Int {
+            switch self {
+            case .before: return -1
+            case .term(let index): return index
             }
         }
 
-        /// The heading's text: "Harry S. Truman, 1945–1953"; "April 12, 1945: from Franklin D. Roosevelt to Harry S.
-        /// Truman"; "Before March 4, 1861".
+        /// The heading's text: "Harry S. Truman, 1945–1953"; "Before March 4, 1861".
         func text(terms: [AdministrationProfile], locale: Locale) -> String {
             switch self {
             case .before:
@@ -825,20 +863,24 @@ public enum CollectionGeneratedBlocks {
                 let years = end == start ? start : start + "–" + (end ?? "")
                 return String(localized: "collection.generated.chronology.administration",
                               defaultValue: "\(term.president), \(years)")
-            case .change(let day, let index):
-                let date = CollectionGeneratedBlocks.dateLabel(iso: day, precision: .day, locale: locale)
-                return String(localized: "collection.generated.chronology.change",
-                              defaultValue: "\(date): from \(terms[index - 1].president) to \(terms[index].president)")
             }
         }
     }
 
-    /// The Chronology's line where it heads its documents by administration (L54; the third review's J48): how the
-    /// headings fall, by date, and where a day of change goes, worded by the owner in row *1.1's copy pass* (answer 370).
-    /// The owner reviews it in `Docs/EditableContent/`.
-    static var chronologyByAdministrationLine: String {
-        String(localized: "collection.generated.chronology.line",
-               defaultValue: "FRUS Explorer lists each document under the president in office on the first day it is dated. A document dated to the day the presidency changed gets a heading of its own, for that day, between the two administrations.")
+    /// The Chronology's line where it heads its documents by administration (L54): how the headings fall, by date, and,
+    /// where the block holds a document of a day of change, how that one was placed (L168). The words are the owner's, from
+    /// row *1.1's copy pass* (answer 370) and L168 (answer 743), and are reviewed in `Docs/EditableContent/`.
+    ///
+    /// - Parameter placesSharedDays: Whether the list of the days two presidents share, or its rule, placed a document in
+    ///   the block.
+    /// - Returns: The line, one paragraph.
+    static func chronologyByAdministrationLine(placesSharedDays: Bool) -> String {
+        let byDate = String(localized: "collection.generated.chronology.line",
+                            defaultValue: "FRUS Explorer lists each document under the president in office on the first day it is dated.")
+        guard placesSharedDays else { return byDate }
+        return byDate + " " + String(
+            localized: "collection.generated.chronology.line.sharedDays",
+            defaultValue: "A document dated on the day the presidency changed, or to a span of a month or less that includes it, goes under the president in office when it was written. If the document does not show when that was, it goes under the president who held office for most of that working day or span.")
     }
 
     /// Formats a date at its true stored precision — "1969", "February 1969", or the
