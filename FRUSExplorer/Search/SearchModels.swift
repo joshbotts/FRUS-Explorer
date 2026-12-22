@@ -211,8 +211,8 @@ extension DocumentTypeFilter {
         }
     }
 
-    /// What *Documents only* leaves out, in one sentence. Filters says it under the three names on iPhone and iPad, where
-    /// there is no pointer to rest on one for its help.
+    /// What *Documents only* leaves out, in one sentence, which Filters has under the three names on iPhone and iPad. The
+    /// Mac says it in the help of its Type token (`MacSearchWindowView.editorHelpText(for:)`).
     static var documentsOnlyNote: String {
         String(localized: "search.doctype.documents.note",
                defaultValue: "Documents only leaves out editorial notes and the front matter that a volume’s editors wrote, such as its preface.")

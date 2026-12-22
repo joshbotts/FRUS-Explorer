@@ -157,7 +157,7 @@ struct SearchTipsWiringTests {
         let panel = try Self.declaration("private var tipsPanel: some View {", in: sheet)
         #expect(!panel.isEmpty)
         #expect(!panel.contains("struct TipItem"), "the panel slice ran into the row type")
-        #expect(!panel.contains("func documentTypeHelpText"), "the panel slice ran into the next member")
+        #expect(!panel.contains("func sortOrderHelpText"), "the panel slice ran into the next member")
 
         let fixture = """
         if flag == .on {

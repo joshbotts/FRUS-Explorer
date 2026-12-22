@@ -184,7 +184,8 @@ import SwiftUI
 ///          its heading (`SearchResultRow.location`), where it said "Doc preface" over *Preface*
 ///   1.41 — 2026-12-21 (row L169, the owner's answer 728): the tooltip on a list cut short gives the results the app
 ///         loaded, whatever Checklist Mode hides, and Facets' tooltip no longer says the counts come before narrowing
-///   1.42 — 2026-12-22 (row L170, the owner's answers 789 and 832): the Type menu has Search's own names and new help, and
+///   1.42 — 2026-12-22 (row L170, the owner's answers 789 and 832): the Type menu has Search's own names, and its token's
+///         help says what *Documents only* leaves out, in place of help on the menu's items, which a Mac shows nowhere; and
 ///         the panel behind Advanced… is told the engine the window searches with
 struct MacSearchWindowView: View {
 
@@ -1499,8 +1500,6 @@ struct MacSearchWindowView: View {
                         Text(choice.searchName)
                     }
                 }
-                // What each choice does, which its name doesn't say. The removed Type row had them.
-                .help(documentTypeHelpText(for: choice))
             }
         case .frontMatter:
             Button {
@@ -1576,6 +1575,11 @@ struct MacSearchWindowView: View {
     /// The hover text naming where a token's value is edited.
     private func editorHelpText(for field: SearchFilterField) -> String {
         switch field.editor {
+        case .inlineMenu where field == .type && searchVM.parameters.documentTypeFilter == .documentsOnly:
+            // Said on the token, since a menu's item shows no help: macOS 27.3 gives it neither to the pointer nor to
+            // VoiceOver, and the three this menu's items had were never seen (row L170, 2026-12-22).
+            return String(localized: "search.token.editor.documentsOnly.help",
+                          defaultValue: "Change this filter’s value. Documents only leaves out editorial notes and the front matter that a volume’s editors wrote, such as its preface.")
         case .inlineMenu:
             return String(localized: "search.token.editor.menu.help",
                           defaultValue: "Change this filter’s value")
@@ -2700,20 +2704,6 @@ struct MacSearchWindowView: View {
     }
 
     // MARK: - Tooltip Helpers
-
-    private func documentTypeHelpText(for filter: DocumentTypeFilter) -> String {
-        switch filter {
-        case .all:
-            return String(localized: "search.docType.all.help",
-                          defaultValue: "Find documents and editorial notes, and front matter unless you exclude it")
-        case .documentsOnly:
-            return String(localized: "search.docType.documentsOnly.help",
-                          defaultValue: "Leave out editorial notes and the front matter that a volume’s editors wrote, such as its preface")
-        case .editorialNotesOnly:
-            return String(localized: "search.docType.editorialNotesOnly.help",
-                          defaultValue: "Find only editorial notes")
-        }
-    }
 
     private func sortOrderHelpText(for order: SearchSortOrder) -> String {
         switch order {
