@@ -8493,6 +8493,36 @@ struct CollectionAuthorityLocalTests {
         ("d395", "INR–<gloss>NIE</gloss> files"), ("d491", "<gloss>INR</gloss> files"),
     ]
 
+    @Test("A collection's documents are found whether their notes print its years with a dash or a hyphen, and another's aren't")
+    func documentsFoundWhateverTheDash() async throws {
+        try await withTempDir { dir in
+            let pipeline = try await indexFixture(dir: dir, volumes: [
+                ("frus1964-68v12", [
+                    ("d101", "Source: National Archives and Records Administration, RG 59, Central Files 1964-66, POL 12 IT. Confidential."),
+                    ("d102", "Source: National Archives and Records Administration, RG 59, Central Files 1964-66, POL 15 IT. Secret; Limdis."),
+                ]),
+                // d46, and d50 of frus1917-72PubDipv08
+                ("frus1917-72PubDipv07", [
+                    ("d46", "Source: National Archives, RG 59, Central Files 1964–66, CUL 8–1. Limited Official Use."),
+                    ("d50", "Source: National Archives, RG 59, Central Files 1967–69, CUL 16 US. Unclassified."),
+                ]),
+                // d131 of frus1917-72PubDipv07, and d100 of frus1961-63v01
+                ("frus1961-63v01", [
+                    ("d131", "Source: Johnson Library, National Security File, Subject File, Box 44, Ramparts—NSA—CIA. Secret; Exdis."),
+                    ("d100", "Source: Kennedy Library, National Security Files, Viet-Nam Country Series. Secret."),
+                ]),
+            ])
+            let centralFiles = try await pipeline.localCollectionStats(
+                lotFileNorm: nil, repository: "Department of State", recordGroup: "59", names: ["Central Files 1964–66"])
+            #expect(centralFiles.documentCount == 3, "1967–69 is another collection; got \(centralFiles.documentCount)")
+            #expect(centralFiles.volumeCount == 2)
+            // The two libraries' collections differ by a letter, and a record with no repository has only the name to go by.
+            let files = try await pipeline.collectionNeighbors(
+                lotFileNorm: nil, repository: nil, recordGroup: nil, names: ["National Security Files"])
+            #expect(files.documents.map(\.documentId) == ["d100"])
+        }
+    }
+
     @Test("A collection's documents are found however their notes space its name")
     func documentsFoundWhateverTheSpacing() async throws {
         try await withTempDir { dir in

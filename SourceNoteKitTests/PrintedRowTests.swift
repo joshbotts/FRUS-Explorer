@@ -122,6 +122,20 @@ struct PrintedRowTests {
         #expect(CollectionKeying.withoutTagSpaces(given) == printed)
     }
 
+    @Test("Two names are typed alike where only their spaces, their quotation marks, or the kind of a dash or an apostrophe differ")
+    func typedAlike() {
+        func alike(_ one: String, _ other: String) -> Bool { CollectionKeying.typing(of: one) == CollectionKeying.typing(of: other) }
+        #expect(alike("INR – NIE Files", "INR-NIE files"))
+        #expect(alike("Central Files 1964–66", "Central Files 1964-66"))
+        #expect(alike("President\u{2019}s Office Files", "President\u{02BC}s Office Files"))
+        #expect(alike("Project “Clean Up” Records", "Project Clean Up Records"))
+        // Another file, another word, and a mark that a citation goes on from.
+        #expect(!alike("National Security File", "National Security Files"))
+        #expect(!alike("C. D. Jackson Papers", "C. D. Jackson Records"))
+        #expect(!alike("Central Files 1964–66", "Central Files 1967–69"))
+        #expect(!alike("Presidential Correspondence:", "Presidential Correspondence"))
+    }
+
     @Test("A plural that a tag has parted from its word is the same name")
     func partedPlural() {
         #expect(CollectionKeying.segmentNorm("ODDI Registry of NIE s and SNIE s") == CollectionKeying.segmentNorm("ODDI Registry of NIEs and SNIEs"))

@@ -699,7 +699,7 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         citation prints. No code here changed
 ///  4.99 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 1): a volume's list of sources is stored as the
 ///         page prints it, by the one rule its three readers share; and a collection's documents are found however their
-///         notes space its name (`withStoredSpacing(_:)`), which the shared list now prints without a tag's spaces
+///         notes type its name (`withStoredTyping(_:)`), which the shared list now prints without a tag's spaces
 ///  5.00 — 2026-12-22 (L171, index version 81, the owner's answer 795): a mark of the book's own is no source note in a volume
 ///         after 1906 either (`SourceNoteParser.isPrintedMark(_:)`)
 ///  5.01 — 2026-12-22 (L171, index version 81, the owner's answer 797): a lot whose number is called one, "Lot No. 58 F 10", is
@@ -13507,7 +13507,7 @@ public actor IndexingPipeline {
     ///    lot-keyed even when the entry's own row carries no lot (a heading-level
     ///    series name whose lot lives on a sibling citation).
     /// 2. Each of the authority's **merged name/alias forms**, in order, and after each
-    ///    the other ways the index's notes space it (`withStoredSpacing(_:)`), retried
+    ///    the other ways the index's notes type it (`withStoredTyping(_:)`), retried
     ///    through the same series-scoped path the entry would use (presidential
     ///    library → record group + series → bare series name); the first form with
     ///    matches wins and is named in the returned `basis`, as the authority spells it.
@@ -13668,7 +13668,7 @@ public actor IndexingPipeline {
             .flatMap { Self.isLibraryRepository($0) ? $0 : nil }
         let bareRG = recordGroup?.trimmingCharacters(in: .whitespaces)
         let forms = fallback.names.map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.count >= 4 }
-        for (name, stored) in try withStoredSpacing(forms) where stored != directSeries {
+        for (name, stored) in try withStoredTyping(forms) where stored != directSeries {
             let r: (documents: [RelatedDocument], totalCount: Int)
             if let libraryRepo {
                 r = try relatedByPresidentialLibrary(library: libraryRepo,
@@ -14668,20 +14668,21 @@ public actor IndexingPipeline {
     /// Files keeps the 2,150-character paragraph it was named by as a 13th alias, and
     /// as the alphabetically last of its 14 forms that paragraph falls outside this
     /// window. No source note's series begins with it, so neither count moves.
-    /// The other ways the index spaces these forms (`withStoredSpacing(_:)`) aren't counted against it.
+    /// The other ways the index types these forms (`withStoredTyping(_:)`) aren't counted against it.
     private static let collectionMatchFormCap = 13
 
-    /// `names`, each followed by the other ways in which this index's own notes space it (the owner's answer 797, 2026-12-22).
+    /// `names`, each followed by the other ways in which this index's own notes type it (the owner's answer 797, 2026-12-22).
     ///
     /// The queries below find a document by its `series_name`, letter for letter. The text of a note keeps a space at a tag, so
     /// the Department's file of National Intelligence Estimates is stored as "INR – NIE Files" and "INR– NIE files", and the
     /// shared list prints it "INR–NIE Files". Compared letter for letter, that name would find none of its documents, and nor
-    /// would 11 others that the list used to print with the notes' own spaces. So this asks the index how it spaces each name,
-    /// and a collection's page finds its documents however the list prints it.
+    /// would 11 others that the list used to print with the notes' own spaces. The volumes also print a hyphen for a dash, and
+    /// two apostrophes. So this asks the index how it types each name (`CollectionKeying.typing(of:)`), and a collection's page
+    /// finds its documents however the list prints it.
     ///
-    /// Measured over the source notes of the 553 volumes, with the list as version 80 had it and as it is now: no collection's
-    /// page loses a document, and 22 find more. "Tom Johnson’s Notes of Meetings" had a space before its apostrophe in the list,
-    /// and found none of its 129.
+    /// Measured over the source notes of the 553 volumes, against the list and the query as they were before: no collection's
+    /// page loses a document, and 65 find 1,280 more. *Central Files 1964–66* missed the 258 whose volumes print "1964-66",
+    /// and *Tom Johnson’s Notes of Meetings*, which had a space before its apostrophe in the list, found none of its 130.
     ///
     /// It reads the words before a stored series' first comma, which are what the list makes a collection's key from, and only
     /// in the rows that begin with a name's own first word: 10 to 25 ms on an index of 264,793 notes.
@@ -14689,8 +14690,7 @@ public actor IndexingPipeline {
     /// - Parameter names: The names of one record of the shared list, trimmed.
     /// - Returns: Each name as the list has it, with a form of it to look for: the name itself, and then the index's, the
     ///   commonest first.
-    private func withStoredSpacing(_ names: [String]) throws -> [(name: String, stored: String)] {
-        func withoutSpaces(_ name: String) -> String { name.filter { !$0.isWhitespace }.lowercased() }
+    private func withStoredTyping(_ names: [String]) throws -> [(name: String, stored: String)] {
         let firstWords = Set(names.map { String($0.drop { !$0.isLetter && !$0.isNumber }.prefix { $0.isLetter || $0.isNumber }) })
             .subtracting([""]).sorted()
         guard !firstWords.isEmpty else { return names.map { ($0, $0) } }
@@ -14707,12 +14707,13 @@ public actor IndexingPipeline {
         var stored: [String: [String]] = [:]
         while sqlite3_step(stmt) == SQLITE_ROW {
             guard let lead = auxColumnString(stmt, 0) else { continue }
-            stored[withoutSpaces(lead), default: []].append(lead)
+            stored[CollectionKeying.typing(of: lead), default: []].append(lead)
         }
         // LIKE takes a capital for its small letter, so a form that differs in no more than that is found already.
         var seen = Set(names.map { $0.lowercased() })
         return names.flatMap { name in
-            [(name, name)] + (stored[withoutSpaces(name)] ?? []).filter { seen.insert($0.lowercased()).inserted }.map { (name, $0) }
+            [(name, name)] + (stored[CollectionKeying.typing(of: name)] ?? [])
+                .filter { seen.insert($0.lowercased()).inserted }.map { (name, $0) }
         }
     }
 
@@ -14731,7 +14732,7 @@ public actor IndexingPipeline {
     ///   - unattributed records: bare comma-boundary series prefix
     ///     (`relatedBySeriesName` shape).
     ///
-    /// Each form is looked for as the index's own notes space it too (`withStoredSpacing(_:)`).
+    /// Each form is looked for as the index's own notes type it too (`withStoredTyping(_:)`).
     ///
     /// Returns `nil` when the record yields no usable branch.
     private func collectionMatchClause(
@@ -14760,7 +14761,7 @@ public actor IndexingPipeline {
         let forms = names.map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { $0.count >= 4 && seenNames.insert($0.lowercased()).inserted }
             .prefix(Self.collectionMatchFormCap)
-        for (_, name) in try withStoredSpacing(Array(forms)) {
+        for (_, name) in try withStoredTyping(Array(forms)) {
             let esc = Self.likeEscaped(name)
             if isLibrary, let repo {
                 let keyword = Self.libraryKeyword(from: repo)

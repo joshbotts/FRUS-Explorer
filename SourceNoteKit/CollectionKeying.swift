@@ -166,6 +166,7 @@ public struct CentralFilesReading: Sendable, Equatable {
 ///          for the spaces in a row of a Sources division, which the app's Sources parser and both generator extractors
 ///          follow; `withoutTagSpaces(_:)`, for a name that the shared list takes from a document's note; and
 ///          `segmentNorm(_:)` joins a plural's "s" that a tag has parted from its word
+///   1.15 — 2026-12-22 (L171): `typing(of:)`, by which a collection's documents are found however their notes type its name
 public enum CollectionKeying {
 
     // MARK: - Normal form
@@ -212,6 +213,21 @@ public enum CollectionKeying {
             .replacingOccurrences(of: "- ", with: "-")
         while let last = s.last, ".,;:".contains(last) { s = String(s.dropLast()) }
         return s.trimmingCharacters(in: .whitespaces)
+    }
+
+    /// `name` with what may differ in the typing of one name taken out: its spaces and its quotation marks, the kind of its dashes
+    /// and apostrophes, and its capitals. "INR – NIE Files" and "INR-NIE files" are typed alike, and so are "Central Files
+    /// 1964–66" and "Central Files 1964-66" (the owner's answer 797, and the orchestrator's yes of 2026-12-22).
+    ///
+    /// Less than ``normalized(_:)``, which also drops a last period or colon, and than ``segmentNorm(_:)``, by which "National
+    /// Security File" and "National Security Files" are one name. A query that has no repository to go by would find another
+    /// library's documents by those.
+    public static func typing(of name: String) -> String {
+        String(name.compactMap { character -> Character? in
+            if character.isWhitespace || quoteMarks.contains(character) { return nil }
+            if apostropheVariants.contains(character) { return "'" }
+            return character == "–" || character == "—" ? "-" : character
+        }).lowercased()
     }
 
     /// Merge normal form for collection **segments and alias forms**: ``normalized(_:)``
