@@ -38,7 +38,9 @@ import Foundation
 ///          class's dot is read with the class, and a class filed *in files* as one filed *in file* is; and a class
 ///          filed *in file* is read after a class with no serial
 ///   1.5 — 2026-12-22 (plan of record row L159, index version 80, the owner's answer 737): a class after a full stop
-///          its clause keeps is read, and a class read with its serial is read as before
+///          its clause keeps is read (the one at a clause's head after a parenthesis included), and a class read
+///          with its serial is read as before; nothing is stored from the designations read so that are no files of
+///          the Department's (*PREM 15/1768*, *PPS 27/1*, *JHK 6/18/1981*)
 @Suite("Footnote class candidates (#834)")
 struct FootnoteClassCandidateTests {
 
@@ -459,14 +461,17 @@ struct FootnoteClassCandidateTests {
 
     // MARK: - A class after a full stop its clause keeps (L159, the owner's answer 737)
 
-    /// A class after a full stop its clause keeps, an abbreviation's, an initial's or a one-digit date's, is read (plan
-    /// of record row L159, the owner's answer 737, index version 80). The class reader ends a sentence at every full
-    /// stop before a space and a capital and reads the first, so until version 80 each of these clauses gave no class:
-    /// 118 citations in 36 volumes. Each text is the corpus's own: part of `frus1949v06` d705's note 2, after *Mr.*;
-    /// part of `frus1943CairoTehran` d306's note 1, after an initial; `frus1913` d768's note 1, whose class is
-    /// labelled; `frus1950v05` d181's note 8, after *U.S.*; `frus1955-57v17` d208's note 2, after a date of one
-    /// digit; part of `frus1961-63v22` d355's note 8, after an initial and before *ibid.*; and part of `frus1950v05`
-    /// d516's note 3, whose class the volume glosses. The candidate keeps its clause as printed.
+    /// A class after a full stop its clause keeps because it ends no sentence is read (plan of record row L159, the
+    /// owner's answer 737, index version 80): an abbreviation's, an initial's, a one-digit date's, or the one at the
+    /// head of a clause after a closing parenthesis, which follows no word. The class reader ends a sentence at every
+    /// full stop before a space and a capital and reads the first, so until version 80 each of these clauses gave no
+    /// class; version 80 stores 107 such citations, in 35 volumes. Each text is the corpus's own: part
+    /// of `frus1949v06` d705's note 2, after *Mr.*; part of `frus1943CairoTehran` d306's note 1, after an initial;
+    /// `frus1913` d768's note 1, whose class is labelled; `frus1950v05` d181's note 8, after *U.S.*; `frus1955-57v17`
+    /// d208's note 2, after a date of one digit; part of `frus1961-63v22` d355's note 8, after an initial and before
+    /// *ibid.*; part of `frus1950v05` d516's note 3, whose class the volume glosses; and `frus1918Russiav03` d116's
+    /// note 1, whose clause opens on the full stop after a parenthesis. Three of these notes, d306's, d768's and
+    /// d116's, sit on a document's heading, which the index does not store. The candidate keeps its clause as printed.
     @Test("A class after a full stop its clause keeps is read (L159)", arguments: [
         ("Mr. Satterthwaite “made no comment other than to emphasize the fact that the note had been delivered under "
             + "the instructions of the President.” (Memorandum of conversation by Mr. Satterthwaite, 867N.01/5–3049)",
@@ -492,6 +497,10 @@ struct FootnoteClassCandidateTests {
             + "and Israeli representatives, under the guidance of the PCC, and that they should begin at a set date "
             + "(Mr. Day’s memorandum of conversation, 357. AC /8–250).",
          "357.AC", "Mr. Day’s memorandum of conversation, 357. AC /8–250"),
+        ("The same, on the same date, to the diplomatic representatives in Great Britain (No. 3289, for "
+            + "Sheldon, No. 1787), Japan (No. 151), and Sweden (No. 1355, for Owen, No. 120), and to the Consul at "
+            + "Vladivostok (for Heid, No. 44). File Nos. 661.119/3420, 304g, 304h, and 861.51/451c.",
+         "661.119", "File Nos. 661.119/3420"),
     ] as [(String, String, String)])
     func aClassAfterAKeptStopIsRead(note: String, key: String, printed: String) throws {
         let c = try candidate(key, in: note)
@@ -509,7 +518,12 @@ struct FootnoteClassCandidateTests {
     /// a file printed after it in the clause is not read in its place. A number read whole that is no class the chain
     /// admits is still refused, so nothing is stored from it: the Combined Chiefs' papers in `frus1945Berlinv01`
     /// d479's note 3 (*C. C. S., 866/2*) and the Joint Chiefs' files in `frus1964-68v19` d337's note 2 (*JCS Files,
-    /// 898/392*) give the dotless `866` and `898`, which the shared vocabulary does not key.
+    /// 898/392*) give the dotless `866` and `898`, which the shared vocabulary does not key. Nor is anything stored
+    /// from a designation read whole that is no file of the Department's: the British record *PREM 15/1768*, after
+    /// *U.S.* (`frus1969-76v25` d363's note 2); and, where a clause opens on the full stop after a parenthesis, a
+    /// Policy Planning Staff paper (*PPS 27/1*, `frus1948v03` d66's note 1) and initials with a date
+    /// (*JHK 6/18/1981*, `frus1981-88v41` d49's note 5). The chain refuses each as a Subject-Numeric designation whose
+    /// clause names no Central Files.
     @Test("Reading a clause whole moves no class read with its serial (L159)")
     func readingAClauseWholeMovesNoClass() throws {
         #expect(candidates("711.00/1–150, memorandum by Mr. Smith, 740.00/2–250").map(\.classKey) == ["711.00"])
@@ -529,7 +543,30 @@ struct FootnoteClassCandidateTests {
             + "of an introduction, findings of fact, recommendations, and 6 annexes, one of which includes 77 "
             + "messages, is attached to the source text as Appendix B. A copy is also in JCS Files, 898/392. The "
             + "fact-finding team was headed by Major General Joseph R. Russ, USA."
-        for note in [papers, files] {
+        let paper = "Lovett is apparently referring here to his hope to clear with the President on April 7 a revised "
+            + "statement on Western Union designated as Policy Planning Staff paper PPS 27/1. This report had "
+            + "developed out of a blending of the contents of PPS 27 of March 23 (p. 61) and the undated working paper "
+            + "(p. 72) referred to in the minutes of the sixth meeting of the security talks on April 1. The revision "
+            + "and combination of these two, adapted to the format of the PPS report, was discussed by Hickerson, "
+            + "Henderson, Rusk, Achilles, Butler and Lovett on the morning of April 6. Final alterations were made and "
+            + "the paper was returned to Lovett by Butler that afternoon (memo dated April 6, not printed: "
+            + "840.00/4–648). Records found in the Department of State files do not indicate whether Lovett was able "
+            + "to clear the paper with the President. On April 9, Lovett forwarded this latest draft, designated PPS "
+            + "27/1 and dated April 6, 1948, to the National Security Council as a working paper in the Department on "
+            + "which neither he nor the Secretary had taken a position (letter, Lovett to Souers, not printed: "
+            + "840.00/4–648). PPS 27/1 not printed: 840.20/4–648."
+        let record = "Schlesinger discussed the use of military force to secure Middle East oil during bilateral "
+            + "meetings on energy issues with members of the NATO Nuclear Planning Group, November 5–8. (Telegram 4914 "
+            + "from The Hague, November 8; National Archives, RG 59, Central Foreign Policy Files) According to a U.K. "
+            + "account of a November 15 meeting between Schlesinger and Ambassador Cromer, Schlesinger again stated "
+            + "that the U.S. Government seriously contemplated using military force to secure oil fields in the Middle "
+            + "East, including launching airborne troops to seize fields in Saudi Arabia, Kuwait, and Abu Dhabi, but "
+            + "only as a “last resort.” The U.K. memorandum, dated December 12, is in the Public Records Office, PREM "
+            + "15/1768. It was publicly released on January 1, 2004, and reported in The New York Times the next day. "
+            + "See also Foreign Relations, 1969–1976, volume XXXVI, Energy Crisis, 1969–1974, Document 244."
+        let initials = "Kelly checked the approve option and wrote: “(Amb. Stoessel will raise at a future lunch with "
+            + "Dobrynin). JHK 6/18/1981.”"
+        for note in [papers, files, paper, record, initials] {
             #expect(candidates(note).allSatisfy { verdict($0) != nil },
                     "\(candidates(note).map { ($0.classKey, verdict($0) ?? "admitted") })")
         }
