@@ -93,7 +93,7 @@ public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
     /// `provenance` is the one that needs it, and the first draft of this caption was itself wrong.
     /// It is a **per-volume** reading — the category a volume's source notes name most often — on a
     /// map whose points are documents, so every point in a volume takes one colour. The draft called
-    /// that colour the volume's "larger half", which is false for **86 of the 499** volumes the lens
+    /// that colour the volume's "larger half", which is false for **76 of the 478** volumes the lens
     /// colours, where the winner holds under half the notes; it is a plurality. The caption now
     /// says so, and names the evidence floor, because a solid block of colour otherwise reads as a
     /// stronger claim than the data makes.
@@ -103,7 +103,8 @@ public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
     /// `SemanticMapVolumes.dominantProvenance`, so a regenerated index that moves either fails
     /// the suite. They moved at #1543: the Subject-Numeric File became a category, 37 volumes
     /// changed winner (30 to it), and the plurality-only count went from 75 to 86. The caption had
-    /// said 73, a figure two regenerations old.
+    /// said 73, a figure two regenerations old. They moved again at index version 81, from 86 of 499: 21 volumes of 1906 and
+    /// earlier have no source notes (the owner's answer 795), and in others the marks over attachments no longer count.
     ///
     /// `cluster` gets one too, for a different reason: its key can name only one of the sixteen
     /// colours it uses (`namesEveryColour`), so the caption is what stops the other fifteen from
@@ -116,8 +117,8 @@ public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
         case .era, .availability:
             return nil
         case .provenance:
-            return String(localized: "semanticMap.lens.provenance.caption.v3",
-                          defaultValue: "Each volume takes the category its source notes name most often — a plurality, not a majority, for 86 of the 499 volumes it colors. Volumes with fewer than ten notes are left uncolored.")
+            return String(localized: "semanticMap.lens.provenance.caption.v4",
+                          defaultValue: "Each volume takes the category its source notes name most often — a plurality, not a majority, for 76 of the 478 volumes it colors. Volumes with fewer than ten notes are left uncolored.")
         }
     }
 

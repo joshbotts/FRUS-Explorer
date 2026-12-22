@@ -190,8 +190,10 @@ struct ChartDataInspectorTests {
 
     /// The trend chart's rows give every category a point in every decade, zero where it has no
     /// notes (#1543, landing round 3). The table and its CSV are built from the same rows and
-    /// must go on listing only the categories with notes: over the bundled index, the 65 lines
-    /// they had, and no "Subject-Numeric File, 1950, 0.0%".
+    /// must go on listing only the categories with notes: over the bundled index, 61 lines, and no
+    /// "Subject-Numeric File, 1950, 0.0%". They had 65 until index version 81 (row L171): the 1970s and
+    /// the 1980s each had five notes under the Central Decimal File and twenty under a foreign archive,
+    /// and none of them belongs there (the owner's answers 796 and 797).
     @Test("Provenance mix table: a category with no notes in a decade has no line")
     func provenanceMixListsOnlyCategoriesWithNotes() throws {
         let url = try #require(appBundledURL(forResource: "source-provenance-index", withExtension: "json"))
@@ -201,7 +203,7 @@ struct ChartDataInspectorTests {
         #expect(rows.count == 99, "the chart's rows: 9 decades of 11 categories")
 
         let table = ChartInspectorAdapters.provenanceMixTable(rows)
-        #expect(table.rows.count == 65)
+        #expect(table.rows.count == 61)
         var read = 0
         for row in table.rows {
             read += 1
@@ -209,7 +211,7 @@ struct ChartDataInspectorTests {
             let category = try #require(SourceProvenanceCategory.ordered.first { $0.displayName == row.cells[1] })
             #expect(decade.count(for: category) > 0, "\(row.cells) is a line for a category with no notes")
         }
-        #expect(read == 65)
+        #expect(read == 61)
         #expect(table.rows.filter { $0.cells[1] == "Subject-Numeric File" }.map { $0.cells[0] } == ["1960", "1970"])
         #expect(table.rows.filter { $0.cells[1] == "Central Foreign Policy File" }.map { $0.cells[0] } == ["1970", "1980"])
 

@@ -489,7 +489,7 @@ struct ExternalCitationIndexRunnerTests {
                                               generated: "2026-08-10")
     }
 
-    /// The bundled 1910-1949 schedule, from the repo rather than a bundle: this is an SPM test
+    /// The bundled schedules, from the repo rather than a bundle: this is an SPM test
     /// target with no app bundle to read from.
     private var labelsPath: String {
         URL(fileURLWithPath: #filePath)
@@ -694,6 +694,42 @@ struct ExternalCitationIndexRunnerTests {
                 && subjectNumericKeys.contains { $0.hasPrefix("POL 27") })
         #expect(result.index.targetIds.allSatisfy { $0.hasPrefix("lot:") || $0.hasPrefix("txt:") },
                 "the Foreign Policy File joined a collection: \(result.index.targetIds)")
+    }
+
+    /// Decision 1105: the generator admits what the app's index admits, a class that composes under any
+    /// of the schedules (`DecimalClassLabelTests.composesUnderAnySchedule` holds the app to the same keys).
+    @Test("A footnote's class is admitted under any of the filing schedules (decision 1105)", arguments: [
+        "501.BB", "888.2553", "702.022", "398.14", "962A.7162B", "674.00",
+    ])
+    func composesUnderAnySchedule(key: String) throws {
+        let schedules = try DecimalChannelMeasurement.ScheduleValidator(labelsPath: labelsPath)
+        #expect(schedules.composes(key), "\(key) composes in one of the shipped schedules")
+        #expect(!schedules.composes("7ZZ.00") && !schedules.composes("A12.00"), "no schedule has these")
+    }
+
+    /// `frus1950v01` d329's note 1 and `frus1950v02` d409's note 2, shortened, cite files whose country numbers only
+    /// the later schedules have: 02 and 98.
+    @Test("A file of the later schedules joins the class axis (decision 1105)")
+    func aLaterSchedulesFileJoinsTheAxis() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("extcit-1105-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let later = [
+            try volume("frus1950v01", documents: [
+                (source: "702.00/2–1750",
+                 footnotes: ["Brief telegrams were sent to Canberra and Wellington, neither printed (702.022/2–2050)."]),
+            ], in: root),
+            try volume("frus1950v02", documents: [
+                (source: "398.14/12–1350",
+                 footnotes: ["A talk recorded in the latter’s memorandum of November 3, not printed. (398.14/11–350)"]),
+            ], in: root),
+        ]
+        let index = try build(try fixtureCorpus() + later).index
+        #expect(Set(index.classTargetKeys) == ["398.14", "702.022", "763.72"], "\(index.classTargetKeys)")
+        #expect(index.coverage.decimalReferences == 3)
+        #expect(index.coverage.decimalNotComposingRefused == 0)
+        #expect(index.coverage.decimalVocabulary.classes == 10, "class 9 is the later schedules'")
     }
 
     @Test("Two builds of the same corpus are byte-identical")

@@ -584,6 +584,49 @@ struct DocumentViewTests {
         #expect(DocumentView.title(of: vm.entryAsRead) == DocumentWayIn.heading, "the title Handoff sends")
     }
 
+    /// **A chapter opened as a page of its own is cited by its heading, with no document number** (row L171, the owner's
+    /// answer 747). Chapter 7 of the Cairo and Tehran conferences' volume was cited as Document 7, which is a message
+    /// from Stalin. Search and Browse passed the number the index held, and a window that 1.1 left open on the chapter
+    /// passes it still.
+    @Test("A chapter is cited with no document number, whatever number was passed (L171)", arguments: ["7", nil])
+    func theChapterIsCitedWithNoNumber(passed: String?) async throws {
+        let heading = "7. The President’s Log at Tehran, November 27–December 2, 1943"
+        let xml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <TEI xmlns="http://www.tei-c.org/ns/1.0">
+          <teiHeader><fileDesc><titleStmt><title>Test Volume</title></titleStmt></fileDesc></teiHeader>
+          <text><body>
+            <div type="chapter" xml:id="ch7">
+              <head>\(heading)<note n="1" xml:id="ch7fn1">For the Log before November 27, see <ref target="#pg_293">p. 293</ref>.</note></head>
+              <div type="document" xml:id="d353" n="353"><head>Log of the Trip</head><p>Saturday, November 27th.</p></div>
+            </div>
+          </body></text>
+        </TEI>
+        """
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("frus-docview-chapter-\(UUID().uuidString).xml")
+        try xml.write(to: url, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let volume = try #require(ManifestStore().entry(forVolumeId: "frus1943CairoTehran"))
+        let entry = DocumentBrowserEntry(documentId: "ch7", volumeId: "frus1943CairoTehran", documentNumber: passed,
+                                         header: heading, dateline: nil)
+        let vm = DocumentViewModel(entry: entry, volumeEntry: volume, parser: FRUSDocumentParser())
+        await vm.load(volumeURL: url)
+        try #require(vm.renderModel != nil, "the chapter did not load")
+
+        #expect(vm.resolvedDocumentNumber == nil && vm.entryAsRead.documentNumber == nil)
+        #expect(vm.entryAsRead.header == heading, "the heading keeps the chapter's number")
+        #expect(vm.documentTitle == heading)
+        let volumeCited = FRUSVolumeMetadata(volume)
+        for style in CitationStyle.allCases {
+            let words = style.makeFormatter().format(document: vm.citedDocument, volume: volumeCited)
+            #expect(!words.contains("Document 7"), "\(style): \(words)")
+        }
+        #expect(vm.bibtexCitation?.contains("Document 7") == false, "\(vm.bibtexCitation ?? "-")")
+        #expect(vm.risCitation?.contains("Document 7") == false, "\(vm.risCitation ?? "-")")
+        let zotero = try #require(vm.zoteroItem(tags: [], notes: []))
+        #expect(!zotero.title.hasPrefix("Document 7"), "\(zotero.title)")
+    }
+
     /// The seven documents that print no heading are all numbered, and each is cited by its id, whatever was passed. A
     /// visit to one is recorded under the heading its door passed (``DocumentViewModel/readingHistoryTitle``), so
     /// History can hold *Exact match* for one, stored by 1.1, and hand it back.

@@ -24,8 +24,8 @@ import SourceNoteKit
 /// decimal file number, a Subject-Numeric file designation or its block of years, or the Central
 /// Foreign Policy File's name or a film number (#1543). The parse case alone does not say: a
 /// Subject-Numeric citation parses as `.centralFiles` when the Department leads it, as
-/// `.naraCollection` when the National Archives does, and as `.cfpfFile` when a remark names that
-/// file.
+/// `.naraCollection` when the National Archives does, and as `.cfpfFile` when it is cited under that
+/// file's name.
 ///
 /// Version history:
 ///   1.0 — SA-3a (Session 2026-07-04): initial implementation

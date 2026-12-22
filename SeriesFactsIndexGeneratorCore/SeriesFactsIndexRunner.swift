@@ -39,7 +39,7 @@ import LotClaimantsIndexGeneratorCore
 /// Both the `Most Recent` creator and any `Predecessor`s are stored, though only the former has a
 /// surface today. The harvest pass is the expensive part; re-running it later to answer a question
 /// the same scan could have answered costs the same again — the principle the presidential-library
-/// harvester states for its deeper levels. 129 of the 698 series carry a predecessor (118 of 622
+/// harvester states for its deeper levels. 156 of the 883 series carry a predecessor (118 of 622
 /// at the 2026-08-10 first run, which is the figure this line used to give).
 ///
 /// ## Measured, 2026-08-10
@@ -59,10 +59,12 @@ import LotClaimantsIndexGeneratorCore
 /// Entirely offline & deterministic (filename-sorted shard scan, sorted vocabulary, sorted keys).
 ///
 /// Env: `HARVEST_DIR` (default `/Users/jbotts/Development/nara-record-group-catalog`),
-/// `CENTRAL_FILES_INDEX`, `VOLUME_SOURCES_INDEX`, `OUTPUT`, `GENERATED_DATE`.
+/// `CENTRAL_FILES_INDEX`, `VOLUME_SOURCES_INDEX`, `LOT_CLAIMANTS_INDEX`, `OUTPUT`, `GENERATED_DATE`.
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-10: #405 (F-6)
+///   1.1 — 2026-12-22 (row L171, the owner's answer 817): it reads the series that divided lots have in
+///          `lot-claimants-index.json`, and the five the app names in its own code (`heldNaIds(inIndexesAt:)`)
 public enum SeriesFactsIndexRunner {
 
     /// The bundled projection.
@@ -392,6 +394,36 @@ public enum SeriesFactsIndexRunner {
         return out
     }
 
+    /// The series that the app names in its own code, so that no bundled index holds their ids: the General Records of the
+    /// American Commission to Negotiate Peace (638859, `ParisPeaceRecords`), the Numerical File of 1906 to 1910 (654171,
+    /// `NumericalFileIndex`), and the central files' own series: the decimal files of 1910 to 1963 (302021), the
+    /// Subject-Numeric files of 1963 to 1973 (580618) and the Central Foreign Policy Files after them (654098).
+    static let seriesNamedInCode: Set<String> = ["638859", "654171", "302021", "580618", "654098"]
+
+    /// Every NARA id the app can name a series by: the ones its bundled indexes hold, at any depth, and
+    /// ``seriesNamedInCode``.
+    ///
+    /// The lots' claimants are one of the indexes since 2026-12-22 (the owner's answer 817). `central-files-index.json` holds
+    /// one series for a lot, and NARA divides 123 lots among 291 series, so 180 of those had no facts here, and a divided lot's
+    /// card and its row in an Archives Visit left out how their access is restricted.
+    ///
+    /// - Parameter paths: The indexes. One that isn't there is named in the log and passed over.
+    static func heldNaIds(inIndexesAt paths: [String]) throws -> Set<String> {
+        var held = Set<String>()
+        for path in paths {
+            let url = URL(fileURLWithPath: path)
+            guard FileManager.default.fileExists(atPath: url.path) else {
+                generatorLog("missing bundled index, skipping: \(path)")
+                continue
+            }
+            let found = try naIds(inJSONAt: url)
+            generatorLog("\(url.lastPathComponent): \(found.count) NAIDs, \(found.subtracting(held).count) not in those before it")
+            held.formUnion(found)
+        }
+        guard !held.isEmpty else { throw RunError.noNAIDs(paths.joined(separator: ", ")) }
+        return held.union(seriesNamedInCode)
+    }
+
     private static func scalarString(_ value: Any) -> String? {
         if let s = value as? String, !s.isEmpty { return s }
         if let i = value as? Int { return String(i) }
@@ -407,21 +439,12 @@ public enum SeriesFactsIndexRunner {
             ?? "FRUSExplorer/Resources/central-files-index.json"
         let volumeSources = env["VOLUME_SOURCES_INDEX"]
             ?? "FRUSExplorer/Resources/volume-sources-index.json"
+        let lotClaimants = env["LOT_CLAIMANTS_INDEX"]
+            ?? "FRUSExplorer/Resources/lot-claimants-index.json"
         let output = env["OUTPUT"] ?? "FRUSExplorer/Resources/series-facts-index.json"
         let generated = env["GENERATED_DATE"] ?? generatorDateStamp()
 
-        var held = Set<String>()
-        for path in [centralFiles, volumeSources] {
-            let url = URL(fileURLWithPath: path)
-            guard FileManager.default.fileExists(atPath: url.path) else {
-                generatorLog("missing bundled index, skipping: \(path)")
-                continue
-            }
-            let found = try naIds(inJSONAt: url)
-            generatorLog("\(URL(fileURLWithPath: path).lastPathComponent): \(found.count) NAIDs")
-            held.formUnion(found)
-        }
-        guard !held.isEmpty else { throw RunError.noNAIDs("\(centralFiles), \(volumeSources)") }
+        let held = try heldNaIds(inIndexesAt: [centralFiles, volumeSources, lotClaimants])
         generatorLog("distinct NAIDs the app holds: \(held.count)")
 
         let shardDir = URL(fileURLWithPath: harvestDir).appending(path: "series")

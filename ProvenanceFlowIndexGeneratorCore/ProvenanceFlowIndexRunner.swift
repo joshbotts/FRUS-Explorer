@@ -24,7 +24,8 @@ import SourceNoteKit
 /// `ExportClassification.derivedKeys` for each document's archival unit (the same four surfaces
 /// `CollectionUsageIndexGenerator` uses, so the two artifacts agree on what a document belongs
 /// to), and `RefHarvester` + `CrossRefGrammar` for the references (the same two the validator
-/// uses, so an edge here is an edge there).
+/// uses, so an edge here is an edge there). A reference that gives a printed page leads where the
+/// app's index placed it (``CitedPagePlacements``), and nowhere when the app left it on the page.
 ///
 /// Entirely offline and deterministic.
 ///
@@ -34,28 +35,40 @@ import SourceNoteKit
 ///   1.2 — 2026-12-13 (L128): a note's class is read by its volume's year, as the index reads it
 ///          (`RefDestination.citedDocument`), now that the grammar's twin reads a footnote anchor as
 ///          the app does, by the app's widened pattern
+///   1.3 — 2026-12-22 (row L171, the owner's answer 739): a reference to a printed page counts where the app places it
+///          on a document, read from a full index (`INDEX_DB`, or one the run builds)
 public enum ProvenanceFlowIndexRunner {
 
     /// The artifact schema version.
     public static let schemaVersion = 1
 
     /// Reads configuration from the environment and runs the build.
-    public static func run() throws {
+    public static func run() async throws {
         let env = ProcessInfo.processInfo.environment
-        try run(
+        try await run(
             volumesDir: URL(fileURLWithPath: env["VOLUMES_DIR"]
                 ?? "/Users/jbotts/Development/frus/volumes", isDirectory: true),
             manifestPath: env["MANIFEST"] ?? "FRUSExplorer/Resources/manifest.json",
             collectionAuthorityPath: env["COLLECTION_AUTHORITY"]
                 ?? "FRUSExplorer/Resources/collection-authority.json",
             outputPath: env["OUTPUT"] ?? "FRUSExplorer/Resources/provenance-flow-index.json",
-            generated: generatorDateStamp(override: env["GENERATED_DATE"]))
+            generated: generatorDateStamp(override: env["GENERATED_DATE"]),
+            index: indexSource(environment: env))
+    }
+
+    /// The full index a run reads: the one `INDEX_DB` names, or one it builds with the data files in `RESOURCES_DIR`, kept
+    /// in `INDEX_DIR` when that is set.
+    static func indexSource(environment env: [String: String]) -> CitedPagePlacements.IndexSource {
+        if let database = env["INDEX_DB"] { return .existing(URL(fileURLWithPath: database)) }
+        return .build(
+            keptIn: env["INDEX_DIR"].map { URL(fileURLWithPath: $0, isDirectory: true) },
+            resources: URL(fileURLWithPath: env["RESOURCES_DIR"] ?? "FRUSExplorer/Resources", isDirectory: true))
     }
 
     /// The parameterized build.
     public static func run(volumesDir: URL, manifestPath: String,
                            collectionAuthorityPath: String, outputPath: String,
-                           generated: String) throws {
+                           generated: String, index source: CitedPagePlacements.IndexSource) async throws {
         let authority = try AuthorityLookup(
             indexURL: URL(fileURLWithPath: collectionAuthorityPath))
         let shippable = try shippableVolumeIds(manifestPath: manifestPath)
@@ -64,7 +77,8 @@ public enum ProvenanceFlowIndexRunner {
         guard !files.isEmpty else { throw GeneratorError.noVolumes(volumesDir.path) }
         generatorLog("[ProvenanceFlow] \(files.count) shippable volumes")
 
-        let index = try build(files: files, authority: authority, generated: generated)
+        let index = try build(files: files, authority: authority,
+                              pages: try await CitedPagePlacements.load(from: source, files: files), generated: generated)
 
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
@@ -77,13 +91,16 @@ public enum ProvenanceFlowIndexRunner {
           references:  \(coverage.referencesScanned) scanned, \
         \(coverage.referencesInsideDocuments) inside a document
           edges:       \(coverage.documentEdges) document-to-document, \
+        \(coverage.pageEdges) of them by a printed page, \
         \(coverage.footnoteEdges) of them in footnotes, from \(coverage.volumesWithEdges) volumes
           collections: \(coverage.collections.joinedReferences) joined, \
         \(coverage.collections.betweenUnitReferences) between units, \
-        \(coverage.collections.pairCount) pairs over \(coverage.collections.unitCount) units
+        \(coverage.collections.pairCount) pairs over \(coverage.collections.unitCount) units, \
+        those between units from \(coverage.collections.volumesBetweenUnits) volumes
           classes:     \(coverage.classes.joinedReferences) joined, \
         \(coverage.classes.betweenUnitReferences) between units, \
-        \(coverage.classes.pairCount) pairs over \(coverage.classes.unitCount) units
+        \(coverage.classes.pairCount) pairs over \(coverage.classes.unitCount) units, \
+        those between units from \(coverage.classes.volumesBetweenUnits) volumes
           output: \(outputPath)
         """)
     }
@@ -91,7 +108,7 @@ public enum ProvenanceFlowIndexRunner {
     // MARK: - The build
 
     /// Scans `files` and aggregates. Pure apart from reading the volume bytes.
-    public static func build(files: [URL], authority: AuthorityLookup,
+    public static func build(files: [URL], authority: AuthorityLookup, pages: CitedPagePlacements,
                              generated: String) throws -> ProvenanceFlowIndex {
         let parser = SourceNoteParser()
 
@@ -104,7 +121,7 @@ public enum ProvenanceFlowIndexRunner {
             let volumeId = VolumeCorpusEnumerator.volumeId(for: file)
             documentIds[volumeId] = DocumentIdInventory.documentIds(in: data)
             let volumeYear = SourceNoteParser.volumeYear(ofVolumeId: volumeId)
-            for note in DocumentNoteExtractor.extract(fromXML: data) where !note.documentId.isEmpty {
+            for note in DocumentNoteExtractor.extract(fromXML: data, volumeId: volumeId) where !note.documentId.isEmpty {
                 let key = "\(volumeId)/\(note.documentId)"
                 let parsed = parser.parse(note.note)
                 if let record = authority.record(forParsed: parsed, note: note.note) {
@@ -123,55 +140,41 @@ public enum ProvenanceFlowIndexRunner {
         var referencesScanned = 0
         var referencesInsideDocuments = 0
         var documentEdges = 0
+        var pageEdges = 0
         var sameVolumeEdges = 0
         var footnoteEdges = 0
         var volumesWithEdges = 0
-        var collectionJoined = 0, collectionSame = 0
-        var classJoined = 0, classSame = 0
+        var collectionJoined = 0, collectionSame = 0, collectionVolumes = 0
+        var classJoined = 0, classSame = 0, classVolumes = 0
 
-        for file in files {
-            let data = try Data(contentsOf: file)
-            let sourceVolume = VolumeCorpusEnumerator.volumeId(for: file)
-            let refs = RefHarvester.harvest(from: data)
-            referencesScanned += refs.count
-            var edgesHere = 0
+        for volume in try references(in: files, documentIds: documentIds, pages: pages) {
+            referencesScanned += volume.scanned
+            referencesInsideDocuments += volume.insideDocuments
+            documentEdges += volume.toDocuments.count
+            if !volume.toDocuments.isEmpty { volumesWithEdges += 1 }
+            let collectionsBefore = collectionJoined - collectionSame, classesBefore = classJoined - classSame
 
-            for ref in refs {
-                guard let sourceDocument = ref.enclosingDocument else { continue }
-                referencesInsideDocuments += 1
-                // A document, or the document holding a footnote (#1693): the app's index stores
-                // a reference to a note as one to its document (#1613).
-                guard let (volumeOverride, targetDocument) =
-                        CrossRefGrammar.resolveDestination(ref.rawTarget, volumeId: sourceVolume)
-                            .citedDocument
-                else { continue }
-                let targetVolume = volumeOverride ?? sourceVolume
-                // The target must be a real document div in a shippable volume. Without this the
-                // index-entry anchors the grammar reports as documents become phantom nodes.
-                guard documentIds[targetVolume]?.contains(targetDocument) == true else { continue }
-
-                documentEdges += 1
-                edgesHere += 1
-                if targetVolume == sourceVolume { sameVolumeEdges += 1 }
+            for reference in volume.toDocuments {
+                if reference.givesPage { pageEdges += 1 }
+                if reference.isWithinOneVolume { sameVolumeEdges += 1 }
                 // A footnote reference is the editor annotating the source document, not the
                 // document's own text citing another. Counted because it is 95% of the corpus and
                 // it is what the matrix actually measures.
-                if ref.isInsideNote { footnoteEdges += 1 }
+                if reference.isInsideNote { footnoteEdges += 1 }
 
-                let sourceKey = "\(sourceVolume)/\(sourceDocument)"
-                let targetKey = "\(targetVolume)/\(targetDocument)"
-                if let from = collectionOf[sourceKey], let to = collectionOf[targetKey] {
+                if let from = collectionOf[reference.source], let to = collectionOf[reference.target] {
                     collectionJoined += 1
                     if from == to { collectionSame += 1 }
                     collectionFlows[Pair(from: from, to: to), default: 0] += 1
                 }
-                if let from = classOf[sourceKey], let to = classOf[targetKey] {
+                if let from = classOf[reference.source], let to = classOf[reference.target] {
                     classJoined += 1
                     if from == to { classSame += 1 }
                     classFlows[Pair(from: from, to: to), default: 0] += 1
                 }
             }
-            if edgesHere > 0 { volumesWithEdges += 1 }
+            if collectionJoined - collectionSame > collectionsBefore { collectionVolumes += 1 }
+            if classJoined - classSame > classesBefore { classVolumes += 1 }
         }
 
         // A run that joins nothing is a broken lookup, not an empty corpus.
@@ -195,14 +198,85 @@ public enum ProvenanceFlowIndexRunner {
                 referencesScanned: referencesScanned,
                 referencesInsideDocuments: referencesInsideDocuments,
                 documentEdges: documentEdges,
+                pageEdges: pageEdges,
                 sameVolumeEdges: sameVolumeEdges,
                 footnoteEdges: footnoteEdges,
                 collections: ProvenanceFlowIndex.AxisCoverage(
                     joinedReferences: collectionJoined, sameUnitReferences: collectionSame,
-                    pairCount: collectionRows.count, unitCount: collectionIds.count),
+                    pairCount: collectionRows.count, unitCount: collectionIds.count,
+                    volumesBetweenUnits: collectionVolumes),
                 classes: ProvenanceFlowIndex.AxisCoverage(
                     joinedReferences: classJoined, sameUnitReferences: classSame,
-                    pairCount: classRows.count, unitCount: classKeys.count)))
+                    pairCount: classRows.count, unitCount: classKeys.count, volumesBetweenUnits: classVolumes)))
+    }
+
+    // MARK: - The references
+
+    /// One reference from a document to a document.
+    struct DocumentReference {
+        /// The document it is printed in, as `"volume/document"`.
+        let source: String
+        /// The document it leads to, the same way.
+        let target: String
+        /// Whether the two are in one volume.
+        let isWithinOneVolume: Bool
+        /// Whether it is printed in a footnote and not in the document's text.
+        let isInsideNote: Bool
+        /// Whether it gives a printed page, which the app places on `target`, and not the document itself.
+        let givesPage: Bool
+    }
+
+    /// One volume's references.
+    struct VolumeReferences {
+        /// Every `<ref target>` in the file.
+        var scanned = 0
+        /// Those inside a document.
+        var insideDocuments = 0
+        /// Those that lead from a document to a document.
+        var toDocuments: [DocumentReference] = []
+    }
+
+    /// Each file's references, in `files`' order, those that give a printed page placed by `pages`.
+    ///
+    /// What the artifact and `ProvenanceFlowMeasurement` both count. Throws when `pages` was read from an index of other
+    /// files, in either direction.
+    static func references(in files: [URL], documentIds: [String: Set<String>],
+                           pages: CitedPagePlacements) throws -> [VolumeReferences] {
+        var pages = pages
+        let volumes = try files.map { file in
+            let sourceVolume = VolumeCorpusEnumerator.volumeId(for: file)
+            let refs = RefHarvester.harvest(from: try Data(contentsOf: file))
+            var volume = VolumeReferences(scanned: refs.count)
+            for ref in refs {
+                guard let sourceDocument = ref.enclosingDocument else { continue }
+                volume.insideDocuments += 1
+                let destination = CrossRefGrammar.resolveDestination(ref.rawTarget, volumeId: sourceVolume)
+                let targetVolume: String, targetDocument: String, givesPage: Bool
+                if let cited = destination.citedDocument {
+                    // A document, or the document holding a footnote (#1693): the app's index stores
+                    // a reference to a note as one to its document (#1613).
+                    (targetVolume, targetDocument, givesPage) = (cited.volumeId ?? sourceVolume, cited.documentId, false)
+                } else if case .page(let volumeId, let page) = destination {
+                    let cited = volumeId ?? sourceVolume
+                    guard let document = try pages.take(.init(
+                        sourceVolume: sourceVolume, sourceDocument: sourceDocument, targetVolume: cited, page: page))
+                    else { continue }
+                    (targetVolume, targetDocument, givesPage) = (cited, document, true)
+                } else {
+                    continue
+                }
+                // The target must be a real document div in a shippable volume. Without this the
+                // index-entry anchors the grammar reports as documents become phantom nodes, and so
+                // do the sections the app places a few pages on.
+                guard documentIds[targetVolume]?.contains(targetDocument) == true else { continue }
+                volume.toDocuments.append(DocumentReference(
+                    source: "\(sourceVolume)/\(sourceDocument)", target: "\(targetVolume)/\(targetDocument)",
+                    isWithinOneVolume: targetVolume == sourceVolume, isInsideNote: ref.isInsideNote, givesPage: givesPage))
+            }
+            return volume
+        }
+        try pages.requireAllTaken { documentIds[$0]?.contains($1) == true }
+        return volumes
     }
 
     // MARK: - Support
@@ -242,10 +316,18 @@ public enum ProvenanceFlowIndexRunner {
 
 // MARK: - ProvenanceFlowError
 
-/// The one fatal condition this generator adds.
+/// The fatal conditions this generator adds: each would write a file that counts too little, while the run reported success.
 public enum ProvenanceFlowError: Error, CustomStringConvertible {
     /// The scan produced no joined flows at all.
     case noFlows(edges: Int, volumes: Int)
+    /// The full index can't be read, with what SQLite said.
+    case unreadableIndex(String, String)
+    /// The full index was built at another version.
+    case staleIndex(found: String, current: String)
+    /// The full index was built without the page map, so it places no page of another volume.
+    case noPageMap(String, references: Int)
+    /// The full index was built from other files, with the first difference.
+    case otherFiles(String)
 
     public var description: String {
         switch self {
@@ -255,6 +337,17 @@ public enum ProvenanceFlowError: Error, CustomStringConvertible {
             \(volumes) volumes joined to no collection pair at all. Check the authority path — an \
             index of zeroes disables the feature while the build exits 0.
             """
+        case .unreadableIndex(let path, let message):
+            return "The index at \(path) can't be read: \(message)"
+        case .staleIndex(let found, let current):
+            return "The index is at version \(found), not \(current). Build it again, or leave INDEX_DB out and the run builds one."
+        case .noPageMap(let path, let references):
+            return """
+            The index at \(path) places none of its \(references) references to a page of another volume, so it was \
+            built without cited-page-map.json. Build it with the app's data files (RESOURCES_DIR).
+            """
+        case .otherFiles(let difference):
+            return "The index wasn't built from these volumes: \(difference)."
         }
     }
 }

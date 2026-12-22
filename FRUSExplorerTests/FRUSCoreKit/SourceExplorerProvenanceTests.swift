@@ -422,11 +422,11 @@ struct SourceExplorerLotCardsTests {
     private static let culturalAffairsNote = "Source: National Archives, RG 59, Bureau of Educational and "
         + "Cultural Affairs, Office of the Assistant Secretary, Subject Files, 1961–1962: Lot 63D135, "
         + "Entry A1–5072, Box 5, White House—1961. No classification marking."
-    // frus1945-50Intel d269: led by RG 273, and an earlier version is in an RG 59 lot.
-    private static let nscNote = "Source: National Archives and Records Administration, RG 273, Records of "
-        + "the National Security Council, NSC 10/2. Top Secret. No drafting information appears on the "
-        + "source text. An earlier, similar version, April 30, is ibid., RG 59, Records of the Department "
-        + "of State, Policy Planning Staff Files 1944–47: Lot 64 D 563, Box 11."
+    // frus1977-80v26 d451: a lot under RG 383, which the bundle has in RG 59 (*Gerard C. Smith Subject Files*). Until index
+    // version 81 the example was frus1945-50Intel d269, whose lot stands in a remark: a note is read by its opening now (the
+    // owner's answer 796), and gives no lot.
+    private static let armsControlNote = "Source: National Archives, RG 383, Records of the Arms Control and Disarmament Agency, "
+        + "Office of the Director, Lot 81D155, Box 9, Treaty of Tlateloloco—1979–1980. Secret. 5 pages not declassified."
 
     @Test("A lot cited through the National Archives is parsed as a collection that carries the lot")
     func theNotesParseAsTheIssueSays() {
@@ -434,7 +434,7 @@ struct SourceExplorerLotCardsTests {
         // files, the tests below pass without reaching the new arm.
         for (note, recordGroup, lot) in [(Self.nssmNote, "59", "80D212"),
                                          (Self.culturalAffairsNote, "59", "63D135"),
-                                         (Self.nscNote, "273", "64 D 563")] {
+                                         (Self.armsControlNote, "383", "81D155")] {
             guard case .naraCollection(let parsedGroup, _, let parsedLot?, _) = SourceNoteParser().parse(note) else {
                 Issue.record("not a National Archives collection with a lot: \(note.prefix(60))")
                 continue
@@ -465,9 +465,19 @@ struct SourceExplorerLotCardsTests {
 
     @Test("A note led by another record group shows no State Department lot card, though the bundle holds the lot")
     func anotherRecordGroupShowsNoCard() throws {
-        #expect(try cards(Self.nscNote) == nil)
-        // The bundle does hold that lot, divided across twelve series: worded as a lot file, or
-        // through RG 59, the same lot is answered. So the refusal above is the record group's.
+        #expect(try cards(Self.armsControlNote) == nil)
+        // The bundle does hold that lot: worded as a lot file, or through RG 59, the same lot is answered. So the refusal
+        // above is the record group's.
+        for parsed in [ParsedSourceNote.lotFile(recordGroup: "RG-59", lotNumber: "81D155", fileIdentifier: nil),
+                       .naraCollection(recordGroup: "59", series: nil, lotFile: "81D155", box: nil)] {
+            guard case .single(let entry)? = try cards(for: parsed)?.bundled else {
+                Issue.record("81D155 is a one-series RG 59 lot in the bundle")
+                continue
+            }
+            #expect(entry.naId == "26309194")
+        }
+        // A divided lot is refused the same way, and answered the same way: 64 D 563 is in twelve series.
+        #expect(try cards(for: .naraCollection(recordGroup: "273", series: nil, lotFile: "64 D 563", box: nil)) == nil)
         let asLotFile = try cards(for: .lotFile(recordGroup: "RG-59", lotNumber: "64 D 563", fileIdentifier: nil))
         #expect(dividedTitles(asLotFile)?.count == 12)
         let throughRG59 = try cards(for: .naraCollection(recordGroup: "59", series: nil, lotFile: "64 D 563", box: nil))

@@ -296,9 +296,9 @@ public enum ArchivalRepositoryCategory: String, CaseIterable, Identifiable, Send
 /// Three of those four are exact unions of existing eras; `1946` is not — the axis runs
 /// `1941–1947` as one war-years bucket, so a band starting in 1946 would have to split it.
 /// More importantly, the four bands leave out everything before 1946, which is **261 of the
-/// 553 volumes**. Those volumes are nearly absent from the named-collection lens (135
+/// 553 volumes**. Those volumes are nearly absent from the named-collection lens (169
 /// collections reached, the largest supplying 1,063 documents) and dominant in the class lens
-/// (`793.94` alone supplies 4,956). That asymmetry is the thing the mock's own "unit-switch
+/// (`793.94` alone supplies 4,959). That asymmetry is the thing the mock's own "unit-switch
 /// pointer" footnote is about, so the band exists and the footnote points at it.
 ///
 /// Version history:
@@ -448,7 +448,7 @@ public enum ArchivalUnitLens: String, CaseIterable, Identifiable, Sendable {
 /// How a ranking counts — the design's Documents | Volumes segmented control.
 ///
 /// The two produce genuinely different lists and both are correct: `lot:54D270` supplies 1,063
-/// documents from 5 volumes, `lot:63D351` supplies 624 from 98. Volumes measures how widely
+/// documents from 5 volumes, `lot:63D351` supplies 636 from 99. Volumes measures how widely
 /// the editors drew on a collection; documents measures how deeply.
 ///
 /// Version history:

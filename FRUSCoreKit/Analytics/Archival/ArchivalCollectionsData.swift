@@ -246,12 +246,12 @@ public struct ArchivalCollectionsData: Sendable {
     /// The authority id of the `Central Files` umbrella — the record the design hides by
     /// default.
     ///
-    /// Measured on the artifacts regenerated for index version 69: 158 citing volumes and 18,689
-    /// documents, against 7,069 for the next-largest collection in the series (157 and 17,613
-    /// until then: a Department-worded citation that prints no subject number, or one the class
-    /// grammar refused, now has the central files for its collection). Hiding it is a scale decision, not
-    /// a claim that it is uninteresting, which is why the filter is a visible chip and the
-    /// hidden value is always stated.
+    /// Measured on the artifacts regenerated for index version 81: 157 citing volumes and 18,846
+    /// documents, against 7,403 for the next-largest collection in the series (158 and 18,689 at
+    /// version 69, and 157 and 17,613 before it, when a Department-worded citation that prints no
+    /// subject number, or one the class grammar refused, had no collection). Hiding it is a scale
+    /// decision, not a claim that it is uninteresting, which is why the filter is a visible chip and
+    /// the hidden value is always stated.
     ///
     /// The era-specific `Central Files 1970–73` / `1967–69` / `1964–66` records are separate
     /// authority records and are **not** hidden: they are the era's real central-file bar, and

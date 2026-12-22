@@ -39,8 +39,8 @@ public enum ArchivalFlowDirection: String, CaseIterable, Identifiable, Sendable 
 /// never be added together:
 ///
 /// - ``betweenPrinted`` counts references from one **printed** document to another
-///   (`provenance-flow-index.json`, #764). Structurally empty before 1945: the `dN` cross-reference
-///   idiom postdates the war, and 298 of 553 volumes contribute no edge at all.
+///   (`provenance-flow-index.json`, #764), by its number or by its page. Of the volumes that cover the years before 1945
+///   most have none from one collection to another, because their source notes name no collection.
 /// - ``toUnprinted`` counts references to material FRUS **did not print**
 ///   (`external-citation-index.json`, #784) — the third body of archival evidence, and the one
 ///   thing the Flows mode could not previously show.
@@ -91,7 +91,7 @@ public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
 /// The Flows mode's derivation over the bundled `provenance-flow-index.json` (#764).
 ///
 /// ## Read this before rendering a ribbon
-/// **95.3% of these references are footnotes** — 74,252 of 77,898 on the shipped artifact. A
+/// **94.6% of these references are footnotes** — 152,349 of 161,107 on the shipped artifact. A
 /// ribbon therefore says *the editors, annotating material from this collection, sent the reader
 /// to material from that one*. It does **not** say the two archives cite each other. The
 /// percentage is recomputed from the artifact's own `coverage` block rather than written down
@@ -102,11 +102,9 @@ public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
 ///    two scalars `volumesScanned` and `volumesWithEdges`, and the generator aggregates into a
 ///    `Pair(from:to:)` that carries the two unit ids and nothing else. A time filter needs a
 ///    schema-2 regeneration; it is not a view-layer omission.
-/// 2. **A class focus.** #764 measured 4,663 between-class references over 2,730 pairs — 1.7 per
-///    pair, largest cell 31 — and its own reader says "do not build a class-flow surface on it".
-///    There is also nothing to label one with: the design's class-label rider was refuted in the
-///    plan of record (2,550 of 2,550 class-keyed children carry a name equal to the class key).
-///    So the focus search offers collections only, and the caveat says why.
+/// 2. **A class focus.** The axis was thin when this was designed: 4,663 references over 2,730 pairs, 1.7 a pair. Since
+///    references by page count (index version 81) it has 28,092 over 15,079, still under two a pair, and whether to
+///    draw it was left for after 1.1.1. So the focus search offers collections only, and the caveat states what is left out.
 /// 3. **"Browse these citations in your library."** No query joins `cross_references` to
 ///    `document_sources`, and `cross_references.reference_type` defaults body-text references to
 ///    `"footnote"`, so a local browse could not reproduce the split this whole surface is framed
@@ -126,6 +124,7 @@ public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
 ///   1.2 — 2026-11-12 (FRUS Explorer Light, S24c): moved into FRUSCoreKit, public
 ///   1.3 — 2026-12-06 (row L118, the owner's answer 260): `seriesCount`, the count and the day of the layer's file
 ///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.5 — 2026-12-22 (row L171, the owner's answer 798): `volumesBetweenCollections`, which the captions and the export state
 public struct ArchivalFlowsData: Sendable, Equatable {
 
     /// The id of the folded remainder block.
@@ -170,6 +169,9 @@ public struct ArchivalFlowsData: Sendable, Equatable {
     public var layer: ArchivalFlowLayer = .betweenPrinted
     /// The disclosures the unprinted layer owes, or `nil` on the printed layer.
     public var externalFacts: ExternalFacts?
+    /// Volumes with a reference from one collection to a different one, which is what the printed layer draws (the owner's
+    /// answer 798). `nil` on the unprinted layer, and over a file made before index version 81, which doesn't say.
+    public var volumesBetweenCollections: Int?
     /// How many volumes the layer's file counted, and the day it counted them: the flow index's on the printed
     /// layer, the external-citation index's on the unprinted one (row L118, the owner's answer 260).
     ///
@@ -205,6 +207,7 @@ public struct ArchivalFlowsData: Sendable, Equatable {
             && lhs.topPairs.map(\.target) == rhs.topPairs.map(\.target)
             && lhs.footnoteShare == rhs.footnoteShare
             && lhs.layer == rhs.layer && lhs.externalFacts == rhs.externalFacts
+            && lhs.volumesBetweenCollections == rhs.volumesBetweenCollections
     }
 
     /// Whether there is anything to draw.
@@ -241,6 +244,7 @@ public struct ArchivalFlowsData: Sendable, Equatable {
             volumesScanned: index.coverage.volumesScanned,
             classBetweenReferences: index.coverage.classes.betweenUnitReferences,
             classBetweenPairs: index.classFlows.count { !$0.isSameUnit },
+            volumesBetweenCollections: index.coverage.collections.volumesBetweenUnits,
             seriesCount: index.seriesCount)
     }
 
@@ -274,6 +278,7 @@ public struct ArchivalFlowsData: Sendable, Equatable {
             volumesScanned: index.coverage.volumesScanned,
             classBetweenReferences: index.coverage.classes.betweenUnitReferences,
             classBetweenPairs: index.classFlows.count { !$0.isSameUnit },
+            volumesBetweenCollections: index.coverage.collections.volumesBetweenUnits,
             seriesCount: index.seriesCount)
     }
 
@@ -379,7 +384,7 @@ public struct ArchivalFlowsData: Sendable, Equatable {
             totalReferences: totalReferences, sameUnitReferences: sameUnitReferences,
             topPairs: topPairs,
             // Every reference on this layer is by definition an editor's footnote, so the printed
-            // layer's "95.3% are footnotes" caveat does not apply — it is 100% and saying so adds
+            // layer's "94.6% are footnotes" caveat does not apply — it is 100% and saying so adds
             // nothing. Zero here means "not the disclosure this layer owes", and the view branches
             // on `layer` rather than on this number.
             footnoteShare: 0,

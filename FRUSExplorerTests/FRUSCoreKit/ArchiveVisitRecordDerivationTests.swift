@@ -68,6 +68,13 @@ private func rawRecord(_ volume: String, _ document: String, note: String) -> Co
           seriesName: nil, rawText: note, citationEra: nil)
 }
 
+/// A note that is a decimal file number of the Department's, as `document_sources` stores one.
+private func fileRecord(_ volume: String, _ document: String,
+                        _ note: String) -> CollectionGeneratedBlocks.SourceRecord {
+    .init(volumeId: volume, documentId: document, repository: "Department of State", recordGroup: "59", lotFile: nil,
+          seriesName: note.split(separator: ":").first.map(String.init), rawText: note, citationEra: "decimal")
+}
+
 private func lotCitation(lot: String, norm: String) -> ExternalCitation {
     ExternalCitation(anchor: "lotFile", repository: "Department of State", collection: nil,
                      lotFile: lot, lotFileNorm: norm, fileId: nil, inherited: false,
@@ -106,6 +113,7 @@ private func plan(inquiry: String? = nil, tiers: [ArchiveVisitTier] = [],
 ///
 /// Version history:
 ///   1.0 — 2026-11-24: FRUS Explorer Light's S30b — the derivation moved into FRUSCoreKit over records
+///   1.1 — 2026-12-22: L171, index version 81 — what a row stored on 1.1's key of a file with a mark answers for
 @Suite("Archive Visit derivation — over the plan's records")
 @MainActor
 struct ArchiveVisitRecordDerivationTests {
@@ -198,6 +206,126 @@ struct ArchiveVisitRecordDerivationTests {
                                                    among: [stored("r|No . 1259.]", note: "Minted on v58")],
                                                    planId: planId)
         #expect(row?.record.targetKey == "r|No . 1259.]", "the write lands on the row minted before the re-index")
+    }
+
+    // MARK: A file's mark (L171, the owner's answer 766)
+
+    /// A visit of `notes`, each a volume, a document and its source note, with one row stored on `key`, given a tier and
+    /// a note and left out. The notes are the corpus's own.
+    private func visit(_ notes: [(volume: String, document: String, text: String)],
+                       storing key: String) async -> (ArchiveVisitDerivation.Derived, ArchiveVisitTier) {
+        let tier = ArchiveVisitTier(label: "Day one", order: 0)
+        let derived = await derive(
+            plan(tiers: [tier], documents: notes.map { seed("\($0.volume)/\($0.document)", refs: false) },
+                 targets: [stored(key, tier: tier.id, included: false, note: "Ask first")]),
+            indexed: Set(notes.map(\.volume)),
+            stub: RecordDerivationStub(sources: notes.map { fileRecord($0.volume, $0.document, $0.text) }))
+        return (derived, tier)
+    }
+
+    /// A row stored on the class 1.1 gave a file's notes answers for the file, however 1.1 had cut the mark: after its
+    /// letter (and a plan older than index version 77 has a dash there), after two letters, whole, with the class's own
+    /// letter, or with a name run into it.
+    @Test("A row stored on a file's class without its mark follows the file's notes (L171)", arguments: [
+        ("class|800.51W", "class|800.51W89", "frus1922v01", "d117", "800.51 W 89/—"),
+        ("class|800.51-W", "class|800.51W89", "frus1922v01", "d117", "800.51 W 89/—"),
+        ("class|824.6363-ST", "class|824.6363St2", "frus1937v05", "d293", "824.6363 ST 2/81"),
+        ("class|352.1153", "class|352.1153St2", "frus1927v03", "d680", "352.1153 St 2/–: Telegram"),
+        ("class|411.60", "class|411.60D", "frus1932v02", "d110", "411.60 d Finnish Vessels/103"),
+        ("class|800.51W89France", "class|800.51W89", "frus1931v02", "d291", "800.51W89France/816"),
+    ] as [(String, String, String, String, String)])
+    func aRowFollowsItsNotesToTheirFile(stored: String, derived: String, volume: String, document: String,
+                                        note: String) async {
+        let (visit, tier) = await visit([(volume, document, note)], storing: stored)
+        #expect(visit.model.targets.map(\.key) == [derived])
+        #expect(visit.overlay.orphanKeys.isEmpty)
+        #expect(visit.overlay.tierAssignments == [derived: tier.id])
+        #expect(visit.overlay.notes == [derived: "Ask first"])
+        #expect(visit.overlay.excludedKeys == [derived])
+        #expect(visit.overlay.storedKeys[derived] == stored, "a write lands on the row the reader set")
+    }
+
+    /// `462.00R` held four files' notes, and `393.1163` those of several marks. A visit of two of them cannot say which
+    /// file the row was set on, so it answers for neither, and is kept with its tier, note and exclusion.
+    @Test("A row whose notes went to two files answers for neither, and is kept (L171)")
+    func aRowWhoseNotesWentToTwoFilesAnswersForNeither() async {
+        for key in ["class|462.00R", "class|462.00-R"] {
+            let (visit, tier) = await visit([("frus1920v02", "d279", "462.00 R 294/39: Telegram"),
+                                             ("frus1920v02", "d343", "462.00 R 29/254: Telegram")], storing: key)
+            #expect(Set(visit.model.targets.map(\.key)) == ["class|462.00R29", "class|462.00R294"])
+            #expect(visit.overlay.orphanKeys == [key])
+            #expect(visit.overlay.tierAssignments == [key: tier.id])
+            #expect(visit.overlay.notes == [key: "Ask first"])
+            #expect(visit.overlay.excludedKeys == [key])
+        }
+        let (dropped, _) = await visit([("frus1940v04", "d947", "393.1163 Am 3/490: Telegram"),
+                                        ("frus1940v04", "d1019", "393.1163 Am 33/309: Telegram")],
+                                       storing: "class|393.1163")
+        #expect(Set(dropped.model.targets.map(\.key)) == ["class|393.1163Am3", "class|393.1163Am33"])
+        #expect(dropped.overlay.orphanKeys == ["class|393.1163"])
+    }
+
+    /// Where a note of the visit still gives the class the row is on, the row is that file's, and the files the other
+    /// notes make start with no choice: `462.00R`, a file of 1945, beside the Reparation Commission's, and `841.857` beside
+    /// two ships'.
+    @Test("A row stays with its class while a note still gives it (L171)")
+    func aRowStaysWithItsClassWhileANoteGivesIt() async {
+        for key in ["class|462.00R", "class|462.00-R"] {
+            let (visit, tier) = await visit([("frus1945v03", "d466", "462.00R/11–2945: Telegram"),
+                                             ("frus1920v02", "d343", "462.00 R 29/254: Telegram")], storing: key)
+            #expect(Set(visit.model.targets.map(\.key)) == ["class|462.00R", "class|462.00R29"])
+            #expect(visit.overlay.orphanKeys.isEmpty)
+            #expect(visit.overlay.tierAssignments == ["class|462.00R": tier.id])
+            #expect(visit.overlay.excludedKeys == ["class|462.00R"])
+        }
+        let (ships, tier) = await visit([("frus1914-20v01", "d425", "841.857/32½"),
+                                         ("frus1914-20v01", "d413", "841.857 Ar 1/89a"),
+                                         ("frus1914-20v01", "d342", "841.857 L 97/87")], storing: "class|841.857")
+        #expect(Set(ships.model.targets.map(\.key)) == ["class|841.857", "class|841.857Ar1", "class|841.857L97"])
+        #expect(ships.overlay.tierAssignments == ["class|841.857": tier.id])
+        #expect(ships.overlay.notes == ["class|841.857": "Ask first"])
+        #expect(ships.overlay.orphanKeys.isEmpty)
+    }
+
+    /// The letters alone join nothing: a row on a real class whose documents have left the visit is no other file's, though
+    /// the other's key begins with it. `frus1952-54v09p1` prints both `683.84A` and `683.84A322`, neither cut; and the
+    /// file of the World War's debts with a country's initials was its own in 1.1.
+    @Test("A row's letters alone make it no other file's (L171)", arguments: [
+        ("class|683.84A", "class|683.84A322", "frus1952-54v09p1", "d661", "683.84A322/9–1053: Telegram"),
+        ("class|800.51W", "class|800.51W89-USSR", "frus1933-39", "d100", "800.51W89 U.S.S.R./57: Telegram"),
+    ] as [(String, String, String, String, String)])
+    func aRowsLettersAloneMakeItNoOtherFiles(stored: String, derived: String, volume: String, document: String,
+                                             note: String) async {
+        let (visit, _) = await visit([(volume, document, note)], storing: stored)
+        #expect(visit.model.targets.map(\.key) == [derived])
+        #expect(visit.overlay.orphanKeys == [stored])
+        #expect(visit.overlay.notes == [stored: "Ask first"])
+    }
+
+    // MARK: A file's initials (L171, the owner's answer 765)
+
+    /// 1.1 kept `740.0011 EW39/31460½` under the class alone, with the war's other notes. The note is now of the European
+    /// War's own file, a target beside the one the reader set the row on, and starts with no choice (the owner's answer 731).
+    @Test("A note that gains its file's initials is a target of its own, and the row stays where it was set (L171)")
+    func aNoteThatGainsItsInitialsLeavesTheRowWhereItWas() async {
+        let (visit, tier) = await visit([("frus1943v03", "d354", "740.0011 Moscow/91: Telegram"),
+                                         ("frus1943v03", "d351", "740.0011 EW39/31460½")], storing: "class|740.0011")
+        #expect(Set(visit.model.targets.map(\.key)) == ["class|740.0011", "class|740.0011-EW"])
+        #expect(visit.overlay.tierAssignments == ["class|740.0011": tier.id])
+        #expect(visit.overlay.notes == ["class|740.0011": "Ask first"])
+        #expect(visit.overlay.excludedKeys == ["class|740.0011"])
+        #expect(visit.overlay.orphanKeys.isEmpty)
+    }
+
+    /// The dash that 1.1 left inside these initials, and the one that now stands before them, are not read: the row is the
+    /// same file's under either key, with nothing stored again.
+    @Test("A row on initials that 1.1 kept in two parts answers for the file (L171)")
+    func aRowOnInitialsInTwoPartsAnswersForTheirFile() async {
+        let (visit, tier) = await visit([("frus1940v05", "d327", "740.00111A.R.–N.C./5")],
+                                        storing: "class|740.00111AR-NC")
+        #expect(visit.model.targets.map(\.key) == ["class|740.00111-ARNC"])
+        #expect(visit.overlay.tierAssignments == ["class|740.00111-ARNC": tier.id])
+        #expect(visit.overlay.orphanKeys.isEmpty)
     }
 
     @Test("A target several rows answer for shows its own key's row, else the first created, and lists the rest")

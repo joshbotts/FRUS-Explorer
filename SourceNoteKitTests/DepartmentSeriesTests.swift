@@ -101,8 +101,6 @@ struct DepartmentSeriesTests {
         // A dotted decimal number in a later segment.
         ("Source: Department of State, Conference Files, 396.1–GE/7–1855. Secret. Drafted by Bohlen.",
          "396.1–GE/7–1855"), // frus1955-57v05/d185
-        // STARS, the Department's electronic central record system of 1989–92.
-        ("Source: Department of State, STARS, Document Number 89075018. Secret; Exdis.", "Document Number 89075018"), // frus1989-92v31/d6
     ])
     func centralSignalsStayCentral(_ note: String, _ identifier: String) {
         #expect(centralFile(note) == identifier)

@@ -39,7 +39,7 @@ public struct FrontSourceRow: Sendable, Equatable {
     public let lotFileNorm: String?
     /// Decimal / subject-numeric class key (`SourceNoteParser.decimalClassKey` form).
     public let decimalClass: String?
-    /// The row's own whitespace-collapsed text (excluding nested child items).
+    /// The row's own text as the page prints it (`CollectionKeying.printedRow`), excluding nested child items.
     public let text: String
     /// The text of the `<hi>` the row's text opens with — printed as a heading — or `nil`.
     /// `ReferenceBuilder` keeps the same sibling scope from it that the extractor does (#1466).
@@ -57,10 +57,13 @@ public struct FrontSourceRow: Sendable, Equatable {
 /// grammar). **All key-producing rules live in `SourceNoteKit`** — the shared lot
 /// grammar (`firstLotReference`), `lotFileNorm`, and `decimalClassKey` — so a key
 /// derived here and the same row keyed by the app at index time are identical by
-/// construction. Ported structure: outline inheritance (repository / record group walk
-/// up the open-item stack), bibliography detection (whole-section `listofworks` /
-/// published-sources heads and the pseudo-heading `Published Sources` subtree with its
-/// narrative-exit rules), heading flags, and pre-order emission.
+/// construction, and so do the rule for a volume's published works,
+/// `CollectionKeying.PublishedSourcesPart` (decision 1154), and the one for the spaces in a row's text,
+/// `CollectionKeying.printedRow` (the owner's answer 797). Ported structure: outline inheritance
+/// (repository / record group walk up the open-item stack), bibliography detection (whole-section
+/// `listofworks` / published-sources heads, and the published part), heading flags, and pre-order
+/// emission. **Not ported:** the promotion of flush-left paragraphs to collection rows in a volume
+/// with no `<item>` (#668), so such a volume's collections stay `.prose` here.
 public final class FrontMatterSourcesExtractor: NSObject, XMLParserDelegate, @unchecked Sendable {
 
     /// Extracts the Sources rows from a volume's TEI XML. Returns an empty array when
@@ -81,8 +84,8 @@ public final class FrontMatterSourcesExtractor: NSObject, XMLParserDelegate, @un
     private var sectionDepth = -1
 
     private var sectionIsBibliography = false
-    private var inPublishedSubtree = false
-    private var publishedSubtreeSawRows = false
+    /// The published part of the section, open or not — the app delegate's `publishedPart`.
+    private var publishedPart = CollectionKeying.PublishedSourcesPart()
 
     private var inSectionHead = false
     private var sectionHeadBuffer = ""
@@ -108,17 +111,30 @@ public final class FrontMatterSourcesExtractor: NSObject, XMLParserDelegate, @un
         var styledLead: String?
         /// The element depth of that opening `<hi>` while its text is still being read.
         var leadDepth: Int?
+        /// Whether the item opened inside the published part, and so is a published work.
+        var isPublishedWork: Bool
+        /// Whether the item's own words are the published part's heading, with the books in its list.
+        var opensPublishedPart = false
 
         /// The item as the shared sibling-heading rule reads it.
         var scope: CollectionKeying.OutlineItemScope {
             CollectionKeying.OutlineItemScope(
-                text: FrontMatterSourcesExtractor.collapseWhitespace(text),
+                text: CollectionKeying.printedRow(text),
                 siblingHeading: siblingHeading,
-                styledLead: styledLead.map(FrontMatterSourcesExtractor.collapseWhitespace))
+                styledLead: styledLead.map(CollectionKeying.printedRow))
         }
     }
     private var itemStack: [ItemFrame] = []
     private var listDepth = 0
+
+    /// A `<p>` open inside an item, whose words may be the published part's heading — the app delegate's
+    /// `ItemParagraph`.
+    private struct ItemParagraph {
+        let item: Int
+        let order: Int
+        let textBefore: String
+    }
+    private var itemParagraph: ItemParagraph?
 
     /// Per open list, the childless repository heading now scoping the items after it (#1466) —
     /// the app delegate's `siblingHeadings`.
@@ -130,23 +146,6 @@ public final class FrontMatterSourcesExtractor: NSObject, XMLParserDelegate, @un
 
     private static let rgPat = try? NSRegularExpression(
         pattern: #"\bRG\s+(\d+\w*)\b|\bRecord Group\s+(\d+)\b"#, options: .caseInsensitive)
-
-    private static let publishedHeadingPat = try? NSRegularExpression(
-        pattern: #"^(?:part [a-z][.:]? )?(?:selected )?published (?:sources|references)$"#)
-
-    private static let unpublishedHeadingPat = try? NSRegularExpression(
-        pattern: #"^(?:part [a-z][.:]? )?unpublished sources$"#)
-
-    /// Normalizes a candidate heading and tests it against `pattern` (≤60 chars, lowercased,
-    /// trailing periods stripped) — the app delegate's `matchesHeading`.
-    private static func matchesHeading(_ text: String, _ pattern: NSRegularExpression?) -> Bool {
-        guard let pattern, text.count <= 60 else { return false }
-        var s = text.lowercased()
-        while s.hasSuffix(".") { s = String(s.dropLast()) }
-        s = s.trimmingCharacters(in: .whitespaces)
-        let ns = NSRange(s.startIndex..., in: s)
-        return pattern.firstMatch(in: s, range: ns) != nil
-    }
 
     // Matches the app delegate (excludes "listofabbreviations", a terms glossary).
     private static let sourceSectionTypes: Set<String> = [
@@ -175,16 +174,30 @@ public final class FrontMatterSourcesExtractor: NSObject, XMLParserDelegate, @un
             }
         }
         guard inSourcesSection, apparatusDepth == nil else { return }
-        if elementName == "div", CollectionKeying.isApparatusDivision(attributeDict) {
-            apparatusDepth = elementDepth
-            return
+        if elementName == "div" {
+            if CollectionKeying.isApparatusDivision(attributeDict) {
+                apparatusDepth = elementDepth
+                return
+            }
+            publishedPart.divisionOpened()
         }
-        // Opening edge of the child-join boundary — see `appendBoundarySpace()`.
-        appendBoundarySpace()
+        appendEdge(of: elementName)
         switch elementName {
         case "list":
             listDepth += 1
             siblingHeadings.append(nil)
+            // The words before a list may be the published part's heading: an item's own, or those of the paragraph the
+            // list is printed in.
+            if let item = itemStack.indices.last {
+                if !itemStack[item].hasChildItems {
+                    let heading = publishedPart.read(CollectionKeying.printedRow(itemStack[item].text), inItem: item)
+                    itemStack[item].opensPublishedPart = heading == .published
+                    // An item that heads what isn't published opened inside the part that it ends.
+                    if heading == .unpublished { itemStack[item].isPublishedWork = false }
+                }
+            } else if inProse {
+                publishedPart.read(CollectionKeying.printedRow(proseBuffer), inItem: nil)
+            }
         case "head":
             if itemStack.isEmpty {
                 inSectionHead = true
@@ -194,9 +207,13 @@ public final class FrontMatterSourcesExtractor: NSObject, XMLParserDelegate, @un
             openCounter += 1
             if !itemStack.isEmpty { itemStack[itemStack.count - 1].hasChildItems = true }
             itemStack.append(ItemFrame(depth: max(0, listDepth - 1), order: openCounter,
-                                       siblingHeading: siblingHeadings.last ?? nil))
+                                       siblingHeading: siblingHeadings.last ?? nil,
+                                       isPublishedWork: publishedPart.isOpen))
         case "p":
-            if itemStack.isEmpty {
+            if let item = itemStack.indices.last {
+                openCounter += 1
+                itemParagraph = ItemParagraph(item: item, order: openCounter, textBefore: itemStack[item].text)
+            } else {
                 openCounter += 1
                 proseOrder = openCounter
                 inProse = true
@@ -218,29 +235,22 @@ public final class FrontMatterSourcesExtractor: NSObject, XMLParserDelegate, @un
         }
     }
 
-    /// Contributes the element-boundary space that a child join implies (#832a).
+    /// Adds to the innermost open item, the section head or the paragraph what a tag leaves there, where an element opens and
+    /// where it closes (`CollectionKeying.rowEdge`). `CollectionKeying.printedRow` settles whether it's a space.
     ///
-    /// When this was written the app's `plainText` joined every AST child with a single space, and
-    /// the sibling extractor over the same corpus did the same on element start **and** end. (Both
-    /// now join as the page prints it, #1421, through `PrintedTextMirror`; this front-matter
-    /// extractor mirrors the app's separate `SourcesParserDelegate`, not `plainText`, and keeps its
-    /// space.) This one did neither, so a source entry whose text is interrupted
-    /// by any child element ran the two halves together: `frus1969-76ve07`'s
-    /// `…Lot 72 D 70<p>Pakistan political files for 1969…` became `Lot 72 D 70Pakistan political
-    /// files`. Measured over the shipped authority, that is **35 concatenated names and 38 aliases
-    /// across 37 records**.
-    ///
-    /// Called on both edges rather than only on start, because the join is between the text before
-    /// a child and the text after it — a start-only hook still runs `</p>Text` together. Whitespace
-    /// runs are collapsed downstream by `collapseWhitespace`, so an extra space is free.
-    private func appendBoundarySpace() {
-        guard inSourcesSection else { return }
-        if !itemStack.isEmpty {
-            itemStack[itemStack.count - 1].text += " "
+    /// With nothing added, a row that another element interrupts ran its two halves together: `frus1969-76ve07`'s "Lot 72 D
+    /// 70<p>Pakistan political files" was "Lot 72 D 70Pakistan political files" (#832a). With a space at every tag, which this
+    /// reader put there until index version 81, "INR/GGI Files" was "INR /GGI Files", and 503 of the list's names and 104 of
+    /// its sub-series held a space that no page prints.
+    private func appendEdge(of element: String) {
+        let edge = CollectionKeying.rowEdge(of: element)
+        if let item = itemStack.indices.last {
+            itemStack[item].text += edge
+            if itemStack[item].leadDepth != nil { itemStack[item].styledLead? += edge }
         } else if inSectionHead {
-            sectionHeadBuffer += " "
+            sectionHeadBuffer += edge
         } else if inProse {
-            proseBuffer += " "
+            proseBuffer += edge
         }
     }
 
@@ -271,8 +281,7 @@ public final class FrontMatterSourcesExtractor: NSObject, XMLParserDelegate, @un
             if elementDepth == skipped { apparatusDepth = nil }
             return
         }
-        // Closing edge of the child-join boundary — see `appendBoundarySpace()`.
-        appendBoundarySpace()
+        appendEdge(of: elementName)
 
         switch elementName {
         case "list":
@@ -284,8 +293,7 @@ public final class FrontMatterSourcesExtractor: NSObject, XMLParserDelegate, @un
             }
         case "head":
             if inSectionHead {
-                if Self.matchesHeading(Self.collapseWhitespace(sectionHeadBuffer),
-                                       Self.publishedHeadingPat) {
+                if CollectionKeying.sourcesHeading(CollectionKeying.printedRow(sectionHeadBuffer)) == .published {
                     sectionIsBibliography = true
                 }
                 inSectionHead = false
@@ -293,11 +301,11 @@ public final class FrontMatterSourcesExtractor: NSObject, XMLParserDelegate, @un
             }
         case "item":
             if let frame = itemStack.popLast() {
-                let text = Self.collapseWhitespace(frame.text)
+                publishedPart.itemClosed(itemStack.count)
+                let text = CollectionKeying.printedRow(frame.text)
                 if !text.isEmpty {
                     let row: FrontSourceRow
-                    if sectionIsBibliography || inPublishedSubtree {
-                        publishedSubtreeSawRows = true
+                    if sectionIsBibliography || frame.isPublishedWork {
                         row = FrontSourceRow(kind: .bibliography, depth: frame.depth,
                                              isHeading: frame.isHeading, repository: nil,
                                              recordGroup: nil, lotFile: nil, lotFileNorm: nil,
@@ -306,7 +314,10 @@ public final class FrontMatterSourcesExtractor: NSObject, XMLParserDelegate, @un
                         // A childless heading printed before an item scopes it too (#1466).
                         let ancestors = CollectionKeying.scopeTexts(
                             open: itemStack.map(\.scope), closing: frame.scope)
-                        row = Self.makeItemRow(text: text, depth: frame.depth,
+                        row = frame.opensPublishedPart
+                            ? Self.makeProseRow(text)
+                            : Self.makeItemRow(text: text, textWithSpaces: Self.withSpaceAtEveryTag(frame.text),
+                                               depth: frame.depth,
                                                isHeading: frame.isHeading,
                                                ancestorTexts: ancestors,
                                                styledLead: frame.scope.styledLead)
@@ -319,17 +330,20 @@ public final class FrontMatterSourcesExtractor: NSObject, XMLParserDelegate, @un
             }
         case "p":
             if inProse && itemStack.isEmpty {
-                let text = Self.collapseWhitespace(proseBuffer)
+                let text = CollectionKeying.printedRow(proseBuffer)
                 if !text.isEmpty {
-                    collected.append((proseOrder,
-                                      FrontSourceRow(kind: proseKind(for: text), depth: 0,
-                                                     isHeading: false, repository: nil,
-                                                     recordGroup: nil, lotFile: nil,
-                                                     lotFileNorm: nil, decimalClass: nil,
-                                                     text: text)))
+                    collected.append((proseOrder, Self.makeProseRow(text, kind: proseKind(for: text))))
                 }
                 inProse = false
                 proseBuffer = ""
+            } else if let paragraph = itemParagraph, paragraph.item == itemStack.count - 1 {
+                itemParagraph = nil
+                let words = CollectionKeying.printedRow(
+                    String(itemStack[paragraph.item].text.dropFirst(paragraph.textBefore.count)))
+                if publishedPart.read(words, inItem: paragraph.item) == .published {
+                    itemStack[paragraph.item].text = paragraph.textBefore
+                    collected.append((paragraph.order, Self.makeProseRow(words)))
+                }
             }
         default:
             break
@@ -341,48 +355,35 @@ public final class FrontMatterSourcesExtractor: NSObject, XMLParserDelegate, @un
             inSourcesSection = false
             sectionDepth = -1
             sectionIsBibliography = false
-            inPublishedSubtree = false
-            publishedSubtreeSawRows = false
+            publishedPart = CollectionKeying.PublishedSourcesPart()
             inSectionHead = false
             sectionHeadBuffer = ""
             inProse = false
             proseBuffer = ""
             itemStack.removeAll()
+            itemParagraph = nil
             listDepth = 0
             siblingHeadings = [nil]
             apparatusDepth = nil
         }
     }
 
-    /// Prose-vs-bibliography routing for top-level paragraphs — the app delegate's
-    /// `proseKind(for:)` rules (published pseudo-heading opens the subtree, unpublished
-    /// heading closes it, a long narrative paragraph after rows exits it).
+    /// Prose-vs-bibliography routing for top-level paragraphs — the app delegate's `proseKind(for:)`.
     private func proseKind(for text: String) -> FrontSourceRow.Kind {
         if sectionIsBibliography { return .bibliography }
-        if Self.matchesHeading(text, Self.publishedHeadingPat) {
-            inPublishedSubtree = true
-            publishedSubtreeSawRows = false
-            return .prose
-        }
-        if Self.matchesHeading(text, Self.unpublishedHeadingPat) {
-            inPublishedSubtree = false
-            return .prose
-        }
-        guard inPublishedSubtree else { return .prose }
-        let isNarrativeExit = text.count > 200
-            && publishedSubtreeSawRows
-            && !text.lowercased().hasPrefix("note:")
-        if isNarrativeExit {
-            inPublishedSubtree = false
-            return .prose
-        }
-        publishedSubtreeSawRows = true
-        return .bibliography
+        if publishedPart.read(text, inItem: nil) != nil { return .prose }
+        return publishedPart.isOpen ? .bibliography : .prose
     }
 
-    /// Collapses interior whitespace runs to single spaces.
-    static func collapseWhitespace(_ s: String) -> String {
-        s.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    /// A row for a paragraph, or for a heading, which carries no keys.
+    private static func makeProseRow(_ text: String, kind: FrontSourceRow.Kind = .prose) -> FrontSourceRow {
+        FrontSourceRow(kind: kind, depth: 0, isHeading: false, repository: nil, recordGroup: nil,
+                       lotFile: nil, lotFileNorm: nil, decimalClass: nil, text: text)
+    }
+
+    /// A row's text with a space at every tag, where ``CollectionKeying/printedRow(_:)`` leaves most of them out.
+    static func withSpaceAtEveryTag(_ text: String) -> String {
+        text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
     /// Builds an `.item` row: keys from the node's own text, with record group and
@@ -391,7 +392,11 @@ public final class FrontMatterSourcesExtractor: NSObject, XMLParserDelegate, @un
     /// clusters on leading segments, not the heuristic tail). `ancestorTexts` includes the
     /// childless headings `CollectionKeying.scopeTexts` lets reach the row (#1466), and
     /// `styledLead` rides on the row so `ReferenceBuilder` can keep the same scope.
-    static func makeItemRow(text: String, depth: Int, isHeading: Bool,
+    ///
+    /// `textWithSpaces` is the row's text with a space at every tag, and a file class is read from it first. The documents'
+    /// notes keep a space beside a dash at a tag, so 14 of them store the class `INCO DRUGS TUR` ("INCO –DRUGS TUR"). Read
+    /// from the printed text the row would be `INCO-DRUGS TUR`, a class that no document has.
+    static func makeItemRow(text: String, textWithSpaces: String? = nil, depth: Int, isHeading: Bool,
                             ancestorTexts: [String], styledLead: String? = nil) -> FrontSourceRow {
         var rg = extractRecordGroup(from: text)
         var repo = extractRepository(from: text)
@@ -410,7 +415,7 @@ public final class FrontMatterSourcesExtractor: NSObject, XMLParserDelegate, @un
             }
         }
 
-        let decimalClass = (lot == nil) ? classLeafKey(from: text) : nil
+        let decimalClass = (lot == nil) ? textWithSpaces.flatMap(classLeafKey(from:)) ?? classLeafKey(from: text) : nil
 
         return FrontSourceRow(kind: .item, depth: depth, isHeading: isHeading,
                               repository: repo, recordGroup: rg, lotFile: lot,

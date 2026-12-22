@@ -85,7 +85,7 @@ public struct ResolvedEdgeIndex: Codable, Sendable, Equatable {
         public let sources: [Int]
         /// Of those sources, how many cite it from a footnote rather than body text.
         ///
-        /// Kept as a scalar rather than a flag per edge: 95.3% of document-to-document references
+        /// Kept as a scalar rather than a flag per edge: 94.6% of document-to-document references
         /// in the corpus are an editor's annotation, so a citation list that does not say so
         /// misdescribes what the reader is looking at — but the per-edge bit would double the
         /// artifact to say something that is almost always the same.

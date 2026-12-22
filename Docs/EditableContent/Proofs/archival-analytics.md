@@ -26,7 +26,7 @@ Collections and Documents, in the 1948–1960 era, with Central Files hidden.
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `archival.plate.coloring.custodian` · `analytics.export.credit %@`
 
-> The figure covers the 120 volumes whose middle year falls in 1948–1960, of the 553 volumes FRUS Explorer counted in the series on October 20, 2026. A bar’s length is the number of documents whose source note names its collection. A bar’s color marks its collection’s custodian, as the legend shows. The ranking leaves out the Central Files cited without years, since a bar of 12,076 documents would flatten the scale.
+> The figure covers the 120 volumes whose middle year falls in 1948–1960, of the 553 volumes FRUS Explorer counted in the series on December 22, 2026. A bar’s length is the number of documents whose source note names its collection. A bar’s color marks its collection’s custodian, as the legend shows. The ranking leaves out the Central Files cited without years, since a bar of 12,186 documents would flatten the scale.
 
 ¶3 · caveat · `archival.plate.ranking.covers.series %@ %@ %@ %@` · `archival.plate.ranking.length.documents %@` · `archival.plate.ranking.color` · `archival.plate.ranking.umbrella %@`
 
@@ -59,13 +59,13 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Corpus: these figures cover the whole published FRUS series, 553 volumes, as counted on October 20, 2026. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
+# Corpus: these figures cover the whole published FRUS series, 553 volumes, as counted on December 22, 2026. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
 # Method: these figures come from the source note on each published FRUS document. That note is the citation naming where the editors found the archival original. They record where the editors drew documents from, not what the archives themselves hold. Collections are grouped across volumes by name. When two spellings of one name fail to merge, a single body of records appears twice under nearby names.
 # The three weights count different things. A document counts only when its own source note names the collection. A volume counts when either its front matter or any document source note names the collection. So a collection named only in front matter has volumes but no documents. Unprinted pointers counts neither: it counts footnotes naming material FRUS did not print, and is never added to the other two. Switching the weight changes which collections appear in the ranking, not just their order.
 # Coverage is uneven by era. Named collections are scarce before 1948, where central-file classes carry almost the whole record. Classes all but disappear after 1976, where the presidential libraries carry it. A thin ranking usually means you have the wrong unit selected, not a thin era.
-# Withheld: this ranking leaves out the Central Files umbrella record. On its own it accounts for 12,076 documents in this era, and its bar would flatten the scale. The era-specific Central Files records are still included.
-# Scope: 120 volumes in this era, and 753 collections ranked in all under the current weight.
-# Denominator: the era’s volumes carry 60,019 source notes in all, and the rows in this table account for 5,662 of them. The rest name a unit of the other kind, a unit below the row cap, or nothing FRUS Explorer resolves.
+# Withheld: this ranking leaves out the Central Files umbrella record. On its own it accounts for 12,186 documents in this era, and its bar would flatten the scale. The era-specific Central Files records are still included.
+# Scope: 120 volumes in this era, and 733 collections ranked in all under the current weight.
+# Denominator: the era’s volumes carry 60,124 source notes in all, and the rows in this table account for 5,712 of them. The rest name a unit of the other kind, a unit below the row cap, or nothing FRUS Explorer resolves.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
@@ -107,7 +107,7 @@ The same, in the 1961–1968 era.
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `archival.plate.coloring.custodian` · `analytics.export.credit %@`
 
-> The figure covers the 64 volumes whose middle year falls in 1961–1968, of the 553 volumes FRUS Explorer counted in the series on October 20, 2026. A bar’s length is the number of documents whose source note names its collection. A bar’s color marks its collection’s custodian, as the legend shows. The ranking leaves out the Central Files cited without years, since a bar of 6,571 documents would flatten the scale.
+> The figure covers the 64 volumes whose middle year falls in 1961–1968, of the 553 volumes FRUS Explorer counted in the series on December 22, 2026. A bar’s length is the number of documents whose source note names its collection. A bar’s color marks its collection’s custodian, as the legend shows. The ranking leaves out the Central Files cited without years, since a bar of 6,617 documents would flatten the scale.
 
 ¶3 · caveat · `archival.plate.ranking.covers.series %@ %@ %@ %@` · `archival.plate.ranking.length.documents %@` · `archival.plate.ranking.color` · `archival.plate.ranking.umbrella %@`
 
@@ -138,13 +138,13 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Corpus: these figures cover the whole published FRUS series, 553 volumes, as counted on October 20, 2026. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
+# Corpus: these figures cover the whole published FRUS series, 553 volumes, as counted on December 22, 2026. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
 # Method: these figures come from the source note on each published FRUS document. That note is the citation naming where the editors found the archival original. They record where the editors drew documents from, not what the archives themselves hold. Collections are grouped across volumes by name. When two spellings of one name fail to merge, a single body of records appears twice under nearby names.
 # The three weights count different things. A document counts only when its own source note names the collection. A volume counts when either its front matter or any document source note names the collection. So a collection named only in front matter has volumes but no documents. Unprinted pointers counts neither: it counts footnotes naming material FRUS did not print, and is never added to the other two. Switching the weight changes which collections appear in the ranking, not just their order.
 # Coverage is uneven by era. Named collections are scarce before 1948, where central-file classes carry almost the whole record. Classes all but disappear after 1976, where the presidential libraries carry it. A thin ranking usually means you have the wrong unit selected, not a thin era.
-# Withheld: this ranking leaves out the Central Files umbrella record. On its own it accounts for 6,571 documents in this era, and its bar would flatten the scale. The era-specific Central Files records are still included.
-# Scope: 64 volumes in this era, and 473 collections ranked in all under the current weight.
-# Denominator: the era’s volumes carry 22,737 source notes in all, and the rows in this table account for 9,842 of them. The rest name a unit of the other kind, a unit below the row cap, or nothing FRUS Explorer resolves.
+# Withheld: this ranking leaves out the Central Files umbrella record. On its own it accounts for 6,617 documents in this era, and its bar would flatten the scale. The era-specific Central Files records are still included.
+# Scope: 64 volumes in this era, and 471 collections ranked in all under the current weight.
+# Denominator: the era’s volumes carry 22,737 source notes in all, and the rows in this table account for 9,995 of them. The rest name a unit of the other kind, a unit below the row cap, or nothing FRUS Explorer resolves.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
@@ -186,7 +186,7 @@ Central-file classes weighted by volumes, in the 1961–1968 era.
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
 
-> The figure covers the 64 volumes whose middle year falls in 1961–1968, of the 553 volumes FRUS Explorer counted in the series on October 20, 2026. A bar’s length is the number of these volumes that name its central-file class.
+> The figure covers the 64 volumes whose middle year falls in 1961–1968, of the 553 volumes FRUS Explorer counted in the series on December 22, 2026. A bar’s length is the number of these volumes that name its central-file class.
 
 ¶3 · caveat · `archival.plate.ranking.covers.series %@ %@ %@ %@` · `archival.plate.ranking.length.volumes %@` · `archival.network.kind.class = archival.plate.unit.class`
 
@@ -217,11 +217,11 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Corpus: these figures cover the whole published FRUS series, 553 volumes, as counted on October 20, 2026. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
+# Corpus: these figures cover the whole published FRUS series, 553 volumes, as counted on December 22, 2026. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
 # Method: these figures come from the source note on each published FRUS document. That note is the citation naming where the editors found the archival original. They record where the editors drew documents from, not what the archives themselves hold. Collections are grouped across volumes by name. When two spellings of one name fail to merge, a single body of records appears twice under nearby names.
 # The three weights count different things. A document counts only when its own source note names the collection. A volume counts when either its front matter or any document source note names the collection. So a collection named only in front matter has volumes but no documents. Unprinted pointers counts neither: it counts footnotes naming material FRUS did not print, and is never added to the other two. Switching the weight changes which collections appear in the ranking, not just their order.
 # Coverage is uneven by era. Named collections are scarce before 1948, where central-file classes carry almost the whole record. Classes all but disappear after 1976, where the presidential libraries carry it. A thin ranking usually means you have the wrong unit selected, not a thin era.
-# Scope: 64 volumes in this era, and 887 classes ranked in all under the current weight.
+# Scope: 64 volumes in this era, and 895 classes ranked in all under the current weight.
 # Grain: central-file rows are one unit deep. A decimal file number (763.72) stands for itself; subject-numeric designators are grouped to their category and number (POL 27 VIET S and POL 27 ARAB-ISR both count under POL 27), or to their category alone when they have no number (POL US-USSR counts under POL). A grouped row’s own leaves, with their counts, are listed under the chart in the app. A volume citing two designators in one group counts once for the group.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
@@ -350,7 +350,7 @@ The Network mode focused on the Whitman File, linked by shared volumes above a q
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Corpus: these figures cover the whole published FRUS series, 553 volumes, as counted on October 20, 2026. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
+# Corpus: these figures cover the whole published FRUS series, 553 volumes, as counted on December 22, 2026. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
 # Method: these figures come from the source note on each published FRUS document. That note is the citation naming where the editors found the archival original. They record where the editors drew documents from, not what the archives themselves hold. Collections are grouped across volumes by name. When two spellings of one name fail to merge, a single body of records appears twice under nearby names.
 # What a link means: two collections are linked because the same volumes drew on both. Each document carries exactly one source note, so no document can cite two collections. The shared-documents measure takes, for each volume the two share, the smaller of their two document counts, and sums them. It does not count documents citing both. A blank Jointly supplied documents cell means the count is unknown, not zero: no document source note resolves to one of the two collections, or the document-usage index could not be loaded.
 # Scope: this table lists 18 of the 38 units above the current threshold. In all, 511 collections share two or more volumes with the focus. The graph draws at most six per custodian so each quadrant stays readable. This table lists exactly what the graph drew.
@@ -393,10 +393,10 @@ The Flows mode across the series, both layers.
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Corpus: these figures cover the whole published FRUS series, 553 volumes, as counted on October 20, 2026. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
-# Read this first: 95.3% of these references are footnotes. A row describes how the editors annotated. While annotating material from one collection, they pointed the reader to material from another. It is not a relationship between the archives themselves.
-# Coverage: only 255 of the 553 volumes counted contribute any of these references. The cross-reference style they come from postdates 1945. The figures carry no document dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period.
-# Excluded: central-file classes. Across the 553 volumes counted, references from one class to another number 5,392 over 3,256 pairs, under two per pair, which is too thin to rank, and there are no labels to rank them with.
+# Corpus: these figures cover the whole published FRUS series, 553 volumes, as counted on December 22, 2026. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
+# Read this first: 94.6% of these references are footnotes. A row describes how the editors annotated. While annotating material from one collection, they pointed the reader to material from another. It is not a relationship between the archives themselves.
+# Coverage: of the 553 volumes counted, 317 have a reference from one collection to another. Most volumes that cover the years before 1945 have none, because their source notes name no collection. The figures carry no document dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period.
+# Excluded: references from one central-file class to another. Across the 553 volumes counted, they number 28,092 over 15,079 pairs, under two per pair. This table covers collections only.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
@@ -413,8 +413,8 @@ The Flows mode across the series, both layers.
 | 9 | `analytics.export.preamble.method` |
 | 10 | `archival.export.caveat.corpus.counted %@ %@` |
 | 11 | `archival.export.caveat.flows.footnotes %@` |
-| 12 | `archival.export.caveat.flows.coverage.v2 %@ %@` |
-| 13 | `archival.export.caveat.flows.classes.v2 %@ %@ %@` |
+| 12 | `archival.export.caveat.flows.coverage.v3.many` |
+| 13 | `archival.export.caveat.flows.classes.v3 %@ %@ %@` |
 | 14 | `provenance.method.frusText` |
 | 16 | `analytics.export.attribution` |
 
@@ -429,19 +429,13 @@ Everything else is as above. What differs:
 Line 3 of its CSV · `analytics.export.field.figure` · `archival.flows.top.title.unprinted`
 
 ```text
-# Corpus: these figures cover the whole published FRUS series, 553 volumes, as counted on November 26, 2026. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
-```
-
-Line 10 of its CSV · `archival.export.caveat.corpus.counted %@ %@`
-
-```text
-# Read this first: every row is an editorial footnote naming archival material FRUS did not print. A row says the editors, working on material from one collection, told the reader that something unprinted is in another. It is not a relationship between the archives and not a count of documents held anywhere. FRUS Explorer found 19,604 citations, and matched 18,959 of them to a known collection.
+# Read this first: every row is an editorial footnote naming archival material FRUS did not print. A row says the editors, working on material from one collection, told the reader that something unprinted is in another. It is not a relationship between the archives and not a count of documents held anywhere. FRUS Explorer found 19,612 citations, and matched 18,967 of them to a known collection.
 ```
 
 Line 11 of its CSV · `archival.export.caveat.flows.unprinted.claim %@ %@`
 
 ```text
-# Scope: State Department central-file numbers (decimal and, from February 1963, Subject-Numeric), lot files, and presidential-library collections. The latter two emerged after 1945. Most central-file citations name the citing document’s own file rather than another — about three in five — so they are counted but are not movement between archives. 443 of the 553 volumes counted contribute a row.
+# Scope: State Department central-file numbers (decimal and, from February 1963, Subject-Numeric), lot files, and presidential-library collections. The latter two emerged after 1945. Most central-file citations name the citing document’s own file rather than another — about three in five — so they are counted but are not movement between archives. 438 of the 553 volumes counted contribute a row.
 ```
 
 Line 12 of its CSV · `archival.export.caveat.flows.unprinted.scope.v2 %@ %@`
@@ -460,13 +454,11 @@ Line 14 of its CSV · `archival.export.caveat.flows.unprinted.era %lld %lld`
 
 Its CSV does not print: `# Figure: The heaviest hand-offs in the series`
 
-Its CSV does not print: `# Corpus: these figures cover the whole published FRUS series, 553 volumes, as counted on October 20, 2026. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.`
+Its CSV does not print: `# Read this first: 94.6% of these references are footnotes. A row describes how the editors annotated. While annotating material from one collection, they pointed the reader to material from another. It is not a relationship between the archives themselves.`
 
-Its CSV does not print: `# Read this first: 95.3% of these references are footnotes. A row describes how the editors annotated. While annotating material from one collection, they pointed the reader to material from another. It is not a relationship between the archives themselves.`
+Its CSV does not print: `# Coverage: of the 553 volumes counted, 317 have a reference from one collection to another. Most volumes that cover the years before 1945 have none, because their source notes name no collection. The figures carry no document dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period.`
 
-Its CSV does not print: `# Coverage: only 255 of the 553 volumes counted contribute any of these references. The cross-reference style they come from postdates 1945. The figures carry no document dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period.`
-
-Its CSV does not print: `# Excluded: central-file classes. Across the 553 volumes counted, references from one class to another number 5,392 over 3,256 pairs, under two per pair, which is too thin to rank, and there are no labels to rank them with.`
+Its CSV does not print: `# Excluded: references from one central-file class to another. Across the 553 volumes counted, they number 28,092 over 15,079 pairs, under two per pair. This table covers collections only.`
 
 ## 7. A collection's timeline
 
@@ -486,7 +478,7 @@ The Whitman File's page, its citations over time.
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Corpus: these figures cover the whole published FRUS series, 553 volumes, as counted on October 20, 2026. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
+# Corpus: these figures cover the whole published FRUS series, 553 volumes, as counted on December 22, 2026. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
 # Method: these figures come from the source note on each published FRUS document. That note is the citation naming where the editors found the archival original. They record where the editors drew documents from, not what the archives themselves hold. Collections are grouped across volumes by name. When two spellings of one name fail to merge, a single body of records appears twice under nearby names.
 # What a bar counts: the volumes in one coverage era whose front matter or document source notes name this collection. It counts volumes, not documents, so a volume citing it once counts the same as a volume built on it. The eras run contiguously from the first era that cites it to the last, so an interior gap is a real gap. From 1955 on, the buckets are FRUS’s own subseries rather than decades, because a decade axis splits a published subseries across two bars. Earlier years are grouped: by decade before 1941, then 1941–1947, 1948–1950, and 1951–1954.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.

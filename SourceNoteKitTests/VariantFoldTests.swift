@@ -26,6 +26,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-06: N-4 curation follow-up
+///   1.1 — 2026-12-22 (L171, the owner's answer 739): one name in several spacings, 13 groups of the shipped authority
 @Suite("CollectionKeying — spelling-variant folds")
 struct VariantFoldTests {
 
@@ -114,6 +115,42 @@ struct VariantFoldTests {
         #expect(CollectionKeying.canonicalRepository("Truman Library") == "Truman Library")
         #expect(CollectionKeying.canonicalRepository("Harry S. Truman Library") == "Truman Library")
         #expect(CollectionKeying.canonicalRepository("Hoover Institution") == "Hoover Institution")
+    }
+
+    // MARK: - Spacing (segmentNorm)
+
+    /// One group of the shipped authority's 13 for each way of spacing a name, as the volumes print it.
+    @Test("One name is one collection, however it's spaced", arguments: [
+        ["DCI (McCone) Files", "DCI ( McCone ) Files"],
+        ["Office of Support Services (DI)", "Office of Support Services ( DI )"],
+        ["National Security Council Institutional Files (H-Files)", "National Security Council Institutional Files ( H -Files)"],
+        ["Transcripts of Secretary of State Kissinger\u{2019}s Staff Meetings",
+         "Transcripts of Secretary of State Kissinger \u{2019}s Staff Meetings"],
+        ["Central Files 1970\u{2013}73", "Central Files1970-73"],
+        ["C.D. Jackson Papers", "C. D. Jackson Papers"],
+        ["JCS Files", "J.C.S. Files", "J. C. S. Files"],
+        ["Project Clean Up", "Project \u{201C}CleanUp\u{201D}"],
+    ])
+    func spacingFolds(spellings: [String]) {
+        #expect(Set(spellings.map(CollectionKeying.segmentNorm)).count == 1, "\(spellings.map(CollectionKeying.segmentNorm))")
+        #expect(Set(spellings.map(CollectionKeying.normalized)).count == spellings.count, """
+            `normalized` keeps the spellings apart: an index stores the class and the repository it reads through it, and this \
+            fold has no business there.
+            """)
+    }
+
+    /// The fold leaves the form most of the volumes print, so a record's key changes only where it was the odd one.
+    @Test("The fold's own form is stable, and initials of two keep their periods")
+    func spacingFoldIsStable() {
+        for name in ["c.d. jackson paper", "dci (mccone) file", "jcs file", "central files 1970-73", "u.s. delegation file",
+                     "records of the u.s. mission to nato", "rusk's appointment book", "project clean up"] {
+            #expect(CollectionKeying.segmentNorm(name) == name)
+        }
+        // Initials at a name's end have lost their last period, and fold like any others.
+        #expect(CollectionKeying.segmentNorm("Kissinger Reports on U.S.S.R.")
+                == CollectionKeying.segmentNorm("Kissinger Reports on USSR"))
+        #expect(CollectionKeying.segmentNorm("National Defense University, Washington, D. C.")
+                == CollectionKeying.segmentNorm("National Defense University, Washington, D.C."))
     }
 
     // MARK: - What must NOT fold

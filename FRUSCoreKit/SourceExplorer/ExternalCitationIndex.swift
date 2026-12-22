@@ -110,8 +110,9 @@ public struct ExternalCitationIndex: Decodable, Sendable {
         // MARK: Decimal channel (#834, schema 2)
 
         /// References naming a **central-file class**. Admitted by the shipped rule: the clause
-        /// carries a class followed by its document serial and the key composes under the
-        /// 1910-1949 schedule. Since the artifact built for index version 76, the subject-numeric
+        /// carries a class followed by its document serial and the key composes under one of the
+        /// filing schedules, 1910-1949, 1950-1959 or 1960-1963 (the first alone until the artifact
+        /// built for index version 81). Since the one built for version 76, the subject-numeric
         /// files of 1963–73 too (decision 191), which the artifact's `subjectNumericReferences`
         /// counts and this type does not read.
         let decimalReferences: Int
@@ -126,8 +127,9 @@ public struct ExternalCitationIndex: Decodable, Sendable {
         let decimalSameClassReferences: Int
         /// Candidates refused as subject-numeric (`POL 27 VIET S`).
         let decimalSubjectNumericRefused: Int
-        /// Candidates whose key does not compose under the shipped schedule. The country table is
-        /// incomplete, so some are false negatives; the count says how many are at stake.
+        /// Candidates whose key composes under none of the shipped schedules. A country table can
+        /// lack a code the Department used, so some are false negatives; the count says how many are
+        /// at stake.
         let decimalNotComposingRefused: Int
         /// Candidates refused because the key does not round-trip through the shared class
         /// vocabulary — a joinability rule, not an authenticity one. See the generator's note.
