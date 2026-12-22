@@ -93,7 +93,7 @@ Fifteen minutes, one document, most of the core workflow. This assumes at least 
 
 1. **Browse to a document.** Open the Corpus Browser (**⇧⌘B**), click a subseries, a volume, a chapter, and a document. It opens in the main window, rendered as readable prose — heading, dateline, body, footnotes — styled to match history.state.gov.
 
-2. **Move through the volume.** **⌥⌘↓** advances to the next document in reading order, **⌥⌘↑** goes back. While the Research rail is open side by side with the document, a bar under the text has a button for each neighbor, named by its document number (*Doc 474*, *Doc 476*); while the rail is closed, faint chevrons sit at the document's left and right margins instead, and brighten as you hover.
+2. **Move through the volume.** **⌥⌘↓** advances to the next document in reading order, **⌥⌘↑** goes back. While the Research rail is open side by side with the document, a bar under the text has a button for each neighbor, named by its document number (*Doc 474*, *Doc 476*) or, for a section such as a list of names, by its heading; while the rail is closed, faint chevrons sit at the document's left and right margins instead, and brighten as you hover.
 
 3. **Highlight a passage.** Select a sentence. A dark pill — the **floating selection bar** — appears above the selection. Click one of its four **color dots** and the passage is highlighted in that color, persistently and across your devices.
 
@@ -173,7 +173,7 @@ The rail header's **ⓘ** button opens a **Document tools** popover describing e
 
 ### 4.3 The Document View
 
-The central area displays the open document. With none open it says "Select a document to begin" and offers **Search** and **Browse the Corpus**, the toolbar's first two controls as buttons. As you navigate — search results, cross-references, the browser — the window builds a navigation stack; the toolbar's back button steps back through it. **⌥⌘↑** / **⌥⌘↓** move through the volume in reading order; so do the document-number buttons in the bar under the text while the Research rail is open side by side with it, and the margin chevrons while the rail is closed. While the rail is open as an overlay on a narrow window (Section 4.2), neither is drawn and the shortcuts remain. **⌘F** opens a compact find bar pinned to the top of the document; **⌘G** and **⌘⇧G** step through the matches, and **Done** closes it.
+The central area displays the open document. With none open it says "Select a document to begin" and offers **Search** and **Browse the Corpus**, the toolbar's first two controls as buttons. As you navigate — search results, cross-references, the browser — the window builds a navigation stack; the toolbar's back button steps back through it. **⌥⌘↑** / **⌥⌘↓** move through the volume in reading order; so do the buttons in the bar under the text while the Research rail is open side by side with it, and the margin chevrons while the rail is closed. While the rail is open as an overlay on a narrow window (Section 4.2), neither is drawn and the shortcuts remain. **⌘F** opens a compact find bar pinned to the top of the document; **⌘G** and **⌘⇧G** step through the matches, and **Done** closes it.
 
 ![A rendered FRUS document filling the main window — heading, dateline, body with linked names and footnote markers, and the footnotes section.](screenshots/macos/document.png)
 

@@ -74,6 +74,9 @@ import Foundation
 ///          ``principalNumber(stored:documentId:)``, the number the centre names
 ///   1.3 — L38 (F2, decision 219): the title is the volume's tag and the number
 ///          (``windowTitle(for:volume:)``), and the centre the head (``headTitle(header:documentId:)``)
+///   1.4 — L165 (the owner's answer 732): ``pageLabel(for:)`` and ``numberCaption(stored:documentId:)``, which name a
+///          section of a volume by its own heading and not *Doc persons*; a chapter has no document's number
+///          (``isChapter(documentId:)``)
 enum MacDocumentTitle {
 
     /// A document window's title: the volume's tag and the document's number, "1946 v6 · Doc 475"
@@ -136,15 +139,68 @@ enum MacDocumentTitle {
     /// read the volume alone for those, so three same-headed telegrams opened from Research
     /// (Documents 474, 475 and 476 of `frus1946v06`) read alike there too. The id stands in only
     /// where it is the number (`CitableDocumentNumber.fromDocumentId(_:)`), the rule every list
-    /// that names a document follows; a stored number, a bracketed one included, wins.
+    /// that names a document follows; a stored number, a bracketed one included, wins, except a
+    /// chapter's, which isn't a document's (``isChapter(documentId:)``, L165).
     ///
     /// - Parameters:
     ///   - stored: The entry's `documentNumber`, or `nil` when its producer passed none.
     ///   - documentId: The document's id.
-    /// - Returns: The number to pass to ``principalLabel(volumeLabel:documentNumber:documentId:)``.
+    /// - Returns: The number to pass to ``principalLabel(volumeLabel:documentNumber:documentId:)``, or `nil` for a
+    ///   section of the volume.
     static func principalNumber(stored: String?, documentId: String) -> String? {
+        guard !isChapter(documentId: documentId) else { return nil }
         if let stored, !stored.isEmpty { return stored }
         return CitableDocumentNumber.fromDocumentId(documentId)
+    }
+
+    /// Whether an id names a chapter or a part of one, `ch25`, `ch34subch1` or `ch1sub4sub2`, which is no numbered
+    /// document of its volume (L165).
+    ///
+    /// The index stores a number for 30 chapters, since it reads one from a heading that opens with it. Chapter 25 of
+    /// `frus1919Parisv13`, "1. Protocol to the Treaty of Peace, signed at Versailles, June 28, 1919", holds "1", and
+    /// the Mac called it *Doc 1*. Measured on 2026-12-21 over a full index's 321,749 rows: every other row that holds
+    /// a number is a document, `frus1958-60v05mSupp`'s `pm_d2` and the 1981–1988 volumes' `appA` among them.
+    ///
+    /// - Parameter documentId: The page's id.
+    static func isChapter(documentId: String) -> Bool {
+        documentId.hasPrefix("ch") && documentId.dropFirst(2).first?.isNumber == true
+    }
+
+    /// What a caption calls a page of a volume by its number: *Doc 475*, or *Unnumbered (d710a-1)* for a document the
+    /// volume prints without one. `nil` for a section of the volume, a list of names or a chapter, which has none and
+    /// is named by its heading (L165, the owner's answer 732).
+    ///
+    /// The Cite panel and the Mac's Search rows print a page's heading on the line under this one, so for a section
+    /// they give the volume's id alone. Each read *Doc persons* until L165.
+    ///
+    /// - Parameters:
+    ///   - stored: The number the caller holds for the page, or `nil` when it holds none.
+    ///   - documentId: The page's id.
+    static func numberCaption(stored: String?, documentId: String) -> String? {
+        principalNumber(stored: stored, documentId: documentId).map {
+            CitableDocumentNumber.captionLabel(printed: $0, documentId: documentId)
+        }
+    }
+
+    /// Whether a page of a volume is a section of it, named by its heading, and not a document, named by its number
+    /// (L165).
+    ///
+    /// - Parameter entry: The page.
+    static func isSection(_ entry: DocumentBrowserEntry) -> Bool {
+        principalNumber(stored: entry.documentNumber, documentId: entry.documentId) == nil
+    }
+
+    /// What the bar at a document's foot calls a page of the volume, on the button to it and between the two buttons:
+    /// its number's caption (``numberCaption(stored:documentId:)``), or a section's own heading, which the bar cuts at
+    /// its end where it doesn't fit (L165, the owner's answer 732).
+    ///
+    /// Until L165 a section went by its id, *Doc persons* for the *List of Names*: 8,891 sections in all 553 volumes.
+    ///
+    /// - Parameter entry: The page.
+    /// - Returns: The label; the page's id for a section with no heading.
+    static func pageLabel(for entry: DocumentBrowserEntry) -> String {
+        numberCaption(stored: entry.documentNumber, documentId: entry.documentId)
+            ?? headTitle(header: entry.header, documentId: entry.documentId)
     }
 
     /// A document's place: its volume and its number. The toolbar centre's text until L38, and since

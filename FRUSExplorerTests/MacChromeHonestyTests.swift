@@ -22,7 +22,7 @@ import Testing
 ///   1.4 — L109: `MacInspectorColumnDoneScanTests`, L84's finding: the inspector column's Done closed the window
 ///   1.5 — L133: the reader's states fill a document window, so its status bar stays at the foot (answer 621)
 ///   1.6 — L165: both document windows, and the reader's own lines and panels, name a document as it names itself once
-///          it's read (answer 732)
+///          it's read, and a section of a volume by its own heading (answer 732)
 @Suite("Mac chrome honesty")
 struct MacChromeHonestyTests {
 
@@ -299,6 +299,54 @@ struct MacChromeHonestyTests {
         #expect(flat.contains("ResearchRailView( entry: shown,"), "the rail, and its Cite and Share panels, take the entry as passed")
         #expect(flat.contains("await vm.load(volumeURL: volumeURL) if vm.renderModel != nil { documentsRead[entry.id] = shown }"),
                 "the window isn't told what was read, or is told after a load that read nothing")
+    }
+
+    /// What the bar at a document's foot calls a page of its volume (L165, the owner's answer 732): a document by its
+    /// number, and a section, which has none, by its own heading. Until L165 the button to a volume's *List of Names*
+    /// read *Doc persons*, and so did 8,891 sections in all 553 volumes. The ids and headings here are the index's own.
+    @Test("a document goes by its number, and a section of the volume by its own heading (L165)")
+    func aSectionIsNamedByItsHeading() {
+        func label(_ id: String, _ number: String?, _ header: String) -> String {
+            MacDocumentTitle.pageLabel(for: DocumentBrowserEntry(documentId: id, volumeId: "frus1961-63v06",
+                                                                 documentNumber: number, header: header))
+        }
+        let letter = "34. Letter From President Kennedy to Chairman Khrushchev"
+        #expect(label("d34", "34", letter) == "Doc 34")
+        #expect(label("d34", nil, letter) == "Doc 34", "the number the id spells, for a route that passed none")
+        #expect(label("d710a-1", "[Unnumbered document following Document 710 (#1)]", "Joint Chiefs of Staff Minutes")
+                == "Unnumbered (d710a-1)")
+        // Documents whose ids aren't "d" and a number keep the number the volume prints.
+        #expect(label("pm_d2", "PM–2", "PM–2. Telegram from the Secretary of State to the Embassy in Panama") == "Doc PM–2")
+        #expect(label("appA", "A", "A. Notes of a Meeting") == "Doc A")
+        // Sections: front matter, a chapter, and a chapter whose heading opens with a number, which the index stores.
+        #expect(label("persons", nil, "List of Names") == "List of Names")
+        for (id, number, heading) in [
+            ("ch91", nil, "Arbitration convention between the United States and Japan"),
+            ("ch25", "1", "1. Protocol to the Treaty of Peace, signed at Versailles, June 28, 1919"),
+            ("ch34subch1", "2", "2. “Wilson - Lloyd George agreement” concerning German tonnage, signed at Paris, May 8, 1919"),
+        ] as [(String, String?, String)] {
+            #expect(label(id, number, heading) == heading)
+        }
+        // A section with no heading falls back to its id, as the toolbar's center does.
+        #expect(label("persons", nil, "") == "persons")
+    }
+
+    /// The Cite panel and the Mac's Search rows print a page's heading on the line under its number, so a section gives
+    /// them none to print. And a chapter's own number isn't a document's in the window's title either, which names the
+    /// chapter by its id as it does every section (F2).
+    @Test("a section of the volume has no number to caption, a chapter whose heading opens with one included (L165)")
+    func aSectionHasNoNumberCaption() {
+        #expect(MacDocumentTitle.numberCaption(stored: "475", documentId: "d475") == "Doc 475")
+        #expect(MacDocumentTitle.numberCaption(stored: nil, documentId: "d475") == "Doc 475")
+        #expect(MacDocumentTitle.numberCaption(stored: "[Unnumbered document following Document 710 (#1)]",
+                                               documentId: "d710a-1") == "Unnumbered (d710a-1)")
+        #expect(MacDocumentTitle.numberCaption(stored: nil, documentId: "preface") == nil)
+        #expect(MacDocumentTitle.numberCaption(stored: "1", documentId: "ch25") == nil)
+        #expect(MacDocumentTitle.principalNumber(stored: "1", documentId: "ch25") == nil)
+        for (id, chapter) in [("ch25", true), ("ch34subch1", true), ("ch1sub4sub2", true),
+                              ("d25", false), ("pm_d2", false), ("appA", false), ("chronology", false), ("ch", false)] {
+            #expect(MacDocumentTitle.isChapter(documentId: id) == chapter, "\(id)")
+        }
     }
 
     // MARK: - MAC-6 · the empty first window (L21, #1921)

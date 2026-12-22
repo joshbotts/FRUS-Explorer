@@ -96,6 +96,8 @@ import WebKit
 ///   2.12 — L165 (the owner's answer 732): the document is drawn under its own heading and number once it's read
 ///          (`shown`), whoever opened it, and the window draws its title and center from the same
 ///          (`documentsRead`), where a cross-reference left `d34`
+///   2.13 — L165 (the owner's answer 732): the buttons at the document's foot, and the place between them, name a
+///          section of the volume by its own heading (`MacDocumentTitle.pageLabel(for:)`), where they said *Doc persons*
 @MainActor
 struct MacDocumentView: View {
 
@@ -960,8 +962,8 @@ struct MacDocumentView: View {
     private var documentIdentityView: some View {
         HStack(spacing: 8) {
             // "Document 475", or "Unnumbered (d710a-1)" for a document the volume prints without a
-            // number, never its bracketed description (#1491).
-            if let docNum = shown.documentNumber {
+            // number, never its bracketed description (#1491); a section of the volume has none (L165).
+            if let docNum = MacDocumentTitle.principalNumber(stored: shown.documentNumber, documentId: shown.documentId) {
                 Text(CitableDocumentNumber.headerLabel(printed: docNum, documentId: shown.documentId))
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
@@ -1041,60 +1043,65 @@ struct MacDocumentView: View {
 
     // MARK: - Volume Navigation
 
+    /// The bar at the document's foot: the button to the page before, the page on screen, and the button to the page
+    /// after, all three named by `MacDocumentTitle.pageLabel(for:)`: a document by its number, and a section of the
+    /// volume, which has none, by its own heading (L165, the owner's answer 732).
+    ///
+    /// A heading that doesn't fit is cut at its end. The button's tooltip then holds it whole, and VoiceOver reads it
+    /// whole, since the button's label is the whole heading; which way the button goes stays its accessibility hint.
     private var volumeNavigationView: some View {
         HStack {
             if let prev = prevEntry {
+                let label = MacDocumentTitle.pageLabel(for: prev)
+                let help = String(
+                    localized: "document.nav.previous.help",
+                    defaultValue: "Previous document in this volume"
+                )
                 Button {
                     navigationPath.append(prev)
                 } label: {
-                    Label(
-                        CitableDocumentNumber.captionLabel(printed: prev.documentNumber,
-                                                           documentId: prev.documentId),
-                        systemImage: "chevron.left"
-                    )
-                    .font(.subheadline)
+                    Label(label, systemImage: "chevron.left")
+                        .font(.subheadline)
+                        .lineLimit(1)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .help(String(
-                    localized: "document.nav.previous.help",
-                    defaultValue: "Previous document in this volume"
-                ))
+                .help(MacDocumentTitle.isSection(prev) ? label : help)
+                .accessibilityHint(help)
             }
 
             Spacer()
 
-            // Just the document's own identifier — no "of N in this volume" suffix.
+            // Just the page's own name — no "of N in this volume" suffix.
             // The manifest's document count, which that phrasing read, was 0 for every
-            // volume (and is gone since #1504), so it was always wrong; the identifier
+            // volume (and is gone since #1504), so it was always wrong; the name
             // alone is the part that's actually useful here. "Doc 475", "Unnumbered
-            // (d710a-1)" (#1491), or the bare id when no number is stored.
-            Text(shown.documentNumber.map {
-                CitableDocumentNumber.captionLabel(printed: $0, documentId: shown.documentId)
-            } ?? shown.documentId)
+            // (d710a-1)" (#1491), or a section's heading, where its bare id was (L165).
+            Text(MacDocumentTitle.pageLabel(for: shown))
                 .font(.subheadline)
                 .foregroundStyle(.tertiary)
+                .lineLimit(1)
 
             Spacer()
 
             if let next = nextEntry {
+                let label = MacDocumentTitle.pageLabel(for: next)
+                let help = String(
+                    localized: "document.nav.next.help",
+                    defaultValue: "Next document in this volume"
+                )
                 Button {
                     navigationPath.append(next)
                 } label: {
-                    Label(
-                        CitableDocumentNumber.captionLabel(printed: next.documentNumber,
-                                                           documentId: next.documentId),
-                        systemImage: "chevron.right"
-                    )
-                    .font(.subheadline)
-                    .labelStyle(TrailingIconLabelStyle())
+                    Label(label, systemImage: "chevron.right")
+                        .font(.subheadline)
+                        .labelStyle(TrailingIconLabelStyle())
+                        .lineLimit(1)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .help(String(
-                    localized: "document.nav.next.help",
-                    defaultValue: "Next document in this volume"
-                ))
+                .help(MacDocumentTitle.isSection(next) ? label : help)
+                .accessibilityHint(help)
             }
         }
     }
