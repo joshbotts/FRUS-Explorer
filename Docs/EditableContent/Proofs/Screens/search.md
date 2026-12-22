@@ -834,6 +834,44 @@ Then the last line for a search that something narrowed: “zog”, limited to t
 
 ¶14 · the last line, for a search narrowed any other way, or two ways at once · `search.empty.denominator.filters`
 
+Then a saved search that filters by a tag deleted since: by that tag alone, then by two tags, both of them deleted, then by two of which one is. Its sentence stands under the same heading, in place of the sentences and the last line above, with a button that searches again without what was deleted.
+
+> Deleted tag
+
+¶15 · the chip over the results, 1 of 1 deleted · `search.deletedTag.filter.one`
+
+> This search filters by a tag that has been deleted, here or on another device, so it finds nothing.
+
+¶16 · the sentence under the heading, 1 of 1 deleted · `search.deletedTag.empty.one`
+
+> Search Without It
+
+¶17 · the button under it, 1 of 1 deleted · `search.deletedTag.searchWithout.one`
+
+> 2 deleted tags
+
+¶18 · the chip over the results, 2 of 2 deleted · `search.deletedTag.filter.many`
+
+> This search filters by 2 tags that have been deleted, here or on another device, so it finds nothing.
+
+¶19 · the sentence under the heading, 2 of 2 deleted · `search.deletedTag.empty.many`
+
+> Search Without Them
+
+¶20 · the button under it, 2 of 2 deleted · `search.deletedTag.searchWithout.many`
+
+> 2 tags, 1 deleted
+
+¶21 · the chip over the results, 1 of 2 deleted · `search.deletedTag.filter.some %@ %@`
+
+> This search filters by a tag that has been deleted, here or on another device, so it finds nothing.
+
+¶22 · the sentence under the heading, 1 of 2 deleted · `search.deletedTag.empty.one`
+
+> Search Without It
+
+¶23 · the button under it, 1 of 2 deleted · `search.deletedTag.searchWithout.one`
+
 ## 11. Selecting results
 
 The reader selects results to act on several at once. The menu's items and buttons:
