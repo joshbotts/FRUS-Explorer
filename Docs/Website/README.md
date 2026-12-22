@@ -54,7 +54,7 @@ and its small ones. Its `--check` fails when a block is not what the HTML makes.
 load from `Docs/Website/tour/img/` on GitHub, as the quick starts' load from `Docs/screenshots/`.
 The blocks on the site have loaded them from there since 2026-12-13, when 1.1's went up
 (`Planning/website-drafts/Squarespace-Entry.md`, its first section). Until then they loaded
-`Planning/website-drafts/tour/img/`, which can go in a later change.
+`Planning/website-drafts/tour/img/`, which was deleted on 2026-12-22 (answer 825).
 
 A published page is a third copy the repository cannot see: after a change lands, the owner
 pastes the new HTML into the site, and the two copies are in step again only then.
@@ -277,6 +277,6 @@ header, L93), step 16's `reader.jpg` (1.1's collection editor) and step 17's `ta
 captions name build 1865, and step 13's gives Series Maps' route, as the owner approved them
 (answers 530 and 531). Only `Docs/Website/tour/img/` changed: until the tour was pasted again on
 2026-12-13, at 1.1's release, the live one loaded its screens from `Planning/website-drafts/tour/img/`,
-which keeps 1.0's. The other crops were read against what 1.1 changed and hold: step 11's `chronology.jpg`
+which kept 1.0's. The other crops were read against what 1.1 changed and hold: step 11's `chronology.jpg`
 starts below the toolbar that gained **This Range**, and step 19's `lookup.jpg` and step 9's
 `packet.jpg` show nothing a row changed.

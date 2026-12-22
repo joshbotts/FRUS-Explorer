@@ -596,7 +596,7 @@ REVIEW = """<div class="sheet">
 <ol class="calls">
   <li><b>The quick-start addresses.</b> <code>/quick-start-ios</code> and <code>/quick-start-mac</code> are still proposals (<code>Docs/Website/README.md</code>).</li>
   <li><b>Home and the tour as copies of record:</b> made on 2026-11-29 (the plan of record's decision 308), under <code>Docs/Website/</code>, with a trace per factual sentence in its README.</li>
-  <li><b>Where the pasted tour's screens live.</b> The kit's blocks load them from <code>Docs/Website/tour/img/</code>. The blocks on the site have loaded them from there too since 2026-12-13, when 1.1's went up, so <code>Planning/website-drafts/tour/img/</code> can go in a later change.</li>
+  <li><b>Where the pasted tour's screens live.</b> The kit's blocks load them from <code>Docs/Website/tour/img/</code>. The blocks on the site have loaded them from there too since 2026-12-13, when 1.1's went up, and <code>Planning/website-drafts/tour/img/</code> was deleted on 2026-12-22, on your word (answer 825).</li>
 </ol>
 </section>
 </div>"""
