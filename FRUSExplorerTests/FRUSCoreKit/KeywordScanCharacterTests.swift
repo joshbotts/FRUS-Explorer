@@ -34,7 +34,7 @@ import FTS5Store
 /// Version history:
 ///   1.0 — the scan's ASCII fast path (plan of record §5, found in L2)
 ///   1.1 — row L172: *résumé* is found by *resume*'s stem, as the index finds it; and the file gains
-///          `KeywordRowMatchTests`
+///          `KeywordRowMatchTests` and `OwnWordsRowTests`
 @Suite("The keyword scan's characters")
 struct KeywordScanCharacterTests {
 
@@ -134,6 +134,108 @@ struct KeywordRowMatchTests {
             let row = try #require(results.first { $0.documentId == "d\(index + 1)" },
                                    "the index finds no \(shape.typed) in “\(shape.prose)”")
             #expect(row.snippet == shape.snippet, "for \(shape.typed)")
+        }
+    }
+}
+
+/// A result that only the reader's own note or a summary found shows that passage, and says whose words they are (row L172,
+/// the owner's answer 823). It drew its heading and dateline a second time, and nothing said why it was listed.
+@Suite("A row the reader's own words found")
+struct OwnWordsRowTests {
+
+    /// A document's text, and the reader's note on it and its summary.
+    private struct Paper { let text: String; var note: String?; var summary: String? }
+
+    private static let papers: [Paper] = [
+        Paper(text: "The weather was fine.", note: "Ask about the corridor to Berlin."),
+        Paper(text: "The harvest was poor.", summary: "The President weighs the corridor question."),
+        Paper(text: "The train was late.", note: "A corridor, again.", summary: "Talks on a corridor by rail."),
+        Paper(text: "The corridor was open.", note: "Compare the other corridor."),
+        Paper(text: "Berlin was quiet.", note: "Blockade of Berlin: compare 1948."),
+        Paper(text: "The Soviets left.", note: "A Soviet view."),
+        Paper(text: "The envoy dined alone.", note: "Read the memoirs first, all three volumes.\n\nThen\tthe archway papers."),
+    ]
+
+    private static func withService(_ body: (SearchService) async throws -> Void) async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSOwnWords-\(UUID().uuidString)", isDirectory: true)
+        let volumes = dir.appendingPathComponent("volumes")
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var xml = "<?xml version=\"1.0\"?>\n<TEI><text><body>\n"
+        for (index, paper) in papers.enumerated() {
+            xml += "<div type=\"document\" xml:id=\"d\(index + 1)\"><head>\(index + 1). Item</head><p>\(paper.text)</p></div>\n"
+        }
+        xml += "</body></text></TEI>"
+        try Data(xml.utf8).write(to: volumes.appendingPathComponent("vol1.xml"))
+        let dbURL = dir.appendingPathComponent("t.sqlite")
+        let fts5 = try FTS5Store(databaseURL: dbURL)
+        let pipeline = try IndexingPipeline(fts5Store: fts5, databaseURL: dbURL, volumesDirectory: volumes,
+                                            concurrencyLimit: 1)
+        try await pipeline.indexVolume("vol1")
+        for (index, paper) in papers.enumerated() {
+            if let note = paper.note {
+                try await pipeline.updateNoteText(volumeId: "vol1", documentId: "d\(index + 1)", bodyText: note)
+            }
+            if let summary = paper.summary {
+                try await pipeline.updateSummaryText(volumeId: "vol1", documentId: "d\(index + 1)", responseText: summary)
+            }
+        }
+        try await body(SearchService(fts5Store: fts5, pipeline: pipeline))
+    }
+
+    /// The rows of a search, each document's snippet.
+    private static func snippets(_ service: SearchService, _ keywords: String,
+                                 _ edit: (inout SearchParameters) -> Void = { _ in }) async throws -> [String: String] {
+        var parameters = SearchParameters(keywords: keywords)
+        edit(&parameters)
+        let results = try await service.search(parameters: parameters, limit: 50)
+        return Dictionary(results.map { ($0.documentId, $0.snippet) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    @Test("The passage is the note's, or the summary's where no note matches, and says which")
+    func thePassageSaysWhoseItIs() async throws {
+        try await Self.withService { service in
+            let corridor = try await Self.snippets(service, "corridor")
+            #expect(corridor == [
+                "d1": "In your note: Ask about the <b>corridor</b> to Berlin.",
+                "d2": "In its summary: The President weighs the <b>corridor</b> question.",
+                "d3": "In your note: A <b>corridor</b>, again.",
+                // The document's own words match, so they are the row's, whatever its note says.
+                "d4": "The <b>corridor</b> was open.",
+            ])
+            // Several notes are one text, and a note's line breaks are spaces, as a document's are.
+            let archway = try await Self.snippets(service, "archway")
+            #expect(archway["d7"] == "In your note: … first, all three volumes. Then the <b>archway</b> papers.")
+        }
+    }
+
+    @Test("Whether the document alone would be listed is asked of the index, and not guessed from a word in its text")
+    func aDocumentWithOneOfTheWords() async throws {
+        try await Self.withService { service in
+            // Document 5 holds *Berlin* and its note both words: without the note it would not be here.
+            let both = try await Self.snippets(service, "Berlin blockade")
+            #expect(both == ["d5": "In your note: <b>Blockade</b> of Berlin: compare 1948."])
+            // An `=` word must be in the text as it is spelled, and only the note has it so.
+            let asSpelled = try await Self.snippets(service, "=Soviet")
+            #expect(asSpelled == ["d6": "In your note: A <b>Soviet</b> view."])
+            let stem = try await Self.snippets(service, "Soviet")
+            #expect(stem == ["d6": "The <b>Soviets</b> left."])
+        }
+    }
+
+    @Test("A text the search did not look in is not said to have matched")
+    func onlyWhereTheSearchLooked() async throws {
+        try await Self.withService { service in
+            let noNotes = try await Self.snippets(service, "corridor") { $0.includeNotes = false }
+            #expect(noNotes == ["d2": "In its summary: The President weighs the <b>corridor</b> question.",
+                                "d3": "In its summary: Talks on a <b>corridor</b> by rail.",
+                                "d4": "The <b>corridor</b> was open."])
+            let noSummaries = try await Self.snippets(service, "corridor") { $0.includeSummaries = false }
+            #expect(noSummaries["d2"] == nil && noSummaries["d3"] == "In your note: A <b>corridor</b>, again.")
+            // With the documents' own text turned off, every row is a note's or a summary's.
+            let ownAlone = try await Self.snippets(service, "corridor") { $0.includeDocumentText = false }
+            #expect(ownAlone["d4"] == "In your note: Compare the other <b>corridor</b>.")
         }
     }
 }

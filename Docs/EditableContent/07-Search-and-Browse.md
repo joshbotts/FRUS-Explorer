@@ -399,6 +399,22 @@ Semantic match %lld percent
 
 <!-- END SOURCE: search.semantic.row.score.a11y %lld -->
 
+<!-- SOURCE: FRUSCoreKit/Search/SearchService.swift | SearchService.ownTextSnippet | key: search.result.inYourNote %@ -->
+
+*A keyword result's passage where only your own note holds the words, and the document's text would not have been found by itself. The passage follows, with its match marked, cut as a document's is. VoiceOver reads the label with it, and Collections' Add Documents sheet draws it too.*
+
+In your note: %@
+
+<!-- END SOURCE: search.result.inYourNote %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Search/SearchService.swift | SearchService.ownTextSnippet | key: search.result.inItsSummary %@ -->
+
+*The same, where no note matches and the document's summary does.*
+
+In its summary: %@
+
+<!-- END SOURCE: search.result.inItsSummary %@ -->
+
 <!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticScoreCopy.explanation | key: search.semantic.score.meaning -->
 
 *What the percentage on a Meaning search's matches means: the first row of a Meaning list's first page, on every platform, which scrolls away with the results. Where the strip above the list is one line with an ⓘ (from the largest standard text size up on an iPhone, and at the accessibility sizes on an iPad), the sheet that ⓘ opens says it instead, after the strip's own first sentences, since in the list it would leave no result on the screen. It is also said over the matches when they are all in volumes you haven't downloaded, and in the caption over the semantic matches under a keyword search that found nothing. The next block follows it, after a space, except inside a working corpus, a History scope or a list held on screen, where this sentence stands alone.*

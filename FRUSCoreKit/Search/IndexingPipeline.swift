@@ -672,7 +672,9 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///  4.85 — 2026-12-22 (plan of record row L172, the owner's answer 747): `datesByDocumentKey(_:)`,
 ///         `dateMetadataByDocumentKey(_:)`, `documentSourcesByKey(_:)` and `externalCitationsByKey(_:)` find each
 ///         document by its table's key, where they read the whole table for every batch. The rows are the same, but that a
-///         document asked for twice no longer has its citations twice when the two fall in different batches
+///         document asked for twice no longer has its citations twice when the two fall in different batches.
+///         `textsFoundAlone(among:userContentMatch:corpusMatch:exactTerms:corpusColumns:)` (the owner's answer 823) says
+///         which results a reader's own note or summary found alone
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -5134,6 +5136,97 @@ public actor IndexingPipeline {
             binds = matchBinds + clause.binds
         }
         return (sql, binds)
+    }
+
+    // MARK: - The reader's own words (used by SearchService, row L172)
+
+    /// A document's texts of the reader's: its notes, as one text, and its summary.
+    struct OwnTexts: Equatable, Sendable {
+        /// The notes on it, one after another, or `nil`.
+        var note: String?
+        /// Its summary, or `nil`.
+        var summary: String?
+    }
+
+    /// Of `documents`, a page of a search's results, those the search lists for the reader's own words alone, with those
+    /// words: a note or a summary matches, and the document's text, asked by itself, would not have been listed (row L172,
+    /// the owner's answer 823).
+    ///
+    /// Asked of the index, and not read off the text: a document can hold one of two words when only its note holds both.
+    /// Under an `=` mark the document alone must hold the word as it is spelled, as `exactTerms` says.
+    ///
+    /// Three questions, each of few rows, since a reader's notes and summaries are few beside the series: which of them
+    /// match, which of those are on the page, and which of these the documents' half matches too. Over a full index with
+    /// 5,134 synthetic summaries and 135 notes they took 9 to 18 ms at the Mac's 7,500 rows, 90 for *the*, and nothing to
+    /// speak of with no note or summary matched (2026-12-22, in `sqlite3` on the M5 Mac).
+    ///
+    /// - Parameters:
+    ///   - documents: The page's documents.
+    ///   - userContentMatch: The search's MATCH expression for `user_content`.
+    ///   - corpusMatch: Its MATCH expression for `frus_documents`, or `nil` where it looks in no document's text.
+    ///   - exactTerms: The words every result must hold as they are spelled.
+    ///   - corpusColumns: The columns of a document's own text such a word is looked for in.
+    /// - Returns: The texts, by `"volumeId/documentId"`.
+    func textsFoundAlone(
+        among documents: [(volumeId: String, documentId: String)], userContentMatch: String, corpusMatch: String?,
+        exactTerms: [String], corpusColumns: [String]
+    ) throws -> [String: OwnTexts] {
+        var matched = Set<Int64>()
+        let user = try auxPrepare("SELECT rowid FROM user_content WHERE user_content MATCH ?")
+        defer { sqlite3_finalize(user) }
+        sqlite3_bind_text(user, 1, userContentMatch, -1, SQLITE_TRANSIENT_IP)
+        while try auxStep(user) { matched.insert(sqlite3_column_int64(user, 0)) }
+        guard !matched.isEmpty else { return [:] }
+
+        var found: [Int64] = []
+        for chunk in Self.keyChunks(of: documents) {
+            let page = try auxPrepare("SELECT rowid FROM document_cache WHERE \(Self.isOneOf(chunk))")
+            defer { sqlite3_finalize(page) }
+            Self.bindKeys(chunk, to: page)
+            while try auxStep(page) {
+                let row = sqlite3_column_int64(page, 0)
+                if matched.contains(row) { found.append(row) }
+            }
+        }
+
+        // The rowids are the index's own integers, so they are written into the statements.
+        func inBatches(_ body: (String) throws -> Void) throws {
+            for start in stride(from: 0, to: found.count, by: 400) {
+                try body(found[start..<min(start + 400, found.count)].map(String.init).joined(separator: ", "))
+            }
+        }
+        if let corpusMatch {
+            var alone = Set<Int64>()
+            let exact = Self.filterConditions(SearchSQLFilters(exactTerms: exactTerms, exactColumns: corpusColumns))
+            try inBatches { rowids in
+                let sql = """
+                    SELECT frus_documents.rowid FROM frus_documents
+                    \(exact.conditions.isEmpty ? "" : "JOIN document_cache dc ON dc.rowid = frus_documents.rowid")
+                    WHERE frus_documents MATCH ? AND frus_documents.rowid IN (\(rowids))
+                    \(exact.conditions.isEmpty ? "" : "AND \(exact.conditions)")
+                    """
+                let stmt = try auxPrepare(sql)
+                defer { sqlite3_finalize(stmt) }
+                for (offset, bind) in ([corpusMatch] + exact.binds).enumerated() {
+                    sqlite3_bind_text(stmt, Int32(offset + 1), bind, -1, SQLITE_TRANSIENT_IP)
+                }
+                while try auxStep(stmt) { alone.insert(sqlite3_column_int64(stmt, 0)) }
+            }
+            found.removeAll(where: alone.contains)
+        }
+
+        var texts: [String: OwnTexts] = [:]
+        try inBatches { rowids in
+            let stmt = try auxPrepare("""
+                SELECT volume_id || '/' || document_id, note_text, summary_text FROM document_cache WHERE rowid IN (\(rowids))
+                """)
+            defer { sqlite3_finalize(stmt) }
+            while try auxStep(stmt) {
+                guard let key = auxColumnString(stmt, 0) else { continue }
+                texts[key] = OwnTexts(note: auxColumnString(stmt, 1), summary: auxColumnString(stmt, 2))
+            }
+        }
+        return texts
     }
 
     // MARK: - The Whole Match (used by SearchService, #1577 lane 6)

@@ -139,8 +139,10 @@ import FTS5Store
 ///          read *Sino-Soviet* as one word, so a search for *Soviet* that found only that drew the row's opening prose
 ///          or its heading, unmarked; an `=` word and one with a `*` anchored on nothing; and so did a number, a word
 ///          typed without the accent the page prints (*detente*), and one the index splits (*Sino-Soviet*, *U.S.S.R.*).
-///          A word by itself is still marked before a part of a hyphenated one, so a row that marked a plain word marks it
-///          where it did. `positiveTerms(from:)`, which the concordance and Collocates read, is unchanged; no search moves
+///          A word by itself is still marked before a part of a hyphenated one. `positiveTerms(from:)`, which the
+///          concordance and Collocates read, is unchanged; no search moves.
+///          And a result only the reader's own note or summary found shows that passage, under "In your note:" or "In its
+///          summary:" (the owner's answer 823), where it drew its heading and dateline a second time
 public actor SearchService {
 
     // MARK: - Dependencies
@@ -218,7 +220,28 @@ public actor SearchService {
             limit: limit,
             offset: offset
         )
-        return try await results(from: rows, parameters: parameters)
+        let ownTexts = try await ownTextsFoundAlone(among: rows, corpusMatch: corpusMatch, userMatch: userMatch,
+                                                    parameters: parameters)
+        return try await results(from: rows, parameters: parameters, ownTexts: ownTexts)
+    }
+
+    /// Of a search's rows, those it lists for the reader's own words alone, with those words
+    /// (`IndexingPipeline.textsFoundAlone(among:userContentMatch:corpusMatch:exactTerms:corpusColumns:)`, row L172).
+    ///
+    /// None where the search looks in no note or summary, and none for a host that keeps each reader's texts apart from the
+    /// index (``userSource``), whose rows go on showing the heading and dateline again. A question the index can't answer
+    /// leaves a row as it was, and costs the search nothing; a cancelled search stops here as elsewhere (#1680).
+    private func ownTextsFoundAlone(
+        among rows: [IndexedSearchRow], corpusMatch: String?, userMatch: String?, parameters: SearchParameters
+    ) async throws -> [String: IndexingPipeline.OwnTexts] {
+        guard let userMatch, !rows.isEmpty, case .index = userSource else { return [:] }
+        try Task.checkCancellation()
+        var documentAlone = parameters
+        documentAlone.includeNotes = false
+        documentAlone.includeSummaries = false
+        return (try? await pipeline.textsFoundAlone(
+            among: rows.map { ($0.volumeId, $0.documentId) }, userContentMatch: userMatch, corpusMatch: corpusMatch,
+            exactTerms: Self.exactTerms(from: parameters), corpusColumns: Self.exactColumns(for: documentAlone))) ?? [:]
     }
 
     /// Test hook: called by `results(from:parameters:)` before each row's snippet, after the row's
@@ -238,7 +261,10 @@ public actor SearchService {
     /// common word's 1.15 s, measured over a full index) and runs on this actor, so a search a later
     /// one replaced would otherwise hold up every call into the service, the replacing search's
     /// included, until its last snippet.
-    func results(from rows: [IndexedSearchRow], parameters: SearchParameters) async throws -> [SearchResult] {
+    ///
+    /// A row of `ownTexts` is one the reader's own note or summary found, and shows that (``ownTextSnippet(_:in:stemTiers:)``).
+    func results(from rows: [IndexedSearchRow], parameters: SearchParameters,
+                 ownTexts: [String: IndexingPipeline.OwnTexts] = [:]) async throws -> [SearchResult] {
         // The query's words as the index reads them (L172), ranked once, rarest first; reused across all
         // rows for highlighting (#1760).
         var anchorTiers: [[KeywordAnchor]] = []
@@ -252,13 +278,15 @@ public actor SearchService {
             // The window keeps 2,000 characters after the match, so the UI's adjustable `.lineLimit`
             // (1–10 lines, #189-C) always has text to fill the chosen line count; the rendered length
             // is clamped per surface at display time, not here.
-            let snippet = Self.keywordSnippet(
-                body: row.bodyText,
-                header: row.header,
-                dateline: row.dateline,
-                sourceNote: row.sourceNote,
-                stemTiers: anchorTiers
-            ) ?? headerFallbackSnippet(header: row.header, dateline: row.dateline)
+            let own = ownTexts.isEmpty ? nil : ownTexts["\(row.volumeId)/\(row.documentId)"]
+            let snippet = own.flatMap { Self.ownTextSnippet($0, in: parameters, stemTiers: anchorTiers) }
+                ?? Self.keywordSnippet(
+                    body: row.bodyText,
+                    header: row.header,
+                    dateline: row.dateline,
+                    sourceNote: row.sourceNote,
+                    stemTiers: anchorTiers
+                ) ?? headerFallbackSnippet(header: row.header, dateline: row.dateline)
 
             results.append(SearchResult(
                 documentId: row.documentId,
@@ -985,10 +1013,38 @@ public actor SearchService {
         return terms.filter { seen.insert($0.text.lowercased()).inserted }
     }
 
+    /// A row's snippet where the reader's own words found it and the document's did not: "In your note: …" or "In its
+    /// summary: …", and the passage with its match marked, cut as a document's is (row L172, the owner's answer 823).
+    ///
+    /// The label is part of the snippet, so that wherever a snippet is drawn or read aloud these words never pass for the
+    /// document's. Where both match, the note's passage is the one shown. A text the search did not look in, its Notes or
+    /// Summaries turned off, is not one it found.
+    ///
+    /// - Parameters:
+    ///   - texts: The reader's texts for the document.
+    ///   - parameters: The search, for where it looked.
+    ///   - stemTiers: Its words, most telling first.
+    /// - Returns: The snippet, or `nil` where neither text holds a word as the scan reads it.
+    nonisolated static func ownTextSnippet(_ texts: IndexingPipeline.OwnTexts, in parameters: SearchParameters,
+                                           stemTiers: [[KeywordAnchor]]) -> String? {
+        func passage(_ text: String?) -> String? {
+            // A note keeps its line breaks, and a document's passage is one run of text.
+            text.flatMap { makeContextSnippet(body: ProseSnippet.collapse($0), stemTiers: stemTiers) }
+        }
+        if parameters.includeNotes, let note = passage(texts.note) {
+            return String(format: String(localized: "search.result.inYourNote %@", defaultValue: "In your note: %@"), note)
+        }
+        if parameters.includeSummaries, let summary = passage(texts.summary) {
+            return String(format: String(localized: "search.result.inItsSummary %@", defaultValue: "In its summary: %@"),
+                          summary)
+        }
+        return nil
+    }
+
     /// Builds a minimal fallback snippet from a header and dateline string.
     ///
-    /// Used when no body word matches a stemmed query term (e.g. the match was in a
-    /// summary or note rather than the document body, or the app-side Porter stem
+    /// Used when no body word matches a stemmed query term (the match was in a reader's text
+    /// kept apart from the index, or the app-side Porter stem
     /// disagrees with SQLite's). Showing the header and dateline is preferable to an
     /// empty snippet row. A match in the body's own heading, source note or dateline is a
     /// body match, and gets the opening prose instead (``keywordSnippet(body:header:dateline:sourceNote:stemmedTerms:)``).
