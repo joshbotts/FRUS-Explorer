@@ -169,7 +169,7 @@ struct MacVolumesStorageHub: View {
 
     @State private var isImporting = false
     /// Result of the most recent sideload, or `nil` before the first attempt.
-    @State private var sideloadOutcome: SideloadOutcome? = nil
+    @State private var sideloadResult: SideloadResult? = nil
     /// Whether the most recent sideload added a volume the bundled catalogue does not list, which
     /// citation resolution leaves out — and so whether `SideloadCatalogueNoticeRow` says so (#1523).
     @State private var sideloadNoticeShown = false
@@ -368,40 +368,12 @@ struct MacVolumesStorageHub: View {
                 queueLine
             }
 
-            if let outcome = sideloadOutcome {
-                sideloadOutcomeRow(outcome)
+            if let sideloadResult {
+                SideloadResultRow(result: sideloadResult)
             }
             if sideloadNoticeShown {
                 SideloadCatalogueNoticeRow()
             }
-        }
-    }
-
-    @ViewBuilder
-    private func sideloadOutcomeRow(_ outcome: SideloadOutcome) -> some View {
-        switch outcome {
-        case .imported(let count):
-            SettingsStatusRow(
-                label: String(localized: "settings.hub.sideload.done",
-                              defaultValue: "Imported \(HubCopy.volumes(count))"),
-                detail: String(localized: "settings.hub.sideload.done.detail",
-                               defaultValue: "Indexed and ready to search."),
-                state: .ok
-            )
-        case .failed(let messages):
-            SettingsStatusRow(
-                label: String(localized: "settings.hub.sideload.failed",
-                              defaultValue: "Import failed"),
-                detail: messages.joined(separator: "\n"),
-                state: .error
-            )
-        case .partial(let count, let messages):
-            SettingsStatusRow(
-                label: String(localized: "settings.hub.sideload.partial",
-                              defaultValue: "Imported \(HubCopy.volumes(count)); some files were skipped"),
-                detail: messages.joined(separator: "\n"),
-                state: .warning
-            )
         }
     }
 
@@ -983,16 +955,6 @@ struct MacVolumesStorageHub: View {
 
     // MARK: - Sideload
 
-    /// The three shapes a multi-file sideload can end in.
-    private enum SideloadOutcome {
-        /// Every chosen file imported.
-        case imported(count: Int)
-        /// Some imported, some did not.
-        case partial(count: Int, messages: [String])
-        /// Nothing imported.
-        case failed(messages: [String])
-    }
-
     /// Imports the chosen XML files through the same `SideloadValidator` iOS uses.
     ///
     /// The macOS path used to be a bare `FileManager.copyItem` with **no validation at all** — any
@@ -1007,46 +969,25 @@ struct MacVolumesStorageHub: View {
 
         switch result {
         case .failure(let error):
-            sideloadOutcome = .failed(messages: [error.localizedDescription])
+            sideloadResult = SideloadResult(skipped: [error.localizedDescription])
             sideloadNoticeShown = false
         case .success(let urls):
-            var imported = 0
-            var importedIds: [String] = []
-            var messages: [String] = []
-            let validator = SideloadValidator()
-
-            for url in urls {
-                let accessed = url.startAccessingSecurityScopedResource()
-                defer { if accessed { url.stopAccessingSecurityScopedResource() } }
-                do {
-                    let volumeId = try validator.validate(url: url,
-                                                          volumesDirectory: dm.volumesDirectory)
-                    // #1660: so Keeping Current's row for it says Update replaces the reader's copy.
-                    await dm.markSideloaded(volumeId)
-                    try await pipeline.indexVolume(volumeId)
-                    imported += 1
-                    importedIds.append(volumeId)
-                } catch {
-                    messages.append("\(url.lastPathComponent): \(error.localizedDescription)")
-                }
-            }
-
-            if imported > 0 {
+            let result = await SideloadImport.run(
+                urls, into: dm.volumesDirectory,
+                // #1660: so Keeping Current's row for it says Update replaces the reader's copy.
+                markSideloaded: { await dm.markSideloaded($0) },
+                index: { try await pipeline.indexVolume($0) })
+            if !result.added.isEmpty {
                 // The new volume added aux-table rows the boot read-only connections can't see (#275).
                 appState.refreshAfterCorpusChange(context: modelContext)
             }
             // A volume the bundled catalogue does not list is left out of Citation Lookup and Add
-            // Documents' citations and links: say so now, where it was added (#1523, D7).
+            // Documents' citations and links: say so now, where it was added (#1523, D7), one that
+            // couldn't be indexed included (L174).
             sideloadNoticeShown = SideloadCatalogueNotice.applies(
-                importedVolumeIds: importedIds,
+                importedVolumeIds: result.added,
                 citableVolumeIds: Set(appState.manifestStore.citableEntries.map(\.volumeId)))
-            if messages.isEmpty {
-                sideloadOutcome = .imported(count: imported)
-            } else if imported > 0 {
-                sideloadOutcome = .partial(count: imported, messages: messages)
-            } else {
-                sideloadOutcome = .failed(messages: messages)
-            }
+            sideloadResult = result
             await loadReport()
         }
     }
