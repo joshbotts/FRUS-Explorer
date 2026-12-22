@@ -1103,8 +1103,14 @@ struct SemanticMapReaderSetTests {
         // counts the documents and names no layout (row L169; the owner's answer 728).
         let across = "Left to right is how far each document leans in meaning from frus1961-63v05 toward frus1961-63v14."
         #expect(try opening(Self.frame(halfExtent: 30_000), slice: true).hasPrefix(whole + across))
-        #expect(try opening(Self.frame(halfExtent: 2_000), slice: true).hasPrefix(
-            "The figure shows 3 of the \(documents) FRUS Explorer counted in the series on \(day). " + across))
+        // The approved forms are three: several documents in view, one, and none.
+        let views: [(count: String, centre: SIMD2<Float>, halfExtent: Float)] = [
+            ("3", .zero, 2_000), ("1", SIMD2(20_000, 0), 900), ("none", SIMD2(-29_000, -21_000), 900),
+        ]
+        for view in views {
+            #expect(try opening(Self.frame(at: view.centre, halfExtent: view.halfExtent), slice: true).hasPrefix(
+                "The figure shows \(view.count) of the \(documents) FRUS Explorer counted in the series on \(day). " + across))
+        }
 
         // The method, which an image's metadata holds in place of the plate. 2,000 units of half-extent are 5,084 by
         // 4,000 on a plate of 1,144 by 900. The words are the cross-references' own (row L169; the owner's answer 728).
@@ -1120,7 +1126,9 @@ struct SemanticMapReaderSetTests {
         // The camera's own center, with its sign.
         #expect(frameLine(Self.frame(at: SIMD2(-500, 250), halfExtent: 2_000))
             == partLine("3", at: "-500 across and 250 up", "5,084 units wide and 4,000"))
-        // Moved off every document.
+        // One document in view, and then the camera moved off every one.
+        #expect(frameLine(Self.frame(at: SIMD2(20_000, 0), halfExtent: 900))
+            == partLine("1", at: "20,000 across and 0 up", "2,288 units wide and 1,800"))
         #expect(frameLine(Self.frame(at: SIMD2(-29_000, -21_000), halfExtent: 900))
             == partLine("none", at: "-29,000 across and -21,000 up", "2,288 units wide and 1,800"))
         // At 30,000, the app's own frame for the whole map, which the sentence missed while it asked for 32,768.
