@@ -1947,6 +1947,59 @@ They are the planning session's, and the owner can change any of them.
     - **Two new keys** take the place of `browser.subseries.emptyState`. A commit of its own, `5b0e44b23`.
     - **Kept by a test:** `BrowserViewTests.emptySubseriesBlamesTheRightFilter()` (eleven cases, over the page's own two calls), `BrowseFollowsTheLibraryTests.anEmptySubseriesOffersEveryVolume()`, and `VolumeRemovalTests.testAnEmptiedSubseriesSaysWhy` on an iPad and an iPhone.
 
+### L163's, 2026-12-21 and 22
+
+*1186 and 1187 are the owner's: answers 735 and 736. 1188 says how the row built its part of decision 1146 (answer 732). 1189 to 1195 are L163's own choices, where its brief and those answers left them to the row, and 1196 is the orchestrator's change, from answer 735. Those eight stand until the owner keeps them or says otherwise.*
+
+1186. **A letter from before 1906 belongs to the mission its dateline names, and to its chapter's country only where the dateline names none** (#2316; the owner's answer 735, "All 2,109 letters", at 00:21:37 UTC on 2026-12-22, the recommended choice, over correcting only the 396 letters that were wrong, over neither, and over hearing more).
+    - **What a reader sees,** in Source Explorer's section on digitized pre-1906 records: *Mr. Choate to Mr. Hay*, "American Embassy, London", printed in a chapter on China (`frus1900` d427), lists the despatches from Great Britain, where it listed China's. A note from the "Legation of the United States of Venezuela, New York" (`frus1881` d749) lists Venezuela's notes, where it listed our despatches from there.
+    - **Why:** a volume prints a letter in the chapter it bears on, and the State Department filed it by the office that wrote it.
+    - **How:** where a dateline names a mission, `documentHomes` reads only the chapter titles that name one of its countries, and then those countries. A title can still say which of a minister's countries a letter was about.
+    - **What the 2,109 are,** past the four kinds of #2316: 396 had a wrong answer and 1,713 had none. The row's record counts them in five groups.
+    - **Kept by a test:** `CentralFilesDatelineTests`, in `everyMissionFormIsADespatch` (62 forms of a U.S. mission's name), `aLegationsNoteIsItsOwnCountrys` and `aMissionsLetterIsItsOwnPostsDespatch`.
+
+1187. **Three new sentences say why Source Explorer places such a letter where it does** (the owner's answer 736, "Use all three", at 00:27:34 UTC on 2026-12-22, the recommended choice, over taking them one at a time, and over hearing more). The words are fixed as the owner saw them.
+    - "The dateline names a foreign legation or embassy, so this is a note from that mission." On 422 letters: the 313 the owner was told of, and decision 1196's 109.
+    - "From %1$@, U.S. %2$@ to %3$@ (%4$@), to the Department of State: a despatch." On 48. It has the form of the sentence for an instruction to a chief of mission.
+    - "The U.S. legation to Mexico was in the United States when this was written, so this is likely its despatch." On 47.
+    - **Kept by a test:** `aLegationsSummerAddress`, `aMinisterAwayFromHisPost` and `theLegationToMexicoInNewOrleans` each read a sentence whole.
+
+1188. **A roll whose first year has lost its last digit begins in the first year of that decade that follows the roll before it** (the row's part of decision 1146, the owner's answer 732; how the year is chosen is the row's own).
+    - **What a reader sees:** Venezuela's notes of 1898 to 1905 find their roll, 188288899, which the National Archives titles "Apr. 2, 189&-Aug. 11, 1906". The index had it beginning in April 1906. Six letters find it now, and four of them had been given our despatches from Venezuela.
+    - **How:** `HistoricalDateParser` opens such a start in its decade's first year, and never takes the end's year for it. `CountrySeriesIndexBuilder` then moves it to the first of the decade's ten years that follows the roll before it in the file unit and doesn't pass the roll's own end. The roll before this one ends on March 28, 1896, so this one begins on April 2, 1896. With no roll before it, a start keeps its decade's first year.
+    - **A mark has to stand where the digit was.** Three digits and nothing else may have lost another one: "February 28, 181" is 1881's.
+    - **What it moves:** one roll of 6,654. Colombia's 189295035, "189Cl", is read the same way and keeps the dates it had.
+    - **Kept by a test:** `HistoricalDateParserTests.startWithAnUnreadableLastDigit`, `CountrySeriesIndexBuilderTests.unreadableLastDigitFollowsTheRollBefore`, `CentralFilesDatelineTests.venezuelasLastRollOfNotes`, and one of the generator's golden checks (`frus1898` d1144).
+
+1189. **A U.S. mission's country is the first country or legation city its dateline names, and a foreign legation's are all those it names.** "Legation of the United States to Bolivia, Lima, Peru" is the mission to Bolivia. A telegram from Guatemala forwarded by way of the City of Mexico is Guatemala's. A foreign legation often spoke for two or three of the Central American states.
+    - **Kept by a test:** `aMissionsFirstPlaceIsItsOwn`.
+
+1190. **A despatch from Rome before 1868 lists the Papal States' rolls alone, and one from Turin or Florence lists Italy's.** The National Archives files the U.S. missions to both together, under the Italian States, and their rolls overlap by date. Of the 303 letters placed there, 53 are from Rome before 1871 and 60 from Turin or Florence.
+    - **Kept by a test:** `romeAndFlorenceHaveRollsOfTheirOwn`.
+
+1191. **Another country's legation at a third capital isn't read as one that writes to Washington,** unless its letter goes to the Secretary of State. "British Legation, Lima", to Lord Stanley (`frus1868p1` d187), is in its volume as an enclosure is. Nine such letters keep the answer they had.
+    - **Kept by a test:** `aLegationsOwnChapterStillDecides`.
+
+1192. **A letter is guessed to be a U.S. despatch only where its dateline names a place abroad** (#2316's first kind). A date alone, "[undated.]", a telegram's receipt and any place in the United States are none. The places here are listed as the volumes print them. Newport is Rhode Island's in a letter to the Secretary, and Wales's otherwise.
+    - **What it costs:** 469 letters lose a guess. The issue asks for it, and 60 of them, drawn at random and read, were all right to lose it. Eleven that lose it were despatches, with nothing in them to say so: `frus1868p1` d276; `frus1894` d114, d117, d121 and d123; `frus1898` d549; `frus1867p2` d253; `frus1870` d43; `frus1878` d123 and d125; and `frus1886` d418.
+    - **Kept by a test:** `noPlaceAbroadIsNoDespatch` and `aPlaceAbroadIsStillAGuess`.
+
+1193. **The U.S. legation to Mexico of 1866 and 1867 keeps its despatches, at Possible, and says why** (decision 1187's third sentence). The register of chiefs of mission lists neither Lewis D. Campbell, the minister, nor Edward Lee Plumb, his secretary, so the rule names them: a letter by either to the Secretary, from a place in the United States, in a chapter on Mexico, from November 2, 1866, to July 3, 1867.
+    - **Kept by a test:** `theLegationToMexicoInNewOrleans`.
+
+1194. **A letter to the Secretary by the chief of mission the register names is his despatch, Likely.** The register is asked only where the dateline can't place the letter: in the United States, nowhere, or abroad in a foreign legation's chapter. It's asked within the title's own country, and never by the surname alone, since Henry White in London would read as Andrew White in Berlin. It goes by the dateline's date, or by the Office's where that is misprinted, and never by the index's (#1300's D7).
+    - **Kept by a test:** `aMinisterAwayFromHisPost` and `aUSMinistersLetterInALegationsChapter`.
+
+1195. **Any other letter to the Secretary in a foreign legation's chapter is the legation's note, at Possible,** if it names a place in the United States or none. Two were written on the road, at Montreal and Havana, and are listed. Eleven aren't the envoy's and get no answer: six from a U.S. attorney's office, and five known by their headers. A header that names "The United States Minister in Paris" (`frus1865p3` d586) is France's despatch.
+    - **Kept by a test:** `anEnvoyAwayFromWashington`, `aUSMinistersLetterInALegationsChapter` and `someoneElsesLetterIsNoNote`.
+
+1196. **In its own legation's chapter too, a letter whose dateline names the legation is its note, Likely** (the orchestrator's change, at 07:42 UTC on 2026-12-22, from the owner's answer 735). The owner is told and can still say no, and then `5d3c34b55` comes out alone.
+    - **What a reader sees:** *Sir Julian Pauncefote to Mr. Wharton*, "British Legation, Newport, R. I." (`frus1891` d512), is marked **Likely**, on the rolls it had at **Possible**, with decision 1187's first sentence.
+    - **Why:** the owner chose that the dateline decides whose letter it is. *Señor Navarro to Mr. Evarts*, "Legation of Mexico, New York" (`frus1881` d487), was Possible in the chapter on Mexico's own legation. *Señor Ubico to Mr. Blaine*, "Legation of Guatemala, Gramercy Park Hotel, New York" (`frus1881` d383), was Likely, since Guatemala's notes are on Central America's rolls and its own chapter had no say. The letter with more to go on had the weaker word.
+    - **What it moves:** 109 letters in 24 volumes, from Possible to Likely, and nothing else. Thirty are the British legation's, 25 of them from Newport, and 21 are Mexico's, 16 of them from New York. One is from Washington, but in Spanish ("Legacion de Chile", `frus1881` d120). Three are counted in other groups of the record's table: `frus1868p2` d602 and `frus1880` d213 with the first of the five, and `frus1866p3` d223 with the last.
+    - **What it leaves:** a paper whose header names no addressee rests on its chapter, at Possible. There are two: one the British legation passed on (`frus1865p2` d289) and the German embassy's memorandum (`frus1894app1` d737). In a chapter that isn't the legation's own, 22 such papers are Likely, 19 of them in `frus1900`, and most are memoranda that a minister left at the Department.
+    - **Kept by a test:** `aLegationsNoteInItsOwnChapter` and `aLegationsOwnChapterStillDecides`.
+
 ---
 
 ## 1. The rows, in landing order
@@ -3451,11 +3504,68 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Captures:** none goes stale. Screens at rest are the unfixed app's, pixel for pixel, and the empty subseries is in none of the 75 iPhone and iPad captures.
 - **For the TestFlight notes,** if there's room. On iPhone and iPad: "Browse and Archives Visits now follow a volume as you update or remove it. They used to keep showing the old one." On the Mac: "The Corpus Browser and Archives Visits now follow a volume as you update or remove it, or cancel its download. They used to keep showing the old one."
 - **Owed:** after the merge, the web edition's note (one doc comment in the kit) and the memory hub's record.
+- **Merged** as #2324, `6dee55b1`, a squash onto `303db546` (#2323) at 09:12:48 UTC on 2026-12-22, by the orchestrator, from its head `fef09c50`, whose tree, `2b59b211a`, it keeps; auto-merge was off, and it closed #2312, #2313, #2314 and #2315. A passed, and GitHub gave B no runner, so it merged on the Mac's landing set (the owner's answer 648). Recorded by L163, at its head.
 
 **L163. Source Explorer before 1906** (#2316; found by L138). Medium; shared code. Started 2026-12-21.
 - **What's wrong:** four kinds of letter from before 1906 are misplaced: those whose dateline names no place, a U.S. mission in a form the app doesn't list, or another nation's legation, and those written away from the legation.
 - **The fix** is in `FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift`, one kind at a time, each compared with the answer `v2` gives for every pre-1906 document. No index change: the classifier runs when Source Explorer resolves a document.
 - **Widened by the owner on 2026-12-22:** the dateline decides for all 2,109 letters it can place, past the issue's four kinds (answer 735). Venezuela's roll goes with it (732).
+
+**L163's record, 2026-12-21 and 22.** Built on `claude/l163-pre-1906-placement` from `v2` at `bb54ab91` (#2311), in its own session and worktree, `l163-pre-1906-placement-e5de95`. It mends the four kinds of letter that #2316 names, the letters the same rule corrects beyond them (answer 735, decision 1186), and one roll of the bundled index (answer 732, decision 1188). Commits: `70a899915` (kinds 2 and 3, and the wider rule), `dbbe412b2` (kind 1), `a973c1258` (kind 4), `11b85f830` (Venezuela's roll), `352600c0d` (the manuals, EditableContent and the kit's runbook), `5d3c34b55` (a legation's note in its own chapter, alone), `1b5e2b535`, the merge of L162's head, `fef09c505`, which holds `v2` at `303db546` (#2323) and which the landing set ran on, and `163855495`, the merge of `v2` at `6dee55b1` (#2324), whose tree is the same; then the records.
+- **What was wrong,** in one line: Source Explorer predicted a letter's microfilm from the chapter it's printed in, and read the dateline for only a few names of our missions.
+- **What a reader sees:** Source Explorer's section on digitized pre-1906 records goes by the dateline first, and by the chapter where the dateline names no legation or embassy. Of the 39,273 documents from before 1906 that it checks, 3,294 change. It answers 34,729 of them, where it answered 33,347, and the 1,111 enclosures it places stay as they were.
+
+| Group | Letters | Volumes | Before | Now |
+|---|---|---|---|---|
+| Kind 2: a U.S. mission in one of 62 forms the app didn't list | 141 | 47 | 119 a despatch at Possible, 21 no answer, 1 a French note | Its post's despatch, Likely |
+| Kind 3: a legation's note in another legation's chapter | 12 | 2 | The chapter's nation, Possible | Its own nation's note, Likely |
+| Kind 1: a foreign legation writing from New York or a summer address | 244 | 24 | A U.S. despatch, Possible | Its note, Likely |
+| Kind 1: a U.S. minister at home, or in a telegram that names no place, whom the register names | 28 | 16 | A despatch, Possible | A despatch, Likely |
+| Kind 1: the U.S. legation to Mexico, 1866 to 1867 | 47 | 2 | A despatch, Possible | The same, with the reason |
+| Kind 1: a dateline that names no place abroad | 469 | 43 | A U.S. despatch, Possible | No answer |
+| Kind 4: an envoy's letter in his legation's chapter | 94 | 18 | No answer | The legation's note, Possible |
+| Kind 4: Dayton's 19 and Corwin's one, in the French legation's chapter | 20 | 1 | No answer | The minister's despatch, Likely |
+| Kind 4: "The United States Minister in Paris" (`frus1865p3` d586) | 1 | 1 | No answer | France's despatches, Possible |
+| Answer 735, first: a legation whose own name holds ours ("Legation of the United States of Colombia") | 46 | 15 | A U.S. despatch, Likely | Its note, Likely |
+| Second: a legation's note under another country | 93 | 8 | 87 that country's note, Likely; 6 a special agent of ours | Its own nation's note, Likely |
+| Third: a U.S. mission's letter in a chapter on another country | 278 | 12 | That country's despatches, Likely | Its own post's |
+| Fourth: a U.S. mission's letter under a title that names no country the rolls know | 1,483 | 58 | No answer | Its post's despatch, Likely |
+| Fifth: a legation's note under such a title | 230 | 34 | No answer | Its note, Likely |
+| Decision 1196: a legation's note in its own chapter | 106 | 23 | Its note, Possible | Its note, Likely |
+| Answer 732: two of Venezuela's notes, of 1898 and 1905 | 2 | 2 | No answer | Its note, Likely |
+
+- **What the owner was told:** the question behind answer 735 counted the five groups as 46, 72, 278, 1,483 and 230. The second is 93 here because it also holds 21 notes printed in the legation's own chapter, below a title that answered first, which the question left to the issue: 19 of the French legation's, under Mexico (`frus1865p3`), and two of El Salvador's (`frus1891` d80 and d82). Answer 736's question counted the three sentences as 313, 48 and 47 letters. They stand on 422, 48 and 47, for decision 1196's 109.
+- **Four of the first group's 46 waited on Venezuela's roll:** `frus1898` d1144 to d1146, and `frus1900` d1074. The rule alone took their wrong answer away and had no other to give. With the roll mended, all four are on it, Likely.
+- **What it changes:**
+    - **`FRUSCoreKit/SourceExplorer/CentralFilesDateline.swift`, new:** what a dateline names. `mission(inDateline:header:)` gives a U.S. mission's post or a foreign legation's nation. `place(inDateline:header:)` says whether a dateline that names no mission was written at the Department, elsewhere in the United States, abroad, or nowhere it says. Its tables list what the volumes print, misprints included, and none is a pattern: one loose enough to read "Legation op the United States" would take another nation's legation for ours.
+    - **`CentralFilesClassifier.documentHomes`** reads the mission once. Where there's none, `homeByAuthor` may ask the register of chiefs of mission who wrote the letter (decision 1194).
+    - **`classify`** guesses a despatch only for a place abroad (1192), gives a foreign legation's letter as its note before it asks the chapter (1196), and takes an envoy's letter to the Secretary in his legation's chapter as the legation's (1195).
+    - **Venezuela's roll:** `central-files-index.json` was made again offline from its own stored titles (`REPARSE_COUNTRY_ROLLS=1`), with no key. The unchanged generator wrote the shipped file byte for byte first. In the new one, one roll of 6,654 begins on April 2, 1896, and not in 1906, and takes its place by date in its series; the only other change is the file's stamp.
+    - **Text:** both manuals (§14.2 of the iPhone and iPad's, and the table's row on the Pre-1910 Central Files in the Mac's), EditableContent (three blocks added and 32 ranges re-pointed in `06-Archives.md`), and both runbooks.
+- **Shown first** (decision 183): `CentralFilesDatelineTests` held 15 tests, over 68 of the volumes' letters and the 62 forms, when it ran on each stage of the rules. On `v2`'s, ten failed (126 issues), all 62 forms among them; the other five hold what mustn't change, and passed throughout. With kinds 2 and 3 in, five failed (28); with kind 1, two (9); with kind 4, none. The generator's two new tests failed on the old rule (3 issues) and pass on the new one. A test of Venezuela's six letters was written with the roll already mended; the measured runs show what it holds, since over the shipped index the new rules gave none of the six an answer, and over the new one all six. The test of nine notes in their own legation's chapter failed for all nine on the rules before `5d3c34b55` (18 issues: each letter's answer and its sentence), and nothing else in the suite did. The suite has 17 tests now, over 83 letters and the 62 forms.
+- **Measured:** every one of the 39,273 documents and the 9,176 with enclosures, by the kit's own code over a clone of L144's final index (version 79, 553 volumes), before the change and after each kind. Each changed letter falls in a group of the table. Read, each beside its text: every letter of a group of up to 150, and 60 drawn at random from a larger one. All were right, after five that kind 4's first rule had wrong were refused by name. All 111 letters that decision 1196 is about were read twice, here and by the orchestrator. Two more letters, `frus1877` d314 and `frus1880` d595, now look up Sweden alone, where they looked up Sweden and Norway, and find the same two rolls.
+- **Index version 80 changes nothing here.** L159's (#2322) landed while the row's checks waited. Its index and L144's hold the same header, dateline, serial and misprint mark for all 321,749 documents, the same dates, and the same structure for each of the 553 volumes, and the rules read nothing else.
+- **The 469 with no answer now:** 300 name no place, and 169 a place in the United States. 142 are in `frus1865p4`, most of them addresses of condolence on Lincoln's death.
+- **Letters to someone outside the Department:** about two dozen of the fourth group, such as Adams's to Earl Russell, Schenck's to Earl Granville, and the St. Petersburg exhibits of `frus1902app1`. Their own mission's dateline places them, as it already did for 150 such letters in ordinary chapters.
+- **On a screen:** Source Explorer, drawn on the row's iPhone 17 (iOS 27.0) from 09:26 to 09:27 UTC on 2026-12-22, for 13 letters from 12 of the table's 16 groups, over the bundled index and a clone of the full one. Each shows the answer the table gives its group, with its sentence, and every roll listed is in its country's series in the index.
+    - **At a large text size** (accessibility3), Dayton's letter was drawn again, and the picture stops above the new sentence. That line has no limit on its length, and the row changed only comments in the two views.
+    - **`frus1880` d620** also lists a roll that had ended, by the parser's rule for a title with a misprint: see under what was found.
+- **Checks,** each heavy job through `Scripts/heavy.sh`, under Xcode 27.3 on macOS 27.3:
+    - **At `352600c0d`:** the kit's build, no warning; the seven package suites that read the index, its rules or its generator, 4,743 tests; a build for testing on the row's iPhone 17 (iOS 27.0) and the 38 unit suites nearest the change, 641 tests; and the Mac build. No test failed or was skipped, and the builds gave the two known warnings alone.
+    - **At `5d3c34b55`,** from 08:04 to 08:39 UTC on 2026-12-22: the same but for the Mac build, which the landing set makes: 4,744 tests in the package suites and 642 in the unit suites, none failed or skipped.
+- **The landing set** is the run at `1b5e2b535`, from 09:02 to 09:25 UTC on 2026-12-22, in one `Scripts/heavy.sh` call with the drawing after it: the kit's build, no warning; `swift test`, 6,131 tests in 40 runs, all passed; build-for-testing on the row's iPhone 17 (iOS 27.0) and the Mac build, the two known warnings alone; the unit target there, 9,777 tests in 1,235 suites, 9,760 passed and 17 skipped, none failed; and hygiene's seven checks. Only `Planning/` changes after it.
+- **Not run:** the UI suites, since none opens this section; a device; and the Mac's section on a screen, which draws the same names, chips and sentences from the same value as the iPhone's.
+- **Captures:** none goes stale. The committed Source Explorer frames show `frus1952-54v02p1` d41, and no committed frame shows this section.
+- **Found, and left for after 1.1.1.** The orchestrator keeps the first three for issues, whose texts the owner sees first.
+    - **The legation chapters of four Central American states:** 31 letters have no answer, 24 of them the Department's own notes. They're in the chapters of Guatemala (13), Costa Rica (8), Nicaragua (5) and El Salvador (5), and the Department's notes to those legations are on the rolls of the *Central American States*, which a chapter that names one state doesn't look up. No volume has a chapter on Honduras's legation.
+    - **79 letters by foreign envoys who name no legation,** outside their own chapter, by their surnames: 48 in 14 volumes, which lost a wrong guess here, and 31 in 8, which had no answer before either. Van Limburg's from Detroit and Sharon Springs (`frus1862`) are some. A rule would need more than the surname: two of the 79 are a Peruvian minister Garcia's, and the volume's other Garcia is Spain's.
+    - **Greece's despatch roll 189247067,** titled "Feb. 26-Aug. 19, 1878", stands between rolls that end on February 25, 1876, and begin on August 23, 1876, so its year is probably a misprint for 1876. It costs two letters, General Read's of August 3 and 12, 1876 (`frus1876` d174 and d175).
+    - **Twelve rolls whose titles misprint a month or a day** run to their year's first or last day, as `HistoricalDateParser` means them to: a span too wide never hides a roll, and only lists one too many. 34 letters list one of them outside the dates its title gives, each with the right roll beside it. 28 did before this row; seven are new and one is gone. An example is Turkey's "Apr. 6---July 16a 1880" (188893604), which `frus1880` d620, of August 9, 1880, lists before the roll that holds it.
+        - **Letters list seven of them:** Turkey's (8 letters), Mexico's 189112633 (7), China's 189032714 (8), Persia's 188505632 (5) and Austria's 189228858 (2), and two rolls of notes, Great Britain's 188098631 (2) and the Netherlands' 188171793 (2).
+        - **No letter lists the other five:** Colombia's 189277584 and 189281778, Denmark's notes 188111002, and the consular rolls of Smyrna, 211926486, and Shanghai, 210971333.
+    - **Smaller:** a few city names the OCR garbled and U.S. offices that aren't listed, whose letters keep the answer they had; the Hanseatic legation in Washington, which has no entry among the countries; and the guess *Datelined abroad*, which could be checked against the register and would then be Likely for some.
+- **For the TestFlight notes:** "Source Explorer now goes by a letter's dateline to find the National Archives film that holds it, for letters from before 1906."
+- **Owed:** after the merge, the web edition's note and the memory hub's record.
 
 **L164. The captions' gray in an iPhone list** (#2317; found by L140). Size open; app code. After a code session frees a place.
 - **What's wrong:** the system's gray for captions measures 4.00:1 in a light list, under the 4.5:1 the app holds its own colors to.
