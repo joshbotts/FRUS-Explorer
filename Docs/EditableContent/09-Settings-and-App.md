@@ -2628,18 +2628,28 @@ None of this corpus’s documents are in a downloaded volume. Summarization requ
 <!-- END SOURCE: bg.summarizer.blocked.workingCorpusNotDownloaded -->
 
 #### The run's form, a working corpus — none saved yet (L65)
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 340–341 | key: bg.summarizer.scope.workingCorpus.empty -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 345–346 | key: bg.summarizer.scope.workingCorpus.empty -->
 
 No working corpora yet. Save one from Search’s results with “Save as Working Corpus” first.
 
 <!-- END SOURCE: bg.summarizer.scope.workingCorpus.empty -->
 
 #### The run's form, a working corpus with no document in a downloaded volume (L65)
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 367–368 | key: bg.summarizer.scope.workingCorpus.noneDownloaded -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 372–373 | key: bg.summarizer.scope.workingCorpus.noneDownloaded -->
 
 None of this corpus’s documents are in a downloaded volume. Summarization requires the volume text, so download at least one of its volumes to proceed.
 
 <!-- END SOURCE: bg.summarizer.scope.workingCorpus.noneDownloaded -->
+
+#### New Batch Run — under Earliest (YYYY) and Latest (YYYY)
+
+*Added by row L174 (your answer 811). A run over years takes whole volumes, not documents by their dates. Until then it also left out every volume that begins in the last year entered.*
+
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | dateRangePickers | lines: 287–288 | key: bg.summarizer.scope.dateRange.caption | shared: iOS+macOS (single edit point) -->
+
+Summarizes every document in your downloaded volumes that cover any of these years, including documents dated outside them.
+
+<!-- END SOURCE: bg.summarizer.scope.dateRange.caption -->
 
 #### Footer — Closing this doesn’t stop a run. Progress and the result…
 <!-- SOURCE: FRUSExplorer/Summarization/BatchRunSheet.swift | BatchRunSheet.footer | lines: 43–44 | key: settings.summarization.runSheet.footer -->

@@ -37,6 +37,7 @@ import SwiftData
 ///          its documents are in downloaded volumes, and a run over its keys as they stand when it starts
 ///   1.5 — 2026-12-12: #2210 (L124) — a saved search by person finds its person in the index as it stands
 ///   1.6 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.7 — L174 (the owner's answer 811): under the two years, what a run over them takes
 struct BackgroundSummarizationSettingsView: View {
 
     @Environment(AppState.self) private var appState
@@ -283,6 +284,10 @@ struct BackgroundSummarizationSettingsView: View {
             .keyboardType(.numbersAndPunctuation)
             #endif
         }
+        Text(String(localized: "bg.summarizer.scope.dateRange.caption",
+                    defaultValue: "Summarizes every document in your downloaded volumes that cover any of these years, including documents dated outside them."))
+            .font(.caption)
+            .foregroundStyle(.secondary)
     }
 
     @ViewBuilder
