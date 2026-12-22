@@ -4104,12 +4104,16 @@ struct HeadingGraySourceTests {
 /// Every `List(selection:)` iOS compiles is in a file that applies `chosenInList` at least once for each such list, but the
 /// ones in ``neverChosen``. `CaptionStyleTests.aCaptionInAChosenRow` reads what the mark does.
 ///
+/// On a Mac one line needs the mark too: Settings' warning that a corpus isn't all on this Mac, which `RowStatusStyle` turns
+/// white in a chosen row. Browse's list of corpora needs none there, since its chosen rows have no fill.
+///
 /// ## Where it can fail
 /// A source scan: it counts the marks and doesn't follow them to their list, and can't see that a row is marked by the
 /// wrong choice.
 ///
 /// Version history:
 ///   1.0 — L164 (#2317): initial implementation
+///   1.1 — L164: `theMacsListOfCorporaSaysWhichRowsAreChosen`
 struct ChosenRowSourceTests {
 
     /// Files whose list takes a selection and whose rows iOS never chooses: the Research sidebar's are buttons with no tag.
@@ -4125,9 +4129,9 @@ struct ChosenRowSourceTests {
         .deletingLastPathComponent()
         .appendingPathComponent("FRUSExplorer")
 
-    /// How many lists in `source` take a selection as iOS compiles it, and how many times it marks a row.
-    static func read(_ source: String) -> (lists: Int, marks: Int) {
-        let code = MaskedSwift(source).compiled(for: .iOS).code
+    /// How many lists in `source` take a selection as `platform` compiles it, and how many times it marks a row.
+    static func read(_ source: String, as platform: SegmentedPickerAccessibilityAuditTests.Platform = .iOS) -> (lists: Int, marks: Int) {
+        let code = MaskedSwift(source).compiled(for: platform).code
         let lists = code.wordOffsets("List").filter { offset in
             code.call(named: "List", at: offset)?.arguments.map { code.opensWithLabel("selection", $0) } == true
         }
@@ -4150,6 +4154,16 @@ struct ChosenRowSourceTests {
                 """)
         }
         #expect(lists >= Self.listFloor, "the scan found \(lists) such lists, under the \(Self.listFloor) there are")
+    }
+
+    @Test("On a Mac, Settings' list of working corpora says which rows are chosen")
+    func theMacsListOfCorporaSaysWhichRowsAreChosen() throws {
+        let view = Self.sourceRoot.appendingPathComponent("Settings/WorkingCorporaView.swift")
+        let found = Self.read(try String(contentsOf: view, encoding: .utf8), as: .macOS)
+        #expect(found.lists == 1 && found.marks == 1, """
+            on a Mac, Settings' working corpora are \(found.lists) list(s) whose rows can be chosen, with a row marked \
+            \(found.marks) time(s), expected one of each. In a chosen row with no mark the warning is 1.03:1 on the blue
+            """)
     }
 }
 

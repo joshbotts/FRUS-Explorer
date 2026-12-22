@@ -458,7 +458,7 @@ extension FeatureInfoButton where Footer == EmptyView {
 ///   1.7 — L164 (#2317): ``CaptionStyle``, below, the gray of every caption on iPhone and iPad, which answers Increase
 ///         Contrast in a list's rows (the owner's answer 835)
 ///   1.8 — L164: ``RowStatusStyle``, below, a warning or a gray line that can be read in a row chosen on an iPad (the
-///         owner's answer 844)
+///         owner's answer 844) or on a Mac
 enum FRUSTheme {
 
     // MARK: Typography
@@ -1091,21 +1091,24 @@ extension View {
     ///
     /// SwiftUI has a value that should say so, `backgroundProminence`, and it can't be relied on: under iPadOS 27.0 it marked
     /// the first of two chosen rows and not the second, which was left dark gray on blue (L164). Two styles read this one:
-    /// ``CaptionStyle`` with Increase Contrast on, and ``RowStatusStyle`` on an iPad with the switch on or off.
+    /// ``CaptionStyle`` with Increase Contrast on, and ``RowStatusStyle`` on an iPad or a Mac with the switch on or off.
     func chosenInList(_ isChosen: Bool) -> some View { environment(\.isInAChosenRow, isChosen) }
 }
 
 /// The color of a line in a list's row that says whether something is missing: gray when nothing is, and the app's warning
 /// color when something is (``FRUSTheme/warningText``).
 ///
-/// ## In a row chosen on an iPad
-/// Such a row is solid blue under white words, and neither color was made for blue: the warning read 1.58:1 and the gray
-/// 2.04:1, where the row's name reads 3.52:1 (iPadOS 27.0, L164). There a warning takes the row's own text color, and the
-/// gray is a caption's (``CaptionStyle``). The words still say what is missing, and the color is back once the row is let go
-/// (the owner's answer 844).
+/// ## In a row chosen on an iPad or a Mac
+/// Such a row is solid blue under white words, and neither color was made for blue: on an iPad the warning read 1.58:1 and
+/// the gray 2.04:1, where the row's name reads 3.52:1 (iPadOS 27.0, L164). There a warning takes the row's own text color,
+/// and the gray is a caption's (``CaptionStyle``). The words still say what is missing, and the color is back once the row is
+/// let go (the owner's answer 844).
+///
+/// On a Mac the warning read 1.03:1, as bright as the blue behind it, where the name reads 5.32:1 (macOS 27.3, L164). The
+/// gray turns pale blue there by itself, as a caption does, so only the warning changes.
 ///
 /// ## What it leaves alone
-/// Every row that isn't chosen, an iPhone's chosen row, which is gray, and the Mac's rows.
+/// Every row that isn't chosen, and an iPhone's chosen row, which is gray.
 ///
 /// `ChosenCorpusRowTests` draws the two rows that use it.
 ///
@@ -1126,8 +1129,8 @@ struct RowStatusStyle: ShapeStyle {
         case mac
     }
 
-    /// Whether the line gives up its own color for the row's: in a chosen row on an iPad.
-    static func takesTheRowsColors(isChosen: Bool, on device: Device) -> Bool { isChosen && device == .iPad }
+    /// Whether the line gives up its own color for the row's: in a chosen row on an iPad or a Mac.
+    static func takesTheRowsColors(isChosen: Bool, on device: Device) -> Bool { isChosen && device != .iPhone }
 
     /// The warning color or gray, or where it takes the row's colors, those of the row's words and of its captions.
     func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {

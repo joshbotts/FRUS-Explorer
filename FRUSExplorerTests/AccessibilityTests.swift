@@ -807,12 +807,13 @@ struct CaptionStyleTests {
 /// The app's own two rows, `WorkingCorporaView.rowLabel` and `CorporaIndexView.rowLabel`, each in a list where two of four
 /// rows are chosen, with the line as a warning and in gray. Told that it is on an iPad, a chosen row's warning must be the
 /// color of the row's own words, and its gray a caption's. In every other row, and in every row told that it is on an
-/// iPhone, both must be the colors they were.
+/// iPhone, both must be the colors they were. On a Mac, where a chosen row is blue too and no test runs, only the rule is read.
 ///
 /// ## Where it can fail
 /// Both halves run on both devices, so the unit target's run on an iPhone fails if an iPad's row goes back to its old colors.
 /// But an iPhone fills a chosen row gray whatever the row is told, so white on blue itself is read only when an iPad runs
-/// this. It marks the chosen rows itself, as each list does; that each list does is `ChosenRowSourceTests`'.
+/// this. It marks the chosen rows itself, as each list does; that each list does is `ChosenRowSourceTests`'. What the Mac
+/// draws is looked at in the app.
 ///
 /// Version history:
 ///   1.0 — L164: initial implementation
@@ -885,10 +886,10 @@ struct ChosenCorpusRowTests {
 
     /// Each device's chosen row, and whether the line takes the row's colors there.
     private static let rule: [(device: RowStatusStyle.Device, takesTheRowsColors: Bool)] = [
-        (.iPad, true), (.iPhone, false), (.mac, false),
+        (.iPad, true), (.iPhone, false), (.mac, true),
     ]
 
-    @Test("The line takes the row's colors in an iPad's chosen row, and nowhere else")
+    @Test("The line takes the row's colors in a chosen row on an iPad and on a Mac, and nowhere else")
     func whereItTakesTheRowsColors() {
         #expect(Self.rule.map(\.device) == RowStatusStyle.Device.allCases)
         for (device, takesTheRowsColors) in Self.rule {
