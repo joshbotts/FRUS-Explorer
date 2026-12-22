@@ -3164,11 +3164,11 @@ every denominator and every "cannot appear here" must survive.*
 <!-- Placeholder note: keep each form’s `%1$@` and `%2$@` intact, and the unclustered sentence’s `%2$@%%`.
      The unclustered disclosure is the load-bearing clause — those documents cannot be reached
      from this list at all, and hiding that would present the axis as exhaustive. -->
-<!-- SOURCE: FRUSCoreKit/Semantic/ClustersAxis.swift | lines: 155–164 | keys: browser.clusters.caption.one, browser.clusters.caption.many, browser.clusters.caption.unclustered.one, browser.clusters.caption.unclustered.many -->
+<!-- SOURCE: FRUSCoreKit/Semantic/ClustersAxis.swift | lines: 157–166 | keys: browser.clusters.caption.one, browser.clusters.caption.many, browser.clusters.caption.unclustered.one, browser.clusters.caption.unclustered.many -->
 
-**One:** %1$@ cluster computed from document text. Labels are the most distinctive sampled terms, not subject headings. %2$@ Era bars reflect each volume's coverage era, not document dates.
+**One:** %1$@ cluster computed from document text. Labels are the most distinctive sampled terms, not subject headings. The semantic map draws each cluster as a colored region. %2$@ Era bars reflect each volume's coverage era, not document dates.
 
-**More:** %1$@ clusters computed from document text. Labels are the most distinctive sampled terms, not subject headings. %2$@ Era bars reflect each volume's coverage era, not document dates.
+**More:** %1$@ clusters computed from document text. Labels are the most distinctive sampled terms, not subject headings. The semantic map draws each cluster as a colored region. %2$@ Era bars reflect each volume's coverage era, not document dates.
 
 **The documents in no cluster (`%2$@`), one / more:** %1$@ document (%2$@%%) belongs to no cluster and cannot be reached from this list. / %1$@ documents (%2$@%%) belong to no cluster and cannot be reached from this list.
 
