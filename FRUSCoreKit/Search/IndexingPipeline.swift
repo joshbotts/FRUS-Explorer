@@ -665,17 +665,21 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         owner's answer 730), and a class after a full stop its clause keeps because it ends no sentence: an
 ///         abbreviation's, an initial's, a one-digit date's, or the one at its head after a closing parenthesis (the
 ///         owner's answer 737). `currentDateIndexVersion` → 80
-///  4.84 — 2026-12-22 (plan of record row L173, decision 1165): every pass puts the reader's work
+///  4.84 — 2026-12-22 (plan of record row L167, the owner's answer 712): `volumesCutShort()` names the volumes a pass
+///         left cut short, for the app to mark after a whole-library pass, which reports none on `progressStream`.
+///         `removeVolume(_:)` and `removeAllVolumesFromIndex()` take their volumes out of the interrupted-indexing
+///         sentinel, where one removed while it was marked stayed for good. Nothing stored changes
+///  4.85 — 2026-12-22 (plan of record row L173, decision 1165): every pass puts the reader's work
 ///         back into the rows it writes (`restoreUserContent(inVolume:)`, from `storeIndexData`): the types they
 ///         corrected, which a single volume's pass alone had put back, and their notes, summaries and tags, which
 ///         no pass had, read from the host (`DocumentUserContentSource`). A rebuild had left Search without all four
 ///         until the next launch. Nothing the parse gives changes, so no index version
-///  4.85 — 2026-12-22 (plan of record row L173, the owner's answer 799): a pipeline that cannot be made closes its
+///  4.86 — 2026-12-22 (plan of record row L173, the owner's answer 799): a pipeline that cannot be made closes its
 ///         connection, so a host that sets a damaged index aside gets back the room it takes. No index version
-///  4.86 — 2026-12-22 (plan of record row L173, part 14): `removeAllVolumesFromIndex()` over an index that opens but is
+///  4.87 — 2026-12-22 (plan of record row L173, part 14): `removeAllVolumesFromIndex()` over an index that opens but is
 ///         damaged inside writes a new, empty one over it (`overwriteWithEmptyIndex()`), where one ruined page had
 ///         stopped the wipe, or the passes after it. No index version
-///  4.87 — 2026-12-22 (plan of record row L173, the owner's answer 830): `vacuumIndex()` writes the log back and
+///  4.88 — 2026-12-22 (plan of record row L173, the owner's answer 830): `vacuumIndex()` writes the log back and
 ///         empties it, or the smaller index was in the log alone, and the file kept its size and what was deleted
 ///         from it. No index version
 public actor IndexingPipeline {
@@ -2704,6 +2708,10 @@ public actor IndexingPipeline {
     private let volumesDirectory: URL
     private let stateTracker: IndexingStateTracker?
 
+    /// The volumes a pass is indexing now. The sentinel names them beside the ones cut short, since it
+    /// takes a volume in when its pass begins; `volumesCutShort()` leaves them out by this (L167).
+    private var volumesUnderWay: Set<String> = []
+
     // MARK: - Person rollup cache (Phase 3)
 
     /// In-memory snapshot of the last-loaded cluster inputs, so a user correction can re-apply the
@@ -3145,8 +3153,9 @@ public actor IndexingPipeline {
     ///
     /// A pass that throws once its first progress update has gone out sends `.failed` on
     /// `progressStream` before it rethrows (#1695), so a consumer showing the volume as under way
-    /// can stop. The launch's pass over waiting volumes (`finishIndexing(of:)`) passes a failure
-    /// over without a word, and before this the stream said nothing either.
+    /// can stop, and can mark it as cut short (L167). The launch's pass over waiting volumes
+    /// (`finishIndexing(of:)`) passes a failure over without a word, and before this the stream said
+    /// nothing either.
     ///
     /// - Throws: `IndexingError.volumeNotFound` if the XML file is absent.
     public func indexVolume(_ volumeId: String) async throws {
@@ -3156,6 +3165,8 @@ public actor IndexingPipeline {
             logger.error("indexVolume: file not found for \(volumeId, privacy: .public)")
             throw IndexingError.volumeNotFound(volumeId: volumeId)
         }
+        volumesUnderWay.insert(volumeId)
+        defer { volumesUnderWay.remove(volumeId) }
         await stateTracker?.markStarted(volumeId: volumeId)
         emit(.indexing(volumeId: volumeId, current: 0, total: 1))
         volumeIndexingStartTime = Date()
@@ -3242,6 +3253,8 @@ public actor IndexingPipeline {
     /// Per-volume errors are caught and emitted as `.failed` progress events so that
     /// a single corrupt or unreadable XML file does not abort the entire batch. All
     /// remaining volumes continue to be indexed regardless of individual failures.
+    /// `progressStream` carries none of them; `volumesCutShort()` names those volumes once the
+    /// pass has returned (L167).
     ///
     /// `optimize()` is called exactly **once** after all volumes are stored, not after
     /// each volume. This is essential for performance: calling optimize after every
@@ -3280,6 +3293,7 @@ public actor IndexingPipeline {
             // #2145), bounding how many volumes' parsed data are in memory at a time; on macOS the
             // caller-supplied concurrencyLimit is used for throughput.
             while parsing < effectiveConcurrencyLimit, let file = iterator.next() {
+                volumesUnderWay.insert(file.volumeId)
                 await stateTracker?.markStarted(volumeId: file.volumeId)
                 group.addTask { [self] in
                     do {
@@ -3294,6 +3308,7 @@ public actor IndexingPipeline {
 
             // Process results and slide the window forward.
             for await (taskVolumeId, result) in group {
+                defer { volumesUnderWay.remove(taskVolumeId) }
                 parsing -= 1
                 switch result {
                 case .success(let data):
@@ -3360,6 +3375,7 @@ public actor IndexingPipeline {
                 }
 
                 while parsing < effectiveConcurrencyLimit, let file = iterator.next() {
+                    volumesUnderWay.insert(file.volumeId)
                     await stateTracker?.markStarted(volumeId: file.volumeId)
                     group.addTask { [self] in
                         do {
@@ -3423,12 +3439,16 @@ public actor IndexingPipeline {
     /// `user_content` — scoped to exactly this volume's rowids. (The previous
     /// per-document FTS5 delete loop matched by `document_id` alone, which removed
     /// rows like `"d1"` from **every** indexed volume.)
+    ///
+    /// The interrupted-indexing sentinel lets go of the volume too (L167): one removed while it was
+    /// marked as cut short would otherwise be marked again at every launch.
     public func removeVolume(_ volumeId: String) async throws {
         cachedClusterInputs = nil   // persons/mentions about to change — drop the rollup input cache
         try auxDeleteVolume(volumeId)
         // A volume that borrowed from this one loses what it borrowed, so its people exist exactly
         // while the list they point into is indexed — what a fresh index of the library would hold.
         try resolveBorrowedPersonLists(touching: volumeId)
+        await stateTracker?.markCompleted(volumeId: volumeId)
         await donor?.withdraw(volumeId: volumeId)
 
         logger.info("removeVolume: removed FTS5 and auxiliary rows for \(volumeId, privacy: .public)")
@@ -3445,8 +3465,19 @@ public actor IndexingPipeline {
     /// a table the wipe leaves alone, the volumes' passes after it. So where SQLite says that the index is damaged, a
     /// new, empty one is written over it, with what a wipe keeps (`overwriteWithEmptyIndex()`).
     ///
+    /// The interrupted-indexing sentinel is emptied after either (L167): an index that holds no volume holds
+    /// none in part.
+    ///
     /// - Throws: What stopped the wipe, where it isn't damage, or what stopped the new index.
     public func removeAllVolumesFromIndex() async throws {
+        try emptyIndex()
+        // An actor of its own, so it waits until the index is whole again (`wipeEveryVolume()`).
+        await stateTracker?.forgetAll()
+        logger.info("removeAllVolumesFromIndex: complete")
+    }
+
+    /// Leaves the index with no volume: wiped, or a new one where it is damaged (L173).
+    private func emptyIndex() throws {
         do {
             try wipeEveryVolume()
         } catch where Self.isDamage(error) {
@@ -3456,7 +3487,6 @@ public actor IndexingPipeline {
         // The index is wiped by now, so where no new one can be made the passes go on with this one, and report each
         // volume that they can't store.
         if !isSound() { try? overwriteWithEmptyIndex() }
-        logger.info("removeAllVolumesFromIndex: complete")
     }
 
     /// Whether `error` is SQLite saying that the index is damaged: a page that isn't what it should be, or a file that is
@@ -3548,6 +3578,9 @@ public actor IndexingPipeline {
     /// maintenance across ~80k rows would take minutes, whereas the FTS5
     /// `delete-all` command plus an untriggered table delete is near-instant. The
     /// triggers are recreated before returning (also on failure).
+    ///
+    /// **Never suspend in here** (L167): the triggers are dropped until it returns, and a pass this actor let in
+    /// meanwhile would store documents that no search finds.
     private func wipeEveryVolume() throws {
         for sql in FTS5Schema.frusDocuments.dropTriggerSQL() { try auxExec(sql) }
         for sql in FTS5Schema.userContent.dropTriggerSQL() { try auxExec(sql) }
@@ -4540,6 +4573,29 @@ public actor IndexingPipeline {
             if let name = sqlite3_column_text(s, 1) { columns.insert(String(cString: name)) }
         }
         return columns.isSuperset(of: ["file_blob_sha1", "file_size_bytes"])
+    }
+
+    /// Whether `volumeId`'s file is in the volumes directory, asked of the disk.
+    nonisolated func hasVolumeFile(_ volumeId: String) -> Bool {
+        FileManager.default.fileExists(
+            atPath: volumesDirectory.appendingPathComponent("\(volumeId).xml").path)
+    }
+
+    /// The downloaded volumes whose last pass was cut short, by a failure or by a quit, and that no
+    /// pass is indexing now (L167): each one the sentinel names, and each whose last store pass did not
+    /// finish (`volumesWithUnfinishedStore()`), since the sentinel keeps only the last
+    /// `IndexingStateTracker.maxEntries` volumes started.
+    ///
+    /// The app reads it after a whole-library pass, which names none of the volumes it could not index
+    /// on `progressStream`. A launch reads the sentinel alone, since it finishes a volume cut short with
+    /// no sentinel left by itself (`volumesAwaitingIndex(excluding:)`).
+    ///
+    /// A volume can finish between the sentinel's answer and this one, so a caller that keeps the answer
+    /// takes out each volume whose `.complete` arrives after it asked.
+    func volumesCutShort() async -> Set<String> {
+        let marked = await stateTracker?.interruptedVolumeIds(withFilesIn: volumesDirectory) ?? []
+        let unfinished = ((try? volumesWithUnfinishedStore()) ?? []).filter { hasVolumeFile($0) }
+        return marked.union(unfinished).subtracting(volumesUnderWay)
     }
 
     /// The downloaded volumes a launch indexes without being asked, in id order (#1566): each one

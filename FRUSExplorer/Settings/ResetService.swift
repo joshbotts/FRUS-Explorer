@@ -25,8 +25,8 @@ import SwiftData
 /// - Every downloaded volume `.xml` file (`DownloadManager.volumesDirectory`), and every
 ///   volume's figure images beside it (#1516, `FigureImageLibrary.removeAllImages()`).
 /// - The full-text search index (`frus.db`), via
-///   `IndexingPipeline.removeAllVolumesFromIndex()`, one that would not open at the launch included, and the room its
-///   file took (L173).
+///   `IndexingPipeline.removeAllVolumesFromIndex()`, one that would not open at the launch included, the room its
+///   file took (L173), and the marks of the volumes whose indexing was cut short (L167).
 /// - `AppState.hasCompletedOnboarding`, returning the app to onboarding so a
 ///   fresh download/index pass can begin.
 ///
@@ -52,10 +52,12 @@ import SwiftData
 ///   1.2 — L20 (#1920, HCD-2): stops every download and empties the saved queue first
 ///   1.3 — L132 (#2230): says that the volumes' files are gone (`AppState.volumeFilesDidChange()`), so that
 ///          a view which asks `AppState.isVolumeDownloaded(_:)` is drawn again
-///   1.4 — L173: and that their match files are (`AppState.semanticShardsDidChange()`)
-///   1.5 — L173: ``resetSearchIndex(appState:erasing:)``, which also empties an index that would not open at the
+///   1.4 — L167: leaves no volume marked as cut short. Until then *Needs Attention* went on listing one after
+///          the reset had deleted its file
+///   1.5 — L173: and that their match files are (`AppState.semanticShardsDidChange()`)
+///   1.6 — L173: ``resetSearchIndex(appState:erasing:)``, which also empties an index that would not open at the
 ///          launch, with the words of the reader's notes in it. What Erase Everything deletes besides goes in its closure
-///   1.6 — L173 (the owner's answer 830): and shrinks its file, which kept its size and those words
+///   1.7 — L173 (the owner's answer 830): and shrinks its file, which kept its size and those words
 // MARK: - ResetInventory
 
 /// Which `@Model` types "Erase Everything" deletes, and which it deliberately keeps (#746).
@@ -245,7 +247,10 @@ struct ResetService {
                 late = nil
             }
         }
-        if let failure, late == nil { failure.file.deleteIndex() }
+        if let failure, late == nil {
+            await failure.file.deleteIndex()
+            appState.clearIndexedVolumeIds()
+        }
         try await erase(appState.indexingPipeline ?? late?.pipeline)
         if let emptied {
             do {

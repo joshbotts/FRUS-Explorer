@@ -53,6 +53,8 @@ import Testing
 ///          finds nothing to do, where it gave them a model context for the app's batch
 ///   1.3 — L14: `BackgroundTaskIndexWorkTests`, below, for the index work a run waits for.
 ///          `TaskRunRecord` records that work's end, and L13's `waitUntil` is the file's to share
+///   1.4 — L167: `BackgroundTaskVolumesTests`, below, for the volumes a run takes. `WakeFixture` writes
+///          more than one volume
 @MainActor
 struct BackgroundTaskAppStateTests {
 
@@ -408,6 +410,62 @@ struct BackgroundTaskNextRunTests {
             try? await Task.sleep(for: .milliseconds(10))
         }
         return predicate()
+    }
+}
+
+/// A run of the background task takes the volumes whose indexing was cut short and then the ones that wait for their
+/// first pass, each once (L167).
+///
+/// ## The defect
+/// A run indexed the volumes in `interruptedVolumeIds` and, only where there were none, the downloaded volumes the index
+/// does not hold. So one volume that failed every time kept every waiting volume from being indexed in the background
+/// for as long as it stayed marked.
+///
+/// ## What it drives
+/// `runIndexingWake` over a volume cut short, whose file is not XML, and one that waits. The test is the pipeline's one
+/// reader of its progress, so it sees each pass's last update in order. A pass of its own after the run closes the
+/// record: once that pass's end has been read, so has every update the run sent.
+@MainActor
+struct BackgroundTaskVolumesTests {
+
+    /// The volume that waits for its first pass.
+    private static let waiting = "frus1969-76v01"
+    /// The volume cut short, which every pass fails to read.
+    private static let cutShort = "frus1969-76v02"
+    /// The volume the test indexes after the run.
+    private static let afterwards = "frus1969-76v03"
+
+    @Test("A run indexes the volume cut short, then the one that waits for its first pass, each once")
+    func aRunTakesBothKinds() async throws {
+        let fixture = try WakeFixture(volumeId: Self.waiting)
+        defer { fixture.remove() }
+        try "This is not a volume.".write(to: fixture.file(of: Self.cutShort), atomically: true, encoding: .utf8)
+        let state = AppState()
+        state.indexingPipeline = fixture.pipeline
+        state.interruptedVolumeIds = [Self.cutShort]
+        let updates = fixture.pipeline.progressStream
+        let reader = Task { () -> [String] in
+            var ended: [String] = []
+            for await update in updates where update.stage == .complete || update.stage == .failed {
+                ended.append(update.volumeId)
+                if update.volumeId == Self.afterwards { break }
+            }
+            return ended
+        }
+        let run = TaskRunRecord()
+        await FRUSExplorerApp.runIndexingWake(
+            appState: state,
+            bootSearchInfrastructure: {},
+            summarizeBatch: { false },
+            end: run.end)
+        try fixture.write(Self.afterwards)
+        try await fixture.pipeline.indexVolume(Self.afterwards)
+        let passes = await reader.value
+        #expect(passes == [Self.cutShort, Self.waiting, Self.afterwards], """
+            The run was to try \(Self.cutShort), which was cut short, and then \(Self.waiting), which waits for its \
+            first pass, once each. The passes that ended, with the test's own last: \(passes)
+            """)
+        #expect(run.completions == [true])
     }
 }
 
@@ -859,9 +917,9 @@ private final class ExpirationHandlerBox: Sendable {
     }
 }
 
-/// One volume on disk that nothing has indexed, and a pipeline over it.
+/// One volume on disk that nothing has indexed, and a pipeline over it. A test may write more.
 private struct WakeFixture: Sendable {
-    /// The temporary folder holding the volume and the index.
+    /// The temporary folder holding the volumes and the index.
     let folder: URL
     /// The pipeline a boot publishes.
     let pipeline: IndexingPipeline
@@ -869,10 +927,23 @@ private struct WakeFixture: Sendable {
     /// Writes one volume, `volumeId`, with one document, and opens a pipeline over it.
     @MainActor
     init(volumeId: String) throws {
-        let folder = FileManager.default.temporaryDirectory
+        folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("frus-background-wake-tests-\(UUID().uuidString)")
         let volumes = folder.appendingPathComponent("volumes")
         try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        let database = folder.appendingPathComponent("frus.db")
+        pipeline = try IndexingPipeline(fts5Store: try FTS5Store(databaseURL: database),
+                                        databaseURL: database, volumesDirectory: volumes)
+        try write(volumeId)
+    }
+
+    /// The file of `volumeId`.
+    func file(of volumeId: String) -> URL {
+        folder.appendingPathComponent("volumes").appendingPathComponent("\(volumeId).xml")
+    }
+
+    /// Writes `volumeId`, with one document.
+    func write(_ volumeId: String) throws {
         let xml = """
         <?xml version="1.0" encoding="UTF-8"?>
         <TEI xmlns="http://www.tei-c.org/ns/1.0">
@@ -885,11 +956,7 @@ private struct WakeFixture: Sendable {
           </div></div></body></text>
         </TEI>
         """
-        try xml.write(to: volumes.appendingPathComponent("\(volumeId).xml"), atomically: true, encoding: .utf8)
-        let database = folder.appendingPathComponent("frus.db")
-        self.folder = folder
-        pipeline = try IndexingPipeline(fts5Store: try FTS5Store(databaseURL: database),
-                                        databaseURL: database, volumesDirectory: volumes)
+        try xml.write(to: file(of: volumeId), atomically: true, encoding: .utf8)
     }
 
     /// Removes the folder.
