@@ -161,6 +161,7 @@ public struct CentralFilesReading: Sendable, Equatable {
 ///          `J. C. S. Files`, `J.C.S. Files` and `JCS Files` as one name. `normalized(_:)` keeps them apart: the index stores
 ///          what is read through it
 ///   1.12 — 2026-12-22 (L171, the owner's answer 796): a series the National Archives holds keys no collection
+///   1.13 — 2026-12-22 (L171, the owner's answer 797): the test for a film number is the parser's own pattern
 public enum CollectionKeying {
 
     // MARK: - Normal form
@@ -1188,10 +1189,11 @@ public enum CollectionKeying {
         pattern: #"^([A-Za-z]{1,6})(?=$|[\s(/\-–—]|\d)"#)
 
     /// The Central Foreign Policy File's own forms: a film number (`P840114–1808`,
-    /// `P–860122–0281`, `D 750010–1075`), a stated absence of one, the electronic telegrams, a
-    /// reel, or the Department's STARS record numbers.
+    /// `P–860122–0281`, `D 750010–1075`; `SourceNoteParser.filmNumberPattern`, which the parser
+    /// reads one by), a stated absence of one, the electronic telegrams, a reel, or the
+    /// Department's STARS record numbers.
     private static let filmFormRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"\b[PDN]\s?[–\-]?\s?\d{6}\s?[–—\-]\s?\d{4}\b|\[?no (?:film|N|reel) number|Electronic Telegrams|\b[PDN]-?Reel|\breel #|STARS"#,
+        pattern: #"\b\#(SourceNoteParser.filmNumberPattern)\b|\[?no (?:film|N|reel) number|Electronic Telegrams|\b[PDN]-?Reel|\breel #|STARS"#,
         options: .caseInsensitive)
 
     /// A range of years with both ends in 1964…1973 — NARA's blocks are 1964–66, 1967–69 and

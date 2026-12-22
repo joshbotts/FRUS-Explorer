@@ -690,6 +690,9 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         lot's own form ends. No code here changed
 ///  4.95 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 3): six documents leave the Central Decimal File
 ///         for the Department's own later files. No code here changed
+///  4.96 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 4): a document in the Central Foreign Policy File
+///         stores the film number its own citation prints, in the usual form, and an N-Reel's documents are archival
+///         neighbors. No code here changed
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2139,6 +2142,11 @@ public actor IndexingPipeline {
     ///     `frus1989-92v31` that cite STARS alone (d6, d44, d59, d64, d247) are stored as the three that print "Central Foreign
     ///     Policy File, STARS" are, era `cfpf`, and `frus1961-63v23` d477's "P9L THAI-US" as `POL THAI-US`, era
     ///     `subject_numeric`.
+    ///   - **Film numbers and file numbers** (the owner's answer 797): 24 documents of the Central Foreign Policy File stored
+    ///     the film number of a telegram that a remark cites, and now store their own citation's, which is none for 23. Another
+    ///     20 documents and two footnotes store the number that they print in another form (`P–820123–1427`, `D750134—1067`).
+    ///     The 91 documents that cite an N-Reel store what they did, and Archival Neighbors matches it now. Three decimal file
+    ///     numbers are read where a sentence in lower case follows them (`frus1955-57v17` d83 and d127, `frus1958-60v06` d321).
     public static let currentDateIndexVersion: Int = 81
 
     /// UserDefaults key under which the installed date-index version is persisted.
@@ -13963,7 +13971,7 @@ public actor IndexingPipeline {
     /// (`baseDocumentSourceRow`), so the segment match is a prefix over that stored
     /// form: exact (`CFPF P820123`) or dash-continued (`CFPF P820123–1320`). Both the
     /// en dash the corpus prints and a plain hyphen are matched. The identifier is
-    /// fixed-width (P/D + six digits), so the prefix cannot swallow a longer segment.
+    /// fixed-width (P, D or N, then six digits), so the prefix cannot swallow a longer segment.
     private func relatedByCFPFFilm(
         prefix: String,
         limit: Int,

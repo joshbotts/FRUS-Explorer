@@ -2538,6 +2538,42 @@ struct W17RouteArmsTests {
             #expect(result.basis == "CFPF film P820123")
         }
     }
+
+    /// An N-Reel is a film like the others, and a number printed another way is stored in the usual form, so its document
+    /// joins its film (L171, index version 81, the owner's answer 797). The notes are frus1981-88v04 d354's and d358's,
+    /// frus1969-76ve12 d133's, d201's and d222's, and frus1969-76ve14p1 d177's, each cut after what matters here.
+    @Test("An N-Reel's documents are neighbors, and so are those whose number is printed another way")
+    func everyFilmSegment() async throws {
+        func note(_ text: String) -> String { "<note type=\"source\">Source: \(text)</note><p>Text.</p>" }
+        try await withTempDir { dir in
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            let volDir = dir.appendingPathComponent("volumes")
+            try writeTEIVolume(
+                to: volDir.appendingPathComponent("frus1981-88v04.xml"),
+                volumeId: "frus1981-88v04",
+                documents: [
+                    ("d1", "<head>1. Telegram</head>" + note("Department of State, Central Foreign Policy File, Electronic Telegrams, N850001–0117. Secret; Niact Immediate; Nodis.")),
+                    ("d2", "<head>2. Telegram</head>" + note("Department of State, Central Foreign Policy File, Electronic Telegrams, N850001–0159. Secret; Niact Immediate; Nodis.")),
+                    ("d3", "<head>3. Memo</head>" + note("National Archives, RG 59, Central Foreign Policy Files, P–820123–1427. Secret; Nodis.")),
+                    ("d4", "<head>4. Memo</head>" + note("National Archives, RG 59, Central Foreign Policy File, P820123–1082. Secret; Exdis.")),
+                    ("d5", "<head>5. Memo</head>" + note("National Archives, RG 59, Central Foreign Policy Files, P –820117 – 1955. Confidential; Nodis.")),
+                    ("d6", "<head>6. Telegram</head>" + note("National Archives, RG 59, Central Foreign Policy Files. Limited Official Use. Repeated to USUN. USUN’s April 25 reply, telegram 1374, is ibid., P820123–0695.")),
+                ]
+            )
+            try await pipeline.indexVolume("frus1981-88v04")
+
+            let onTheNReel = try await pipeline.archivalNeighbors(forVolumeId: "frus1981-88v04", documentId: "d1")
+            #expect(onTheNReel.documents.map(\.documentId) == ["d2"])
+            #expect(onTheNReel.basis == "CFPF film N850001")
+            let onThePReel = try await pipeline.archivalNeighbors(forVolumeId: "frus1981-88v04", documentId: "d4")
+            #expect(onThePReel.documents.map(\.documentId) == ["d3"], "d6's remark cites that film, and its own citation gives none")
+
+            let stored = try HistoricalFrontMatterTests.column(
+                "SELECT document_id || ' ' || series_name FROM document_sources ORDER BY document_id", in: dir)
+            #expect(stored == ["d1 CFPF N850001–0117", "d2 CFPF N850001–0159", "d3 CFPF P820123–1427", "d4 CFPF P820123–1082",
+                               "d5 CFPF P820117–1955", "d6 CFPF"])
+        }
+    }
 }
 
 // MARK: - AliasFallbackCentralFilesTests (#1543, landing round 2)
@@ -11887,7 +11923,7 @@ struct HistoricalFrontMatterTests {
     }
 
     /// The first column of every row `sql` gives.
-    private static func column(_ sql: String, in dir: URL) throws -> [String] {
+    fileprivate static func column(_ sql: String, in dir: URL) throws -> [String] {
         var db: OpaquePointer?
         guard sqlite3_open_v2(dir.appendingPathComponent("test.sqlite").path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK,
               let db else { throw NSError(domain: "HistoricalFrontMatterTests", code: 1) }

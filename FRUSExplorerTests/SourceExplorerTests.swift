@@ -950,7 +950,8 @@ struct ArchivalNeighborMatchingTests {
         // record group to the series name.
         #expect(ParsedSourceNote.naraCollection(recordGroup: "84", series: "Moscow Post Files", lotFile: nil, box: nil).archivalNeighborKey == "RG 84: Moscow Post Files")
         #expect(ParsedSourceNote.naraCollection(recordGroup: "59", series: "Conference Files: FRC 83–0068", lotFile: nil, box: nil).archivalNeighborKey == "RG 59: Conference Files: FRC 83–0068")
-        // The CFPF film segment, both prefix letters.
+        // The CFPF film segment, each prefix letter. The N-Reels have routed since index version 81 (L171).
+        #expect(ParsedSourceNote.cfpfFile(fileIdentifier: "N850001–0117").archivalNeighborKey == "CFPF film N850001")
         #expect(ParsedSourceNote.cfpfFile(fileIdentifier: "P820123–1320").archivalNeighborKey == "CFPF film P820123")
         #expect(ParsedSourceNote.cfpfFile(fileIdentifier: "D780225-0373").archivalNeighborKey == "CFPF film D780225")
         // The CIA job arm has routed since #808; the key closing that mirror hole.
@@ -1625,7 +1626,8 @@ struct SubjectNumericExplorerTests {
     /// carries a film number, matched on the film, and whose designation was not a class
     /// (frus1969-76ve09p2/d84, without the `Summary:` sentence the volume prints first); A18 made
     /// its designation a class, so it too is matched on its class, and the corpus holds no other
-    /// note of the shape. Until index version 69 a National-Archives-led note whose series does not
+    /// note of the shape. Since index version 81 the parse takes no number from a remark (L171, the
+    /// owner's answer 797), so the note has no other key. Until index version 69 a National-Archives-led note whose series does not
     /// name the central files was a second, matched by collection on that series
     /// (frus1964-68v34/d1): it is matched on its class now, and has the file's own sentence. A note
     /// that is no Subject-Numeric citation keeps its own two.
@@ -1650,11 +1652,11 @@ struct SubjectNumericExplorerTests {
         if case .cfpfFile = filmParse {} else {
             Issue.record("frus1969-76ve09p2/d84 no longer parses as the Central Foreign Policy File")
         }
-        #expect(filmParse.archivalNeighborKey == "CFPF film D760430")
+        // The film number is a remark's telegram's, and was this note's key until index version 81.
+        #expect(filmParse.archivalNeighborKey == nil)
         #expect(CollectionKeying.isSubjectNumericCitation(parsed: filmParse, note: byFilm))
         // Since index version 70 (A18) `SAUDI` and `ARABIA` are area words, so the designation is
-        // the class `POL IRAN-SAUDI ARABIA`: the class outranks the film, as it outranks a series,
-        // and the note has the file's own sentence. Until 70 it was matched on the film alone and
+        // the class `POL IRAN-SAUDI ARABIA`, and the note has the file's own sentence. Until 70 it was matched on the film alone and
         // kept the generic sentence; no corpus note of that shape — a film number beside a
         // designation that is no class — is left (none of the 4,117 CFPF-worded notes that store
         // no class prints a designation beside its film number).

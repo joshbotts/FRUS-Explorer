@@ -360,15 +360,16 @@ public enum ParsedSourceNote: Sendable, Equatable {
     }
 
     /// The film-segment prefix of a CFPF identifier (`P820123–1320` → `P820123`,
-    /// `D780225–0373` → `D780225`), or `nil` when the identifier does not carry the
-    /// P-reel / D-film shape.
+    /// `D780225–0373` → `D780225`, `N850001–0117` → `N850001`), or `nil` when the identifier
+    /// carries no film number. The N-Reels are read since index version 81 (the owner's answer
+    /// 797): 91 documents store one and had no archival neighbors, and 43 of them share a film.
     ///
     /// The segment is the only cohort key a CFPF citation has — measured over the live
     /// index (2026-08-27), P-reel segments cluster genuinely (`P820123` → 41 documents)
     /// while whole-identifier equality almost never repeats (largest: 3).
     public static func cfpfFilmPrefix(of fileId: String) -> String? {
         let trimmed = fileId.trimmingCharacters(in: .whitespaces)
-        guard let first = trimmed.first, first == "P" || first == "D" else { return nil }
+        guard let first = trimmed.first, "PDN".contains(first) else { return nil }
         let digits = trimmed.dropFirst().prefix(while: \.isNumber)
         guard digits.count == 6 else { return nil }
         let prefix = String(first) + digits
@@ -657,6 +658,10 @@ public struct ArchiveCitation: Sendable {
 ///          (`lotFileNorm(_:)`), and an office's initials after a number aren't the lot's letter
 ///   1.36 — 2026-12-22 (L171, index version 81, the owner's answer 797): a note that cites STARS alone is the Central Foreign
 ///          Policy File's, and a misprinted "P9L" is the Subject-Numeric category POL
+///   1.37 — 2026-12-22 (L171, index version 81, the owner's answer 797): a Central Foreign Policy File note shows the film
+///          number its own citation prints, never a remark's, and the number is read in every form the volumes print
+///          (`printedFilmNumber(in:)`). An N-Reel has archival neighbors, and a file number before a sentence in lower case
+///          is read
 public struct SourceNoteParser {
 
     public init() {}
@@ -2896,7 +2901,7 @@ public struct SourceNoteParser {
     private func tryAADTelegrams(_ text: String) -> ParsedSourceNote? {
         guard text.range(of: "Access to Archiv", options: .caseInsensitive) != nil
                 || text.contains("aad.archives.gov") else { return nil }
-        return .cfpfFile(fileIdentifier: extractCFPFIdentifier(from: text))
+        return .cfpfFile(fileIdentifier: Self.cfpfFilmNumber(in: text))
     }
 
     // MARK: - Full Narrative (Era 3c / Era 4)
@@ -2966,27 +2971,38 @@ public struct SourceNoteParser {
         return String(text[r])
     }
 
-    /// Extracts a CFPF record identifier (P/D/N reel number) from text.
-    ///
-    /// Examples: `P840114–1808`, `D740218–0840`, `N760031–0012`
-    private func extractCFPFIdentifier(from text: String) -> String? {
-        Self.cfpfFilmNumber(in: text)
-    }
-
     /// The first CFPF film number in `text` — a P-, D- or N-Reel number, `P840114–1808`,
     /// `D740218–0840`, `N760031–0012` — or `nil`. The rule a source note's `.cfpfFile` case has
     /// always read, public so that the footnote grammar's Central Foreign Policy File anchor reads
     /// a film number by the same rule (decision 191).
+    ///
+    /// Since index version 81 a number printed another way is read too, and given in the usual form (the owner's answer 797):
+    /// `P–820123–1427` and `D 750010–1075` with a dash or a space after the letter, `D750134—1067` with a long dash, and
+    /// `P –820117 – 1955` with spaces around it. A number in the usual form keeps the dash it was printed with. One with a
+    /// digit too few or too many is a misprint, and gives none (`D76015–0911`, `frus1969-76ve11p1` d142).
     public static func cfpfFilmNumber(in text: String) -> String? {
-        guard let regex = cfpfFilmNumberRegex,
-              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
-              let r = Range(match.range(at: 1), in: text) else { return nil }
-        return String(text[r])
+        printedFilmNumber(in: text)?.number
     }
 
-    /// The film-number pattern ``cfpfFilmNumber(in:)`` reads.
-    private static let cfpfFilmNumberRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"\b([PDN]\d{6}[–\-]\d{4})\b"#)
+    /// The first film number in `text`, as it is printed there and as ``cfpfFilmNumber(in:)`` gives it. A rule that takes the
+    /// number out of the text needs the first.
+    static func printedFilmNumber(in text: String) -> (printed: String, number: String)? {
+        guard let regex = filmNumberRegex,
+              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              let whole = Range(match.range, in: text), let letter = Range(match.range(at: 1), in: text),
+              let film = Range(match.range(at: 2), in: text), let frame = Range(match.range(at: 3), in: text) else { return nil }
+        let printed = String(text[whole])
+        // The usual form is the letter, six digits, a dash and four digits, with nothing between.
+        let isUsual = printed.count == 12 && !printed.contains("—")
+        return (printed, isUsual ? printed : "\(text[letter])\(text[film])–\(text[frame])")
+    }
+
+    /// A film number in any of its printed forms: its letter, the film and the frame. `CollectionKeying`'s test of the
+    /// file's forms is built on it, so that a number read here is one there too.
+    static let filmNumberPattern = #"([PDN])\s?[–—-]?\s?(\d{6})\s?[–—-]\s?(\d{4})"#
+
+    private static let filmNumberRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"\b\#(filmNumberPattern)\b"#)
 
     /// Determines the record group for a lot file based on its letter designator.
     ///
@@ -3044,7 +3060,7 @@ public struct SourceNoteParser {
         // Central Foreign Policy Files / P-Reel / D-Reel / N-Reel → .cfpfFile
         // (checked BEFORE tryNARACollection because CFPF notes include "RG 59"
         //  and would otherwise be misclassified as .naraCollection)
-        if let cfpfResult = tryCFPFCollection(body, claim: claim) { return cfpfResult }
+        if let cfpfResult = tryCFPFCollection(claim) { return cfpfResult }
 
         // National Archives or WNRC with an RG number → .naraCollection
         if let naraResult = tryNARACollection(claim) { return naraResult }
@@ -3520,17 +3536,15 @@ public struct SourceNoteParser {
             if body.range(of: pat, options: .caseInsensitive) != nil { return true }
         }
         if body.range(of: #"\bSTARS\b"#, options: .regularExpression) != nil { return true }
-        // Reel identifier: letter + 6 digits + en-dash or hyphen + 4 digits
-        if body.range(of: #"\b[PDN]\d{6}[–\-]\d{4}\b"#, options: .regularExpression) != nil {
-            return true
-        }
-        return false
+        return Self.cfpfFilmNumber(in: body) != nil
     }
 
-    /// A note whose claim names the Central Foreign Policy File. The film number is still looked for in the whole note.
-    private func tryCFPFCollection(_ body: String, claim: ArchiveClaim) -> ParsedSourceNote? {
+    /// A note whose claim names the Central Foreign Policy File, with the film number the claim prints. Until index version 81
+    /// the number was looked for in the whole note, and 23 documents whose own citation gives none, or a misprinted one, showed
+    /// the number of a telegram that a remark cites (the owner's answer 797).
+    private func tryCFPFCollection(_ claim: ArchiveClaim) -> ParsedSourceNote? {
         guard matchesCFPF(claim.searched) else { return nil }
-        return .cfpfFile(fileIdentifier: extractCFPFIdentifier(from: body))
+        return .cfpfFile(fileIdentifier: Self.cfpfFilmNumber(in: claim.text))
     }
 
     // MARK: - Lot File (narrative)
@@ -4769,6 +4783,7 @@ public struct SourceNoteParser {
             // A designator printed with the classification run on after it, without a stop
             // (`POL 26 S VIET Top Secret; Emergency`): the marking is not part of the file (#1514).
             trimmed = Self.cuttingRunOnClassification(trimmed)
+            trimmed = Self.cuttingLowerCaseSentence(trimmed)
             let isDesignator = trimmed.contains(where: { $0.isNumber })
                 || ParsedSourceNote.isDigitlessSubjectNumeric(Self.withoutClosingStop(trimmed))
             guard isDesignator, trimmed.count < 60 else { continue }
@@ -4792,6 +4807,20 @@ public struct SourceNoteParser {
                 Self.joiningTitleYears(trimmed, following: segments[(index + 1)...]))
         }
         return nil
+    }
+
+    /// A decimal file number and its item, a stop, and a sentence that opens in lower case. The sentence split ends a citation
+    /// only before a capital, so the number's segment ran on past the length gate, and the note gave no file.
+    private static let lowerCaseSentenceRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"^(\d{3}[^\s,;]*/[^\s,;]*\d)\.\s+[a-z][\s\S]*$"#)
+
+    /// `candidate` without a sentence that opens in lower case after its file number: `320/2–1157. a marginal notation
+    /// indicates the letter was delivered to Johnson on February 22.` (`frus1955-57v17` d127) is `320/2–1157`. Three notes print
+    /// one (the owner's answer 797).
+    private static func cuttingLowerCaseSentence(_ candidate: String) -> String {
+        guard let regex = lowerCaseSentenceRegex else { return candidate }
+        return regex.stringByReplacingMatches(
+            in: candidate, range: NSRange(candidate.startIndex..., in: candidate), withTemplate: "$1")
     }
 
     /// `candidate` without the stop that closes its sentence — unless that stop closes an

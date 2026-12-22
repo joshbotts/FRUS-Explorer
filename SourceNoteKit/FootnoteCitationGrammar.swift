@@ -162,6 +162,8 @@ public struct FootnoteArchivalCitation: Sendable, Equatable {
 ///   1.9 — 2026-12-22 (L171, index version 81, the owner's answer 814): a pair of parentheses inside a lot's name ends
 ///          no clause (``FootnoteCitationScanner/endOfParentheses(inLotNameOf:openedAt:after:)``), and *No.* before a
 ///          number is not the word "no" of an absence claim
+///   1.10 — 2026-12-22 (L171, index version 81, the owner's answer 797): a film number is read in every form the volumes
+///          print (``SourceNoteParser/printedFilmNumber(in:)``)
 public struct FootnoteCitationScanner: Sendable {
 
     /// How many body footnotes back an `Ibid.` may reach for the unit it inherits.
@@ -268,8 +270,8 @@ public struct FootnoteCitationScanner: Sendable {
         // Policy File — the file of the citation within reach, or, first in the document, of the
         // document's own source note. Anything but the film number (and a box or a date) after the
         // `Ibid.` names a unit of its own, as for a lot or a library.
-        if Self.isIbidClause(clause), let film = SourceNoteParser.cfpfFilmNumber(in: clause),
-           Self.ibidStandsAlone(clause, removing: film) {
+        if Self.isIbidClause(clause), let (printed, film) = SourceNoteParser.printedFilmNumber(in: clause),
+           Self.ibidStandsAlone(clause, removing: printed) {
             let withinReach = lastArchival.map { ordinal - $0.ordinal <= Self.ibidReach } ?? false
             if withinReach, case .cfpfFile? = lastArchival?.citation.parsed {
                 return FootnoteArchivalCitation(anchor: .centralForeignPolicyFile,
