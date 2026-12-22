@@ -1173,7 +1173,8 @@ private final class DrawnMarks {
 ///   1.0 — L132 (#2230, #2231): initial implementation
 ///   1.1 — L162: the page's presence is read in `CorpusVolumePresence(of:in:)`, which this target runs; and an open
 ///          chapter reads itself again after an update (the owner's answer 732); and the page and chapter of a removed
-///          volume from the reader's own file say so (the owner's answer 738)
+///          volume from the reader's own file say so (the owner's answer 738); and an open chapter whose volume has
+///          gone offers its download
 struct CorpusBrowserFollowsTheLibraryWiringTests {
 
     /// The app's source folder.
@@ -1225,10 +1226,11 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
                 "the queue observer that heard only the page's own download is back")
         #expect(window.contains("""
                         if appState.downloadQueue.contains(volume.volumeId) {
-                            downloadingView
+                            CorpusVolumeDownloadingView()
                         } else if appState.manifestStore.downloadableEntry(forVolumeId: volume.volumeId) == nil {
             """), "the prompt no longer draws a download another window started")
-        #expect(window.components(separatedBy: "dm.enqueueDownload(volume)").count == 2, """
+        // The page's own request, and an open chapter's once its volume has gone.
+        #expect(window.components(separatedBy: "dm.enqueueDownload(volume)").count == 3, """
             a download button asks for the download by itself again, and waits on Downloading… when none is coming
             """)
         let ask = try #require(window.range(of: "private func requestDownload() {"))
@@ -1265,6 +1267,61 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
                 "a read that began before an update can put the old documents back over the new")
     }
 
+    @Test("An open chapter whose volume has gone offers the download its volume's page offers, and follows it")
+    func theChapterFollowsARemoval() throws {
+        let window = try Self.source("App/MacCorpusBrowserWindow.swift")
+        let start = try #require(window.range(of: "private struct CorpusSectionDocumentView: View {"))
+        let chapter = window[start.upperBound...]
+        // Before the app's services have started, no volume is known to have gone.
+        #expect(chapter.contains("""
+                private var isGone: Bool {
+                    appState.downloadManager != nil
+                        && !appState.isVolumeDownloaded(volumeId) && !appState.isVolumeIndexed(volumeId)
+                }
+            """))
+        #expect(chapter.contains("""
+                        if isGone {
+                            goneContent
+                        } else {
+                            sectionContent
+                        }
+            """), "an open chapter lists the documents of a volume that has gone")
+        // The page's own views, so that a chapter and its volume's page, one step up, say the same.
+        #expect(chapter.contains("""
+                    if let volume = appState.manifestStore.downloadableEntry(forVolumeId: volumeId) {
+                        if downloadRequested || appState.downloadQueue.contains(volumeId) {
+                            CorpusVolumeDownloadingView()
+                        } else {
+                            CorpusVolumeNotDownloadedView(volume: volume) { requestDownload(of: volume) }
+                        }
+                    } else {
+                        CorpusVolumeRemovedView()
+                    }
+            """))
+        let ask = try #require(chapter.range(of: "private func requestDownload(of volume: VolumeManifestEntry) {"))
+        let askEnd = try #require(chapter.range(of: "\n    }\n", range: ask.upperBound..<chapter.endIndex))
+        let request = chapter[ask.upperBound..<askEnd.lowerBound]
+        #expect(request.contains("let outcome = await dm.enqueueDownload(volume)"))
+        #expect(request.contains("if outcome == .alreadyDownloaded { appState.volumeFilesDidChange() }"),
+                "a file the chapter finds already here leaves the window's counts and marks behind it")
+        #expect(request.contains("if CorpusVolumePageFollow.reopensAfter(outcome) { downloadRequested = false }"),
+                "Download Volume waits on Downloading… for good when no download is coming")
+        // Each way the download can end takes the chapter off "Downloading…".
+        #expect(chapter.contains("""
+                    .onChange(of: CorpusVolumePresence(of: volumeId, in: appState)) { old, new in
+                        guard downloadRequested else { return }
+                        if CorpusVolumePageFollow.follow(from: old, to: new, in: .downloading) != .nothing { downloadRequested = false }
+                    }
+            """), "a download cancelled in another window leaves an open chapter on Downloading… for good")
+        let failed = try #require(chapter.range(of: ".onChange(of: appState.downloadFailures[volumeId]) { previous, failure in"),
+                                  "an open chapter no longer hears its volume's download fail")
+        let handler = chapter[failed.upperBound...].prefix(400)
+        #expect(handler.contains("downloadRequested = false"),
+                "a download that failed leaves an open chapter on Downloading… for good")
+        #expect(handler.contains("AccessibilityNotification.Announcement(DownloadFailureNotice.announcement(for: failure)).post()"),
+                "VoiceOver isn't told that the download failed")
+    }
+
     @Test("The page and the chapter of a removed volume from the reader's own file say so, with no button (answer 738)")
     func aRemovedOwnFileIsNamed() throws {
         let window = try Self.source("App/MacCorpusBrowserWindow.swift")
@@ -1286,26 +1343,10 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
                             // L162 (the owner's answer 738): the reader's own file, which the app can't download.
                             CorpusVolumeRemovedView()
                         } else {
-                            notDownloadedView
+                            CorpusVolumeNotDownloadedView(volume: volume, requestDownload: requestDownload)
                         }
             """), "the page offers a download that can't start")
-        // The chapter.
-        let start = try #require(window.range(of: "private struct CorpusSectionDocumentView: View {"))
-        let chapter = window[start.upperBound...]
-        #expect(chapter.contains("""
-                        if isGone {
-                            CorpusVolumeRemovedView()
-                        } else {
-                            sectionContent
-                        }
-            """), "an open chapter lists the documents of a volume that has gone")
-        #expect(chapter.contains("""
-                private var isGone: Bool {
-                    appState.downloadManager != nil
-                        && !appState.isVolumeDownloaded(volumeId) && !appState.isVolumeIndexed(volumeId)
-                        && appState.manifestStore.downloadableEntry(forVolumeId: volumeId) == nil
-                }
-            """))
+        // The chapter says it too, by `goneContent`, which `theChapterFollowsARemoval()` reads.
         // The words, and nothing to press.
         let view = try #require(window.range(of: "private struct CorpusVolumeRemovedView: View {"))
         let end = try #require(window.range(of: "\n}\n", range: view.upperBound..<window.endIndex))
