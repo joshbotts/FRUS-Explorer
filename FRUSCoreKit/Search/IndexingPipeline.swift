@@ -688,6 +688,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         `is_front_matter`, and the editors' own stores 1 as before (`DocumentCacheRow.frontMatterMark`)
 ///  4.94 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 2): a lot's `lot_file_norm` ends where the
 ///         lot's own form ends. No code here changed
+///  4.95 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 3): six documents leave the Central Decimal File
+///         for the Department's own later files. No code here changed
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2133,6 +2135,10 @@ public actor IndexingPipeline {
     ///     lot's title, a folder or "Lot File" had run into `lot_file_norm` on 39 `document_sources` rows in 21 volumes
     ///     (`64D563FILESOFTHEPOLICYPLANNINGSTAFF`), and an office's initial on two `volume_sources` rows (`80D212S`). Each
     ///     now stores its lot's own key, so Archival Neighbors and a collection's documents count it with the others.
+    ///   - **Six documents filed under the Central Decimal File after it had closed** (the owner's answer 797): the five of
+    ///     `frus1989-92v31` that cite STARS alone (d6, d44, d59, d64, d247) are stored as the three that print "Central Foreign
+    ///     Policy File, STARS" are, era `cfpf`, and `frus1961-63v23` d477's "P9L THAI-US" as `POL THAI-US`, era
+    ///     `subject_numeric`.
     public static let currentDateIndexVersion: Int = 81
 
     /// UserDefaults key under which the installed date-index version is persisted.

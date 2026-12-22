@@ -253,8 +253,6 @@ struct SubjectNumericCitationTests {
     @Test("A central-files citation that gives no form is not placed", arguments: [
         // frus1958-60v05mSupp/co_d36 — the name alone.
         "Source: Department of State, Central Files. Secret; Official-Informal. 2 pages not declassified.",
-        // frus1961-63v23/d477 — an OCR slip for POL.
-        "Source: Department of State, Central Files, P9L THAI-US. Secret. Repeated to Bangkok, Karachi, Manila.",
         // Constructed, on the personnel files' form (`123 Clark, Lewis`): a decimal number the class
         // grammar cannot read. Until index version 77 this was frus1951-54Iran/d86's `888. 10/7–1852`,
         // which 77 reads (#2079, a class spaced after its dot): `spacedClassGivesItsForm`.

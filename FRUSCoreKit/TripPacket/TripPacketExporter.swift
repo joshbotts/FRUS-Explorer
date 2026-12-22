@@ -1059,8 +1059,8 @@ public struct TripPacketExporter {
     /// the document carries — the same by-the-number rule the catalog client documents.
     ///
     /// The form is TESTED, not read off the first character (#1514's fold-in): the parser stores
-    /// folder titles and record numbers as central-file designations too (`1966 FE Weekly Staff
-    /// Meetings`, `Document Number 89075018`), and the first digit or letter put them in NARA's
+    /// folder titles as central-file designations too (`1966 FE Weekly Staff Meetings`, and until
+    /// index version 81 `Document Number 89075018`), and the first digit or letter put them in NARA's
     /// template as a decimal or Subject-Numeric file. See ``isDecimalFileDesignation(_:)`` and
     /// ``isSubjectNumericDesignation(_:)``.
     public var cribExamples: [CribExample] {

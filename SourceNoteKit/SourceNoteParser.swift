@@ -655,6 +655,8 @@ public struct ArchiveCitation: Sendable {
 ///          "File", "Files" or "Folder" alone gives none
 ///   1.35 — 2026-12-22 (L171, index version 81, the owner's answer 797): a lot's key ends where the lot's own form ends
 ///          (`lotFileNorm(_:)`), and an office's initials after a number aren't the lot's letter
+///   1.36 — 2026-12-22 (L171, index version 81, the owner's answer 797): a note that cites STARS alone is the Central Foreign
+///          Policy File's, and a misprinted "P9L" is the Subject-Numeric category POL
 public struct SourceNoteParser {
 
     public init() {}
@@ -690,10 +692,22 @@ public struct SourceNoteParser {
         return regex.stringByReplacingMatches(in: text, range: ns, withTemplate: "Files")
     }
 
+    /// `text` with "P9L" read as "POL", the political category of the Department's Subject-Numeric files, which began in
+    /// 1963. `frus1961-63v23` d477 gives "Central Files, P9L THAI-US", a slip for the "POL THAI-US" of d476 beside it, and no
+    /// other source note or footnote does. With no category to go by, the document went under the Central Decimal File, which
+    /// had closed (the owner's answer 797).
+    ///
+    /// Read before a note's file is and before its class is, so the two agree. What the index stores as the note's own text
+    /// stays as printed.
+    static func respellingMisprintedCategory(_ text: String) -> String {
+        guard text.contains("P9L ") else { return text }
+        return text.replacingOccurrences(of: #"\bP9L(?=\s[A-Z])"#, with: "POL", options: .regularExpression)
+    }
+
     /// Parses `sourceNote` and returns the best-matched `ParsedSourceNote`.
     public func parse(_ sourceNote: String) -> ParsedSourceNote {
-        let trimmed = Self.foldOCRKeywords(
-            sourceNote.trimmingCharacters(in: .whitespacesAndNewlines))
+        let trimmed = Self.respellingMisprintedCategory(Self.foldOCRKeywords(
+            sourceNote.trimmingCharacters(in: .whitespacesAndNewlines)))
         guard !trimmed.isEmpty else { return .unrecognized(rawText: sourceNote) }
 
         // A U.N. document symbol is a publication (#1489). First, because `tryDecimalFile`'s
@@ -1433,7 +1447,7 @@ public struct SourceNoteParser {
         // A footnote's reading of initials and of the four files in words (index version 80, the owner's answer 704),
         // and of a file's mark (index version 81, answer 766). A footnote's clause reaches here read so already, and
         // reading it again changes nothing.
-        let reading = FootnoteCitationScanner.classReading(of: text)
+        let reading = FootnoteCitationScanner.classReading(of: respellingMisprintedCategory(text))
         // Every dotted class in its one spelling (index version 77, the owner's answer "As proposed").
         return readClassLocation(inCitation: reading, volumeYear: volumeYear).map(canonicalDecimalSpelling)
     }
@@ -3489,6 +3503,10 @@ public struct SourceNoteParser {
     ///
     /// Patterns detected:
     /// - "Central Foreign Policy File" — literal series name used in FRUS citations
+    /// - "STARS" — a part of that file, by the volume's own notes: `frus1989-92v31` prints "Central Foreign Policy File, STARS,
+    ///   Document Number 198930120-0" in three and "STARS, Document Number 198921085-0" alone in five. No other volume cites
+    ///   it, and this one doesn't say what the letters stand for. Until index version 81 the five were filed under the Central
+    ///   Decimal File, which closed in January 1963 (the owner's answer 797)
     /// - P-Reel / D-Reel / N-Reel — microfilm reel designations
     /// - P######–#### / D######–#### / N######–#### — specific reel record identifiers
     private func matchesCFPF(_ body: String) -> Bool {
@@ -3501,6 +3519,7 @@ public struct SourceNoteParser {
         for pat in literalPatterns {
             if body.range(of: pat, options: .caseInsensitive) != nil { return true }
         }
+        if body.range(of: #"\bSTARS\b"#, options: .regularExpression) != nil { return true }
         // Reel identifier: letter + 6 digits + en-dash or hyphen + 4 digits
         if body.range(of: #"\b[PDN]\d{6}[–\-]\d{4}\b"#, options: .regularExpression) != nil {
             return true
@@ -4276,8 +4295,7 @@ public struct SourceNoteParser {
     /// A Department-led note stays where `matchesCentralFiles` puts it when the citation names the
     /// central files (`departmentCentralFilesRegex`), cites a file number (a digit-led first segment,
     /// a Subject-Numeric designator, or any segment the shared class grammar reads as a class:
-    /// `Conference Files, 396.1–GE/7–1855`), or cites `STARS`, the Department's electronic central
-    /// record system of 1989–92. Otherwise:
+    /// `Conference Files, 396.1–GE/7–1855`). Otherwise:
     /// - a lot printed without the word `Lot` after its series' colon (`OAS Files: 60 D 665`) is
     ///   `.lotFile`;
     /// - anything else is `.namedFileSeries`, named `Department of State, <series>` — the agency at
@@ -4311,7 +4329,6 @@ public struct SourceNoteParser {
         }
         // A file number, a designator or a class keeps the note a central file.
         guard let initial = name.first, initial.isLetter, initial.isUppercase,
-              name.range(of: #"^STARS\b"#, options: .regularExpression) == nil,
               !([name] + segments).contains(where: Self.isCentralFileDesignator)
         else { return nil }
         let rest = segments
