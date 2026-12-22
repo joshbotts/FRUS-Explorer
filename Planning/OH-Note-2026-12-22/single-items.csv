@@ -1,0 +1,13 @@
+mark,volume,document,line,what the file has,what it should be,evidence
+question,frus1865p4,d899,58032,"An undated address, given limits of April 9 and April 15, 1865","April 15, 1865, or a few days later","The address answers news that reached Switzerland “by telegraph last Saturday,” which was April 15 (frus1865p3 d225, of April 18). So April 15 is its earliest day, not its latest."
+confirmed,frus1870,d131,19065,Its first source note reads “No. 92.]”,“No. 131.”,"The List of Papers numbers it 131 (Mr. De Long to Mr. Fish, Oct. 10). No. 92 is the despatch’s own number."
+confirmed,frus1870,d230,34903,Its first source note reads “No. 23.”,“No. 231.”,The List of Papers numbers it 231 (Sept. 26).
+confirmed,frus1870,d282,40555,The head of the paper filed inside it reads “Mr. Be Long”,“Mr. De Long”,"The writer is the minister to Japan, Mr. De Long: the List of Papers has the despatch as No. 284, of “Jan. 22,” with “do” under his name."
+confirmed,frus1871,d168,43186,"The five inclosures of paper No. 153 (d167) are documents of their own, d168 to d172",Attachments of d167,"The List of Papers has no row for any of the five. It gives No. 153 as “inclosing correspondence between the diplomatic corps and Count Bismarck, and also other correspondence.”"
+confirmed,frus1888p1,d3,18475,"frus:doc-dateTime-min is November 19, 1887","November 29, 1887","The document’s date is printed and stored as November 29, 1887, and frus:doc-dateTime-max follows it."
+confirmed,frus1969-76v22,d51,11854,Note 2: “President Nixon resigned on August 8.”,August 9,"He announced it on August 8, 1974, and resigned on August 9 (frus1969-76v38p1 d37, among others)."
+confirmed,frus1969-76v33,d73,25435,"“After Richard Nixon resigned on August 8, 1974”",August 9,"He announced it on August 8, 1974, and resigned on August 9 (frus1969-76v38p1 d37, among others)."
+confirmed,frus1969-76v38p1,d84,29947,"Note 2 cites the New York Times of January 20, 1976","January 20, 1977","The document’s source note dates the same day’s paper, with the interview, January 20, 1977."
+confirmed,frus1969-76ve11p1,d21,17794,The source note: “President Nixon resigned on August 8.”,August 9,"He announced it on August 8, 1974, and resigned on August 9 (frus1969-76v38p1 d37, among others)."
+confirmed,frus1977-80v27,,871,Its lists of 153 persons and 143 abbreviations and terms are linked by none of its 100 documents,"Links, as in every other volume with such lists but one","No document carries persName/@corresp, gloss/@target or a pointer in its own @ana."
+question,frus1981-88v16,,739,"Its 88 documents name people and terms only in each document’s own @ana (1,041 pointers)","Links in the text, if that is what is meant",No other volume does this.

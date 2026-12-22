@@ -2072,6 +2072,37 @@ They are the planning session's, and the owner can change any of them.
 1229. **A job number is told by its repository.** All 2,420 source notes with one have "Central Intelligence Agency" as theirs, and no other lot number does.
 1230. **A lot cited through the National Archives keeps the box its note stores** (68 notes). There each box is a target of its own, so its label has to say which.
 
+### L177's, 2026-12-22
+
+*1231, 1232 and 1243 are the owner's: answers 827, 841 and 843. The rest are L177's own, and stand until the owner keeps them or says otherwise.*
+
+1231. **One note to the Office of the Historian is drafted, for the owner to read, change and file** (the owner's answer 827, "Yes, draft it", at 13:23:11 UTC on 2026-12-22, over "Not now" and over hearing more first). It joins November's finished draft, `OH-Note-2026-11-06.md`, which was never filed, and the errors found since. Nothing goes to the Office unless the owner sends it. The orchestrator's advice, given with the question: send it after 1.1.1 is out, because the Office's corrections change volumes the release is built from.
+
+1232. **The owner kept L169's and L167's own choices** (the owner's answer 841, "Keep them all", at 15:57:53 UTC on 2026-12-22, the recommended choice, over changing some, and over hearing more): decisions 1198 to 1204, 1207 to 1217 and 1220 to 1230, 29 in all. The owner had a list of the 13 a reader would notice, with the way not taken where there was one, and a picture of the four menus of 1216 and 1217 before and after, and was told that keeping them all covers the other 16. The introductions of the two lists above stay as they are: this decision answers them.
+
+1233. **What settles a wrong date:** a file number, a List of Papers, a reply, a receipt, a heading, or the same meeting in another volume. A document's place between its neighbors counts only when the printed date fits there and the stored one doesn't. An enclosure can't be later than the despatch that carried it. A row that none of these settles is a question.
+
+1234. **What settles a wrong page link** is what its own sentence says it cites. Where that is another *Foreign Relations* volume, both pages were read.
+
+1235. **A date the volume's editors corrected in brackets is an error when the correction is a firm day, month or year,** since the Office's guidelines have a mark for a value corrected to follow the editors (`#date_editorial-correction`). A correction the editors doubted, or one of an hour, is a question about the Office's practice.
+
+1236. **A time printed "Z" and stored in another zone is an error.** The Office's own stylesheet gives such a time `+00:00`.
+
+1237. **The note's order:** documents' own dates first, since the stored date decides where a document falls in a search by date; then page links; then papers filed inside others; and questions about practice last.
+
+1238. **One script holds the rules and the verdicts,** and stops when a rule finds a date or a link that no verdict covers, so no row can go out unread. It reads the files from git, and touches no checkout. At a later commit it looks for each row by the words around it, since lines and document numbers move.
+
+1239. **Of November's three findings in passing, one goes in:** the five inclosures of `frus1871`'s paper No. 153 made documents of their own, which the List of Papers settles. The two wrong page numbers in `frus1870`'s List of Papers, and the year of `frus1867p1`'s `d380`, stay out: only the page can settle the first, and the print has the second.
+
+1240. **October's report is corrected on one point,** in two sentences the owner can take out. It said that none of its errors is visible to validation. The Office's rule `date-matches-attributes` warns about 343 of the 383 wrong dates. That comes from a copy of the rule in Python, and not from a run of the Office's.
+
+1241. **November's note is marked as replaced, and stays where it is.** The session log cites its path, and the new script reads its list of papers.
+
+1242. **The note says that an AI model read the rows,** and asks the Office to look at one before it changes a file, in a sentence the owner can take out. October's report didn't say who had read its rows. "Confirmed" is a request to change a file, so the reader should know whose word it is.
+
+1243. **The note goes into the public repository as it stands** (the owner's answer 843, "Yes, as it stands", at 16:44:23 UTC on 2026-12-22, the recommended choice, over changing it first, and over hearing more first), so that its links to the lists work. The two sentences on October's report, the one that says an AI model did the reading, and the questions all stay in. The owner was told that anyone can read it there before it's sent, Part B included, and that it can still be changed. **This isn't a yes to sending it:** nothing goes to the Office but by the owner's own hand, and the advice is after 1.1.1.
+    - **Changed since the owner read it,** at the orchestrator's request: item 4 says why two of the dates change year, and Part B says what the orchestrator checked and names the four volumes of 1945 that have a List of Papers. Naming them showed that one sentence of Part A's limits was wrong, and it now gives the count, 161 of 553.
+
 ---
 
 ## 1. The rows, in landing order
@@ -2147,6 +2178,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L155 | — | The watchdog ends a launch hang at once and records the runner's disk | After L154 (answers 675 and 677) | — |
 | L156 | — | The Live Activity tests wait for the queue to open before they wait for it to end | After L155 (answer 683) | — |
 | L157 | — | C's watchdog times a silence from the log's last write and keeps its evidence through a failure or a cancellation | After L156 (answer 685) | — |
+| L177 | — | One note to the Office of the Historian, on errors in its files | The note itself: to read, change and file (answer 827) | — |
 
 **After the reset:** the copy rows for Archives and the analytics screens are L175 and L176. The analytics one follows L171 and L172, whose sentences it mustn't undo.
 
@@ -3775,6 +3807,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **Captures it makes stale,** the owner's to retake: `ipad/trip-packet.png`, `ipad/trip-packet-options.png` and `macos/trip-packet.png`, whose first target is now *S/S–NSC Files, Lot 63 D 351, RG 59, Department of State*. The App Store's frame 05 is made from the first and the last of them, and the website's tour picture `packet.jpg` is cut from the first. All of them are right for 1.1, so they go with 1.1.1's own.
 - **For the TestFlight notes:** "An Archives Visit now calls a lot file by the name FRUS prints for it, such as S/S–NSC Files. And a volume that couldn't be indexed is marked at once, not after the next launch."
 - **Owed after the merge:** the web edition's note, and the memory hub's record.
+- **Merged** as #2327, `4c8efe9c`, a squash onto `b47112aa` (#2326, L169's) at 16:00:10 UTC on 2026-12-22, by the orchestrator, from its head `f31adb7a`, whose tree, `c60bed0f1`, it keeps; auto-merge was off, and it closed no issue. A passed, and GitHub gave B no runner, so it merged on the Mac's landing set (the owner's answer 648). Recorded by L177, at its head.
 
 **L168. The days two presidents share, in the app** (the owner's answers 722 and 723, decisions 1139 and 1140). Medium, about L97's size; shared code, and a new bundled file. After L167. No index change.
 - **What it does:** 146 documents are placed one by one, from a list that ships with the app, and a rule places any that aren't on it. Three places take the list: the administration profiles' generator, the semantic map's term scope, and the Collections chronology.
@@ -4059,6 +4092,47 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **For the TestFlight notes:** none; testers see no change.
 - **Owed:** after the merge, the memory hub's record. No shared code changed, so the web edition has no note.
 - **Merged** as #2307, `6918a187`, a squash onto `b6addd78` (#2306, L156's) at 19:53:36 UTC on 2026-12-18, from its head `d398d1de`, whose tree, `6439ae7a7`, it keeps; auto-merge was off, and it closed no issue. A and B passed. Recorded by L143, at its head.
+
+**L177. One note to the Office of the Historian, on errors in its files** (the owner's answer 827, decision 1231). Documents and data only, and a great deal of reading. Started 2026-12-22. R14 doesn't wait for it.
+- **What it makes:** the note, in two parts: one the owner can send as it stands, and one for the owner alone. Beside it, one read-only script and a list for each kind of error. November's note is marked as replaced.
+- **What it may not do:** post anything, download a page image, or put a row in the note that nobody has read.
+- **After it lands:** one command says what still stands at any later commit of the Office's, and on which line.
+
+**L177's record, 2026-12-22.** Built on `claude/l177-office-note` from `v2` at `73aec70f` (#2325), in its own session, in the worktree L163 left, `l163-pre-1906-placement-e5de95`. It changes files under `Planning/` alone: no app code, no test and no bundled file. Nothing was posted to the Office. `v2` was merged in at `4c8efe9c` (#2327): the plan's decisions and the session log met L169's and L167's, which stay first.
+
+- **What it made:** `OH-Note-2026-12-22.md`, and in the folder of that name `office_errors.py` (standard library alone), its printout `summary.txt`, and ten lists.
+- **What the note reports,** at the Office's `e971439bc`, each count "at least":
+
+| | What | How many |
+|---|---|---|
+| 1 | Documents' own dates that aren't the ones printed | 383 in 122 volumes |
+| 2 | Page links that open the wrong page | 2,115 in 219 volumes |
+| 3 | Papers filed inside an earlier paper (November's) | 196 in 44 volumes, and 8 questions |
+| 4 | Old-style dates stored as if new style | 237 in 45 volumes |
+| 5 | Times printed "Z" and stored in another zone | 96 in 7 volumes |
+| 6 | Clock times that aren't the ones printed | 214 in 116 volumes |
+| 7 | Dates of enclosures, and others inside documents | 194 in 76 volumes |
+| 8 | Dates the editors corrected, stored uncorrected | 331 in 134 volumes, 201 of them questions |
+| 9 to 11 | Two volumes' lists, printed numbers stored as source notes, and single items (November's, but for most of the last) | 2, 385 and 10 |
+
+- **More than the brief had.** Its first look read only a plain "Month D, YYYY" in a document's first date, and one volume's links. Part B's B.2 sets the two side by side.
+- **One cause each, by the look of it:** `frus1977-80v03`'s 70 dates, where every 4th to 9th of a month is stored as the 1st; `frus1950v07`'s 18, a month early; the month of receipt in `frus1870` and `frus1871`; `frus1865p3`'s 21 between `d371` and `d403`, each stored as the 3rd, the 4th or the 8th of its month; and page numbers linked wherever one was printed, 1,734 of them to a page of their own volume.
+- **Found on the way:**
+    - The Office's own rule warns about most of the wrong dates already. It gives 3,774 warnings in all. For 1,183 the only reason is an afternoon hour printed `p. m.` with a space, or `p.m`, which it reads as morning.
+    - `frus1881`'s `d636` was first called right, and isn't: it prints the old style alone, and its own note says so. A search for others like it found eight.
+- **Checked:**
+    - **November's two scripts,** run again at `e971439bc`: all five items on the same lines, and both lists byte for byte.
+    - **Every candidate,** read where it stands. The script stopped on about 80 that had been read as right and not recorded.
+    - **Forty confirmed rows at random, read again** as if new: none changed its mark, and one got a better reason. **Forty links more:** none wrong, and one missed neighbor added.
+    - **All 348 quotations in the lists** looked up in the files. Three weren't word for word, and were corrected.
+    - **The script twice at `e971439bc`:** the same eleven files, byte for byte. **At a made-up later commit,** in a clone of the row's own (corrections, moved lines, a paper restored with every document after it renumbered, and one new error): it found every row, said which were corrected, and named the new error. **At the Office's files of 2025-09-29:** every row but two, whose volumes had no documents yet.
+    - **By the orchestrator,** before the owner saw the note (from 16:34 to 16:41 UTC): all 4,159 rows looked up at their lines, 62 drawn at random read with their reasons and agreed with, both commands run, and the group claims tried with code of its own. It asked why the year of two old-style dates changes, which the list now says, and for the names of the four later volumes that have a List of Papers.
+    - **Naming those four found a wrong sentence.** The note had said that every volume after 1945 but four has none, as November's summary does. The four are of 1945 (`frus1945v01`, `frus1945Malta`, `frus1945Berlinv01` and `frus1945Berlinv02`), and no volume from 1946 on has one. A second count of all 553, by November's definition, gives its figures: 161 have one and 392 have none. The note now gives the whole count.
+- **Not run:** the Office's own rule, which was copied into Python (it gives the right answer on all seven dates of the Office's test of it); and any build or test here, since no code changed. No page image was downloaded: 191 rows wait on the page, and Part B lists them. Links outside documents weren't read.
+- **Repository checks:** `Scripts/check_repo_hygiene.py` passed 7 of 7.
+- **For the TestFlight notes:** none.
+- **The owner let it into the repository** as it stands (decision 1243). **What still waits on the owner:** B.1's five choices, and sending it. The links in Part A work once this is on `v2`.
+- **Owed:** after the merge, the memory hub's record. No shared code changed, so the web edition has no note.
 
 ---
 
@@ -4469,6 +4543,7 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 - **Once 1.1.1 is done and checked, if the Office hasn't published:** whether it waits (decision 851).
 - **For 1.1.1:** the version number; TestFlight's archives, uploads and tags; the device pass; the map's region names; the shard push; App Store Connect; and the Privacy Policy pasted again, once L174 lands (decision 1164).
 - **For after 1.1.1:** the iCloud schema deploy that a collection's own numbers need (decision 1156, answer 764).
+- **After 1.1.1 is out:** reading, changing and filing the note to the Office of the Historian, `OH-Note-2026-12-22.md` (L177). Its Part B has the five things to decide, and the command that says what still stands that day.
 - **Keep until R14 has used it:** `~/Library/Caches/FRUS-Explorer/r11/`.
 - **Whenever they like:** deleting R12's test leftovers, and the iPad's sysdiagnose in Downloads, which has been read (the owner's checklist, §5); and archiving R11's session from the sidebar.
 
