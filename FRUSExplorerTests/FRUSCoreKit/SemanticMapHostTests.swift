@@ -36,6 +36,8 @@ import SemanticVectorsKit
 ///   1.0 — 2026-11-24: FRUS Explorer Light's S28a — the map's rules moved into FRUSCoreKit
 ///   1.1 — 2026-11-27: row L32 of the plan of record from 2026-11-25 (#1986) — a slice with no dated
 ///          volume, which trapped on the unchanged kit, and a slice with one
+///   1.2 — 2026-12-21 (row L169, the owner's answer 728): a zoomed figure's line in the method says which part of the
+///         map it shows, and no longer that its numbers restore the view; a zoomed slice's plate counts its documents
 @Suite("Semantic map — the rules over a host's values")
 struct SemanticMapHostTests {
 

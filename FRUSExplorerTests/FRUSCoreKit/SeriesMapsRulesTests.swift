@@ -39,6 +39,8 @@ import SemanticVectorsKit
 ///   1.6 — 2026-12-08 (row Copy-4, the owner's answers 304, 306 and 307): the labels sentence under a scope, the era
 ///          and archival lenses' color sentences, and a scope's name that ends in punctuation
 ///   1.7 — 2026-12-17 (row L137, #2265): a graph's name kept off the marker drawn around a small scope's documents
+///   1.8 — 2026-12-21 (row L169, the owner's answer 728): under a scope, the plate of a graph that shows no label says
+///         that it only colors
 @Suite("Series maps — the chronology and the graph under a scope")
 struct SeriesMapsRulesTests {
 

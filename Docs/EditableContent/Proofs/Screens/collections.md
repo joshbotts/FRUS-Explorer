@@ -12,19 +12,19 @@ Every text here was built under one fixed host: FRUS Explorer 1.1, in English (U
 
 The active project is “Berlin Crisis, 1961”. The list shows every project's collections, then only the project's, with four others hidden, then one, then none.
 
-> Showing collections from every project, including ones outside “Berlin Crisis, 1961”.
+> Showing collections from every project, including ones outside “Berlin Crisis, 1961.”
 
 ¶1 · the banner over the list · `collections.filterBanner.showingAll`
 
-> Showing collections for “Berlin Crisis, 1961”. 4 other collections are hidden.
+> Showing collections for “Berlin Crisis, 1961.” 4 other collections are hidden.
 
 ¶2 · the banner over the list · `collections.filterBanner.filtered.withHidden.many %1$@ %2$@`
 
-> Showing collections for “Berlin Crisis, 1961”. 1 other collection is hidden.
+> Showing collections for “Berlin Crisis, 1961.” 1 other collection is hidden.
 
 ¶3 · the banner over the list · `collections.filterBanner.filtered.withHidden.one %1$@ %2$@`
 
-> Showing collections for “Berlin Crisis, 1961”.
+> Showing collections for “Berlin Crisis, 1961.”
 
 ¶4 · the banner over the list · `collections.filterBanner.filtered.noHidden`
 

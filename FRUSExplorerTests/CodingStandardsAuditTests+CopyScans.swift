@@ -178,7 +178,8 @@ import Foundation
 ///         `CountCopy.phrase`, so the ceiling goes 240 → 0; the header says what the list held. The prose those forms
 ///         replaced had 15 entries in `coverageBaseline`, which the Copy-4 scans' history below records
 ///   1.37 — 2026-12-21 (row L169): a scan of its own section at the end: a period or a comma goes inside a closing
-///         quotation mark (the owner's answer 728)
+///         quotation mark (the owner's answer 728). The number scan's baseline drops the map's frame line, which groups its
+///         counts, and the coverage scan's drops Facets' line under its name, which is five words now
 extension CodingStandardsAuditTests {
 
     // MARK: - The tree
@@ -3624,7 +3625,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `numberBaseline`. Lower it with every entry deleted.
-    static let numberBaselineCeiling = 62
+    static let numberBaselineCeiling = 61
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
     static let numberScanExemptionsCeiling = 29
@@ -3679,7 +3680,6 @@ extension CodingStandardsAuditTests {
         #"../FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | graph.a11y.extended %@ %lld"#,
         #"../FRUSCoreKit/Models/NotesPaneSnapshot.swift | settings.notes.showing %lld %@"#,
         #"../FRUSCoreKit/RelatedDocuments/SimilarityModel.swift | related.why.cited %lld"#,
-        #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.frame %lld %lld %lld %lld %@"#,
         #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.frame.labels %lld %lld"#,
         #"../FRUSCoreKit/Semantic/SemanticMapLens.swift | semanticMap.scope.summary.v3 %@ %lld %lld"#,
         #"../FRUSCoreKit/Semantic/SemanticMapSlice.swift | semanticMap.caveat.slice.position.v2 %@ %@ %lld"#,
@@ -3741,7 +3741,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 579
+    static let coverageBaselineCeiling = 578
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -4107,7 +4107,6 @@ extension CodingStandardsAuditTests {
         #"search.filters.preparing"#,
         #"search.filters.toggle.help"#,
         #"search.meaning.placeholder"#,
-        #"search.mode.denominator.facets"#,
         #"search.pageSize.help"#,
         #"search.personref.help"#,
         #"search.preparing.detail"#,
@@ -4357,7 +4356,7 @@ extension CodingStandardsAuditTests {
 ///
 /// Version history:
 ///   1.0 — 2026-12-21: row L169. On `bb54ab91` it flagged 43 of the 203 literals that hold a closing curly mark, or a
-///         straight one in shown text: the 36 that row moved, and the seven in `closingMarkExceptions`
+///         straight one in shown text: the 36 that row changed, and the seven in `closingMarkExceptions`
 extension CodingStandardsAuditTests {
 
     /// Entries in `closingMarkExceptions`. Lower it with every entry deleted.

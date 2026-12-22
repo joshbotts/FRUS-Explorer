@@ -191,140 +191,140 @@ Review Changes…
 <!-- END SOURCE: research.action.reviewChanges -->
 
 #### Done
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 187–187 | key: document.review.done | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 189–189 | key: document.review.done | shared: iOS+macOS (single edit point) -->
 
 Done
 
 <!-- END SOURCE: document.review.done -->
 
 #### Loading
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 283–283 | key: document.review.loading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 285–285 | key: document.review.loading | shared: iOS+macOS (single edit point) -->
 
 Reading the change record…
 
 <!-- END SOURCE: document.review.loading -->
 
 #### What Changed — header
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 310–310 | key: document.review.change.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 312–312 | key: document.review.change.header | shared: iOS+macOS (single edit point) -->
 
 What Changed
 
 <!-- END SOURCE: document.review.change.header -->
 
 #### What Changed — vanished
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 285–286 | key: document.review.vanished | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 288–289 | key: document.review.vanished | shared: iOS+macOS (single edit point) -->
 
 This document is no longer in the volume — either a volume update removed it, or a change to how the app reads the volume no longer finds it. Everything you attached to it is kept until you remove it.
 
 <!-- END SOURCE: document.review.vanished -->
 
 #### What Changed — nothing recorded
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 293–294 | key: document.review.noChange | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 296–297 | key: document.review.noChange | shared: iOS+macOS (single edit point) -->
 
 No change to this document is recorded on this device.
 
 <!-- END SOURCE: document.review.noChange -->
 
 #### Mark Reviewed button
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 303–303 | key: document.review.markReviewed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 305–305 | key: document.review.markReviewed | shared: iOS+macOS (single edit point) -->
 
 Mark Reviewed
 
 <!-- END SOURCE: document.review.markReviewed -->
 
 #### What Changed — footer
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 312–313 | key: document.review.change.footer.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 315–316 | key: document.review.change.footer.v2 | shared: iOS+macOS (single edit point) -->
 
-Marking the document reviewed clears it from “Changed by an update”. With iCloud sync it reaches your other devices too, a few seconds after they next sync or when they next open. Highlights stay flagged until you confirm each one, and the next update re-opens the document if it changes again.
+Marking the document reviewed clears it from “Changed by an update.” With iCloud sync it reaches your other devices too, a few seconds after they next sync or when they next open. Highlights stay flagged until you confirm each one, and the next update re-opens the document if it changes again.
 
 <!-- END SOURCE: document.review.change.footer.v2 -->
 
 #### Highlights — header
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 326–326 | key: document.review.highlights.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 328–328 | key: document.review.highlights.header | shared: iOS+macOS (single edit point) -->
 
 Highlights
 
 <!-- END SOURCE: document.review.highlights.header -->
 
 #### Highlights — footer
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 327–328 | key: document.review.highlights.footer.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 330–331 | key: document.review.highlights.footer.v2 | shared: iOS+macOS (single edit point) -->
 
 Confirm keeps a highlight exactly where it is and clears its warning everywhere you are signed in. Where the app can find the passage again it offers to move the highlight, showing you the words and what surrounds them — it never moves one on its own, and it never guesses when the words appear more than once.
 
 <!-- END SOURCE: document.review.highlights.footer.v2 -->
 
 #### Highlight with no stored passage
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 342–342 | key: document.review.highlight.noPassage | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 344–344 | key: document.review.highlight.noPassage | shared: iOS+macOS (single edit point) -->
 
 Highlighted passage
 
 <!-- END SOURCE: document.review.highlight.noPassage -->
 
 #### Highlight — Confirm
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 369–369 | key: document.review.highlight.confirm | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 371–371 | key: document.review.highlight.confirm | shared: iOS+macOS (single edit point) -->
 
 Confirm
 
 <!-- END SOURCE: document.review.highlight.confirm -->
 
 #### Highlight — Remove
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 380–380 | key: document.review.highlight.remove | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 382–382 | key: document.review.highlight.remove | shared: iOS+macOS (single edit point) -->
 
 Remove…
 
 <!-- END SOURCE: document.review.highlight.remove -->
 
 #### Highlight standing — orphaned
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1057–1058 | key: document.review.highlight.orphaned | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1059–1060 | key: document.review.highlight.orphaned | shared: iOS+macOS (single edit point) -->
 
 The document it was made on is no longer in the volume.
 
 <!-- END SOURCE: document.review.highlight.orphaned -->
 
 #### Highlight standing — aligned
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1062–1063 | key: document.review.highlight.aligned | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1064–1065 | key: document.review.highlight.aligned | shared: iOS+macOS (single edit point) -->
 
 Matches the current text.
 
 <!-- END SOURCE: document.review.highlight.aligned -->
 
 #### Highlight standing — stale
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1065–1066 | key: document.review.highlight.stale | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1067–1068 | key: document.review.highlight.stale | shared: iOS+macOS (single edit point) -->
 
 Made against an earlier version of the text — its position may have moved.
 
 <!-- END SOURCE: document.review.highlight.stale -->
 
 #### Highlight standing — stale, no passage
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1068–1069 | key: document.review.highlight.stale.noPassage | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1070–1071 | key: document.review.highlight.stale.noPassage | shared: iOS+macOS (single edit point) -->
 
 Made against an earlier version of the text, and the words it covered were not stored — it can only be checked by eye.
 
 <!-- END SOURCE: document.review.highlight.stale.noPassage -->
 
 #### Highlight standing — unverifiable
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1071–1072 | key: document.review.highlight.unverifiable | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1073–1074 | key: document.review.highlight.unverifiable | shared: iOS+macOS (single edit point) -->
 
 This device has no record to compare it against.
 
 <!-- END SOURCE: document.review.highlight.unverifiable -->
 
 #### Other Annotations — header
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 594–594 | key: document.review.other.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 596–596 | key: document.review.other.header | shared: iOS+macOS (single edit point) -->
 
 Other Annotations
 
 <!-- END SOURCE: document.review.other.header -->
 
 #### Other Annotations — none
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 538–538 | key: document.review.other.none | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 540–540 | key: document.review.other.none | shared: iOS+macOS (single edit point) -->
 
 No other annotations on this document.
 
 <!-- END SOURCE: document.review.other.none -->
 
 #### Other Annotations — notes
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 514–517 | keys: document.review.other.notes.one, document.review.other.notes.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 516–519 | keys: document.review.other.notes.one, document.review.other.notes.many | shared: iOS+macOS (single edit point) -->
 
 **One:** %@ note
 
@@ -333,7 +333,7 @@ No other annotations on this document.
 <!-- END SOURCE: document.review.other.notes.one/.many -->
 
 #### Other Annotations — tags
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 519–522 | keys: document.review.other.tags.one, document.review.other.tags.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 521–524 | keys: document.review.other.tags.one, document.review.other.tags.many | shared: iOS+macOS (single edit point) -->
 
 **One:** %@ tag
 
@@ -342,7 +342,7 @@ No other annotations on this document.
 <!-- END SOURCE: document.review.other.tags.one/.many -->
 
 #### Other Annotations — collections
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 524–527 | keys: document.review.other.collections.one, document.review.other.collections.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 526–529 | keys: document.review.other.collections.one, document.review.other.collections.many | shared: iOS+macOS (single edit point) -->
 
 **One:** in %@ collection
 
@@ -351,7 +351,7 @@ No other annotations on this document.
 <!-- END SOURCE: document.review.other.collections.one/.many -->
 
 #### Other Annotations — summaries
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 529–532 | keys: document.review.other.summaries.one, document.review.other.summaries.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 531–534 | keys: document.review.other.summaries.one, document.review.other.summaries.many | shared: iOS+macOS (single edit point) -->
 
 **One:** %@ summary
 
@@ -360,70 +360,70 @@ No other annotations on this document.
 <!-- END SOURCE: document.review.other.summaries.one/.many -->
 
 #### Other Annotations — visit plan
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 533–534 | key: document.review.other.visit | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 535–536 | key: document.review.other.visit | shared: iOS+macOS (single edit point) -->
 
 in an archive-visit plan
 
 <!-- END SOURCE: document.review.other.visit -->
 
 #### Other Annotations — footer
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 602–603 | key: document.review.other.footer.v3 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 604–605 | key: document.review.other.footer.v3 | shared: iOS+macOS (single edit point) -->
 
 These carry no position in the text, so the app cannot judge them against the change — it can take you to them, and it can summarize the document again. Review them by eye; a summary describes the text as it was when it was written, and the app cannot tell you which of these predate the correction.
 
 <!-- END SOURCE: document.review.other.footer.v3 -->
 
 #### Other Annotations — footer when no summary can be made
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 605–606 | key: document.review.other.footer.noSummarizer.v3 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 607–608 | key: document.review.other.footer.noSummarizer.v3 | shared: iOS+macOS (single edit point) -->
 
 These carry no position in the text, so the app cannot judge them against the change — it can only take you to them. Review them by eye; a summary describes the text as it was when it was written, and the app cannot tell you which of these predate the correction.
 
 <!-- END SOURCE: document.review.other.footer.noSummarizer.v3 -->
 
 #### Other Annotations — make another summary
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 677–678 | key: document.review.other.summarizeAgain | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 679–680 | key: document.review.other.summarizeAgain | shared: iOS+macOS (single edit point) -->
 
 Summarize Again
 
 <!-- END SOURCE: document.review.other.summarizeAgain -->
 
 #### Other Annotations — Summarize Again will substitute a prompt
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 666–667 | key: document.review.summarizeAgain.fallback %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 668–669 | key: document.review.summarizeAgain.fallback %@ | shared: iOS+macOS (single edit point) -->
 
 Summarize Again will use “%@” — the prompt that made the newest summary is no longer on this device.
 
 <!-- END SOURCE: document.review.summarizeAgain.fallback %@ -->
 
 #### Other Annotations — a new summary was added
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 762–763 | key: document.review.other.summarizeAgain.done | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 764–765 | key: document.review.other.summarizeAgain.done | shared: iOS+macOS (single edit point) -->
 
 A new summary was added. The earlier ones are kept — step through them in the document’s Summary panel.
 
 <!-- END SOURCE: document.review.other.summarizeAgain.done -->
 
 #### Other Annotations — Edit Tags
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 568–569 | key: document.review.other.editTags | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 570–571 | key: document.review.other.editTags | shared: iOS+macOS (single edit point) -->
 
 Edit Tags…
 
 <!-- END SOURCE: document.review.other.editTags -->
 
 #### Other Annotations — a note with nothing written in it yet
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 885–885 | key: document.review.other.note.untitled | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 887–887 | key: document.review.other.note.untitled | shared: iOS+macOS (single edit point) -->
 
 Open note
 
 <!-- END SOURCE: document.review.other.note.untitled -->
 
 #### Other Annotations — open an archive-visit plan
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 583–584 | key: document.review.other.openPlan %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 585–586 | key: document.review.other.openPlan %@ | shared: iOS+macOS (single edit point) -->
 
 Open the plan “%@”
 
 <!-- END SOURCE: document.review.other.openPlan %@ -->
 
 #### Other Annotations — closing the plan editor
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 245–246 | key: document.review.other.plan.done | shared: iOS only — #1462: the Mac opens the plan in the Archives Visits window, not this sheet -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 248–249 | key: document.review.other.plan.done | shared: iOS only — #1462: the Mac opens the plan in the Archives Visits window, not this sheet -->
 
 Done
 
@@ -670,42 +670,42 @@ a real correction changes is renumbering, where the document id now names a diff
 document and the passage is elsewhere rather than gone.
 
 #### Move button
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 359–359 | key: document.review.highlight.move | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 361–361 | key: document.review.highlight.move | shared: iOS+macOS (single edit point) -->
 
 Move Here
 
 <!-- END SOURCE: document.review.highlight.move -->
 
 #### Found, unmoved
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1029–1030 | key: document.review.search.here | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1031–1032 | key: document.review.search.here | shared: iOS+macOS (single edit point) -->
 
 Found once, still in this position.
 
 <!-- END SOURCE: document.review.search.here -->
 
 #### Found at a new position
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1032–1033 | key: document.review.search.moved | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1034–1035 | key: document.review.search.moved | shared: iOS+macOS (single edit point) -->
 
 Found once, at a new position in the corrected text.
 
 <!-- END SOURCE: document.review.search.moved -->
 
 #### Found far away
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1035–1036 | key: document.review.search.far | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1037–1038 | key: document.review.search.far | shared: iOS+macOS (single edit point) -->
 
 Found once, but far from where it was. This can mean the document was renumbered and this one is not the same document — check it before moving anything by hand.
 
 <!-- END SOURCE: document.review.search.far -->
 
 #### Not found
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1038–1039 | key: document.review.search.notFound | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1040–1041 | key: document.review.search.notFound | shared: iOS+macOS (single edit point) -->
 
 Not found in the current text. The passage may have been edited, or this document may have been renumbered.
 
 <!-- END SOURCE: document.review.search.notFound -->
 
 #### Found more than once
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1042–1045 | keys: document.review.search.ambiguous.one, document.review.search.ambiguous.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1044–1047 | keys: document.review.search.ambiguous.one, document.review.search.ambiguous.many | shared: iOS+macOS (single edit point) -->
 
 **One:** Found %@ time, so the app cannot tell which one is yours.
 
@@ -714,7 +714,7 @@ Not found in the current text. The passage may have been edited, or this documen
 <!-- END SOURCE: document.review.search.ambiguous.one/.many -->
 
 #### Too short to search
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1047–1048 | key: document.review.search.tooShort.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 1049–1050 | key: document.review.search.tooShort.v2 | shared: iOS+macOS (single edit point) -->
 
 Too short to look for: a passage this brief can repeat, so finding it once would not prove anything.
 
@@ -815,21 +815,21 @@ all, because a footnote selection reports text without offsets, and it is perfec
 its sentence has to say how it was taken, never that something moved.
 
 #### Quotations — header
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 428–428 | key: document.review.excerpts.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 430–430 | key: document.review.excerpts.header | shared: iOS+macOS (single edit point) -->
 
 Quotations
 
 <!-- END SOURCE: document.review.excerpts.header -->
 
 #### Quotations — footer
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 429–430 | key: document.review.excerpts.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 432–433 | key: document.review.excerpts.footer | shared: iOS+macOS (single edit point) -->
 
 A quotation is a copy, so a correction cannot change what it prints — what it can change is whether those words are still in the record it cites. This is the same check that runs when a collection is exported, and it reads the whole document, footnotes included. So a quotation can be affected by a correction described above as touching only the notes, and a quotation can fail this check for reasons older than any correction. Nothing here edits or removes a quotation: it belongs to its collection, and the collection editor is where you change it.
 
 <!-- END SOURCE: document.review.excerpts.footer -->
 
 #### Quotation — checking
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 461–462 | key: document.review.excerpt.checking | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentChangeReviewSheet.swift | lines: 464–465 | key: document.review.excerpt.checking | shared: iOS+macOS (single edit point) -->
 
 Checking this quotation against the current text…
 
@@ -3220,7 +3220,7 @@ Keeps the seven settings below as a template you name.
 <!-- END SOURCE: collection.savedTemplate.saved -->
 
 #### Same Settings for Others…, the action and the sheet's title
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSameSettingsSheet.swift | CollectionSameSettingsSheet.title, actionTitle | lines: 179–184 | keys: collection.sameSettings.title, collection.sameSettings.action | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSameSettingsSheet.swift | CollectionSameSettingsSheet.title, actionTitle | lines: 181–186 | keys: collection.sameSettings.title, collection.sameSettings.action | shared: iOS+macOS (single edit point) -->
 
 *On a document's row in the outline, in its menu (a long-press on iPhone and iPad, a right-click on the Mac) and as a VoiceOver action, on every platform, where the collection holds another document and is not a smart collection. The sheet's title is the action's name without its ellipsis.*
 
@@ -3231,18 +3231,18 @@ Keeps the seven settings below as a template you name.
 <!-- END SOURCE: collection.sameSettings.title -->
 
 #### The settings of %@, and what is never given
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSameSettingsSheet.swift | CollectionSameSettingsSheet.content | lines: 199–202 | keys: collection.sameSettings.source.header %@, collection.sameSettings.source.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSameSettingsSheet.swift | CollectionSameSettingsSheet.content | lines: 201–204 | keys: collection.sameSettings.source.header %@, collection.sameSettings.source.footer | shared: iOS+macOS (single edit point) -->
 
 *The sheet's first section lists the eight settings the document gives, each as its settings show it (*Follow the collection: Full document*, *On*, a prompt's name), under the document's name.*
 
 **Header:** The settings of %@
 
-**Footer:** Gives the eight settings above, as they are here. A setting on “Follow” stays “Follow”, so a document elsewhere in the collection may get a different value. Titles, date lines, selected notes and highlights, and headnote text are never changed.
+**Footer:** Gives the eight settings above, as they are here. A setting on “Follow” stays “Follow,” so a document elsewhere in the collection may get a different value. Titles, date lines, selected notes and highlights, and headnote text are never changed.
 
 <!-- END SOURCE: collection.sameSettings.source.header %@ -->
 
 #### Give them to
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSameSettingsSheet.swift | CollectionSameSettingsSheet.content | lines: 208–224 | keys: collection.sameSettings.none, collection.sameSettings.targets.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSameSettingsSheet.swift | CollectionSameSettingsSheet.content | lines: 210–226 | keys: collection.sameSettings.none, collection.sameSettings.targets.header | shared: iOS+macOS (single edit point) -->
 
 *The second section: the collection's other documents, each chosen with a tap, and Choose All. A collection with no other document says so in its place.*
 
@@ -3253,7 +3253,7 @@ Keeps the seven settings below as a template you name.
 <!-- END SOURCE: collection.sameSettings.none -->
 
 #### Give These Settings
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSameSettingsSheet.swift | CollectionSameSettingsSheet.content | lines: 232–237 | keys: collection.sameSettings.give.none, collection.sameSettings.give.one, collection.sameSettings.give.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSameSettingsSheet.swift | CollectionSameSettingsSheet.content | lines: 234–239 | keys: collection.sameSettings.give.none, collection.sameSettings.give.one, collection.sameSettings.give.many | shared: iOS+macOS (single edit point) -->
 
 *The button, which counts the documents chosen; with none chosen it is not offered. `%@` is the count.*
 
@@ -3275,7 +3275,7 @@ Keeps the seven settings below as a template you name.
 <!-- END SOURCE: collection.sameSettings.done.unchanged.one -->
 
 #### This document is no longer in the collection.
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSameSettingsSheet.swift | CollectionSameSettingsSheet.content | lines: 253–253 | key: collection.sameSettings.gone | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSameSettingsSheet.swift | CollectionSameSettingsSheet.content | lines: 255–255 | key: collection.sameSettings.gone | shared: iOS+macOS (single edit point) -->
 
 *In the sheet's place where the document was deleted, on another device or in another window, while the sheet was open.*
 
@@ -4635,7 +4635,7 @@ Finish Sending to Zotero Library…
 
 #### A document's Share popover — a send to finish (Mac)
 <!-- In place of "Send to Zotero Library" while this document has a stopped send to the connected account. -->
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | DocumentSharePopover.body | lines: 1561–1562 | key: document.share.finishZoteroLibrary.mac | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | DocumentSharePopover.body | lines: 1563–1564 | key: document.share.finishZoteroLibrary.mac | shared: macOS only -->
 
 Finish Sending to Zotero Library
 
@@ -5055,28 +5055,28 @@ Corpus: the map is a bundled artifact covering all %1$lld documents in the publi
 <!-- END SOURCE: semanticMap.export.caveat.corpus.whole %lld -->
 
 #### Corpus: the map covers all %1$@ FRUS Explorer counted in the…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 488–489 | key: semanticMap.export.caveat.corpus.counted %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 508–509 | key: semanticMap.export.caveat.corpus.counted %@ %@ -->
 
 Corpus: the map covers all %1$@ FRUS Explorer counted in the published series on %2$@, and draws them whether or not a volume has been downloaded. *(Interpolated with the documents the map places and their noun, “314,616 documents”, and the day the map counted them, “October 15, 2026”, written in your region’s form.)*
 
 <!-- END SOURCE: semanticMap.export.caveat.corpus.counted %@ %@ -->
 
 #### Corpus: the map covers all %1$@ FRUS Explorer counted in the… on a server (#2197)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 490–491 | key: semanticMap.export.caveat.corpus.counted.server %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 510–511 | key: semanticMap.export.caveat.corpus.counted.server %@ %@ -->
 
 Corpus: the map covers all %1$@ FRUS Explorer counted in the published series on %2$@, and draws them whether or not a volume is on this server. *(In place of the sentence above where the host keeps its volumes on a server, as the web edition does. Interpolated as the sentence above. The app never prints it.)*
 
 <!-- END SOURCE: semanticMap.export.caveat.corpus.counted.server %@ %@ -->
 
 #### Only the %@ indexed on this device can be opened from it.
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 500–501 | key: semanticMap.export.caveat.corpus.reach %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 520–521 | key: semanticMap.export.caveat.corpus.reach %@ -->
 
 Only the %@ indexed on this device can be opened from it. *(Interpolated with the indexed volumes as a count and its noun — “1 volume”, “12 volumes” (#1374 review, round 1, where it read “1 volume(s)”).)*
 
 <!-- END SOURCE: semanticMap.export.caveat.corpus.reach %@ -->
 
 #### Only the %@ indexed on this server can be opened from it. (#2197)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 502–503 | key: semanticMap.export.caveat.corpus.reach.server %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 522–523 | key: semanticMap.export.caveat.corpus.reach.server %@ -->
 
 Only the %@ indexed on this server can be opened from it. *(In place of the sentence above where the host keeps its volumes on a server, as the web edition does. Interpolated as the sentence above. The app never prints it.)*
 
@@ -5107,42 +5107,42 @@ The current scope covers %@ of those documents; every count in this export is ta
 <!-- END SOURCE: semanticMap.export.caveat.scoped.v2 %@ -->
 
 #### The current scope covers %@ of those documents, and this table… (L126)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 525–526 | key: semanticMap.export.caveat.scoped.table %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 545–546 | key: semanticMap.export.caveat.scoped.table %@ -->
 
 The current scope covers %@ of those documents, and this table counts only documents inside it. *(In the regions’ CSV, for a scope of whole volumes. Interpolated with the scope’s documents on the map, grouped: “10,476”.)*
 
 <!-- END SOURCE: semanticMap.export.caveat.scoped.table %@ -->
 
 #### This table counts only documents inside the current scope. (L126)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 513–514 | key: semanticMap.export.caveat.scoped.table.described -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 533–534 | key: semanticMap.export.caveat.scoped.table.described -->
 
 This table counts only documents inside the current scope. *(In the regions’ CSV, for a tag, a set or a president’s term. The scope’s own sentence follows, and counts its documents.)*
 
 <!-- END SOURCE: semanticMap.export.caveat.scoped.table.described -->
 
 #### The current scope covers %@ of those documents. (L126)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 521–522 | key: semanticMap.export.caveat.scoped.figure %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 541–542 | key: semanticMap.export.caveat.scoped.figure %@ -->
 
 The current scope covers %@ of those documents. *(In a figure’s file, the map’s or a slice’s, for a scope of whole volumes. For a tag, a set or a president’s term the file has only the scope’s own sentence here.)*
 
 <!-- END SOURCE: semanticMap.export.caveat.scoped.figure %@ -->
 
 #### Every count in this export is taken inside the current scope.
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.scopedDescribedSentence | lines: 533–534 | key: semanticMap.export.caveat.scoped.described -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.scopedDescribedSentence | lines: 553–554 | key: semanticMap.export.caveat.scoped.described -->
 
 Every count in this export is taken inside the current scope. *(In the timeline’s export alone since L126, where it is true of every count: printed where a tag, a set or a president’s term follows with its own sentence, which counts the scope’s documents, so the count is said once.)*
 
 <!-- END SOURCE: semanticMap.export.caveat.scoped.described -->
 
 #### How to read position: documents near each other are alike…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 632–633 | key: semanticMap.export.caveat.layout -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 652–653 | key: semanticMap.export.caveat.layout -->
 
 How to read position: documents near each other are alike in meaning, but the distance and direction between far-apart regions mean nothing. The map has no axis, scale, or origin.
 
 <!-- END SOURCE: semanticMap.export.caveat.layout -->
 
 #### The semantic map is experimental. An AI model and a…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 637–638 | key: semanticMap.export.caveat.experimental -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 657–658 | key: semanticMap.export.caveat.experimental -->
 
 The semantic map is experimental. An AI model and a clustering algorithm placed documents in similarity clusters, drawn on the map as colored regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer named each cluster from the most distinctive words in a sample of its documents.
 
@@ -5161,14 +5161,14 @@ Coverage: %1$lld regions cover %2$lld documents. The other %3$lld sit between re
 <!-- END SOURCE: semanticMap.export.caveat.unclustered %lld %lld %lld -->
 
 #### Coverage: %1$@ regions cover %2$@. The other %3$@ sit between…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 641–642 | key: semanticMap.export.caveat.unclustered.v2 %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 661–662 | key: semanticMap.export.caveat.unclustered.v2 %@ %@ %@ -->
 
 Coverage: %1$@ regions cover %2$@. The other %3$@ sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name. *(Interpolated with the regions, “140”, the documents in them with their noun, “226,557 documents”, and the rest, “88,059”.)*
 
 <!-- END SOURCE: semanticMap.export.caveat.unclustered.v2 %@ %@ %@ -->
 
 #### Method: each document’s %1$@-dimension embedding was…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.methodLine(_:locale:) | lines: 558–559 | key: semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.methodLine(_:locale:) | lines: 578–579 | key: semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@ -->
 
 *(Your answer 386. Interpolated with the map data’s figures: the embedding’s dimensions, “256”, PCA’s, “50”, UMAP’s distance, “cosine”, its neighbors, “15”, and the smallest cluster, “250”. The next sentence follows it on the same line.)*
 
@@ -5177,7 +5177,7 @@ Method: each document’s %1$@-dimension embedding was reduced to %2$@ dimension
 <!-- END SOURCE: semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@ -->
 
 #### Each cluster’s name comes from its most distinctive words…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.methodLine(_:locale:) | lines: 563–564 | key: semanticMap.export.caveat.method.labels %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.methodLine(_:locale:) | lines: 583–584 | key: semanticMap.export.caveat.method.labels %@ %@ %@ -->
 
 *(Interpolated with the most documents read to name a cluster, “300”, the documents read, “41,670”, and the documents in a cluster, “226,557”.)*
 
@@ -5186,7 +5186,7 @@ Each cluster’s name comes from its most distinctive words (c-TF-IDF) in up to 
 <!-- END SOURCE: semanticMap.export.caveat.method.labels %@ %@ %@ -->
 
 #### Method: %1$@ from %2$@ dimensions (neighbors %3$@)…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.methodLine(_:locale:) | lines: 551–552 | key: semanticMap.export.caveat.method.notes %@ %@ %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.methodLine(_:locale:) | lines: 571–572 | key: semanticMap.export.caveat.method.notes %@ %@ %@ %@ %@ -->
 
 *(Shown only if the map’s data stops naming its steps in the form the two sentences above read, as after the map is made by another method: the steps, then, as the map’s data writes them. The map that ships is in that form, and a test keeps it so.)*
 
@@ -5195,7 +5195,7 @@ Method: %1$@ from %2$@ dimensions (neighbors %3$@), clustered with %4$@. Labels:
 <!-- END SOURCE: semanticMap.export.caveat.method.notes %@ %@ %@ %@ %@ -->
 
 #### Map data: made on %@, from a fixed random seed, so the same…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 650–651 | key: semanticMap.export.caveat.artifact.v2 %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 670–671 | key: semanticMap.export.caveat.artifact.v2 %@ -->
 
 *(Interpolated with the day the map’s data was made, “October 15, 2026”, written for the reader’s region. Your answer 387: no digest, and the day month first.)*
 
@@ -5204,39 +5204,39 @@ Map data: made on %@, from a fixed random seed, so the same data always draws th
 <!-- END SOURCE: semanticMap.export.caveat.artifact.v2 %@ -->
 
 #### Color lens in effect when this export was taken: %1$@. The…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 654–655 | key: semanticMap.export.caveat.lens %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 674–675 | key: semanticMap.export.caveat.lens %@ -->
 
 Color lens in effect when this export was taken: %1$@. The lens changes only what the points are colored by, never where they sit.
 
 <!-- END SOURCE: semanticMap.export.caveat.lens %@ -->
 
 #### The map’s data holds each document’s position and region…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 658–659 | key: semanticMap.export.caveat.identity -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 678–679 | key: semanticMap.export.caveat.identity -->
 
 The map’s data holds each document’s position and region, but no titles or dates. So an export from it can name regions and counts, but not a document.
 
 <!-- END SOURCE: semanticMap.export.caveat.identity -->
 
-#### Frame: rendered at %1$lld × %2$lld points, centered on grid…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.frameCaveats | lines: 701–702 | key: semanticMap.export.caveat.frame %lld %lld %lld %lld %@ -->
+#### Frame: the figure shows the whole map.
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.frameSentence | lines: 734–735 | key: semanticMap.export.frame.whole -->
 
-Frame: rendered at %1$lld × %2$lld points, centered on grid (%3$lld, %4$lld) — %5$@. Those coordinates are the artifact’s own grid, recorded so this exact view can be restored; they are not a measurement, and the projection has no axis, no scale and no origin.
+Frame: the figure shows the whole map. *(Said where every document on the map is in the figure. Row L169, your answer 728: until then one line gave the figure’s size in points and where its center was, “recorded so this exact view can be restored,” and the app has nowhere to enter the numbers.)*
 
-<!-- END SOURCE: semanticMap.export.caveat.frame %lld %lld %lld %lld %@ -->
+<!-- END SOURCE: semanticMap.export.frame.whole -->
 
-#### the entire map is in frame
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.frameCaveats | lines: 691–692 | key: semanticMap.export.caveat.frame.whole -->
+#### Frame: the figure shows part of the map, with %1$@ of its…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.frameSentence | lines: 739–740 | key: semanticMap.export.frame.part %@ %@ -->
 
-the entire map is in frame *(Stands for the last part of the line above where the figure shows every document on the map. Until row L126 the line tested the edge of the grid’s numbers, 32,768, and the map is drawn to 30,000, so no figure ever said it.)*
+Frame: the figure shows part of the map, with %1$@ of its %2$@. *(In its place where the figure leaves some documents out. Interpolated with how many documents the figure shows, “21,085,” and “314,616 documents.” An image’s own metadata holds this line and not the plate’s sentence, so the count is given here too. The next block follows it on the same line.)*
 
-<!-- END SOURCE: semanticMap.export.caveat.frame.whole -->
+<!-- END SOURCE: semanticMap.export.frame.part %@ %@ -->
 
-#### %1$@ × %2$@ grid units in view, with %3$@ of the map’s…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.frameCaveats | lines: 694–695 | key: semanticMap.export.caveat.frame.span.v3 %@ %@ %@ %@ -->
+#### The figure is centered at %1$@ across and %2$@ up on the map’s…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.frameSentence | lines: 744–745 | key: semanticMap.export.frame.place %@ %@ %@ %@ %@ %@ -->
 
-%1$@ × %2$@ grid units in view, with %3$@ of the map’s %4$@ *(The same part of the line for a figure that leaves some documents out. Interpolated with the width and the height in view, “9,152” and “7,200”, how many documents the figure shows, “21,085”, and “314,616 documents”. Row L126 added the count, since an image’s own metadata holds this line and not the plate’s sentence.)*
+The figure is centered at %1$@ across and %2$@ up on the map’s own grid, which runs from %3$@ to %4$@ each way. It is %5$@ units wide and %6$@ high. These numbers only record which part of the map is shown. *(Interpolated with the center, “-16,379” and “-978,” the grid’s ends, “-30,000” and “30,000,” and the width and height in view, “9,152” and “7,200.” The cross-references’ figure says the same of its graph, in `05-Analytics.md`.)*
 
-<!-- END SOURCE: semanticMap.export.caveat.frame.span.v3 %@ %@ %@ %@ -->
+<!-- END SOURCE: semanticMap.export.frame.place %@ %@ %@ %@ %@ %@ -->
 
 #### Region names shown: %1$lld of %2$lld, chosen to fit this…
 <!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.frameCaveats | lines: 708–709 | key: semanticMap.export.caveat.frame.labels %lld %lld -->
@@ -5245,178 +5245,178 @@ Region names shown: %1$lld of %2$lld, chosen to fit this plate. The app’s wind
 
 <!-- END SOURCE: semanticMap.export.caveat.frame.labels %lld %lld -->
 
-**The figure’s short plate (Copy-3).** *Your answer 284 (D1): what the map’s figure prints under it, in place of the method above, which goes to the CSV and into the image file’s own metadata. Its title, its facts line with the lens, its credit and its pointer are shared with the other figures (`05-Analytics.md`). A slice’s figure keeps the method above, since this plate’s map has no axis and a slice has two.*
+**The figure’s short plate (Copy-3).** *Your answer 284 (D1): what the map’s figure prints under it, in place of the method above, which goes to the CSV and into the image file’s own metadata. Its title, its facts line with the lens, its credit and its pointer are shared with the other figures (`05-Analytics.md`). A slice’s figure has a short plate of its own, further down (row Copy-5).*
 
 #### The figure covers all %1$@ FRUS Explorer counted in the…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 372–373 | key: semanticMap.plate.coverage.whole %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 376–377 | key: semanticMap.plate.coverage.whole %@ %@ -->
 
 The figure covers all %1$@ FRUS Explorer counted in the series on %2$@. *(Your own wording, from the blind comparison (answer 287). The first paragraph opens with it, in every scope, where the figure shows every document on the map. Interpolated with “314,616 documents” and the day the map counted them, “October 15, 2026”.)*
 
 <!-- END SOURCE: semanticMap.plate.coverage.whole %@ %@ -->
 
 #### The figure shows part of the map, with %1$@ of the %2$@…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.coverageSentence | lines: 379–380 | key: semanticMap.plate.coverage.part %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.coverageSentence | lines: 383–384 | key: semanticMap.plate.coverage.part %@ %@ %@ -->
 
 The figure shows part of the map, with %1$@ of the %2$@ FRUS Explorer counted in the series on %3$@. *(Your answer 567, “Use the first”. The first paragraph opens with it in place of the sentence above where the figure, zoomed in, leaves some documents out. Interpolated with how many documents the figure shows, “21,085”, then “314,616 documents” and “October 15, 2026”.)*
 
 <!-- END SOURCE: semanticMap.plate.coverage.part %@ %@ %@ -->
 
 #### none
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.FigureFrame.documentsShown(locale:) | lines: 145–145 | key: semanticMap.plate.coverage.none -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.FigureFrame.documentsShown(locale:) | lines: 148–148 | key: semanticMap.plate.coverage.none -->
 
 none *(Stands for the first count in the sentence above, and in the graph’s, where the figure shows no document.)*
 
 <!-- END SOURCE: semanticMap.plate.coverage.none -->
 
 #### The map has no axis, scale, or origin.
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 453–453 | key: semanticMap.plate.axis -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 473–473 | key: semanticMap.plate.axis -->
 
 The map has no axis, scale, or origin. *(Your own wording, from the blind comparison (answer 287).)*
 
 <!-- END SOURCE: semanticMap.plate.axis -->
 
 #### Documents near each other are alike in meaning, but distance…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 454–455 | key: semanticMap.plate.position -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 474–475 | key: semanticMap.plate.position -->
 
 Documents near each other are alike in meaning, but distance between far-apart regions means nothing. *(Your own wording, from the blind comparison (answer 287).)*
 
 <!-- END SOURCE: semanticMap.plate.position -->
 
 #### An AI model and a clustering algorithm measured the entire…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 443–444 | key: semanticMap.plate.regions %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 463–464 | key: semanticMap.plate.regions %@ -->
 
 An AI model and a clustering algorithm measured the entire FRUS corpus and placed %@ in similarity clusters, represented on the map as colored regions. *(Your own wording, from the blind comparison (answer 287). The second paragraph opens with it under the regions’ colors. Interpolated with “226,557 documents”.)*
 
 <!-- END SOURCE: semanticMap.plate.regions %@ -->
 
 #### An AI model and a clustering algorithm measured the entire…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 447–448 | key: semanticMap.plate.regions.named %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 467–468 | key: semanticMap.plate.regions.named %@ -->
 
 An AI model and a clustering algorithm measured the entire FRUS corpus and placed %@ in similarity clusters, represented on the map as named regions. *(The same sentence under any other lens, where the regions are named and the points take the lens’s colors.)*
 
 <!-- END SOURCE: semanticMap.plate.regions.named %@ -->
 
 #### These clusters reflect a computational measurement, not…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 458–459 | key: semanticMap.plate.measurement -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 478–479 | key: semanticMap.plate.measurement -->
 
 These clusters reflect a computational measurement, not any editor’s judgment. *(Your own wording, from the blind comparison (answer 287).)*
 
 <!-- END SOURCE: semanticMap.plate.measurement -->
 
 #### FRUS Explorer assigned each cluster’s name from the most…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 460–461 | key: semanticMap.plate.names -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 480–481 | key: semanticMap.plate.names -->
 
 FRUS Explorer assigned each cluster’s name from the most distinctive words in a sample of its documents. *(Your own wording, from the blind comparison (answer 287).)*
 
 <!-- END SOURCE: semanticMap.plate.names -->
 
 #### This figure only colors the %@.
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 415–416 | key: semanticMap.plate.scope %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.colorsSentence | lines: 440–441 | key: semanticMap.plate.scope %@ -->
 
-This figure only colors the %@. *(Under a scope, its own paragraph after the body. Interpolated with the scope’s documents, counted and named by the phrases below.)*
+This figure only colors the %@. *(Under a scope, its own paragraph after the body. Interpolated with the scope’s documents, counted and named by the phrases below. The cross-references’ figure takes it too, where it shows no labels (row L169, your answer 728).)*
 
 <!-- END SOURCE: semanticMap.plate.scope %@ -->
 
 #### This figure only colors the %1$@, and shows %2$@ of them.
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.scopeSentences | lines: 412–413 | key: semanticMap.plate.scope.part %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.colorsSentence | lines: 444–445 | key: semanticMap.plate.scope.part %@ %@ -->
 
-This figure only colors the %1$@, and shows %2$@ of them. *(In its place where the figure leaves some of the scope’s documents out; you saw it with answer 567. Interpolated with the scope’s documents, as above, and how many of them the figure shows: “963 documents in the working corpus “Berlin and the Soviet Union, 1961–1963,”” and “874”.)*
+This figure only colors the %1$@, and shows %2$@ of them. *(In its place where the figure leaves some of the scope’s documents out; you saw it with answer 567. Interpolated with the scope’s documents, as above, and how many of them the figure shows: “963 documents in the working corpus “Berlin and the Soviet Union, 1961–1963,”” and “874.” The cross-references’ figure takes this one too, where it shows no labels.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.part %@ %@ -->
 
 #### It names only their regions.
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 423–424 | key: semanticMap.plate.scope.regions -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 421–422 | key: semanticMap.plate.scope.regions -->
 
 It names only their regions. *(After it, where the scope holds five documents or more and the figure names a region: the map names a region under a scope only where it holds five of them.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.regions -->
 
 #### None of the documents is %@, so this figure colors none.
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 400–401 | key: semanticMap.plate.scope.none %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 404–405 | key: semanticMap.plate.scope.none %@ -->
 
 None of the documents is %@, so this figure colors none. *(In place of both, for a scope with no document on the map.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.none %@ -->
 
 #### This figure does not show the %@, so it colors none.
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.scopeSentences | lines: 408–409 | key: semanticMap.plate.scope.outside %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.scopeSentences | lines: 412–413 | key: semanticMap.plate.scope.outside %@ -->
 
 This figure does not show the %@, so it colors none. *(In place of both where every document of the scope is outside the figure; you saw it with answer 567.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.outside %@ -->
 
 #### in the working corpus “%@”
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 847–848 | key: semanticMap.plate.scope.workingCorpus %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 886–887 | key: semanticMap.plate.scope.workingCorpus %@ -->
 
 in the working corpus “%@” *(Interpolated with the working corpus’s name.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.workingCorpus %@ -->
 
 #### in the collection “%@”
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 850–851 | key: semanticMap.plate.scope.collection %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 889–890 | key: semanticMap.plate.scope.collection %@ -->
 
 in the collection “%@” *(Interpolated with the collection’s name.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.collection %@ -->
 
 #### tagged “%@”
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 853–854 | key: semanticMap.plate.scope.tag %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 892–893 | key: semanticMap.plate.scope.tag %@ -->
 
 tagged “%@” *(Interpolated with the tag’s name.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.tag %@ -->
 
 #### found by the saved search “%@”
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 856–857 | key: semanticMap.plate.scope.savedSearch %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 895–896 | key: semanticMap.plate.scope.savedSearch %@ -->
 
 found by the saved search “%@” *(Interpolated with the saved search’s name.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.savedSearch %@ -->
 
 #### dated in the %1$@ administration, from %2$@, to %3$@, the…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 874–875 | key: semanticMap.plate.scope.term %@ %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 913–914 | key: semanticMap.plate.scope.term %@ %@ %@ %@ -->
 
 dated in the %1$@ administration, from %2$@, to %3$@, the day before %4$@ took office *(A president’s term, by its days (row L97): interpolated with “Kennedy”, “January 20, 1961”, “November 21, 1963” and “Johnson”.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.term %@ %@ %@ %@ -->
 
 #### dated in the %1$@ administration, from %2$@, to %3$@
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 869–870 | key: semanticMap.plate.scope.term.days %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 908–909 | key: semanticMap.plate.scope.term.days %@ %@ %@ -->
 
 dated in the %1$@ administration, from %2$@, to %3$@ *(The same, where the profiles do not name the successor.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.term.days %@ %@ %@ -->
 
 #### dated in the %1$@ administration, from %2$@
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 863–864 | key: semanticMap.plate.scope.term.sitting %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 902–903 | key: semanticMap.plate.scope.term.sitting %@ %@ -->
 
 dated in the %1$@ administration, from %2$@ *(The sitting administration’s, which has no last day.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.term.sitting %@ %@ -->
 
 #### in the %1$@ of “%2$@”
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 880–881 | key: semanticMap.plate.scope.volumes %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 919–920 | key: semanticMap.plate.scope.volumes %@ %@ -->
 
 in the %1$@ of “%2$@” *(A scope of volumes from the scope bar: interpolated with “27 volumes” and its name.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.volumes %@ %@ -->
 
 #### in “%@”
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 884–885 | key: semanticMap.plate.scope.volumes.named %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 923–924 | key: semanticMap.plate.scope.volumes.named %@ -->
 
 in “%@” *(The same, for one volume.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.volumes.named %@ -->
 
 #### in %@
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 887–888 | key: semanticMap.plate.scope.volumes.unnamed %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 926–927 | key: semanticMap.plate.scope.volumes.unnamed %@ -->
 
 in %@ *(The same, for a scope of volumes with no name.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.volumes.unnamed %@ -->
 
 #### in its volumes
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 890–890 | key: semanticMap.plate.scope.volumes.unknown -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 929–929 | key: semanticMap.plate.scope.volumes.unknown -->
 
 in its volumes *(The same, where the app passes neither.)*
 
@@ -5432,9 +5432,9 @@ in its volumes *(The same, where the app passes neither.)*
 
 *Interpolated at runtime — keep every `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.coverageSentence | lines: 377–378 | key: semanticMap.plate.coverage.part.slice %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.coverageSentence | lines: 381–382 | key: semanticMap.plate.coverage.part.slice %@ %@ %@ -->
 
-The figure shows part of the layout, with %1$@ of the %2$@ FRUS Explorer counted in the series on %3$@. *(Row L126: your answer 567’s sentence for the map, for a slice that leaves some documents out. A slice is not the map, so it says “layout”.)*
+The figure shows %1$@ of the %2$@ FRUS Explorer counted in the series on %3$@. *(For a slice that leaves some documents out. Row L126 wrote it after your answer 567’s sentence for the map, and it began “The figure shows part of the layout, with” until row L169 (your answer 728).)*
 
 <!-- END SOURCE: semanticMap.plate.coverage.part.slice %@ %@ %@ -->
 
@@ -5444,7 +5444,7 @@ The figure shows part of the layout, with %1$@ of the %2$@ FRUS Explorer counted
 
 *Interpolated at runtime — keep every `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 335–337 | key: semanticMap.plate.slice.across %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 338–340 | key: semanticMap.plate.slice.across %@ %@ -->
 
 Left to right is how far each document leans in meaning from %1$@ toward %2$@. *(The slice's two volumes, each by its short citation, the second by its volume alone where the two share their years (your answer 382): “FRUS, 1961–1963, vol. V”, “vol. XIV”.)*
 
@@ -5454,7 +5454,7 @@ Left to right is how far each document leans in meaning from %1$@ toward %2$@. *
 
 #### Up and down
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 338–339 | key: semanticMap.plate.slice.height -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 341–342 | key: semanticMap.plate.slice.height -->
 
 Up and down is the middle year its volume covers, with later years higher, not its own date.
 
@@ -5464,7 +5464,7 @@ Up and down is the middle year its volume covers, with later years higher, not i
 
 #### How far to trust it
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 340–341 | key: semanticMap.plate.slice.approximate -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 343–344 | key: semanticMap.plate.slice.approximate -->
 
 Positions are approximate, so a small gap means little.
 
@@ -5474,7 +5474,7 @@ Positions are approximate, so a small gap means little.
 
 #### Who measured it
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 343–344 | key: semanticMap.plate.slice.measured -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 346–347 | key: semanticMap.plate.slice.measured -->
 
 An AI model measured each document’s meaning, and FRUS Explorer placed the documents by it.
 
@@ -5484,7 +5484,7 @@ An AI model measured each document’s meaning, and FRUS Explorer placed the doc
 
 #### The colors, under the regions' lens
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 346–347 | key: semanticMap.plate.slice.colors -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 349–350 | key: semanticMap.plate.slice.colors -->
 
 The colors show the semantic map’s regions: similarity clusters that an AI model and a clustering algorithm measured. *(Said only when the figure is colored by region; under another lens the facts line names the colors.)*
 
@@ -5541,14 +5541,14 @@ Summaries created on your other devices still appear here via iCloud.
 <!-- END SOURCE: summary.unavailable.explanation.otherDevices -->
 
 #### Tooltip — Choose citation style (history.state.gov, Chicago…
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | CitationPopoverView.body | lines: 1269–1270 | key: citation.popover.stylePicker.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | CitationPopoverView.body | lines: 1271–1272 | key: citation.popover.stylePicker.help | shared: macOS only -->
 
 Choose citation style (history.state.gov, Chicago, Turabian) for this view — change the default in Settings → Display
 
 <!-- END SOURCE: citation.popover.stylePicker.help -->
 
 #### Tooltip — Copy this citation as BibTeX or RIS, or save a .bib file.…
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | CitationPopoverView.body | lines: 1385–1386 | key: citation.popover.copyAs.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | CitationPopoverView.body | lines: 1387–1388 | key: citation.popover.copyAs.help | shared: macOS only -->
 
 Copy this citation as BibTeX or RIS, or save a .bib file. Sharing and Zotero are on the document’s Share button.
 
@@ -6879,23 +6879,25 @@ Volume not on this server — citation only
 <!-- END SOURCE: collection.preview.volumeNotDownloaded.server -->
 
 #### Showing collections from every project, including ones…
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionScreenCopy.swift | CollectionScreenCopy.filterBannerShowingAll(projectName:) | lines: 36–37 | key: collections.filterBanner.showingAll | shared: iOS+macOS -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionScreenCopy.swift | CollectionScreenCopy.filterBannerShowingAll(projectName:) | lines: 39–40 | key: collections.filterBanner.showingAll | shared: iOS+macOS -->
+
+*The banner over the Collections list while it shows every project's collections. The app moves the period inside the closing quotation mark, so the reader sees “Cold War Berlin.” (row L169, your answer 728).*
 
 Showing collections from every project, including ones outside “\(activeProjectDisplayName)”.
 
 <!-- END SOURCE: collections.filterBanner.showingAll -->
 
 #### Showing collections for “%2$@”. %1$@ other collection is hidden.
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionScreenCopy.swift | CollectionScreenCopy.filterBannerFiltered(projectName:hidden:locale:) | lines: 54–55 | key: collections.filterBanner.filtered.withHidden.one %1$@ %2$@ | shared: iOS+macOS -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionScreenCopy.swift | CollectionScreenCopy.filterBannerFiltered(projectName:hidden:locale:) | lines: 58–59 | key: collections.filterBanner.filtered.withHidden.one %1$@ %2$@ | shared: iOS+macOS -->
 
-*The banner over the Collections list while it shows the active project's collections and hides one other; the next block is the same for more than one. `%2$@` is the project's name and `%1$@` the count, written with its commas. Until row Copy-6m one string built the plural by hand: “— 3 other collections hidden.”*
+*The banner over the Collections list while it shows the active project's collections and hides one other; the next block is the same for more than one. `%2$@` is the project's name and `%1$@` the count, written with its commas. Until row Copy-6m one string built the plural by hand: “— 3 other collections hidden.” The app moves the first period inside the closing quotation mark: “Showing collections for “Cold War Berlin.” 1 other collection is hidden.” (row L169, your answer 728).*
 
 Showing collections for “%2$@”. %1$@ other collection is hidden.
 
 <!-- END SOURCE: collections.filterBanner.filtered.withHidden.one %1$@ %2$@ -->
 
 #### Showing collections for “%2$@”. %1$@ other collections are hidden.
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionScreenCopy.swift | CollectionScreenCopy.filterBannerFiltered(projectName:hidden:locale:) | lines: 56–57 | key: collections.filterBanner.filtered.withHidden.many %1$@ %2$@ | shared: iOS+macOS -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionScreenCopy.swift | CollectionScreenCopy.filterBannerFiltered(projectName:hidden:locale:) | lines: 60–61 | key: collections.filterBanner.filtered.withHidden.many %1$@ %2$@ | shared: iOS+macOS -->
 
 Showing collections for “%2$@”. %1$@ other collections are hidden.
 

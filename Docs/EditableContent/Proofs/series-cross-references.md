@@ -416,9 +416,9 @@ A line of the figure's method · `seriesMaps.graph.export.labels %@`
 
 A line of the figure's method · `seriesMaps.graph.export.labels.placed`
 
-> The scope’s 24 documents on the map are each drawn as a ringed marker, larger than other documents’ points, so that each can be seen; a marker’s size says nothing about its document.
+> The scope’s 24 documents on the graph are drawn as ringed markers, enlarged only so that they can be seen.
 
-A line of the figure's method · `semanticMap.export.caveat.markers.many %@`
+A line of the figure's method · `seriesMaps.graph.export.markers.many %@`
 
 ## 5. Part of the graph
 

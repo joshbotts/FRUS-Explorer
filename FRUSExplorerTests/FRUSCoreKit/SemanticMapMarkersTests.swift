@@ -39,6 +39,8 @@ import SemanticVectorsKit
 /// Version history:
 ///   1.0 — 2026-12-01: row L81 of the plan of record from 2026-11-25: initial implementation
 ///   1.1 — 2026-12-08: row Copy-4 (the owner's answer 308): the plate's own sentences
+///   1.2 — 2026-12-21 (row L169, the owner's answer 728): the method's line on the markers, word for word, on the map
+///         and on the graph
 @Suite("Semantic map — a small scope's markers")
 struct SemanticMapMarkersTests {
 
@@ -93,6 +95,18 @@ struct SemanticMapMarkersTests {
             == "The scope’s one document on the map is drawn as a ringed marker, enlarged only so that it can be seen.")
         #expect(SemanticMapMarkers.figureCaveat(markedDocumentCount: 24, locale: english)
             == "The scope’s 24 documents on the map are drawn as ringed markers, enlarged only so that they can be seen.")
+    }
+
+    /// The cross-references' figure draws the same markers, and its method said that they were "on the map" (found by row
+    /// Copy-4, whose plate's sentence fits either figure).
+    @Test("The cross-references' figure says its markers are on the graph")
+    func theGraphsSentence() {
+        let english = Locale(identifier: "en_US")
+        #expect(SemanticMapMarkers.figureCaveat(markedDocumentCount: 0, on: .graph, locale: english) == nil)
+        #expect(SemanticMapMarkers.figureCaveat(markedDocumentCount: 1, on: .graph, locale: english)
+            == "The scope’s one document on the graph is drawn as a ringed marker, enlarged only so that it can be seen.")
+        #expect(SemanticMapMarkers.figureCaveat(markedDocumentCount: 24, on: .graph, locale: english)
+            == "The scope’s 24 documents on the graph are drawn as ringed markers, enlarged only so that they can be seen.")
     }
 
     /// The short plate's own sentences (row Copy-4, the owner's answer 308), which follow the scope's sentence: none

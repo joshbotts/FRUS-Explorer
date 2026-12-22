@@ -1330,6 +1330,9 @@ final class SemanticMapModel {
 ///         chose from a document's On the Map menu (`takeChosenMap(arriving:)`), and the map's cards scroll in the
 ///         map's room where it is shorter than they are (`cardsInTheMapsRoom`): a document's card made the window
 ///         taller than an iPhone's sheet, and Meaning's header rose under the bar
+///   1.16 — 2026-12-21 (row L169, the owner's answer 728): a mark that follows a quotation goes inside its closing
+///         quotation mark, and none is added to a saved region's name that ends in a mark of its own; the
+///         cross-references' method says its markers are on the graph
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
@@ -2803,7 +2806,7 @@ struct SemanticMapSpikeView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Text(String(localized: "semanticMap.axis.needsSecondPole.v2",
-                                defaultValue: "Select a document in a different volume and choose \u{201C}…to here\u{201D}. The map will then display every document in the series by where it falls between your chosen documents’ enclosing volumes."))
+                                defaultValue: "Select a document in a different volume and choose \u{201C}…to here.\u{201D} The map will then display every document in the series by where it falls between your chosen documents’ enclosing volumes."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -2911,10 +2914,10 @@ struct SemanticMapSpikeView: View {
                 // The lasso could carry a set off the map and a region could not, which left the
                 // reader tracing a shape by hand around a group the artifact had already decided.
                 if let saved = savedRegionCorpusName {
-                    Text(String(
+                    Text(SemanticMapPlateScope.insideQuotes(String(
                         format: String(localized: "semanticMap.region.saved %@",
                                        defaultValue: "Saved as “%@”. Find it under Working Corpora, where it can scope a search."),
-                        saved))
+                        saved)))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -3940,7 +3943,7 @@ struct SemanticMapSpikeView: View {
         // L81: the graph's markers, as the map's figure says of its own, on its short plate too (row Copy-3), in
         // sentences of its own (row Copy-4).
         let marked = SemanticMapMarkers.explainedCount(seriesModel.markedDocumentCount, in: frame)
-        if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: marked) {
+        if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: marked, on: .graph) {
             provenance.extraCaveats.append(markers)
         }
         if let markers = SemanticMapMarkers.plateSentence(markedDocumentCount: marked) {

@@ -80,6 +80,8 @@ import SwiftUI
 ///   1.13 — L129: a refused query of exclusions alone is told from the other refusals (#2226); the zero-result view's
 ///          last line names what the search ran over, placing every stored parameter field, with its sentences read with
 ///          real values; and both hosts build that scope from the parameters that ran (#2223)
+///   1.14 — 2026-12-21 (row L169, the owner's answer 728): the stem's warning, word for word, with no comma beside the
+///         root; and parentheses nested past the parser's limit are told from the other refusals (`refusesNesting(_:)`)
 @Suite("Query inspection")
 struct QueryInspectionTests {
 
@@ -1811,8 +1813,8 @@ struct QueryInspectionTests {
     // MARK: - L129: a query of exclusions alone (#2226)
 
     /// `QueryInspector.refusesExclusionsAlone(_:)` tells a refused query of exclusions alone from the other refusals, so
-    /// that its refusal gives the owner's sentence for it (decision 753) and every other refusal 1.0's. Each case is one
-    /// the parse refuses, checked first, as `SearchQueryRefusal.readable(_:for:)` asks only of a refused parse.
+    /// that its refusal gives the owner's sentence for it (decision 753). Each case is one the parse refuses, checked
+    /// first, as `SearchQueryRefusal.readable(_:for:)` asks only of a refused parse.
     @Test("A refused query of exclusions alone is told from the other refusals, however it is spelled (#2226)")
     func exclusionsAloneAreToldFromOtherRefusals() {
         let limit = FTS5InlineQueryParser.maximumGroupDepth
@@ -1849,6 +1851,45 @@ struct QueryInspectionTests {
         for (label, params) in others {
             #expect(SearchService.parsedQuery(for: params).expression == nil, "\(label): precondition, the parse is nil")
             #expect(!QueryInspector.refusesExclusionsAlone(params), "\(label) is not exclusions alone")
+        }
+    }
+
+    /// `QueryInspector.refusesNesting(_:)` tells parentheses nested past the parser's limit from the other refusals, so
+    /// that the refusal can say how deep they may go (row L169, the owner's answer 728). Past the limit the parser builds
+    /// nothing, so what they hold makes no difference, a malformed `NEAR(…)` included, which is the other refusal that a
+    /// phrase beside the query does not lift.
+    @Test("Parentheses nested past the parser's limit are told from the other refusals, whatever they hold")
+    func nestingIsToldFromOtherRefusals() {
+        let limit = FTS5InlineQueryParser.maximumGroupDepth
+        func nested(_ inner: String, _ levels: Int) -> String {
+            String(repeating: "(", count: levels) + inner + String(repeating: ")", count: levels)
+        }
+        let past: [(label: String, params: SearchParameters)] = [
+            ("a word", SearchParameters(keywords: nested("europe", limit + 1))),
+            ("an exclusion", SearchParameters(keywords: nested("-europe", limit + 1))),
+            ("a malformed NEAR", SearchParameters(keywords: nested("NEAR(cold OR war, 3)", limit + 1))),
+            ("a word, beside one outside the parentheses",
+             SearchParameters(keywords: "containment " + nested("europe", limit + 1))),
+            ("a word, beside a phrase set in Filters",
+             SearchParameters(keywords: nested("europe", limit + 1), phrase: "cold war")),
+            ("a word, beside a restored exclusion",
+             SearchParameters(keywords: nested("europe", limit + 1), excludedTerms: ["korea"])),
+        ]
+        for (label, params) in past {
+            #expect(SearchService.parsedQuery(for: params).expression == nil, "\(label): precondition, the parse is nil")
+            #expect(QueryInspector.refusesNesting(params), "\(label), nested past the limit")
+        }
+        let others: [(label: String, params: SearchParameters)] = [
+            ("exclusions alone", SearchParameters(keywords: "-europe")),
+            ("exclusions nested to the limit", SearchParameters(keywords: nested("-europe", limit))),
+            ("a malformed NEAR", SearchParameters(keywords: "NEAR(cold OR war, 3)")),
+            ("a lone quotation mark", SearchParameters(keywords: "\"")),
+            ("a lone parenthesis", SearchParameters(keywords: "(")),
+            ("an approximation that matches nothing", SearchParameters(keywords: "-(containment -europe) -europe")),
+        ]
+        for (label, params) in others {
+            #expect(SearchService.parsedQuery(for: params).expression == nil, "\(label): precondition, the parse is nil")
+            #expect(!QueryInspector.refusesNesting(params), "\(label) is not nesting past the limit")
         }
     }
 

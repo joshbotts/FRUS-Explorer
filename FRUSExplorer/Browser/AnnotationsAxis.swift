@@ -23,6 +23,8 @@ import Foundation
 ///   1.0 — 2026-11-06: the editors' annotations design, lane C
 ///   1.1 — 2026-11-08: ``editorialOmissions``, the sixteenth layer (Lane 1 of
 ///          `Planning/Editors-Annotations-Followups-2026-11-08.md`)
+///   1.2 — 2026-12-21 (row L169, the owner's answer 728): a mark that follows a quotation goes inside its closing
+///         quotation mark
 enum AnnotationLayer: String, CaseIterable, Identifiable, Sendable {
     /// Names linked to the volume's List of Persons.
     case people
@@ -288,7 +290,7 @@ extension AnnotationLayer {
                           defaultValue: "The editors numbered the documents in print, so that each heading opens with its number: “12. Telegram From …”.")
         case .crossReferences:
             return String(localized: "browser.annotations.practice.crossReferences",
-                          defaultValue: "The editors' notes point to other documents in the volume, to other volumes and to printed pages: “See Document 12”, “see p. 123”.")
+                          defaultValue: "The editors' notes point to other documents in the volume, to other volumes and to printed pages: “See Document 12,” “see p. 123.”")
         case .editorialNotes:
             return String(localized: "browser.annotations.practice.editorialNotes",
                           defaultValue: "Where no single document tells the story, the editors wrote a note of their own, set between the documents.")

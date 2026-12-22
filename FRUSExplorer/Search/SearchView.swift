@@ -70,9 +70,10 @@ enum ResultReading: String, CaseIterable, Identifiable {
     /// The set this reading runs over, stated only where it DIFFERS from its neighbours'.
     ///
     /// The five surfaces behind this control span three denominators: the concordance covers one
-    /// page, the list/timeline/collocates the whole retained set, and the facets the whole match
-    /// before any narrowing. A reader has no way to know that, and the numbers each produces are
-    /// quotable — "214 occurrences" reads as a fact about the search, not about twenty-five rows.
+    /// page, the list/timeline/collocates the whole retained set, and the facets every result the
+    /// search found, the ones past the list's ceiling included. A reader has no way to know that, and
+    /// the numbers each produces are quotable — "214 occurrences" reads as a fact about the search,
+    /// not about twenty-five rows.
     ///
     /// Only the two OUTLIERS are labelled. Annotating all five would put a line under every row
     /// and the distinction — which is the whole point — would disappear into it. `nil` here means
@@ -94,7 +95,7 @@ enum ResultReading: String, CaseIterable, Identifiable {
     /// answer 644).
     static let facetsDenominatorDescription = String(
         localized: "search.mode.denominator.facets",
-        defaultValue: "The whole match, before any narrowing")
+        defaultValue: "Every result your search found")
 
     /// Whether this reading is a view of ONE PAGE, and so pages with the pagination controls.
     ///
@@ -297,6 +298,9 @@ enum ResultReading: String, CaseIterable, Identifiable {
 ///   1.48 — 2026-12-17: L151 (the owner's answers 616 and 643) — the binoculars menu is offered over any rows, so Facets
 ///          opens over a Meaning list and a ranking, as on the Mac; *Read as* keeps its own door (`offersReadings`); and
 ///          (answer 644) Facets' subtitle, *The whole match*, is left out over a list, which Facets describes itself
+///   1.49 — 2026-12-21 (row L169, the owner's answer 728): the binoculars menu's line under Facets, over a keyword
+///         match, and what VoiceOver says for the menu speak of the reader's results, not of "the whole match, before
+///         any narrowing"; and the facet panel's note on Checklist Mode takes no count
 
 
 
@@ -443,7 +447,6 @@ struct SearchView: View {
             // The count, the wording and the keys below are the view model's, which answers from the
             // route recorded with the rows and not from the picker (#1577 lane 2).
             matchCount: vm.facetMatchCount,
-            displayedCount: vm.displayedResults.count,
             isPartialEvidence: resultSetScope.isPartialEvidence,
             isChecklistHiding: vm.checklistMode
                 && vm.displayedResults.count < vm.results.count,
@@ -1515,7 +1518,7 @@ struct SearchView: View {
             String(localized: "search.mode.a11y", defaultValue: "Examine these results"),
             // .v2: the enumeration read as complete and was missing Subjects (#308).
             detail: String(localized: "search.mode.help.v2",
-                           defaultValue: "Read the results you have as a timeline, as your search term in context, or as the words that occur near it — or break the whole match down by year, volume, person, document type, archival provenance and subject."),
+                           defaultValue: "Read your results as a timeline, as your search term in context, or as the words that occur near it, or break them down by year, volume, person, document type, archival provenance, and subject."),
             // The Large Content Viewer HUD is driven by this SEPARATE literal. Left behind, a
             // low-vision user would keep seeing chart.bar after the visible glyph had moved.
             systemImage: "binoculars"

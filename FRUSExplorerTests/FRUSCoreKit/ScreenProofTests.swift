@@ -57,6 +57,8 @@ import Testing
 ///   1.4 — L139 (#2229): section 3 shows the undated line and the two coverage lines over one match, and section 5
 ///         the Mac's tooltip when the checklist leaves one row of a search cut at its ceiling; `notProofed` gives the
 ///         reason for the three singulars the screens never draw
+///   1.5 — 2026-12-21 (row L169, the owner's answer 728): section 5 no longer shows the Mac's tooltip over one row,
+///         since it gives what the app loaded, and `notProofed` says why; section 6's note under Facets takes no count
 @Suite("Screen proofs: the main paths' text under a fixed host")
 struct ScreenProofTests {
 
@@ -337,8 +339,6 @@ struct ScreenProofTests {
                        "the count line when the whole match could not be counted, on the Mac")
         document.shows(MacResultCountCopy.capTooltip(loaded: 7_500, total: nil, locale: locale),
                        "the tooltip of the mark beside it, on the Mac")
-        document.shows(MacResultCountCopy.capTooltip(loaded: 1, total: nil, locale: locale),
-                       "the same tooltip, when the checklist hides all but one of the rows, on the Mac")
         document.shows(macLine(mac(loaded: 12, total: nil), loaded: 12, total: nil),
                        "the count line of a short list whose count did not come back, on the Mac")
         document.note("The Mac also draws a banner under the count line of a search cut at its ceiling. Its sentences are still the window's own (`SearchSheet.overCapAdvisory`).")
@@ -371,7 +371,7 @@ struct ScreenProofTests {
             document.shows(ChecklistCopy.undoneAnnouncement(count, locale: locale),
                            "what VoiceOver says when the mark is undone")
         }
-        document.shows(FacetPanelCopy.checklistNote(displayedCount: 380, locale: locale), "under Facets' first two lines")
+        document.shows(FacetPanelCopy.checklistNote, "under Facets' first two lines")
         for shown in [380, 411] {
             let scope = phone(loaded: 412, shown: shown)
             document.shows(scope.collocationNote(occurrences: 1_268, documents: 409),
@@ -920,7 +920,7 @@ struct ScreenProofTests {
 
     /// Keys of the screens' files that no proof can name, or that the screens never draw, each with the reason.
     ///
-    /// The last three are singulars row L139 (#2229) gave every count the copy scan listed, the counts that never reach
+    /// The last four are singulars row L139 (#2229) gave every count the copy scan listed, the counts that never reach
     /// one included, so that each string has both forms.
     static let notProofed: [String: String] = [
         "facets.selection.summary %@ %@": "“%1$@: %2$@” has no word of its own, so no text can be matched to it",
@@ -931,6 +931,8 @@ struct ScreenProofTests {
             + "never for one occurrence",
         "search.cap.tooltip.one": "the mark is drawn over a list cut short of its count, so a count of one would need a "
             + "list of none, which only a fetch and a count that disagree could give",
+        "search.cap.tooltip.unknownTotal.one": "the mark is drawn over a list cut at the app's ceiling, and the tooltip "
+            + "gives what the app loaded, whatever the checklist hides, so the count is the ceiling and never one",
     ]
 
     /// The marks between the Collocates note's parts: its sentences, and the occurrences its count joins to the
