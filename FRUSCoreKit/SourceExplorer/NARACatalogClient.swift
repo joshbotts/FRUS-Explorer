@@ -108,7 +108,7 @@ public enum NARACatalogError: Error, LocalizedError {
 public enum CentralFilesPage: String, Sendable, CaseIterable {
     /// Until August 1906: diplomatic correspondence by country.
     case countrySeries = "1789-1906"
-    /// August 1906 to early 1910: the Numerical File, by case.
+    /// August 1906 to 1910: the Numerical File, by case. FRUS's file numbers are cases until August 1910, and decimal after.
     case numericalFile = "1906-1910"
     /// 1910 to January 1963: the Central Decimal File.
     case decimalFile = "1910-1963"

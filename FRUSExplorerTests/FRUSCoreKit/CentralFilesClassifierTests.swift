@@ -1826,6 +1826,18 @@ struct SourceExplorerEvaluationTests {
         #expect(failedRow.context.header == "d573" && failedRow.context.dateline == nil, "\(failedRow.context)")
     }
 
+    /// The rolls run to August 14, 1906, and the sentences put the line at the year (row L175, the owner's answer 853).
+    @Test("What the section says of its years is the day the Numerical File began")
+    func theSectionsSentencesNameAugust1906() {
+        #expect(CountrySeriesOutcome.notApplicableMessage
+                == "This document has no archival source note. Without one, the app can suggest digitized rolls only for documents from "
+                + "before August 15, 1906, when the Department of State changed how it filed its correspondence.")
+        #expect(CentralFilesClassifier.numericalFileOpened == "1906-08-15", "the sentence's day is the gate's")
+        for message in [CountrySeriesOutcome.loadingMessage] + CountrySeriesOutcome.NotCheckedReason.allCases.map(\.message) {
+            #expect(!message.contains("1906"), "\(message)")
+        }
+    }
+
     @Test("Every state says something different, and none claims a prediction was attempted")
     func notCheckedMessagesDistinct() {
         let reasons = CountrySeriesOutcome.NotCheckedReason.allCases

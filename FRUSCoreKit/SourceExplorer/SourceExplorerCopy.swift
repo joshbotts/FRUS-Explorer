@@ -231,7 +231,7 @@ public enum SourceExplorerCopy {
                           defaultValue: "Until August 1906, the Department of State filed its diplomatic correspondence by country. Those records are at the National Archives, in Record Group 59.")
         case 1906...1910:
             return String(localized: "source.explorer.noNote.series.numerical",
-                          defaultValue: "Until August 1906, the Department of State filed its diplomatic correspondence by country. From then to early 1910, its main file was the Numerical File, arranged by case number. Both are at the National Archives, in Record Group 59.")
+                          defaultValue: "Until August 1906, the Department of State filed its diplomatic correspondence by country. From then to 1910, its main file was the Numerical File, arranged by case number. Both are at the National Archives, in Record Group 59.")
         default:
             return nil
         }

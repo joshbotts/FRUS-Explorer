@@ -1743,7 +1743,7 @@ struct MacSourceExplorerView: View {
     @ViewBuilder
     private var countrySeriesBox: some View {
         GroupBox(String(localized: "source.explorer.countrySeries.header.v2",
-                        defaultValue: "Digitized Department of State Records (pre-1906)")) {
+                        defaultValue: "Digitized Department of State Records (to August 1906)")) {
             VStack(alignment: .leading, spacing: 10) {
                 Text(SourceExplorerCopy.countrySeriesIntro)
                     .font(.caption)
@@ -1865,7 +1865,7 @@ struct MacSourceExplorerView: View {
                         .foregroundStyle(.secondary)
                 case .noMatch:
                     Text(String(localized: "source.explorer.noNote.detail",
-                                defaultValue: "This document carries no archival source note, and its exact filing couldn’t be predicted from its dateline and FRUS chapter."))
+                                defaultValue: "This document has no archival source note, and its exact filing couldn’t be predicted from its dateline and FRUS chapter."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 case .resolved:
@@ -1893,7 +1893,7 @@ struct MacSourceExplorerView: View {
                           defaultValue: "This document has no archival source note, and its likely filing has not been checked — the right column says why.")
         case .notApplicable:
             return String(localized: "source.explorer.noNote.body.notApplicable",
-                          defaultValue: "This document has no archival source note. Roll suggestions cover only documents from before 1906.")
+                          defaultValue: "This document has no archival source note. Without one, the app can suggest digitized rolls only for older documents.")
         case .loading, .noMatch, .resolved:
             return String(localized: "source.explorer.noNote.body",
                           defaultValue: "This document has no archival source note. The app looks for its likely filing from the dateline and the FRUS chapter, and shows what it finds on the right.")

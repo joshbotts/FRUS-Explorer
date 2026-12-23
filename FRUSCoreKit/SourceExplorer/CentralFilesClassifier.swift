@@ -1332,7 +1332,7 @@ public enum CountrySeriesOutcome: Sendable, Equatable {
                               defaultValue: "Not checked — this document is not in the search index on this device, so its dateline and FRUS chapter could not be read.")
             case .noDateline:
                 return String(localized: "source.explorer.countrySeries.state.notChecked.noDateline",
-                              defaultValue: "Not checked — this document prints no dateline, and the dateline is what places a pre-1906 document in a series.")
+                              defaultValue: "Not checked — this document prints no dateline, and the app needs one to place the document in a series.")
             case .noYear:
                 return String(localized: "source.explorer.countrySeries.state.notChecked.noYear",
                               defaultValue: "Not checked — this document’s dateline gives no year, so no roll’s dates can be compared.")
@@ -1369,13 +1369,13 @@ public enum CountrySeriesOutcome: Sendable, Equatable {
     /// The sentence shown while the check runs.
     public static var loadingMessage: String {
         String(localized: "source.explorer.countrySeries.state.loading",
-               defaultValue: "Checking the digitized pre-1906 records for this document…")
+               defaultValue: "Checking the digitized records for this document…")
     }
 
     /// The sentence shown for a note-less document from August 15, 1906, or later, where nothing ran.
     public static var notApplicableMessage: String {
         String(localized: "source.explorer.countrySeries.state.notApplicable",
-               defaultValue: "This document carries no archival source note. Roll suggestions cover documents from before 1906, when the Department filed its correspondence by country, so none is offered for a later document.")
+               defaultValue: "This document has no archival source note. Without one, the app can suggest digitized rolls only for documents from before August 15, 1906, when the Department of State changed how it filed its correspondence.")
     }
 }
 

@@ -1203,7 +1203,7 @@ struct SourceExplorerView: View {
             }
         } header: {
             Text(String(localized: "source.explorer.countrySeries.header.v2",
-                        defaultValue: "Digitized Department of State Records (pre-1906)"))
+                        defaultValue: "Digitized Department of State Records (to August 1906)"))
         }
     }
 
@@ -1245,7 +1245,7 @@ struct SourceExplorerView: View {
                     .foregroundStyle(.secondary)
             case .noMatch:
                 Text(String(localized: "source.explorer.noNote.detail",
-                            defaultValue: "This document carries no archival source note, and its exact filing couldn’t be predicted from its dateline and FRUS chapter."))
+                            defaultValue: "This document has no archival source note, and its exact filing couldn’t be predicted from its dateline and FRUS chapter."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             case .resolved:

@@ -1133,7 +1133,7 @@ Look this document up again, and clear your own search
 
 <!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1867–1868 | key: source.explorer.noNote.detail | shared: iOS+macOS (the same key in both views — edit both) -->
 
-This document carries no archival source note, and its exact filing couldn’t be predicted from its dateline and FRUS chapter.
+This document has no archival source note, and its exact filing couldn’t be predicted from its dateline and FRUS chapter.
 
 <!-- END SOURCE: source.explorer.noNote.detail -->
 
@@ -1153,7 +1153,7 @@ This document has no archival source note, and its likely filing has not been ch
 
 <!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1895–1896 | key: source.explorer.noNote.body.notApplicable -->
 
-This document has no archival source note. Roll suggestions cover only documents from before 1906.
+This document has no archival source note. Without one, the app can suggest digitized rolls only for older documents.
 
 <!-- END SOURCE: source.explorer.noNote.body.notApplicable -->
 
@@ -1163,7 +1163,7 @@ This document has no archival source note. Roll suggestions cover only documents
 
 <!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1371–1372 | key: source.explorer.countrySeries.state.loading | shared: iOS+macOS (single edit point) -->
 
-Checking the digitized pre-1906 records for this document…
+Checking the digitized records for this document…
 
 <!-- END SOURCE: source.explorer.countrySeries.state.loading -->
 
@@ -1173,7 +1173,7 @@ Checking the digitized pre-1906 records for this document…
 
 <!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1377–1378 | key: source.explorer.countrySeries.state.notApplicable | shared: iOS+macOS (single edit point) -->
 
-This document carries no archival source note. Roll suggestions cover documents from before 1906, when the Department filed its correspondence by country, so none is offered for a later document.
+This document has no archival source note. Without one, the app can suggest digitized rolls only for documents from before August 15, 1906, when the Department of State changed how it filed its correspondence.
 
 <!-- END SOURCE: source.explorer.countrySeries.state.notApplicable -->
 
@@ -1223,7 +1223,7 @@ Not checked — this document is not in the search index on this device, so its 
 
 <!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1334–1335 | key: source.explorer.countrySeries.state.notChecked.noDateline | shared: iOS+macOS (single edit point) -->
 
-Not checked — this document prints no dateline, and the dateline is what places a pre-1906 document in a series.
+Not checked — this document prints no dateline, and the app needs one to place the document in a series.
 
 <!-- END SOURCE: source.explorer.countrySeries.state.notChecked.noDateline -->
 
@@ -1283,7 +1283,7 @@ Until August 1906, the Department of State filed its diplomatic correspondence b
 
 <!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.likelyFiling | lines: 233–234 | key: source.explorer.noNote.series.numerical | shared: iOS+macOS (single edit point) -->
 
-Until August 1906, the Department of State filed its diplomatic correspondence by country. From then to early 1910, its main file was the Numerical File, arranged by case number. Both are at the National Archives, in Record Group 59.
+Until August 1906, the Department of State filed its diplomatic correspondence by country. From then to 1910, its main file was the Numerical File, arranged by case number. Both are at the National Archives, in Record Group 59.
 
 <!-- END SOURCE: source.explorer.noNote.series.numerical -->
 
@@ -1821,6 +1821,14 @@ A file series the citation attributes generally to the \(holder), cited without 
 This document is older than the Department’s Numerical File, which began in August 1906. The app matched its dateline and FRUS chapter to the digitized series below, and says how likely each one is. Open a roll and look for the document’s date.
 
 <!-- END SOURCE: source.explorer.countrySeries.intro -->
+
+#### The heading over the rolls
+
+<!-- SOURCE: FRUSExplorer/SourceExplorer/SourceExplorerView.swift | SourceExplorerView.countrySeriesSection | lines: 1205–1206 | key: source.explorer.countrySeries.header.v2 | shared: iOS+macOS (the same key and text in MacSourceExplorerView.swift) -->
+
+Digitized Department of State Records (to August 1906)
+
+<!-- END SOURCE: source.explorer.countrySeries.header.v2 -->
 
 ---
 

@@ -226,7 +226,7 @@ struct SourceExplorerCopyTests {
     func likelyFiling() {
         let before = SourceExplorerCopy.likelyFiling(year: 1885), after = SourceExplorerCopy.likelyFiling(year: 1908)
         #expect(before == "Until August 1906, the Department of State filed its diplomatic correspondence by country. Those records are at the National Archives, in Record Group 59.")
-        #expect(after?.contains("From then to early 1910, its main file was the Numerical File, arranged by case number.") == true)
+        #expect(after?.contains("From then to 1910, its main file was the Numerical File, arranged by case number.") == true)
         #expect(after == SourceExplorerCopy.likelyFiling(year: 1906) && after == SourceExplorerCopy.likelyFiling(year: 1910))
         #expect(SourceExplorerCopy.likelyFiling(year: 1911) == nil && SourceExplorerCopy.likelyFiling(year: nil) == nil)
     }
