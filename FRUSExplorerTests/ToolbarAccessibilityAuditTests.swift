@@ -6180,13 +6180,14 @@ struct SecondButtonInARowSourceTests {
     /// leaves it.
     @Test("On iPhone and iPad, a row that stacks several buttons gives them a style")
     func stackedButtonsKeepTheirTouches() throws {
-        let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer")
         let containers = ["VStack", "HStack", "ZStack", "LazyVStack", "LazyHStack", "ViewThatFits", "FlowLayout", "Group", "ForEach"]
         // What these hold is not drawn in the row.
         let elsewhere = ["Menu", "contextMenu", "swipeActions", "confirmationDialog", "alert", "popover", "sheet", "toolbar", "accessibilityActions"]
         var read = 0, unstyled: [String: Int] = [:]
-        for url in AppSourceTree.swiftFiles(in: app, directories: ["FRUSExplorer"]) {
-            let code = MaskedSwift(try String(contentsOf: url, encoding: .utf8)).compiled(for: .iOS).code
+        for path in try FileManager.default.subpathsOfDirectory(atPath: root.path).sorted() where path.hasSuffix(".swift") {
+            let code = MaskedSwift(try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)).compiled(for: .iOS).code
             guard ["List", "Form", "Section", "WrappingFooterSection"].contains(where: { !code.wordOffsets($0).isEmpty }) else { continue }
             read += 1
             func calls(_ names: [String]) -> [MaskedSwift.Call] {
@@ -6205,7 +6206,6 @@ struct SecondButtonInARowSourceTests {
                     boxes.contains { $0.name == "ForEach" && stack.start < $0.start && $0.start < button.start && button.start < $0.end }
                 }
                 guard inside.count > 1 || isRepeated else { continue }
-                let path = url.path.components(separatedBy: "/FRUSExplorer/").last ?? url.path
                 unstyled["\(path), \(Self.declaration(holding: stack.start, in: code))"] = code.line(at: stack.start)
             }
         }
