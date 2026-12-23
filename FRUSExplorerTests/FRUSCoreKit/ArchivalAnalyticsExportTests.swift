@@ -207,7 +207,7 @@ struct ArchivalAnalyticsExportTests {
             """)
         // #1478: the count went ("The 4 eras run…"). The table beside the caveat has one row per
         // era, and the chart needs two or more, so the number told the reader nothing.
-        #expect(caveats.contains("The eras run contiguously from the first era that cites it"), "\(caveats)")
+        #expect(caveats.contains("Every era from the first that cites it to the last has a row"), "\(caveats)")
         #expect(caveats.range(of: #"\d+ eras"#, options: .regularExpression) == nil,
                 "the timeline caveat states an era count again: \(caveats)")
         #expect(caveats.lowercased().contains("subseries"), """
@@ -237,10 +237,8 @@ struct ArchivalAnalyticsExportTests {
         let groupings = eras[grouped..<firstSubseries].map(\.fullLabel)
         #expect(groupings == ["1941–1947", "1948–1950", "1951–1954"], "\(groupings)")
         #expect(caveats.contains("by decade before 1941, then 1941–1947, 1948–1950, and 1951–1954."), "\(caveats)")
-        #expect(caveats.contains("From 1955 on, the buckets are FRUS’s own subseries rather than decades"),
-                "\(caveats)")
-        #expect(!caveats.contains("The buckets are FRUS’s own subseries"),
-                "the caveat again calls every bucket a subseries")
+        #expect(caveats.contains("From 1955 on, the eras are FRUS’s own subseries."), "\(caveats)")
+        #expect(!caveats.contains("The eras are FRUS’s own subseries"), "the caveat again calls every era a subseries")
     }
 
     // MARK: - The ranking states what it withheld

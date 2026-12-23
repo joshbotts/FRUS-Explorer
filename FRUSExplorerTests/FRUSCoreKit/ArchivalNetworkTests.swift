@@ -927,8 +927,10 @@ struct ArchivalNetworkBuilderTests {
                     let name = "\(focus.name) | \(measure.rawValue) | \(expansion.rawValue)"
                     if split.classNodeCount > 0 {
                         drawnAsClasses += 1
-                    } else if split == whole {
+                    } else if split.nodes == whole.nodes, split.expandedUmbrella == nil, split.expansion == .collapsed {
                         keptItsCircle.insert(name)
+                        // And the dock says that no class of that kind has a link strong enough (row L176).
+                        #expect(split.expansionNotDrawn == expansion, "\(name) says nothing of the classes it couldn't draw")
                     } else {
                         lost.append(name)
                     }
