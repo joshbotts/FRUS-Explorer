@@ -3184,18 +3184,6 @@
           "title" : "Nov. 10, 1844--July 17, 1847"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189277584",
-          "endISO" : "1849-02-16",
-          "fileUnitNaId" : "177380752",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Colombia, 1820-1906",
-          "geoKeys" : [
-            "colombia"
-          ],
-          "naId" : "189277584",
-          "startISO" : "1845-01-01",
-          "title" : "Ma r. 29, 1845-Feb. 16, 1849"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188528810",
           "endISO" : "1845-04-16",
           "fileUnitNaId" : "177380725",
@@ -3218,6 +3206,18 @@
           "naId" : "188943563",
           "startISO" : "1845-03-22",
           "title" : "Mar. 22, 1845-Nov, 12, 1846"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189277584",
+          "endISO" : "1849-02-16",
+          "fileUnitNaId" : "177380752",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Colombia, 1820-1906",
+          "geoKeys" : [
+            "colombia"
+          ],
+          "naId" : "189277584",
+          "startISO" : "1845-03-29",
+          "title" : "Ma r. 29, 1845-Feb. 16, 1849"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188529287",
@@ -5717,7 +5717,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189112633",
-          "endISO" : "1861-12-31",
+          "endISO" : "1861-05-18",
           "fileUnitNaId" : "177380741",
           "fileUnitTitle" : "Despatches from U.S. Ministers to Mexico, 1823-1906",
           "geoKeys" : [
@@ -7535,18 +7535,6 @@
           "title" : "Volume 95- December 10, 1867 - July 22, 1868"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189032714",
-          "endISO" : "1869-06-05",
-          "fileUnitNaId" : "177380739",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to China, 1843-1906",
-          "geoKeys" : [
-            "china"
-          ],
-          "naId" : "189032714",
-          "startISO" : "1868-01-01",
-          "title" : "Volume 25: J\"uly 24, 1868 - June 5, 1869"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188365573",
           "endISO" : "1868-04-08",
           "fileUnitNaId" : "177380744",
@@ -7714,6 +7702,18 @@
           "naId" : "189315855",
           "startISO" : "1868-06-29",
           "title" : "June 29, 1868-June 9, 1870"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189032714",
+          "endISO" : "1869-06-05",
+          "fileUnitNaId" : "177380739",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to China, 1843-1906",
+          "geoKeys" : [
+            "china"
+          ],
+          "naId" : "189032714",
+          "startISO" : "1868-07-24",
+          "title" : "Volume 25: J\"uly 24, 1868 - June 5, 1869"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189115773",
@@ -12744,7 +12744,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188893604",
-          "endISO" : "1880-12-31",
+          "endISO" : "1880-07-16",
           "fileUnitNaId" : "177380734",
           "fileUnitTitle" : "Despatches from U.S. Ministers to Turkey, 1818-1906",
           "geoKeys" : [
@@ -15873,18 +15873,6 @@
           "title" : "Jan. 1-May 31, 1887"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188505632",
-          "endISO" : "1888-05-31",
-          "fileUnitNaId" : "177380750",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Persia, 1883-1906",
-          "geoKeys" : [
-            "persia"
-          ],
-          "naId" : "188505632",
-          "startISO" : "1887-01-01",
-          "title" : "Volume 3: July ,1, 1887 - May 31, 1888"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188406036",
           "endISO" : "1887-12-31",
           "fileUnitNaId" : "177380745",
@@ -16064,6 +16052,18 @@
           "naId" : "189347163",
           "startISO" : "1887-06-04",
           "title" : "June 4--Dec. 31, 1887"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188505632",
+          "endISO" : "1888-05-31",
+          "fileUnitNaId" : "177380750",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Persia, 1883-1906",
+          "geoKeys" : [
+            "persia"
+          ],
+          "naId" : "188505632",
+          "startISO" : "1887-07-01",
+          "title" : "Volume 3: July ,1, 1887 - May 31, 1888"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188476275",
@@ -22734,18 +22734,6 @@
           "title" : "Volume 11: December 16, 1901 - July 30, 1904"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189228858",
-          "endISO" : "1903-04-26",
-          "fileUnitNaId" : "177380757",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Austria, 1832-1906",
-          "geoKeys" : [
-            "austria"
-          ],
-          "naId" : "189228858",
-          "startISO" : "1902-01-01",
-          "title" : "Feb. B, 1902-Apr. 26, 1903"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188752076",
           "endISO" : "1904-02-29",
           "fileUnitNaId" : "177380728",
@@ -22816,6 +22804,18 @@
           "naId" : "189182090",
           "startISO" : "1902-01-11",
           "title" : "Volume 154; January 11-February 20, 1902"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189228858",
+          "endISO" : "1903-04-26",
+          "fileUnitNaId" : "177380757",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Austria, 1832-1906",
+          "geoKeys" : [
+            "austria"
+          ],
+          "naId" : "189228858",
+          "startISO" : "1902-02-01",
+          "title" : "Feb. B, 1902-Apr. 26, 1903"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189301451",
@@ -30948,18 +30948,6 @@
           "title" : "Dec. 13, 1873-June 29, 1874"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188171793",
-          "endISO" : "1879-12-24",
-          "fileUnitNaId" : "183303925",
-          "fileUnitTitle" : "Notes from the Netherlands Legation in the United States to the Department of State, 1784-1906",
-          "geoKeys" : [
-            "netherlands"
-          ],
-          "naId" : "188171793",
-          "startISO" : "1874-01-01",
-          "title" : "Volume 8 June- 15, 1874-Dec. 24, 1879"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188185429",
           "endISO" : "1875-12-23",
           "fileUnitNaId" : "183303927",
@@ -30995,6 +30983,18 @@
           "naId" : "188019694",
           "startISO" : "1874-06-08",
           "title" : "Volume 8-June 8, 1874 - December 31, 1878"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188171793",
+          "endISO" : "1879-12-24",
+          "fileUnitNaId" : "183303925",
+          "fileUnitTitle" : "Notes from the Netherlands Legation in the United States to the Department of State, 1784-1906",
+          "geoKeys" : [
+            "netherlands"
+          ],
+          "naId" : "188171793",
+          "startISO" : "1874-06-15",
+          "title" : "Volume 8 June- 15, 1874-Dec. 24, 1879"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188073284",
@@ -31877,18 +31877,6 @@
           "title" : "August 6, 1884-October 31, 1889"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188111002",
-          "endISO" : "1896-12-30",
-          "fileUnitNaId" : "183303921",
-          "fileUnitTitle" : "Notes from the Danish Legation in the United States to the Department of State, 1801-1906",
-          "geoKeys" : [
-            "denmark"
-          ],
-          "naId" : "188111002",
-          "startISO" : "1885-01-01",
-          "title" : "Ma y 19, 1885-Dec. 30, 1896"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188188209",
           "endISO" : "1887-03-30",
           "fileUnitNaId" : "183303927",
@@ -31924,6 +31912,18 @@
           "naId" : "188080638",
           "startISO" : "1885-05-01",
           "title" : "May 1. 1885-Feb. 28, 1886"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188111002",
+          "endISO" : "1896-12-30",
+          "fileUnitNaId" : "183303921",
+          "fileUnitTitle" : "Notes from the Danish Legation in the United States to the Department of State, 1801-1906",
+          "geoKeys" : [
+            "denmark"
+          ],
+          "naId" : "188111002",
+          "startISO" : "1885-05-19",
+          "title" : "Ma y 19, 1885-Dec. 30, 1896"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188173057",
@@ -33621,7 +33621,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188098631",
-          "endISO" : "1904-12-31",
+          "endISO" : "1904-06-30",
           "fileUnitNaId" : "183303919",
           "fileUnitTitle" : "Notes from the British Legation in the United States to the Department of State, 1791-1906",
           "geoKeys" : [
@@ -48958,7 +48958,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211926486",
-          "endISO" : "1869-12-31",
+          "endISO" : "1869-12-16",
           "fileUnitNaId" : "196006886",
           "fileUnitTitle" : "Despatches from U.S. Consuls in Smyrna, Turkey, 1802-1906",
           "geoKeys" : [
@@ -57193,7 +57193,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/210971333",
-          "endISO" : "1879-12-31",
+          "endISO" : "1879-03-07",
           "fileUnitNaId" : "196006700",
           "fileUnitTitle" : "Despatches from U.S. Consuls in Shanghai, China, 1847-1906",
           "geoKeys" : [
@@ -78764,7 +78764,7 @@
       "seriesNaId" : "871874"
     }
   ],
-  "generated" : "2026-12-22",
+  "generated" : "2026-12-23",
   "lotFiles" : [
     {
       "catalogURL" : "https:\/\/catalog.archives.gov\/id\/2124670",

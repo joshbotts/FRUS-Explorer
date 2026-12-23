@@ -220,6 +220,30 @@ struct CentralFilesIndexTests {
         #expect(index.numericalFile.rolls(forFileNumber: "697/43").contains { $0.naId == "19174810" })
     }
 
+    /// Seven films were offered for 33 letters from outside the days they hold. NARA's titles misprint one of their dates
+    /// (`Apr. 6---July 16a 1880`), and the list took the year's first or last day for it (row L175, the owner's answer 821). Here is
+    /// one letter for each, with the film it was wrongly offered and the one that holds it.
+    @Test("A film whose title misprints a date is offered for its own days only", arguments: [
+        ("diplomaticDespatches", "mexico", "1861-05-29", "189112633", "189113067"),              // frus1861 d37
+        ("diplomaticDespatches", "china", "1868-01-11", "189032714", "189032217"),               // frus1868p1 d266
+        ("notesFromForeignMissions", "netherlands", "1874-03-11", "188171793", "188171171"),     // frus1874 d507
+        ("diplomaticDespatches", "turkey", "1880-07-19", "188893604", "188894087"),              // frus1880 d618
+        ("diplomaticDespatches", "persia", "1887-01-17", "188505632", "188505132"),              // frus1887 d548
+        ("diplomaticDespatches", "austria", "1902-01-18", "189228858", "189228308"),             // frus1902 d16
+        ("notesFromForeignMissions", "great britain", "1904-10-01", "188098631", "188099179"),   // frus1904 d296
+    ])
+    func filmsWithAMisprintedDate(_ category: String, _ country: String, _ day: String, _ wrong: String, _ right: String) throws {
+        let index = try #require(CentralFilesIndexStore.shared)
+        let series = try #require(index.countrySeries.first { $0.category == category })
+        let offered = series.rolls(geoKey: country, from: day, through: day).map(\.naId)
+        #expect(offered.contains(right), "\(country), \(day): \(offered)")
+        #expect(!offered.contains(wrong), "\(country), \(day): \(offered)")
+        // The control: the film is still there, for the days it holds.
+        let film = try #require(series.rolls.first { $0.naId == wrong })
+        let first = try #require(film.startISO)
+        #expect(series.rolls(geoKey: country, from: first, through: first).contains { $0.naId == wrong })
+    }
+
     // MARK: - #315 HMS/MLR enrichment (contract on the shipped artifact)
     //
     // These assert against the REAL bundled resource, not a fixture: the enrichment is
