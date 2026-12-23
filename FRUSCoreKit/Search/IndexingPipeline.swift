@@ -5480,15 +5480,20 @@ public actor IndexingPipeline {
         }
 
         // The rowids are the index's own integers, so they are written into the statements.
-        func inBatches(_ body: (String) throws -> Void) throws {
-            for start in stride(from: 0, to: found.count, by: 400) {
-                try body(found[start..<min(start + 400, found.count)].map(String.init).joined(separator: ", "))
+        func inBatches(of rows: [Int64], _ body: (String) throws -> Void) throws {
+            for start in stride(from: 0, to: rows.count, by: 400) {
+                try body(rows[start..<min(start + 400, rows.count)].map(String.init).joined(separator: ", "))
             }
         }
-        if let corpusMatch {
+        if let corpusMatch, let half = try corpusHalf(corpusMatch) {
             var alone = Set<Int64>()
             let exact = Self.filterConditions(SearchSQLFilters(exactTerms: exactTerms, exactColumns: corpusColumns))
-            try inBatches { rowids in
+            // Each document is asked what the search asks it: one whose heading alone brings a phrase's words together is
+            // asked without the phrase (#2321, ``corpusHalf(_:)``), so the row shows the note that does hold it.
+            let across = Set(half.acrossHeading.flatMap(\.rowids))
+            let questions = [(expression: half.expression, rows: found.filter { !across.contains($0) })]
+                + half.acrossHeading.map { asked in (asked.expression, found.filter(Set(asked.rowids).contains)) }
+            for (expression, rows) in questions { try inBatches(of: rows) { rowids in
                 let sql = """
                     SELECT frus_documents.rowid FROM frus_documents
                     \(exact.conditions.isEmpty ? "" : "JOIN document_cache dc ON dc.rowid = frus_documents.rowid")
@@ -5497,16 +5502,16 @@ public actor IndexingPipeline {
                     """
                 let stmt = try auxPrepare(sql)
                 defer { sqlite3_finalize(stmt) }
-                for (offset, bind) in ([corpusMatch] + exact.binds).enumerated() {
+                for (offset, bind) in ([expression] + exact.binds).enumerated() {
                     sqlite3_bind_text(stmt, Int32(offset + 1), bind, -1, SQLITE_TRANSIENT_IP)
                 }
                 while try auxStep(stmt) { alone.insert(sqlite3_column_int64(stmt, 0)) }
-            }
+            } }
             found.removeAll(where: alone.contains)
         }
 
         var texts: [String: OwnTexts] = [:]
-        try inBatches { rowids in
+        try inBatches(of: found) { rowids in
             let stmt = try auxPrepare("""
                 SELECT volume_id || '/' || document_id, note_text, summary_text FROM document_cache WHERE rowid IN (\(rowids))
                 """)

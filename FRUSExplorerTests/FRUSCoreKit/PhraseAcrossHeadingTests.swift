@@ -248,6 +248,26 @@ struct PhraseAcrossHeadingTests {
         #expect(try await Self.found(SearchParameters(keywords: "salvador -\"long telegram\""), by: service) == ["d1"])
     }
 
+    /// Until the phrase stopped at the heading, d1's text was taken for the reason it was found, so its row gave the text and
+    /// not the note (row L172's `textsFoundAlone`).
+    @Test("A row that only the note brought shows the note, though the heading and the text have the phrase's words side by side")
+    func aRowShowsTheNoteThatFoundIt() async throws {
+        let fixture = try await Self.makeFixture()
+        defer { fixture.remove() }
+        for document in ["d1", "d2", "d9"] {
+            try await fixture.pipeline.updateNoteText(volumeId: Self.volume, documentId: document,
+                                                      bodyText: "Compare the long telegram of 1946.")
+        }
+        func snippets(_ query: String) async throws -> [String: Bool] {
+            let rows = try await fixture.service.search(parameters: SearchParameters(keywords: query))
+            return Dictionary(uniqueKeysWithValues: rows.map { ($0.documentId, $0.snippet.contains("of 1946")) })
+        }
+        #expect(try await snippets("\"long telegram\"") == ["d1": true, "d2": false, "d3": false, "d9": true],
+                "d2's own text holds the phrase, and d1's only across its heading")
+        // Asked by a word its text does hold, d1 is found by its text.
+        #expect(try await snippets("telegram")["d1"] == false)
+    }
+
     // MARK: Order
 
     @Test("A document that leaving a phrase out brings back is scored by the rest of the search, and stands in the same place each time")
