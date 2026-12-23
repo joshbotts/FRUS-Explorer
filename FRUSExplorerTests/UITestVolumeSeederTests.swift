@@ -381,7 +381,8 @@ struct UITestVisitSeederTests {
 
         let targets = Dictionary(uniqueKeysWithValues: derived.model.targets.map { ($0.key, $0) })
         #expect(Set(targets.keys) == ["lot|63D351", "lot|66D95", "class|763.72"])
-        #expect(targets["lot|63D351"]?.drawnFrom.count == UITestVolumeSeeder.visitDocumentCount)
+        #expect(targets["lot|63D351"]?.drawnFrom.map(\.documentId) == (1...UITestVolumeSeeder.visitDocumentCount).map { "d\($0)" },
+                "every one, in the volume's order")
         #expect(targets["lot|66D95"]?.pointedAt.count == UITestVolumeSeeder.visitDocumentCount)
         #expect(Set(targets["class|763.72"]?.drawnFrom.map(\.id) ?? []) == ["\(volumeId)/d13", "\(volumeId)/d14"])
         #expect(Set(derived.model.substitutes.matchesByDocument.keys) == ["\(volumeId)/d13"],

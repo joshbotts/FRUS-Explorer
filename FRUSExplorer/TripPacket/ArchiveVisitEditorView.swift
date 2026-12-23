@@ -1453,8 +1453,9 @@ struct ArchiveVisitEditorView: View {
         bump()
     }
 
+    /// The plan's documents, in the order its targets and its packet list them: by volume, and in a volume by number.
     private var sortedSeeds: [ArchiveVisitDocument] {
-        (plan.documents ?? []).sorted { $0.documentKey < $1.documentKey }
+        DocumentPlace.sorted(plan.documents ?? [], byKey: \.documentKey)
     }
 
     @ViewBuilder

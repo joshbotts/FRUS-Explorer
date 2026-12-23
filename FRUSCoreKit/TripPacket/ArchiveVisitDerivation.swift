@@ -65,6 +65,8 @@ import SourceNoteKit
 ///         ``inputSignature(seeds:inquiryText:tiers:targets:indexedVolumeIds:)``, which both forms
 ///         call; `ArchiveVisitTargetKeys` and `ArchiveVisitTopicReseed` moved with them, and the plan's
 ///         writes are `ArchiveVisitPlanWrites`'; nothing changes in what derives
+///   1.10 — 2026-12-23 (row L175, the owner's answer 856): a plan's documents go by volume and number (`DocumentPlace`), where they
+///         went by the letters of their ids: 1, 10, 100, 2
 public enum ArchiveVisitDerivation {
 
     /// Everything a surface needs to render a plan.
@@ -294,8 +296,8 @@ public enum ArchiveVisitDerivation {
         dataSource: some TripPacketReferenceDataSource,
         indexes: TripPacketIndexes
     ) async -> Derived {
-        // The seeds, in a stable order so two devices derive identically.
-        let seeds = plan.documents.sorted { $0.documentKey < $1.documentKey }
+        // The seeds, by volume and number, which two devices derive identically.
+        let seeds = DocumentPlace.sorted(plan.documents, byKey: \.documentKey)
 
         // The §5 projection: contribution flags become two lists AT THE SEAM, and are never
         // threaded through the build loops.

@@ -11174,6 +11174,14 @@ struct ArchivalNeighbourOrderTests {
 
         // Ids that differ only in their zeros, or not at all in their numbers, still have one order.
         #expect(try sorted(["d7", "d007", "D7"]) == ["D7", "d007", "d7"])
+
+        // The rule in Swift, for the lists that are sorted there, is the same rule (row L175).
+        func bySwift(_ ids: [String]) -> [String] {
+            DocumentPlace.sorted(ids) { "frus1969-76v01/\($0)" }
+        }
+        #expect(bySwift(inOrder.sorted()) == inOrder)
+        #expect(bySwift(inOrder.reversed()) == inOrder)
+        #expect(bySwift(["d7", "d007", "D7"]) == ["D7", "d007", "d7"])
     }
 }
 
