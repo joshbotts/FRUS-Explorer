@@ -82,20 +82,10 @@ struct IndexHealthView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            // By room, not by device: an iPhone has none for all three on a line, and broke the buttons' words every two or
-            // three letters until L174 (the owner's answer 852). A narrow iPad window and a large text size have none either.
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: 10) {
-                    statusLine
-                    Spacer(minLength: 8)
-                    integrityButton
-                    researchStateButton
-                }
-                VStack(alignment: .leading, spacing: 10) {
-                    statusLine
-                    integrityButton
-                    researchStateButton
-                }
+            StatusAndButtons {
+                statusLine
+                integrityButton
+                researchStateButton
             }
 
             integrityResultRows
@@ -305,5 +295,57 @@ struct IndexHealthView: View {
             integrityCheckResult = [error.localizedDescription]
         }
         integrityCheckRunning = false
+    }
+}
+
+// MARK: - StatusAndButtons (L174)
+
+/// The index's status and its two buttons: on one line where there's room for all three whole, and one below the other where
+/// there isn't (the owner's answer 852).
+///
+/// It goes by room, not by device. An iPhone has none for all three, and broke the buttons' words every two or three letters
+/// until L174; a narrow iPad window and a large text size have none either.
+///
+/// Version history:
+///   1.0 — L174: initial implementation
+private struct StatusAndButtons: Layout {
+
+    /// Between two views, side by side or one below the other.
+    private let spacing: CGFloat = 10
+    /// The least room between the status and the first button on one line.
+    private let clearance: CGFloat = 28
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let frames = frames(of: subviews, in: proposal.width)
+        return CGSize(width: max(proposal.width ?? 0, frames.map(\.maxX).max() ?? 0), height: frames.map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (view, frame) in zip(subviews, frames(of: subviews, in: bounds.width)) {
+            view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    /// Where each view goes in `width`, from the row's own corner. The first is the status, which has what the buttons leave.
+    private func frames(of views: Subviews, in width: CGFloat?) -> [CGRect] {
+        guard let status = views.first else { return [] }
+        let buttons = views.dropFirst().map { $0.sizeThatFits(ProposedViewSize(width: .infinity, height: nil)) }
+        let taken = buttons.map(\.width).reduce(clearance + spacing * CGFloat(max(0, buttons.count - 1)), +)
+        let least = status.sizeThatFits(.unspecified).width + taken, width = width ?? least
+        guard width >= least else {
+            var y: CGFloat = 0
+            return views.map { view in
+                let size = view.sizeThatFits(ProposedViewSize(width: width, height: nil))
+                defer { y += size.height + spacing }
+                return CGRect(origin: CGPoint(x: 0, y: y), size: size)
+            }
+        }
+        let first = status.sizeThatFits(ProposedViewSize(width: width - taken, height: nil))
+        let height = buttons.map(\.height).reduce(first.height, max)
+        var x = width - taken + clearance
+        return [CGRect(origin: CGPoint(x: 0, y: (height - first.height) / 2), size: first)] + buttons.map { size in
+            defer { x += size.width + spacing }
+            return CGRect(origin: CGPoint(x: x, y: (height - size.height) / 2), size: size)
+        }
     }
 }

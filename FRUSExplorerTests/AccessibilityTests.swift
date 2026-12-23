@@ -431,6 +431,7 @@ struct HostedView {
 /// Version history:
 ///   1.0 — L164 (#2317): initial implementation
 ///   1.1 — L164: `inks(in:on:)`, the color of each line of real text, and so a picture at the screen's own scale
+///   1.2 — L174: `heights(in:on:)`, how tall each thing is
 @MainActor
 struct DrawnView {
 
@@ -541,6 +542,22 @@ struct DrawnView {
             isInALine = true
         }
         return found.map(\.ink)
+    }
+
+    /// How tall each thing in `rect` is, from the top, in points: each run of pixel rows that hold anything but `ground`. Things
+    /// that stand side by side are one run, as tall as the tallest.
+    func heights(in rect: CGRect, on ground: UInt32) throws -> [CGFloat] {
+        let columns = Int(rect.minX * scale)..<Int(rect.maxX * scale)
+        let rows = Int(rect.minY * scale)..<Int(rect.maxY * scale)
+        try #require(columns.lowerBound >= 0 && columns.upperBound <= width && rows.lowerBound >= 0 && rows.upperBound <= height,
+                     "\(rect) runs outside the picture")
+        var found: [Int] = [], isInOne = false
+        for y in rows {
+            let isDrawn = columns.contains { !Self.same(pixel($0, y), ground) }
+            if isDrawn, isInOne { found[found.count - 1] += 1 } else if isDrawn { found.append(1) }
+            isInOne = isDrawn
+        }
+        return found.map { CGFloat($0) / scale }
     }
 
     /// The color of one pixel of the picture.

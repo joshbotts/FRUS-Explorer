@@ -90,7 +90,9 @@ struct LibraryWordsTests {
 /// tall capsule and its words broke every two or three letters: "Ch / ec / k / In- / teg / rity".
 ///
 /// ## What it measures
-/// The view's own height at a width, against one button's, which is what the row is as tall as where all three share a line.
+/// The row in a form, as both hubs have it: a list draws a button's label in a way of its own, and the first mend stood whole
+/// alone and was crushed in the form. On an iPhone's width it reads the picture: how many things stand one below the other,
+/// and how tall each is. A width beyond the screen has no picture, and there it reads the row's height.
 ///
 /// Version history:
 ///   1.0 — L174: initial implementation
@@ -98,36 +100,52 @@ struct LibraryWordsTests {
 @MainActor
 struct IndexHealthRowTests {
 
-    /// The row's height in `width`.
-    private func height(in width: CGFloat, at size: DynamicTypeSize = .large, of appState: AppState = AppState()) -> CGFloat {
-        let row = IndexHealthView().environment(appState).dynamicTypeSize(size)
-        return UIHostingController(rootView: row).sizeThatFits(in: CGSize(width: width, height: 10_000)).height
+    /// The row in a form `width` points wide: its height, and, where all of it is on the screen, how tall each thing in it is
+    /// drawn, from the top.
+    private func row(in width: CGFloat, at size: DynamicTypeSize = .large, of appState: AppState = AppState()) async throws
+        -> (height: CGFloat, drawn: [CGFloat]) {
+        let frames = SampleFrames()
+        let form = Form {
+            Section {
+                IndexHealthView().onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.frames["row"] = $0 }
+            }
+        }
+        .frame(width: width).environment(appState).dynamicTypeSize(size)
+        let picture = try await DrawnView(form, in: .init(style: .light, contrast: .normal))
+        let frame = try #require(frames.frames["row"], "the form drew no row")
+        return (frame.height, try frame.minX < 0 ? [] : picture.heights(in: frame, on: 0xFFFFFF))
     }
 
-    /// 338 points is what an iPhone 17 gives a row, inside the list's margins and its own.
+    /// 402 points is an iPhone 17's screen.
     @Test("On an iPhone the status keeps a line, and each button has one of its own")
-    func onAnIPhone() {
-        let button = height(in: 2_000), iPhone = height(in: 338)
-        #expect(button < 50, "the row is \(button) points tall where all three share a line")
-        #expect(iPhone > 2 * button, "the buttons aren't one below the other: \(iPhone) points, against \(button) for a button")
-        #expect(iPhone <= 3 * button + 20, "a button's words break: \(iPhone) points, against \(button) for a button")
+    func onAnIPhone() async throws {
+        let drawn = try await row(in: 402).drawn
+        #expect(drawn.count == 3, "not three things, one below the other: \(drawn)")
+        #expect(drawn.allSatisfy { $0 < 50 }, "a button's words break: \(drawn)")
     }
 
-    /// An iPad's row, upright, and the Mac's pane, whose width the same view has.
-    @Test("Where there's room, all three share a line", arguments: [992, 700] as [CGFloat])
-    func withRoom(_ width: CGFloat) {
-        #expect(height(in: width) == height(in: 2_000))
+    /// 375 points is an iPhone SE's screen, the narrowest the app runs on.
+    @Test("So it is on the narrowest iPhone")
+    func onTheNarrowestIPhone() async throws {
+        let drawn = try await row(in: 375).drawn
+        #expect(drawn.count == 3 && drawn.allSatisfy { $0 < 50 }, "\(drawn)")
+    }
+
+    /// An iPad's screen, upright, and half of it on its side.
+    @Test("Where there's room, all three share a line", arguments: [1_032, 700] as [CGFloat])
+    func withRoom(_ width: CGFloat) async throws {
+        #expect(try await row(in: width).height < 50)
     }
 
     @Test("A narrow window and a large text size have no room either")
-    func withoutRoom() {
-        #expect(height(in: 480) > 2 * height(in: 2_000), "half an iPad's screen")
-        #expect(height(in: 992, at: .accessibility5) > 2 * height(in: 5_000, at: .accessibility5), "an iPad at the largest text size")
+    func withoutRoom() async throws {
+        #expect(try await row(in: 500).height > 100, "half an iPad's screen, upright")
+        #expect(try await row(in: 1_032, at: .accessibility5).height > 200, "an iPad at the largest text size")
     }
 
     /// An index that an earlier version built has a sentence under its status, longer than the row's other words together.
     @Test("The sentence under the status wraps, and doesn't send the buttons under it where there's room")
-    func aPendingUpdate() throws {
+    func aPendingUpdate() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("IndexHealthRow-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("volumes"), withIntermediateDirectories: true)
         let suite = "IndexHealthRowTests.\(UUID().uuidString)", defaults = try #require(UserDefaults(suiteName: suite))
@@ -141,8 +159,8 @@ struct IndexHealthRowTests {
                                                          volumesDirectory: folder.appendingPathComponent("volumes"),
                                                          concurrencyLimit: 1, defaults: defaults)
         try #require(appState.indexingPipeline?.needsDateReindex == true, "precondition: the update is pending")
-        #expect(height(in: 700, of: appState) < 2 * height(in: 2_000), "the buttons went under it")
-        #expect(height(in: 338, of: appState) > 2 * height(in: 2_000), "an iPhone still has no room")
+        #expect(try await row(in: 800, of: appState).height < 80, "the buttons went under it")
+        #expect(try await row(in: 402, of: appState).height > 100, "an iPhone still has no room")
     }
 }
 #endif
