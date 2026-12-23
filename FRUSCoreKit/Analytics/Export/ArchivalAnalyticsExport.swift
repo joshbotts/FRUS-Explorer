@@ -722,30 +722,20 @@ public enum ArchivalAnalyticsExport {
             caveats = [
                 String(format: String(
                     localized: "archival.export.caveat.flows.unprinted.claim %@ %@",
-                    defaultValue: "Read this first: every row is an editorial footnote naming archival material FRUS did not print. A row says the editors, working on material from one collection, told the reader that something unprinted is in another. It is not a relationship between the archives and not a count of documents held anywhere. FRUS Explorer found %1$@ citations, and matched %2$@ of them to a known collection."),
+                    defaultValue: "Read this first: each row counts citations, in the editors’ footnotes, to archival material FRUS did not print. A row says the editors, working on material from one collection, told the reader that something unprinted is in another. It is not a relationship between the archives and not a count of documents held anywhere. FRUS Explorer found %1$@ citations, and matched %2$@ of them to a known collection."),
                     facts.referencesFound.formatted(.number.locale(locale)),
                     facts.referencesJoined.formatted(.number.locale(locale))),
-                String(format: String(
-                    localized: "archival.export.caveat.flows.unprinted.scope.v2 %@ %@",
-                    defaultValue: "Scope: State Department central-file numbers (decimal and, from February 1963, Subject-Numeric), lot files, and presidential-library collections. The latter two emerged after 1945. Most central-file citations name the citing document’s own file rather than another — about three in five — so they are counted but are not movement between archives. %1$@ of the %2$@ counted contribute a row."),
-                    data.volumesWithEdges.formatted(.number.locale(locale)),
-                    CountCopy.volumes(data.volumesScanned, locale: locale)),
+                unprintedScopeCaveat(facts, volumesScanned: data.volumesScanned, locale: locale),
                 String(format: String(
                     localized: "archival.export.caveat.flows.unprinted.ibid %@",
-                    defaultValue: "Method: %@ of these citations come from an “Ibid.”, where the archive is named once and then referred back to. FRUS Explorer follows that back as a reader would, so the result is a reading, not a quotation."),
+                    defaultValue: "Method: of these citations, %@ come from an “Ibid.” that refers back to an archive named earlier. FRUS Explorer follows that back as a reader would, so the result is a reading, not a quotation."),
                     facts.inheritedShare.formatted(.percent.precision(.fractionLength(1)).locale(locale))),
             ]
-            if let span = facts.eraSpan {
-                caveats.append(String(format: String(
-                    localized: "archival.export.caveat.flows.unprinted.era %lld %lld",
-                    defaultValue: "Coverage span: the contributing volumes cover %1$lld to %2$lld."),
-                    Int64(span.lowerBound), Int64(span.upperBound)))
-            }
         } else {
             caveats = [
                 String(format: String(
                     localized: "archival.export.caveat.flows.footnotes %@",
-                    defaultValue: "Read this first: %@ of these references are footnotes. A row describes how the editors annotated. While annotating material from one collection, they pointed the reader to material from another. It is not a relationship between the archives themselves."),
+                    defaultValue: "Read this first: of these references, %@ are footnotes. A row describes how the editors annotated. While annotating material from one collection, they pointed the reader to material from another. It is not a relationship between the archives themselves."),
                     data.footnoteShare.formatted(.percent.precision(.fractionLength(1)).locale(locale))),
                 String(format: String(
                     localized: "archival.export.caveat.flows.classes.v3 %@ %@ %@",
@@ -766,13 +756,21 @@ public enum ArchivalAnalyticsExport {
             }
         }
         if data.sameUnitReferences > 0 {
-            caveats.append(CountCopy.phrase(
-                data.sameUnitReferences,
-                one: String(localized: "archival.export.caveat.flows.sameUnit.one",
-                            defaultValue: "Excluded: %@ reference from this collection to itself. A hand-off to yourself is not a hand-off, but the figure is stated so the exclusion is visible."),
-                many: String(localized: "archival.export.caveat.flows.sameUnit.many",
-                             defaultValue: "Excluded: %@ references from this collection to itself. A hand-off to yourself is not a hand-off, but the figure is stated so the exclusion is visible."),
-                locale: locale))
+            caveats.append(data.layer == .toUnprinted
+                ? CountCopy.phrase(
+                    data.sameUnitReferences,
+                    one: String(localized: "archival.export.caveat.flows.sameUnit.unprinted.one",
+                                defaultValue: "Excluded: %@ citation to unprinted material in this collection itself. This table counts only citations from one collection to another."),
+                    many: String(localized: "archival.export.caveat.flows.sameUnit.unprinted.many",
+                                 defaultValue: "Excluded: %@ citations to unprinted material in this collection itself. This table counts only citations from one collection to another."),
+                    locale: locale)
+                : CountCopy.phrase(
+                    data.sameUnitReferences,
+                    one: String(localized: "archival.export.caveat.flows.sameUnit.one",
+                                defaultValue: "Excluded: %@ reference from one document in this collection to another. This table counts only references between collections."),
+                    many: String(localized: "archival.export.caveat.flows.sameUnit.many",
+                                 defaultValue: "Excluded: %@ references from one document in this collection to another. This table counts only references between collections."),
+                    locale: locale))
         }
         return AnalyticsProvenance(
             figureTitle: title,
@@ -787,6 +785,36 @@ public enum ArchivalAnalyticsExport {
                                  defaultValue: "References"),
             corpusStatement: corpusStatement(counted: data.seriesCount, place: place, locale: locale),
             extraCaveats: caveats)
+    }
+
+    /// What a saved table of the unprinted layer covers: the two kinds of citation it draws, and the volumes with one that
+    /// FRUS Explorer matched, with the years they cover (row L176, the owner's answer 834).
+    ///
+    /// Two lines said that central-file numbers were in it, and counted the volumes that cite only those: 438 of them, from
+    /// 1900, where 287 from 1939 have a citation the table can hold.
+    private static func unprintedScopeCaveat(_ facts: ArchivalFlowsData.ExternalFacts, volumesScanned: Int,
+                                             locale: Locale) -> String {
+        let scope = String(localized: "archival.export.caveat.flows.unprinted.scope.v3",
+                           defaultValue: "Scope: citations to State Department lot files and to collections in the presidential libraries, two ways of filing that emerged after 1945. Citations to central-file numbers are not in this table.")
+        let scanned = CountCopy.volumes(volumesScanned, locale: locale)
+        let volumes = if let span = facts.eraSpan {
+            CountCopy.phrase(
+                facts.volumesMatched,
+                one: String(localized: "archival.export.caveat.flows.unprinted.volumes.one",
+                            defaultValue: "Of the %2$@ counted, %1$@ has a citation that FRUS Explorer matched, and it covers %3$@ to %4$@."),
+                many: String(localized: "archival.export.caveat.flows.unprinted.volumes.many",
+                             defaultValue: "Of the %2$@ counted, %1$@ have a citation that FRUS Explorer matched, and they cover %3$@ to %4$@."),
+                then: [scanned, String(span.lowerBound), String(span.upperBound)], locale: locale)
+        } else {
+            CountCopy.phrase(
+                facts.volumesMatched,
+                one: String(localized: "archival.export.caveat.flows.unprinted.volumes.undated.one",
+                            defaultValue: "Of the %2$@ counted, %1$@ has a citation that FRUS Explorer matched."),
+                many: String(localized: "archival.export.caveat.flows.unprinted.volumes.undated.many",
+                             defaultValue: "Of the %2$@ counted, %1$@ have a citation that FRUS Explorer matched."),
+                then: [scanned], locale: locale)
+        }
+        return "\(scope) \(volumes)"
     }
 
     // MARK: - Shared caveats

@@ -76,6 +76,46 @@ struct ArchivalAnalyticsExportTests {
         #expect(older.count == many.count - 1 && !older.contains { $0.hasPrefix("Coverage:") }, "\(older)")
     }
 
+    /// Row L176 (the owner's answer 834). A saved table of citations said that central-file numbers were in it, that volumes
+    /// from 1900 on contributed, and that what it left out was a "hand-off to yourself".
+    @Test("A saved table of unprinted material says what it counts, and what it covers")
+    func unprintedFlowsStateTheirScope() throws {
+        func caveats(_ layer: ArchivalFlowLayer, sameUnit: Int, _ facts: ArchivalFlowsData.ExternalFacts? = nil) -> [String] {
+            var data = flowsData(sameUnit: sameUnit)
+            data.layer = layer
+            data.externalFacts = facts
+            return ArchivalAnalyticsExport.flows(title: "T", axisLabel: "A", data: data,
+                                                 locale: Locale(identifier: "en_US")).extraCaveats
+        }
+        let facts = { (volumes: Int, years: ClosedRange<Int>?) in
+            ArchivalFlowsData.ExternalFacts(referencesFound: 19_612, referencesJoined: 18_967, volumesMatched: volumes,
+                                            inheritedShare: 0.078, eraSpan: years)
+        }
+        let scope = "Scope: citations to State Department lot files and to collections in the presidential libraries, two ways of "
+            + "filing that emerged after 1945. Citations to central-file numbers are not in this table. Of the 552 volumes counted, "
+        let many = caveats(.toUnprinted, sameUnit: 165, facts(287, 1939...1991))
+        try #require(many.count == 4, "\(many)")
+        #expect(many[0].hasPrefix("Read this first: each row counts citations, in the editors’ footnotes, to archival material "
+            + "FRUS did not print."))
+        #expect(many[1] == scope + "287 have a citation that FRUS Explorer matched, and they cover 1939 to 1991.")
+        #expect(many[2] == "Method: of these citations, 7.8% come from an “Ibid.” that refers back to an archive named earlier. "
+            + "FRUS Explorer follows that back as a reader would, so the result is a reading, not a quotation.")
+        #expect(many[3] == "Excluded: 165 citations to unprinted material in this collection itself. This table counts only "
+            + "citations from one collection to another.")
+        #expect(caveats(.toUnprinted, sameUnit: 0, facts(1, 1961...1963))[1]
+            == scope + "1 has a citation that FRUS Explorer matched, and it covers 1961 to 1963.")
+        #expect(caveats(.toUnprinted, sameUnit: 0, facts(287, nil))[1]
+            == scope + "287 have a citation that FRUS Explorer matched.")
+        #expect(caveats(.toUnprinted, sameUnit: 1, facts(287, nil)).last == "Excluded: 1 citation to unprinted material in this "
+            + "collection itself. This table counts only citations from one collection to another.")
+        // Between printed documents.
+        #expect(caveats(.betweenPrinted, sameUnit: 5_605).last == "Excluded: 5,605 references from one document in this "
+            + "collection to another. This table counts only references between collections.")
+        #expect(caveats(.betweenPrinted, sameUnit: 1).last == "Excluded: 1 reference from one document in this collection to "
+            + "another. This table counts only references between collections.")
+        #expect(caveats(.betweenPrinted, sameUnit: 0)[0].hasPrefix("Read this first: of these references, 95.3% are footnotes."))
+    }
+
     // MARK: - No figure claims a dating rule it never applied
 
     @Test("Not one archival export claims to have placed documents on a timeline")

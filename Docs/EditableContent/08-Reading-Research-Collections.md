@@ -3410,7 +3410,7 @@ pointers (unprinted-references) export did not do — those figures are parsed f
 footnotes, not source notes. Two contradictory methods statements in one file would leave the
 reader trusting the first, so the pointers exports swap the base out entirely.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | pointerBaseCaveat | lines: 802–803 | key: archival.export.caveat.base.pointers -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | pointerBaseCaveat | lines: 830–831 | key: archival.export.caveat.base.pointers -->
 
 These figures are parsed from the editorial footnotes of published FRUS documents, not from the source notes that record where those documents came from, and not from an archive’s catalog. They count references pointing at material the editors did not print. A reference is an annotation practice, so the figures describe how FRUS annotated its volumes rather than a relation between archives.
 
@@ -3487,7 +3487,7 @@ What is counted: citations, in the editors’ footnotes, to material in the clas
 
 #### Why an era can look empty
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 812–813 | key: archival.export.caveat.coverage -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 840–841 | key: archival.export.caveat.coverage -->
 
 Coverage is uneven by era. Through 1947, nine in ten source notes name a central-file class, and few name a collection. After 1976 almost none names a class, and about half name a presidential library. A short table usually means that the era’s source notes name the other kind.
 
@@ -3757,9 +3757,9 @@ What a link means: two collections are linked because the same volumes drew on b
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 747–748 | key: archival.export.caveat.flows.footnotes %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 737–738 | key: archival.export.caveat.flows.footnotes %@ -->
 
-Read this first: %@ of these references are footnotes. A row describes how the editors annotated. While annotating material from one collection, they pointed the reader to material from another. It is not a relationship between the archives themselves.
+Read this first: of these references, %@ are footnotes. A row describes how the editors annotated. While annotating material from one collection, they pointed the reader to material from another. It is not a relationship between the archives themselves.
 
 <!-- END SOURCE: archival.export.caveat.flows.footnotes %@ -->
 
@@ -3785,7 +3785,7 @@ Coverage: only %1$lld of the %2$lld volumes in the series contribute any of thes
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 761–764 | keys: archival.export.caveat.flows.coverage.v3.one, archival.export.caveat.flows.coverage.v3.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 751–754 | keys: archival.export.caveat.flows.coverage.v3.one, archival.export.caveat.flows.coverage.v3.many -->
 
 **One:** Coverage: of the %2$@ counted, %1$@ has a reference from one collection to another. Most volumes that cover the years before 1945 have none, because their source notes name no collection. The figures carry no document dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period.
 
@@ -3815,7 +3815,7 @@ Excluded: central-file classes. Between them the whole series carries %1$lld ref
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 751–752 | key: archival.export.caveat.flows.classes.v3 %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 741–742 | key: archival.export.caveat.flows.classes.v3 %@ %@ %@ -->
 
 Excluded: references from one central-file class to another. Across the %1$@ counted, they number %2$@ over %3$@ pairs, under two per pair. This table covers collections only. *(Interpolated with the volumes the flow index counted, in the count's own noun — “553 volumes” — then the references and the pairs, grouped — “28,092”, “15,079”.)*
 
@@ -3827,13 +3827,23 @@ Excluded: references from one central-file class to another. Across the %1$@ cou
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 771–774 | keys: archival.export.caveat.flows.sameUnit.one, archival.export.caveat.flows.sameUnit.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 769–772 | keys: archival.export.caveat.flows.sameUnit.one, archival.export.caveat.flows.sameUnit.many -->
 
-**One:** Excluded: %@ reference from this collection to itself. A hand-off to yourself is not a hand-off, but the figure is stated so the exclusion is visible.
+**One:** Excluded: %@ reference from one document in this collection to another. This table counts only references between collections.
 
-**More:** Excluded: %@ references from this collection to itself. A hand-off to yourself is not a hand-off, but the figure is stated so the exclusion is visible.
+**More:** Excluded: %@ references from one document in this collection to another. This table counts only references between collections.
 
 <!-- END SOURCE: archival.export.caveat.flows.sameUnit.one/.many -->
+
+#### Flows, unprinted material — citations inside one collection
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.flows | lines: 762–765 | keys: archival.export.caveat.flows.sameUnit.unprinted.one, archival.export.caveat.flows.sameUnit.unprinted.many -->
+
+**One:** Excluded: %@ citation to unprinted material in this collection itself. This table counts only citations from one collection to another.
+
+**More:** Excluded: %@ citations to unprinted material in this collection itself. This table counts only citations from one collection to another.
+
+<!-- END SOURCE: archival.export.caveat.flows.sameUnit.unprinted.one/.many -->
 
 ---
 
@@ -3843,7 +3853,7 @@ Excluded: references from one central-file class to another. Across the %1$@ cou
 
 <!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 724–725 | key: archival.export.caveat.flows.unprinted.claim %@ %@ -->
 
-Read this first: every row is an editorial footnote naming archival material FRUS did not print. A row says the editors, working on material from one collection, told the reader that something unprinted is in another. It is not a relationship between the archives and not a count of documents held anywhere. FRUS Explorer found %1$@ citations, and matched %2$@ of them to a known collection.
+Read this first: each row counts citations, in the editors’ footnotes, to archival material FRUS did not print. A row says the editors, working on material from one collection, told the reader that something unprinted is in another. It is not a relationship between the archives and not a count of documents held anywhere. FRUS Explorer found %1$@ citations, and matched %2$@ of them to a known collection.
 
 <!-- END SOURCE: archival.export.caveat.flows.unprinted.claim %@ %@ -->
 
@@ -3865,15 +3875,15 @@ Scope: State Department central-file numbers (decimal and, from February 1963, S
 
 ---
 
-#### Flows, unprinted material — scope (L118)
+#### Flows, unprinted material — scope
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 729–730 | key: archival.export.caveat.flows.unprinted.scope.v2 %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.unprintedScopeCaveat | lines: 797–798 | key: archival.export.caveat.flows.unprinted.scope.v3 -->
 
-Scope: State Department central-file numbers (decimal and, from February 1963, Subject-Numeric), lot files, and presidential-library collections. The latter two emerged after 1945. Most central-file citations name the citing document’s own file rather than another — about three in five — so they are counted but are not movement between archives. %1$@ of the %2$@ counted contribute a row. *(Interpolated with the volumes that contribute a row, grouped — “443” — and the volumes the external-citation index counted, in the count's own noun — “553 volumes”.)*
+Scope: citations to State Department lot files and to collections in the presidential libraries, two ways of filing that emerged after 1945. Citations to central-file numbers are not in this table.
 
-<!-- END SOURCE: archival.export.caveat.flows.unprinted.scope.v2 %@ %@ -->
+<!-- END SOURCE: archival.export.caveat.flows.unprinted.scope.v3 -->
 
 ---
 
@@ -3881,23 +3891,35 @@ Scope: State Department central-file numbers (decimal and, from February 1963, S
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 734–735 | key: archival.export.caveat.flows.unprinted.ibid %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 730–731 | key: archival.export.caveat.flows.unprinted.ibid %@ -->
 
-Method: %@ of these citations come from an “Ibid.”, where the archive is named once and then referred back to. FRUS Explorer follows that back as a reader would, so the result is a reading, not a quotation.
+Method: of these citations, %@ come from an “Ibid.” that refers back to an archive named earlier. FRUS Explorer follows that back as a reader would, so the result is a reading, not a quotation.
 
 <!-- END SOURCE: archival.export.caveat.flows.unprinted.ibid %@ -->
 
 ---
 
-#### Flows, unprinted material — coverage span
+#### Flows, unprinted material — scope, the volumes
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 740–741 | key: archival.export.caveat.flows.unprinted.era %lld %lld -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.unprintedScopeCaveat | lines: 803–806 | keys: archival.export.caveat.flows.unprinted.volumes.one, archival.export.caveat.flows.unprinted.volumes.many -->
 
-Coverage span: the contributing volumes cover %1$lld to %2$lld.
+**One:** Of the %2$@ counted, %1$@ has a citation that FRUS Explorer matched, and it covers %3$@ to %4$@.
 
-<!-- END SOURCE: archival.export.caveat.flows.unprinted.era %lld %lld -->
+**More:** Of the %2$@ counted, %1$@ have a citation that FRUS Explorer matched, and they cover %3$@ to %4$@. *(%2$@ is the volumes counted with their noun: “Of the 553 volumes counted, 287 have a citation that FRUS Explorer matched, and they cover 1939 to 1991.”)*
+
+<!-- END SOURCE: archival.export.caveat.flows.unprinted.volumes.one/.many -->
+
+#### The same, when it can’t tell the years
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.unprintedScopeCaveat | lines: 811–814 | keys: archival.export.caveat.flows.unprinted.volumes.undated.one, archival.export.caveat.flows.unprinted.volumes.undated.many -->
+
+**One:** Of the %2$@ counted, %1$@ has a citation that FRUS Explorer matched.
+
+**More:** Of the %2$@ counted, %1$@ have a citation that FRUS Explorer matched.
+
+<!-- END SOURCE: archival.export.caveat.flows.unprinted.volumes.undated.one/.many -->
 
 ---
 

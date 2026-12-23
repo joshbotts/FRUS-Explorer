@@ -478,7 +478,7 @@ Minimum link strength, as a share of the strongest link
 
 #### What this mode is for
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 167–168 | key: archival.flows.intro -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 170–171 | key: archival.flows.intro -->
 
 When a FRUS editor annotated one published document by pointing to another, the two documents sometimes came from different archives. Added up across the series, those pointers map the research paths the editors walked between bodies of records.
 
@@ -488,9 +488,9 @@ When a FRUS editor annotated one published document by pointing to another, the 
 
 #### The unfocused view — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 290–291 | key: archival.flows.top.title | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 281–282 | key: archival.flows.top.title | shared: iOS+macOS (the same key in both views — edit both) -->
 
-The heaviest hand-offs in the series
+The pairs with the most references
 
 <!-- END SOURCE: archival.flows.top.title -->
 
@@ -498,17 +498,27 @@ The heaviest hand-offs in the series
 
 #### The unfocused view — caption
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 322–323 | key: archival.flows.top.caption -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 313–314 | key: archival.flows.top.caption -->
 
 Choose a focus collection above to see everywhere its documents point.
 
 <!-- END SOURCE: archival.flows.top.caption -->
 
+#### The list to choose a focus from — where it stops
+
+*The last line, where the list was cut: at 200 collections, out of more than 1,000.*
+
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.focusPicker | lines: 740–741 | key: archival.flows.picker.stops | shared: iOS+macOS (single edit point) -->
+
+The list stops at 200 collections, the ones with the most references. To find another, search for its name.
+
+<!-- END SOURCE: archival.flows.picker.stops -->
+
 ---
 
 #### Focused, outgoing — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 390–391 | key: archival.flows.title.outgoing -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 381–382 | key: archival.flows.title.outgoing -->
 
 Where these documents point
 
@@ -518,7 +528,7 @@ Where these documents point
 
 #### Focused, incoming — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 392–393 | key: archival.flows.title.incoming -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 383–384 | key: archival.flows.title.incoming -->
 
 What points at these documents
 
@@ -530,15 +540,13 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 426–435| keys: archival.flows.caption.outgoing.one, archival.flows.caption.outgoing.many, archival.flows.caption.sameUnit.one, archival.flows.caption.sameUnit.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 514–517 | keys: archival.flows.caption.outgoing.one, archival.flows.caption.outgoing.many -->
 
-**One:** %1$@ reference runs from this collection to others. %2$@
+**One:** %@ reference runs from this collection to others.
 
-**More:** %1$@ references run from this collection to others. %2$@
+**More:** %@ references run from this collection to others.
 
-**Its second sentence (`%2$@`), here and under the incoming caption, one / more:** A further %@ stays inside the collection itself and is excluded. / A further %@ stay inside the collection itself and are excluded.
-
-<!-- END SOURCE: archival.flows.caption -->
+<!-- END SOURCE: archival.flows.caption.outgoing.one/.many -->
 
 ---
 
@@ -546,63 +554,125 @@ What points at these documents
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 438–441 | keys: archival.flows.caption.incoming.one, archival.flows.caption.incoming.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 521–524 | keys: archival.flows.caption.incoming.one, archival.flows.caption.incoming.many -->
 
-**One:** %1$@ reference runs from other collections to this one. %2$@
+**One:** %@ reference runs from other collections to this one.
 
-**More:** %1$@ references run from other collections to this one. %2$@
-
-*(`%2$@` is the outgoing caption’s second sentence, in the block above.)*
+**More:** %@ references run from other collections to this one.
 
 <!-- END SOURCE: archival.flows.caption.incoming.one/.many -->
 
+#### Either way — what the caption says it left out
+
+*The caption’s second sentence, only where the diagram leaves something out.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 545–548 | keys: archival.flows.caption.sameUnit.one, archival.flows.caption.sameUnit.many | shared: iOS+macOS (single edit point) -->
+
+**One:** A further %@ stays inside the collection itself and is excluded.
+
+**More:** A further %@ stay inside the collection itself and are excluded.
+
+<!-- END SOURCE: archival.flows.caption.sameUnit.one/.many -->
+
 ---
 
-#### A selected hand-off — outgoing detail
+#### A flow’s card — outgoing
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 635–638 | keys: archival.flows.card.detail.outgoing.one, archival.flows.card.detail.outgoing.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 592–595 | keys: archival.flows.card.v2.outgoing.one, archival.flows.card.v2.outgoing.many -->
 
-**One:** %1$@ reference, %2$@%% of everything this collection hands off.
+**One:** %1$@ reference, %2$@ of the %3$@ that run from this collection to others.
 
-**More:** %1$@ references, %2$@%% of everything this collection hands off.
+**More:** %1$@ references, %2$@ of the %3$@ that run from this collection to others. *(“461 references, 26% of the 1,774 that run from this collection to others.” A share below 1% reads “under 1%”.)*
 
-<!-- END SOURCE: archival.flows.card.detail.outgoing.one/.many -->
+<!-- END SOURCE: archival.flows.card.v2.outgoing.one/.many -->
 
 ---
 
-#### A selected hand-off — incoming detail
+#### A flow’s card — incoming
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 641–644 | keys: archival.flows.card.detail.incoming.one, archival.flows.card.detail.incoming.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 599–602 | keys: archival.flows.card.v2.incoming.one, archival.flows.card.v2.incoming.many -->
 
-**One:** %1$@ reference, %2$@%% of everything handed off to this collection.
+**One:** %1$@ reference, %2$@ of the %3$@ that run from other collections to this one.
 
-**More:** %1$@ references, %2$@%% of everything handed off to this collection.
+**More:** %1$@ references, %2$@ of the %3$@ that run from other collections to this one.
 
-<!-- END SOURCE: archival.flows.card.detail.incoming.one/.many -->
+<!-- END SOURCE: archival.flows.card.v2.incoming.one/.many -->
+
+#### Unprinted material — a flow’s card, outgoing
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 606–609 | keys: archival.flows.card.v2.unprinted.outgoing.one, archival.flows.card.v2.unprinted.outgoing.many | shared: iOS+macOS (single edit point) -->
+
+**One:** %1$@ citation, %2$@ of the %3$@ that footnotes on this collection’s documents make to others.
+
+**More:** %1$@ citations, %2$@ of the %3$@ that footnotes on this collection’s documents make to others. *(“542 citations, 47% of the 1,150 that footnotes on this collection’s documents make to others.”)*
+
+<!-- END SOURCE: archival.flows.card.v2.unprinted.outgoing.one/.many -->
+
+#### Unprinted material — a flow’s card, incoming
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 613–616 | keys: archival.flows.card.v2.unprinted.incoming.one, archival.flows.card.v2.unprinted.incoming.many | shared: iOS+macOS (single edit point) -->
+
+**One:** %1$@ citation, %2$@ of the %3$@ that footnotes on other collections’ documents make to this one.
+
+**More:** %1$@ citations, %2$@ of the %3$@ that footnotes on other collections’ documents make to this one.
+
+<!-- END SOURCE: archival.flows.card.v2.unprinted.incoming.one/.many -->
+
+#### A flow’s card, for the diagram’s only reference — outgoing
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 574–575 | key: archival.flows.card.only.outgoing %@ | shared: iOS+macOS (single edit point) -->
+
+%@ reference, the only one that runs from this collection to others. *(%@ is always 1.)*
+
+<!-- END SOURCE: archival.flows.card.only.outgoing %@ -->
+
+#### The same — incoming
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 577–578 | key: archival.flows.card.only.incoming %@ | shared: iOS+macOS (single edit point) -->
+
+%@ reference, the only one that runs from other collections to this one.
+
+<!-- END SOURCE: archival.flows.card.only.incoming %@ -->
+
+#### The same, for its only citation — outgoing
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 580–581 | key: archival.flows.card.only.unprinted.outgoing %@ | shared: iOS+macOS (single edit point) -->
+
+%@ citation, the only one that footnotes on this collection’s documents make to others.
+
+<!-- END SOURCE: archival.flows.card.only.unprinted.outgoing %@ -->
+
+#### The same, for its only citation — incoming
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.card | lines: 583–584 | key: archival.flows.card.only.unprinted.incoming %@ | shared: iOS+macOS (single edit point) -->
+
+%@ citation, the only one that footnotes on other collections’ documents make to this one.
+
+<!-- END SOURCE: archival.flows.card.only.unprinted.incoming %@ -->
 
 ---
 
-#### No hand-offs — title
+#### Nothing to show — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 679–679 | key: archival.flows.none.title -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 598–598 | key: archival.flows.none.title -->
 
-No Hand-Offs Recorded
+No References to Show
 
 <!-- END SOURCE: archival.flows.none.title -->
 
 ---
 
-#### No hand-offs — detail
+#### Nothing to show — detail
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers. One of the four is drawn, for the layer and the direction you chose; `%@` is the collection’s name.*
 
 **Between printed documents, going out**
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 692–693 | key: archival.flows.none.printed.outgoing %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 611–612 | key: archival.flows.none.printed.outgoing %@ -->
 
 No reference runs from %@ to another collection.
 
@@ -610,7 +680,7 @@ No reference runs from %@ to another collection.
 
 **Between printed documents, coming in**
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 695–696 | key: archival.flows.none.printed.incoming %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 614–615 | key: archival.flows.none.printed.incoming %@ -->
 
 No reference runs from another collection to %@.
 
@@ -618,7 +688,7 @@ No reference runs from another collection to %@.
 
 **To unprinted material, going out**
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 698–699 | key: archival.flows.none.unprinted.outgoing %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 617–618 | key: archival.flows.none.unprinted.outgoing %@ -->
 
 No footnote on a document from %@ names unprinted material in another collection.
 
@@ -626,7 +696,7 @@ No footnote on a document from %@ names unprinted material in another collection
 
 **To unprinted material, coming in**
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 701–702 | key: archival.flows.none.unprinted.incoming %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 620–621 | key: archival.flows.none.unprinted.incoming %@ -->
 
 No footnote on a document from another collection names unprinted material in %@.
 
@@ -638,9 +708,9 @@ No footnote on a document from another collection names unprinted material in %@
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 783–784 | key: archival.flows.caveats.footnotes %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 677–678 | key: archival.flows.caveats.footnotes %@ -->
 
-%@ of these references are footnotes. While annotating material from one collection, they pointed the reader to material from another. It is not necessarily a relationship between the archives themselves.
+Of these references, %@ are footnotes. While annotating material from one collection, the editors pointed the reader to material from another. It is not necessarily a relationship between the archives themselves.
 
 <!-- END SOURCE: archival.flows.caveats.footnotes %@ -->
 
@@ -650,7 +720,7 @@ No footnote on a document from another collection names unprinted material in %@
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 792–806 | keys: archival.flows.caveats.body.v4.one, archival.flows.caveats.body.v4.many, archival.flows.caveats.classes.one, archival.flows.caveats.classes.many, archival.flows.caveats.classes.pairs.one, archival.flows.caveats.classes.pairs.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 686–700 | keys: archival.flows.caveats.body.v4.one, archival.flows.caveats.body.v4.many, archival.flows.caveats.classes.one, archival.flows.caveats.classes.many, archival.flows.caveats.classes.pairs.one, archival.flows.caveats.classes.pairs.many -->
 
 **One:** Across the series, %1$@ of %2$@ has a reference from one collection to another. %3$@ These figures cover the whole series regardless of what you have downloaded, and carry no dates, so this mode cannot be narrowed to a period.
 
@@ -702,7 +772,7 @@ To unprinted material
 
 #### The References picker — its label
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 185–185 | key: archival.flows.layer -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 188–188 | key: archival.flows.layer -->
 
 References
 
@@ -712,7 +782,7 @@ References
 
 #### Unprinted material — what this layer is for
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 165–166 | key: archival.flows.intro.unprinted -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 168–169 | key: archival.flows.intro.unprinted -->
 
 FRUS editors often include references to documents they did not print, and say where they are filed. Added up across the series, those pointers show where in the archives the editors sent readers for records they left out.
 
@@ -722,9 +792,9 @@ FRUS editors often include references to documents they did not print, and say w
 
 #### Unprinted material — unfocused title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 288–289 | key: archival.flows.top.title.unprinted -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 279–280 | key: archival.flows.top.title.unprinted -->
 
-The heaviest pointers to unprinted material
+The pairs with the most citations to unprinted material
 
 <!-- END SOURCE: archival.flows.top.title.unprinted -->
 
@@ -732,17 +802,27 @@ The heaviest pointers to unprinted material
 
 #### Unprinted material — unfocused caption
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 320–321 | key: archival.flows.top.caption.unprinted -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 311–312 | key: archival.flows.top.caption.unprinted -->
 
 Choose a focus collection above to see everywhere its footnotes send you.
 
 <!-- END SOURCE: archival.flows.top.caption.unprinted -->
 
+#### A diagram’s last block, to VoiceOver
+
+*The hint for the block that holds every collection after the first ten.*
+
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | ArchivalFlowsView.blockOverlay | lines: 524–525 | key: archival.flows.block.hint.remainder | shared: iOS+macOS (single edit point) -->
+
+Shows the rest of the collections
+
+<!-- END SOURCE: archival.flows.block.hint.remainder -->
+
 ---
 
 #### Unprinted material — focused, outgoing title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 384–385 | key: archival.flows.title.unprinted.outgoing -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 375–376 | key: archival.flows.title.unprinted.outgoing -->
 
 Where the footnotes send you
 
@@ -752,7 +832,7 @@ Where the footnotes send you
 
 #### Unprinted material — focused, incoming title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 386–387 | key: archival.flows.title.unprinted.incoming -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 377–378 | key: archival.flows.title.unprinted.incoming -->
 
 Which collections’ footnotes send you here
 
@@ -764,15 +844,25 @@ Which collections’ footnotes send you here
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 402–410 | keys: archival.flows.caption.unprinted.outgoing.one, archival.flows.caption.unprinted.outgoing.many, archival.flows.caption.unprinted.outgoing.sameUnit.one, archival.flows.caption.unprinted.outgoing.sameUnit.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 500–503 | keys: archival.flows.caption.unprinted.outgoing.v2.one, archival.flows.caption.unprinted.outgoing.v2.many -->
 
-**One:** %1$@ footnote on documents from this collection names unprinted material in other collections. %2$@
+**One:** Footnotes on documents from this collection cite unprinted material in other collections once.
 
-**More:** %1$@ footnotes on documents from this collection name unprinted material in other collections. %2$@
+**More:** Footnotes on documents from this collection cite unprinted material in other collections %@ times.
 
-**Its second sentence (`%2$@`), one / more:** A further %@ names unprinted material in this collection itself, and it is left out because the diagram only shows where FRUS editors sent you *away* to. / A further %@ name unprinted material in this collection itself, and these are left out because the diagram only shows where FRUS editors sent you *away* to.
+<!-- END SOURCE: archival.flows.caption.unprinted.outgoing.v2.one/.many -->
 
-<!-- END SOURCE: archival.flows.caption.unprinted.outgoing -->
+#### Unprinted material — focused, outgoing: what the caption says it left out
+
+*The caption’s second sentence, only where the diagram leaves something out.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 531–534 | keys: archival.flows.caption.unprinted.outgoing.sameUnit.v2.one, archival.flows.caption.unprinted.outgoing.sameUnit.v2.many | shared: iOS+macOS (single edit point) -->
+
+**One:** Another citation is to unprinted material in this collection itself, and it is left out because the diagram only shows where FRUS editors sent you *away* to.
+
+**More:** Another %@ citations are to unprinted material in this collection itself, and these are left out because the diagram only shows where FRUS editors sent you *away* to.
+
+<!-- END SOURCE: archival.flows.caption.unprinted.outgoing.sameUnit.v2.one/.many -->
 
 ---
 
@@ -780,43 +870,73 @@ Which collections’ footnotes send you here
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 414–422 | keys: archival.flows.caption.unprinted.incoming.one, archival.flows.caption.unprinted.incoming.many, archival.flows.caption.unprinted.incoming.sameUnit.one, archival.flows.caption.unprinted.incoming.sameUnit.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 507–510 | keys: archival.flows.caption.unprinted.incoming.v2.one, archival.flows.caption.unprinted.incoming.v2.many -->
 
-**One:** %1$@ footnote on documents from other collections names unprinted material in this one. %2$@
+**One:** Footnotes on documents from other collections cite unprinted material in this one once.
 
-**More:** %1$@ footnotes on documents from other collections name unprinted material in this one. %2$@
+**More:** Footnotes on documents from other collections cite unprinted material in this one %@ times.
 
-**Its second sentence (`%2$@`), one / more:** A further %@ comes from documents already in this collection, and is left out. / A further %@ come from documents already in this collection, and are left out.
+<!-- END SOURCE: archival.flows.caption.unprinted.incoming.v2.one/.many -->
 
-<!-- END SOURCE: archival.flows.caption.unprinted.incoming -->
+#### Unprinted material — focused, incoming: what the caption says it left out
 
----
+*The caption’s second sentence, only where the diagram leaves something out.*
 
-#### Unprinted material — the scope caveat
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.caption | lines: 538–541 | keys: archival.flows.caption.unprinted.incoming.sameUnit.v2.one, archival.flows.caption.unprinted.incoming.sameUnit.v2.many | shared: iOS+macOS (single edit point) -->
 
-*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+**One:** Another citation comes from a document already in this collection, and is left out.
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 735–744| keys: archival.flows.caveats.unprinted.scope.v2.one, archival.flows.caveats.unprinted.scope.v2.many, archival.flows.caveats.unprinted.scope.matched, archival.flows.caveats.unprinted.scope.unmatched -->
+**More:** Another %@ citations come from documents already in this collection, and are left out.
 
-**One:** %1$@ citation was found and %2$@, across %3$@ of %4$@ in the series. What this layer reads, and why the earlier volumes are nearly absent, is in the ⓘ.
-
-**More:** %1$@ citations were found and %2$@ of them matched a known collection, across %3$@ of %4$@ in the series. What this layer reads, and why the earlier volumes are nearly absent, is in the ⓘ.
-
-**Whether the one citation matched (`%2$@` in the first), matched / not:** it matched a known collection / it didn’t match a known collection
-
-<!-- END SOURCE: archival.flows.caveats.unprinted.scope -->
+<!-- END SOURCE: archival.flows.caption.unprinted.incoming.sameUnit.v2.one/.many -->
 
 ---
 
-#### Unprinted material — the coverage-span caveat
+#### Unprinted material — the citations the app found
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 753–754 | key: archival.flows.caveats.unprinted.era %lld %lld -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.unprintedScope | lines: 634–642 | keys: archival.flows.scope.matched, archival.flows.scope.unmatched, archival.flows.scope.found.one, archival.flows.scope.found.many -->
 
-The volumes contributing here cover %1$lld to %2$lld.
+**One:** The app found %1$@ citation to lot files and to collections in the presidential libraries, and %2$@.
 
-<!-- END SOURCE: archival.flows.caveats.unprinted.era %lld %lld -->
+**More:** The app found %1$@ citations to lot files and to collections in the presidential libraries, and matched %2$@ of them to a collection it knows.
+
+**What became of the one citation (`%2$@` in the first), matched / not:** matched it to a collection it knows / couldn’t match it to a collection it knows
+
+<!-- END SOURCE: archival.flows.scope.matched/.unmatched/.one/.many -->
+
+---
+
+#### Unprinted material — the volumes they are in
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.unprintedScope | lines: 647–650 | keys: archival.flows.scope.volumes.one, archival.flows.scope.volumes.many -->
+
+**One:** Of the series’ %2$@ volumes, %1$@ has a match, and it covers %3$@ to %4$@.
+
+**More:** Of the series’ %2$@ volumes, %1$@ have a match, and they cover %3$@ to %4$@. *(“Of the series’ 553 volumes, 287 have a match, and they cover 1939 to 1991.”)*
+
+<!-- END SOURCE: archival.flows.scope.volumes.one/.many -->
+
+#### The same, when the app can’t tell the years
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.unprintedScope | lines: 655–656 | keys: archival.flows.scope.volumes.undated.one, archival.flows.scope.volumes.undated.many | shared: iOS+macOS (single edit point) -->
+
+**One:** Of the series’ %2$@ volumes, %1$@ has a match.
+
+**More:** Of the series’ %2$@ volumes, %1$@ have a match.
+
+<!-- END SOURCE: archival.flows.scope.volumes.undated.one/.many -->
+
+#### Unprinted material — where to read why
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | ArchivalFlowsCopy.unprintedScope | lines: 659–660 | key: archival.flows.scope.why | shared: iOS+macOS (single edit point) -->
+
+The ⓘ says why there’s so little from before 1945.
+
+<!-- END SOURCE: archival.flows.scope.why -->
 
 ---
 
@@ -824,9 +944,9 @@ The volumes contributing here cover %1$lld to %2$lld.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 761–762 | key: archival.flows.caveats.unprinted.ibid.v2 %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 658–659 | key: archival.flows.caveats.unprinted.ibid.v2 %@ -->
 
-%@ of these citations come from an “Ibid.”, which the app follows back — a reading rather than a quotation, explained in the ⓘ.
+Of these citations, %@ come from an “Ibid.” that the app follows back. That’s a reading, not a quotation, as the ⓘ explains.
 
 <!-- END SOURCE: archival.flows.caveats.unprinted.ibid.v2 %@ -->
 
@@ -854,23 +974,7 @@ Most central-file citations point at the citing document’s immediate archival 
 
 ---
 
-#### Unprinted material — export axis, outgoing
-
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 267–268 | key: archival.export.axis.flows.unprinted.outgoing -->
-
-Unprinted material this collection’s footnotes name
-
-<!-- END SOURCE: archival.export.axis.flows.unprinted.outgoing -->
-
 ---
-
-#### Unprinted material — export axis, incoming
-
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 269–270 | key: archival.export.axis.flows.unprinted.incoming -->
-
-Footnotes naming unprinted material in this collection
-
-<!-- END SOURCE: archival.export.axis.flows.unprinted.incoming -->
 
 ---
 

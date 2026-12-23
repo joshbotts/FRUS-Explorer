@@ -3634,7 +3634,7 @@ extension CodingStandardsAuditTests {
     static let numberBaselineCeiling = 59
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
-    static let numberScanExemptionsCeiling = 29
+    static let numberScanExemptionsCeiling = 27
 
     /// What a number the scan reads may be when it is not a quantity, or cannot pass 999: each is a reason.
     enum NumberKind: String, Sendable {
@@ -3675,9 +3675,7 @@ extension CodingStandardsAuditTests {
         #"Semantic/SemanticStorageReport.swift | settings.vectors.error.http.v2 %lld"#: .statusCode,
         #"../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | archival.band.through %lld"#: .year,
         #"../FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | analytics.export.range %lld %lld"#: .year,
-        #"../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.flows.unprinted.era %lld %lld"#: .year,
         #"Analytics/AdministrationPresetMenu.swift | analytics.adminPreset.item %@ %lld %lld"#: .year,
-        #"Analytics/ArchivalFlowsView.swift | archival.flows.caveats.unprinted.era %lld %lld"#: .year,
     ]
 
     /// Literals that wrote an ungrouped `%lld` when the scan was written, keyed by file and string key. **Only
@@ -3745,7 +3743,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 551
+    static let coverageBaselineCeiling = 550
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3779,7 +3777,6 @@ extension CodingStandardsAuditTests {
         #"analytics.viewMode.picker.help"#,
         #"analytics.yearRange.categoricalNote"#,
         #"analytics.yearRange.reset.help"#,
-        #"archival.flows.block.hint.remainder"#,
         #"archival.network.group.caption"#,
         #"archival.network.none.lower"#,
         #"archival.network.sector.hint"#,
@@ -4340,14 +4337,12 @@ extension CodingStandardsAuditTests {
 extension CodingStandardsAuditTests {
 
     /// Entries in `closingMarkExceptions`. Lower it with every entry deleted.
-    static let closingMarkExceptionsCeiling = 7
+    static let closingMarkExceptionsCeiling = 5
 
     /// The literals that keep a period or a comma outside a closing quotation mark, by file and string key, each with what
     /// it quotes. Row L169 left them for the rows that reach their screens: what each quotes ends in a mark or a bracket of
     /// its own, so moving a second one inside would change what the volumes print. **Only shrinks.**
     static let closingMarkExceptions: [String: String] = [
-        "Analytics/ArchivalFlowsView.swift | archival.flows.caveats.unprinted.ibid.v2 %@": "“Ibid.”",
-        "../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.flows.unprinted.ibid %@": "“Ibid.”",
         "../FRUSCoreKit/Provenance/ProvenanceStatement.swift | provenance.collection.compilersLines": "“As published:”",
         "Browser/AnnotationsAxis.swift | browser.annotations.rule.editorialOmissions": "“[Omitted here is …]”",
         "Browser/AnnotationsAxis.swift | browser.annotations.practice.excisions": "“[… not declassified]”",

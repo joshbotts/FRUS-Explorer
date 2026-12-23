@@ -218,7 +218,11 @@ struct ArchivalAnalyticsHostTests {
         let unprinted = ArchivalFlowsData.corpusWideExternal(index: tables.external, authority: tables.authority,
                                                              entriesById: entriesById)
         #expect(unprinted.layer == .toUnprinted && !unprinted.topPairs.isEmpty)
-        #expect(unprinted.externalFacts?.eraSpan != nil, "the unprinted layer states the span the manifest gives")
+        // The two figures a reader is told (row L176, the owner's answer 834), counted on 2026-12-23. New files can move them:
+        // then read `ArchivalFlowsCopy.unprintedScope`'s sentences again, and both manuals'.
+        let facts = try #require(unprinted.externalFacts)
+        #expect(facts.volumesMatched == 287 && unprinted.volumesWithEdges == 438, "\(facts), \(unprinted.volumesWithEdges)")
+        #expect(facts.eraSpan == 1939...1991, "the unprinted layer states the years its own volumes cover")
         #expect(!ArchivalFlowsData.externalFocusCandidates(index: tables.external, authority: tables.authority).isEmpty)
     }
 

@@ -193,12 +193,12 @@ struct EmbeddedMarkdownLinkTests {
             "FRUSExplorer/Theme/FRUSTheme.swift", "Text(AttributedString(markdownBody: item.detail))"),
         "archival.info.flows.scope.detail": (
             "FRUSExplorer/Theme/FRUSTheme.swift", "Text(AttributedString(markdownBody: item.detail))"),
-        "archival.flows.caption.unprinted.outgoing.sameUnit.one": (
+        "archival.flows.caption.unprinted.outgoing.sameUnit.v2.one": (
             "FRUSExplorer/Analytics/ArchivalFlowsView.swift",
-            "Text(AttributedString(markdownBody: diagramCaption(data)))"),
-        "archival.flows.caption.unprinted.outgoing.sameUnit.many": (
+            "Text(AttributedString(markdownBody: ArchivalFlowsCopy.caption(data, direction: direction)))"),
+        "archival.flows.caption.unprinted.outgoing.sameUnit.v2.many": (
             "FRUSExplorer/Analytics/ArchivalFlowsView.swift",
-            "Text(AttributedString(markdownBody: diagramCaption(data)))"),
+            "Text(AttributedString(markdownBody: ArchivalFlowsCopy.caption(data, direction: direction)))"),
         "about.frus.description": (
             "FRUSExplorer/Settings/AboutView.swift",
             "AttributedString(markdownBody: Self.frusDescriptionRaw)"),

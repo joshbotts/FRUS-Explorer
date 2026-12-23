@@ -50,6 +50,8 @@ import Foundation
 ///   1.3 — 2026-11-26 (L26, decision 191): documentation only — the class axis holds subject-numeric
 ///          targets since the artifact built for index version 76
 ///   1.4 — 2026-12-06 (row L118, the owner's answer 260): `seriesCount`, its count and the day it was counted
+///   1.5 — 2026-12-23 (row L176, the owner's answer 834): `volumesCitingCollections`, and the years they cover, by the years
+///          in their titles
 public struct ExternalCitationIndex: Decodable, Sendable {
 
     /// One archival unit's references, broken down by the volume whose footnotes made them.
@@ -328,24 +330,27 @@ public struct ExternalCitationIndex: Decodable, Sendable {
             .map { (sourceIds[$0.source], targetIds[$0.target], $0.count) }
     }
 
-    /// The earliest and latest coverage years the referencing volumes span, from the manifest.
+    /// The volumes with a citation of a collection: of a lot file, or of a collection in a presidential library, that FRUS
+    /// Explorer matched to one it knows.
+    ///
+    /// Not ``volumes``, which has the ones that cite only central-file numbers too. Flows draws none of those, and said that
+    /// 438 volumes covering 1900 to 1991 contributed to it, where 287 covering 1939 to 1991 do (row L176, the owner's
+    /// answer 834; counted on 2026-12-23).
+    var volumesCitingCollections: Set<String> {
+        var found = Set<String>()
+        forEachReference { _, volumeId, _ in found.insert(volumeId) }
+        return found
+    }
+
+    /// The first and the last year that ``volumesCitingCollections`` cover, each by the years in its title
+    /// (`VolumeManifestEntry.coveredYears`).
     ///
     /// Exists so a surface can state the era reach it *has* instead of the one #784 predicted —
-    /// see the type's note. Returns `nil` when no referencing volume carries a coverage range.
+    /// see the type's note. Returns `nil` when no such volume is in `entriesById`.
     func eraSpan(entriesById: [String: VolumeManifestEntry]) -> ClosedRange<Int>? {
-        var earliest: Int?
-        var latest: Int?
-        for volumeId in volumes {
-            guard let entry = entriesById[volumeId] else { continue }
-            if let year = entry.dateRange.earliest.flatMap({ Int($0.prefix(4)) }) {
-                earliest = min(earliest ?? year, year)
-            }
-            if let year = entry.dateRange.latest.flatMap({ Int($0.prefix(4)) }) {
-                latest = max(latest ?? year, year)
-            }
-        }
-        guard let earliest, let latest, earliest <= latest else { return nil }
-        return earliest...latest
+        let years = volumesCitingCollections.compactMap { entriesById[$0]?.coveredYears }
+        guard let first = years.map(\.first).min(), let last = years.map(\.last).max() else { return nil }
+        return first...last
     }
 }
 
