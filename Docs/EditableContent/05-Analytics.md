@@ -5072,7 +5072,7 @@ No document from these years has a person tagged in the volumes you’ve indexed
 <!-- END SOURCE: personAnalytics.ranking.empty.detail -->
 
 #### Add up to \(…) people — from the ranking above or the…
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.comparisonSection | lines: 989–992 | keys: personAnalytics.comparison.empty.one, personAnalytics.comparison.empty.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.comparisonSection | lines: 991–994 | keys: personAnalytics.comparison.empty.one, personAnalytics.comparison.empty.many -->
 
 **One:** Add up to %@ person — from the ranking above or the search field — to compare how often each is tagged over time.
 
@@ -5081,28 +5081,28 @@ No document from these years has a person tagged in the volumes you’ve indexed
 <!-- END SOURCE: personAnalytics.comparison.empty.one/.many -->
 
 #### How often \(…) and \(…) are mentioned together over time.
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.relationshipSection | lines: 1032–1033 | key: personAnalytics.relationship.subtitle -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.relationshipSection | lines: 1034–1035 | key: personAnalytics.relationship.subtitle -->
 
 How often \(selectedPeople[0].canonicalName) and \(selectedPeople[1].canonicalName) are tagged together over time.
 
 <!-- END SOURCE: personAnalytics.relationship.subtitle -->
 
 #### Co-occurrences in dated documents only; documents…
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.relationshipSection | lines: 1052–1053 | key: personAnalytics.relationship.caption -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.relationshipSection | lines: 1054–1055 | key: personAnalytics.relationship.caption -->
 
 Co-occurrences in dated documents only; documents tagging mentions of both people. Undated documents cannot be placed on the year axis.
 
 <!-- END SOURCE: personAnalytics.relationship.caption -->
 
 #### Empty state — Search for a person above to center the co-mention network…
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.networkContent | lines: 1138–1139 | key: personAnalytics.network.noFocus.detail -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.networkContent | lines: 1140–1141 | key: personAnalytics.network.noFocus.detail -->
 
 Search for a person above to center the network on them.
 
 <!-- END SOURCE: personAnalytics.network.noFocus.detail -->
 
 #### Comparison — at its limit on people
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | lines: 1220–1223 | keys: personAnalytics.search.cap.one, personAnalytics.search.cap.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | lines: 1222–1225 | keys: personAnalytics.search.cap.one, personAnalytics.search.cap.many -->
 
 **One:** Comparison is limited to %@ person. Remove one to add another.
 
@@ -5111,7 +5111,7 @@ Search for a person above to center the network on them.
 <!-- END SOURCE: personAnalytics.search.cap.one/.many -->
 
 #### Counts the dated documents in which each person is tagged…
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.trajectoryCaption | lines: 1384–1385 | key: personAnalytics.comparison.caption -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.trajectoryCaption | lines: 1386–1387 | key: personAnalytics.comparison.caption -->
 
 Counts the dated documents in which each person is tagged. A document counts once, however often it names them. Undated documents cannot be placed on the year axis.
 
@@ -5140,7 +5140,7 @@ By decade, this chart counts whole decades, so it includes years outside %@. *(e
 <!-- END SOURCE: personAnalytics.wholeDecades -->
 
 #### Tooltip — Show charts of people over time, or a network of…
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.toolbarContent | lines: 1408–1409 | key: personAnalytics.mode.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.toolbarContent | lines: 1410–1411 | key: personAnalytics.mode.help -->
 
 Show charts of people over time, or a network of people named in the same documents.
 

@@ -491,6 +491,8 @@ struct StillGatheringPeople: View {
             systemImage: "person.2",
             description: Text(String(localized: "people.gathering.detail",
                                      defaultValue: "The app is indexing your volumes. When it has finished, it lists the people in them here.")))
+        // In the middle of its place: Person Analytics lines what it holds up on the left.
+        .frame(maxWidth: .infinity)
     }
 }
 

@@ -790,6 +790,7 @@ struct PersonAnalyticsView: View {
                         localized: "personAnalytics.ranking.empty.detail",
                         defaultValue: "No document from these years has a person tagged in the volumes you’ve indexed. The editors tagged people in few volumes for the years before 1952. Choose other years above the chart."))
                 )
+                .frame(maxWidth: .infinity)
             } else if viewMode == .chart {
                 rankingChart
                 sparseTaggingNote
