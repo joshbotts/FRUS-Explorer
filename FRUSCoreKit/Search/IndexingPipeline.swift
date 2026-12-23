@@ -728,6 +728,9 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         them again without it, for a search's rows, count, keys, facets and tag counts alike. Nothing stored changes
 ///  5.09 — 2026-12-22 (L170, the owner's answer 822): *Documents only* leaves out front matter that a volume's editors wrote,
 ///         and the Document type facet counts it apart (`ResultSetFacets.editorsFrontMatterCount`)
+///  5.10 — 2026-12-23 (plan of record row L178, the owner's answer 856): a search with filters and no words, such as
+///         Find all mentions of a person, lists its documents by volume and number, 9 before 10, where it went by the
+///         text of their ids (`documentNumberOrderSQL(of:)`). No index version
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -5095,11 +5098,14 @@ public actor IndexingPipeline {
         if corpusMatch == nil, userContentMatch == nil {
             // Filter-only query (the People browser's "Find all mentions", or a subject filter with
             // no FTS terms since #1022). No MATCH/BM25; the WHERE clause — which carries whatever
-            // standalone filter admitted the query, person or subject — does the work, ordered by
-            // volume + document for a stable browse. Guard against an unbounded dump if somehow no
-            // filter is present.
+            // standalone filter admitted the query, person or subject — does the work. Guard against an
+            // unbounded dump if somehow no filter is present.
             let clause = Self.filterConditions(filters, gateByKeyForParity: gateByKeyForParity)
             guard !clause.whereClause.isEmpty else { return nil }
+            // THE ORDER is by volume, and in a volume by the document's number, as Archival Neighbors
+            // lists its documents (row L178, the owner's answer 856). It was the id's text, which put
+            // documents 1, 10, 100 and 2 in a row. The window is cut in this order as well, so a list
+            // longer than its limit keeps the lowest-numbered documents of the last volume it reaches.
             // `body_text` IS DELIBERATELY NOT SELECTED HERE, and the empty literal keeps the column
             // arity so the row decode below is shared with every other shape.
             //
@@ -5115,18 +5121,31 @@ public actor IndexingPipeline {
             // follows only for columns a statement actually selects — the same property the R-3a
             // two-phase fetch below exists to exploit. That rewrite never reached this branch,
             // because a filter-only query has no ranking phase to split.
+            //
+            // THE KEY'S INDEX IS NAMED, since L178, for the order's sake. A number is worked out from the id, so
+            // no index holds this order. The primary key's holds the volumes in order, and by it SQLite
+            // sorts one volume at a time and stops at the limit. Left to choose, it goes by an index of the
+            // two flags, and sorts every match before the first row comes back. Under a date range it goes by
+            // the dates and sorts what they find, as it did. A set of documents is left to it, since it
+            // looks up their few rows. `FilterOnlySearchOrderTests` holds the plans to this.
+            //
+            // Timed at a limit of 7,500 over a full index at version 81, on the M5 MacBook Air with warm
+            // pages: 157 ms for the documents that name Kissinger (13,177), where the order by text took 131
+            // and SQLite's own choice takes 197; and 42 ms for the largest subject area (65,958), where
+            // they take 32 and 346.
+            let key = filters.documentIds == nil ? " INDEXED BY sqlite_autoindex_document_cache_1" : ""
             sql = """
                 SELECT dc.document_id, dc.volume_id, dc.document_number, dc.header, dc.dateline,
                        dc.source_note, '' AS body_text, dc.subject_tag_ids, \(rowTags.sql),
                        dc.is_editorial_note, dc.is_front_matter, dd.date_iso, 0.0 AS score,
                        dd.date_iso_max, dd.date_precision, ds.classification
-                FROM document_cache dc
+                FROM document_cache dc\(key)
                 LEFT JOIN document_dates dd
                     ON dd.volume_id = dc.volume_id AND dd.document_id = dc.document_id
                 LEFT JOIN document_sources ds
                     ON ds.volume_id = dc.volume_id AND ds.document_id = dc.document_id
                 \(clause.whereClause)
-                ORDER BY dc.volume_id, dc.document_id
+                ORDER BY \(Self.documentNumberOrderSQL(of: "dc"))
                 LIMIT \(limit) OFFSET \(offset)
                 """
             binds = rowTags.binds + clause.binds
@@ -15436,8 +15455,16 @@ public actor IndexingPipeline {
     ///
     /// `nonisolated static`, so `ArchivalNeighbourOrderTests` can sort ids by the text the
     /// queries run.
-    nonisolated static let relatedDocumentOrderSQL: String = {
-        let id = "ds.document_id"
+    nonisolated static let relatedDocumentOrderSQL = documentNumberOrderSQL(of: "ds")
+
+    /// ``relatedDocumentOrderSQL``'s order, over the table that a statement calls `alias`: by volume, and in a volume by
+    /// document number. Archival Neighbors reads it over `document_sources`, and a search with filters and no words over
+    /// `document_cache` (row L178), so the two list documents in one order.
+    ///
+    /// - Parameter alias: The statement's name for a table with a `volume_id` and a `document_id`.
+    /// - Returns: The terms of an `ORDER BY`.
+    nonisolated static func documentNumberOrderSQL(of alias: String) -> String {
+        let id = "\(alias).document_id"
         let letters = "'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_-'"
         // What is left of the id after its leading letters, after its first number, and after
         // the letters that follow that number: "73", "", "" for `d73`; "710a-103", "a-103" and
@@ -15450,14 +15477,14 @@ public actor IndexingPipeline {
             "SUBSTR(\(whole), 1, LENGTH(\(whole)) - LENGTH(\(rest)))"
         }
         return [
-            "ds.volume_id",
+            "\(alias).volume_id",
             head(of: id, before: fromFirstNumber),
             "CAST(\(fromFirstNumber) AS INTEGER)",
             head(of: afterFirstNumber, before: fromSecondNumber),
             "CAST(\(fromSecondNumber) AS INTEGER)",
             id,
         ].joined(separator: ", ")
-    }()
+    }
 
     /// Re-cuts a fetched pool to `limit` by taking one document from each volume in turn.
     ///

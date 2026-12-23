@@ -48,6 +48,8 @@ import Crypto
 ///   1.0 — FRUS Explorer Light S17a: initial implementation
 ///   1.1 — index version 72: the pin re-taken for the rows' stored classification marking
 ///   1.2 — 2026-12-22 (row L170): the pin re-taken for *Documents only*, which leaves out the editors' own front matter
+///   1.3 — 2026-12-23 (row L178): the pin re-taken for the number order of a search with filters and no words, whose own
+///         tests are `FilterOnlySearchOrderTests`, below
 @Suite("FRUSCoreKit — the app's search statements on its user half, by their text")
 struct SearchStatementTextTests {
 
@@ -195,11 +197,13 @@ struct SearchStatementTextTests {
         // statements, `c80c2976…`) and this one differ in 85 statements, each the rows' select list
         // gaining `ds.classification` and a `LEFT JOIN document_sources ds` on the row's
         // `(volume_id, document_id)`, and in nothing else. The user half reads as it did.
-        // Re-taken for row L170, when *Documents only* began leaving out the front matter that a volume's editors wrote
-        // (the owner's answer 822). Its condition stands 12 times in the record, where `dc.is_editorial_note = 0` stood
-        // alone; put back, the record's digest is the one it had (`ab7a4ce9…`), so nothing else in it moved. None
-        // of these searches asks for a phrase, so the same row's rule for one (`PhraseAcrossHeading`) left them as they were.
-        let pinned = (count: 365, sha256: "7a0859a2108a622584ca2b887ee8e370cc7d8aeb31c887197f21a9bd03d1ccaf")
+        // Re-taken twice for version 1.1.1. Row L170: *Documents only* began leaving out the front matter that a volume's editors
+        // wrote (the owner's answer 822), and its condition stands 12 times in the record, where `dc.is_editorial_note = 0`
+        // stood alone. Row L178: a search with filters and no words began to list its documents by number (the owner's answer
+        // 856), and twelve statements changed, each of them that search's, in its `ORDER BY` and in the index it names. With
+        // both put back, the record's digest is the one it had (`ab7a4ce9…`), so nothing else in it moved. None of these
+        // searches asks for a phrase, so L170's rule for one (`PhraseAcrossHeading`) left them as they were.
+        let pinned = (count: 365, sha256: "e76d32228b4a82abdb22b426e4f68d58223ccc35a0696e574f7de59931d7891a")
         if statements.count != pinned.count || digest != pinned.sha256 {
             let record = FileManager.default.temporaryDirectory
                 .appendingPathComponent("SearchStatementText-\(digest.prefix(12)).txt")
@@ -216,5 +220,137 @@ struct SearchStatementTextTests {
         #expect(statements.contains { $0.contains("LIKE ('% ' || '\(Self.tagA.lowercased())' || ' %')") })
         #expect(statements.contains { $0.contains("WITH wanted(v, d) AS (VALUES") })
         #expect(statements.contains { $0.contains("FROM document_cache\nWHERE (' ' || COALESCE(user_tag_ids, '')") })
+    }
+}
+
+// MARK: - FilterOnlySearchOrderTests (row L178, the owner's answer 856)
+
+/// A search with filters and no words, such as Find all mentions of a person, lists its documents by volume, and in a
+/// volume by number.
+///
+/// Its statement ended `ORDER BY dc.volume_id, dc.document_id`, and a document's id is text, so a volume's documents came as
+/// 1, 10, 100, 2. The search is cut at its limit in the same order, so a list of more documents than that kept 1, 10 and 100
+/// of the last volume it reached and left 2 out.
+///
+/// ## The fixture
+/// The four ids whose three orders all differ, as in `ArchivalNeighbourOrderTests`: each volume writes them d100, d9, d10, d2,
+/// which is the order the index stores them in; by text they go d10, d100, d2, d9; by number, d2, d9, d10, d100. Two volumes,
+/// the later-named indexed first. Each document names one person, and d3, which each volume holds as well, names nobody.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L178): initial implementation
+@Suite("FRUSCoreKit — a search with filters and no words lists documents by number (row L178)")
+struct FilterOnlySearchOrderTests {
+
+    /// Each volume's documents that name the person, as the volume writes them.
+    static let written = ["d100", "d9", "d10", "d2"]
+    /// The same documents, by number.
+    static let byNumber = ["d2", "d9", "d10", "d100"]
+    static let volumes = ["frus1969-76v01", "frus1969-76v02"]
+    /// Every document that names the person, in the order the search lists them.
+    static let expected = volumes.flatMap { volume in byNumber.map { "\(volume)/\($0)" } }
+
+    /// Runs `body` over an index of the two volumes, each document dated 1970.
+    private func withIndex(_ body: (IndexingPipeline, SearchService) async throws -> Void) async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSFilterOnlyOrder-\(UUID().uuidString)", isDirectory: true)
+        let volumesDirectory = dir.appendingPathComponent("volumes")
+        try FileManager.default.createDirectory(at: volumesDirectory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let database = dir.appendingPathComponent("index.db")
+        let store = try FTS5Store(databaseURL: database)
+        let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: database, volumesDirectory: volumesDirectory,
+                                            resources: .none, defaults: InMemoryIndexingStampStore())
+        for volume in Self.volumes.reversed() {
+            let documents = (Self.written + ["d3"]).map { id in
+                let person = id == "d3" ? "Nobody" : "<persName corresp=\"#p1\">Acheson</persName>"
+                return "<div type=\"document\" xml:id=\"\(id)\" n=\"\(id.dropFirst())\" frus:doc-dateTime-min=\"1970-03-01T00:00:00-05:00\" "
+                    + "frus:doc-dateTime-max=\"1970-03-01T00:00:00-05:00\"><head>\(id.dropFirst()). Memorandum</head><p>\(person) spoke.</p></div>"
+            }.joined(separator: "\n")
+            try Data("""
+                <?xml version="1.0" encoding="UTF-8"?>
+                <TEI xmlns="http://www.tei-c.org/ns/1.0" xmlns:frus="http://history.state.gov/frus/ns/1.0">
+                  <teiHeader><fileDesc><titleStmt><title>\(volume)</title></titleStmt>
+                  <publicationStmt><date>1970</date></publicationStmt>
+                  <sourceDesc><p>Test fixture</p></sourceDesc></fileDesc></teiHeader>
+                  <text><body><div type="compilation" xml:id="comp1">\(documents)</div></body></text>
+                </TEI>
+                """.utf8).write(to: volumesDirectory.appendingPathComponent("\(volume).xml"))
+            try await pipeline.indexVolume(volume)
+        }
+        try await body(pipeline, SearchService(fts5Store: store, pipeline: pipeline))
+    }
+
+    @Test("A person's documents come by volume and number, and nobody else's come with them")
+    func byVolumeAndNumber() async throws {
+        try await withIndex { _, service in
+            let found = try await service.search(parameters: SearchParameters(personRef: "p1"), limit: 100)
+            #expect(found.map(\.id) == Self.expected)
+        }
+    }
+
+    @Test("A list longer than its limit keeps the lowest numbers, and the next window goes on from there")
+    func theLimitKeepsTheLowestNumbers() async throws {
+        try await withIndex { _, service in
+            let person = SearchParameters(personRef: "p1")
+            let first = try await service.search(parameters: person, limit: 3)
+            // By the text of the ids these were documents 10, 100 and 2.
+            #expect(first.map(\.id) == ["frus1969-76v01/d2", "frus1969-76v01/d9", "frus1969-76v01/d10"])
+            let next = try await service.search(parameters: person, limit: 3, offset: 3)
+            #expect(next.map(\.id) == ["frus1969-76v01/d100", "frus1969-76v02/d2", "frus1969-76v02/d9"])
+            #expect(try await service.searchCount(parameters: person) == 8, "the count is of every match")
+        }
+    }
+
+    /// Other filters, each beside the person, since each can send SQLite to another index: two volumes, a date range, documents
+    /// only, with and without front matter, a set of documents, a document left out, and a year.
+    static let filters: [@Sendable (inout SearchParameters) -> Void] = [
+        { $0.volumeIds = ["frus1969-76v02", "frus1969-76v01"] },
+        { $0.dateRange = DateRange(earliest: "1970-01-01", latest: "1970-12-31") },
+        { $0.documentTypeFilter = .documentsOnly },
+        { $0.includeFrontMatter = false; $0.documentTypeFilter = .documentsOnly },
+        { $0.documentIds = expected.shuffled() + ["frus1969-76v01/d3"] },
+        { $0.excludeDocumentIds = ["frus1969-76v01/d3"] },
+        { $0.yearKeys = ["1970"] },
+    ]
+
+    @Test("Each other filter beside the person leaves the order as it is", arguments: filters.indices)
+    func everyFilterKeepsTheOrder(filter: Int) async throws {
+        try await withIndex { _, service in
+            var parameters = SearchParameters(personRef: "p1")
+            Self.filters[filter](&parameters)
+            let found = try await service.search(parameters: parameters, limit: 100)
+            #expect(found.map(\.id) == Self.expected)
+        }
+    }
+
+    /// The cost of the order, by the plan. The volumes come in order from the primary key's index, and SQLite sorts one volume
+    /// at a time, so a statement with a limit stops at it. Sorted in one piece, every match is read before the first row. Left
+    /// to choose, SQLite does that for each of these but the last two.
+    @Test("The search sorts one volume at a time")
+    func sortsOneVolumeAtATime() async throws {
+        try await withIndex { pipeline, _ in
+            for filters in [SearchSQLFilters(personRef: "p1"), SearchSQLFilters(personRollupId: 1), SearchSQLFilters(subjectBucket: 1),
+                            SearchSQLFilters(subjectRef: 1), SearchSQLFilters(includeFrontMatter: false, personRef: "p1"),
+                            SearchSQLFilters(personRef: "p1", documentTypeFilter: .documentsOnly),
+                            SearchSQLFilters(includeFrontMatter: false, personRef: "p1", documentTypeFilter: .documentsOnly),
+                            SearchSQLFilters(volumeIds: Self.volumes, personRef: "p1")] {
+                let plan = try await pipeline.searchDocumentsPlanForTesting(
+                    corpusMatch: nil, userContentMatch: nil, filters: filters, limit: 7_500, offset: 0)
+                // SQLite has said it in both ways, by its version.
+                #expect(plan.contains("LAST 5 TERMS OF ORDER BY") || plan.contains("RIGHT PART OF ORDER BY"), "\(plan)")
+            }
+        }
+    }
+
+    /// A set of documents, such as a working corpus, is looked up by its rows, where the key's index would be read whole for it.
+    @Test("Inside a set of documents, the search looks up their rows")
+    func looksUpASetOfDocuments() async throws {
+        try await withIndex { pipeline, _ in
+            let plan = try await pipeline.searchDocumentsPlanForTesting(
+                corpusMatch: nil, userContentMatch: nil,
+                filters: SearchSQLFilters(documentIds: Self.expected, personRef: "p1"), limit: 7_500, offset: 0)
+            #expect(plan.contains("SEARCH dc USING INTEGER PRIMARY KEY (rowid=?)"), "\(plan)")
+        }
     }
 }
