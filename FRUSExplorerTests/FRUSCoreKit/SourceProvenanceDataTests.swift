@@ -849,13 +849,13 @@ struct SourceProvenanceDataTests {
         let data = try Self.regions(of: nil)
         let scan = try scan(SeriesGeographyDashboard.regionalEmphasisChart(
             data.regionShareByDecade(in: openingYears), domain: openingYears))
-        #expect(scan.worstHole <= 2, "\(scan)")
+        #expect(scan.worstHole == 0, "\(scan)")
         #expect(scan.columns > 1_000, "\(scan)")
     }
 
     /// Row L176, the owner's answer 866. An area needs two decades, so under most subseries both charts were blank: here the
     /// scan would stop at a plot of no height.
-    @Test("Under a subseries with one decade, each chart draws one bar across most of its width", arguments: ["1870", "1952-54"])
+    @Test("Under a subseries with one decade, each chart draws one bar over half of its width", arguments: ["1870", "1952-54"])
     @MainActor func oneDecadeIsABar(_ subseries: String) throws {
         let volumes = Set(try testManifestEntries().filter { $0.subseries == subseries }.map(\.volumeId))
         let shares = try Self.regions(of: volumes).regionShareByDecade(in: openingYears)
@@ -866,8 +866,9 @@ struct SourceProvenanceDataTests {
         #expect(notes.isEmpty == (subseries == "1870"))
         if !notes.isEmpty { charts.append(try scan(SourceProvenanceDashboard.provenanceMixChart(notes, domain: openingYears))) }
         for scan in charts {
-            // Eight tenths of the plot, which the axis's numbers leave some 1,250 of the 1,400 pixels.
-            #expect((800...1_150).contains(scan.columns) && scan.worstHole <= 2, "\(subseries): \(scan)")
+            // Swift Charts draws a bar over seven tenths of the years it's given, here eight of the axis's ten: 746 of the
+            // plot's 1,330 pixels, measured on an iPhone 17 under iOS 27.0.
+            #expect((600...900).contains(scan.columns) && scan.worstHole == 0, "\(subseries): \(scan)")
         }
     }
 
