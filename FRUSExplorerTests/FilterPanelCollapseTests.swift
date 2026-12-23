@@ -447,7 +447,7 @@ struct FilterPersonFieldTests {
 // MARK: - FilterDocumentTypeTests
 
 /// *Document Type* shows each of its names whole: in a narrow window as a menu, or as a list at the accessibility text sizes, and
-/// in a wide one as segments (the owner's answer 860).
+/// in a wide one as segments (the owner's answers 860 and 865).
 ///
 /// ## The defect it stops
 /// The three were segments at every width. A segment on an iPhone 17 has room for 105 points of text, and *Editorial notes

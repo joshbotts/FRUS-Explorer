@@ -236,15 +236,24 @@ struct LineOrColumnTests {
         return try (0..<blocks).map { try #require(frames.frames["\($0)"], "block \($0) wasn't laid out").origin }
     }
 
+    /// Whether `row`'s blocks stand at `places` in a row `width` points wide. The window centers the row, so in an odd width all
+    /// of it stands half a point off, and each block at the pixel nearest its place.
+    private func expect(_ row: some View, in width: CGFloat, at places: [CGPoint],
+                        sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        let corners = try await corners(of: row, blocks: places.count, in: width)
+        #expect(zip(corners, places).allSatisfy { abs($0.x - $1.x) < 0.5 && abs($0.y - $1.y) < 0.5 },
+                "in \(width) points they stand at \(corners), and not at \(places)", sourceLocation: sourceLocation)
+    }
+
     @Test("One after another, 14 points apart, down to the width they take; and 8 points under each other in less")
     func fromTheStart() async throws {
         let row = LineOrColumn(line: .fromTheStart, spacing: 14, rowSpacing: 8) {
             Block(number: 0, width: 60); Block(number: 1, width: 80); Block(number: 2, width: 90, height: 30)
         }
         let line = [CGPoint(x: 0, y: 5), CGPoint(x: 74, y: 5), CGPoint(x: 168, y: 0)]
-        #expect(try await corners(of: row, blocks: 3, in: 258) == line)
-        #expect(try await corners(of: row, blocks: 3, in: 400) == line)
-        #expect(try await corners(of: row, blocks: 3, in: 257) == [CGPoint(x: 0, y: 0), CGPoint(x: 0, y: 28), CGPoint(x: 0, y: 56)])
+        try await expect(row, in: 258, at: line)
+        try await expect(row, in: 400, at: line)
+        try await expect(row, in: 257, at: [CGPoint(x: 0, y: 0), CGPoint(x: 0, y: 28), CGPoint(x: 0, y: 56)])
     }
 
     @Test("In shares, each stands where an HStack of flexible frames has it", arguments: [250, 370, 423, 432, 700] as [CGFloat])
@@ -264,8 +273,9 @@ struct LineOrColumnTests {
         let row = LineOrColumn(line: .shares(upTo: [220, 200]), spacing: 12, rowSpacing: 10) {
             Block(number: 0, width: 180); Block(number: 1, width: 80)
         }
-        #expect(try await corners(of: row, blocks: 2, in: 372).allSatisfy { $0.y == 0 }, "a share is 180 points here")
-        #expect(try await corners(of: row, blocks: 2, in: 370) == [CGPoint(x: 0, y: 0), CGPoint(x: 0, y: 30)])
+        // A share is 180 points in the first, and 179 in the second.
+        try await expect(row, in: 372, at: [CGPoint(x: 0, y: 0), CGPoint(x: 242, y: 0)])
+        try await expect(row, in: 370, at: [CGPoint(x: 0, y: 0), CGPoint(x: 0, y: 30)])
     }
 
     /// A block of one size that says where it stands in the row.

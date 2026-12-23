@@ -1355,6 +1355,7 @@ struct CollectionSettingsCaretTests {
 ///
 /// Version history:
 ///   1.0 — L109: initial implementation
+///   1.1 — L170: it reads the inspector's own body, since the file holds another view's
 @Suite("On the Mac, the inspector column's Done closes the column, not the Collections window (L109)")
 struct MacInspectorColumnDoneScanTests {
 
@@ -1383,8 +1384,10 @@ struct MacInspectorColumnDoneScanTests {
             The inspector's Done calls dismiss() in the Mac's column too, which closes the whole Collections window \
             (L84's walk, L109)
             """)
+        // The inspector's own, since its file holds another view too.
+        let inspector = try MacFocusFollowingScanTests.body(after: "struct CollectionEntryInspector: View", in: code)
         let body = MacFocusFollowingScanTests.squeezed(
-            try MacFocusFollowingScanTests.body(after: "var body: some View", in: code))
+            try MacFocusFollowingScanTests.body(after: "var body: some View", in: inspector))
         #expect(body.hasPrefix("{ifisInspectorColumn{inspectorBody"),
                 "the Mac's column no longer draws the list whose Done this suite reads")
     }

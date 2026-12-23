@@ -83,7 +83,7 @@ import SwiftData
 ///   1.15 — 2026-12-22 (row L170, the owner's answers 822 and 832): *Document Type* says what *Documents only* leaves out
 ///   1.16 — 2026-12-23 (row L170, the owner's answer 857): the help under the two days says what they find. It said that a
 ///         month or a year is treated as January 1, which the index hasn't done since its version 5
-///   1.17 — 2026-12-23 (row L170, the owner's answer 860): *Document Type* is a menu on an iPhone and in a narrow iPad window,
+///   1.17 — 2026-12-23 (row L170, the owner's answers 860 and 865): *Document Type* is a menu on an iPhone and in a narrow iPad window,
 ///         where three segments cut *Editorial notes only* short, and a list of its three names there at the largest text sizes
 struct SearchFilterView: View {
 
