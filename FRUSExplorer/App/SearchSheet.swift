@@ -187,6 +187,8 @@ import SwiftUI
 ///   1.42 — 2026-12-22 (row L170, the owner's answers 789 and 832): the Type menu has Search's own names, and its token's
 ///         help says what *Documents only* leaves out, in place of help on the menu's items, which a Mac shows nowhere; and
 ///         the panel behind Advanced… is told the engine the window searches with
+///   1.43 — 2026-12-23 (row L170): the Type and Front matter filters over the results show their value, which a borderless
+///         menu had left out
 struct MacSearchWindowView: View {
 
     @Environment(AppState.self) private var appState
@@ -1416,14 +1418,14 @@ struct MacSearchWindowView: View {
     }
 
     /// The token's text: field name in secondary, value in accent, chevron when it can be edited.
+    ///
+    /// The name and the value are one text, because a borderless menu on the Mac draws the first text of its label and no
+    /// other. As two, the Type and Front matter filters, which edit in such a menu, showed no value: "Type" alone, with
+    /// *Documents only* chosen. VoiceOver was still told it, by the token's own label.
     private func filterTokenBody(_ token: SearchFilterToken) -> some View {
         HStack(spacing: 4) {
-            Text(token.field.displayName)
+            Text("\(Text(token.field.displayName).foregroundStyle(.secondary)) \(Text(token.value).fontWeight(.medium).foregroundStyle(Color.accentColor))")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Text(token.value)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(Color.accentColor)
             if canOpenEditor(for: token.field) {
                 Image(systemName: "chevron.down")
                     .font(.caption2)
