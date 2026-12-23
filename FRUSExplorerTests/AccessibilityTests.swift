@@ -389,7 +389,7 @@ struct WarningColorContrastTests {
 ///
 /// Version history:
 ///   1.0 — L164 (#2317): initial implementation
-///   1.1 — L164: the views in a window can be told that they are on an iPad, and the window can take the keyboard
+///   1.1 — L164: the window can take the keyboard
 @MainActor
 struct HostedView {
 
@@ -398,17 +398,14 @@ struct HostedView {
     /// The window that had the keyboard before this one took it, which gets it back.
     private let keyBefore: UIWindow?
 
-    /// Shows `view` in `setting`'s appearance and contrast. With `idiom` the views are told that they are on that device, which
-    /// doesn't change how this one fills a chosen row. With `isKey` the window takes the keyboard and its traits say that it is
-    /// active, as in the one a reader is using: a row chosen on an iPad is blue in that window alone.
-    init(_ view: some View, in setting: WarningColorContrastTests.Setting, as idiom: UIUserInterfaceIdiom? = nil,
-         isKey: Bool = false) throws {
+    /// Shows `view` in `setting`'s appearance and contrast. With `isKey` the window takes the keyboard and its traits say that it
+    /// is active, as in the one a reader is using: a row chosen on an iPad is blue in that window alone.
+    init(_ view: some View, in setting: WarningColorContrastTests.Setting, isKey: Bool = false) throws {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
                                  "the test host has no window scene to draw in")
         window = UIWindow(windowScene: scene)
         window.traitOverrides.userInterfaceStyle = setting.style
         window.traitOverrides.accessibilityContrast = setting.contrast
-        if let idiom { window.traitOverrides.userInterfaceIdiom = idiom }
         window.rootViewController = UIHostingController(rootView: view)
         window.isHidden = false
         keyBefore = isKey ? scene.keyWindow : nil
@@ -444,10 +441,9 @@ struct DrawnView {
     /// paler than it was drawn.
     private let scale: CGFloat
 
-    /// Draws `view` in `setting`'s appearance and contrast, with `idiom` and `isKey` as ``HostedView`` has them.
-    init(_ view: some View, in setting: WarningColorContrastTests.Setting, as idiom: UIUserInterfaceIdiom? = nil,
-         isKey: Bool = false) async throws {
-        let host = try HostedView(view, in: setting, as: idiom, isKey: isKey)
+    /// Draws `view` in `setting`'s appearance and contrast, with `isKey` as ``HostedView`` has it.
+    init(_ view: some View, in setting: WarningColorContrastTests.Setting, isKey: Bool = false) async throws {
+        let host = try HostedView(view, in: setting, isKey: isKey)
         defer { host.close() }
         scale = host.window.traitCollection.displayScale
         var last: [UInt8] = []
@@ -795,29 +791,28 @@ struct CaptionStyleTests {
     }
 }
 
-/// The line in a working corpus's row that says whether something is missing can be read once the row is chosen on an iPad
-/// (L164; the owner's answer 844).
+/// The line in a working corpus's row that says whether something is missing can be read once the row is chosen (L164; the
+/// owner's answers 844, for an iPad, and 846, for an iPhone).
 ///
 /// ## The defect it stops
-/// A row chosen on an iPad is solid blue under white words. Settings' "3 of 4 documents indexed on this device" kept the
-/// warning's deep orange there, 1.58:1, and its gray once the corpus was whole, 2.04:1. So did Browse's "Saved 1,000 of
-/// 11,122 matches", for a corpus whose search was cut short.
+/// A row chosen on an iPad is solid blue under white words, and one chosen on an iPhone is gray under black ones. Settings' "3
+/// of 4 documents indexed on this device" kept the warning's deep orange there: 1.58:1 on the blue, and 3.65:1 on the gray, or
+/// 2.93:1 with Increase Contrast on. Once the corpus was whole it kept its own gray, 2.04:1 and 2.88:1. So did Browse's "Saved
+/// 1,000 of 11,122 matches", for a corpus whose search was cut short.
 ///
 /// ## What it measures
 /// The app's own two rows, `WorkingCorporaView.rowLabel` and `CorporaIndexView.rowLabel`, each in a list where two of four
-/// rows are chosen, with the line as a warning and in gray. Told that it is on an iPad, a chosen row's warning must be the
-/// color of the row's own words, and its gray a caption's. In every other row, and in every row told that it is on an
-/// iPhone, both must be the colors they were. On a Mac, where a chosen row is blue too and no test runs, only the rule is read.
+/// rows are chosen, with the line as a warning and in gray. A chosen row's warning must be the color of the row's own words,
+/// and its gray a caption's. In every other row both must be the colors they were.
 ///
 /// ## Where it can fail
-/// Both halves run on both devices, so the unit target's run on an iPhone fails if an iPad's row goes back to its old colors.
-/// But an iPhone fills a chosen row gray whatever the row is told, so white on blue itself is read only when an iPad runs
-/// this. It marks the chosen rows itself, as each list does; that each list does is `ChosenRowSourceTests`'. What the Mac
-/// draws is looked at in the app.
+/// If the old colors come back it fails on an iPhone and on an iPad alike, but white on blue itself is read only when an iPad
+/// runs it. It marks the chosen rows itself, as each list does; that each list does is `ChosenRowSourceTests`'. No test runs on
+/// a Mac, where the style is the same one: what it draws there is looked at in the app.
 ///
 /// Version history:
 ///   1.0 — L164: initial implementation
-@Suite("A working corpus's status line can be read in a row chosen on an iPad", .serialized)
+@Suite("A working corpus's status line can be read in a chosen row", .serialized)
 @MainActor
 struct ChosenCorpusRowTests {
 
@@ -884,36 +879,11 @@ struct ChosenCorpusRowTests {
         .environment(\.editMode, .constant(.active))
     }
 
-    /// Each device's chosen row, and whether the line takes the row's colors there.
-    private static let rule: [(device: RowStatusStyle.Device, takesTheRowsColors: Bool)] = [
-        (.iPad, true), (.iPhone, false), (.mac, true),
-    ]
-
-    @Test("The line takes the row's colors in a chosen row on an iPad and on a Mac, and nowhere else")
-    func whereItTakesTheRowsColors() {
-        #expect(Self.rule.map(\.device) == RowStatusStyle.Device.allCases)
-        for (device, takesTheRowsColors) in Self.rule {
-            #expect(RowStatusStyle.takesTheRowsColors(isChosen: true, on: device) == takesTheRowsColors, "a chosen row on \(device)")
-            #expect(!RowStatusStyle.takesTheRowsColors(isChosen: false, on: device), "a row not chosen on \(device)")
-        }
-    }
-
-    @Test("In a row chosen on an iPad a warning is the color of the row's own words, and a gray line a caption's",
-          arguments: Place.allCases, Setting.all)
-    func theLineOnAnIPad(_ place: Place, _ setting: Setting) async throws {
-        try await read(place, in: setting, as: .pad)
-    }
-
-    @Test("In a row chosen on an iPhone both lines keep their colors", arguments: Place.allCases, Setting.all)
-    func theLineOnAnIPhone(_ place: Place, _ setting: Setting) async throws {
-        try await read(place, in: setting, as: .phone)
-    }
-
-    /// Draws `place`'s rows, told that they are on `idiom`'s device, and holds each row's line to its color there.
-    private func read(_ place: Place, in setting: Setting, as idiom: UIUserInterfaceIdiom) async throws {
-        let frames = SampleFrames(), told = idiom == .pad ? "an iPad" : "an iPhone"
-        let isAnIPad = UIDevice.current.userInterfaceIdiom == .pad
-        let picture = try await DrawnView(Self.list(place, frames), in: setting, as: idiom, isKey: true)
+    /// Draws `place`'s rows, and holds each row's line to its color there.
+    @Test("In a chosen row a warning is the color of the row's own words, and a gray line a caption's", arguments: Place.allCases, Setting.all)
+    func theLineInAChosenRow(_ place: Place, _ setting: Setting) async throws {
+        let frames = SampleFrames(), isAnIPad = UIDevice.current.userInterfaceIdiom == .pad
+        let picture = try await DrawnView(Self.list(place, frames), in: setting, isKey: true)
         func block(_ name: String) throws -> (color: UInt32, ground: UInt32) {
             let frame = try #require(frames.frames[name], "\(name) was not drawn")
             return (try picture.color(at: CGPoint(x: frame.midX, y: frame.midY)),
@@ -924,15 +894,15 @@ struct ChosenCorpusRowTests {
             let isBlue = Int(ground & 0xFF) - Int(ground >> 16) > 100
             try #require(isBlue == (row.isChosen && isAnIPad), """
                 \(place.rawValue), \(setting.testDescription): this \(isAnIPad ? "iPad" : "iPhone") fills \(row) with \
-                \(CaptionStyleTests.name(ground)). `RowStatusStyle` counts on a chosen row being blue on an iPad and gray on an iPhone
+                \(CaptionStyleTests.name(ground)), and a chosen row should be blue on an iPad and gray on an iPhone
                 """)
             let lines = try picture.inks(in: try #require(frames.frames["\(row)"]), on: ground)
             try #require(lines.count == 3, "\(place.rawValue): \(row) draws \(lines.count) lines of text, expected three")
             let line = lines[place == .settings ? 1 : 2]
-            let expected = row.isChosen && idiom == .pad ? (row.isWarning ? words.color : caption)
+            let expected = row.isChosen ? (row.isWarning ? words.color : caption)
                 : CaptionStyleTests.laid(row.isWarning ? FRUSTheme.warningPlatformColor : .secondaryLabel, on: ground, in: setting)
             #expect(DrawnView.same(line, expected), """
-                \(place.rawValue), \(setting.testDescription): \(row), told it is on \(told), is \(CaptionStyleTests.name(line)) on \
+                \(place.rawValue), \(setting.testDescription): \(row) is \(CaptionStyleTests.name(line)) on \
                 \(CaptionStyleTests.name(ground)), \(String(format: "%.2f", CaptionStyleTests.ratio(line, ground))):1, expected \
                 \(CaptionStyleTests.name(expected)), \(String(format: "%.2f", CaptionStyleTests.ratio(expected, ground))):1
                 """)
