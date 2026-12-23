@@ -373,7 +373,7 @@ struct SummaryBlockView: View {
 ///          title (`ICloudAccountCopy.title`), where it read "Not Signed In"
 ///   1.6 — 2026-12-23 (row L172, the owner's answer 857): after a queue of several volumes the line names the queue,
 ///          and a volume that finishes within the last one's six seconds keeps its line
-///   1.6 — L170 (the owner's answer 860): the sync popover grows while the Sync Log is on it, so that the log and both of its
+///   1.7 — L170 (the owner's answer 860): the sync popover grows while the Sync Log is on it, so that the log and both of its
 ///          buttons show. It kept the explanation's height, which cut the log to one line
 struct StatusBarView: View {
     @Environment(AppState.self) private var appState

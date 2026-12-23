@@ -164,7 +164,8 @@ struct LineOrColumn: Layout {
             starts = sizes.map { size in defer { x += size.width + spacing }; return x }
         case .shares(let limits):
             let width = width ?? sizes.map(\.width).reduce(gaps, +)
-            let shares = Self.shares(of: width - gaps, upTo: views.indices.map { $0 < limits.count ? limits[$0] : .infinity })
+            let shares = Self.shares(of: width - gaps, upTo: views.indices.map { $0 < limits.count ? limits[$0] : .infinity },
+                                     over: sizes.map(\.width))
             guard zip(sizes, shares).allSatisfy({ $0.width <= $1 }) else { return column(of: views, in: width) }
             var x = (width - shares.reduce(gaps, +)) / 2
             starts = zip(sizes, shares).map { size, share in defer { x += share + spacing }; return x + (share - size.width) / 2 }
@@ -188,10 +189,11 @@ struct LineOrColumn: Layout {
         }
     }
 
-    /// `room` points in equal shares, none wider than its own limit, as an `HStack` shares its width among flexible frames.
-    private static func shares(of room: CGFloat, upTo limits: [CGFloat]) -> [CGFloat] {
+    /// `room` points in equal shares, none wider than its own limit, as an `HStack` shares its width among flexible frames: the
+    /// one whose limit is the least over its own view's width goes first, and what it can't use is shared by the rest.
+    private static func shares(of room: CGFloat, upTo limits: [CGFloat], over widths: [CGFloat]) -> [CGFloat] {
         var shares = limits, left = room
-        for (place, index) in limits.indices.sorted(by: { limits[$0] < limits[$1] }).enumerated() {
+        for (place, index) in limits.indices.sorted(by: { limits[$0] - widths[$0] < limits[$1] - widths[$1] }).enumerated() {
             shares[index] = min(limits[index], left / CGFloat(limits.count - place))
             left -= shares[index]
         }
