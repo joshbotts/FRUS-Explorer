@@ -444,11 +444,12 @@ struct CollectionPickerDocumentsModeTests {
         }
 
         let makers = code.components(separatedBy: "bulkRequest = addToCollectionRequest(for: result)").count - 1
-        // After the menu's last item (lane 3's Select), the two braces that close the menu's
-        // branch and the menu, and then the action: on the row, not on the list.
+        // After the menu's last item (lane 3's Select, which waits for a list still being read, row L178), the two braces
+        // that close the menu's branch and the menu, and then the action: on the row, not on the list.
         let action = Self.squeezed("""
                             Label(ResultSelectionCopy.selectRow, systemImage: "checkmark.circle")
                         }
+                        .disabled(vm.isShowingFirstPage)
                     }
                 }
                 .accessibilityAction(named: Text(BulkResultCopy.addToCollection)) {
