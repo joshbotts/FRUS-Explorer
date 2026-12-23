@@ -859,15 +859,17 @@ final class SearchFirstPageScreenTests: XCTestCase {
         }
     }
 
-    /// Opens the More menu and answers whether each of `items` can be chosen, then closes it.
-    private func moreMenuOffers(_ items: [String]) -> [Bool] {
+    /// Opens the More menu and answers whether each of `items` can be chosen, then closes it by a touch on `words`, which stand
+    /// in the header beside it.
+    ///
+    /// Under iOS 27 a touch outside an open menu closes it and goes on to what's under it: on a row, it opened the document. One
+    /// on the status bar closes nothing, and the rows behind an open menu are not in what XCTest reads. Words do nothing.
+    private func moreMenuOffers(_ items: [String], closingOn words: XCUIElement) -> [Bool] {
         screen.element("search.actions.more").tap()
         let first = app.buttons[items[0]].firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: BulkActionsScreen.patience), "The More menu has no \(items[0])")
         let offered = items.map { app.buttons[$0].firstMatch.isEnabled }
-        // Beside the menu, over the rows: the touch closes the menu and reaches nothing under it. One on the status bar closes
-        // nothing, and the rows behind an open menu are not in what XCTest reads.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.6)).tap()
+        words.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(first.waitForNonExistence(timeout: BulkActionsScreen.patience), "The More menu stayed open")
         return offered
     }
@@ -900,7 +902,7 @@ final class SearchFirstPageScreenTests: XCTestCase {
         XCTAssertEqual(checklist, dimmed, accuracy: 0.15, "Checklist is off and doesn't look it, beside Examine, which does")
         XCTAssertTrue(screen.element("search.actions.sort").isEnabled, "An order can be chosen already")
         let waiting = ["Save as Working Corpus…", "Select Results"]
-        XCTAssertEqual(moreMenuOffers(waiting), [false, false], "The More menu offers a list that isn't whole")
+        XCTAssertEqual(moreMenuOffers(waiting, closingOn: searching), [false, false], "The More menu offers a list that isn't whole")
         XCTAssertTrue(searching.exists, "fixture: the list came before the looks were over, so raise the hold")
 
         XCTAssertTrue(count.waitForExistence(timeout: Double(Self.hold) + BulkActionsScreen.patience), "The list never came")
@@ -911,7 +913,7 @@ final class SearchFirstPageScreenTests: XCTestCase {
         let offered = try contrast("search.actions.checklist")
         print("[L178] contrast: Examine off \(dimmed); Checklist off \(checklist), and on offer \(offered)")
         XCTAssertGreaterThan(offered, checklist + 0.3, "Checklist is on offer and still looks off")
-        XCTAssertEqual(moreMenuOffers(waiting), [true, true])
+        XCTAssertEqual(moreMenuOffers(waiting, closingOn: count), [true, true])
     }
 
     /// Facets stands beside the list on an iPad, so a search can run while it's open. Over the first page it's out of sight and
