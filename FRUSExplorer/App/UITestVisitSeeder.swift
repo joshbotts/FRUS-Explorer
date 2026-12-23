@@ -23,7 +23,8 @@ import SwiftData
 /// which FRUS doesn't print. So a plan of the twelve has two targets, one with twelve documents and one with twelve citations.
 ///
 /// Two more, `d13` and `d14`, are of 1915, from the Central Decimal File's class 763.72. NARA has digitized that class from its
-/// 72nd paper on, so the first, 763.72/1700, has a digitized copy, and the second, 763.72/40, has none.
+/// 72nd paper on, so the first, 763.72/1700, has a digitized copy, and the second, 763.72/40, has none. Their file number stands
+/// before the heading, where the volumes of that year print it: the index reads a source note there and not in an `<opener>`.
 ///
 /// ## Contract
 /// The bulk volume's (`UITestBulkVolumeSeeder.swift`): `#if DEBUG`, and inert unless `FRUS_UI_TEST_SEED_VISIT` is `1`. A launch
@@ -80,9 +81,9 @@ extension UITestVolumeSeeder {
             let number = visitDocumentCount + 1 + offset
             return """
                   <div type="document" xml:id="d\(number)" n="\(number)">
+                    <note rend="inline" type="source">File No. \(fileNumber)</note>
                     <head>UI Test Visit Document \(number)</head>
-                    <opener><note type="source" xml:id="d\(number)fn1">File No. \(fileNumber)</note>
-                    <dateline>Washington, June \(number), 1915.</dateline></opener>
+                    <opener><dateline>Washington, June \(number), 1915.</dateline></opener>
                     <p>Archives Visit fixture, paragraph \(number).</p>
                   </div>
             """
@@ -145,10 +146,16 @@ enum UITestVisitSeeder {
     /// The note on the stored target that no document leads to.
     static let storedNote = "UI test note on a stored target"
 
-    /// Seeds both plans if requested, once in a store.
+    /// Seeds both plans if this launch asked for them.
     @MainActor
     static func seedIfRequested(context: ModelContext) {
         guard ProcessInfo.processInfo.environment[UITestVolumeSeeder.visitEnvironmentKey] == "1" else { return }
+        seed(in: context)
+    }
+
+    /// Seeds both plans, once in a store.
+    @MainActor
+    static func seed(in context: ModelContext) {
         let name = planName
         guard ((try? context.fetchCount(FetchDescriptor<ArchiveVisitPlan>(predicate: #Predicate { $0.name == name }))) ?? 0) == 0
         else { return }

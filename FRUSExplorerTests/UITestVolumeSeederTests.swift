@@ -9,6 +9,7 @@
 import Testing
 import Foundation
 import SQLite3
+import SwiftData
 import notify
 @testable import FRUSExplorer
 
@@ -48,6 +49,7 @@ import notify
 ///   1.2 — 2026-10-11: `BrowseSeamSignalTests`, for the signal two Browse seams now wait for
 ///   1.3 — R6a (F4): `BrowseSeamSignalTests` reads All Notes' two signals, which
 ///          `AllNotesFollowsOtherDevicesTests` sends, and the key that arms them
+///   1.4 — row L175: `UITestVisitSeederTests`, for the Archives Visit that `ArchivesVisitPlanTests` opens
 @Suite("The UI-test fixture seeder reports whether it changed anything")
 struct UITestVolumeSeederTests {
 
@@ -336,6 +338,63 @@ struct UITestStorageRowsSeederTests {
         #expect(UITestVolumeSeeder.storageRemovalHold(in: [key: "-5"]) == nil)
         #expect(UITestVolumeSeeder.storageRemovalHold(in: [key: "2.5"]) == nil)
         #expect(UITestVolumeSeeder.storageRemovalHold(in: [key: "yes"]) == nil)
+    }
+}
+
+// MARK: - UITestVisitSeederTests
+
+/// The Archives Visit that `ArchivesVisitPlanTests` opens leads to the targets it reads.
+///
+/// The two documents of 1915 first had their file number inside an `<opener>`, where no volume prints one. The index stored no source
+/// for either, so the plan listed no file class, and only a look at the Mac app showed it. This indexes the seeded volume through the
+/// real pipeline and derives the seeded plan as the editor does.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L175): initial implementation
+@Suite("The seeded Archives Visit leads to the targets its UI suite reads (row L175)")
+@MainActor
+struct UITestVisitSeederTests {
+
+    @Test("It has the lot of twelve documents, the lot in twelve footnotes, and a file class with one digitized document of two")
+    func theSeededPlansTargets() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("frus-visit-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let volumes = dir.appendingPathComponent("volumes", isDirectory: true)
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        let volumeId = UITestVolumeSeeder.visitVolumeId
+        try UITestVolumeSeeder.visitVolumeXML()
+            .write(to: volumes.appendingPathComponent("\(volumeId).xml"), atomically: true, encoding: .utf8)
+        let dbURL = dir.appendingPathComponent("frus.db")
+        let pipeline = try IndexingPipeline(fts5Store: try FTS5Store(databaseURL: dbURL),
+                                            databaseURL: dbURL, volumesDirectory: volumes,
+                                            concurrencyLimit: 1)
+        try await pipeline.indexVolume(volumeId)
+
+        let container = try ModelContainer.makeTestContainer()
+        UITestVisitSeeder.seed(in: container.mainContext)
+        let plans = try container.mainContext.fetch(FetchDescriptor<ArchiveVisitPlan>())
+        #expect(Set(plans.map(\.name)) == [UITestVisitSeeder.planName, UITestVisitSeeder.otherPlanName])
+        let plan = try #require(plans.first { $0.name == UITestVisitSeeder.planName })
+        let derived = await ArchiveVisitDerivation.derive(plan: plan, indexedVolumeIds: [volumeId],
+                                                          dataSource: TripPacketDataSource(pipeline: pipeline))
+
+        let targets = Dictionary(uniqueKeysWithValues: derived.model.targets.map { ($0.key, $0) })
+        #expect(Set(targets.keys) == ["lot|63D351", "lot|66D95", "class|763.72"])
+        #expect(targets["lot|63D351"]?.drawnFrom.count == UITestVolumeSeeder.visitDocumentCount)
+        #expect(targets["lot|66D95"]?.pointedAt.count == UITestVolumeSeeder.visitDocumentCount)
+        #expect(Set(targets["class|763.72"]?.drawnFrom.map(\.id) ?? []) == ["\(volumeId)/d13", "\(volumeId)/d14"])
+        #expect(Set(derived.model.substitutes.matchesByDocument.keys) == ["\(volumeId)/d13"],
+                "the first of the two has a digitized copy, and the second has none")
+        #expect(derived.overlay.orphanKeys == ["lot|54D423"], "the stored target that none of the documents leads to")
+    }
+
+    @Test("Seeding a store that has the plan adds nothing")
+    func seedsOnce() throws {
+        let container = try ModelContainer.makeTestContainer()
+        UITestVisitSeeder.seed(in: container.mainContext)
+        UITestVisitSeeder.seed(in: container.mainContext)
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<ArchiveVisitPlan>()) == 2)
     }
 }
 
