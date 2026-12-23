@@ -415,7 +415,7 @@ struct TripPacketEntryPointParityTests {
             """)
         // The Documents-tab row label is the header + volume title, never the publication
         // citation (export-grade verbosity, and the Markdown trap again).
-        #expect(editor.contains("facts?.header ?? seed.documentKey"),
+        #expect(editor.contains("facts?.header ?? Self.documentLabel(forKey: seed.documentKey)"),
                 "the Documents-tab row lost its header-first label anatomy")
     }
 

@@ -11608,8 +11608,8 @@ public actor IndexingPipeline {
     /// documents carry at least one lot, library or central-file class footnote citation, over
     /// every indexed document.
     ///
-    /// The corpus-wide figure (35,749 of 321,749 documents on a full index at version 76 since L63
-    /// took in the class; 13,781 at the lot+library scope before it) is a claim about the WHOLE series; this is
+    /// The corpus-wide figure (41,603 of 321,749 documents on a full index at version 81, and 35,749 at version 76, when L63
+    /// took in the class) is a claim about the WHOLE series; this is
     /// the same measurement over the index this device actually holds, so a sparsity caption
     /// can state a measured local fact instead of asserting the corpus. The filter matches
     /// the packet's own channel rule exactly — the anchors `ExternalCitation.anchorsOutsideThePacket`

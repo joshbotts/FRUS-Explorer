@@ -1296,11 +1296,28 @@ struct ArchiveVisitExporterOverlayTests {
         var exporter = TripPacketExporter(model: model(), projectName: "P")
         exporter.overlay = overlay()
         let text = exporter.export()
-        #expect(text.contains("This plan keeps your tiers, notes, and exclusions for 3 targets. 1 of these "
-                              + "targets no longer comes from the documents the plan is built from. FRUS "
-                              + "Explorer keeps it, labeled, and never deletes it."), """
+        #expect(text.contains("This plan keeps your tiers, notes, and exclusions for 3 targets. Of these targets, 1 comes from "
+                              + "none of the plan's indexed documents. FRUS Explorer keeps it, labeled, and never deletes it."), """
             The coverage report owes the stored-row accounting: 3 stored, 1 orphan.
             """)
+    }
+
+    /// The same line where the one stored target is the one that comes from nowhere, and where all of several do. It said that they
+    /// "no longer" came from the plan's documents, which a volume that isn't indexed on this device may still lead to (row L175).
+    @Test("The stored-rows line where every stored target is one the plan doesn't lead to here", arguments: [
+        (1, 1, "for 1 target. That target comes from none of the plan's indexed documents. FRUS Explorer keeps it, labeled, and never deletes it."),
+        (2, 2, "for 2 targets. None of these targets comes from the plan's indexed documents. FRUS Explorer keeps them, labeled, and never deletes them."),
+        (5, 2, "for 5 targets. Of these targets, 2 come from none of the plan's indexed documents. FRUS Explorer keeps them, labeled, and never deletes them."),
+    ])
+    func storedRowsAllOrphans(_ stored: Int, _ orphans: Int, _ expected: String) {
+        var exporter = TripPacketExporter(model: model(), projectName: "P")
+        var state = ArchiveVisitOverlay()
+        state.storedKeyCount = stored
+        state.orphanKeys = (0..<orphans).map { "lot|99Z\($0)" }
+        exporter.overlay = state
+        let text = exporter.export()
+        #expect(text.contains("This plan keeps your tiers, notes, and exclusions " + expected), "\(text)")
+        #expect(!text.contains("no longer"), "\(text)")
     }
 
     @Test("Deliverable toggles gate their sections, and the honesty block never goes")
@@ -1317,7 +1334,7 @@ struct ArchiveVisitExporterOverlayTests {
             The coverage report is NOT a deliverable and renders whatever is toggled off —
             the honesty block is not optional (§3c).
             """)
-        #expect(text.contains("# Archive visit packet"))
+        #expect(text.hasPrefix("# Archives Visit packet: P\n"))
 
         var linksOnly = TripPacketExporter(model: model(), projectName: "P")
         linksOnly.deliverables = ArchiveVisitDeliverables(
@@ -1327,6 +1344,81 @@ struct ArchiveVisitExporterOverlayTests {
         #expect(linksText.contains("## National Archives at College Park"),
                 "links on → the repository sections render for their link blocks")
         #expect(!linksText.contains("### Lot"), "…without target rows")
+    }
+}
+
+// MARK: - ArchiveVisitUnreadDocumentTests
+
+/// A plan syncs to every device, and each has its own volumes: what the plan says of a document whose volume isn't indexed here, in
+/// its own row, in the counts, and in the question that removes a target such a document may still lead to (row L175, the owner's
+/// answer 816).
+///
+/// Version history:
+///   1.0 — 2026-12-23: row L175
+@Suite("Archives Visit documents this device can't read (L175)")
+@MainActor
+struct ArchiveVisitUnreadDocumentTests {
+
+    private typealias Facts = ArchiveVisitEditorView.SeedFacts
+
+    /// The row said "This document carries no source note" and "No unprinted references in this document’s footnotes", with neither
+    /// switch, of a document that has both on another device.
+    @Test("A document whose volume isn't indexed keeps both switches, and says why nothing is known of it")
+    func unindexedDocument() {
+        let facts = Facts(hasSourceNote: false, referenceCount: 0, isIndexed: false)
+        #expect(facts.unread == "This volume isn’t indexed on this device, so the app can’t read this document’s notes")
+        #expect(facts.source == .offered("Archival source"))
+        #expect(facts.references == .offered("Unprinted references"), "no count: the footnotes weren't read")
+    }
+
+    /// The controls: each half of a document that was read is a switch where it offers something, and a sentence where it doesn't.
+    @Test("A document that was read offers what its notes hold")
+    func indexedDocument() {
+        let both = Facts(hasSourceNote: true, referenceCount: 3, isIndexed: true)
+        #expect(both.unread == nil)
+        #expect(both.source == .offered("Archival source"))
+        #expect(both.references == .offered("Unprinted references · 3"))
+        let neither = Facts(hasSourceNote: false, referenceCount: 0, isIndexed: true)
+        #expect(neither.unread == nil)
+        #expect(neither.source == .nothing("This document carries no source note"))
+        #expect(neither.references
+                == .nothing("This document’s footnotes cite no unprinted records that the app can list as targets"))
+    }
+
+    /// With no head to read, the row's first line was the document's key, `frus1958-60v16/d114`.
+    @Test("A document with no head to read is called by its number", arguments: [
+        ("frus1958-60v16/d114", "Document 114"), ("frus1958-60v16/ch8", "ch8"), ("no key of a document", "no key of a document"),
+    ])
+    func documentLabel(_ key: String, _ expected: String) {
+        #expect(ArchiveVisitEditorView.documentLabel(forKey: key) == expected)
+    }
+
+    /// The question told a reader that "Nothing else in the plan changes", and left an exclusion out of what goes.
+    @Test("Removing a stored target says what goes, and what stays")
+    func removeStoredMessages() {
+        #expect(ArchiveVisitCopy.removeStoredMessage(nowPartOf: nil)
+                == "This deletes its tier, note, or exclusion, from your other devices too, after sync. If the plan still leads to this "
+                + "target on another device, it stays there without them.")
+        #expect(ArchiveVisitCopy.removeStoredMessage(nowPartOf: "Lot 63 D 351")
+                == "This deletes its tier, note, or exclusion, from your other devices too, after sync. “Lot 63 D 351” keeps its own.")
+    }
+
+    /// The derivation hands the builder the volumes this device has indexed, so the packet counts no document it couldn't read as
+    /// one with no source note, or as one whose footnotes it read.
+    @Test("The derivation counts what was read over the indexed volumes alone")
+    func derivationCountsIndexedVolumes() async throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        let plan = ArchiveVisitPlan(name: "P")
+        context.insert(plan)
+        plan.addSeeds([("v1", "d1"), ("v1", "d2"), ("v2", "d1")], includeSource: true, includeExternalRefs: true, in: context)
+        try context.save()
+        let derived = await ArchiveVisitDerivation.derive(
+            plan: plan, indexedVolumeIds: ["v1"],
+            dataSource: DerivationStub(sources: [lotRecord("v1", "d1", lot: "60 D 1")], citations: [:]))
+        #expect(derived.indexedDocumentCount == 2 && derived.seededDocumentCount == 3)
+        #expect(derived.model.triage.unresolvedDocumentCount == 1, "v1's d2 alone is known to print no source note")
+        #expect(derived.model.referenceCoverage.documentsScanned == 2)
     }
 }
 

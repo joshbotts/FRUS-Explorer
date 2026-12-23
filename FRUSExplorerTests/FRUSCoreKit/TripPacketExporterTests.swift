@@ -69,6 +69,9 @@ import FTS5Store
 ///   2.6 — 2026-12-09 (row Copy-5): the packet's text is rewritten to the voice guide (`.claude/rules/copy.md`),
 ///          and each pin of its language is brought to the new text (decision 9 of the plan of record: such a pin
 ///          says "this moved"). Each negative guard follows the new phrase, so none passes on text that is gone.
+///   2.7 — 2026-12-23 (row L175, the owner's answers 816 to 818): the access block's series are the ones the source notes gave,
+///          the central files are named in it, and what the Department of State still holds has a section; the packet with its
+///          target list off; and a draft that is copied alone
 @Suite("Trip packet exporter (Archive Visits Phase 1)")
 struct TripPacketExporterTests {
 
@@ -179,8 +182,8 @@ struct TripPacketExporterTests {
 
     /// The design's oracle fixture — see the type comment. Internal and static, so the trip packet's proof builds
     /// its packet from it (`ExportProofTests.tripPacket`, row Copy-5).
-    static func oracleModel(researchQuestion: String? = "US policy toward Berlin, 1948")
-        -> TripPacketModel {
+    static func oracleModel(researchQuestion: String? = "US policy toward Berlin, 1948",
+                            substitutes: MandatorySubstitutes = substitutesFixture) -> TripPacketModel {
         TripPacketModel.build(
             groups: [
                 (key: "class|762.00", label: "Central Decimal File 762.00",
@@ -225,7 +228,7 @@ struct TripPacketExporterTests {
                     referenceUnit: "National Archives at College Park - Textual Reference",
                     findingAids: [], years: "1947-1953") : nil
             },
-            substitutes: { _ in Self.substitutesFixture },
+            substitutes: { _ in substitutes },
             references: [
                 // The both-ways case: the resolved lot is also cited by two footnotes.
                 (key: "lot|64D199", form: .lotFile, label: "Lot 64 D 199",
@@ -701,7 +704,7 @@ struct TripPacketExporterTests {
     }
 
     /// A pointed-at seeding quotes the footnote VERBATIM with its anchor, and an inherited
-    /// row says so — an `Ibid.` is the previous footnote's assertion, not this one's.
+    /// row says so — an `Ibid.` is another citation's assertion, not this one's.
     @Test("Pointed-at seedings quote the footnote verbatim, and disclose inheritance")
     func pointedAtSeedingsQuoteVerbatim() {
         let text = exporter().export()
@@ -709,9 +712,10 @@ struct TripPacketExporterTests {
         #expect(text.contains(
             "Cited as: Not printed. (Department of State, Lot 64 D 199, CF 1)"))
         #expect(text.contains("Cited as: Ibid., CF 2, not printed."))
-        #expect(text.contains("which refers to the citation in the footnote before it"), """
-            The inherited row must say the unit came from the previous note — a reader \
-            checking the printed page will not find these words in footnote 2.
+        #expect(text.contains("\n    (This footnote cites the file as \"Ibid.,\" which refers to the source cited before it.)\n"), """
+            The inherited row must say the unit came from another citation — a reader \
+            checking the printed page will not find these words in footnote 2. It doesn't say that the footnote \
+            before gave it: fewer than half do (row L175).
             """)
     }
 
@@ -1153,11 +1157,13 @@ struct TripPacketExporterTests {
                                 + "documents, 1 cites a file in a digitized range or on a filmed roll."))
         #expect(report.contains("partly digitized, but not the parts they name"))
         #expect(report.contains("the microfilm publication number"))
-        #expect(report.contains("The one series this packet cites is restricted or has no recorded access status."))
+        #expect(report.contains("The one series that FRUS Explorer matched to this plan's source notes is restricted or has no "
+                                + "recorded access status."))
         #expect(report.contains("NARA's catalog records an access status for 1 of the 2 series that claim it."))
         #expect(report.contains("A series with no recorded access status is one that NARA has not ruled on, not "
                                 + "one that is open."))
-        #expect(report.contains("4 documents cite no series that FRUS Explorer could match"), """
+        #expect(report.contains("FRUS Explorer found no source note for 4 of this plan's documents, so their access is "
+                                + "unknown."), """
             The 4 unresolved documents must be disclosed. A report silently covering part of \
             a reading list reads as a clean bill of health for the rest.
             """)
@@ -1175,7 +1181,7 @@ struct TripPacketExporterTests {
         #expect(text.contains("This packet covers only the National Archives at College Park, one of the plan's "
                               + "repositories."))
         #expect(text.contains("## What this packet covers"))
-        #expect(text.contains("4 documents cite no series"), "the report stays plan-level")
+        #expect(text.contains("found no source note for 4 of this plan's documents"), "the report stays plan-level")
         #expect(!text.contains("### Confirm before you travel"),
                 "the unplaced set belongs to the full-plan export")
         #expect(text.contains("listed under \"Confirm before you travel\" in the export of the whole "
@@ -1610,9 +1616,9 @@ struct TripPacketExporterTests {
     ] as [[String?]])
     func allClearWaitsForDividedLots(_ statuses: [String?]) {
         let text = Self.coverage(Self.dividedPlan(statuses: statuses, extra: true))
-        #expect(!text.contains("records every series this packet cites as unrestricted"),
+        #expect(!text.contains("NARA's catalog records as unrestricted every series"),
                 "the all-clear printed beside an unclear divided lot: \(text)")
-        #expect(text.contains("For every target that FRUS Explorer matched to a single NARA series, NARA's catalog "
+        #expect(text.contains("For every source note that FRUS Explorer matched to a single NARA series, NARA's catalog "
                               + "records that series as unrestricted."), "\(text)")
         #expect(text.contains("In that lot, at least one series that claims it is restricted or has no recorded "
                               + "access status."), "\(text)")
@@ -1629,8 +1635,8 @@ struct TripPacketExporterTests {
     func flaggedCountNamesTheDividedLots(_ statuses: [String?]) {
         let text = Self.coverage(Self.dividedPlan(statuses: statuses, extra: true,
                                                   extraStatus: "Restricted - Fully"))
-        #expect(text.contains("The one series this packet cites is restricted or has no recorded access status."),
-                "the flagged count: \(text)")
+        #expect(text.contains("The one series that FRUS Explorer matched to this plan's source notes is restricted or has "
+                              + "no recorded access status."), "the flagged count: \(text)")
         #expect(text.contains("That count leaves out 1 lot file that NARA divides across several series."),
                 "the divided lot beside a flagged series: \(text)")
         #expect(text.contains("In that lot, at least one series that claims it is restricted or has no recorded "
@@ -1644,7 +1650,8 @@ struct TripPacketExporterTests {
     func flaggedCountWithClearDividedLots() {
         let text = Self.coverage(Self.dividedPlan(statuses: ["Unrestricted", "Unrestricted"], extra: true,
                                                   extraStatus: "Restricted - Fully"))
-        #expect(text.contains("The one series this packet cites is restricted or has no recorded access status."))
+        #expect(text.contains("The one series that FRUS Explorer matched to this plan's source notes is restricted or has "
+                              + "no recorded access status."))
         #expect(text.contains("The catalog records each of those series as unrestricted."), "\(text)")
         #expect(!text.contains("at least one series that claims it is restricted"), "\(text)")
     }
@@ -1657,15 +1664,318 @@ struct TripPacketExporterTests {
         #expect(text.contains("Unrestricted access does not mean that every record is available"), "\(text)")
     }
 
-    /// With nothing resolved at all, there is no series for the all-clear to speak for.
+    /// With nothing resolved at all, there is no series for the all-clear to speak for. The documents are ones with no source
+    /// note, which is all the count holds: it said that they "cite no series that FRUS Explorer could match" (row L175).
     @Test("A plan with only unresolved documents makes no all-clear claim")
     func unresolvedOnlyMakesNoAllClear() {
         let model = TripPacketModel.build(
             groups: [], documentYears: [1956], unresolvedLotCount: 0, unresolvedDocumentCount: 3,
             researchQuestion: nil, facts: { _ in nil }, claimants: { _ in nil })
         let text = Self.coverage(model)
-        #expect(text.contains("3 documents cite no series that FRUS Explorer could match"))
+        #expect(text.contains("FRUS Explorer found no source note for 3 of this plan's documents, so their access is unknown."))
+        #expect(!text.contains("cite no series"))
         #expect(!text.contains("as unrestricted"))
+    }
+
+    // MARK: - The central files in the access block (row L175, the owner's answer 816)
+
+    /// `count` series under lots of their own, `restricted` of them partly restricted and the rest open, with the central
+    /// file, divided lots and noteless documents a plan of one volume has beside them.
+    private static func accessPlan(series count: Int, restricted: Int, centralFile: Bool = true, dividedLots: [[String]] = [],
+                                   withoutNote: Int = 0) -> TripPacketModel {
+        var groups: [(key: String, label: String, category: SourceProvenanceCategory?, repository: String?, lotAsPrinted: String?,
+                      resolution: ArchivalResolution?, documents: [TripPacketModel.Group.DocumentRef])] = []
+        for i in 0..<count {
+            groups.append((key: "lot|60D\(i)", label: "Lot 60 D \(i)", category: .lotFile, repository: "Department of State",
+                           lotAsPrinted: "60 D \(i)",
+                           resolution: ArchivalResolution(naId: "s\(i)", catalogURL: "https://catalog.archives.gov/id/\(i)",
+                                                          title: "Series \(i)", recordGroup: "59", matchType: "lot",
+                                                          hmsMlrEntryNumbers: nil, levelOfDescription: "series", seriesNaId: nil,
+                                                          seriesTitle: nil, seriesHmsMlrEntryNumbers: nil),
+                           documents: refs(1, volume: "frus1958-60v01p\(i)")))
+        }
+        for i in dividedLots.indices {
+            groups.append((key: "lot|70D\(i)", label: "Lot 70 D \(i)", category: .lotFile, repository: "Department of State",
+                           lotAsPrinted: "70 D \(i)", resolution: nil, documents: refs(1, volume: "frus1958-60v02p\(i)")))
+        }
+        if centralFile {
+            groups.append((key: "class|794.00", label: "Central Decimal File 794.00", category: .centralDecimalFile, repository: nil,
+                           lotAsPrinted: nil, resolution: nil, documents: refs(2, volume: "frus1958-60v16")))
+        }
+        func status(_ value: String) -> SeriesFactsIndex.Facts {
+            .init(accessStatus: value, accessRestrictions: [], useStatus: nil, useRestrictions: [], extent: nil,
+                  referenceUnit: nil, findingAids: [], years: nil)
+        }
+        return TripPacketModel.build(
+            groups: groups, documentYears: [1959], unresolvedLotCount: 0, unresolvedDocumentCount: withoutNote, researchQuestion: nil,
+            facts: { naId in
+                if naId.hasPrefix("s"), let i = Int(naId.dropFirst()) { return status(i < restricted ? "Restricted - Partly" : "Unrestricted") }
+                let parts = naId.dropFirst().split(separator: "-").compactMap { Int($0) }
+                guard naId.hasPrefix("d"), parts.count == 2 else { return nil }
+                return status(dividedLots[parts[0]][parts[1]])
+            },
+            claimants: { lot in
+                guard lot.hasPrefix("70 D "), let i = Int(lot.dropFirst(5)) else { return nil }
+                return dividedLots[i].indices.map {
+                    LotClaimant(naId: "d\(i)-\($0)", title: "Claimant \($0)", recordGroup: "59", hmsMlrEntryNumbers: nil,
+                                dateRange: nil, evidence: "controlNumber")
+                }
+            })
+    }
+
+    /// A plan of central files alone said nothing about access, in the 35 volumes whose every source note cites them.
+    @Test("A plan of central files alone says that NARA lists them as partly restricted")
+    func centralFilesAloneOpenTheAccessBlock() {
+        let text = Self.coverage(Self.accessPlan(series: 0, restricted: 0))
+        #expect(text.components(separatedBy: "\n").contains(
+            "This plan cites the Department of State's central files, which NARA's catalog lists as partly restricted."), "\(text)")
+        #expect(!text.contains("unrestricted"), "nothing here is known to be open: \(text)")
+    }
+
+    /// *FRUS*, 1948, Volume VIII, as its packet printed it: 865 of its 894 documents are in the central files, and the packet
+    /// said that every series it cites is open.
+    @Test("Beside open series, the central files are named, and the noteless documents are counted as that")
+    func openSeriesBesideTheCentralFiles() throws {
+        let text = Self.coverage(Self.accessPlan(series: 4, restricted: 0, withoutNote: 3))
+        #expect(text.contains("""
+            NARA's catalog records as unrestricted every series that FRUS Explorer matched to this plan's source notes.
+            Unrestricted access does not mean that every record is available, so confirm with staff.
+            This plan also cites the Department of State's central files, which NARA's catalog lists as partly restricted.
+            FRUS Explorer found no source note for 3 of this plan's documents, so their access is unknown.
+            """), "\(text)")
+        #expect(!text.contains("every series this packet cites"))
+    }
+
+    /// *FRUS*, 1958–1960, Volume XVI over its source notes: nine series, five of them restricted, and three divided lots, whose
+    /// 18 series all have a status, eleven of them one lot's and all open.
+    @Test("Beside restricted series and divided lots, the block reads as the owner approved it")
+    func restrictedSeriesDividedLotsAndTheCentralFiles() {
+        let open = Array(repeating: "Unrestricted", count: 11)
+        let text = Self.coverage(Self.accessPlan(
+            series: 9, restricted: 5,
+            dividedLots: [open, ["Restricted - Partly", "Unrestricted", "Unrestricted", "Unrestricted"],
+                          ["Unrestricted", "Restricted - Partly", "Unrestricted"]], withoutNote: 69))
+        #expect(text.contains("""
+            Of the 9 series that FRUS Explorer matched to this plan's source notes, 5 are restricted or have no recorded access status.
+            That count leaves out 3 lot files that NARA divides across several series.
+            NARA's catalog records an access status for all 18 series that claim them.
+            In 2 of those 3 lots, at least one series that claims it is restricted or has no recorded access status.
+            The row of each affected target gives its access status. Staff cannot pull records from a closed series, so ask about these series in your inquiry, before you arrive.
+            This plan also cites the Department of State's central files, which NARA's catalog lists as partly restricted.
+            FRUS Explorer found no source note for 69 of this plan's documents, so their access is unknown.
+            """), "\(text)")
+    }
+
+    /// One document, and all of two series: the forms the counts above don't reach.
+    @Test("The access block's forms for one document and for two series")
+    func accessBlockAtOneAndTwo() {
+        let text = Self.coverage(Self.accessPlan(series: 2, restricted: 2, centralFile: false, withoutNote: 1))
+        #expect(text.contains("Both series that FRUS Explorer matched to this plan's source notes are restricted or have no recorded "
+                              + "access status."), "\(text)")
+        #expect(text.contains("FRUS Explorer found no source note for 1 of this plan's documents, so its access is unknown."))
+        #expect(!text.contains("central files"), "this plan cites none: \(text)")
+    }
+
+    /// Which central-file targets NARA lists as partly restricted. The Numerical File and the Paris Peace Conference's records
+    /// are open, and 24 notes of theirs name no case or class, so that their targets are keyed on the note's own words, as a
+    /// withheld document's is.
+    @Test("The Numerical File and the Paris Peace Conference's records are not called partly restricted", arguments: [
+        ("class|794.00", "frus1958-60v16", "Source: Department of State, Central Files, 794.00/1–158.", SourceProvenanceCategory.centralDecimalFile, true),
+        ("r|Source: Department of State, Central Files. 3 pages not declassified.", "frus1958-60v05mSupp",
+         "Source: Department of State, Central Files. 3 pages not declassified.", .centralDecimalFile, true),
+        ("r|Source: Department of State, Central Files, INCO Poultry EEC. Limited Official Use.", "frus1961-63v13",
+         "Source: Department of State, Central Files, INCO Poultry EEC. Limited Official Use.", .subjectNumericFile, true),
+        ("nf|4478", "frus1907p1", "File No. 4478/1.", .centralDecimalFile, false),
+        ("r|File No. 6663–1.", "frus1907p2", "File No. 6663–1.", .centralDecimalFile, false),
+        ("rg256|184.01102", "frus1919Parisv11", "Paris Peace Conf. 184.01102/146", .centralDecimalFile, false),
+        ("r|Paris Peace Conf. 8611.0146/1", "frus1919Parisv02", "Paris Peace Conf. 8611.0146/1", .centralDecimalFile, false),
+        ("lot|60D1", "frus1958-60v01", "Source: Department of State, Lot 60 D 1.", .lotFile, false),
+    ])
+    func partlyRestrictedCentralFiles(_ key: String, _ volume: String, _ note: String, _ category: SourceProvenanceCategory,
+                                      _ expected: Bool) throws {
+        let model = TripPacketModel.build(
+            groups: [(key: key, label: "A file", category: category, repository: nil, lotAsPrinted: nil, resolution: nil,
+                      documents: Self.refs(1, volume: volume, note: note))],
+            documentYears: [1950], unresolvedLotCount: 0, unresolvedDocumentCount: 0, researchQuestion: nil,
+            facts: { _ in nil }, claimants: { _ in nil })
+        let target = try #require(model.targets.first)
+        #expect(TripPacketExporter.isPartlyRestrictedCentralFile(target) == expected, "\(key)")
+        #expect(Self.coverage(model).contains("the Department of State's central files") == expected, "\(key)")
+    }
+
+    // MARK: - Still at the Department of State (row L175, the owner's answer 816)
+
+    /// A lot at College Park, two documents of the Central Foreign Policy File that the Department still holds, and, with
+    /// `withForeignArchive`, a target nothing places. The counts' suite reads it too.
+    static func departmentPlan(lot: Bool = true, withForeignArchive: Bool = false) -> TripPacketModel {
+        var groups: [(key: String, label: String, category: SourceProvenanceCategory?, repository: String?, lotAsPrinted: String?,
+                      resolution: ArchivalResolution?, documents: [TripPacketModel.Group.DocumentRef])] = [
+            (key: "r|1982", label: "Central Foreign Policy File, RG 59, Department of State", category: .centralForeignPolicyFile,
+             repository: "Department of State", lotAsPrinted: nil, resolution: nil, documents: refs(1, volume: "frus1981-88v13")),
+            (key: "r|P800005", label: "Central Foreign Policy File, film P800005–0443, RG 59, Department of State",
+             category: .centralForeignPolicyFile, repository: "Department of State", lotAsPrinted: nil, resolution: nil,
+             documents: refs(1, volume: "frus1977-80v19")),
+        ]
+        if lot {
+            groups.append((key: "lot|60D1", label: "Lot 60 D 1", category: .lotFile, repository: "Department of State",
+                           lotAsPrinted: "60 D 1", resolution: nil, documents: refs(2, volume: "frus1958-60v01")))
+        }
+        if withForeignArchive {
+            groups.append((key: "r|Quai d'Orsay", label: "Archives of the French Ministry of Foreign Affairs", category: .foreignArchive,
+                           repository: nil, lotAsPrinted: nil, resolution: nil, documents: refs(1, volume: "frus1981-88v05")))
+        }
+        return TripPacketModel.build(
+            groups: groups, documentYears: [1982, 1979, 1959], unresolvedLotCount: 0, unresolvedDocumentCount: 0, researchQuestion: nil,
+            table: .current, facts: { _ in nil }, substitutes: { _ in .init(rows: [], documentsTested: 0, documentsWithSubstitute: 0,
+                                                                           partiallyDigitizedCount: 0, matchesByDocument: [:]) },
+            references: [], referenceCoverage: .init(documentsWithReferences: 0, documentsScanned: 0), claimants: { _ in nil },
+            lotResolution: { _ in nil }, stillAtState: ["r|1982", "r|P800005"])
+    }
+
+    /// The Department's targets were listed at College Park, and the email asked for them there. They have a section after the
+    /// repositories, which says once why and what to do, and lists each with its documents; the email leaves them out, and no line
+    /// says that boxes are looked up at the National Archives.
+    @Test("Records the Department of State still holds have a section of their own, and stay out of the email")
+    func departmentTargetsHaveASectionOfTheirOwn() throws {
+        let model = Self.departmentPlan(withForeignArchive: true)
+        let text = TripPacketExporter(model: model, projectName: "P").export()
+        #expect(text.contains("\n4 research targets across 1 repository · 5 documents published from them\n"), "\(text.prefix(300))")
+        let section = try #require(Self.section(of: text, headed: "## Still at the Department of State"), "\(text)")
+        #expect(section.hasPrefix("\nNARA says that the Department of State still holds its central files from 1980 on, and NARA sends "
+                                  + "requests for film numbers from P80 on there too. To see these records, send the Department a "
+                                  + "request under the Freedom of Information Act.\n\n### Central Foreign Policy File, RG 59, "
+                                  + "Department of State\n"), "\(section)")
+        #expect(section.contains("\n### Central Foreign Policy File, film P800005–0443, RG 59, Department of State\n"))
+        #expect(section.components(separatedBy: "https://history.state.gov/historicaldocuments/").count - 1 == 2,
+                "each lists its document: \(section)")
+        #expect(!section.contains("gives no box numbers here"))
+        // After the repositories, before the email and what nothing places.
+        let order = ["## National Archives at College Park", "## Still at the Department of State", "## Advance inquiry",
+                     "### Confirm before you travel"].compactMap { text.range(of: "\n\($0)\n")?.lowerBound }
+        #expect(order.count == 4 && order == order.sorted(), "\(text)")
+        for heading in ["## National Archives at College Park", "## Advance inquiry", "### Confirm before you travel"] {
+            let other = try #require(Self.section(of: text, headed: heading), "\(heading)")
+            #expect(!other.contains("Central Foreign Policy File"), "\(heading) lists what the Department holds:\n\(other)")
+        }
+        #expect(text.contains("It could not place 1 target at any repository. That target is listed under \"Confirm before you "
+                              + "travel.\" NARA says that the Department of State still holds the records of 2 targets. Those targets "
+                              + "are listed under \"Still at the Department of State.\""), "\(text)")
+        #expect(!text.contains("central files, which NARA's catalog lists"), "the catalog lists none that the Department holds")
+    }
+
+    /// The sentence that counts them, in the export of one repository, with one excluded, with both, and with one alone.
+    @Test("The summary says where the Department's targets are listed, and which the reader excluded")
+    func departmentTargetsInTheSummary() {
+        func report(_ change: (inout TripPacketExporter) -> Void) -> String {
+            var exporter = TripPacketExporter(model: Self.departmentPlan(), projectName: "P")
+            change(&exporter)
+            return exporter.export()
+        }
+        let holds = "NARA says that the Department of State still holds the records of 2 targets."
+        let scoped = report { $0.facilityScope = "National Archives at College Park" }
+        #expect(scoped.contains(holds + " Those targets are listed under \"Still at the Department of State\" in the export of the "
+                                + "whole plan."), "\(scoped)")
+        #expect(!scoped.contains("## Still at the Department of State"))
+        let one = report { $0.overlay = ArchiveVisitOverlay(excludedKeys: ["r|1982"]) }
+        #expect(one.contains(holds + " 1 is listed under \"Still at the Department of State.\" You excluded the other one from this "
+                             + "export."), "\(one)")
+        #expect(!one.contains("### Central Foreign Policy File, RG 59, Department of State"))
+        let both = report { $0.overlay = ArchiveVisitOverlay(excludedKeys: ["r|1982", "r|P800005"]) }
+        #expect(both.contains(holds + " You excluded those targets from this export."), "\(both)")
+        #expect(!both.contains("## Still at the Department of State"))
+    }
+
+    /// A plan whose every target is the Department's: it has no one to write to, and nothing left to place.
+    @Test("With no target at a repository, the packet says that there is no email to draft")
+    func departmentTargetsAloneDraftNoEmail() throws {
+        let text = TripPacketExporter(model: Self.departmentPlan(lot: false), projectName: "P").export()
+        let inquiry = try #require(Self.section(of: text, headed: "## Advance inquiry"), "\(text)")
+        #expect(inquiry.contains("No target in this packet is at a repository, so FRUS Explorer has no inquiry to draft."), "\(inquiry)")
+        #expect(!text.contains("could not place"), "\(text)")
+    }
+
+    // MARK: - A list that isn't there (row L175, the owner's answer 816)
+
+    /// A draft that is copied by itself has nothing above it, and the packet's own list stops at the same eight documents. This one
+    /// has 16 targets, the first a lot no series answers, cited by 100 documents and in 11 footnotes.
+    @Test("What an email leaves out is not said to be listed above")
+    func emailPointsAtNoList() {
+        let seedings = (1...11).map {
+            TripPacketModel.RefSeeding(volumeId: "frus1958-60v08", documentId: "d\($0)", citation: "FRUS 1958–60 VIII, Document \($0).",
+                                       footnoteLabel: "2", rawText: "Department of State, Lot 99 Z 999; not printed.", inherited: false)
+        }
+        let model = TripPacketModel.build(
+            groups: (0..<15).map { i in
+                (key: "lot|64D\(560 + i)", label: "Lot 64 D \(560 + i)", category: .lotFile, repository: "Department of State",
+                 lotAsPrinted: "64 D \(560 + i)", resolution: nil, documents: Self.refs(i == 0 ? 100 : 1, volume: "frus1958-60v0\(i % 9)"))
+            },
+            documentYears: [1959], unresolvedLotCount: 15, unresolvedDocumentCount: 0, researchQuestion: nil, facts: { _ in nil },
+            references: [(key: "lot|99Z999", form: .lotFile, label: "Lot 99 Z 999", repository: "Department of State",
+                          lotAsPrinted: "99 Z 999", seedings: seedings)],
+            referenceCoverage: .init(documentsWithReferences: 11, documentsScanned: 115), claimants: { _ in nil })
+        let draft = TripPacketExporter.copiedInquiryDraft(model: model, projectName: "Berlin", overlay: nil,
+                                                          repository: ResearchFacilityResolver.collegePark)
+        for line in ["  - …and 4 more targets, not listed here.", "      …and 92 more citations from the same file, not listed here.",
+                     "      …and 3 more citations of the same file, not listed here."] {
+            #expect(draft.components(separatedBy: "\n").contains(line), "«\(line)»:\n\(draft)")
+        }
+        #expect(!draft.contains("above."), "\(draft)")
+    }
+
+    /// With **Target list** off, a sentence that points at the list says where in the plan to look, and one that needs the list
+    /// says less.
+    @Test("With the target list off, no sentence points at it", arguments: [true, false])
+    func targetListOff(_ listed: Bool) throws {
+        // More than one digitized unit claims a document.
+        let row = Self.substitutesFixture.rows[0]
+        let shared = MandatorySubstitutes(
+            rows: [.init(naId: row.naId, title: row.title, route: row.route, objectCount: row.objectCount,
+                         documentCount: row.documentCount, isSoleClaimant: false)],
+            documentsTested: 30, documentsWithSubstitute: 1, partiallyDigitizedCount: 2, matchesByDocument: ["frus1948v02/d3": ["888"]])
+        let model = Self.oracleModel(substitutes: shared)
+        let unplaced = model.targets.filter { !$0.canHeadChapter }.count
+        try #require(unplaced == 1, "premise: one target is placed nowhere")
+        var exporter = exporter(model: model)
+        exporter.deliverables.includeTargets = listed
+        let text = exporter.export()
+        let pairs = [
+            ("That target is listed under \"Confirm before you travel.\"", "That target is in the plan, under \"Confirm before you travel.\""),
+            ("FRUS Explorer marks each document this applies to under its target above.", "In the plan, a ⇄ marks each target this applies to."),
+            ("\nThe row of each affected target gives its access status. Staff cannot",
+             "\nIn the plan, the row of each affected target gives its access status. Staff cannot"),
+            ("More than one digitized unit claims some of these documents, because NARA digitizes its records in layers. Check that "
+                + "the unit named on a document's line covers it.",
+             "More than one digitized unit claims some of this plan's documents, because NARA digitizes its records in layers."),
+        ]
+        for (on, off) in pairs {
+            #expect(text.contains(on) == listed, "«\(on)» with the list \(listed ? "on" : "off"):\n\(text)")
+            #expect(text.contains(off) == !listed, "«\(off)» with the list \(listed ? "on" : "off"):\n\(text)")
+        }
+    }
+
+    /// The email's own line about what is left to confirm, where nothing is at a repository.
+    @Test("An export with nothing to write to says where its unplaced targets are", arguments: [true, false])
+    func unplacedTargetsWithNoEmail(_ listed: Bool) {
+        let model = TripPacketModel.build(
+            groups: [(key: "r|Quai d'Orsay", label: "Archives of the French Ministry of Foreign Affairs", category: .foreignArchive,
+                      repository: nil, lotAsPrinted: nil, resolution: nil, documents: Self.refs(1, volume: "frus1958-60v06"))],
+            documentYears: [1959], unresolvedLotCount: 0, unresolvedDocumentCount: 0, researchQuestion: nil, facts: { _ in nil },
+            claimants: { _ in nil })
+        var exporter = exporter(model: model)
+        exporter.deliverables.includeTargets = listed
+        let text = exporter.export()
+        #expect(text.contains("so it has no inquiry to draft. " + (listed ? "The collections below still need confirming before you travel."
+                                                                  : "The plan lists the collections to confirm before you travel.")),
+                "\(text)")
+        #expect(text.contains("### Confirm before you travel") == listed)
+    }
+
+    /// The line under a central-file target: the boxes are the reader's to look up.
+    @Test("The no-box line tells the reader where to look the boxes up")
+    func noBoxLineSaysWhereToLook() {
+        #expect(exporter().export().contains(
+            "\nFRUS Explorer gives no box numbers here, because NARA's citation guidance asks that central-file citations carry none. "
+                + "You will need them to request records. Look them up in NARA's finding aids in the research room, where staff can help.\n"))
     }
 }
 

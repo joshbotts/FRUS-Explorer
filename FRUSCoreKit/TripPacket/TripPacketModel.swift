@@ -480,6 +480,9 @@ public struct TripPacketModel: Equatable, Sendable {
 
         public var id: String { key }
         public var canHeadChapter: Bool { facility.chapterHeading != nil }
+        /// Whether the Department of State still holds the target's records (``ResearchFacility/stateDepartment``), which puts
+        /// it in a group of its own, neither at a repository nor unplaced.
+        public var isStillAtState: Bool { facility == .stateDepartment }
 
         /// A3's four-field records line — shared composition with ``Group/recordsLine``.
         public var recordsLine: String? {
@@ -547,9 +550,9 @@ public struct TripPacketModel: Equatable, Sendable {
     /// report's denominators; per-seeding markers come from ``MandatorySubstitutes/matchesByDocument``.
     public let substitutes: MandatorySubstitutes
     /// The coverage report's refs line: how many seeded documents the pointed-at channel found
-    /// references on, over how many it scanned (references exist on ~11% of documents —
-    /// measured 2026-11-28 over a full index at version 76, 35,749 of 321,749, where the lot
-    /// and library rows alone, the channel before L63 took in the class, are on 13,781 — and
+    /// references on, over how many it scanned (references exist on ~13% of documents —
+    /// measured 2026-12-22 over a full index at version 81, 41,603 of 321,749, where they were
+    /// on 35,749 at version 76 — and
     /// a thin channel must read as sparse data, not as a failed scan).
     public struct ReferenceCoverage: Equatable, Sendable {
         public let documentsWithReferences: Int
@@ -579,7 +582,7 @@ public struct TripPacketModel: Equatable, Sendable {
     /// Reported rather than dropped: a collection the packet cannot place is exactly what the
     /// reader must ring ahead about, and silently omitting it would leave part of their reading
     /// unplanned. A presidential library with a curated row is not among them since #1459.
-    public var needingConfirmation: [Group] { groups.filter { !$0.canHeadChapter } }
+    public var needingConfirmation: [Group] { groups.filter { !$0.canHeadChapter && $0.facility != .stateDepartment } }
 
     /// Assembles the packet.
     ///
@@ -609,6 +612,8 @@ public struct TripPacketModel: Equatable, Sendable {
     ///   - citedLots: per group key, what the builder read of the lots a collection target's
     ///     documents cite through the National Archives (#1692) — the record groups behind its
     ///     own lot, or each lot apart. A key absent here has neither.
+    ///   - stillAtState: the keys of the groups whose every document the Department of State still holds
+    ///     (`ForeignPolicyFileCustody`), which the builder reads from the notes and the documents' dates.
     public static func build(
         groups: [(key: String, label: String, category: SourceProvenanceCategory?,
                   repository: String?, lotAsPrinted: String?,
@@ -629,7 +634,8 @@ public struct TripPacketModel: Equatable, Sendable {
                                                      documentsScanned: 0),
         claimants: (String) -> [LotClaimant]?,
         lotResolution: (String) -> ArchivalResolution?,
-        citedLots: [String: CitedLots] = [:]
+        citedLots: [String: CitedLots] = [:],
+        stillAtState: Set<String> = []
     ) -> TripPacketModel {
         let built = groups.map { group in
             Group(id: group.key,
@@ -637,7 +643,7 @@ public struct TripPacketModel: Equatable, Sendable {
                   // A named series' label IS its stored series name (`CollectionGeneratedBlocks`
                   // labels a record with no lot, record group or repository by its series alone),
                   // which is where the citation names the agency holding it (#1514, review round 1).
-                  facility: ResearchFacilityResolver.facility(
+                  facility: stillAtState.contains(group.key) ? .stateDepartment : ResearchFacilityResolver.facility(
                       naId: group.resolution?.naId, category: group.category,
                       repository: group.repository,
                       seriesName: group.category == .namedFileSeries ? group.label : nil,
@@ -774,9 +780,14 @@ public struct TripPacketModel: Equatable, Sendable {
         // and deterministic. The user's priority tiers are a render-time overlay applied by
         // `ArchiveVisitOverlay.tierOrderIndex` (TripPacketExporter, ArchiveVisitEditorView),
         // never by this derivation, so they do not belong in this sort.
+        // The repositories first, then what the Department of State still holds, then what nothing places: the order the
+        // packet's groups and the editor's sections are drawn in.
+        func place(_ target: Target) -> String {
+            target.facility.chapterHeading ?? (target.isStillAtState ? "\u{FFFE}" : "\u{FFFF}")
+        }
         targets.sort {
-            let left = $0.facility.chapterHeading ?? "\u{FFFF}"
-            let right = $1.facility.chapterHeading ?? "\u{FFFF}"
+            let left = place($0)
+            let right = place($1)
             if left != right { return left < right }
             return $0.label < $1.label
         }

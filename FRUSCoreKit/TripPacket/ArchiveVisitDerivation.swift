@@ -313,7 +313,8 @@ public enum ArchiveVisitDerivation {
             referenceDocuments: referenceDocuments,
             researchQuestion: nil,
             dataSource: dataSource,
-            indexes: indexes)
+            indexes: indexes,
+            indexedVolumeIds: indexedVolumeIds)
         // The plan's persistent inquiry text is the edited topic sentence — the same slot the
         // packet sheet's field writes, so the exporter's forExport rule needs no second reader.
         if let inquiryText = plan.inquiryText,

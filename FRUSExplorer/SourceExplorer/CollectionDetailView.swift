@@ -647,14 +647,14 @@ struct CollectionDetailView: View {
         if result.totalCount > result.documents.count {
             basis = CountCopy.phrase(result.totalCount,
                                      one: String(localized: "archiveVisit.basis.unit.partial.one",
-                                                 defaultValue: "the first %2$@ of %1$@ document citing “%3$@”"),
+                                                 defaultValue: "from the first %2$@ of %1$@ document that cites “%3$@”"),
                                      many: String(localized: "archiveVisit.basis.unit.partial.many",
-                                                  defaultValue: "the first %2$@ of %1$@ documents citing “%3$@”"),
+                                                  defaultValue: "from the first %2$@ of %1$@ documents that cite “%3$@”"),
                                      then: [result.documents.count.formatted(), record.name])
         } else {
             basis = String(format: String(
                 localized: "archiveVisit.basis.unit %@",
-                defaultValue: "the documents citing “%@”"), record.name)
+                defaultValue: "from the documents that cite “%@”"), record.name)
         }
         planPickerRequest = PlanPickerRequest(
             documents: result.documents.map { (volumeId: $0.volumeId,

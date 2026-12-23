@@ -3743,7 +3743,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 551
+    static let coverageBaselineCeiling = 549
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3784,8 +3784,6 @@ extension CodingStandardsAuditTests {
         #"archival.network.none.lower"#,
         #"archival.network.sector.hint"#,
         #"archivalNeighbors.window.empty.detail"#,
-        #"archiveVisit.document.noRefs"#,
-        #"archiveVisit.document.noSource"#,
         #"archiveVisit.editor.noMatches"#,
         #"archiveVisit.seedings.more %lld"#,
         #"background.summarizer.notification.body.allSkipped"#,

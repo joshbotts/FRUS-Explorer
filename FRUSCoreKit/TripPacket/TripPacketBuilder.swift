@@ -158,13 +158,24 @@ public enum TripPacketBuilder {
     /// through their archival three (``ArchivalResolver/documentResolution(lotFile:indexes:)``), and the
     /// model reads its series facts, divided lots, substitutes and footnote-only lots from them. The app
     /// passes its stores' (`TripPacketIndexes.bundled`, through its form of `ArchiveVisitDerivation.derive`).
+    ///
+    /// `indexedVolumeIds` are the volumes the host has indexed, for the two counts of what was read: the documents with no
+    /// source note, and the documents whose footnotes were read. `nil` counts every document given, for a caller that gives only
+    /// what it has read. A plan synced from another device gives documents of volumes this one hasn't indexed, and until row
+    /// L175 both counts took them in: "FRUS Explorer read the footnotes of 12 documents" where it had read 9.
     public static func build(
         sourceDocuments: [(volumeId: String, documentId: String)],
         referenceDocuments: [(volumeId: String, documentId: String)],
         researchQuestion: String?,
         dataSource: some TripPacketReferenceDataSource,
-        indexes: TripPacketIndexes
+        indexes: TripPacketIndexes,
+        indexedVolumeIds: Set<String>? = nil
     ) async -> TripPacketModel {
+        /// Whether the host has read a document's volume. A volume it hasn't indexed gives no source note and no footnotes, and
+        /// its documents were counted as having none.
+        func isRead(_ document: (volumeId: String, documentId: String)) -> Bool {
+            indexedVolumeIds?.contains(document.volumeId) ?? true
+        }
         // The seeded set — for the year test and the date lookups. A document contributes its
         // date whichever channel it feeds, so the pre-1946 flag describes the plan's seeds.
         var seenKeys = Set<String>()
@@ -203,7 +214,6 @@ public enum TripPacketBuilder {
         var placedRows: [(keyed: (key: String, label: String, lotAsPrinted: String?),
                           record: CollectionGeneratedBlocks.SourceRecord,
                           document: TripPacketModel.Group.DocumentRef)] = []
-        var placed = 0
         // The substitute lookup's input, one entry per PLACED document. A document with no
         // indexed source note contributes nothing rather than a nil: it was never testable,
         // and counting it as a tested miss would understate the coverage report. The year
@@ -216,7 +226,6 @@ public enum TripPacketBuilder {
             guard let record = recordsByKey[documentKey] else {
                 continue   // no source note indexed — counted as unresolved below
             }
-            placed += 1
             // One parse per document, consumed twice: the substitute lookup keeps its
             // deliberately-narrow central-file identifier, and the seeding row keeps
             // whatever file or folder designation the note carries.
@@ -331,6 +340,17 @@ public enum TripPacketBuilder {
                     documents: entry.documents)
         }
 
+        // The groups whose documents the Department of State still holds (row L175, the owner's answer 816). A target of the
+        // Central Foreign Policy File is one note's own words, or one film number, so its documents are all the
+        // Department's or none is: over the series at index version 81, no target holds both kinds.
+        let stillAtState = Set(groups.filter { group in
+            guard group.category == .centralForeignPolicyFile, let entry = grouped[group.key] else { return false }
+            return zip(entry.records, entry.documents).allSatisfy { record, document in
+                ForeignPolicyFileCustody(note: record.rawText,
+                                         year: dates[document.id].flatMap { Int($0.dateISO.prefix(4)) }).isStateDepartment
+            }
+        }.map(\.key))
+
         // A lot citation that produced no series is exactly A4's "lot numbers do not always carry
         // over" case. Counted at GROUP grain, because the criterion is about the citation.
         let unresolvedLots = groups.filter { $0.category == .lotFile && $0.resolution == nil }.count
@@ -397,24 +417,27 @@ public enum TripPacketBuilder {
             },
             citedFiles: citedFiles,
             unresolvedLotCount: unresolvedLots,
-            // Source-channel documents whose source note was never indexed. Reported rather than
+            // Source-channel documents that print no source note. Reported rather than
             // dropped — the coverage report says so, because a packet silently covering part of a
-            // reading list reads as a clean bill of health for the rest.
-            unresolvedDocumentCount: sourceDocuments.count - placed,
+            // reading list reads as a clean bill of health for the rest. A document of a volume that isn't indexed may
+            // print one: the report's first line says how many of those there are.
+            unresolvedDocumentCount: sourceDocuments.filter {
+                isRead($0) && recordsByKey["\($0.volumeId)/\($0.documentId)"] == nil
+            }.count,
             researchQuestion: researchQuestion,
             facts: indexes.facts(forNaId:),
             substitutes: indexes.substitutes(citedFiles:),
             references: references,
-            // Scanned means the documents handed to this builder: the seed resolver already
-            // dropped what this device cannot read, so every remaining document's volume has
-            // an indexed `external_citations` table. The report's job is to keep a thin
+            // Scanned means the documents whose volume the host has indexed, so that their footnotes
+            // could be read. The report's job is to keep a thin
             // channel reading as sparse data (references sit on a small minority of
             // documents corpus-wide), never as a failed scan.
             referenceCoverage: .init(documentsWithReferences: documentsWithReferences,
-                                     documentsScanned: referenceDocuments.count),
+                                     documentsScanned: referenceRows.filter { isRead($0.document) || !$0.citations.isEmpty }.count),
             claimants: indexes.claimants(forRawLot:),
             lotResolution: indexes.lotResolution(lotFile:),
-            citedLots: citedLots)
+            citedLots: citedLots,
+            stillAtState: stillAtState)
     }
 
     // MARK: - A collection's documents (#1692)

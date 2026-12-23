@@ -517,6 +517,7 @@ struct TripPacketModelTests {
 ///   1.0 — 2026-09-25: #1458
 ///   1.1 — 2026-11-23 (FRUS Explorer Light, S30a): moved into FRUSCoreKit's suites with the packet,
 ///          so the package runs it too
+///   1.2 — 2026-12-23 (row L175): the Department of State's group, and a plan with no target at a repository
 @Suite("Archives Visit repository counts (#1458)")
 struct ArchiveVisitRepositoryCountTests {
 
@@ -563,5 +564,40 @@ struct ArchiveVisitRepositoryCountTests {
         let foreign = try #require(model.targets.first { $0.category == .foreignArchive })
         #expect(ArchiveVisitCounts.sectionHeading(for: foreign)
                 == ArchiveVisitCounts.unplacedSectionHeading)
+    }
+
+    /// What the Department of State still holds is a section of the plan too, between the repositories and what nothing places, in
+    /// the order the model lists its targets, and never counted as a repository.
+    @Test("The Department of State's group is a section but never a repository")
+    func departmentGroupIsNotARepository() {
+        let model = TripPacketExporterTests.departmentPlan(withForeignArchive: true)
+        #expect(ArchiveVisitCounts.sectionHeadings(of: model.targets)
+                == [ResearchFacilityResolver.collegePark, "Still at the Department of State", "Confirm before you travel"])
+        #expect(model.targets.map(ArchiveVisitCounts.sectionHeading(for:))
+                == [ResearchFacilityResolver.collegePark, "Still at the Department of State", "Still at the Department of State",
+                    "Confirm before you travel"], "the targets' own order is the sections'")
+        #expect(ArchiveVisitCounts.editorSummary(of: model) == "4 targets across 1 repository.")
+        #expect(ArchiveVisitCounts.stateDepartmentSectionHeading == TripPacketExporter.stateDepartmentHeading)
+        #expect(ArchiveVisitCounts.stateDepartmentSectionNote == TripPacketExporter.stateDepartmentNote,
+                "the plan and its packet say one thing")
+    }
+
+    /// With no target at a repository, the summary said "3 targets across 0 repositories."
+    @Test("A plan with no target at a repository says so", arguments: [
+        (1, "The one target isn’t placed at a repository.", "1 target"),
+        (2, "Neither of the 2 targets is placed at a repository.", "2 targets"),
+        (3, "None of the 3 targets is placed at a repository.", "3 targets"),
+        (1_204, "None of the 1,204 targets is placed at a repository.", "1,204 targets"),
+    ])
+    func noTargetAtARepository(_ count: Int, _ editor: String, _ list: String) {
+        let model = TripPacketModel.build(
+            groups: (0..<count).map {
+                (key: "r|\($0)", label: "A foreign archive \($0)", category: .foreignArchive, repository: nil, lotAsPrinted: nil,
+                 resolution: nil, documents: TripPacketExporterTests.refs(1, volume: "frus1958-60v0\($0)"))
+            },
+            documentYears: [1959], unresolvedLotCount: 0, unresolvedDocumentCount: 0, researchQuestion: nil, facts: { _ in nil },
+            claimants: { _ in nil })
+        #expect(ArchiveVisitCounts.editorSummary(of: model) == editor)
+        #expect(ArchiveVisitCounts.listSummary(of: model) == list)
     }
 }

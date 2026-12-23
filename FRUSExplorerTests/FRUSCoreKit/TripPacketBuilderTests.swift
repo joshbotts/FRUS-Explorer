@@ -67,6 +67,9 @@ import SourceNoteKit
 ///          spelling answers for it
 ///   2.11 — L167 (the owner's answer 741): a lot is called by the name FRUS prints just before its number, by its
 ///          number alone where its notes print none or don't agree on one, and a CIA job is called a job
+///   2.12 — 2026-12-23 (row L175, the owner's answer 816): a document of the Central Foreign Policy File that the Department
+///          of State still holds is neither at College Park nor unplaced, its file is named in full, and the counts of what was
+///          read leave out a volume this device hasn't indexed
 @Suite("Trip packet builder (#830 T-2)")
 struct TripPacketBuilderTests {
 
@@ -410,6 +413,65 @@ struct TripPacketBuilderTests {
         let target = try #require(model.targets.first)
         #expect(target.key == "r|\(raw)")
         #expect(target.form == .raw)
+    }
+
+    // MARK: - What the Department of State still holds (row L175)
+
+    /// Four documents of the Central Foreign Policy File, as the index stores them: one of 1982, two of 1979 on film shot from
+    /// 1980 on, one of 1979 with no film number, and one of 1977 on that year's film. The first three are the
+    /// Department's, and the packet put all of them at College Park.
+    @MainActor
+    @Test("A document the Department of State still holds is not placed at College Park", arguments: [
+        ("frus1981-88v13", "d80", "1982-04-13", "CFPF",
+         "Source: Department of State, Central Foreign Policy File, [no film number]. Secret; Immediate; Nodis.", true,
+         "Central Foreign Policy File, RG 59, Department of State"),
+        ("frus1977-80v19", "d479", "1979-12-12", "CFPF P800005–0443",
+         "Source: National Archives, RG 59, Central Foreign Policy File, P800005–0443. Confidential.", true,
+         "Central Foreign Policy File, film P800005–0443, RG 59, Department of State"),
+        ("frus1977-80v18", "d12", "1979-01-15", "CFPF P890025–2682",
+         "Source: National Archives, RG 59, Central Foreign Policy File, P890025–2682. Confidential.", true,
+         "Central Foreign Policy File, film P890025–2682, RG 59, Department of State"),
+        ("frus1977-80v09Ed2", "d282", "1979-08-16", "CFPF",
+         "Source: National Archives, RG 59, Central Foreign Policy File, [no film number]. Secret; Cherokee; Immediate; Nodis.", false,
+         "Central Foreign Policy File, RG 59, Department of State"),
+        ("frus1977-80v08", "d35", "1977-05-18", "CFPF D770176–0415",
+         "Source: National Archives, RG 59, Central Foreign Policy File, D770176–0415. Limited Official Use; Immediate.", false,
+         "Central Foreign Policy File, film D770176–0415, RG 59, Department of State"),
+    ] as [(String, String, String, String, String, Bool, String)])
+    func foreignPolicyFileCustody(_ volume: String, _ document: String, _ day: String, _ series: String, _ note: String,
+                                  _ stillAtState: Bool, _ label: String) async throws {
+        let stub = Stub(sources: [record(volume, document, era: "cfpf", repository: "Department of State", series: series, rawText: note)],
+                        dates: ["\(volume)/\(document)": date(day)])
+        let model = await TripPacketBuilder.build(documents: [(volume, document)], researchQuestion: nil, dataSource: stub)
+        let target = try #require(model.targets.first)
+        #expect(target.label == label)
+        #expect(target.key == "r|\(note)", "no stored key moves")
+        #expect(target.isStillAtState == stillAtState, "\(target.facility)")
+        #expect(target.canHeadChapter == !stillAtState, "\(target.facility)")
+        #expect(model.repositoryNames == (stillAtState ? [] : [ResearchFacilityResolver.collegePark]))
+        #expect(model.needingConfirmation.isEmpty, "where the records are is known: \(model.needingConfirmation.map(\.label))")
+    }
+
+    /// A plan syncs to every device, and each has its own volumes. The builder is handed the plan's documents whole, and it
+    /// counted those of a volume this device hasn't indexed as documents with no source note whose footnotes it had read.
+    @MainActor
+    @Test("What was read is counted over the volumes this device has indexed")
+    func countsCoverIndexedVolumesAlone() async {
+        let stub = Stub(sources: [record("v1", "d1", era: "decimal", rawText: "Department of State, Central Files, 762.00/2-148")])
+        let documents = [("v1", "d1"), ("v1", "d2"), ("v2", "d1"), ("v2", "d2"), ("v2", "d3")]
+        func model(indexed: Set<String>?) async -> TripPacketModel {
+            await TripPacketBuilder.build(sourceDocuments: documents, referenceDocuments: documents, researchQuestion: nil,
+                                          dataSource: stub, indexes: .bundled, indexedVolumeIds: indexed)
+        }
+        let one = await model(indexed: ["v1"])
+        #expect(one.triage.unresolvedDocumentCount == 1, "v1's d2 prints no source note; the app can't tell of v2's three")
+        #expect(one.referenceCoverage.documentsScanned == 2)
+        let both = await model(indexed: ["v1", "v2"])
+        #expect(both.triage.unresolvedDocumentCount == 4)
+        #expect(both.referenceCoverage.documentsScanned == 5)
+        let unstated = await model(indexed: nil)
+        #expect(unstated.triage.unresolvedDocumentCount == 4 && unstated.referenceCoverage.documentsScanned == 5,
+                "a caller that names no volumes gives only what it has read")
     }
 
     // MARK: - The refs channel

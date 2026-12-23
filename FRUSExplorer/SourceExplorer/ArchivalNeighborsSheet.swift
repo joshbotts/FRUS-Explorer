@@ -420,9 +420,9 @@ struct ArchivalNeighborsContent: View {
                                 includeSource: true, includeExternalRefs: false,
                                 basis: CountCopy.phrase(docs.count,
                                                         one: String(localized: "archiveVisit.basis.neighbors.one",
-                                                                    defaultValue: "the %@ neighbor shown"),
+                                                                    defaultValue: "from the %@ neighbor shown"),
                                                         many: String(localized: "archiveVisit.basis.neighbors.many",
-                                                                     defaultValue: "the %@ neighbors shown")))
+                                                                     defaultValue: "from the %@ neighbors shown")))
                         } label: {
                             Label(CountCopy.phrase(docs.count,
                                                    one: String(localized: "archivalNeighbors.addToVisit.one",

@@ -97,7 +97,7 @@ struct ArchiveVisitListView: View {
                         systemImage: "building.columns",
                         description: Text(String(
                             localized: "archiveVisit.empty.detail",
-                            defaultValue: "An Archives Visit uses information drawn from documents’ source notes to generate a draft research-trip plan. Seed one from Source Explorer, Archival Neighbors, a collection, or a project — or start empty below.")))
+                            defaultValue: "An Archives Visit uses information drawn from documents’ source notes and footnotes to generate a draft research-trip plan. Seed one from Source Explorer, Archival Neighbors, a collection, or a project — or start empty below.")))
                 }
             } else {
                 WrappingFooterSection {

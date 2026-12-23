@@ -89,6 +89,10 @@ import SwiftData
 ///         that a newer one has replaced writes nothing
 ///   1.16 — 2026-12-21 (row L169, the owner's answer 728): the comma after a stored target's name goes inside its
 ///         closing quotation mark
+///   1.18 — 2026-12-23 (row L175, the owner's answers 816 to 818): a document whose volume isn't indexed here says that, and
+///         not that it has no notes, and keeps its two switches; a stored target has a name and says why it is there; the
+///         records the Department of State still holds have a section; and the two counts and the filter are named as the
+///         packet names them, with Named In, Source Notes and Footnotes for Claim, Drawn from and Pointed at
 struct ArchiveVisitEditorView: View {
 
     let plan: ArchiveVisitPlan
@@ -120,11 +124,49 @@ struct ArchiveVisitEditorView: View {
     /// Per-seed facts for the Documents tab — which halves exist, and the row's label
     /// (the document's header + volume title; the full publication citation is
     /// export-grade verbosity in a row list, and its Markdown markers rendered literally).
-    private struct SeedFacts {
+    struct SeedFacts: Equatable {
         var header: String?
         var volumeTitle: String?
         var hasSourceNote: Bool
         var referenceCount: Int
+        /// Whether this device has indexed the document's volume, without which the two above say nothing.
+        var isIndexed: Bool
+
+        /// One half of the document's row: a switch for what its notes offer, or the sentence that says they offer nothing.
+        enum Half: Equatable {
+            case offered(String)
+            case nothing(String)
+        }
+
+        /// The half for the document's own source note. A document of a volume this device hasn't indexed prints notes that the
+        /// app can't read here, so both its halves are switches: the plan is on the reader's other devices too (row L175). The
+        /// row drew neither, and said that the document carried no note.
+        var source: Half {
+            isIndexed && !hasSourceNote
+                ? .nothing(String(localized: "archiveVisit.document.noSource", defaultValue: "This document carries no source note"))
+                : .offered(Self.sourceLabel)
+        }
+
+        /// The half for the references in its footnotes, counted only where they were read.
+        var references: Half {
+            guard isIndexed else { return .offered(Self.referencesLabel) }
+            guard referenceCount > 0 else {
+                return .nothing(String(localized: "archiveVisit.document.noRefs",
+                                       defaultValue: "This document’s footnotes cite no unprinted records that the app can list as targets"))
+            }
+            return .offered(String(format: String(localized: "archiveVisit.document.refs.counted %lld",
+                                                  defaultValue: "Unprinted references · %lld"), Int64(referenceCount)))
+        }
+
+        /// What the row says above both where the volume isn't indexed.
+        var unread: String? {
+            isIndexed ? nil : String(localized: "archiveVisit.document.notIndexed",
+                                     defaultValue: "This volume isn’t indexed on this device, so the app can’t read this document’s notes")
+        }
+
+        /// The switches' labels, which the row also draws until it has the facts.
+        static var sourceLabel: String { String(localized: "archiveVisit.document.source", defaultValue: "Archival source") }
+        static var referencesLabel: String { String(localized: "archiveVisit.document.refs", defaultValue: "Unprinted references") }
     }
 
     @State private var tab: Tab = .targets
@@ -286,7 +328,7 @@ struct ArchiveVisitEditorView: View {
             titleVisibility: .visible
         ) {
             Button(String(localized: "archiveVisit.target.removeStored",
-                          defaultValue: "Remove Stored State"), role: .destructive) {
+                          defaultValue: "Remove Stored Target"), role: .destructive) {
                 if let key = removingStoredKey { removeStoredState(forKey: key) }
                 removingStoredKey = nil
             }
@@ -294,8 +336,7 @@ struct ArchiveVisitEditorView: View {
                 removingStoredKey = nil
             }
         } message: {
-            Text(String(localized: "archiveVisit.orphan.remove.message",
-                        defaultValue: "Its tier and note are deleted — from your other devices too, after sync. Nothing else in the plan changes."))
+            Text(removeStoredMessage)
         }
         .sheet(isPresented: $showTiers, onDismiss: { bump() }) {
             ArchiveVisitTierSheet(plan: plan)
@@ -363,6 +404,17 @@ struct ArchiveVisitEditorView: View {
         }
     }
 
+    /// The question's message, which depends on whether the target became part of another (`ArchiveVisitCopy`).
+    private var removeStoredMessage: String {
+        let entry = removingStoredKey.flatMap { derived?.overlay.superseded[$0] }
+        return ArchiveVisitCopy.removeStoredMessage(nowPartOf: entry.map { targetName(forKey: $0.targetKey) })
+    }
+
+    /// A target's name by its key: the derived target's label, or the name the key gives where this device derives none.
+    private func targetName(forKey key: String) -> String {
+        derived?.model.targets.first { $0.key == key }?.label ?? ArchiveVisitCopy.storedTargetName(forKey: key)
+    }
+
     // MARK: - Header: inline rename + tabs (iOS)
 
     #if os(iOS)
@@ -377,7 +429,7 @@ struct ArchiveVisitEditorView: View {
                 .font(.headline)
                 .onSubmit { commitRename() }
                 .accessibilityLabel(String(localized: "archiveVisit.editor.name.a11y",
-                                           defaultValue: "Archive visit name"))
+                                           defaultValue: "Archives Visit name"))
             tabPicker
         }
         .padding(.horizontal)
@@ -490,7 +542,7 @@ struct ArchiveVisitEditorView: View {
                       systemImage: "square.and.arrow.up")
             }
             .help(String(localized: "archiveVisit.editor.export.help",
-                         defaultValue: "Open this plan’s packet — its research targets, repository visit-planning links and inquiry email drafts — to share as plain text or as a PDF"))
+                         defaultValue: "Open this plan’s packet, with its research targets, repository visit-planning links, and inquiry email drafts, to share as plain text or as a PDF"))
             .disabled(exportIsUnavailable)
         }
     }
@@ -521,7 +573,7 @@ struct ArchiveVisitEditorView: View {
             // Not gated: the sentence is as true on iPad, where `.help` draws no tooltip and is
             // VoiceOver's hint alone.
             .help(String(localized: "archiveVisit.editor.about.help",
-                         defaultValue: "What a research target is, what Drawn from and Pointed at mean, and why their counts are never added"))
+                         defaultValue: "What a research target is, what its two counts mean, and why they are never added"))
             .popover(isPresented: $showInfo) { infoPopover }
         }
     }
@@ -539,7 +591,7 @@ struct ArchiveVisitEditorView: View {
             // only: iPad's ⋯ menu holds neither Export packet nor Rename.
             #if os(macOS)
             .help(String(localized: "archiveVisit.editor.more.help",
-                         defaultValue: "Export packet, Rename, Priority Tiers, Duplicate and Delete, and Re-seed from Project for a plan that belongs to a project"))
+                         defaultValue: "Export packet, Rename, Priority Tiers, Duplicate, and Delete. A plan that belongs to a project also has Re-seed from Project."))
             #endif
         }
     }
@@ -645,13 +697,13 @@ struct ArchiveVisitEditorView: View {
                         .tag(TierFilter.unprioritized)
                 }
                 Picker(String(localized: "archiveVisit.filter.claim",
-                              defaultValue: "Claim"), selection: $claimFilter) {
+                              defaultValue: "Named In"), selection: $claimFilter) {
                     Text(String(localized: "archiveVisit.filter.all", defaultValue: "All"))
                         .tag(ClaimFilter.all)
                     Text(String(localized: "archiveVisit.claim.drawnFrom",
-                                defaultValue: "Drawn from")).tag(ClaimFilter.drawnFrom)
+                                defaultValue: "Source Notes")).tag(ClaimFilter.drawnFrom)
                     Text(String(localized: "archiveVisit.claim.pointedAt",
-                                defaultValue: "Pointed at")).tag(ClaimFilter.pointedAt)
+                                defaultValue: "Footnotes")).tag(ClaimFilter.pointedAt)
                 }
                 Divider()
                 Toggle(String(localized: "archiveVisit.filter.includedOnly",
@@ -665,7 +717,7 @@ struct ArchiveVisitEditorView: View {
         }
         // Icon-only in the toolbar, so the tooltip says what it narrows (#1378 review).
         .help(String(localized: "archiveVisit.filter.menu.help",
-                     defaultValue: "Narrow the Targets list by repository, tier or claim, or hide the targets excluded from the packet"))
+                     defaultValue: "Narrow the Targets list by repository, by tier, or by where a target is named, or hide the targets excluded from the packet"))
         .disabled(tab == .documents || derived == nil)
     }
     #endif
@@ -683,17 +735,16 @@ struct ArchiveVisitEditorView: View {
                             defaultValue: "About research targets"))
                     .font(.headline)
                 Text(String(localized: "archiveVisit.info.body",
-                            defaultValue: "A target is one archival unit under one claim. Drawn from: the document was published from this file — its own source note. Pointed at: the document’s footnotes cite this, unprinted. One document can seed several targets, each prioritized on its own; the two counts are never added because they answer different questions. A row is stored only once you give it a tier, a note, or an exclusion — the rest derives from the document seeds each time, so it always reflects the current app index."))
+                            defaultValue: "A target is one archival unit, such as a lot file or a central-file class. “Published from this file” counts the documents whose own source notes name it. “Cited in footnotes” counts the footnotes that cite something there that FRUS doesn’t print. A target can have either or both, and the two counts are never added, because they answer different questions. One document can seed several targets, each prioritized on its own. A row is stored only once you give it a tier, a note, or an exclusion — the rest derives from the document seeds each time, so it always reflects the current app index."))
                     .font(.callout)
                 Text(String(localized: "archiveVisit.info.sparsity",
-                            defaultValue: "Footnote references to unprinted material exist on only about 11% of documents corpus-wide (measured over the full index: 35,749 of 321,749), so a thin pointed-at list is expected — sparse data, not a failed scan."))
+                            defaultValue: "About one FRUS document in eight has a footnote that cites unprinted records the app can list as targets. Most of those documents are from 1946 or later, so a plan of earlier documents may show few."))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 if let sparsity, sparsity.indexed > 0 {
                     // Phase 4: the measured local fact, in the both-numbers grammar —
                     // beside the corpus claim, never replacing it (the two describe
-                    // different populations). Grouped digits, matching the static
-                    // sentence directly above ("35,749 of 321,749").
+                    // different populations). Grouped digits.
                     Text(measuredSparsityLine(sparsity))
                         .font(.callout)
                         .foregroundStyle(.secondary)
@@ -754,7 +805,7 @@ struct ArchiveVisitEditorView: View {
             systemImage: "building.columns",
             description: Text(String(
                 localized: "archiveVisit.editor.noSeeds.detail",
-                defaultValue: "Seed this plan from Source Explorer, Archival Neighbors, a collection, or a project — each surface offers Add to Archives Visit.")))
+                defaultValue: "Seed this plan from Source Explorer, Archival Neighbors, or a collection. Each can add its documents to an Archives Visit. If the plan belongs to a project, choose Re-seed from Project in its menu.")))
     }
 
     /// Resets every Targets-tab filter to its unfiltered state.
@@ -778,17 +829,9 @@ struct ArchiveVisitEditorView: View {
                     Text(ArchiveVisitCounts.editorSummary(of: derived.model))
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    if derived.indexedDocumentCount < derived.seededDocumentCount {
-                        // The total singular at one: a one-document plan read "0 of 1 seeding
-                        // documents" (#1374 review, round 1).
-                        let seeding = CountCopy.phrase(
-                            derived.seededDocumentCount,
-                            one: String(localized: "archiveVisit.editor.coverage.seeding.one",
-                                        defaultValue: "%@ seeding document"),
-                            many: String(localized: "archiveVisit.editor.coverage.seeding.many",
-                                         defaultValue: "%@ seeding documents"))
-                        Text(String(localized: "archiveVisit.editor.coverage.v3",
-                                    defaultValue: "\(derived.indexedDocumentCount.formatted()) of \(seeding) indexed on this device — targets from unindexed documents may be missing below."))
+                    if let coverage = ArchiveVisitCopy.coverage(indexed: derived.indexedDocumentCount,
+                                                                of: derived.seededDocumentCount) {
+                        Text(coverage)
                             .font(.caption)
                             .foregroundStyle(FRUSTheme.warningText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -840,17 +883,17 @@ struct ArchiveVisitEditorView: View {
                 }
                 Menu {
                     Picker(String(localized: "archiveVisit.filter.claim",
-                                  defaultValue: "Claim"), selection: $claimFilter) {
+                                  defaultValue: "Named In"), selection: $claimFilter) {
                         Text(String(localized: "archiveVisit.filter.all", defaultValue: "All"))
                             .tag(ClaimFilter.all)
                         Text(String(localized: "archiveVisit.claim.drawnFrom",
-                                    defaultValue: "Drawn from")).tag(ClaimFilter.drawnFrom)
+                                    defaultValue: "Source Notes")).tag(ClaimFilter.drawnFrom)
                         Text(String(localized: "archiveVisit.claim.pointedAt",
-                                    defaultValue: "Pointed at")).tag(ClaimFilter.pointedAt)
+                                    defaultValue: "Footnotes")).tag(ClaimFilter.pointedAt)
                     }
                 } label: {
                     filterChip(String(localized: "archiveVisit.filter.claim",
-                                      defaultValue: "Claim"),
+                                      defaultValue: "Named In"),
                                value: claimFilterLabel)
                 }
                 Toggle(String(localized: "archiveVisit.filter.includedOnly",
@@ -886,9 +929,9 @@ struct ArchiveVisitEditorView: View {
         switch claimFilter {
         case .all: return nil
         case .drawnFrom:
-            return String(localized: "archiveVisit.claim.drawnFrom", defaultValue: "Drawn from")
+            return String(localized: "archiveVisit.claim.drawnFrom", defaultValue: "Source Notes")
         case .pointedAt:
-            return String(localized: "archiveVisit.claim.pointedAt", defaultValue: "Pointed at")
+            return String(localized: "archiveVisit.claim.pointedAt", defaultValue: "Footnotes")
         }
     }
 
@@ -958,6 +1001,13 @@ struct ArchiveVisitEditorView: View {
                                derived: ArchiveVisitDerivation.Derived) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(heading)
+            if heading == ArchiveVisitCounts.stateDepartmentSectionHeading {
+                // Why, and what to do, once for the group, as the packet says it (row L175).
+                Text(ArchiveVisitCounts.stateDepartmentSectionNote)
+                    .font(.caption)
+                    .textCase(nil)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             let row = RepositoryFactTable.current.row(forHeading: heading)
             if let row {
                 ForEach(row.links.filter(\.isPrintable), id: \.url) { link in
@@ -997,7 +1047,7 @@ struct ArchiveVisitEditorView: View {
                     .foregroundStyle(.secondary)
                 if hasSubstitute(target, derived: derived) {
                     Text(String(localized: "archiveVisit.target.substitute",
-                                defaultValue: "⇄ Part of this record is digitized or filmed — read it that way instead of pulling."))
+                                defaultValue: "⇄ Some of these records are digitized or on microfilm. NARA requires you to read those copies instead of the originals."))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -1050,9 +1100,9 @@ struct ArchiveVisitEditorView: View {
         if !target.drawnFrom.isEmpty {
             Text(CountCopy.phrase(target.drawnFrom.count,
                                   one: String(localized: "archiveVisit.claim.drawnFrom.header.one",
-                                              defaultValue: "Drawn from — %@ document"),
+                                              defaultValue: "Published from this file: %@ document"),
                                   many: String(localized: "archiveVisit.claim.drawnFrom.header.many",
-                                               defaultValue: "Drawn from — %@ documents")))
+                                               defaultValue: "Published from this file: %@ documents")))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
             ForEach(target.drawnFrom.prefix(TripPacketExporter.seedingRowLimit), id: \.id) { doc in
@@ -1079,9 +1129,9 @@ struct ArchiveVisitEditorView: View {
         if !target.pointedAt.isEmpty {
             Text(CountCopy.phrase(target.pointedAt.count,
                                   one: String(localized: "archiveVisit.claim.pointedAt.header.one",
-                                              defaultValue: "Pointed at — %@ footnote"),
+                                              defaultValue: "Cited in %@ footnote, not printed"),
                                   many: String(localized: "archiveVisit.claim.pointedAt.header.many",
-                                               defaultValue: "Pointed at — %@ footnotes")))
+                                               defaultValue: "Cited in %@ footnotes, not printed")))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
             ForEach(Array(target.pointedAt.prefix(TripPacketExporter.seedingRowLimit)
@@ -1100,7 +1150,7 @@ struct ArchiveVisitEditorView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     if seeding.inherited {
                         Text(String(localized: "archiveVisit.seeding.inherited",
-                                    defaultValue: "Cited as “Ibid.” — inherited from the preceding footnote’s citation."))
+                                    defaultValue: "This footnote cites the file as “Ibid.,” which refers to the source cited before it."))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -1124,28 +1174,30 @@ struct ArchiveVisitEditorView: View {
         }
     }
 
-    /// The row's claim-count line, LOCALIZED in the UI's own vocabulary ("pointed at", the
-    /// filter chips' term) with grouped counts — `TripPacketExporter.claimCounts` stays the
-    /// PACKET's English line. The never-summed rule holds: two clauses, never one total.
+    /// The row's claim-count line, LOCALIZED, in the packet's words with grouped counts —
+    /// `TripPacketExporter.claimCounts` stays the
+    /// PACKET's English line. The never-summed rule holds: two clauses, never one total. A line of its own, it opens with a
+    /// capital where only footnotes name the target, as the packet's does: "Cited in 1 footnote".
     private func claimCountsLine(_ target: TripPacketModel.Target) -> String {
         var parts: [String] = []
         if !target.drawnFrom.isEmpty {
             let n = target.drawnFrom.count
             parts.append(CountCopy.phrase(n,
                                           one: String(localized: "archiveVisit.row.drawnFrom.one",
-                                                      defaultValue: "drawn from 1 document"),
+                                                      defaultValue: "%@ document published from this file"),
                                           many: String(localized: "archiveVisit.row.drawnFrom.other",
-                                                       defaultValue: "drawn from %@ documents")))
+                                                       defaultValue: "%@ documents published from this file")))
         }
         if !target.pointedAt.isEmpty {
             let n = target.pointedAt.count
             parts.append(CountCopy.phrase(n,
                                           one: String(localized: "archiveVisit.row.pointedAt.one",
-                                                      defaultValue: "pointed at by 1 footnote"),
+                                                      defaultValue: "cited in %@ footnote"),
                                           many: String(localized: "archiveVisit.row.pointedAt.other",
-                                                       defaultValue: "pointed at by %@ footnotes")))
+                                                       defaultValue: "cited in %@ footnotes")))
         }
-        return parts.joined(separator: " · ")
+        let line = parts.joined(separator: " · ")
+        return line.prefix(1).localizedUppercase + line.dropFirst()
     }
 
     /// Wraps a verbatim excerpt in localized quotation marks — hardcoded curly quotes
@@ -1226,7 +1278,7 @@ struct ArchiveVisitEditorView: View {
                 removingStoredKey = key
             } label: {
                 Label(String(localized: "archiveVisit.target.removeStored",
-                             defaultValue: "Remove Stored State"), systemImage: "trash")
+                             defaultValue: "Remove Stored Target"), systemImage: "trash")
             }
         }
     }
@@ -1244,7 +1296,7 @@ struct ArchiveVisitEditorView: View {
                 ForEach(derived.overlay.orphanKeys, id: \.self) { key in
                     storedTargetRow(key, derived: derived) {
                         Text(String(localized: "archiveVisit.orphan.caption",
-                                    defaultValue: "Stored target — no longer derives from this plan’s current seeds. Kept with your tier and notes; it never deletes itself."))
+                                    defaultValue: "None of this plan’s documents leads to this target on this device. A volume may not be indexed here, or you may have removed or switched off the document it came from. The app keeps your tier, note, or exclusion until you remove it."))
                     }
                 }
                 ForEach(superseded, id: \.self) { key in
@@ -1252,12 +1304,11 @@ struct ArchiveVisitEditorView: View {
                         storedTargetRow(key, derived: derived) {
                             Text(SemanticMapPlateScope.insideQuotes(String(
                                 format: String(localized: "archiveVisit.superseded.caption %@",
-                                               defaultValue: "Stored target — now part of “%@”, which shows another stored row’s tier, note and exclusion. Kept with your tier and notes; it never deletes itself."),
-                                derived.model.targets.first { $0.key == entry.targetKey }?.label
-                                    ?? orphanLabel(forKey: entry.targetKey))))
+                                               defaultValue: "This target is now part of “%@”, which shows its own tier, note, or exclusion. The app keeps the ones you gave this target until you remove it."),
+                                targetName(forKey: entry.targetKey))))
                             if entry.excluded {
                                 Text(String(localized: "archiveVisit.superseded.excluded",
-                                            defaultValue: "Excluded from the packet when it was a target of its own."))
+                                            defaultValue: "You excluded it from the packet when it was a target of its own."))
                             }
                         }
                     }
@@ -1275,7 +1326,7 @@ struct ArchiveVisitEditorView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack {
-                Text(orphanLabel(forKey: key))
+                Text(ArchiveVisitCopy.storedTargetName(forKey: key))
                     .font(.callout.weight(.medium))
                 Spacer()
                 tierMenu(for: key, derived: derived)
@@ -1293,12 +1344,6 @@ struct ArchiveVisitEditorView: View {
         }
     }
 
-    /// A readable label for an orphan's key — the identity segment of the form-aware key.
-    private func orphanLabel(forKey key: String) -> String {
-        guard let bar = key.firstIndex(of: "|") else { return key }
-        return String(key[key.index(after: bar)...])
-    }
-
     /// Which half is missing, when seeds derive no targets (1b's undrawn state).
     private func noTargetsExplanation(_ derived: ArchiveVisitDerivation.Derived) -> String {
         let seeds = plan.documents ?? []
@@ -1308,7 +1353,7 @@ struct ArchiveVisitEditorView: View {
                           defaultValue: "Every document’s contributions are switched off — turn a document’s archival source or unprinted references back on under Documents.")
         }
         return String(localized: "archiveVisit.editor.noTargets",
-                      defaultValue: "No targets derive from these documents on this device — their volumes may not be indexed yet, or their source notes name nothing the app can place.")
+                      defaultValue: "The app finds no targets for these documents. Their volumes may not be indexed on this device, or what’s switched on for them may name no records. Look under Documents to see what each one offers.")
     }
 
     // MARK: - Documents tab (1d)
@@ -1330,7 +1375,7 @@ struct ArchiveVisitEditorView: View {
                     // line; the WrappingFooterSection draws it as a row there, where it wraps (#1475).
                     VStack(alignment: .leading, spacing: 4) {
                         Text(String(localized: "archiveVisit.documents.footer",
-                                    defaultValue: "Each document contributes through two kinds of annotation: its own source note (drawn from) and its footnotes’ citations to unprinted material (pointed at). References beyond FRUS exist on only about 11% of documents, and the control discloses when only one annotation type can provide Archives Visits research targets."))
+                                    defaultValue: "Each document contributes through two kinds of annotation: its own source note and its footnotes’ citations to unprinted material. References beyond FRUS exist on only about 13% of documents, and the control discloses when only one annotation type can provide Archives Visits research targets."))
                             .fixedSize(horizontal: false, vertical: true)
                         if let sparsity, sparsity.indexed > 0 {
                             Text(measuredSparsityLine(sparsity))
@@ -1382,7 +1427,8 @@ struct ArchiveVisitEditorView: View {
         VStack(alignment: .leading, spacing: 5) {
             // The Collections row anatomy: header as the primary line, volume title as the
             // caption — never the full publication citation.
-            Text(facts?.header ?? seed.documentKey)
+            // With no head to read, the document's number, as a collection's list gives it (row L175).
+            Text(facts?.header ?? Self.documentLabel(forKey: seed.documentKey))
                 .font(.callout)
                 .lineLimit(2)
             if let volumeTitle = facts?.volumeTitle {
@@ -1397,43 +1443,9 @@ struct ArchiveVisitEditorView: View {
                     .font(.caption)
                     .foregroundStyle(FRUSTheme.warningText)
             }
-            // The source half — a switch when the note exists, a caption when it does not.
-            if facts?.hasSourceNote != false {
-                Toggle(String(localized: "archiveVisit.document.source",
-                              defaultValue: "Archival source"),
-                       isOn: seedBinding(seed, \.includeSource))
-                    .font(.caption)
-                    #if os(macOS)
-                    .toggleStyle(.checkbox)
-                    #endif
-            } else {
-                Text(String(localized: "archiveVisit.document.noSource",
-                            defaultValue: "This document carries no source note"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            // The references half.
-            if let count = facts?.referenceCount, count == 0 {
-                Text(String(localized: "archiveVisit.document.noRefs",
-                            defaultValue: "No unprinted references in this document’s footnotes"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } else {
-                Toggle(isOn: seedBinding(seed, \.includeExternalRefs)) {
-                    if let count = facts?.referenceCount {
-                        Text(String(format: String(
-                            localized: "archiveVisit.document.refs.counted %lld",
-                            defaultValue: "Unprinted references · %lld"), Int64(count)))
-                    } else {
-                        Text(String(localized: "archiveVisit.document.refs",
-                                    defaultValue: "Unprinted references"))
-                    }
-                }
-                .font(.caption)
-                #if os(macOS)
-                .toggleStyle(.checkbox)
-                #endif
-            }
+            if let unread = facts?.unread { rowCaption(unread) }
+            half(facts?.source ?? .offered(SeedFacts.sourceLabel), isOn: seedBinding(seed, \.includeSource))
+            half(facts?.references ?? .offered(SeedFacts.referencesLabel), isOn: seedBinding(seed, \.includeExternalRefs))
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) {
@@ -1461,6 +1473,36 @@ struct ArchiveVisitEditorView: View {
         }
     }
 
+    /// One half of a document's row (``SeedFacts/Half``).
+    @ViewBuilder
+    private func half(_ half: SeedFacts.Half, isOn: Binding<Bool>) -> some View {
+        switch half {
+        case .offered(let label):
+            Toggle(label, isOn: isOn)
+                .font(.caption)
+                #if os(macOS)
+                .toggleStyle(.checkbox)
+                #endif
+        case .nothing(let caption):
+            rowCaption(caption)
+        }
+    }
+
+    /// A sentence in a document's row, on as many lines as it takes.
+    private func rowCaption(_ text: String) -> some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// What a seeded document is called where this device can't read its head: "Document 114", or its id alone where the id gives
+    /// no number (a chapter's is `ch8`), as a collection's list names one.
+    static func documentLabel(forKey key: String) -> String {
+        guard let tuple = ArchiveVisitDerivation.documentTuple(fromKey: key) else { return key }
+        return CitableDocumentNumber.rowLabel(printed: nil, documentId: tuple.documentId)
+    }
+
     /// Removes one seed — the single delete tail behind the swipe action, the context
     /// menu, and (via `removeSeeds(at:)`) edit-mode delete.
     private func removeSeed(_ seed: ArchiveVisitDocument) {
@@ -1477,7 +1519,7 @@ struct ArchiveVisitEditorView: View {
         let entry = DocumentBrowserEntry(
             documentId: tuple.documentId,
             volumeId: tuple.volumeId,
-            header: seedFacts[seed.documentKey]?.header ?? seed.documentKey)
+            header: seedFacts[seed.documentKey]?.header ?? Self.documentLabel(forKey: seed.documentKey))
         #if os(macOS)
         appState.openDocument(entry, from: .global, using: openWindow)
         #else
@@ -1604,7 +1646,9 @@ struct ArchiveVisitEditorView: View {
                                                         documentId: seed.documentId),
                 volumeTitle: dataSource.volumeTitle(volumeId: seed.volumeId),
                 hasSourceNote: noteKeys.contains(key),
-                referenceCount: relevant.count)
+                referenceCount: relevant.count,
+                // A volume being indexed again keeps what its last pass stored, which is read all the same.
+                isIndexed: appState.indexedVolumeIds.contains(seed.volumeId) || noteKeys.contains(key) || !relevant.isEmpty)
         }
         guard !Task.isCancelled else { return }
         seedFacts = facts
