@@ -2804,6 +2804,8 @@ struct FRUSExplorerApp: App {
         // Lane 2 of the editors' annotations follow-ups: a volume with a back-matter Index whose
         // "See" link a UI suite taps, on the same terms.
         UITestVolumeSeeder.prepareIndexVolumeIfRequested(in: volumesDir)
+        // Row L175: twelve documents from one lot, for the suite that opens an Archives Visit, on the same terms.
+        UITestVolumeSeeder.prepareVisitVolumeIfRequested(in: volumesDir)
         // #1364: two scopes with fixed ids, for BrowseWithinScopeTests. HERE, before the first
         // await, and not beside the research seeder below, which runs only once the search
         // pipeline has been built. Placed there, the suite's first iPhone run found My Scopes
@@ -2824,6 +2826,9 @@ struct FRUSExplorerApp: App {
         // place, for SemanticMapReaderSetScopeTests. Beside the scope seeder for the reason given above. Inert without
         // FRUS_UI_TEST_SEED_TAG.
         UITestTagSeeder.seedIfRequested(context: modelContainer.mainContext)
+        // Row L175: an Archives Visit over those twelve documents. Beside the scope seeder for the reason given above. Inert
+        // without FRUS_UI_TEST_SEED_VISIT.
+        UITestVisitSeeder.seedIfRequested(context: modelContainer.mainContext)
         // W-9 step 1's evaluation seam — inert unless FRUS_CSQUERY_EVAL names a query
         // file. Detached; queries the app's own Spotlight donations via CSUserQuery.
         CSUserQueryEvalRunner.runIfRequested()
@@ -2938,6 +2943,8 @@ struct FRUSExplorerApp: App {
             await UITestVolumeSeeder.prepareSpokenVolumeIndex(pipeline: pipeline)
             // Lane 2 of the editors' annotations follow-ups: and the index volume's.
             await UITestVolumeSeeder.prepareIndexVolumeIndex(pipeline: pipeline)
+            // Row L175: and the visit's volume's.
+            await UITestVolumeSeeder.prepareVisitVolumeIndex(pipeline: pipeline)
             // #1379: fifteen volumes' worth of citations for the heat matrix's UI test, written when
             // a run asks for them and swept on every launch that does not — before the
             // cross-reference store below opens on this database.

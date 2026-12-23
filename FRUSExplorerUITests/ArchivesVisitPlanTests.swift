@@ -1,0 +1,349 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+import XCTest
+
+// MARK: - ArchivesVisitPlanTests (row L175)
+
+/// An Archives Visit on an iPhone and an iPad: every document behind a target, and what each of its four questions points at
+/// (row L175, the owner's answers 794 and 819).
+///
+/// ## The fixture
+/// `FRUS_UI_TEST_SEED_VISIT` seeds a volume of twelve documents and a plan over them (`UITestVisitSeeder`). Each document's source
+/// note cites Lot 63 D 351, and its one footnote cites Lot 66 D 95, so the plan has two targets, one with twelve documents and one
+/// with twelve citations. It has two priority tiers, and a stored target that none of its documents leads to.
+///
+/// ## Every document behind a target
+/// A target opens on its first eight documents. Until L175 the plan said how many more there were and gave no way to see them, and the
+/// packet printed the same eight. In a list's row on these devices, a button with no style of its own answers a touch anywhere
+/// on the row (L173), so the test touches the row beside the button before it presses the button.
+///
+/// ## Where a question points
+/// A confirmation here is a popover whose arrow points at the view that carries it. The four hung on the whole page, so the
+/// arrows pointed at whatever stood in its middle. The three about a row must stand where the system puts one that points at
+/// it, and the row must still be listed while its question is up. The plan's own Delete is asked from the menu in its bar, and points at that
+/// button.
+///
+/// ## Devices
+/// **iPhone 17** (`OS=27.0`) **and iPad Pro 13-inch (M5)** (`OS=27.2`), allowing 600 s a test. Nothing skips.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L175): initial implementation
+@MainActor
+final class ArchivesVisitPlanTests: XCTestCase {
+
+    /// XCTest's first check of a slow query waits a second; see `CollectionEditorTitleTests.patience`.
+    private static let patience: TimeInterval = 30
+    /// How far a popover's facing edge may stand from what it points at: its arrow, with room to spare (`VolumeRemovalTests`).
+    private static let adjacency: CGFloat = 24
+
+    /// `UITestVisitSeeder`'s names, repeated because a UI-test target can't import the app.
+    private static let planName = "UI Test Archives Visit"
+    private static let tierName = "Read first"
+    private static let planQuestion = "Delete this Archives Visit?"
+
+    private var app: XCUIApplication!
+
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_VISIT"] = "1"
+        app.launchArguments = UITestLaunch.arguments(startingOn: .research)
+        app.launch()
+    }
+
+    override func tearDown() async throws {
+        UITestPresentation.dismissAnyPresentation(in: app)
+        app?.terminate()
+        app = nil
+    }
+
+    // MARK: - Every document behind a target
+
+    /// A target lists its first eight documents, and the button under them lists the other four. A touch beside the button does nothing.
+    func testShowAllListsEveryDocument() throws {
+        try openThePlan()
+        try expand("Lot 63 D 351")
+        try requireShowAll("documents", listing: "uitest-visit-01/d12", named: "Show all 12 documents")
+    }
+
+    /// The same under a target that only footnotes name, over their citations.
+    func testShowAllListsEveryCitation() throws {
+        try openThePlan()
+        try expand("Lot 66 D 95")
+        try requireShowAll("citations", listing: "folder 12", named: "Show all 12 citations")
+    }
+
+    // MARK: - The four questions
+
+    /// The list of plans: a swipe on a plan asks from its row, and nothing is deleted until the question's own Delete.
+    func testAPlansSwipeAsksFromItsRow() throws {
+        openThePlans()
+        let row = try require(planRow, "the seeded plan is not listed")
+        row.swipeLeft()
+        let reveal = app.buttons["Delete"].firstMatch
+        XCTAssertTrue(reveal.waitForExistence(timeout: Self.patience), "the swipe revealed no Delete")
+        reveal.tap()
+        requireQuestion(Self.planQuestion)
+        requireItPoints(at: row, named: "the plan's row")
+        // The trap R6a met: a swipe button with the destructive role animates the row out, and its question goes with it.
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertTrue(app.staticTexts[Self.planQuestion].firstMatch.exists, "the question closed by itself, unanswered")
+        XCTAssertTrue(planRow.exists, "the plan left the list while its question was up")
+        closeTheQuestion(Self.planQuestion)
+        XCTAssertTrue(planRow.waitForExistence(timeout: 5), "closing the question deleted the plan")
+
+        row.swipeLeft()
+        XCTAssertTrue(reveal.waitForExistence(timeout: Self.patience), "the second swipe revealed no Delete")
+        reveal.tap()
+        requireQuestion(Self.planQuestion)
+        try questionButton("Delete").tap()
+        XCTAssertTrue(planRow.waitForNonExistence(timeout: Self.patience), "the plan is still listed after its Delete")
+        XCTAssertTrue(app.staticTexts["Another Archives Visit"].firstMatch.exists, "the other plan went with it")
+    }
+
+    /// The plan's own Delete, in the menu in its bar.
+    func testThePlansDeletePointsAtItsMenu() throws {
+        try openThePlan()
+        let menu = try theMenu()
+        let button = menu.frame
+        menu.tap()
+        tapMenuItem("Delete")
+        requireQuestion(Self.planQuestion)
+        let popover = try requirePopover(named: "The plan's Delete")
+        XCTAssertTrue(popover.insetBy(dx: -Self.adjacency, dy: -Self.adjacency).intersects(button)
+                      && popover.minX <= button.midX && button.midX <= popover.maxX,
+                      "the question doesn't point at the menu that asked: popover \(popover), button \(button)")
+        closeTheQuestion(Self.planQuestion)
+        XCTAssertTrue(text(containing: "Lot 63 D 351").exists, "closing the question left the plan")
+    }
+
+    /// A stored target that no document leads to, removed from its row's own menu.
+    func testAStoredTargetsRemovalPointsAtItsRow() throws {
+        try openThePlan()
+        let question = "Remove this stored target?"
+        let row = scrollTo(text(containing: "Lot 54 D 423"), "the stored target")
+        row.press(forDuration: 1.2)
+        tapMenuItem("Remove Stored Target")
+        requireQuestion(question)
+        requireItPoints(at: row, named: "the stored target's row")
+        XCTAssertTrue(row.exists, "the stored target left the list while its question was up")
+        closeTheQuestion(question)
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "closing the question removed the stored target")
+
+        row.press(forDuration: 1.2)
+        tapMenuItem("Remove Stored Target")
+        requireQuestion(question)
+        try questionButton("Remove Stored Target").tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: Self.patience), "the stored target is still listed after its removal")
+    }
+
+    /// A priority tier, asked from a swipe and from Edit's own Delete.
+    func testATiersDeletePointsAtItsRow() throws {
+        try openThePlan()
+        try theMenu().tap()
+        tapMenuItem("Priority Tiers…")
+        let question = "Delete “\(Self.tierName)”?"
+        let row = try require(app.staticTexts[Self.tierName].firstMatch, "the tier is not listed")
+        row.swipeLeft()
+        let reveal = app.buttons["Delete"].firstMatch
+        XCTAssertTrue(reveal.waitForExistence(timeout: Self.patience), "the swipe revealed no Delete")
+        reveal.tap()
+        requireQuestion(question)
+        requireItPoints(at: row, named: "the tier's row")
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertTrue(app.staticTexts[question].firstMatch.exists, "the question closed by itself, unanswered")
+        XCTAssertTrue(row.exists, "the tier left the list while its question was up")
+        closeTheQuestion(question)
+
+        app.navigationBars.buttons["Edit"].firstMatch.tap()
+        // The round minus beside a row, whose name VoiceOver reads as "Remove" and the tier's.
+        let minus = app.collectionViews.images["remove"].firstMatch
+        let remove = minus.exists ? minus : app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remove'")).firstMatch
+        XCTAssertTrue(remove.waitForExistence(timeout: Self.patience), "Edit shows no way to delete a tier. Tree:\n\(app.debugDescription)")
+        remove.tap()
+        if reveal.waitForExistence(timeout: 3) { reveal.tap() }
+        requireQuestion(question)
+        requireItPoints(at: row, named: "the tier's row, from Edit")
+        try questionButton("Delete Tier").tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: Self.patience), "the tier is still listed after its Delete")
+    }
+
+    // MARK: - Steps
+
+    /// Research ▸ Archives Visits.
+    private func openThePlans() {
+        XCTAssertTrue(navigator.select(.research).tapped, "no Research tab")
+        let visits = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Archives Visits")).firstMatch
+        XCTAssertTrue(visits.waitForExistence(timeout: 20), "Research shows no Archives Visits. Texts: \(texts())")
+        visits.tap()
+        XCTAssertTrue(app.navigationBars["Archives Visits"].waitForExistence(timeout: Self.patience), "the plans did not open")
+    }
+
+    /// The seeded plan, with its targets derived.
+    private func openThePlan() throws {
+        openThePlans()
+        try require(planRow, "the seeded plan is not listed").tap()
+        XCTAssertTrue(app.navigationBars["Archives Visit"].waitForExistence(timeout: Self.patience), "the plan did not open")
+        XCTAssertTrue(text(containing: "Lot 63 D 351").waitForExistence(timeout: Self.patience),
+                      "the plan shows no target. Texts: \(texts())")
+    }
+
+    private var planRow: XCUIElement { app.staticTexts[Self.planName].firstMatch }
+
+    /// The plan's menu: **Menu** on an iPhone, and **More** on an iPad.
+    private func theMenu() throws -> XCUIElement {
+        let bar = app.navigationBars["Archives Visit"]
+        for label in ["Menu", "More"] {
+            let button = bar.buttons[label].firstMatch
+            if button.waitForExistence(timeout: 5) { return button }
+        }
+        return try XCTUnwrap(nil, "the plan's bar has no menu. Buttons: \(bar.buttons.allElementsBoundByIndex.map(\.label))")
+    }
+
+    /// Opens the target whose name holds `lot`.
+    private func expand(_ lot: String) throws {
+        let row = scrollTo(text(containing: lot), lot)
+        row.tap()
+        let opened = NSPredicate(format: "label BEGINSWITH 'Published from this file' OR label BEGINSWITH 'Cited in'")
+        XCTAssertTrue(app.staticTexts.matching(opened).firstMatch.waitForExistence(timeout: Self.patience),
+                      "\(lot) did not open. Texts: \(texts())")
+    }
+
+    /// The button under a target's first eight: a touch beside it does nothing, and it lists the rest.
+    private func requireShowAll(_ kind: String, listing last: String, named label: String) throws {
+        let button = scrollTo(app.buttons["archiveVisit.seedings.showAll.\(kind)"].firstMatch, "the Show all button")
+        XCTAssertEqual(button.label, label)
+        XCTAssertFalse(text(containing: last).exists, "fixture: the last of the twelve is listed before the button is pressed")
+        keepScreenshot(named: "Before \(label)")
+
+        // The rest of the row, past the button's end.
+        let row = app.cells.allElementsBoundByIndex.map(\.frame).first { $0.contains(CGPoint(x: button.frame.midX, y: button.frame.midY)) }
+        let beside = CGPoint(x: (row?.maxX ?? app.frame.maxX) - 30, y: button.frame.midY)
+        XCTAssertGreaterThan(beside.x, button.frame.maxX + 20, "no room beside the button to touch: \(button.frame), row \(String(describing: row))")
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: beside.x, dy: beside.y)).tap()
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(button.exists, "a touch on the row beside the button pressed it")
+        XCTAssertFalse(text(containing: last).exists, "a touch on the row beside the button listed every one")
+
+        button.tap()
+        XCTAssertTrue(button.waitForNonExistence(timeout: Self.patience), "the button is still there once every one is listed")
+        scrollTo(text(containing: last), "the last of the twelve")
+        keepScreenshot(named: "After \(label)")
+    }
+
+    /// Scrolls the list until `element` can be touched, and returns it.
+    @discardableResult
+    private func scrollTo(_ element: XCUIElement, _ name: String) -> XCUIElement {
+        _ = element.waitForExistence(timeout: 5)
+        for swipe in 0..<16 {
+            if element.exists && element.isHittable { return element }
+            swipe < 11 ? app.swipeUp(velocity: .slow) : app.swipeDown(velocity: .slow)
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        XCTFail("\(name) is not on this screen. Texts: \(texts())")
+        return element
+    }
+
+    private func tapMenuItem(_ label: String) {
+        let item = app.buttons[label].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: Self.patience), "the menu has no \"\(label)\"")
+        item.tap()
+    }
+
+    private func require(_ element: XCUIElement, _ message: String) throws -> XCUIElement {
+        XCTAssertTrue(element.waitForExistence(timeout: Self.patience), "\(message). Texts: \(texts())")
+        return element
+    }
+
+    // MARK: - The question
+
+    private func requireQuestion(_ title: String) {
+        XCTAssertTrue(app.staticTexts[title].firstMatch.waitForExistence(timeout: Self.patience),
+                      "nothing asked \"\(title)\" Texts: \(texts())")
+    }
+
+    /// The question's own button `label`, in whichever form the device presents it.
+    private func questionButton(_ label: String) throws -> XCUIElement {
+        let candidates = [app.popovers.buttons[label], app.sheets.buttons[label], app.alerts.buttons[label]]
+        let deadline = Date().addingTimeInterval(Self.patience)
+        repeat {
+            if let found = candidates.first(where: \.exists) { return found }
+            Thread.sleep(forTimeInterval: 0.25)
+        } while Date() < deadline
+        return try XCTUnwrap(nil, "the question offers no \"\(label)\" Tree:\n\(app.debugDescription)")
+    }
+
+    /// Closes the question without answering it: its Cancel, or a tap outside a popover, which draws none.
+    private func closeTheQuestion(_ title: String) {
+        let cancels = [app.alerts.buttons["Cancel"].firstMatch, app.sheets.buttons["Cancel"].firstMatch]
+        if let cancel = cancels.first(where: \.exists) {
+            cancel.tap()
+        } else {
+            XCTAssertTrue(UITestPresentation.tapOutsidePopover(in: app), "the question has no Cancel and no popover to tap outside")
+        }
+        XCTAssertTrue(app.staticTexts[title].firstMatch.waitForNonExistence(timeout: Self.patience), "the question did not close")
+    }
+
+    /// The open question's popover, read once it has stopped moving.
+    private func requirePopover(named name: String) throws -> CGRect {
+        let popover = app.popovers.firstMatch
+        XCTAssertTrue(popover.waitForExistence(timeout: Self.patience), "\(name)'s question is no popover. Tree:\n\(app.debugDescription)")
+        var frame = popover.frame
+        for _ in 0..<10 {
+            Thread.sleep(forTimeInterval: 0.3)
+            let now = popover.frame
+            if now == frame { break }
+            frame = now
+        }
+        keepScreenshot(named: "Where \(name)'s question points")
+        return frame
+    }
+
+    /// Requires the open question to point at the list row that holds `element`: above or below the row, clear of its middle, with the
+    /// facing edge at the row's; or beside the words that were touched; or, where it's taller than the room above and below, from the
+    /// row's own edge (L174's rule, `SettingsDeleteQuestionTests`).
+    private func requireItPoints(at element: XCUIElement, named name: String) {
+        guard let popover = try? requirePopover(named: name) else { return }
+        let asked = element.frame
+        let middle = CGPoint(x: asked.midX, y: asked.midY)
+        let row = app.cells.allElementsBoundByIndex.map(\.frame).first { $0.contains(middle) } ?? asked
+        func meet(_ a: CGFloat, _ b: CGFloat) -> Bool { abs(a - b) <= Self.adjacency }
+        let isAcross = popover.minX <= row.maxX && popover.maxX >= row.minX
+        let above = isAcross && popover.maxY <= row.midY && meet(popover.maxY, row.minY)
+        let below = isAcross && popover.minY >= row.midY && meet(popover.minY, row.maxY)
+        let besideWords = popover.minY <= asked.midY && popover.maxY >= asked.midY
+            && (meet(popover.minX, asked.maxX) || meet(popover.maxX, asked.minX))
+        let room = max(row.minY - app.frame.minY, app.frame.maxY - row.maxY)
+        let overRow = isAcross && popover.height > room && (meet(popover.minY, row.minY) || meet(popover.maxY, row.maxY))
+        print("[L175] \(name): popover \(popover), row \(row), asked \(asked)")
+        XCTAssertTrue(above || below || besideWords || overRow,
+                      "the question doesn't point at \(name): popover \(popover), row \(row), asked \(asked)")
+    }
+
+    // MARK: - Queries
+
+    private func text(containing words: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+    }
+
+    private func texts() -> String {
+        app.staticTexts.allElementsBoundByIndex.prefix(40).map { "\"\($0.label)\"" }.joined(separator: ", ")
+    }
+
+    private func keepScreenshot(named name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}
