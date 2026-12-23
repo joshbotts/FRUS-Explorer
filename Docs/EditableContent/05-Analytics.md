@@ -2377,7 +2377,7 @@ There aren’t enough %@ in this scope to fill a cloud. Try a broader scope or a
 
 <!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 529–530 | key: wordcloud.export.axis.keyness -->
 
-Ranked by keyness (log-likelihood) against the bundled FRUS corpus reference
+Ranked by keyness (log-likelihood): how clearly each word stands out here against the whole FRUS series.
 
 <!-- END SOURCE: wordcloud.export.axis.keyness -->
 
@@ -2385,7 +2385,7 @@ Ranked by keyness (log-likelihood) against the bundled FRUS corpus reference
 
 <!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.keynessAxisLabel | lines: 527–528 | key: wordcloud.export.axis.keyness.printed -->
 
-Ranked by keyness (log-likelihood) against the bundled FRUS corpus reference, both counted as printed
+Ranked by keyness (log-likelihood): how clearly each word stands out here against the whole FRUS series, with both counted as printed.
 
 <!-- END SOURCE: wordcloud.export.axis.keyness.printed -->
 
@@ -3180,7 +3180,7 @@ My Semantic Match Feedback verdicts from FRUS Explorer \(version) are attached.
 #### The menu beside Administration
 *The owner's name (decision 354). Its lists are titled by the four kinds' names, below.*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapReaderSetsMenu.body | lines: 4382–4382 | key: semanticMap.scope.research | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapReaderSetsMenu.body | lines: 4379–4379 | key: semanticMap.scope.research | shared: iOS+macOS (single edit point) -->
 
 Your Research
 
@@ -3246,7 +3246,7 @@ Untitled
 <!-- END SOURCE: semanticMap.scope.set.searchedNone/.searched/.keptFirst -->
 
 #### While a search runs
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.readerSetCaption | lines: 3537–3538 | key: semanticMap.scope.set.searching | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.readerSetCaption | lines: 3534–3535 | key: semanticMap.scope.set.searching | shared: iOS+macOS (single edit point) -->
 
 Running the saved search…
 
@@ -4219,7 +4219,7 @@ These documents are drawn as ringed markers, enlarged only so that they can be s
 #### While the documents' dates are read
 *The line, beside a spinner, the first time a president is chosen before Timeline or Cross-References has been shown: the dates come with the app and are read once, and nothing is in scope until they are.*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.termReadingCaption | lines: 3594–3595 | key: semanticMap.scope.term.reading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.termReadingCaption | lines: 3591–3592 | key: semanticMap.scope.term.reading | shared: iOS+macOS (single edit point) -->
 
 Reading the documents’ dates…
 
@@ -4649,7 +4649,7 @@ No nearest documents yet. The vectors for this volume may still be downloading �
 #### Everything you enclosed is outside the current scope. Widen…
 <!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.lassoCard | lines: 3321–3325 | key: semanticMap.lasso.emptyInScope.detail -->
 
-Everything you enclosed is outside the current scope. Widen the scope, or draw around the colored documents.
+Everything you drew around is outside the current scope. Widen the scope, or draw around the colored documents.
 
 <!-- END SOURCE: semanticMap.lasso.emptyInScope.detail -->
 
@@ -4680,19 +4680,19 @@ Semantic map: %1$lld regions covering %2$lld documents. %3$lld more sit between 
 
 *The region list’s header, as VoiceOver reads it: this sentence, then how many more documents sit between regions, then what a position means on the map or on a slice. `\(regionCount)` is the region count below (“1 region”, “140 regions”), and the second placeholder the documents those regions cover (“1 document”, “12,067 documents”).*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 4041–4042 | key: semanticMap.a11y.summary.counts -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 4038–4039 | key: semanticMap.a11y.summary.counts -->
 
 Semantic map: \(regionCount) covering \(CountCopy.documents(covered)).
 
 <!-- END SOURCE: semanticMap.a11y.summary.counts -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 4039–4039 | key: semanticMap.a11y.summary.regions.one -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 4036–4036 | key: semanticMap.a11y.summary.regions.one -->
 
 %@ region
 
 <!-- END SOURCE: semanticMap.a11y.summary.regions.one -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 4040–4040 | key: semanticMap.a11y.summary.regions.many -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 4037–4037 | key: semanticMap.a11y.summary.regions.many -->
 
 %@ regions
 
@@ -4700,13 +4700,13 @@ Semantic map: \(regionCount) covering \(CountCopy.documents(covered)).
 
 #### %@ more sit between regions and are not…
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 4045–4046 | key: semanticMap.a11y.summary.between.one -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 4042–4043 | key: semanticMap.a11y.summary.between.one -->
 
 %@ more sits between regions and is not listed.
 
 <!-- END SOURCE: semanticMap.a11y.summary.between.one -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 4047–4048 | key: semanticMap.a11y.summary.between.many -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 4044–4045 | key: semanticMap.a11y.summary.between.many -->
 
 %@ more sit between regions and are not listed.
 
@@ -4714,7 +4714,7 @@ Semantic map: \(regionCount) covering \(CountCopy.documents(covered)).
 
 #### Position shows similarity, not time; distances between…
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 4052–4053 | key: semanticMap.a11y.summary.position.map -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 4049–4050 | key: semanticMap.a11y.summary.position.map -->
 
 Position shows similarity, not time; distances between far-apart regions are not meaningful.
 
@@ -4726,7 +4726,7 @@ Position shows similarity, not time; distances between far-apart regions are not
 
 *Said on a slice in place of the sentence above (#2086). `\($0.from)` and `\($0.to)` are the slice’s two volumes, as the caveat under the slice names them. Its first sentence is that caveat’s, after “On this slice,” (`semanticMap.caveat.slice.position.nobits.v2 %@ %@`), and its second the caveat’s last (`semanticMap.caveat.slice.vertical.v2`).*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 4050–4051 | key: semanticMap.a11y.summary.position.slice -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 4047–4048 | key: semanticMap.a11y.summary.position.slice -->
 
 On this slice, left to right is how far each document leans from \($0.from) toward \($0.to). Up and down is the middle year each document’s volume covers, with later years higher, not the document’s own date.
 

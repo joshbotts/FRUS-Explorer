@@ -3319,10 +3319,7 @@ struct SemanticMapSpikeView: View {
                                          ? Color.secondary : FRUSTheme.warningText)
                 } else {
                     Text(String(localized: "semanticMap.lasso.emptyInScope.detail",
-                                defaultValue: """
-                                    Everything you enclosed is outside the current scope. Widen the \
-                                    scope, or draw around the colored documents.
-                                    """))
+                                defaultValue: "Everything you drew around is outside the current scope. Widen the scope, or draw around the colored documents."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

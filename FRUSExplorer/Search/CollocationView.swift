@@ -341,9 +341,9 @@ struct CollocationView: View {
         case .noNeighboursAboveFloor(let minimum, _):
             return CountCopy.phrase(minimum,
                                     one: String(localized: "search.collocation.unavailable.floor.one",
-                                                defaultValue: "No word appears at least %@ time near your matches. A word used once or twice can top a ranking while telling you nothing about the documents, so nothing is ranked. Widen the window or run a broader search to give this more text to read."),
+                                                defaultValue: "No word appears at least %@ time near your matches, so Collocates ranks nothing: a word used once or twice can top a ranking while telling you nothing about the documents. Widen the window or run a broader search to give Collocates more text to read."),
                                     many: String(localized: "search.collocation.unavailable.floor.many",
-                                                 defaultValue: "No word appears at least %@ times near your matches. A word used once or twice can top a ranking while telling you nothing about the documents, so nothing is ranked. Widen the window or run a broader search to give this more text to read."))
+                                                 defaultValue: "No word appears at least %@ times near your matches, so Collocates ranks nothing: a word used once or twice can top a ranking while telling you nothing about the documents. Widen the window or run a broader search to give Collocates more text to read."))
         case .nothingDistinctive:
             // The words near the matches are compared with the series' bundled reference (row Copy-2a, the owner's
             // answer 266: "across the corpus" read as the reader's own index).

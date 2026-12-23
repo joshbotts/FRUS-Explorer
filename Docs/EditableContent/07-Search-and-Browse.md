@@ -677,9 +677,9 @@ None of these results contains a whole word this measure can center on. Phrase, 
 
 *Interpolated with the minimum-count floor.*
 
-**One:** No word appears at least %@ time near your matches. A word used once or twice can top a ranking while telling you nothing about the documents, so nothing is ranked. Widen the window or run a broader search to give this more text to read.
+**One:** No word appears at least %@ time near your matches, so Collocates ranks nothing: a word used once or twice can top a ranking while telling you nothing about the documents. Widen the window or run a broader search to give Collocates more text to read.
 
-**More:** No word appears at least %@ times near your matches. A word used once or twice can top a ranking while telling you nothing about the documents, so nothing is ranked. Widen the window or run a broader search to give this more text to read.
+**More:** No word appears at least %@ times near your matches, so Collocates ranks nothing: a word used once or twice can top a ranking while telling you nothing about the documents. Widen the window or run a broader search to give Collocates more text to read.
 
 <!-- END SOURCE: search.collocation.unavailable.floor.one/.many -->
 
@@ -3807,7 +3807,7 @@ Browse an index of the subjects across the whole series — including volumes yo
 #### Tooltip — One catalog of every volume — search it, or arrange it by…
 <!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 437–438 | key: browser.corpus.tile.catalogue.help -->
 
-One catalog of every volume — search it, or arrange it by title, publication year, era, or length
+One catalog of every volume: search it, or arrange it by title, publication year, era, or length.
 
 <!-- END SOURCE: browser.corpus.tile.catalogue.help -->
 
@@ -4927,7 +4927,7 @@ A volume counts when one of its documents prints a marginal note.
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.practice.printedAids -->
 
-Besides its documents, a volume prints front and back matter to help readers use it: a preface, lists of sources, abbreviations and persons, an index.
+Besides its documents, a volume prints front and back matter to help you use it: a preface; lists of sources, abbreviations, and persons; and an index.
 
 <!-- END SOURCE: browser.annotations.practice.printedAids -->
 
@@ -4939,7 +4939,7 @@ A volume counts when it prints one of the sections listed below.
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.app.printedAids -->
 
-A volume's page lists them under Front Matter and Back Matter, and the reader opens each one.
+A volume’s page lists them under Front Matter and Back Matter, and you can open each one.
 
 <!-- END SOURCE: browser.annotations.app.printedAids -->
 

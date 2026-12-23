@@ -525,9 +525,9 @@ public enum WordCloudAnalyticsExport {
     public static func keynessAxisLabel(for ranking: KeynessCloud.Ranking?) -> String {
         comparedAsPrinted(ranking)
             ? String(localized: "wordcloud.export.axis.keyness.printed",
-                     defaultValue: "Ranked by keyness (log-likelihood) against the bundled FRUS corpus reference, both counted as printed")
+                     defaultValue: "Ranked by keyness (log-likelihood): how clearly each word stands out here against the whole FRUS series, with both counted as printed.")
             : String(localized: "wordcloud.export.axis.keyness",
-                     defaultValue: "Ranked by keyness (log-likelihood) against the bundled FRUS corpus reference")
+                     defaultValue: "Ranked by keyness (log-likelihood): how clearly each word stands out here against the whole FRUS series.")
     }
 
     // The device caveat (decision 38 of the 2026-10-14 plan of record). Until then an exported image and a collection's
