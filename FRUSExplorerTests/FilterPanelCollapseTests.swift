@@ -446,8 +446,8 @@ struct FilterPersonFieldTests {
 #if os(iOS)
 // MARK: - FilterDocumentTypeTests
 
-/// *Document Type* shows each of its names whole: as a menu in a narrow window, and as segments in a wide one (the owner's
-/// answer 860).
+/// *Document Type* shows each of its names whole: in a narrow window as a menu, or as a list at the accessibility text sizes, and
+/// in a wide one as segments (the owner's answer 860).
 ///
 /// ## The defect it stops
 /// The three were segments at every width. A segment on an iPhone 17 has room for 105 points of text, and *Editorial notes
@@ -470,6 +470,16 @@ struct FilterDocumentTypeTests {
         #expect(segments.cut.contains("Editorial notes only"), "the control: as segments the name is whole here, so this test can't fail")
     }
 
+    /// A menu is one row and the list is three. The rest of the form has as many rows at one text size as at another.
+    @Test("In a narrow window at the accessibility text sizes each name has a row of its own",
+          arguments: DynamicTypeSize.allCases.filter { $0 > .xxxLarge })
+    func atTheAccessibilitySizes(_ size: DynamicTypeSize) async throws {
+        let menu = try await Self.segments(windowIsCompact: true, width: 402, at: .xxxLarge)
+        let list = try await Self.segments(windowIsCompact: true, width: 402, at: size)
+        #expect(list.rows == menu.rows + 2, "\(list.rows) rows, and \(menu.rows) with the menu")
+        #expect(list.names.isEmpty)
+    }
+
     /// 540 points is the sheet's width on an iPad, whose own size class is compact over the widest window.
     @Test("In a wide window the choice is three segments, each name whole")
     func inAWideWindow() async throws {
@@ -486,8 +496,10 @@ struct FilterDocumentTypeTests {
         #expect(source.contains("windowIsCompact: windowIsCompact,"))
     }
 
-    /// Filters hosted in a window `width` points wide, tall enough to draw every row: the names of its segments, and those it cuts.
-    private static func segments(windowIsCompact: Bool, width: CGFloat) async throws -> (names: [String], cut: Set<String>) {
+    /// Filters hosted in a window `width` points wide, tall enough to draw every row: the names of its segments, those it cuts, and
+    /// how many rows the form has.
+    private static func segments(windowIsCompact: Bool, width: CGFloat, at size: DynamicTypeSize = .large) async throws
+        -> (names: [String], cut: Set<String>, rows: Int) {
         let fixture = try await PersonIndexFixture()
         defer { fixture.remove() }
         let container = try ModelContainer(
@@ -497,21 +509,23 @@ struct FilterDocumentTypeTests {
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
             "The test host has no window scene to host Filters in")
         let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(x: 0, y: 0, width: width, height: 2_000)
+        window.frame = CGRect(x: 0, y: 0, width: width, height: 8_000)
         window.rootViewController = UIHostingController(
             rootView: SearchFilterView(vm: SearchViewModel(searchService: fixture.service), searchMode: .keywords,
                                        windowIsCompact: windowIsCompact)
-                .environment(AppState()).modelContainer(container))
+                .environment(AppState()).modelContainer(container).dynamicTypeSize(size))
         window.isHidden = false
         defer {
             window.isHidden = true
             window.rootViewController = nil
         }
-        /// Whether every row of the form is drawn, so that a control that isn't there isn't one still to come.
-        func isDrawn() -> Bool {
-            guard let form = all(UICollectionView.self, in: window).first, form.numberOfSections > 0 else { return false }
-            return form.visibleCells.count == (0..<form.numberOfSections).reduce(0) { $0 + form.numberOfItems(inSection: $1) }
+        /// How many rows the form has, once it has one.
+        func rows() -> Int {
+            guard let form = all(UICollectionView.self, in: window).first else { return 0 }
+            return (0..<form.numberOfSections).reduce(0) { $0 + form.numberOfItems(inSection: $1) }
         }
+        /// Whether every row of the form is drawn, so that a control that isn't there isn't one still to come.
+        func isDrawn() -> Bool { rows() > 0 && all(UICollectionView.self, in: window).first?.visibleCells.count == rows() }
         let deadline = ContinuousClock.now.advanced(by: .seconds(20))
         repeat {
             window.layoutIfNeeded()
@@ -531,7 +545,7 @@ struct FilterDocumentTypeTests {
                 }
             }
         }
-        return (controls.flatMap { control in (0..<control.numberOfSegments).compactMap(control.titleForSegment(at:)) }, cut)
+        return (controls.flatMap { control in (0..<control.numberOfSegments).compactMap(control.titleForSegment(at:)) }, cut, rows())
     }
 
     /// Every view of one kind in `view`'s tree, `view` included, outermost first.

@@ -2443,7 +2443,8 @@ describes): a keyword search for "xylograph" lists three rows, its document, its
 test chooses Filters ▸ Document Type ▸ Editorial notes only and closes the sheet, by Done in two tests and in one by a
 drag from its navigation bar to the window's foot, and requires "1 result" and the note's row alone. The second test
 then chooses Clear and Done, and requires "3 results" and all three rows. **Document Type is a menu on the iPhone and three
-segments on the iPad** (row L170, the owner's answer 860), and a test fails where the device shows the other. On the
+segments on the iPad** (row L170, the owner's answer 860), and a test fails where the device shows the other. (At the
+accessibility text sizes the iPhone lists the three names, which these tests don't reach.) On the
 iPhone it requires the row to read *Document type, Editorial notes only* once that is chosen. **The Document Type section
 is below the sheet's fold on both devices.** So the test first raises the sheet to its full height by a drag on its own
 navigation bar, then swipes the app up until the control is hittable. Two ways failed on the iPad Pro 13-inch, each at "offers no
