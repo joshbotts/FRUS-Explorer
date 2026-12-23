@@ -882,6 +882,8 @@ let package = Package(
                 // The map's cluster labels are tokenised through the app's own stack, so a label
                 // speaks the vocabulary every word-cloud surface speaks.
                 .target(name: "WordCloudKit"),
+                // A volume's years, by the rule the app reads, for each cluster's era histogram.
+                .target(name: "TEIHeaderKit"),
             ],
             path: "SemanticVectorsGeneratorCore",
             swiftSettings: [.swiftLanguageMode(.v6)]

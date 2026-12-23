@@ -258,7 +258,8 @@ public enum SemanticMapExport {
                                              place: place,
                                              locale: locale),
             extraCaveats: (slice.map { [sliceCaveat(from: $0.from, to: $0.to)] } ?? [])
-                + caveats(index: index, lens: lens, isSlice: slice != nil, place: place, locale: locale)
+                + caveats(index: index, lens: lens, isSlice: slice != nil, isTable: slice == nil && frame == nil,
+                          place: place, locale: locale)
                 // A slice is laid out on a plane of its own, and the frame's line gives a part of the map and a place on
                 // the map's grid.
                 + (slice == nil ? frameCaveats(index: index, frame: frame, locale: locale) : []),
@@ -639,11 +640,13 @@ public enum SemanticMapExport {
     ///   - index: The map's index.
     ///   - lens: The lens in effect.
     ///   - isSlice: Whether the figure shows a slice, whose own sentence says how to read position (row Copy-5).
+    ///   - isTable: Whether this is the regions table, whose rows count each region's documents in four eras, and which
+    ///     says how a document gets its era (row L176, the owner's answer 831). A figure prints no era counts.
     ///   - locale: The locale that groups the counts.
     /// - Returns: The caveats.
     private static func caveats(index: SemanticMapArtifacts.MapIndex,
-                                lens: SemanticMapLens, isSlice: Bool = false, place: LibraryPlace,
-                                locale: Locale) -> [String] {
+                                lens: SemanticMapLens, isSlice: Bool = false, isTable: Bool = false,
+                                place: LibraryPlace, locale: Locale) -> [String] {
         let layout = index.layout
         // The sentence the map already prints under itself. An export that dropped it would let a reader treat the
         // distance between two rows' centres as a measurement. A slice's figure leaves it out (row Copy-5): its "no
@@ -663,6 +666,10 @@ public enum SemanticMapExport {
                 index.clusters.count.formatted(.number.locale(locale)),
                 CountCopy.documents(index.documentCount - layout.unclusteredCount, locale: locale),
                 layout.unclusteredCount.formatted(.number.locale(locale))),
+        ] + (isTable ? [
+            String(localized: "semanticMap.export.caveat.eras",
+                   defaultValue: "Eras: a document counts in the era its volume covers, by the years in the volume’s title, not by its own date."),
+        ] : []) + [
             methodLine(layout, locale: locale),
             // The owner's wording (row 1.1's copy pass, answer 387): the day month first, and no digest, which the
             // reader can't use (rule 14).

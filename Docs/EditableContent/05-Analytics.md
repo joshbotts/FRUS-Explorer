@@ -2706,6 +2706,14 @@ A region is a group the corpus fell into on its own — documents whose meaning 
 
 <!-- END SOURCE: semanticMap.region.whatItIs -->
 
+#### A region’s card — under its counts by era
+
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | regionCard | lines: 2911–2912 | key: semanticMap.region.eraCaveat | shared: iOS+macOS (single edit point) -->
+
+A document counts in the era its volume covers, not by its own date.
+
+<!-- END SOURCE: semanticMap.region.eraCaveat -->
+
 #### Save the region as a working corpus
 <!-- New in build 42. The lasso could carry a set off the map and a region could not. -->
 

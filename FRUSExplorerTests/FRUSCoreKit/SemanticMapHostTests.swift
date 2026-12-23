@@ -454,7 +454,9 @@ struct SemanticMapScopeRegionsTests {
         ]
     }
 
-    /// The control: by the eras a host gives, the whole series as a scope counts every region as the artifact does.
+    /// The control: by the eras a host gives, the whole series as a scope counts every region as the artifact does. The
+    /// file's own eras are its packer's, by the same rule for a volume's years (`VolumeYears`, row L176); by the middle
+    /// of each volume's documents, 93 of the 140 regions counted otherwise.
     @Test("A scope of every volume gives each region the artifact's own documents and eras")
     func everyVolumeIsTheArtifactsCount() throws {
         let loaded = try SemanticMapFixture.load()
@@ -493,6 +495,22 @@ struct SemanticMapScopeRegionsTests {
                         "\(name), region \(region): its eras are not its documents' in the scope")
             }
         }
+    }
+
+    /// The table counts each region's documents in four eras, and until row L176 it said nowhere how a document gets its
+    /// era: from its volume, and not from its own date (the owner's answer 831).
+    @Test("The regions table says how a document gets its era, and a figure, which counts none, doesn't")
+    func theTableSaysHowErasCount() throws {
+        let index = try SemanticMapFixture.load().mapIndex
+        let line = "Eras: a document counts in the era its volume covers, by the years in the volume’s title, not by its own "
+            + "date."
+        func method(frame: SemanticMapExport.FigureFrame? = nil, slice: (from: String, to: String)? = nil) -> [String] {
+            SemanticMapExport.provenance(index: index, scopeLabel: nil, scopedDocumentCount: nil, lens: .era,
+                                         indexedVolumeCount: 4, slice: slice, frame: frame).extraCaveats
+        }
+        #expect(method().filter { $0 == line }.count == 1)
+        #expect(!method(frame: Self.frame(halfExtent: 30_000)).contains(line))
+        #expect(!method(frame: Self.frame(halfExtent: 30_000), slice: (from: "frus1861", to: "frus1969-76v01")).contains(line))
     }
 
     @Test("The map still names only the regions that hold enough of the scope, counted as the table counts them")

@@ -2909,7 +2909,7 @@ struct SemanticMapSpikeView: View {
                     }
                 }
                 Text(String(localized: "semanticMap.region.eraCaveat",
-                            defaultValue: "Era is the volume’s coverage midpoint, not each document’s own date."))
+                            defaultValue: "A document counts in the era its volume covers, not by its own date."))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
