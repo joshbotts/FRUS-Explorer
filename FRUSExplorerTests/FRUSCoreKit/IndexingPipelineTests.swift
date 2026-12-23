@@ -2535,7 +2535,37 @@ struct W17RouteArmsTests {
             let ids = Set(result.documents.map(\.documentId))
             #expect(ids.contains("d2"), "same P-reel segment (P820123) must cohort")
             #expect(!ids.contains("d3"), "a different film segment is not a neighbor")
-            #expect(result.basis == "CFPF film P820123")
+            #expect(result.basis == "Central Foreign Policy File, film P820123")
+        }
+    }
+
+    /// Why an anchored list is empty is read from the stored note, by Source Explorer's rule (row L175): a document with no note
+    /// and one whose note names nothing the app matches have nothing to match on, and a document alone in its class, whose query
+    /// names no basis, was looked for. All three gave the list an empty result with no basis.
+    @Test("An empty neighbors list knows whether the document could be matched")
+    func anEmptyListKnowsWhy() async throws {
+        try await withTempDir { dir in
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            let volDir = dir.appendingPathComponent("volumes")
+            try writeTEIVolume(
+                to: volDir.appendingPathComponent("frus1961-63v25.xml"),
+                volumeId: "frus1961-63v25",
+                documents: [
+                    ("d1", "<head>1. Editorial Note</head><p>No source note.</p>"),
+                    ("d2", "<head>2. Memo</head><note type=\"source\">Source: see footnote 3.</note><p>Second.</p>"),
+                    ("d3", "<head>3. Memo</head><note type=\"source\">Source: National Archives, RG 59, Central Files, 511.00/9–2861. Confidential.</note><p>Third.</p>"),
+                    ("d4", "<head>4. Memo</head><note type=\"source\">Source: Department of State, S/S–NSC Files: Lot 63 D 351, NSC 5429 Series. Top Secret.</note><p>Fourth.</p>"),
+                ]
+            )
+            try await pipeline.indexVolume("frus1961-63v25")
+            for (id, expected) in [("d1", SourceExplorerPanels.RelatedEmptyState.noSourceNote), ("d2", .unmatched),
+                                   ("d3", .noNeighbors), ("d4", .noNeighbors)] {
+                let found = try await pipeline.archivalNeighbors(forVolumeId: "frus1961-63v25", documentId: id)
+                #expect(found.documents.isEmpty, "\(id) has a neighbor, so the test asks nothing of it")
+                #expect(try await pipeline.archivalNeighborsEmptyState(forVolumeId: "frus1961-63v25", documentId: id) == expected, "\(id)")
+            }
+            // A document the index doesn't hold has no note to read.
+            #expect(try await pipeline.archivalNeighborsEmptyState(forVolumeId: "frus1961-63v25", documentId: "d99") == .noSourceNote)
         }
     }
 
@@ -2564,7 +2594,7 @@ struct W17RouteArmsTests {
 
             let onTheNReel = try await pipeline.archivalNeighbors(forVolumeId: "frus1981-88v04", documentId: "d1")
             #expect(onTheNReel.documents.map(\.documentId) == ["d2"])
-            #expect(onTheNReel.basis == "CFPF film N850001")
+            #expect(onTheNReel.basis == "Central Foreign Policy File, film N850001")
             let onThePReel = try await pipeline.archivalNeighbors(forVolumeId: "frus1981-88v04", documentId: "d4")
             #expect(onThePReel.documents.map(\.documentId) == ["d3"], "d6's remark cites that film, and its own citation gives none")
 

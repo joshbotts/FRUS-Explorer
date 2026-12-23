@@ -931,7 +931,7 @@ Links to the National Archives
 
 <!-- SOURCE: FRUSExplorer/Theme/FRUSTheme.swift | FeatureInfoButton.sourceExplorer FeatureInfoItem | lines: 254–255 | key: source.explorer.info.catalog.detail | shared: iOS+macOS (single edit point) -->
 
-Whenever a source note or footnote resolves to a NARA series or file unit, the explorer links straight to the National Archives Catalog so you can locate the original record.
+Whenever a source note or footnote resolves to a NARA series or file unit, the explorer links straight to the NARA Catalog so you can locate the original record.
 
 <!-- END SOURCE: source.explorer.info.catalog.detail -->
 

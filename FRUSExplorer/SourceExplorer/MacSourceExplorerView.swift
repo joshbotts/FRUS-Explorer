@@ -112,6 +112,10 @@ import AppKit
 ///   1.21 — 2026-12-05 (#2071, L105): the box says so as well where the dateline misprints its date
 ///           (`documentRollsNote`). Mirrors SourceExplorerView 1.23.
 ///   1.22 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.24 — 2026-12-23 (row L175, the owner's answers 806 to 809): the sentences whose words follow what the note gives are
+///           FRUSCoreKit's `SourceExplorerCopy`, which the iOS twin reads too. A record group and a CIA job number read as
+///           they do there, a post's lot says so, the CIA's box has its button to CREST, and a neighbors list that couldn't
+///           be looked for says so. Mirrors SourceExplorerView 1.25.
 struct MacSourceExplorerView: View {
 
     // MARK: - Input
@@ -282,7 +286,7 @@ struct MacSourceExplorerView: View {
             }
             .disabled(isLoading || !showsManualSearch)
             .help(String(localized: "source.explorer.toolbar.refresh.tooltip",
-                         defaultValue: "Re-run the current NARA Catalog search"))
+                         defaultValue: "Look this document up again, and clear your own search"))
         }
         ToolbarItem {
             Button {
@@ -294,7 +298,7 @@ struct MacSourceExplorerView: View {
             }
             .disabled(catalogResults.isEmpty)
             .help(String(localized: "source.explorer.toolbar.copy.tooltip",
-                         defaultValue: "Copy catalog result to clipboard"))
+                         defaultValue: "Copy the first catalog record"))
         }
         ToolbarItem {
             Button {
@@ -306,7 +310,7 @@ struct MacSourceExplorerView: View {
             }
             .disabled(catalogResults.isEmpty)
             .help(String(localized: "source.explorer.toolbar.export.tooltip",
-                         defaultValue: "Save catalog result as a text file"))
+                         defaultValue: "Save the first catalog record as a text file"))
         }
         ToolbarItem {
             // Contextual deep link into the Research Guide's "Understanding
@@ -365,7 +369,7 @@ struct MacSourceExplorerView: View {
                       systemImage: "building.columns")
             }
             .help(String(localized: "source.explorer.addVisit.help",
-                         defaultValue: "Seed an Archives Visit from this document’s archival claims"))
+                         defaultValue: "Add this document’s archival source, its unprinted references, or both, to an Archives Visit"))
             .disabled(documentVolumeId == nil || documentId == nil
                       || (!hasSourceNote && packetPointers.isEmpty))
         }
@@ -493,7 +497,7 @@ struct MacSourceExplorerView: View {
                         }
                     }
                 }
-                Text(SourceExplorerView.UnprintedPointer.sectionFooter)
+                Text(SourceExplorerView.UnprintedPointer.sectionFooter(hasSourceNote: hasSourceNote))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -688,8 +692,7 @@ struct MacSourceExplorerView: View {
                                         defaultValue: "File Years"),
                           value: block)
         }
-        Text(String(localized: "source.explorer.subjectNumeric.cite.note",
-                    defaultValue: "To request the original record from NARA, you will need the file designation above and the block of years it was filed in (1963, 1964–66, 1967–69 or 1970–73). Add any telegram or airgram number, the from/to information, and the document’s date from the source note. NARA asks that a central-file citation name the file designation, not a folder or a box."))
+        Text(SourceExplorerCopy.subjectNumericRequest(designation: citation.designation))
             .font(.caption)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -756,40 +759,47 @@ struct MacSourceExplorerView: View {
             VStack(alignment: .leading, spacing: 10) {
                 switch parsed {
                 case .centralFiles(let rg, let fileId):
-                    // Same one text as the iOS panel: `rg` carries the "RG-" prefix, normalised
-                    // to "RG 59" so this row reads like the lot-file Record Group row below.
                     provenanceRow(label: String(localized: "source.explorer.centralFiles.type",
                                                defaultValue: "Type"),
-                                  value: String(localized: "source.explorer.centralFiles.typeValue",
-                                               defaultValue: "State Dept. Central Files (\(rg.replacingOccurrences(of: "RG-", with: "RG ")))"))
+                                  value: SourceExplorerCopy.centralFilesTypeValue(recordGroup: rg))
                     if let fileId {
                         provenanceRow(label: String(localized: "source.explorer.centralFiles.identifier",
                                                    defaultValue: "File Identifier"),
                                       value: fileId)
                     }
                     // #315: citation guidance — mirrors the iOS centralFilesPanel note.
-                    Text(String(localized: "source.explorer.centralFiles.cite.note",
-                                defaultValue: "To request the original record from NARA, give them the decimal file number above. Add any telegram serial number, the from/to information, and the document’s date from the source note. Archivists use these details to find the record within the file."))
+                    Text(SourceExplorerCopy.centralFilesRequest(fileIdentifier: fileId))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
 
                 case .naraCollection(let rg, let series, let lotFile, let box):
-                    provenanceRow(label: "Repository", value: "National Archives (RG \(rg))")
-                    if let s = series  { provenanceRow(label: "Series", value: s) }
-                    if let l = lotFile { provenanceRow(label: "Lot File", value: l) }
-                    if let b = box     { provenanceRow(label: "Box", value: b) }
+                    // The iOS panel's rows, under its keys: the Mac named the record group inside the repository's.
+                    provenanceRow(label: String(localized: "source.explorer.nara.repository", defaultValue: "Repository"),
+                                  value: SourceExplorerCopy.nationalArchivesName)
+                    provenanceRow(label: String(localized: "source.explorer.nara.rg", defaultValue: "Record Group"),
+                                  value: "RG \(rg)")
+                    if let series {
+                        provenanceRow(label: String(localized: "source.explorer.nara.series", defaultValue: "Series"), value: series)
+                    }
+                    if let lotFile {
+                        provenanceRow(label: String(localized: "source.explorer.nara.lot", defaultValue: "Lot File"), value: lotFile)
+                    }
+                    if let box {
+                        provenanceRow(label: String(localized: "source.explorer.nara.box", defaultValue: "Box"), value: box)
+                    }
 
                 case .ciaCollection(let job, let box, _):
-                    provenanceRow(label: "Repository", value: "Central Intelligence Agency")
-                    if let j = job { provenanceRow(label: "Job No.", value: j) }
-                    if let b = box { provenanceRow(label: "Box", value: b) }
+                    provenanceRow(label: String(localized: "source.explorer.cia.repository", defaultValue: "Repository"),
+                                  value: SourceExplorerCopy.ciaName)
+                    if let job {
+                        provenanceRow(label: String(localized: "source.explorer.cia.job", defaultValue: "Job Number"), value: job)
+                    }
+                    if let box {
+                        provenanceRow(label: String(localized: "source.explorer.cia.box", defaultValue: "Box"), value: box)
+                    }
 
                 case .lotFile(let rg, let lot, let fileId):
-                    provenanceRow(label: String(localized: "source.explorer.lotFile.type",
-                                               defaultValue: "Type"),
-                                  value: String(localized: "source.explorer.lotFile.typeValue",
-                                               defaultValue: "State Dept. Lot File"))
                     // Curation is authoritative over the parser's record group, which is RG 59 for a
                     // non-`F` lot whose note prints none, and so mislabels at least one curated
                     // collection that NARA holds in RG 43 (#375). Mirrors the iOS
@@ -799,6 +809,9 @@ struct MacSourceExplorerView: View {
                     // there is — 19 of the 20 shipped curated lots resolve to the same string the
                     // parser would have produced. Mirrors the iOS `lotFilePanel` — keep in sync.
                     let curatedRG = CuratedLotResolutionsStore.shared?.recordGroup(forRawLot: lot)
+                    provenanceRow(label: String(localized: "source.explorer.lotFile.type",
+                                               defaultValue: "Type"),
+                                  value: SourceExplorerCopy.lotFileTypeValue(recordGroup: curatedRG ?? rg))
                     if let r = curatedRG ?? rg {
                         // `rg` already carries the "RG-" prefix (e.g. "RG-59"); normalise to
                         // "RG 59" so the row doesn't read "RG RG-59".
@@ -820,11 +833,8 @@ struct MacSourceExplorerView: View {
                 case .presidentialLibrary(let library, let collection, let fileId):
                     provenanceRow(label: String(localized: "source.explorer.presLib.type",
                                                defaultValue: "Type"),
-                                  value: String(localized: "source.explorer.presLib.typeValue",
-                                               defaultValue: "Presidential Library"))
-                    provenanceRow(label: String(localized: "source.explorer.presLib.library",
-                                               defaultValue: "Library"),
-                                  value: library)
+                                  value: SourceExplorerCopy.libraryTypeValue(repository: library))
+                    provenanceRow(label: SourceExplorerCopy.libraryRowLabel(repository: library), value: library)
                     if !collection.isEmpty {
                         provenanceRow(label: String(localized: "source.explorer.presLib.collection",
                                                    defaultValue: "Collection"),
@@ -862,8 +872,8 @@ struct MacSourceExplorerView: View {
                             }
                             .font(.callout)
                         }
-                        if let rationale = curated.rationale, !rationale.isEmpty {
-                            Text(rationale)
+                        if let note = curated.readerNote {
+                            Text(note)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -919,19 +929,19 @@ struct MacSourceExplorerView: View {
                         .fixedSize(horizontal: false, vertical: true)
 
                 case .cfpfFile(let fileId):
+                    let text = foreignPolicyFileText(fileIdentifier: fileId)
                     provenanceRow(label: String(localized: "source.explorer.cfpf.type",
                                                defaultValue: "Type"),
-                                  value: String(localized: "source.explorer.cfpf.typeValue",
-                                               defaultValue: "State Dept. Central Foreign Policy File (1973–1979)"))
-                    provenanceRow(label: "Record Group", value: "RG 59")
+                                  value: text.typeValue)
+                    provenanceRow(label: String(localized: "source.explorer.cfpf.rg", defaultValue: "Record Group"),
+                                  value: "RG 59")
                     if let fid = fileId {
                         provenanceRow(label: String(localized: "source.explorer.cfpf.fileId",
                                                    defaultValue: "File Identifier"),
                                       value: fid)
                     }
                     // #315: CFPF citation guidance — mirrors the iOS cfpfPanel note.
-                    Text(String(localized: "source.explorer.cfpf.cite.note",
-                                defaultValue: "To request the original record from NARA, give them the file identifier above. Add any telegram channel and serial numbers, the from/to information, and the document’s date from the source note."))
+                    Text(text.request)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -948,7 +958,7 @@ struct MacSourceExplorerView: View {
                     // supplies it when the same collection is curated under its lot number.
                     // Mirrors the iOS `namedFileSeriesPanel` — keep in sync.
                     if let rg = CuratedLotResolutionsStore.shared?.recordGroup(forSeriesName: series) {
-                        provenanceRow(label: "Record Group",
+                        provenanceRow(label: String(localized: "source.explorer.lotFile.rg", defaultValue: "Record Group"),
                                       value: rg.replacingOccurrences(of: "RG-", with: "RG "))
                     }
                     if let fileId {
@@ -980,6 +990,13 @@ struct MacSourceExplorerView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    /// What this document's Central Foreign Policy File boxes say, by who holds it (`ForeignPolicyFileCustody`, row L175):
+    /// the Provenance box and the NARA box are apart here, where the iOS panel is one. Mirrors `cfpfPanel`.
+    private func foreignPolicyFileText(fileIdentifier: String?) -> SourceExplorerCopy.ForeignPolicyFileText {
+        SourceExplorerCopy.foreignPolicyFile(
+            custody: ForeignPolicyFileCustody(note: rawSourceNote, year: effectiveYear), fileIdentifier: fileIdentifier)
     }
 
     // MARK: - Offline Library Box (#681)
@@ -1172,12 +1189,22 @@ struct MacSourceExplorerView: View {
                 }
             }
 
-        case .ciaCollection:
-            GroupBox(header) {
-                Text(String(localized: "source.explorer.cia.naraNote",
-                            defaultValue: "CIA accession records are not publicly available in the NARA Catalog."))
-                    .font(.callout).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        case .ciaCollection(let job, _, _):
+            // The iOS panel's button and words, under its heading, since the box is about CREST and not the catalog.
+            GroupBox(String(localized: "source.explorer.cia.header", defaultValue: "CIA Research")) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Button {
+                        openURL(client.ciaResearchURL(jobNumber: job))
+                    } label: {
+                        Label(SourceExplorerCopy.crestLabel(jobNumber: job), systemImage: "arrow.up.right.square")
+                    }
+                    .buttonStyle(.link)
+                    Text(SourceExplorerCopy.ciaNote)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
         case .foreignGovernmentArchive:
@@ -1198,25 +1225,25 @@ struct MacSourceExplorerView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-        case .cfpfFile:
+        case .cfpfFile(let fileId):
+            let text = foreignPolicyFileText(fileIdentifier: fileId)
             GroupBox(header) {
                 VStack(alignment: .leading, spacing: 8) {
                     Button {
                         openURL(client.cfpfFAQURL)
                     } label: {
-                        Label(String(localized: "source.explorer.cfpf.faqLink",
-                                     defaultValue: "CFPF Research Guide (PDF)"),
-                              systemImage: "doc.fill")
+                        Label(SourceExplorerCopy.foreignPolicyFileQuestionsLabel, systemImage: "doc.fill")
                     }
-                    Button {
-                        openURL(client.cfpfAADURL)
-                    } label: {
-                        Label(String(localized: "source.explorer.cfpf.aadLink",
-                                     defaultValue: "Search AAD Electronic Telegrams Database"),
-                              systemImage: "arrow.up.right.square")
+                    if text.offersAAD {
+                        Button {
+                            openURL(client.cfpfAADURL)
+                        } label: {
+                            Label(String(localized: "source.explorer.cfpf.aadLink",
+                                         defaultValue: "Search AAD Electronic Telegrams Database"),
+                                  systemImage: "arrow.up.right.square")
+                        }
                     }
-                    Text(String(localized: "source.explorer.cfpf.note",
-                                defaultValue: "CFPF records are available on microfilm (P-Reels, D-Reels, N-Reels) printouts at NARA and as P-Reel index descriptions and electronic telegrams in the AAD database. No API key is required for either resource."))
+                    Text(text.resourcesNote)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -1450,13 +1477,11 @@ struct MacSourceExplorerView: View {
                 }
                 .buttonStyle(.link)
                 if entry.hmsMlrEntryNumbers?.isEmpty == false || entry.seriesHmsMlrEntryNumbers?.isEmpty == false {
-                    Text(String(localized: "source.explorer.lotFile.cite.note",
-                                defaultValue: "When requesting the original records from NARA, cite the HMS/MLR entry number together with the lot number — it is the identifier archives staff use to locate the series."))
+                    Text(SourceExplorerCopy.entryNumberNote)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                Text(String(localized: "source.explorer.lotFile.bundled.note",
-                            defaultValue: "Resolved from the bundled index — no API key required. Records may be described at the series level rather than digitized page-by-page."))
+                Text(SourceExplorerCopy.lotSeriesNote)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -1491,8 +1516,8 @@ struct MacSourceExplorerView: View {
     ///
     /// Mirrors `SourceExplorerView.curatedLotSection` — keep in sync. Every branch is
     /// deliberately hedged: a curated match was reached by collection name or by creator,
-    /// never by a control number, so none of them may borrow `bundledLotBox`'s
-    /// "Resolved from the bundled index" caption.
+    /// never by a control number, so none of them may borrow `bundledLotBox`'s caption,
+    /// "The app found this series by its lot number".
     @ViewBuilder
     private func curatedLotBox(_ outcome: CuratedLotOutcome) -> some View {
         switch outcome {
@@ -1531,8 +1556,7 @@ struct MacSourceExplorerView: View {
                               systemImage: "arrow.up.right.square")
                     }
                     .buttonStyle(.link)
-                    Text(String(localized: "source.explorer.curatedLot.possible.note",
-                                defaultValue: "This match was made by collection name, not by a catalog control number. Confirm the lot number against the series before citing it."))
+                    Text(SourceExplorerCopy.possibleSeriesNote)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -1650,8 +1674,7 @@ struct MacSourceExplorerView: View {
                   systemImage: "key")
                 .font(.callout.weight(.medium))
 
-            Text(String(localized: "source.explorer.noKey.explanation.mac",
-                        defaultValue: "A free NARA Catalog API key is needed to search for lot file and Presidential Library records. Add your key in Settings ▸ Connections."))
+            Text(SourceExplorerCopy.keyNeeded)
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
@@ -1695,7 +1718,7 @@ struct MacSourceExplorerView: View {
             .padding(.top, 2)
             .help(String(
                 localized: "source.explorer.nara.viewRecord.help",
-                defaultValue: "Open this NARA catalog record in your browser"
+                defaultValue: "Open this NARA Catalog record in your browser"
             ))
         }
     }
@@ -1720,8 +1743,7 @@ struct MacSourceExplorerView: View {
         GroupBox(String(localized: "source.explorer.countrySeries.header.v2",
                         defaultValue: "Digitized Department of State Records (pre-1906)")) {
             VStack(alignment: .leading, spacing: 10) {
-                Text(String(localized: "source.explorer.countrySeries.intro",
-                            defaultValue: "This document predates the 1906 Numerical File. Based on its dateline and FRUS chapter, it was likely filed in the digitized series below — open a roll and review the images for the document’s date."))
+                Text(SourceExplorerCopy.countrySeriesIntro)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if let rollsNote = resolution?.documentRollsNote {
@@ -1858,7 +1880,7 @@ struct MacSourceExplorerView: View {
 
     /// The left column's sentence for a document with no source note.
     ///
-    /// `noNote.body` points at "the resolution on the right", which is only honest while the right
+    /// `noNote.body` says that the app shows what it finds on the right, which is only honest while the right
     /// column is checking, has resolved, or found nothing. When the check did not run, or does not
     /// apply, the left column says that instead.
     private var noSourceNoteBody: String {
@@ -1871,25 +1893,13 @@ struct MacSourceExplorerView: View {
                           defaultValue: "This document has no archival source note. Roll suggestions cover only documents from before 1906.")
         case .loading, .noMatch, .resolved:
             return String(localized: "source.explorer.noNote.body",
-                          defaultValue: "This document has no archival source note. Its likely filing is predicted from its dateline and FRUS chapter — see the resolution on the right.")
+                          defaultValue: "This document has no archival source note. The app looks for its likely filing from the dateline and the FRUS chapter, and shows what it finds on the right.")
         }
     }
 
     /// A plain-language note on the likely State Department file series for a note-less
     /// document, inferred from its year. Used when no specific roll can be predicted.
-    private var predictedSeriesNote: String? {
-        guard let year = effectiveYear else { return nil }
-        switch year {
-        case ..<1906:
-            return String(localized: "source.explorer.noNote.series.diplomatic",
-                          defaultValue: "Documents of this era are held in the country-arranged diplomatic series (Despatches and Instructions) at the National Archives, Record Group 59.")
-        case 1906...1910:
-            return String(localized: "source.explorer.noNote.series.numerical",
-                          defaultValue: "Documents of this era are filed in the 1906–1910 Numerical File at the National Archives, Record Group 59, arranged by case number rather than by country or date.")
-        default:
-            return nil
-        }
-    }
+    private var predictedSeriesNote: String? { SourceExplorerCopy.likelyFiling(year: effectiveYear) }
 
     // MARK: - Load
 
@@ -2110,8 +2120,7 @@ struct MacSourceExplorerView: View {
                 }
                 .buttonStyle(.link)
             } else {
-                Text(String(localized: "source.explorer.numericalFile.found",
-                            defaultValue: "These digitized rolls hold File No. \(fileIdentifier). Open one and review the images page by page — documents are filed in numeric order by case."))
+                Text(SourceExplorerCopy.numericalFileRolls(fileIdentifier: fileIdentifier, rollCount: rolls.count))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 // #663 follow-up: the roll's own PDF and image count, joined by NAID from
@@ -2175,8 +2184,7 @@ struct MacSourceExplorerView: View {
                     }
                     .buttonStyle(.link)
                 }
-                Text(String(localized: "source.explorer.decimalPeriod.hint",
-                            defaultValue: "Purport indexes and the filing manual for this period are available on the linked NARA page. Box lists are available on-site at the National Archives at College Park."))
+                Text(SourceExplorerCopy.findingAidsNote(for: client.centralFilesPage(year: year, fileIdentifier: fileIdentifier)))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
@@ -2309,24 +2317,16 @@ struct MacSourceExplorerView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 case .multipleRanges(let ranges):
-                    Text(String(localized: "source.explorer.scans.multiple",
-                                defaultValue: """
-                                \(ranges.count) scanned file ranges contain \(fileIdentifier). \
-                                They are listed narrowest first. NARA digitized this file in \
-                                overlapping sets, so the widest range is not wrong. The \
-                                narrowest is simply the most specific.
-                                """))
+                    Text(SourceExplorerCopy.overlappingScans(fileIdentifier: fileIdentifier, rangeCount: ranges.count))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     ForEach(ranges) { digitizedRangeRow($0, isCandidate: true) }
                 case .classDigitizedButSerialNotCovered(let count):
-                    Text(String(localized: "source.explorer.scans.classOnlyMac",
-                                defaultValue: """
-                                NARA has scanned \(count) file ranges in this decimal class, \
-                                but none of them covers \(fileIdentifier). The scans for this \
-                                file are partial.
-                                """))
+                    Text(SourceExplorerCopy.classOnlyPartlyScanned(
+                        fileIdentifier: fileIdentifier,
+                        decimalClass: DigitizedRangeIndex.classAndSerial(fromFileIdentifier: fileIdentifier)?.0 ?? fileIdentifier,
+                        rangeCount: count))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -2451,10 +2451,8 @@ struct MacSourceExplorerView: View {
     }
 
     private func naraExportText(_ result: NARACatalogResult) -> String {
-        var lines: [String] = [
-            "NARA Catalog Record",
-            "===================",
-        ]
+        let heading = String(localized: "source.explorer.lotFile.bundled.header", defaultValue: "NARA Catalog Record")
+        var lines: [String] = [heading, String(repeating: "=", count: heading.count)]
         // A durable copy of an unverified result must say so — the chip in the UI does not
         // travel into a research note (#680). Both reasons a result can be unverified are
         // asked about here, through the same type the rows are chipped from: it came from the
@@ -2467,16 +2465,17 @@ struct MacSourceExplorerView: View {
             lines.append("")
         }
         lines += [
-            "NA ID: \(result.naId)",
-            "Title: \(result.title)",
+            String(format: String(localized: "source.explorer.export.naId %@", defaultValue: "NA ID: %@"), result.naId),
+            String(format: String(localized: "source.explorer.export.title %@", defaultValue: "Title: %@"), result.title),
         ]
         if let scope = result.scopeNote {
             lines.append("")
-            lines.append("Scope / Content:")
+            lines.append(String(localized: "source.explorer.export.scope", defaultValue: "Scope / Content:"))
             lines.append(scope)
         }
         lines.append("")
-        lines.append("URL: \(result.catalogURL.absoluteString)")
+        lines.append(String(format: String(localized: "source.explorer.export.url %@", defaultValue: "URL: %@"),
+                            result.catalogURL.absoluteString))
         return lines.joined(separator: "\n")
     }
 
@@ -2485,10 +2484,7 @@ struct MacSourceExplorerView: View {
     /// GroupBox listing documents from the same archival collection.
     ///
     /// Shown once the source note has been parsed, with three states: a loading spinner, the
-    /// list of matches, or an empty state that says why there are none, in one of the four
-    /// sentences of `SourceExplorerView.relatedEmptyState(for:note:)` (no other indexed document
-    /// shares the note's key; a Subject-Numeric citation whose file matched nothing; one in a
-    /// form the app cannot match on; a note that is not a recognized archival citation) — rather
+    /// list of matches, or an empty state that says why there are none (`relatedEmptyMessage`) — rather
     /// than silently hiding the box.
     @ViewBuilder
     private var relatedDocumentsBox: some View {
@@ -2518,11 +2514,7 @@ struct MacSourceExplorerView: View {
                             }
                         }
                         if relatedTotalCount > relatedDocs.count {
-                            Text(CountCopy.phrase(relatedTotalCount - relatedDocs.count,
-                                                  one: String(localized: "source.explorer.related.overflow.one",
-                                                              defaultValue: "%@ more document not shown"),
-                                                  many: String(localized: "source.explorer.related.overflow.many",
-                                                               defaultValue: "%@ more documents not shown")))
+                            Text(SourceExplorerCopy.neighborsNotShown(relatedTotalCount - relatedDocs.count))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .padding(.top, 6)
@@ -2562,24 +2554,12 @@ struct MacSourceExplorerView: View {
         }
     }
 
-    /// Explains an empty related-documents result: a matched key with no neighbors in the indexed
-    /// volumes, a Subject-Numeric citation in either of its two states, or an unmatched note type.
-    /// The state is the iOS twin's rule, `SourceExplorerView.relatedEmptyState(for:note:)`.
+    /// Explains an empty Archival Neighbors list: the search index didn't answer, or it did and the iOS twin's rule
+    /// (`SourceExplorerView.relatedEmptyState(for:note:)`) says why there is no neighbor, in the kit's words.
     private var relatedEmptyMessage: String {
-        switch SourceExplorerView.relatedEmptyState(for: parsed, note: rawSourceNote) {
-        case .noNeighbors:
-            return String(localized: "source.explorer.related.empty.noNeighbors",
-                          defaultValue: "No other indexed documents cite this archival source. Index more volumes to surface related documents.")
-        case .subjectNumericNoNeighbors:
-            return String(localized: "source.explorer.related.empty.subjectNumeric",
-                          defaultValue: "This source note cites the Subject-Numeric File. No other indexed document was matched to the same file. Index more volumes to surface related documents.")
-        case .subjectNumericUnkeyed:
-            return String(localized: "source.explorer.related.empty.subjectNumeric.unkeyed",
-                          defaultValue: "This source note cites the Subject-Numeric File, but not in a form the app can match on, so documents from the same file can’t be matched.")
-        case .unmatched:
-            return String(localized: "source.explorer.related.empty.unmatched",
-                          defaultValue: "This source note doesn’t cite a recognized lot file, central file, or presidential library, so related documents can’t be matched.")
-        }
+        resolution?.relatedDocuments.didFail == true
+            ? SourceExplorerCopy.neighborsUnavailable
+            : SourceExplorerCopy.noNeighbors(SourceExplorerView.relatedEmptyState(for: parsed, note: rawSourceNote))
     }
 
     @ViewBuilder

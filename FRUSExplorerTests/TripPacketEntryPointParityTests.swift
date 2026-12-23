@@ -350,7 +350,7 @@ struct TripPacketEntryPointParityTests {
     @Test("The Neighbors add control is in the shared content core")
     func neighborsControlIsInTheCore() throws {
         let text = try Self.source("FRUSExplorer/SourceExplorer/ArchivalNeighborsSheet.swift")
-        guard let control = text.range(of: "archivalNeighbors.addToVisit %lld"),
+        guard let control = text.range(of: "archivalNeighbors.addToVisit.many"),
               let windowHost = text.range(of: "struct ArchivalNeighborsWindowView") else {
             Issue.record("the control or the window host is gone — re-derive this test")
             return

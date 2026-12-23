@@ -931,7 +931,7 @@ final class BrowseNestedSectionTests: XCTestCase {
     private static let eraExpanded = "Expanded"
     private static let eraCollapsed = "Collapsed"
     /// The collection list's search prompt, which no other search field in the app carries.
-    private static let collectionSearchPrompt = "Collection name or alias"
+    private static let collectionSearchPrompt = "Collection name or lot number"
     /// What the walk types into the collection search, and the one collection it lists: a
     /// collection with no sub-series, so its row is a plain button rather than a disclosure, and
     /// with six citing volumes, one more than the detail previews (`CollectionRelations

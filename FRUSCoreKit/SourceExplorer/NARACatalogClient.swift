@@ -81,25 +81,41 @@ public enum NARACatalogError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .missingAPIKey:
-            return String(localized: "nara.error.missingKey",
-                          defaultValue: "A NARA Catalog API key is required to search for lot files and Presidential Library records. Add your key in Settings → Connections.")
+            return SourceExplorerCopy.keyNeeded
         case .networkError:
             return String(localized: "nara.error.network",
-                          defaultValue: "Network unavailable. Connect to look up this source in the NARA Catalog.")
+                          defaultValue: "The app couldn’t reach the NARA Catalog. Check your connection and try again.")
         case .rateLimited:
             return String(localized: "nara.error.rateLimited",
-                          defaultValue: "NARA Catalog API rate limit reached. Try again later, or use the manual search link below.")
+                          defaultValue: "You’ve reached the NARA Catalog’s limit on requests for now. Try again later.")
         case .apiKeyRejected:
             return String(localized: "nara.error.keyRejected",
-                          defaultValue: "NARA Catalog API key was rejected (HTTP 403). Check the key in Settings → Connections.")
-        case .unexpectedResponse(let code):
+                          defaultValue: "The NARA Catalog didn’t accept your API key. Check it in Settings → Connections.")
+        case .unexpectedResponse:
             return String(localized: "nara.error.response",
-                          defaultValue: "Unexpected response from NARA Catalog (HTTP \(code)).")
+                          defaultValue: "The NARA Catalog answered with an error. Try again later.")
         case .decodingError:
             return String(localized: "nara.error.decoding",
-                          defaultValue: "Could not interpret the NARA Catalog response.")
+                          defaultValue: "The app couldn’t read the NARA Catalog’s answer. Try again later.")
         }
     }
+}
+
+// MARK: - CentralFilesPage
+
+/// NARA's five pages on the Department of State's central files, one for each filing system. The raw value is the page's own
+/// place under `archives.gov/research/foreign-policy/state-dept/rg-59-central-files/`.
+public enum CentralFilesPage: String, Sendable, CaseIterable {
+    /// Until August 1906: diplomatic correspondence by country.
+    case countrySeries = "1789-1906"
+    /// August 1906 to early 1910: the Numerical File, by case.
+    case numericalFile = "1906-1910"
+    /// 1910 to January 1963: the Central Decimal File.
+    case decimalFile = "1910-1963"
+    /// February 1963 to 1973: the Subject-Numeric File.
+    case subjectNumericFile = "1963-1973"
+    /// 1973 to 1979: the Central Foreign Policy File.
+    case foreignPolicyFile = "1973-1979"
 }
 
 // MARK: - NARACatalogKeyProvider
@@ -185,6 +201,9 @@ extension NARACatalogKeyProvider {
 ///   1.9 — 2026-11-26 (#1970, plan of record row L31): `buildResult(from:)` reads a v2 record's own
 ///          `scopeAndContentNote` first, where NARA puts it, before the two older shapes, so a live lookup
 ///          shows a series' scope note; an empty note reads as none
+///   1.10 — 2026-12-23 (row L175, the owner's answer 807): `centralFilesPage(year:fileIdentifier:)`, the rule behind
+///          `decimalFilePeriodURL`, so that the sentence under the link fits the page it opens; and the errors say what
+///          happened and what to do, with no status code
 public actor NARACatalogClient {
 
     // MARK: - Dependencies
@@ -265,7 +284,16 @@ public actor NARACatalogClient {
     ///   - fileIdentifier: The parsed central-file number, used to resolve the mid-year boundaries.
     /// - Returns: URL to the appropriate NARA research page.
     public nonisolated func decimalFilePeriodURL(year: Int, fileIdentifier: String? = nil) -> URL {
-        let base = "https://www.archives.gov/research/foreign-policy/state-dept/rg-59-central-files"
+        let page = centralFilesPage(year: year, fileIdentifier: fileIdentifier)
+        // NARA consolidated all seven decimal-file sub-period pages onto one parent page. The individual
+        // sub-period URLs (/1910-1963/1910-1929 etc.) all return HTTP 404 (verified 2026-06-04).
+        return URL(string: "https://www.archives.gov/research/foreign-policy/state-dept/rg-59-central-files/\(page.rawValue)")!
+    }
+
+    /// Which of NARA's five pages on the central files covers a file number: the rule behind
+    /// ``decimalFilePeriodURL(year:fileIdentifier:)``, under a name of its own so that the sentence under the link can
+    /// say what that page has (`SourceExplorerCopy.findingAidsNote(for:)`, row L175).
+    public nonisolated func centralFilesPage(year: Int, fileIdentifier: String? = nil) -> CentralFilesPage {
         // A decimal file number is 1910–January 1963 *by definition*; when the year says 1963 or
         // later it is a mis-dated or retrospective decimal citation, so the number form (not the
         // year) picks its home. The `year >= 1910` gate ignores the form below the decimal era,
@@ -273,19 +301,16 @@ public actor NARACatalogClient {
         let isDecimal = (fileIdentifier.map(Self.isDecimalFileNumber) ?? false) && year >= 1910
         switch year {
         case ..<1906:
-            return URL(string: "\(base)/1789-1906")!
+            return .countrySeries
         case 1906...1909:
-            return URL(string: "\(base)/1906-1910")!
+            return .numericalFile
         case 1910...1962:
-            // NARA consolidated all seven decimal-file sub-period pages onto one
-            // parent page. The individual sub-period URLs (/1910-1963/1910-1929 etc.)
-            // all return HTTP 404 (verified 2026-06-04). Use the parent page.
-            return URL(string: "\(base)/1910-1963")!
+            return .decimalFile
         case 1963...1973:
             // Decimal (through January 1963) vs subject-numeric (February 1963 on), by number form.
-            return URL(string: "\(base)/\(isDecimal ? "1910-1963" : "1963-1973")")!
+            return isDecimal ? .decimalFile : .subjectNumericFile
         default:   // 1974+ — both central-file systems have ended
-            return URL(string: "\(base)/\(isDecimal ? "1910-1963" : "1973-1979")")!
+            return isDecimal ? .decimalFile : .foreignPolicyFile
         }
     }
 

@@ -394,9 +394,9 @@ struct VolumeSourcesView: View {
                     }
                     .buttonStyle(.borderless)
                     .help(String(localized: "browser.sources.catalog.help",
-                                 defaultValue: "View this collection in the National Archives Catalog"))
+                                 defaultValue: "View this collection in the NARA Catalog"))
                     .accessibilityLabel(String(localized: "browser.sources.catalog",
-                                               defaultValue: "View in National Archives Catalog"))
+                                               defaultValue: "View in NARA Catalog"))
                 }
                 if let target = Self.makeNeighborsTarget(for: entry, volumeId: volumeId) {
                     // Three-state affordance (Phase 5): nil count = batch still

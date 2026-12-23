@@ -256,7 +256,7 @@ struct NARACatalogLookupView: View {
             .textInputAutocapitalization(.never)
             #endif
             Text(String(localized: "nara.lookup.queryField.hint",
-                        defaultValue: "Edit the selected text before searching if needed."))
+                        defaultValue: "You can edit this text before you search."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -315,7 +315,7 @@ struct NARACatalogLookupView: View {
                     // series is the only one holding the lot — where NARA divided one,
                     // `lot-claimants-index.json` is what discloses the rest.
                     Text(String(format: String(localized: "nara.lookup.detected.resolved %@",
-                                               defaultValue: "NAID %@ — from the bundled index; no API key needed"),
+                                               defaultValue: "NAID %@, from the records that come with the app"),
                                 resolution.naId))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
@@ -392,7 +392,7 @@ struct NARACatalogLookupView: View {
         Section(String(localized: "nara.lookup.periodLinks.header",
                        defaultValue: "NARA Finding Aids by Period")) {
             Text(String(localized: "nara.lookup.periodLinks.intro",
-                        defaultValue: "Select the filing period that matches the document date. Each link goes directly to the NARA research page for that period — no API key required."))
+                        defaultValue: "Select the filing period that matches the document’s date. Each link opens NARA’s page for that period or one of its filing manuals."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             ForEach(SourceExplorerView.allFilingPeriods, id: \.id) { period in

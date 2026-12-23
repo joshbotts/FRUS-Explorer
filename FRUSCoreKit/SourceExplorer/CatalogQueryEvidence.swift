@@ -167,11 +167,7 @@ public enum CatalogQueryEvidence: Sendable, Equatable {
                           """)
         case .collectionNameOnly:
             return String(localized: "source.explorer.nara.candidates.collectionNameOnly",
-                          defaultValue: """
-                          Searched on the repository and collection names only — no catalog \
-                          identifier constrains these results to the collection cited. Treat \
-                          them as leads, and prefer the finding aid above.
-                          """)
+                          defaultValue: "The app searched by the names of the library and the collection alone, so these records may not belong to the collection cited. Treat them as leads.")
         }
     }
 }

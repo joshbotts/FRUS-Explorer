@@ -280,12 +280,12 @@ enum CentralFilesClassifier {
                 return [CentralFilesClassification(
                     category: .specialAgentsInstructions, geoKeys: [], confidence: .medium,
                     rationale: String(localized: "centralFiles.rationale.specialAgentInstruction",
-                                      defaultValue: "Department of State outbound to a special agent — an instruction in the Special Missions volumes. Matched by the document’s date."))]
+                                      defaultValue: "From the Department of State to a special agent: an instruction, in the Special Missions volumes. The app chose the roll by the document’s date."))]
             }
             return [CentralFilesClassification(
                 category: .specialAgentsDespatches, geoKeys: [], confidence: .medium,
                 rationale: String(localized: "centralFiles.rationale.specialAgentDespatch",
-                                  defaultValue: "From a special agent of the Department — filed with the agent’s mission in Despatches from Special Agents. Matched by the document’s date."))]
+                                  defaultValue: "From a special agent to the Department of State: a despatch, filed with the agent’s mission in Despatches from Special Agents. The app chose the roll by the document’s date."))]
         }
 
         // Another executive department or the President's office writing to State (W-8
@@ -298,7 +298,7 @@ enum CentralFilesClassifier {
             return [CentralFilesClassification(
                 category: .lettersReceived, geoKeys: [], confidence: .high,
                 rationale: String(localized: "centralFiles.rationale.letterReceived",
-                                  defaultValue: "Dateline is another executive department — a letter received by the Department of State, filed chronologically. Matched by the document’s date."))]
+                                  defaultValue: "The dateline names another executive department, so this is a letter to the Department of State. Letters Received is filed by date, and the app chose the roll by the document’s date."))]
         }
 
         // A FOREIGN consulate in the United States → a note from a foreign consul to the
@@ -309,7 +309,7 @@ enum CentralFilesClassifier {
             return [CentralFilesClassification(
                 category: .notesFromForeignConsuls, geoKeys: [], confidence: .high,
                 rationale: String(localized: "centralFiles.rationale.noteFromConsul",
-                                  defaultValue: "Dateline is a foreign consulate in the United States — a note from the foreign consul to the Department. The series is a single chronological run, matched by the document’s date."))]
+                                  defaultValue: "The dateline names a foreign consulate in the United States, so this is a note from its consul to the Department of State. That series is filed by date, and the app chose the roll by the document’s date."))]
         }
 
         // Consular despatch (Phase 3) — its geography is the post CITY taken from the
@@ -320,7 +320,7 @@ enum CentralFilesClassifier {
             return [CentralFilesClassification(
                 category: .consularDespatches, geoKeys: [city], confidence: .high,
                 rationale: String(localized: "centralFiles.rationale.consular",
-                                  defaultValue: "Dateline is a U.S. consulate abroad — a consular despatch to the Department."))]
+                                  defaultValue: "The dateline names a U.S. consulate abroad, so this is a consular despatch to the Department of State."))]
         }
 
         // Diplomatic series — geography is the FRUS chapter country.
@@ -352,7 +352,7 @@ enum CentralFilesClassifier {
             return [CentralFilesClassification(
                 category: .despatches, geoKeys: geoKeys, confidence: .high,
                 rationale: String(localized: "centralFiles.rationale.despatch",
-                                  defaultValue: "Dateline is a U.S. mission abroad — a despatch to the Department."))]
+                                  defaultValue: "The dateline names a U.S. mission abroad, so this is a despatch to the Department of State."))]
         }
 
         // Department of State outbound → an instruction or a note to a foreign mission —
@@ -367,26 +367,26 @@ enum CentralFilesClassifier {
                 candidates.append(CentralFilesClassification(
                     category: .notesTo, geoKeys: geoKeys, confidence: .medium,
                     rationale: String(localized: "centralFiles.rationale.legationNoteTo",
-                                      defaultValue: "Department of State outbound, printed in FRUS’s correspondence with the foreign legation in Washington — a note to the legation.")))
+                                      defaultValue: "From the Department of State, in FRUS’s correspondence with the foreign legation in Washington: a note to the legation.")))
             } else if !geoKeys.isEmpty {
                 candidates.append(CentralFilesClassification(
                     category: .instructions, geoKeys: geoKeys, confidence: .medium,
                     rationale: String(localized: "centralFiles.rationale.instruction",
-                                      defaultValue: "Department of State outbound; if the addressee is the U.S. minister abroad, it is an instruction.")))
+                                      defaultValue: "From the Department of State. If it went to the U.S. minister abroad, it’s an instruction.")))
                 candidates.append(CentralFilesClassification(
                     category: .notesTo, geoKeys: geoKeys, confidence: .medium,
                     rationale: String(localized: "centralFiles.rationale.noteTo",
-                                      defaultValue: "Department of State outbound; if the addressee is the foreign minister in Washington, it is a note to the legation.")))
+                                      defaultValue: "From the Department of State. If it went to the foreign minister in Washington, it’s a note to the legation.")))
             }
             if headerL.contains("consul") {
                 candidates.append(CentralFilesClassification(
                     category: .consularInstructions, geoKeys: [], confidence: .medium,
                     rationale: String(localized: "centralFiles.rationale.consularInstruction",
-                                      defaultValue: "Department of State outbound to a consul; if the addressee is a U.S. consul abroad, it is a consular instruction. Matched by the document’s date.")))
+                                      defaultValue: "From the Department of State to a consul. If that’s a U.S. consul abroad, it’s a consular instruction. The app chose the roll by the document’s date.")))
                 candidates.append(CentralFilesClassification(
                     category: .notesToForeignConsuls, geoKeys: [], confidence: .medium,
                     rationale: String(localized: "centralFiles.rationale.noteToConsul",
-                                      defaultValue: "Department of State outbound to a consul; if the addressee is a foreign consul in the United States, it is a note to the consul. Matched by the document’s date.")))
+                                      defaultValue: "From the Department of State to a consul. If that’s a foreign consul in the United States, it’s a note to the consul. The app chose the roll by the document’s date.")))
             }
             // Department outbound ADDRESSED to a domestic cabinet office (W-8 remainder):
             // a Domestic Letter. The office must sit AFTER the header's " to " — the same
@@ -396,7 +396,7 @@ enum CentralFilesClassifier {
                 candidates.append(CentralFilesClassification(
                     category: .domesticLetters, geoKeys: [], confidence: .medium,
                     rationale: String(localized: "centralFiles.rationale.domesticLetter",
-                                      defaultValue: "Department of State outbound to a domestic official — filed chronologically in Domestic Letters. Matched by the document’s date.")))
+                                      defaultValue: "From the Department of State to a U.S. official at home: a letter in Domestic Letters, which is filed by date. The app chose the roll by the document’s date.")))
             }
             return candidates
         }
@@ -408,7 +408,7 @@ enum CentralFilesClassifier {
             return [CentralFilesClassification(
                 category: .notesFrom, geoKeys: geoKeys, confidence: .high,
                 rationale: String(localized: "centralFiles.rationale.noteFrom",
-                                  defaultValue: "Dateline is a foreign legation in Washington — a note from the foreign mission."))]
+                                  defaultValue: "The dateline names a foreign legation in Washington, so this is a note from that mission."))]
         }
 
         // The same from elsewhere: New York, its summer address, a hotel (#2316). In its own chapter, a paper whose
@@ -436,7 +436,7 @@ enum CentralFilesClassifier {
             return [CentralFilesClassification(
                 category: .notesFrom, geoKeys: geoKeys, confidence: .medium,
                 rationale: String(localized: "centralFiles.rationale.legationNoteFrom",
-                                  defaultValue: "Printed in FRUS’s correspondence with the foreign legation in Washington, and not from the Department — a note from the legation."))]
+                                  defaultValue: "FRUS prints this in its correspondence with the foreign legation in Washington, and the Department of State didn’t write it, so it’s a note from the legation."))]
         }
 
         // Fallback: datelined abroad. The dateline frequently gives only the city (e.g. "Paris,
@@ -448,7 +448,7 @@ enum CentralFilesClassifier {
             return [CentralFilesClassification(
                 category: .despatches, geoKeys: geoKeys, confidence: .medium,
                 rationale: String(localized: "centralFiles.rationale.despatchAbroad",
-                                  defaultValue: "Datelined abroad — likely a despatch from the U.S. mission (or an enclosure filed with it)."))]
+                                  defaultValue: "The dateline is abroad, so this is likely a despatch from the U.S. mission, or an enclosure filed with one."))]
         }
 
         return []
@@ -1272,13 +1272,13 @@ public enum CentralFilesSerialLabel: Sendable, Equatable {
         switch self {
         case .instruction:
             return String(localized: "source.explorer.countrySeries.serial.instruction.caption",
-                          defaultValue: "FRUS prints this number above the document — the Department’s own number for its instruction to the post. The rolls below are browsed by eye, so look for it on the images alongside the date. It is not a NARA identifier and does not resolve to a catalog record.")
+                          defaultValue: "FRUS prints this number above the document. It’s the Department’s own number for its instruction, not the National Archives’, so look for it on the images, beside the date.")
         case .despatch:
             return String(localized: "source.explorer.countrySeries.serial.caption",
-                          defaultValue: "FRUS prints this number above the document — the post’s own serial for it. The rolls below are browsed by eye, so look for it on the images alongside the date. It is not a NARA identifier and does not resolve to a catalog record.")
+                          defaultValue: "FRUS prints this number above the document. It’s the post’s own number for its despatch, not the National Archives’, so look for it on the images, beside the date.")
         case .neutral:
             return String(localized: "source.explorer.countrySeries.serial.neutral.caption",
-                          defaultValue: "FRUS prints this number above the document — its sender’s own serial for it. The rolls below are browsed by eye, so look for it on the images alongside the date. It is not a NARA identifier and does not resolve to a catalog record.")
+                          defaultValue: "FRUS prints this number above the document. It’s the sender’s own number, not the National Archives’, so look for it on the images, beside the date.")
         }
     }
 }

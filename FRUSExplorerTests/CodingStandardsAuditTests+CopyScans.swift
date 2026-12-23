@@ -3631,7 +3631,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `numberBaseline`. Lower it with every entry deleted.
-    static let numberBaselineCeiling = 61
+    static let numberBaselineCeiling = 57
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
     static let numberScanExemptionsCeiling = 29
@@ -3729,10 +3729,6 @@ extension CodingStandardsAuditTests {
         #"Settings/SettingsView.swift | settings.projects.related.scopes.unindexed %lld"#,
         #"Settings/SettingsView.swift | settings.summarization.headnotes.many %lld"#,
         #"Settings/WordCloudSettingsView.swift | settings.wordcloud.minCount %lld"#,
-        #"SourceExplorer/ArchivalNeighborsSheet.swift | archivalNeighbors.addToVisit %lld"#,
-        #"SourceExplorer/ArchivalNeighborsSheet.swift | archivalNeighbors.overflow %lld"#,
-        #"SourceExplorer/CollectionDetailView.swift | collection.detail.aliases.more %lld"#,
-        #"SourceExplorer/CollectionDetailView.swift | collection.detail.divided.intro %lld"#,
         #"SourceExplorer/MacSourceExplorerView.swift | source.explorer.addVisit.refs %lld"#,
         #"SourceExplorer/SourceExplorerView.swift | source.explorer.addVisit.refs %lld"#,
         #"Summarization/BackgroundSummarizationSettingsView.swift | bg.summarizer.progress.count %lld %lld"#,
@@ -3747,7 +3743,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 572
+    static let coverageBaselineCeiling = 551
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3787,8 +3783,6 @@ extension CodingStandardsAuditTests {
         #"archival.network.group.caption"#,
         #"archival.network.none.lower"#,
         #"archival.network.sector.hint"#,
-        #"archivalNeighbors.addToVisit %lld"#,
-        #"archivalNeighbors.overflow %lld"#,
         #"archivalNeighbors.window.empty.detail"#,
         #"archiveVisit.document.noRefs"#,
         #"archiveVisit.document.noSource"#,
@@ -3878,9 +3872,6 @@ extension CodingStandardsAuditTests {
         #"browser.volume.subjectVolumes.empty.message.none"#,
         #"browser.volume.subjectVolumes.explore.button"#,
         #"browser.volume.subjectVolumes.row.hint"#,
-        #"centralFiles.rationale.consular"#,
-        #"centralFiles.rationale.despatch"#,
-        #"centralFiles.rationale.noteFrom"#,
         #"chronology.chart.legend.hint"#,
         #"chronology.chart.toggle.help"#,
         #"chronology.colors.help.v2"#,
@@ -3918,13 +3909,9 @@ extension CodingStandardsAuditTests {
         #"collection.addDocs.snippet.help"#,
         #"collection.addDocs.tags.none"#,
         #"collection.addHighlights.empty.detail"#,
-        #"collection.browser.empty.detail"#,
-        #"collection.detail.catalog.naid %@"#,
-        #"collection.detail.divided.intro %lld"#,
         #"collection.detail.neighbors.hint"#,
         #"collection.detail.related.empty"#,
         #"collection.detail.related.loading"#,
-        #"collection.detail.timeline.caption %@"#,
         #"collection.detail.timeline.viewTable.a11y"#,
         #"collection.detail.unprinted.row.hint"#,
         #"collection.detail.volumes.row.hint"#,
@@ -4037,13 +4024,7 @@ extension CodingStandardsAuditTests {
         #"mainwindow.placeholder.hint"#,
         #"mainwindow.tools.browse.help"#,
         #"mainwindow.tools.search.help"#,
-        #"nara.error.decoding"#,
-        #"nara.error.keyRejected"#,
-        #"nara.error.network"#,
-        #"nara.error.response"#,
-        #"nara.lookup.detected.resolved %@"#,
         #"nara.lookup.detected.tapHint"#,
-        #"nara.lookup.queryField.hint"#,
         #"nara.lookup.queryField.placeholder"#,
         #"nara.lookup.results.empty"#,
         #"nara.lookup.strategy.centralURL"#,
@@ -4258,11 +4239,7 @@ extension CodingStandardsAuditTests {
         #"sideload.error.duplicate"#,
         #"sideload.error.notFRUS"#,
         #"sideload.error.notXML"#,
-        #"source.explorer.addVisit.help"#,
-        #"source.explorer.cfpf.typeValue"#,
         #"source.explorer.cia.crestLink"#,
-        #"source.explorer.cia.naraNote"#,
-        #"source.explorer.collection.footer"#,
         #"source.explorer.countrySeries.header.v2"#,
         #"source.explorer.curatedLot.seeAll"#,
         #"source.explorer.decimalPeriod.link"#,
@@ -4273,8 +4250,6 @@ extension CodingStandardsAuditTests {
         #"source.explorer.nara.viewRecord.help"#,
         #"source.explorer.numericalFile.cardIndex"#,
         #"source.explorer.stateRecords.link"#,
-        #"source.explorer.toolbar.export.tooltip"#,
-        #"source.explorer.toolbar.refresh.tooltip"#,
         #"sourceExplorerWindow.empty.detail"#,
         #"splash.accessibility"#,
         #"splash.caption"#,

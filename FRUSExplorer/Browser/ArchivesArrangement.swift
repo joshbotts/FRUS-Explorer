@@ -354,7 +354,7 @@ enum ArchivesArrangement {
                 grouping: arrangement.grouping,
                 title: arrangement.grouping == .recordGroup
                     ? recordGroupTitle(key, title: recordGroupTitles[key])
-                    : key,
+                    : AuthorityCollectionRecord.repositoryName(ofKeyword: key),
                 groupKey: key,
                 isRemainder: false,
                 rows: rows.sorted { rowPrecedes($0, $1, by: sort) })
@@ -584,7 +584,11 @@ enum ArchivesArrangement {
 
     // MARK: - Search
 
-    /// Whether a collection matches a search: its canonical name, any alias form, or its lot key.
+    /// Whether a collection matches a search: its canonical name, any alias form, or its lot number.
+    ///
+    /// The lot number is matched without its spaces, and without the word "Lot" before it, since the rows show `Lot 66 D 95`
+    /// and FRUS prints it so. Until row L175 it was compared as typed with the key `66D95`, and a number typed as it's printed
+    /// found nothing for 354 of 1,644 lots, those whose name or other spellings don't print it that way.
     ///
     /// - Parameters:
     ///   - record: The collection.
@@ -593,9 +597,12 @@ enum ArchivesArrangement {
     static func collectionMatches(_ record: AuthorityCollectionRecord, query: String) -> Bool {
         let query = query.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return true }
-        return record.name.localizedCaseInsensitiveContains(query)
-            || record.aliases.contains { $0.localizedCaseInsensitiveContains(query) }
-            || record.lotFileNorm?.localizedCaseInsensitiveContains(query) == true
+        if record.name.localizedCaseInsensitiveContains(query)
+            || record.aliases.contains(where: { $0.localizedCaseInsensitiveContains(query) }) { return true }
+        guard let lot = record.lotFileNorm else { return false }
+        let number = query.replacingOccurrences(of: #"^lot\s+"#, with: "", options: [.regularExpression, .caseInsensitive])
+            .filter { !$0.isWhitespace }
+        return !number.isEmpty && lot.localizedCaseInsensitiveContains(number)
     }
 
     /// The sections narrowed to a search, in the order they were built.

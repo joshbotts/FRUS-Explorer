@@ -46,6 +46,9 @@ import Foundation
 ///          overload without them passes its two stores (`PresidentialLibraryOutcome+App.swift`)
 ///   1.2 — 2026-11-10 (FRUS Explorer Light, S22b): public, with the properties both views' library panels read, since
 ///          `SourceExplorerResolution` holds the outcome
+///   1.3 — 2026-12-23 (row L175, the owner's answer 807): the line over a collection whose series the app couldn't match says
+///          so, where it said that the citation names none: of the 11,468 documents that show it, 10,766 name something. It
+///          has a form for a collection of one series, and none for a collection of no series
 public enum PresidentialLibraryOutcome: Sendable, Equatable {
 
     /// One series inside one verified collection — safe to present as the resolution.
@@ -184,13 +187,16 @@ public enum PresidentialLibraryOutcome: Sendable, Equatable {
     /// citation resolved exactly.
     public var caveat: String? {
         guard case .collection(let c, let candidates) = self else { return nil }
+        // 88 of the catalog's collections have no series of their own, so there is none to have missed. No document in
+        // the series resolves to one.
+        guard !c.series.isEmpty else { return nil }
         if candidates.count >= c.series.count {
-            return String(localized: "source.explorer.presLib.offline.collectionOnly",
-                          defaultValue: """
-                          The collection is identified, but the citation does not name one of \
-                          its \(c.series.count) series unambiguously. Open the collection record \
-                          to find the series cited.
-                          """)
+            return CountCopy.phrase(
+                c.series.count,
+                one: String(localized: "source.explorer.presLib.offline.collectionOnly.one",
+                            defaultValue: "The app found this collection in the NARA Catalog, but couldn’t match the citation to the collection’s one series. Open the collection’s record to check it."),
+                many: String(localized: "source.explorer.presLib.offline.collectionOnly.many",
+                             defaultValue: "The app found this collection in the NARA Catalog, but couldn’t match the citation to one of the collection’s %@ series. Open the collection’s record to look for it."))
         }
         let shown = min(candidates.count, Self.candidateDisplayLimit)
         return String(localized: "source.explorer.presLib.offline.candidates",
@@ -213,12 +219,9 @@ public enum PresidentialLibraryOutcome: Sendable, Equatable {
         String(localized: "source.explorer.presLib.offline.series", defaultValue: "Series")
     }
 
-    /// The provenance line: this came out of the bundle, not the network.
+    /// The provenance line: what the app matched the citation against.
     public var provenanceNote: String {
         String(localized: "source.explorer.presLib.offline.provenance",
-               defaultValue: """
-               Matched against the National Archives' own description of this library, from the \
-               bundled catalog — no API key or network required.
-               """)
+               defaultValue: "The app matched this to the National Archives’ own description of the library’s collections, which comes with the app.")
     }
 }

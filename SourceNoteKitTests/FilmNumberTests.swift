@@ -110,7 +110,7 @@ struct FilmNumberTests {
     ])
     func filmOfANumber(number: String, film: String) {
         #expect(ParsedSourceNote.cfpfFilmPrefix(of: number) == film)
-        #expect(ParsedSourceNote.cfpfFile(fileIdentifier: number).archivalNeighborKey == "CFPF film \(film)")
+        #expect(ParsedSourceNote.cfpfFile(fileIdentifier: number).archivalNeighborKey == "Central Foreign Policy File, film \(film)")
     }
 
     @Test("Another letter, or another count of digits, is no film", arguments: ["R850001–0117", "N85001–0117", "N8500011–0117", "NATO"])

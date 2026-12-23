@@ -1,0 +1,303 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+import Testing
+import Foundation
+// Compiled twice: into the app's test target by Xcode, and against FRUSCoreKit alone by the
+// package's FRUSCoreKitTests, where whatever needs the app sits inside `#if !SWIFT_PACKAGE`.
+#if SWIFT_PACKAGE
+@testable import FRUSCoreKit
+#else
+@testable import FRUSExplorer
+#endif
+// The package builds SourceNoteKit as a module of its own; Xcode compiles it into the app.
+#if canImport(SourceNoteKit)
+import SourceNoteKit
+#endif
+
+// MARK: - SourceExplorerCopyTests
+
+/// Source Explorer's sentences that follow what a source note gives, each form against the state it is for (row L175, the owner's
+/// answers 806 to 809).
+///
+/// Each was a `Text` inside a private view builder until then, so what no test could ask is what these ask: that a sentence
+/// pointing at a row "above" is printed only where the row is, that a document the National Archives doesn't hold isn't
+/// requested from it, and that one roll isn't "these rolls".
+///
+/// Version history:
+///   1.0 — 2026-12-23: row L175
+@Suite("Source Explorer's sentences")
+struct SourceExplorerCopyTests {
+
+    // MARK: What kind of source it is
+
+    @Test("Only a library the National Archives runs is a presidential library")
+    func libraryType() {
+        for library in ["Johnson Library", "Nixon Presidential Materials", "Harry S. Truman Library", "Hoover Library"] {
+            #expect(SourceExplorerCopy.libraryTypeValue(repository: library) == "Presidential Library", "\(library)")
+            #expect(SourceExplorerCopy.libraryRowLabel(repository: library) == "Library", "\(library)")
+        }
+        for other in ["Library of Congress", "National Defense University", "Hoover Institution", "Naval Historical Center"] {
+            #expect(SourceExplorerCopy.libraryTypeValue(repository: other) == "Library or Archive", "\(other)")
+            #expect(SourceExplorerCopy.libraryRowLabel(repository: other) == "Repository", "\(other)")
+        }
+    }
+
+    @Test("The Paris Peace Conference's records aren't the State Department's central files")
+    func centralFilesType() {
+        #expect(SourceExplorerCopy.centralFilesTypeValue(recordGroup: "RG-59") == "State Dept. Central Files (RG 59)")
+        #expect(SourceExplorerCopy.centralFilesTypeValue(recordGroup: "RG-256") == "Paris Peace Conference Records (RG 256)")
+        // The record group the parser gives a real note of the conference, not one written for this test.
+        guard case .centralFiles(let group, _) = SourceNoteParser().parse("Paris Peace Conf. 180.03101/45") else {
+            Issue.record("the conference's note is no central file"); return
+        }
+        #expect(SourceExplorerCopy.centralFilesTypeValue(recordGroup: group).hasPrefix("Paris Peace Conference Records"))
+    }
+
+    @Test("A foreign post's lot says that it's a post's")
+    func lotType() {
+        #expect(SourceExplorerCopy.lotFileTypeValue(recordGroup: "RG-84") == "State Dept. Post Records Lot File (RG 84)")
+        #expect(SourceExplorerCopy.lotFileTypeValue(recordGroup: "RG-59") == "State Dept. Lot File")
+        #expect(SourceExplorerCopy.lotFileTypeValue(recordGroup: nil) == "State Dept. Lot File")
+    }
+
+    // MARK: What to give an archivist
+
+    /// "The file number above" is said only with a number above, and no sentence says that the note gives the document's date,
+    /// which 1.5% of the decimal file's notes do.
+    @Test("A request points at a number above only where the app shows one")
+    func requestsPointAtWhatIsShown() {
+        let numbered = [SourceExplorerCopy.centralFilesRequest(fileIdentifier: "611.93/7–554"),
+                        SourceExplorerCopy.subjectNumericRequest(designation: "POL 27 VIET S")]
+            + custodies.map { SourceExplorerCopy.foreignPolicyFile(custody: $0, fileIdentifier: "P820123–0667").request }
+        let without = [SourceExplorerCopy.centralFilesRequest(fileIdentifier: nil),
+                       SourceExplorerCopy.subjectNumericRequest(designation: nil)]
+            + custodies.map { SourceExplorerCopy.foreignPolicyFile(custody: $0, fileIdentifier: nil).request }
+        for sentence in numbered { #expect(sentence.contains(" above"), "\(sentence)") }
+        for sentence in without {
+            #expect(!sentence.contains(" above"), "\(sentence)")
+            #expect(sentence.contains("the whole note"), "\(sentence)")
+        }
+        for sentence in numbered + without {
+            #expect(!sentence.contains("from the source note"), "\(sentence)")
+            #expect(sentence.contains("the document’s date"), "\(sentence)")
+        }
+        #expect(Set(numbered + without).count == 9, "a Subject-Numeric note with no designation shares the central files' sentence")
+    }
+
+    // MARK: The Central Foreign Policy File
+
+    /// Every custody, as `CaseIterable` would give them.
+    private let custodies: [ForeignPolicyFileCustody] = [.nationalArchives, .stateDepartmentByDate, .stateDepartmentByFilm]
+
+    /// The rule against real notes. The film decides only for a document from before 1980, a D- or an N-Reel alone doesn't, and
+    /// neither does a number that a remark cites.
+    @Test("The Department of State holds what is dated from 1980 on, or filmed from 1980 on", arguments: [
+        ("Source: Department of State, Central Foreign Policy File, P820123–0667. Secret.", 1982, ForeignPolicyFileCustody.stateDepartmentByDate),
+        ("Source: Department of State, Central Foreign Policy File. Secret.", 1980, .stateDepartmentByDate),
+        // frus1977-80v19 d479, and the same with a dash after the letter (frus1969-76ve12 d133's form).
+        ("Source: National Archives, RG 59, Central Foreign Policy File, P800005–0443. Secret; Nodis.", 1979, .stateDepartmentByFilm),
+        ("Source: National Archives, RG 59, Central Foreign Policy Files, P–820123–1427. Secret; Nodis.", 1973, .stateDepartmentByFilm),
+        // frus1977-80v21 d109: a digit too many, so the app shows no number, and the year is still there to read.
+        ("Source: National Archives, RG 59, Central Foreign Policy File, P8501901–1668. Secret; Nodis.", 1977, .stateDepartmentByFilm),
+        ("Source: National Archives, RG 59, Central Foreign Policy File, P780123–0667. Secret.", 1978, .nationalArchives),
+        // Both kinds: the Archives holds the earlier film.
+        ("Source: National Archives, RG 59, Central Foreign Policy File, P840076–0684, D780225–0373. Secret.", 1978, .nationalArchives),
+        ("Source: National Archives, RG 59, Central Foreign Policy File, D800123–0667. Secret.", 1979, .nationalArchives),
+        ("Source: National Archives, RG 59, Central Foreign Policy File. Secret.", 1978, .nationalArchives),
+        // Another telegram's number, in a remark.
+        ("Source: National Archives, RG 59, Central Foreign Policy File, D750110–1006. Secret. Telegram 3961 is ibid., P820123–0695.", 1975, .nationalArchives),
+    ])
+    func custody(note: String, year: Int, expected: ForeignPolicyFileCustody) {
+        #expect(ForeignPolicyFileCustody(note: note, year: year) == expected)
+        #expect(expected.isStateDepartment == (expected != .nationalArchives))
+        // With no year known, the film alone decides.
+        #expect(ForeignPolicyFileCustody(note: note, year: nil)
+                == (SourceNoteParser.citesOnlyFilmFrom1980(note) ? .stateDepartmentByFilm : .nationalArchives))
+    }
+
+    @Test("A document the Department of State holds is never requested from the National Archives")
+    func foreignPolicyFileText() {
+        let archives = SourceExplorerCopy.foreignPolicyFile(custody: .nationalArchives, fileIdentifier: "P780123–0667")
+        #expect(archives.typeValue == "State Dept. Central Foreign Policy File (1973–1979)")
+        #expect(archives.request.hasPrefix("To request the original record from NARA, give them the file identifier above."))
+        #expect(archives.offersAAD)
+        // The D-Reels are a backup copy, still classified, so no printout of them is offered.
+        #expect(archives.resourcesNote.contains("P-Reels and N-Reels") && !archives.resourcesNote.contains("D-Reels"))
+
+        let from1980 = SourceExplorerCopy.foreignPolicyFile(custody: .stateDepartmentByDate, fileIdentifier: "P820123–0667")
+        #expect(from1980.typeValue == "State Dept. Central Foreign Policy File (from 1980 on)")
+        #expect(!from1980.offersAAD, "the AAD database stops at 1979")
+        #expect(!from1980.resourcesNote.contains("AAD"))
+
+        let filmed = SourceExplorerCopy.foreignPolicyFile(custody: .stateDepartmentByFilm, fileIdentifier: "P800005–0443")
+        #expect(filmed.typeValue == archives.typeValue)
+        #expect(filmed.offersAAD && filmed.resourcesNote.contains("dated through 1979"))
+
+        for custody in custodies where custody.isStateDepartment {
+            for number in ["P820123–0667", nil] {
+                let request = SourceExplorerCopy.foreignPolicyFile(custody: custody, fileIdentifier: number).request
+                #expect(request.contains("send the Department a request under the Freedom of Information Act"), "\(request)")
+                #expect(!request.contains("from NARA"), "\(request)")
+            }
+        }
+    }
+
+    // MARK: The National Archives' pages by period
+
+    /// One sentence stood under all five links and fitted none: the page for 1910–1963 only describes the purport indexes, and the
+    /// one for 1906–1910 has no manual.
+    @Test("The sentence under a filing period's link says what that page has")
+    func findingAidsNotes() {
+        func note(_ year: Int, _ id: String? = nil) -> String {
+            SourceExplorerCopy.findingAidsNote(for: NARACatalogClient(keyProvider: NoKey()).centralFilesPage(year: year, fileIdentifier: id))
+        }
+        #expect(note(1898) == "The linked NARA page describes the finding aids for this period.")
+        #expect(note(1908, "13329/6–7") == note(1898))
+        #expect(note(1951, "794.00/5–151").hasPrefix("The filing manual for this period is available on the linked NARA page, which also describes the purport indexes."))
+        #expect(note(1963, "POL 27 VIET S").hasPrefix("The filing manuals for this period are available on the linked NARA page."))
+        #expect(note(1963, "611.61/1–263") == note(1951, "794.00/5–151"), "a decimal number of January 1963 is the decimal file's")
+        #expect(note(1990) == "The linked NARA page covers the central files of 1973 to 1979, and says that the Department of State still holds later ones.")
+        // One page for each, and every page has a sentence.
+        #expect(Set(CentralFilesPage.allCases.map(SourceExplorerCopy.findingAidsNote(for:))).count == 4)
+    }
+
+    /// The link and the sentence come from one rule, so they can't be about different pages.
+    @Test("The period's link opens the page its sentence is about")
+    func pageAndLinkAgree() {
+        let client = NARACatalogClient(keyProvider: NoKey())
+        for (year, id) in [(1898, nil), (1908, "13329/6–7"), (1951, "794.00/5–151"), (1963, "611.61/1–263"), (1963, "POL 27 VIET S"),
+                           (1970, "POL 27 VIET S"), (1976, nil)] as [(Int, String?)] {
+            #expect(client.decimalFilePeriodURL(year: year, fileIdentifier: id).lastPathComponent
+                    == client.centralFilesPage(year: year, fileIdentifier: id).rawValue, "\(year) \(id ?? "")")
+        }
+    }
+
+    /// A key provider with no key: these pages are asked for without one.
+    private struct NoKey: NARACatalogKeyProvider {
+        func naraCatalogAPIKey() async throws -> String? { nil }
+        func recordNARACatalogAPICall() async {}
+    }
+
+    // MARK: A document with no source note
+
+    /// The Numerical File began in August 1906, and 892 of the documents the second sentence is on are from before then.
+    @Test("A document with no source note is told how the Department filed in its year")
+    func likelyFiling() {
+        let before = SourceExplorerCopy.likelyFiling(year: 1885), after = SourceExplorerCopy.likelyFiling(year: 1908)
+        #expect(before == "Until August 1906, the Department of State filed its diplomatic correspondence by country. Those records are at the National Archives, in Record Group 59.")
+        #expect(after?.contains("From then to early 1910, its main file was the Numerical File, arranged by case number.") == true)
+        #expect(after == SourceExplorerCopy.likelyFiling(year: 1906) && after == SourceExplorerCopy.likelyFiling(year: 1910))
+        #expect(SourceExplorerCopy.likelyFiling(year: 1911) == nil && SourceExplorerCopy.likelyFiling(year: nil) == nil)
+    }
+
+    // MARK: Rolls and scans
+
+    @Test("One roll holds the file, and of several, one does")
+    func rolls() {
+        #expect(SourceExplorerCopy.numericalFileRolls(fileIdentifier: "13329/6–7", rollCount: 1)
+                == "This digitized roll holds File No. 13329/6–7. Its documents are filed in numeric order by case, so page through the images to find it.")
+        #expect(SourceExplorerCopy.numericalFileRolls(fileIdentifier: "1271/469", rollCount: 4)
+                == "File No. 1271/469 is on one of these digitized rolls. Their documents are filed in numeric order by case, so page through the images to find it.")
+    }
+
+    @Test("Scans that overlap, and a class that is only partly scanned, at one and at several")
+    func scans() {
+        #expect(SourceExplorerCopy.overlappingScans(fileIdentifier: "763.72/1003", rangeCount: 3)
+                == "NARA’s scans overlap here, and 3 of its scanned file ranges cover 763.72/1003. The narrowest comes first, because it’s the most specific.")
+        #expect(SourceExplorerCopy.classOnlyPartlyScanned(fileIdentifier: "763.72/10", decimalClass: "763.72", rangeCount: 110)
+                == "NARA has scanned 110 file ranges in decimal class 763.72, but none covers 763.72/10. This class is only partly scanned.")
+        #expect(SourceExplorerCopy.classOnlyPartlyScanned(fileIdentifier: "763/72112", decimalClass: "763", rangeCount: 1)
+                == "NARA has scanned 1 file range in decimal class 763, but it doesn’t cover 763/72112. This class is only partly scanned.")
+    }
+
+    // MARK: Archival Neighbors
+
+    private let states: [SourceExplorerPanels.RelatedEmptyState] = [.noNeighbors, .subjectNumericNoNeighbors, .subjectNumericUnkeyed,
+                                                                    .unmatched, .noSourceNote]
+
+    /// Each reason for an empty list has a sentence of its own, and the two Subject-Numeric ones name the file, which until #1543 the
+    /// panel's own sentence denied.
+    @Test("Source Explorer says why there are no archival neighbors, in a sentence for each reason")
+    func noNeighbors() {
+        let sentences = states.map(SourceExplorerCopy.noNeighbors) + [SourceExplorerCopy.neighborsUnavailable]
+        #expect(Set(sentences).count == sentences.count)
+        for state in [SourceExplorerPanels.RelatedEmptyState.subjectNumericNoNeighbors, .subjectNumericUnkeyed] {
+            #expect(SourceExplorerCopy.noNeighbors(state).contains("Subject-Numeric File"))
+        }
+        #expect(SourceExplorerCopy.noNeighbors(.noSourceNote) == "This document has no source note, so the app can’t match it to other documents.")
+        #expect(SourceExplorerCopy.neighborsUnavailable.contains("the search index didn’t answer"))
+        // "Related documents" is another feature's name.
+        for sentence in sentences { #expect(!sentence.contains("related documents"), "\(sentence)") }
+        // What the app can match, in the panel and in the list alike.
+        for sentence in [SourceExplorerCopy.noNeighbors(.unmatched), SourceExplorerCopy.emptyNeighborsList(.documentUnmatched, isScoped: false)] {
+            for kind in ["a lot number", "a central-files number", "a film number", "a CIA job number", "a series in a record group", "a library’s collection"] {
+                #expect(sentence.contains(kind), "\(kind): \(sentence)")
+            }
+        }
+    }
+
+    /// Every kind the two sentences above name is one the app has a key for.
+    @Test("The app matches each kind of source its sentence says it matches", arguments: [
+        "Source: Department of State, S/S–NSC Files: Lot 63 D 351, NSC 5429 Series. Top Secret.",
+        "Source: Department of State, Central Files, 611.93/7–554. Secret.",
+        "Source: National Archives, RG 59, Central Foreign Policy File, N760031–0012. Secret.",
+        "Source: Central Intelligence Agency, DCI Files, Job 80B01285A, Box 11, Folder 9. Secret.",
+        "Source: National Archives, RG 218, Records of the Chairman, Box 29. Secret.",
+        "Source: Johnson Library, National Security File, Country File, Vietnam, Box 12. Secret.",
+    ])
+    func theAppMatchesWhatItSays(note: String) {
+        #expect(SourceExplorerPanels.relatedEmptyState(for: SourceNoteParser().parse(note), note: note) == .noNeighbors)
+    }
+
+    @Test("An empty list says whether the source is a document's own, whether it looked in a scope, and whether it could look")
+    func emptyLists() {
+        let reasons = SourceExplorerCopy.EmptyNeighborsList.allCases
+        #expect(SourceExplorerCopy.emptyNeighborsList(.document, isScoped: false)
+                == "No other document in your indexed volumes cites this archival source. You can index more volumes and look again.")
+        #expect(SourceExplorerCopy.emptyNeighborsList(.document, isScoped: false) == SourceExplorerCopy.noNeighbors(.noNeighbors),
+                "the panel and the list say one thing of one document")
+        #expect(SourceExplorerCopy.emptyNeighborsList(.source, isScoped: false)
+                == "No document in your indexed volumes cites this archival source. You can index more volumes and look again.")
+        for reason in [SourceExplorerCopy.EmptyNeighborsList.document, .source] {
+            #expect(SourceExplorerCopy.emptyNeighborsList(reason, isScoped: true).hasSuffix("Choose All volumes to search everything you’ve indexed."))
+        }
+        // Neither depends on where the list looked.
+        for reason in [SourceExplorerCopy.EmptyNeighborsList.documentUnmatched, .failed] {
+            #expect(SourceExplorerCopy.emptyNeighborsList(reason, isScoped: true) == SourceExplorerCopy.emptyNeighborsList(reason, isScoped: false))
+        }
+        #expect(Set(reasons.flatMap { r in [true, false].map { SourceExplorerCopy.emptyNeighborsList(r, isScoped: $0) } }).count == 6)
+        // Indexing more volumes helps only where the document could be matched.
+        for reason in reasons {
+            let sentence = SourceExplorerCopy.emptyNeighborsList(reason, isScoped: false)
+            #expect(sentence.contains("index more volumes") == (reason == .document || reason == .source), "\(sentence)")
+        }
+    }
+
+    @Test("What a list leaves out, at one and at several")
+    func notShown() {
+        #expect(SourceExplorerCopy.neighborsNotShown(1) == "Not shown: 1 more document that shares this source.")
+        #expect(SourceExplorerCopy.neighborsNotShown(1_204) == "Not shown: \(1_204.formatted()) more documents that share this source.")
+    }
+
+    // MARK: Finding aids
+
+    /// The curators' notes were shown under **Finding Aid** until row L175: "As above.", and how a page's address was guessed.
+    @Test("Every curated finding aid has a sentence for the reader, and none is its curator's note")
+    func findingAidsHaveReaderNotes() throws {
+        let entries = try #require(CuratedLibraryResolutionsStore.shared).entries
+        #expect(entries.count > 150, "guard is vacuous: \(entries.count) rows")
+        for entry in entries {
+            let where_ = "\(entry.repository), \(entry.collection), \(entry.subCollection ?? "—")"
+            let note = try #require(entry.resolution.readerNote, "\(where_) has none")
+            #expect(note.hasSuffix("."), "\(where_): \(note)")
+            #expect(note != entry.resolution.rationale, "\(where_) shows its curator's note")
+            #expect(!note.contains("`") && !note.contains("citation segment") && !note.lowercased().contains("slug"), "\(where_): \(note)")
+        }
+    }
+}

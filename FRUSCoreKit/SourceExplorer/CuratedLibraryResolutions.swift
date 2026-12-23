@@ -37,9 +37,13 @@ public struct CuratedLibraryResolution: Codable, Sendable, Equatable, Identifiab
     public let url: String
     /// NARA catalogue identifier, where the repository publishes one.
     public let naId: String?
-    /// Why this destination, in the curator's words — shown so a researcher can judge the
-    /// claim rather than trust it.
+    /// Why this destination, in the curator's words, for whoever next checks the match. No screen shows it: until row
+    /// L175 both Source Explorer views did, so 24,749 documents carried lines such as "As above." and "Slug-guessing
+    /// found `gwbpp` first" under **Finding Aid**.
     public let rationale: String?
+    /// What the finding aid covers and how to find the cited series in it, in a sentence for the reader (the owner's
+    /// answer 807). Both views show it under the aid's title. Every shipped row has one, and 60 sentences serve all 185.
+    public let readerNote: String?
 
     public var id: String { url }
 

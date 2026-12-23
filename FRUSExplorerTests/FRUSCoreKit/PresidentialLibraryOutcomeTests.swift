@@ -177,6 +177,28 @@ struct PresidentialLibraryOutcomeTests {
         #expect(!PresidentialLibraryOutcome.none.suppressesLiveQuery)
     }
 
+    // MARK: - What the line over a collection says
+
+    /// The line said that the citation "does not name one of its 32 series unambiguously" where the citation does name
+    /// something and the app couldn't match it, 10,766 documents of the 11,468 that show it, and "one of its 1 series" on 117
+    /// (row L175, the owner's answer 807).
+    @Test("The line over a collection says what the app couldn't do, at one series and at several")
+    func collectionLine() throws {
+        let country = try resolve("Johnson Library", "National Security File",
+                                  "Johnson Library, National Security File, Country File, Vietnam, Box 12.")
+        let several = try #require(country.verifiedCollection).series.count
+        #expect(several > 1)
+        #expect(country.caveat == "The app found this collection in the NARA Catalog, but couldn’t match the citation to one of the collection’s \(several) series. Open the collection’s record to look for it.")
+        let meetings = try resolve("Johnson Library", "Meeting Notes File", "Johnson Library, Meeting Notes File. Top Secret.")
+        #expect(try #require(meetings.verifiedCollection).series.count == 1, "the fixture is a collection of one series")
+        #expect(meetings.caveat == "The app found this collection in the NARA Catalog, but couldn’t match the citation to the collection’s one series. Open the collection’s record to check it.")
+        // A collection with no series of its own: there is none the citation could have named.
+        let bare = PresidentialLibraryIndex.Collection(identifier: "TEST-0", title: "Test Collection", naId: 97,
+                                                       statedSeriesCount: 0, series: [])
+        #expect(PresidentialLibraryOutcome.collection(bare, candidates: []).caveat == nil)
+        #expect(country.provenanceNote.contains("comes with the app"))
+    }
+
     // MARK: - Candidate listing
 
     /// A collection's *entire* series list is its inventory, not evidence about this citation.
@@ -263,7 +285,7 @@ struct PresidentialLibraryOutcomeTests {
                             subCollection: "Special File", subCollectionAliases: nil,
                             collectionIdentifier: "LBJ-TEST", seriesNaId: 900,
                             resolution: .init(title: "aid", url: "https://example.org",
-                                              naId: nil, rationale: nil))])
+                                              naId: nil, rationale: nil, readerNote: nil))])
 
         let outcome = PresidentialLibraryOutcome.resolve(
             repository: "Johnson Library", collection: "Test File",
@@ -291,7 +313,7 @@ struct PresidentialLibraryOutcomeTests {
                             subCollection: nil, subCollectionAliases: nil,
                             collectionIdentifier: "LBJ-TYPO", seriesNaId: nil,
                             resolution: .init(title: "aid", url: "https://example.org",
-                                              naId: nil, rationale: nil))])
+                                              naId: nil, rationale: nil, readerNote: nil))])
 
         let outcome = PresidentialLibraryOutcome.resolve(
             repository: "Johnson Library", collection: "Test File",

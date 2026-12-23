@@ -252,7 +252,7 @@ extension FeatureInfoButton where Footer == EmptyView {
                 FeatureInfoItem(
                     title: String(localized: "source.explorer.info.catalog.title", defaultValue: "Links to the National Archives"),
                     detail: String(localized: "source.explorer.info.catalog.detail",
-                                   defaultValue: "Whenever a source note or footnote resolves to a NARA series or file unit, the explorer links straight to the National Archives Catalog so you can locate the original record.")),
+                                   defaultValue: "Whenever a source note or footnote resolves to a NARA series or file unit, the explorer links straight to the NARA Catalog so you can locate the original record.")),
             ]
         )
     }

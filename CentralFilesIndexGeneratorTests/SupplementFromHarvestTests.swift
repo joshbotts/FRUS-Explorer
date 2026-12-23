@@ -19,7 +19,7 @@ import SourceNoteKit
 ///
 /// ## What is being defended
 /// The pass reads 4.5 GB, decides, and writes a bundled artifact that three render surfaces treat
-/// as certain — Source Explorer captions its answer "Resolved from the bundled index". Only the
+/// as certain — Source Explorer says of it that the app found the series by its lot number. Only the
 /// deciding has judgement in it, so that is what is tested; the scan is `HarvestShardReader`, and
 /// the acceptance is `LotResolutionAcceptance`, both pinned by their own suites.
 ///

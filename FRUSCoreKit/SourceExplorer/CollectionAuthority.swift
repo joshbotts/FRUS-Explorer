@@ -31,6 +31,8 @@ import SourceNoteKit
 ///          stays in the app (`CollectionAuthorityStore.swift`)
 ///   1.2 — 2026-11-10 (FRUS Explorer Light, S22b): `AuthorityCollectionRecord` and `AuthoritySubSeriesRecord` public, with the fields a host
 ///          reads, since `SourceExplorerResolution` holds the record
+///   1.3 — 2026-12-23 (row L175, the owner's answer 807): `repositoryName` and `lotNumber`, the names a reader knows, where the
+///          screens showed the keys the authority is built on ("Nixon", "66D95")
 public struct AuthorityCollectionRecord: Decodable, Sendable, Equatable, Identifiable {
     /// Stable dedup key: `"lot:" + lotFileNorm` or `"txt:" + repoNorm + "|" + segmentNorm`.
     public let id: String
@@ -53,6 +55,23 @@ public struct AuthorityCollectionRecord: Decodable, Sendable, Equatable, Identif
     public let volumeIds: [String]
     /// Sub-series (level 2) under this collection, sorted by class key / name.
     public let children: [AuthoritySubSeriesRecord]
+
+    /// The repository as a reader knows it, or `nil` when unattributed. ``repository`` is the keyword the authority's key is
+    /// built on, which for two of them isn't a name: the Nixon Library's is "Nixon", on 82 collections, and the Naval
+    /// Historical Center's is "Naval Historical", on 9.
+    public var repositoryName: String? { repository.map(Self.repositoryName(ofKeyword:)) }
+
+    /// The name of the repository a keyword stands for, for a heading that has the keyword and no record.
+    public static func repositoryName(ofKeyword keyword: String) -> String {
+        switch keyword {
+        case "Nixon": return "Nixon Library"
+        case "Naval Historical": return "Naval Historical Center"
+        default: return keyword
+        }
+    }
+
+    /// The lot number as FRUS prints one, `66 D 95`, or `nil` for a collection that is no lot's.
+    public var lotNumber: String? { lotFileNorm.map(SourceNoteParser.printedLotNumber(ofKey:)) }
 
     /// Explicit keys (the generator omits empty arrays for size — see `init(from:)`).
     private enum CodingKeys: String, CodingKey {

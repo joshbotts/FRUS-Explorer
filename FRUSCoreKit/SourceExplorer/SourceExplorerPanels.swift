@@ -25,6 +25,8 @@ import SourceNoteKit
 /// Version history:
 ///   1.0 — FRUS Explorer Light's S22c: out of `SourceExplorerView.swift` into FRUSCoreKit, with
 ///          `FilingManualLink` and `FilingPeriod` from the same file
+///   1.1 — 2026-12-23 (row L175, the owner's answer 807): an empty neighbors list has a state for a document with no
+///          source note, and a library's basis line names the collection with the library
 public enum SourceExplorerPanels {
 
     /// The honesty line that rides with every resolved scan. The index places the citation in a
@@ -247,9 +249,11 @@ public enum SourceExplorerPanels {
             }
             return String(localized: "source.explorer.related.basis.decimal",
                           defaultValue: "Same decimal file — \(location)")
-        case .presidentialLibrary(let library, _, _):
+        case .presidentialLibrary(let library, let collection, _):
+            // The query matches the library and the collection both, so the line names both.
+            let source = collection.isEmpty ? library : "\(library), \(collection)"
             return String(localized: "source.explorer.related.basis.library",
-                          defaultValue: "Same collection — \(library)")
+                          defaultValue: "Same collection — \(source)")
         default:
             return nil
         }
@@ -279,6 +283,10 @@ public enum SourceExplorerPanels {
         case subjectNumericUnkeyed
         /// Any other note the neighbour query has no key for.
         case unmatched
+        /// The document prints no source note, so there is nothing to read a key from (row L175). 50,880 numbered documents
+        /// at index version 81, 40,934 of them in volumes from 1906 or earlier, read as a note that cites nothing the app
+        /// recognizes.
+        case noSourceNote
     }
 
     /// Which empty state a note's Archival Neighbors list is in, static so a test drives the rule
@@ -327,6 +335,7 @@ public enum SourceExplorerPanels {
     /// (`IndexingPipeline.aliasFallbackServes`, landing round 2), so no list here is filled with
     /// documents matched by the central files' name.
     public static func relatedEmptyState(for parsed: ParsedSourceNote?, note: String) -> RelatedEmptyState {
+        guard !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return .noSourceNote }
         guard let parsed else { return .unmatched }
         let citesTheFile = CollectionKeying.isSubjectNumericCitation(parsed: parsed, note: note)
         // `relatedDocuments`' class arm, which it takes before the parse's own key: a citation

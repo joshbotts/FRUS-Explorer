@@ -219,6 +219,9 @@ struct CollectionDetailLoad {
 ///          volumes indexed on this device
 ///   1.9 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///          verb or pronoun a count governs agrees with it (the owner's answer 668), and "all" gives way at one
+///   1.10 — 2026-12-23 (row L175, the owner's answers 806 to 809): the repository and the lot read as a reader knows them, not as
+///          the authority's keys; Cited Over Time's caption says what a bar counts; and Pointed At, Not Printed is Unprinted
+///          Material, as in Source Explorer
 struct CollectionDetailView: View {
 
     /// Which of the detail's lists the reader has expanded past their preview of
@@ -229,7 +232,7 @@ struct CollectionDetailView: View {
         var related = false
         /// The Cited Across the Series list — the citing volumes.
         var volumes = false
-        /// The Pointed At, Not Printed list's volumes.
+        /// The Unprinted Material list's volumes.
         var pointerVolumes = false
     }
 
@@ -459,7 +462,7 @@ struct CollectionDetailView: View {
             // file and would answer `.naraCatalog` for both halves of this record, which is the
             // §1a error the whole wave exists to avoid.
             ProvenanceChip(source: .frusText)
-            if let repository = record.repository {
+            if let repository = record.repositoryName {
                 LabeledContent(
                     String(localized: "collection.detail.repository", defaultValue: "Repository"),
                     value: repository
@@ -471,7 +474,7 @@ struct CollectionDetailView: View {
                     value: "RG \(rg)"
                 )
             }
-            if let lot = record.lotFileNorm {
+            if let lot = record.lotNumber {
                 LabeledContent(
                     String(localized: "collection.detail.lot", defaultValue: "Lot File"),
                     value: lot
@@ -489,10 +492,11 @@ struct CollectionDetailView: View {
                             .textSelection(.enabled)
                     }
                     if record.aliases.count > Self.aliasDisplayCap {
-                        Text(String(format: String(
-                            localized: "collection.detail.aliases.more %lld",
-                            defaultValue: "%lld more variant forms"),
-                            Int64(record.aliases.count - Self.aliasDisplayCap)))
+                        Text(CountCopy.phrase(record.aliases.count - Self.aliasDisplayCap,
+                                              one: String(localized: "collection.detail.aliases.more.one",
+                                                          defaultValue: "%@ more spelling"),
+                                              many: String(localized: "collection.detail.aliases.more.many",
+                                                           defaultValue: "%@ more spellings")))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -519,15 +523,15 @@ struct CollectionDetailView: View {
             if let url = record.url {
                 Link(destination: url) {
                     Label(String(localized: "collection.detail.catalog.open",
-                                 defaultValue: "View in National Archives Catalog"),
+                                 defaultValue: "View in NARA Catalog"),
                           systemImage: "building.columns")
                 }
                 .help(String(localized: "browser.sources.catalog.help",
-                             defaultValue: "View this collection in the National Archives Catalog"))
+                             defaultValue: "View this collection in the NARA Catalog"))
             }
             if let naId = record.naId {
                 Text(String(format: String(localized: "collection.detail.catalog.naid %@",
-                                           defaultValue: "NAID %@ — resolved offline from the bundled index; no API key required."),
+                                           defaultValue: "NAID %@"),
                             naId))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -544,10 +548,10 @@ struct CollectionDetailView: View {
                 if stats.documentCount > 0 {
                     Text(CountCopy.phrase(stats.documentCount,
                                           one: String(localized: "collection.detail.local.counts.one",
-                                                      defaultValue: "%1$@ document in %2$@ of your indexed volumes cites this collection."),
+                                                      defaultValue: "In your indexed volumes, %1$@ document cites this collection."),
                                           many: String(localized: "collection.detail.local.counts.many",
-                                                       defaultValue: "%1$@ documents in %2$@ of your indexed volumes cite this collection."),
-                                          then: [stats.volumeCount.formatted()]))
+                                                       defaultValue: "In your indexed volumes, %1$@ documents in %2$@ cite this collection."),
+                                          then: [CountCopy.volumes(stats.volumeCount)]))
                         .font(.callout)
                     Button {
                         // S6/#241: window wherever windows exist (macOS; iPad with Stage
@@ -592,7 +596,7 @@ struct CollectionDetailView: View {
                     .disabled(isFetchingPlanSeeds)
                 } else {
                     Text(String(localized: "collection.detail.local.empty",
-                                defaultValue: "Nothing in your index cites this collection yet. Index more of its citing volumes to surface documents."))
+                                defaultValue: "None of your indexed volumes cites this collection. The volumes that do are listed below, under Cited Across the Series."))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -610,7 +614,7 @@ struct CollectionDetailView: View {
                         defaultValue: "In Your Library"))
         } footer: {
             Text(String(localized: "collection.detail.local.footer",
-                        defaultValue: "Counted from your own indexed volumes — the series-wide list below is independent of what you have downloaded."))
+                        defaultValue: "This counts only the volumes you’ve indexed. Cited Across the Series, below, covers every volume, downloaded or not."))
         }
     }
 
@@ -712,7 +716,7 @@ struct CollectionDetailView: View {
                         defaultValue: "Related Collections"))
         } footer: {
             Text(String(localized: "collection.detail.related.footer",
-                        defaultValue: "These collections appear alongside this one in the same volumes’ source lists. Ranking uses the overlap coefficient, so a broad umbrella record does not dominate. The link is at volume level: both collections fed the same compilation. It does not mean the same documents cite both."))
+                        defaultValue: "These collections are cited in the same volumes as this one, in a list of sources or in a document’s source note. Each bar shows what share of the less-cited collection’s volumes cite both, and the largest share comes first. The same volume doesn’t mean the same documents."))
         }
     }
 
@@ -739,9 +743,9 @@ struct CollectionDetailView: View {
             VStack(alignment: .trailing, spacing: 4) {
                 Text(CountCopy.phrase(item.sharedVolumeCount,
                                       one: String(localized: "collection.detail.related.shared.one",
-                                                  defaultValue: "%@ shared vol"),
+                                                  defaultValue: "%@ shared volume"),
                                       many: String(localized: "collection.detail.related.shared.many",
-                                                   defaultValue: "%@ shared vols")))
+                                                   defaultValue: "%@ shared volumes")))
                     .font(.caption)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
@@ -773,7 +777,7 @@ struct CollectionDetailView: View {
 
     /// `"Department of State · RG 59"` — whichever of the two the record carries, or `nil`.
     private static func provenanceCaption(for record: AuthorityCollectionRecord) -> String? {
-        let parts = [record.repository, record.recordGroup.map { "RG \($0)" }].compactMap { $0 }
+        let parts = [record.repositoryName, record.recordGroup.map { "RG \($0)" }].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
@@ -812,7 +816,7 @@ struct CollectionDetailView: View {
                 .axChartDescriptor(inspector: timelineTable, title: timelineExportTitle)
                 Text(String(format: String(
                     localized: "collection.detail.timeline.caption %@",
-                    defaultValue: "Citing volumes by coverage era (the citing-volume list × the manifest’s date ranges). %@"),
+                    defaultValue: "Each bar counts the volumes that cite this collection, and each volume is in one bar. %@"),
                     CollectionRelations.timelineNarrative(for: timeline)))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -917,10 +921,10 @@ struct CollectionDetailView: View {
             // an entry number into a request slip is citing the catalogue and should know it.
             ProvenanceChip(source: .naraCatalog)
             VStack(alignment: .leading, spacing: 4) {
-                Text(String(format: String(
-                    localized: "collection.detail.divided.intro %lld",
-                    defaultValue: "NARA later distributed material cited as this lot across %lld catalog series."),
-                    Int64(claimants.count)))
+                // Two or more, always: the claimants' file holds no lot with one.
+                Text(String(format: String(localized: "collection.detail.divided.intro %@",
+                                           defaultValue: "NARA divided this lot file across %@ series."),
+                            claimants.count.formatted()))
                     .font(.callout)
                 if let naId = record.naId, claimants.contains(where: { $0.naId == naId }) {
                     Text(String(localized: "collection.detail.divided.oneOfThem",
@@ -964,9 +968,9 @@ struct CollectionDetailView: View {
         } footer: {
             Text(CountCopy.phrase(LotClaimantsIndexStore.shared?.lots.count ?? 0,
                                   one: String(localized: "collection.detail.divided.footer.one",
-                                              defaultValue: "From the bundled lot-claimants index — %@ lot series-wide is claimed by more than one NARA series. Offline; no API key required."),
+                                              defaultValue: "FRUS cites %@ lot that NARA divided among more than one series."),
                                   many: String(localized: "collection.detail.divided.footer.many",
-                                               defaultValue: "From the bundled lot-claimants index — %@ lots series-wide are claimed by more than one NARA series. Offline; no API key required.")))
+                                               defaultValue: "FRUS cites %@ lots that NARA divided among more than one series.")))
         }
     }
 
@@ -1008,9 +1012,9 @@ struct CollectionDetailView: View {
         WrappingFooterSection {
             Text(CountCopy.phrase(pointers.total,
                                   one: String(localized: "collection.detail.unprinted.counts.one",
-                                              defaultValue: "FRUS editors point at unprinted material here %1$@ time, across %2$@."),
+                                              defaultValue: "In %2$@, the editors’ footnotes cite unprinted records in this collection once."),
                                   many: String(localized: "collection.detail.unprinted.counts.many",
-                                               defaultValue: "FRUS editors point at unprinted material here %1$@ times, across %2$@."),
+                                               defaultValue: "In %2$@, the editors’ footnotes cite unprinted records in this collection %1$@ times."),
                                   then: [CountCopy.volumes(pointers.volumes.count)]))
                 .font(.callout)
             ForEach(showsAllPointerVolumes
@@ -1059,10 +1063,10 @@ struct CollectionDetailView: View {
             }
         } header: {
             Text(String(localized: "collection.detail.unprinted.header",
-                        defaultValue: "Pointed At, Not Printed"))
+                        defaultValue: "Unprinted Material"))
         } footer: {
             Text(String(localized: "collection.detail.unprinted.footer",
-                        defaultValue: "Counted from editors’ footnotes naming material FRUS did not print. A separate body of evidence from the counts above, which record where printed documents were drawn from — the two are never added together."))
+                        defaultValue: "These are records the editors cite but don’t print. The counts above are of documents the volumes print, so the two are never added together."))
         }
     }
 
@@ -1247,19 +1251,21 @@ struct CollectionDetailView: View {
     /// always equals the "N documents in M volumes" line above the button.
     private func loadNeighbors(for target: CollectionNeighborsTarget,
                                scopeVolumeIds: Set<String>?) async -> ArchivalNeighborsResult {
-        guard let pipeline = appState.indexingPipeline else { return ([], 0, nil) }
-        if let cls = target.decimalClass {
-            return (try? await pipeline.archivalNeighbors(
-                forLotFile: nil, recordGroup: nil, series: nil,
-                repository: nil, decimalClass: cls,
-                scopeVolumeIds: scopeVolumeIds)) ?? ([], 0, nil)
+        let record = record
+        return await .ofSource(in: appState.indexingPipeline) {
+            if let cls = target.decimalClass {
+                return try await $0.archivalNeighbors(
+                    forLotFile: nil, recordGroup: nil, series: nil,
+                    repository: nil, decimalClass: cls,
+                    scopeVolumeIds: scopeVolumeIds)
+            }
+            return try await $0.collectionNeighbors(
+                lotFileNorm: record.lotFileNorm,
+                repository: record.repository,
+                recordGroup: record.recordGroup,
+                names: [record.name] + record.aliases,
+                scopeVolumeIds: scopeVolumeIds)
         }
-        return (try? await pipeline.collectionNeighbors(
-            lotFileNorm: record.lotFileNorm,
-            repository: record.repository,
-            recordGroup: record.recordGroup,
-            names: [record.name] + record.aliases,
-            scopeVolumeIds: scopeVolumeIds)) ?? ([], 0, nil)
     }
     #endif
 }

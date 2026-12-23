@@ -905,16 +905,16 @@ extension CompilationView {
     /// over an empty sheet, in both scopes, after a relaunch too (R6, PH18).
     static func sourceNeighbors(for target: VolumeSourceNeighborsTarget, pipeline: IndexingPipeline?,
                                 scopeVolumeIds: Set<String>?) async -> ArchivalNeighborsResult {
-        guard let pipeline else { return ([], 0, nil) }
-        return (try? await pipeline.archivalNeighbors(
-            forLotFile:   target.lotFile,
-            recordGroup:  target.recordGroup,
-            series:       target.series,
-            repository:   target.repository,
-            decimalClass: target.decimalClass,
-            jobNumber:    target.jobNumber,
-            aliasFallback: target.aliasFallback,
-            scopeVolumeIds: scopeVolumeIds
-        )) ?? ([], 0, nil)
+        await .ofSource(in: pipeline) {
+            try await $0.archivalNeighbors(
+                forLotFile:   target.lotFile,
+                recordGroup:  target.recordGroup,
+                series:       target.series,
+                repository:   target.repository,
+                decimalClass: target.decimalClass,
+                jobNumber:    target.jobNumber,
+                aliasFallback: target.aliasFallback,
+                scopeVolumeIds: scopeVolumeIds)
+        }
     }
 }

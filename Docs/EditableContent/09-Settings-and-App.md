@@ -1791,7 +1791,7 @@ Open Document
 <!-- END SOURCE: series.provenance.topCollections.method.v4.one/.many -->
 
 #### Digitized Scans
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 2301–2302 | key: source.explorer.scans.header.v2 -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 2309–2310 | key: source.explorer.scans.header.v2 -->
 
 Digitized Scans
 
