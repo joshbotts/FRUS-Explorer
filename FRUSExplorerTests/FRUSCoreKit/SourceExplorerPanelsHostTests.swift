@@ -88,7 +88,7 @@ struct SourceExplorerPanelsHostTests {
         let day = DecimalFileSegment.DocumentDay(year: 1963, month: 2, day: 21)
         #expect(SourceExplorerView.subjectNumericCitation(parsed: parsed, note: Self.note1963, documentDay: day)
                 == SourceExplorerPanels.subjectNumericCitation(parsed: parsed, note: Self.note1963, documentDay: day))
-        #expect(SourceExplorerView.relatedEmptyState(for: nil, note: "") == .unmatched)
+        #expect(SourceExplorerView.relatedEmptyState(for: nil, note: "") == .noSourceNote)
     }
     #endif
 }

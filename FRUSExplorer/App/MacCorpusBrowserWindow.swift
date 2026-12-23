@@ -2301,8 +2301,8 @@ private struct CorpusSectionDocumentView: View {
             // is asked whether it has this one (row L175, the owner's answer 820).
             if canReadSectionDirectly {
                 isLoading = false
-            } else if isPersonsSection || isSourcesSection {
-                volumeIndexed = appState.indexingPipeline.map { SectionNeedsIndex(section).isMet(by: $0, for: volumeId) } == true
+            } else if let list = SectionNeedsIndex(section).list {
+                volumeIndexed = (try? appState.indexingPipeline?.canShow(list, of: volumeId)) == true
                 isLoading = false
             } else {
                 await loadDocuments()

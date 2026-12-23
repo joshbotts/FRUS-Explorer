@@ -1005,12 +1005,13 @@ public final class BrowserViewModel {
     }
 
     /// Whether the index can show `section` of the volume: a chapter from the volume's first documents on, and its list of persons or
-    /// of sources once that list is there, which a pass stores last (row L175). A page that draws the answer hears it change, as it
-    /// does ``isIndexed(_:)``'s.
+    /// of sources once that list is there, which a pass stores last (row L175).
+    ///
+    /// ``isIndexed(_:)`` is asked for a list too: a page that draws the answer hears that one change, as a pass ends.
     public func isIndexed(_ section: VolumeSection, of volumeId: String) -> Bool {
-        guard let pipeline = indexingPipeline else { return false }
-        _ = appIsVolumeIndexed?(volumeId)
-        return SectionNeedsIndex(section).isMet(by: pipeline, for: volumeId)
+        let hasDocuments = isIndexed(volumeId)
+        guard let list = SectionNeedsIndex(section).list else { return hasDocuments }
+        return (try? indexingPipeline?.canShow(list, of: volumeId)) == true
     }
 
     /// Whether nothing of the volume is on the device, neither its file nor its documents in the index, as after a

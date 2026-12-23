@@ -3833,7 +3833,7 @@ You can browse this volume’s contents now. Index it to search inside it and op
 
 *Under *Not Indexed Yet*, over **Index Now**. The page said that the volume has no list of persons.*
 
-<!-- SOURCE: FRUSExplorer/Browser/CompilationDocumentsPresentation.swift | SectionNeedsIndex.detail | lines: 399–400 | key: browser.compilation.indexRequired.persons | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Browser/CompilationDocumentsPresentation.swift | SectionNeedsIndex.detail | lines: 398–399 | key: browser.compilation.indexRequired.persons | shared: iOS only -->
 
 This volume has a list of persons. Index the volume to see it here.
 
@@ -3841,7 +3841,7 @@ This volume has a list of persons. Index the volume to see it here.
 
 #### A volume’s Sources, before the volume is indexed — iPhone and iPad
 
-<!-- SOURCE: FRUSExplorer/Browser/CompilationDocumentsPresentation.swift | SectionNeedsIndex.detail | lines: 402–403 | key: browser.compilation.indexRequired.sources | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Browser/CompilationDocumentsPresentation.swift | SectionNeedsIndex.detail | lines: 401–402 | key: browser.compilation.indexRequired.sources | shared: iOS only -->
 
 This volume lists its sources. Index the volume to see them here.
 
@@ -3851,7 +3851,7 @@ This volume lists its sources. Index the volume to see them here.
 
 *The button is at the top of the volume’s own page.*
 
-<!-- SOURCE: FRUSExplorer/Browser/CompilationDocumentsPresentation.swift | SectionNeedsIndex.macDetail | lines: 414–415 | key: corpus.section.needsIndex.persons | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Browser/CompilationDocumentsPresentation.swift | SectionNeedsIndex.macDetail | lines: 413–414 | key: corpus.section.needsIndex.persons | shared: macOS only -->
 
 This volume has a list of persons. Index the volume from its page to see it here.
 
@@ -3859,7 +3859,7 @@ This volume has a list of persons. Index the volume from its page to see it here
 
 #### A volume’s Sources, before the volume is indexed — Mac
 
-<!-- SOURCE: FRUSExplorer/Browser/CompilationDocumentsPresentation.swift | SectionNeedsIndex.macDetail | lines: 417–418 | key: corpus.section.needsIndex.sources | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Browser/CompilationDocumentsPresentation.swift | SectionNeedsIndex.macDetail | lines: 416–417 | key: corpus.section.needsIndex.sources | shared: macOS only -->
 
 This volume lists its sources. Index the volume from its page to see them here.
 

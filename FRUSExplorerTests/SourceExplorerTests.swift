@@ -1338,7 +1338,7 @@ struct SubjectNumericExplorerTests {
     private static let panelKeys = [
         "source.explorer.subjectNumeric.typeValue", "source.explorer.subjectNumeric.designation",
         "source.explorer.subjectNumeric.block", "source.explorer.subjectNumeric.period",
-        "source.explorer.subjectNumeric.cite.note", "source.explorer.subjectNumeric.hint",
+        "source.explorer.subjectNumeric.hint",
     ]
 
     /// A twin's source without its comment lines.
@@ -1441,7 +1441,7 @@ struct SubjectNumericExplorerTests {
     /// The two Source Explorer views are hand-written per platform, and a change has reached one
     /// and missed the other before. Each must call the reader with the raw note and the document's
     /// day — the iOS view once, in `provenanceSection`; the Mac view in both of its boxes — draw
-    /// the panel from it, carry the panel's six strings, and return from its own `load()` before
+    /// the panel from it, carry the panel's five strings, and return from its own `load()` before
     /// the query switch.
     ///
     /// This is a source scan: it shows each view is WRITTEN to skip the search, at the statement
@@ -1463,6 +1463,8 @@ struct SubjectNumericExplorerTests {
             for key in Self.panelKeys {
                 #expect(code.contains("\"\(key)\""), "\(path) lacks \(key)")
             }
+            // What to ask an archivist for is one sentence of the kit's for both, since row L175.
+            #expect(code.contains("SourceExplorerCopy.subjectNumericRequest(designation:"), "\(path) doesn't say what to ask for")
             // A CALL of the panel, not its declaration alone, and handed the citation just read.
             let panel = path.hasSuffix("MacSourceExplorerView.swift") ? "subjectNumericBox" : "subjectNumericPanel"
             let draws = Self.callSites(of: panel, in: code)

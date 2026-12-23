@@ -797,7 +797,8 @@ struct CompilationDocumentLoadingTests {
             """)
     }
 
-    @Test("The three routed section kinds outrank everything, including a failure")
+    /// Since row L175 the two lists wait for the index, as a chapter does (`theTwoListsWaitForTheIndex(_:)`).
+    @Test("A section of prose outranks everything, and the two lists outrank the load, a failure included")
     func routedSectionKindsOutrankTheLoadState() {
         let failed = BrowserDocumentLoadState.failed(BrowserIndexingError.pipelineUnavailable)
         #expect(CompilationDocumentsPresentation.resolve(
@@ -805,10 +806,10 @@ struct CompilationDocumentLoadingTests {
             isIndexing: true, isIndexed: false, loadState: failed) == .readDirectly)
         #expect(CompilationDocumentsPresentation.resolve(
             canReadDirectly: false, isPersonsList: true, isSourcesList: false,
-            isIndexing: true, isIndexed: false, loadState: failed) == .personsList)
+            isIndexing: false, isIndexed: true, loadState: failed) == .personsList)
         #expect(CompilationDocumentsPresentation.resolve(
             canReadDirectly: false, isPersonsList: false, isSourcesList: true,
-            isIndexing: true, isIndexed: false, loadState: failed) == .sourcesList)
+            isIndexing: false, isIndexed: true, loadState: failed) == .sourcesList)
         // WHY THE ORDER IS SAFE, measured rather than assumed. These three kinds DO load: the
         // keyed `.task` tests only `isIndexed`, so on an indexed volume it calls `loadDocuments`
         // for a persons, sources or prose-readable section exactly as for any other — a
