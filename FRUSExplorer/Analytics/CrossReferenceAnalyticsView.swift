@@ -225,7 +225,8 @@ private struct HeatCell: Identifiable, Equatable {
 ///          open, and no longer asks for a volume to be indexed
 ///   1.12 — 2026-12-23 (row L176, the owner's answer 838): says how many references name no one document, and that a
 ///          chart is empty for the years and the scope chosen; a chart whose read failed says so; an export names the
-///          years only once they are narrowed; and references are "received" and "made", never a degree
+///          years only once they are narrowed; and references are "received" and "made", never a degree. A window that
+///          comes back while the app starts loads as soon as there is a store
 ///
 /// ## An empty marker, deliberately — and the assessment that chose it
 /// This surface takes no parameters, so a window value carries no information and every value is
@@ -413,9 +414,11 @@ struct CrossReferenceAnalyticsView: View {
         #if os(macOS)
         .frame(minWidth: 720, minHeight: 600)
         #endif
-        .task {
+        // Keyed on there being a store, as the People list is. A window that comes back while the app starts has none to
+        // read yet, and said that there were no references until the launch's work was over (row L176).
+        .task(id: appState.crossReferenceStore == nil) {
             seedDefaultYearRange()
-            guard !didLoad else { return }
+            guard !didLoad, appState.crossReferenceStore != nil else { return }
             didLoad = true
             await loadAll()
         }

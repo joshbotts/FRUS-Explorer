@@ -143,7 +143,8 @@ enum PersonAnalyticsMode: String, CaseIterable, Codable, Hashable {
 ///   1.12 — 2026-12-23 (row L176, the owner's answer 838): it counts documents and says so, a decade's share is the
 ///          decade's own, and both charts say that few volumes tag people for the years before 1952. A line stands at
 ///          zero where a volume that tags people has documents and none names the person, and breaks where none has any
-///          (the kit's `ChartLine`); a decade counts whole, and the charts say so when the years chosen cut one
+///          (the kit's `ChartLine`); a decade counts whole, and the charts say so when the years chosen cut one. A window
+///          that comes back while the app starts loads as soon as there is a store
 struct PersonAnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -562,7 +563,9 @@ struct PersonAnalyticsView: View {
         } message: {
             Text(exportError ?? "")
         }
-        .task {
+        // Keyed on there being a store, as the People list is. A window that comes back while the app starts has none to
+        // read yet, and said that no one is tagged in these years until the launch's work was over (row L176).
+        .task(id: appState.personMentionStore == nil) {
             seedDefaultYearRange()
             await loadRanking()
         }
