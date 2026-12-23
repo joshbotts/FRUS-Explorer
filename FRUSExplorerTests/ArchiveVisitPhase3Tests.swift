@@ -2121,7 +2121,7 @@ struct ArchiveVisitStoredClassKeyTests {
             researchQuestion: nil, facts: { _ in nil },
             references: [(key: "lot|64D199", form: .lotFile, label: "Lot 64 D 199",
                           repository: "Department of State", lotAsPrinted: "64 D 199",
-                          seedings: [.init(volumeId: "frus1964-68v30", documentId: "d1",
+                          seedings: [.init(volumeId: "frus1964-68v30", documentId: "d1", noteOrdinal: 1,
                                            citation: "c", footnoteLabel: "2",
                                            rawText: "Not printed. (Lot 64 D 199)", inherited: false)])],
             claimants: { _ in nil })

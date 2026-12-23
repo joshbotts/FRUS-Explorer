@@ -384,6 +384,7 @@ public enum TripPacketBuilder {
                 refGrouped[key]?.seedings.append(.init(
                     volumeId: document.volumeId,
                     documentId: document.documentId,
+                    noteOrdinal: citation.noteOrdinal,
                     citation: dataSource.citation(volumeId: document.volumeId,
                                                   documentId: document.documentId,
                                                   printedNumber: printedNumbers[documentKey]),

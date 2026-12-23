@@ -236,7 +236,7 @@ struct TripPacketModelTests {
             references: [(key: "coll|Truman Library|PSF", form: .collection,
                           label: "Truman Library, PSF", repository: "Truman Library",
                           lotAsPrinted: nil,
-                          seedings: [.init(volumeId: "frus1948v05", documentId: "d3",
+                          seedings: [.init(volumeId: "frus1948v05", documentId: "d3", noteOrdinal: 1,
                                            citation: "FRUS 1948 V, Document 3.",
                                            footnoteLabel: "1",
                                            rawText: "Truman Library, PSF, Berlin.",
@@ -313,7 +313,7 @@ struct TripPacketModelTests {
     @Test("A unit cited in both channels becomes one target with claims kept apart")
     func channelsMergeUnderOneKey() {
         let seeding = TripPacketModel.RefSeeding(
-            volumeId: "v9", documentId: "d9", citation: "FRUS 1950 I, Document 9",
+            volumeId: "v9", documentId: "d9", noteOrdinal: 2, citation: "FRUS 1950 I, Document 9",
             footnoteLabel: "2", rawText: "Not printed. (Lot 62 D 1, CF 1)", inherited: false)
         let model = TripPacketModel.build(
             groups: [group("lot|62D1", category: .lotFile, repository: nil, naId: "123",
@@ -335,7 +335,7 @@ struct TripPacketModelTests {
     @Test("A pointed-at-only unit mints a target of its own")
     func pointedAtOnlyMintsTarget() {
         let seeding = TripPacketModel.RefSeeding(
-            volumeId: "v9", documentId: "d9", citation: "FRUS 1950 I, Document 9",
+            volumeId: "v9", documentId: "d9", noteOrdinal: 1, citation: "FRUS 1950 I, Document 9",
             footnoteLabel: "1", rawText: "Truman Library, PSF, not printed.", inherited: false)
         let model = TripPacketModel.build(
             groups: [], documentYears: [], unresolvedLotCount: 0, unresolvedDocumentCount: 0,

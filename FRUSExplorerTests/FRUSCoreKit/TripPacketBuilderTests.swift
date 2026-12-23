@@ -523,6 +523,21 @@ struct TripPacketBuilderTests {
         #expect(model.referenceCoverage.documentsScanned == 2)
     }
 
+    /// The footnote a citation is in is carried from the index, so two citations in one footnote are counted as one (row L175).
+    @MainActor
+    @Test("The refs channel carries which footnote each citation is in")
+    func refsChannelCarriesTheFootnote() async throws {
+        func cites(_ ordinal: Int, _ words: String) -> ExternalCitation {
+            ExternalCitation(anchor: "lotFile", repository: "Department of State", collection: nil, lotFile: "64 D 199",
+                             lotFileNorm: "64D199", fileId: nil, inherited: false, rawText: words, noteOrdinal: ordinal, noteLabel: "2")
+        }
+        let stub = Stub(citations: ["v1/d1": [cites(1, "Lot 64 D 199, CF 1"), cites(1, "Lot 64 D 199, CF 2"), cites(3, "Lot 64 D 199, CF 3")]])
+        let model = await TripPacketBuilder.build(documents: [("v1", "d1")], researchQuestion: nil, dataSource: stub)
+        let lot = try #require(model.targets.first)
+        #expect(lot.pointedAt.map(\.noteOrdinal) == [1, 1, 3])
+        #expect(lot.footnoteCount == 2)
+    }
+
     /// Decision 191 (index version 76) gives the pointed-at table two kinds of row more. A
     /// subject-numeric class has the class anchor, and is a target since L63, under the
     /// Subject-Numeric File's label and category; a Central Foreign Policy File citation names no

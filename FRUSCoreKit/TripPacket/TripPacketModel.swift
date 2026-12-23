@@ -300,6 +300,9 @@ public struct TripPacketModel: Equatable, Sendable {
         public let volumeId: String
         /// The citing document's id.
         public let documentId: String
+        /// Where the footnote stands among its document's notes, as the index stores it (`ExternalCitation.noteOrdinal`): what tells
+        /// two footnotes apart, which ``footnoteLabel`` can't.
+        public let noteOrdinal: Int
         /// The history.state.gov-style citation, formatted at build.
         public let citation: String
         /// The label the VOLUME printed for the footnote carrying the reference, or `nil` when
@@ -320,15 +323,19 @@ public struct TripPacketModel: Equatable, Sendable {
         public let inherited: Bool
 
         /// The memberwise initialiser, spelt out because a synthesized one is never `public`.
-        public init(volumeId: String, documentId: String, citation: String, footnoteLabel: String?,
+        public init(volumeId: String, documentId: String, noteOrdinal: Int, citation: String, footnoteLabel: String?,
                     rawText: String, inherited: Bool) {
             self.volumeId = volumeId
             self.documentId = documentId
+            self.noteOrdinal = noteOrdinal
             self.citation = citation
             self.footnoteLabel = footnoteLabel
             self.rawText = rawText
             self.inherited = inherited
         }
+
+        /// The footnote this citation is in, for counting footnotes: one can cite a file twice, or two files (row L175).
+        public var footnote: String { "\(volumeId)/\(documentId)#\(noteOrdinal)" }
     }
 
     /// A lot target's access status, stated at the grain the data supports (§3a).
@@ -469,7 +476,7 @@ public struct TripPacketModel: Equatable, Sendable {
         public let seriesYears: String?
         /// Documents published FROM this unit (their source notes name it).
         public let drawnFrom: [Group.DocumentRef]
-        /// Footnotes citing this unit, unprinted.
+        /// The citations of this unit in footnotes, unprinted. A footnote that cites it twice has two.
         public let pointedAt: [RefSeeding]
         /// The claimant-aware access line, when anything is measured or divided.
         public let restriction: TargetRestriction?
@@ -480,6 +487,9 @@ public struct TripPacketModel: Equatable, Sendable {
 
         public var id: String { key }
         public var canHeadChapter: Bool { facility.chapterHeading != nil }
+        /// How many footnotes cite the unit, each once however often it cites it (row L175). ``pointedAt`` was counted as footnotes
+        /// until then: at index version 81, 67,632 citations are in 59,515 footnotes.
+        public var footnoteCount: Int { TripPacketModel.footnoteCount(of: pointedAt) }
         /// Whether the Department of State still holds the target's records (``ResearchFacility/stateDepartment``), which puts
         /// it in a group of its own, neither at a repository nor unplaced.
         public var isStillAtState: Bool { facility == .stateDepartment }
@@ -536,6 +546,9 @@ public struct TripPacketModel: Equatable, Sendable {
             decimalClass.first?.isLetter == true
         }
     }
+
+    /// How many footnotes `citations` are in. Over several targets, a footnote that cites two of them is one.
+    public static func footnoteCount(of citations: [RefSeeding]) -> Int { Set(citations.map(\.footnote)).count }
 
     /// The groups, most-cited first — the DRAWN-FROM channel as built, kept for the
     /// substitute/coverage denominators and the unresolved accounting. The artifact renders

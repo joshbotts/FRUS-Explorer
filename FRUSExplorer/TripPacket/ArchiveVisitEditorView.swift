@@ -1127,7 +1127,7 @@ struct ArchiveVisitEditorView: View {
             }
         }
         if !target.pointedAt.isEmpty {
-            Text(CountCopy.phrase(target.pointedAt.count,
+            Text(CountCopy.phrase(target.footnoteCount,
                                   one: String(localized: "archiveVisit.claim.pointedAt.header.one",
                                               defaultValue: "Cited in %@ footnote, not printed"),
                                   many: String(localized: "archiveVisit.claim.pointedAt.header.many",
@@ -1189,7 +1189,7 @@ struct ArchiveVisitEditorView: View {
                                                        defaultValue: "%@ documents published from this file")))
         }
         if !target.pointedAt.isEmpty {
-            let n = target.pointedAt.count
+            let n = target.footnoteCount
             parts.append(CountCopy.phrase(n,
                                           one: String(localized: "archiveVisit.row.pointedAt.one",
                                                       defaultValue: "cited in %@ footnote"),

@@ -170,7 +170,7 @@ struct TripPacketExporterTests {
                  label: "Kennedy Library, President's Office Files",
                  repository: "Kennedy Library", lotAsPrinted: nil,
                  seedings: [
-                    .init(volumeId: "frus1961-63v14", documentId: "d7",
+                    .init(volumeId: "frus1961-63v14", documentId: "d7", noteOrdinal: 2,
                           citation: "FRUS 1961-63 XIV, Document 7.", footnoteLabel: "2",
                           rawText: "Kennedy Library, President's Office Files, Berlin; not printed.",
                           inherited: false),
@@ -234,11 +234,11 @@ struct TripPacketExporterTests {
                 (key: "lot|64D199", form: .lotFile, label: "Lot 64 D 199",
                  repository: "Department of State", lotAsPrinted: "64 D 199",
                  seedings: [
-                    .init(volumeId: "frus1948v02", documentId: "d40",
+                    .init(volumeId: "frus1948v02", documentId: "d40", noteOrdinal: 3,
                           citation: "FRUS 1948 II, Document 40.", footnoteLabel: "3",
                           rawText: "Not printed. (Department of State, Lot 64 D 199, CF 1)",
                           inherited: false),
-                    .init(volumeId: "frus1948v02", documentId: "d41",
+                    .init(volumeId: "frus1948v02", documentId: "d41", noteOrdinal: 2,
                           citation: "FRUS 1948 II, Document 41.", footnoteLabel: "2",
                           rawText: "Ibid., CF 2, not printed.",
                           inherited: true),
@@ -247,7 +247,7 @@ struct TripPacketExporterTests {
                 (key: "lot|99Z999", form: .lotFile, label: "Lot 99 Z 999",
                  repository: "Department of State", lotAsPrinted: "99 Z 999",
                  seedings: [
-                    .init(volumeId: "frus1948v02", documentId: "d42",
+                    .init(volumeId: "frus1948v02", documentId: "d42", noteOrdinal: 5,
                           citation: "FRUS 1948 II, Document 42.", footnoteLabel: "5",
                           rawText: "Memorandum of conversation, in Department of State, "
                               + "Lot 99 Z 999, Box 4; not printed.",
@@ -381,6 +381,34 @@ struct TripPacketExporterTests {
             The rendered header must carry both channels as separate counts — a single total \
             would erase the #783 separation at the first line a reader sees.
             """)
+    }
+
+    /// One lot is cited three times by two of document 40's footnotes, and one of the two cites a second lot as well. The packet said
+    /// "cited in 6 footnotes" at its head and "Cited in 3 footnotes" under the first lot, because it counted citations. Two notes of
+    /// a document can print one number, since numbering restarts inside an attachment, so document 41's two stay two.
+    @Test("A footnote is counted once, however often it cites a file and however many files it cites")
+    func footnotesAreCountedOnce() throws {
+        func cited(_ document: String, _ ordinal: Int, _ words: String) -> TripPacketModel.RefSeeding {
+            .init(volumeId: "frus1948v02", documentId: document, noteOrdinal: ordinal, citation: "FRUS 1948 II, Document \(document.dropFirst()).",
+                  footnoteLabel: "2", rawText: words, inherited: false)
+        }
+        let model = TripPacketModel.build(
+            groups: [], documentYears: [1948], unresolvedLotCount: 0, unresolvedDocumentCount: 0, researchQuestion: nil, facts: { _ in nil },
+            references: [
+                (key: "lot|99Z998", form: .lotFile, label: "Lot 99 Z 998", repository: "Department of State", lotAsPrinted: "99 Z 998",
+                 seedings: [cited("d40", 1, "Lot 99 Z 998, Box 1"), cited("d40", 1, "Lot 99 Z 998, Box 2"), cited("d40", 4, "Lot 99 Z 998, Box 3")]),
+                (key: "lot|99Z999", form: .lotFile, label: "Lot 99 Z 999", repository: "Department of State", lotAsPrinted: "99 Z 999",
+                 seedings: [cited("d40", 1, "Lot 99 Z 999"), cited("d41", 1, "Lot 99 Z 999"), cited("d41", 7, "Lot 99 Z 999")]),
+            ],
+            referenceCoverage: .init(documentsWithReferences: 2, documentsScanned: 2), claimants: { _ in nil })
+        #expect(model.targets.map(\.footnoteCount) == [2, 3])
+        let text = exporter(model: model).export()
+        #expect(text.contains("\n2 research targets across 1 repository · cited in 4 footnotes\n"), "\(text.prefix(300))")
+        let first = try #require(Self.section(of: text, headed: "### Lot 99 Z 998"))
+        #expect(first.hasPrefix("\nCited in 2 footnotes\n"), "\(first)")
+        #expect(first.components(separatedBy: "Cited as:").count - 1 == 3, "each citation keeps a line of its own: \(first)")
+        #expect(text.contains("  - Lot 99 Z 998 (cited in 2 footnotes)"), "the email's count: \(text)")
+        #expect(text.contains("  - Lot 99 Z 999 (cited in 3 footnotes)"), "\(text)")
     }
 
     // MARK: - Presidential libraries are repositories (#1459)
@@ -728,11 +756,11 @@ struct TripPacketExporterTests {
     @Test("A footnote with no printed number claims none, and a symbol prints as printed")
     func unnumberedAndSymbolFootnotes() {
         let unnumbered = TripPacketModel.RefSeeding(
-            volumeId: "frus1948v02", documentId: "d43",
+            volumeId: "frus1948v02", documentId: "d43", noteOrdinal: 1,
             citation: "FRUS 1948 II, Document 43.", footnoteLabel: nil,
             rawText: "Lot 99 Z 999, Box 5; not printed.", inherited: false)
         let symbol = TripPacketModel.RefSeeding(
-            volumeId: "frus1948v02", documentId: "d44",
+            volumeId: "frus1948v02", documentId: "d44", noteOrdinal: 1,
             citation: "FRUS 1948 II, Document 44.", footnoteLabel: "*",
             rawText: "Lot 99 Z 999, Box 6; not printed.", inherited: false)
 
@@ -1901,7 +1929,8 @@ struct TripPacketExporterTests {
     @Test("What an email leaves out is not said to be listed above")
     func emailPointsAtNoList() {
         let seedings = (1...11).map {
-            TripPacketModel.RefSeeding(volumeId: "frus1958-60v08", documentId: "d\($0)", citation: "FRUS 1958–60 VIII, Document \($0).",
+            TripPacketModel.RefSeeding(volumeId: "frus1958-60v08", documentId: "d\($0)", noteOrdinal: 1,
+                                       citation: "FRUS 1958–60 VIII, Document \($0).",
                                        footnoteLabel: "2", rawText: "Department of State, Lot 99 Z 999; not printed.", inherited: false)
         }
         let model = TripPacketModel.build(

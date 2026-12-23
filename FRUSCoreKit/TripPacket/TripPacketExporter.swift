@@ -185,6 +185,7 @@ enum TripPacketEnglish {
 ///          files, which it said nothing of, and counts as unknown only the documents with no source note; a sentence that
 ///          points at the target list has a second form for when the list is off; and a draft that is copied alone no longer
 ///          says "listed above"
+///   2.15 — 2026-12-23 (row L175, the owner's answer 819): footnotes are counted, not the citations in them
 public struct TripPacketExporter {
 
     /// The packet to render.
@@ -333,7 +334,7 @@ public struct TripPacketExporter {
         let targets = facilityScope == nil ? includedTargets : scopedTargets
         let facilities = orderedFacilities(in: targets)
         let drawnDocuments = Set(targets.flatMap { $0.drawnFrom.map(\.id) }).count
-        let footnotes = targets.reduce(0) { $0 + $1.pointedAt.count }
+        let footnotes = TripPacketModel.footnoteCount(of: targets.flatMap(\.pointedAt))
         // Two counts, never summed: a document published FROM a file and a footnote that
         // CITES one are different assertions (§3d), and a single total would erase that.
         var counts = TripPacketEnglish.count(targets.count, "research target", "research targets")
@@ -1338,7 +1339,7 @@ public struct TripPacketExporter {
                          + " published from this file")
         }
         if !target.pointedAt.isEmpty {
-            parts.append("cited in " + TripPacketEnglish.count(target.pointedAt.count, "footnote", "footnotes"))
+            parts.append("cited in " + TripPacketEnglish.count(target.footnoteCount, "footnote", "footnotes"))
         }
         return parts.joined(separator: " · ")
     }
