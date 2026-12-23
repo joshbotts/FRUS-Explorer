@@ -1484,32 +1484,7 @@ struct WordCloudView: View {
 
 
     private var loadingView: some View {
-        VStack(spacing: 12) {
-            if let fraction = progressModel.fraction {
-                ProgressView(value: fraction)
-                    .progressViewStyle(.linear)
-                    .frame(maxWidth: 240)
-                Text(verbatim: "\(Int(fraction * 100))%")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-            } else {
-                ProgressView()
-            }
-            // **"A moment" was never true, and there is no longer a precompute to make it true.**
-            // A corpus cloud runs the on-device language tagger over every indexed document —
-            // hundreds of thousands of them — which is minutes, not moments. The background
-            // precompute that was supposed to hide this cost was removed: it ran the same work
-            // until iOS terminated the app for CPU use, and any result it did write was
-            // invalidated by the next volume indexed. So the honest thing is to say the cost up
-            // front. The progress bar above is determinate for exactly these scopes, so the
-            // reader can see it moving rather than trusting a spinner.
-            Text(Self.loadingMessage(for: scope))
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding()
+        WordCloudLoadingView(fraction: progressModel.fraction, message: Self.loadingMessage(for: scope))
     }
 
     private var emptyView: some View {
@@ -2198,6 +2173,61 @@ struct WordCloudView: View {
         /// word re-runs the spiral packer — the placed set backfills from the fetched
         /// surplus rather than relying on a term-count change.
         let hidden: Set<String>
+    }
+}
+
+/// What stands where a cloud will be while it is counted: a bar, or a spinner until the count says how far it is, over what
+/// the count takes.
+///
+/// It scrolls where it is taller than its room. At the largest text sizes the sentences on a range of dates, and on the whole
+/// series, are taller than an iPhone's screen, and what was cut off was their last clause: that closing the screen stops the
+/// count.
+///
+/// Version history:
+///   1.0 — row L172: lifted out of `WordCloudView`, and made to scroll
+struct WordCloudLoadingView: View {
+    /// How much of the count is done, from 0 to 1, or `nil` until it says.
+    let fraction: Double?
+    /// What the count takes: `WordCloudView.loadingMessage(for:)`.
+    let message: String
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+                .scrollBounceBehavior(.basedOnSize)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// The bar and the text, as wide as the screen and as tall as they need.
+    private var content: some View {
+        VStack(spacing: 12) {
+            if let fraction {
+                ProgressView(value: fraction)
+                    .progressViewStyle(.linear)
+                    .frame(maxWidth: 240)
+                Text(verbatim: "\(Int(fraction * 100))%")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            } else {
+                ProgressView()
+            }
+            // **"A moment" was never true, and there is no longer a precompute to make it true.**
+            // A corpus cloud runs the on-device language tagger over every indexed document —
+            // hundreds of thousands of them — which is minutes, not moments. The background
+            // precompute that was supposed to hide this cost was removed: it ran the same work
+            // until iOS terminated the app for CPU use, and any result it did write was
+            // invalidated by the next volume indexed. So the honest thing is to say the cost up
+            // front. The progress bar above is determinate for exactly these scopes, so the
+            // reader can see it moving rather than trusting a spinner.
+            Text(message)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding()
     }
 }
 

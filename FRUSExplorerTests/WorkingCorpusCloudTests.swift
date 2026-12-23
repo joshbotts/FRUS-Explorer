@@ -14,7 +14,11 @@
 
 import Foundation
 import SwiftData
+import SwiftUI
 import Testing
+#if canImport(UIKit)
+import UIKit
+#endif
 @testable import FRUSExplorer
 
 // The app's half of L65 (plan of record of 2026-11-25, decisions 263 and 266): a working corpus as a scope of the
@@ -359,7 +363,7 @@ struct DateRangeCloudTests {
     private static let documents = 5_020, late = 20
 
     /// The range the volume's documents are dated in, and more.
-    private static let range = WordCloudScope.dateRange(startISO: "1945-01-01", endISO: "1955-12-31")
+    nonisolated private static let range = WordCloudScope.dateRange(startISO: "1945-01-01", endISO: "1955-12-31")
 
     /// The progress a count reports, gathered from whichever thread reports it.
     private final class ProgressCalls: @unchecked Sendable {
@@ -487,6 +491,45 @@ struct DateRangeCloudTests {
         #expect(WordCloudView.loadingMessage(for: .volume(volumeId: "vol1")) == "Building word cloud…",
                 "a volume's cloud, which is quick, is made to sound slow")
     }
+
+    #if canImport(UIKit)
+    /// On an iPhone at the largest text size the sentences are taller than the screen, which cut them off at "older device.
+    /// Th…": before the one on closing the screen. The whole series' own were cut too.
+    @Test("At the largest text size, what a long count takes can be read to its end", arguments: [range, .corpus])
+    func theSentencesScrollWhereTheyDontFit(scope: WordCloudScope) async throws {
+        let message = WordCloudView.loadingMessage(for: scope), room = CGSize(width: 402, height: 700)
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                 "the test host has no window scene to lay out in")
+        /// The height of what scrolls where the bar and `message` are drawn at `size`, and `nil` where nothing scrolls.
+        func scrollingHeight(at size: DynamicTypeSize) async throws -> CGFloat? {
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(origin: .zero, size: room)
+            window.rootViewController = UIHostingController(
+                rootView: WordCloudLoadingView(fraction: 0.05, message: message).dynamicTypeSize(size))
+            window.isHidden = false
+            defer {
+                window.isHidden = true
+                window.rootViewController = nil
+            }
+            for _ in 0..<25 {
+                window.layoutIfNeeded()
+                var views: [UIView] = [window]
+                while let view = views.popLast() {
+                    if let scroll = view as? UIScrollView, scroll.contentSize.height > 0 { return scroll.contentSize.height }
+                    views += view.subviews
+                }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            return nil
+        }
+        let sentences = UIHostingController(rootView: Text(message).font(.callout).padding(.horizontal)
+            .dynamicTypeSize(.accessibility5)).sizeThatFits(in: CGSize(width: room.width, height: .greatestFiniteMagnitude)).height
+        try #require(sentences > room.height, "precondition: at the largest size the sentences are taller than the screen")
+        let height = try #require(try await scrollingHeight(at: .accessibility5), "the sentences are cut off, and nothing scrolls")
+        #expect(height > sentences, "what scrolls, \(height) points, ends before the sentences do, at \(sentences)")
+        #expect(try await scrollingHeight(at: .large) == nil, "at the standard size they fit, and stand still")
+    }
+    #endif
 
     /// The number of terms asked for is part of what a count is kept under, so the two have to ask for one number.
     @Test("A comparison asks for the count the Word Cloud asks for, so the cloud it is opened from is not counted twice")
