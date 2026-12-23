@@ -353,25 +353,29 @@ struct SettingsView: View {
     /// Enabled) carry the same style for the same reason: their exact construction, probed in the
     /// same `Form`, had the same gap.
     /// `ICloudStatusSummaryTests` fails if a `Label` in this section is added without it.
+    ///
+    /// The detail runs from the left, across the row, under the status it explains. Until L174 it stood beside the name
+    /// and set from the right, which suited a line or two; some of these run to ten on an iPhone.
     private func iCloudStatusCell(
         label: String,
         systemImage: String,
         color: Color,
         detail: String
     ) -> some View {
-        LabeledContent(
-            String(localized: "settings.icloud.status", defaultValue: "Status")
-        ) {
-            VStack(alignment: .trailing, spacing: 2) {
+        VStack(alignment: .leading, spacing: 4) {
+            LabeledContent(
+                String(localized: "settings.icloud.status", defaultValue: "Status")
+            ) {
                 Label(label, systemImage: systemImage)
                     .labelStyle(.titleAndIcon)
                     .foregroundStyle(color)
-                Text(detail)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.trailing)
             }
+            Text(detail)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -800,7 +804,7 @@ private struct ProjectsSettingsView: View {
                 Text(String(localized: "settings.projects.list.header", defaultValue: "All Projects"))
             } footer: {
                 Text(String(localized: "settings.projects.list.footer.order",
-                            defaultValue: "This order is also the order of the Active Project picker, the project switcher, and the note editor's project list."))
+                            defaultValue: "This order is also the order of the Active Project picker, the project switcher, and the note editor’s project list."))
             }
 
             // 3. The two lists that share this grammar.

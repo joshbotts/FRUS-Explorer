@@ -325,7 +325,7 @@ private struct SettingsProjectsPane: View {
                 Text(String(localized: "settings.projects.list.header", defaultValue: "All Projects"))
             } footer: {
                 Text(String(localized: "settings.projects.list.footer.order.mac",
-                            defaultValue: "This order is also the order of the Active Project picker, the Switch Project menu, and the note editor's project list. Right-click a project to move it."))
+                            defaultValue: "This order is also the order of the Active Project picker, the Switch Project menu, and the note editor’s project list. Right-click a project to move it."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
