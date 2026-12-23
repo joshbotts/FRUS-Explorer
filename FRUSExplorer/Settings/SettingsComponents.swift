@@ -460,8 +460,12 @@ struct SettingsNewItemRow: View {
 /// The settled list grammar: a row states what it is, what it will do, and its current value. Used
 /// as a `NavigationLink` label on iOS and as a plain row on macOS.
 ///
+/// The value stands at the title's side, and under it at the accessibility text sizes, as in the system's own rows: at its
+/// side there, it left the title half an iPhone's row or less, and the words broke (L174, the owner's answer 854).
+///
 /// Version history:
 ///   1.0 — S-2a: initial implementation
+///   1.1 — L174: the value goes under the title at the accessibility text sizes
 struct SettingsNavRow: View {
 
     /// Row title.
@@ -474,7 +478,25 @@ struct SettingsNavRow: View {
     /// Optional trailing value.
     var value: String? = nil
 
+    /// The reader's text size, which says where the value stands.
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    /// What VoiceOver reads of the row: the title, the detail line and the value, in that order at every text size.
+    var spoken: String { [label, detail, value].compactMap { $0 }.joined(separator: ", ") }
+
     var body: some View {
+        if textSize.isAccessibilitySize, value != nil {
+            columns(valueIsUnderTitle: true)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(spoken)
+        } else {
+            columns(valueIsUnderTitle: false)
+                .accessibilityElement(children: .combine)
+        }
+    }
+
+    /// The row, with its value under the title or at its side.
+    private func columns(valueIsUnderTitle: Bool) -> some View {
         HStack(alignment: .top, spacing: 10) {
             if let systemImage {
                 Image(systemName: systemImage)
@@ -483,6 +505,7 @@ struct SettingsNavRow: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(label)
+                if let value, valueIsUnderTitle { valueText(value) }
                 if let detail {
                     Text(detail)
                         .font(.caption)
@@ -490,14 +513,18 @@ struct SettingsNavRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            if let value {
+            if let value, !valueIsUnderTitle {
                 Spacer(minLength: 8)
-                Text(value)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                valueText(value)
             }
         }
-        .accessibilityElement(children: .combine)
+    }
+
+    /// The value, in the gray and the even digits it has in either place.
+    private func valueText(_ value: String) -> some View {
+        Text(value)
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
     }
 }
 

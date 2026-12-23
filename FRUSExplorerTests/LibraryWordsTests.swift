@@ -163,4 +163,82 @@ struct IndexHealthRowTests {
         #expect(try await row(in: 402, of: appState).height > 100, "an iPhone still has no room")
     }
 }
+
+// MARK: - SettingsRowValueTests (L174)
+
+/// A Settings row's value stands under its title at the accessibility text sizes, and at its side at every other
+/// (`SettingsNavRow`; the owner's answer 854).
+///
+/// ## The defect it stops
+/// The value kept its place beside the title however large the text was. On an iPhone at the largest size the title had half
+/// the row or less, and its words broke: "Bro- / ken / Cros / s- / Ref- / er- / ence / s" beside "CSV · / JSO / N".
+///
+/// ## What it measures
+/// The row's height in a form as wide as an iPhone 17's screen, against the same three texts laid out by hand: one under the
+/// other, each with the whole width, or the value at the side as the row had it.
+///
+/// Version history:
+///   1.0 — L174: initial implementation
+@Suite("A settings row's value goes under its title at the largest text sizes (L174)")
+@MainActor
+struct SettingsRowValueTests {
+
+    /// The three rows whose words broke on an iPhone, as the app has them.
+    private static let rows: [SettingsNavRow] = [
+        SettingsNavRow(label: "Broken Cross-References", detail: "For the Office of the Historian", value: "CSV · JSON"),
+        SettingsNavRow(label: "Language Analysis", detail: "Dictionary forms, parts of speech, and names all work on this device.",
+                       value: "Working"),
+        SettingsNavRow(label: "Downloaded", detail: "Zero KB of 162.4 MB on this device.", value: "0 of 553"),
+    ]
+
+    /// How tall `row` is in a form as wide as an iPhone 17's screen, at `size`.
+    private func height(of row: some View, at size: DynamicTypeSize) async throws -> CGFloat {
+        let frames = SampleFrames()
+        let form = Form {
+            Section { row.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.frames["row"] = $0 } }
+        }
+        .frame(width: 402).dynamicTypeSize(size)
+        _ = try await DrawnView(form, in: .init(style: .light, contrast: .normal))
+        return try #require(frames.frames["row"], "the form drew no row").height
+    }
+
+    /// The title, the detail line and the value of `row`, each as the row draws it.
+    @ViewBuilder
+    private func title(_ row: SettingsNavRow) -> some View { Text(row.label) }
+    @ViewBuilder
+    private func detail(_ row: SettingsNavRow) -> some View {
+        Text(row.detail ?? "").font(.caption).fixedSize(horizontal: false, vertical: true)
+    }
+    @ViewBuilder
+    private func value(_ row: SettingsNavRow) -> some View { Text(row.value ?? "").monospacedDigit() }
+
+    @Test("At the accessibility sizes a row is as tall as its three texts, one under the other",
+          arguments: [.accessibility1, .accessibility3, .accessibility5] as [DynamicTypeSize])
+    func theValueIsUnderTheTitle(_ size: DynamicTypeSize) async throws {
+        for row in Self.rows {
+            let byHand = VStack(alignment: .leading, spacing: 2) { title(row); value(row); detail(row) }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            #expect(try await height(of: row, at: size) == height(of: byHand, at: size), "\(row.label)")
+        }
+    }
+
+    @Test("At every other size the value stands at the title's side", arguments: [.xSmall, .large, .xxxLarge] as [DynamicTypeSize])
+    func theValueIsAtTheSide(_ size: DynamicTypeSize) async throws {
+        for row in Self.rows {
+            let byHand = HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) { title(row); detail(row) }
+                Spacer(minLength: 8)
+                value(row)
+            }
+            #expect(try await height(of: row, at: size) == height(of: byHand, at: size), "\(row.label)")
+        }
+    }
+
+    /// VoiceOver read the value last while it stood at the side, and still does.
+    @Test("VoiceOver reads the title, the line and the value, in that order")
+    func whatVoiceOverReads() {
+        #expect(Self.rows[2].spoken == "Downloaded, Zero KB of 162.4 MB on this device., 0 of 553")
+        #expect(SettingsNavRow(label: "Generated so far", value: "4").spoken == "Generated so far, 4")
+    }
+}
 #endif
