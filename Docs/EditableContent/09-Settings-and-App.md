@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §18.13–§18.15, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 474 blocks · no ⚑ wording issues
+**In this file:** 475 blocks · no ⚑ wording issues
 
 ✓ #1476 written in by lane STOR at Volumes & Storage (Library) · ✓ the five two-text keys settled 2026-10-01 (18.15 One key, one text (#1483), its last part) · ✓ the Privacy Policy's sentences on turning iCloud off for the app, answered and written into the policy 2026-11-29 (iCloud Sync, Settings Sync & Privacy)
 
@@ -3211,7 +3211,7 @@ When on, tapping near the left or right edge of a document opens the previous or
 <!-- END SOURCE: settings.display.edgeTapNavigation.a11y -->
 
 #### Footer — Search starts with these, and at least one stays on. You…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1961–1962 | key: settings.search.scope.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1963–1964 | key: settings.search.scope.footer -->
 
 Search starts with these, and at least one stays on. You can change them in its filters. If Search is already open, it keeps the settings it has until you change them there. Meaning search ignores them and covers only the documents.
 
@@ -3219,7 +3219,7 @@ Search starts with these, and at least one stays on. You can change them in its 
 
 #### Search — under Research Notes
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1983–1984 | key: settings.search.scope.notes.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1985–1986 | key: settings.search.scope.notes.detail | shared: iOS+macOS (single edit point) -->
 
 Find documents by the words in your notes on them.
 
@@ -3227,7 +3227,7 @@ Find documents by the words in your notes on them.
 
 #### Search — the Research Notes switch’s name to VoiceOver
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1980–1981 | key: settings.search.scope.notes.a11y | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1982–1983 | key: settings.search.scope.notes.a11y | shared: iOS+macOS (single edit point) -->
 
 Search your research notes by default
 
@@ -3235,7 +3235,7 @@ Search your research notes by default
 
 #### Search — under AI Summaries
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1995–1996 | key: settings.search.scope.summaries.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1997–1998 | key: settings.search.scope.summaries.detail | shared: iOS+macOS (single edit point) -->
 
 Find documents by the words in their AI summaries.
 
@@ -3243,21 +3243,30 @@ Find documents by the words in their AI summaries.
 
 #### Search — the AI Summaries switch’s name to VoiceOver
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1992–1993 | key: settings.search.scope.summaries.a11y | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1994–1995 | key: settings.search.scope.summaries.a11y | shared: iOS+macOS (single edit point) -->
 
 Search AI summaries by default
 
 <!-- END SOURCE: settings.search.scope.summaries.a11y -->
 
+#### Footer — Documents Only leaves out editorial notes and…
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | DocumentTypeFilter.documentsOnlySettingsNote | key: settings.search.typeFilter.footer | shared: iOS+macOS (single edit point) -->
+
+Documents Only leaves out editorial notes and the front matter that a volume’s editors wrote, such as its preface.
+
+*Under **Default Document Type**, whose three choices are All, Documents Only, and Editorial Notes Only. Search's Filters has the same names and sentence with small letters.*
+
+<!-- END SOURCE: settings.search.typeFilter.footer -->
+
 #### Footer — The documents you’ve reclassified as editorial notes, and…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2029–2030 | key: settings.search.classificationCorrections.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2033–2034 | key: settings.search.classificationCorrections.footer -->
 
 The documents you’ve reclassified as editorial notes, and the editorial notes you’ve reclassified as documents. Search’s filters, badges, counts, and exports follow your corrections. The charts in the FRUS Research Guide don’t.
 
 <!-- END SOURCE: settings.search.classificationCorrections.footer -->
 
 #### Footer — How many lines of a document’s text each search result shows.…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2044–2045 | key: settings.search.snippet.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2048–2049 | key: settings.search.snippet.footer -->
 
 How many lines of a document’s text each search result shows. Search and Add Documents can each use a different number.
 
@@ -3265,7 +3274,7 @@ How many lines of a document’s text each search result shows. Search and Add D
 
 #### Search — the preview length’s name
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2034–2035 | key: settings.search.snippet.label | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2038–2039 | key: settings.search.snippet.label | shared: iOS+macOS (single edit point) -->
 
 Preview length
 

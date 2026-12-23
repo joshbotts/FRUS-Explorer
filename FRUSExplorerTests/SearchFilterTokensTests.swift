@@ -243,4 +243,21 @@ struct SearchFilterTokensTests {
         }
         #expect(SearchFilterTokens.tokens(parameters: SearchParameters(), labels: .init()).isEmpty, "the default is no token")
     }
+
+    /// Until 1.1.1 Settings had a third set of names, *Documents & Editorial Notes* and *Primary Documents Only* among them,
+    /// and said nothing of front matter.
+    @Test("Settings gives the default document type Search's names in its own capitals, and says what Documents Only leaves out")
+    func settingsNames() throws {
+        let choices = [DocumentTypeFilter.all, .documentsOnly, .editorialNotesOnly]
+        #expect(choices.map(\.settingsName) == ["All", "Documents Only", "Editorial Notes Only"])
+        #expect(choices.map { $0.settingsName.lowercased() } == choices.map { $0.searchName.lowercased() })
+        #expect(DocumentTypeFilter.documentsOnlySettingsNote.lowercased() == DocumentTypeFilter.documentsOnlyNote.lowercased())
+        // What the pane draws and stores: these names, this sentence, and the values that Search reads back.
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer/Settings/SettingsView.swift")
+        let pane = try String(contentsOf: url, encoding: .utf8)
+        #expect(pane.contains("Text(choice.settingsName).tag(choice.rawValue)"))
+        #expect(pane.contains("Text(DocumentTypeFilter.documentsOnlySettingsNote)"))
+        #expect(choices.map(\.rawValue) == ["all", "documentsOnly", "editorialNotesOnly"])
+    }
 }

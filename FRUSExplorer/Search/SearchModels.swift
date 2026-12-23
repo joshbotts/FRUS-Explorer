@@ -217,6 +217,25 @@ extension DocumentTypeFilter {
         String(localized: "search.doctype.documents.note",
                defaultValue: "Documents only leaves out editorial notes and the front matter that a volume’s editors wrote, such as its preface.")
     }
+
+    /// The choice's name in Settings, under Default Document Type (``SearchDefaultsView``): Search's own, in the capitals
+    /// that Settings gives its choices.
+    var settingsName: String {
+        switch self {
+        case .all:
+            return String(localized: "settings.search.typeFilter.all.v2", defaultValue: "All")
+        case .documentsOnly:
+            return String(localized: "settings.search.typeFilter.documentsOnly", defaultValue: "Documents Only")
+        case .editorialNotesOnly:
+            return String(localized: "settings.search.typeFilter.editorialNotes.v2", defaultValue: "Editorial Notes Only")
+        }
+    }
+
+    /// ``documentsOnlyNote`` with the name as Settings writes it, for the foot of that section.
+    static var documentsOnlySettingsNote: String {
+        String(localized: "settings.search.typeFilter.footer",
+               defaultValue: "Documents Only leaves out editorial notes and the front matter that a volume’s editors wrote, such as its preface.")
+    }
 }
 
 // MARK: - SearchDefaults
