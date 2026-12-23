@@ -322,7 +322,7 @@ Show every occurrence of your term on its own line, aligned — for the document
 <!-- END SOURCE: search.cap.tooltip.unknownTotal.one/.many -->
 
 #### Search on the Mac — the count over a list cut short
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | lines: 2215–2224 | keys: search.overCap.loaded.one, search.overCap.loaded.many, search.overCap.firstLoaded.one, search.overCap.firstLoaded.many -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | lines: 2223–2232 | keys: search.overCap.loaded.one, search.overCap.loaded.many, search.overCap.firstLoaded.one, search.overCap.firstLoaded.many -->
 
 *Interpolated with the matches, which choose the form, and the number loaded; or, where the total could not be counted, with the number loaded.*
 
@@ -2526,7 +2526,7 @@ Document text, summaries, and research notes are all turned off, so there is not
 
 #### A search with every Search in chip turned off (macOS)
 
-<!-- SOURCE: FRUSExplorer/App/MacSearchViewModel.swift | MacSearchError.errorDescription | lines: 2578–2579 | key: search.error.emptyScope | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacSearchViewModel.swift | MacSearchError.errorDescription | lines: 2584–2585 | key: search.error.emptyScope | shared: macOS only -->
 
 *Shown in the Search window, under the title Search Error, when Documents, Notes and Summaries are all turned off.*
 
@@ -2536,7 +2536,7 @@ Enable at least one of Documents, Notes, or Summaries to search.
 
 #### An empty search (iOS)
 
-<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.search() | lines: 1703–1704 | key: search.error.empty | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.search() | lines: 1709–1710 | key: search.error.empty | shared: iOS only -->
 
 *Shown under the title Search Error when a search runs with nothing typed and no filter that searches on its own.*
 
@@ -2559,21 +2559,21 @@ Search Error
 *The chrome around the rows above. On iOS and iPadOS the rows open in a sheet, from four places the owner chose (2026-09-17): the More menu, a link on the Search screen before a search in Keywords mode, a link under the Query Inspector when a query cannot run or runs narrower than typed, and the Find menu. On the Mac they open in a panel under the results, from the Tips button and the Find menu. No keyboard shortcut and no new actions-bar icon (Q2).*
 
 ##### Sheet title (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3344–3344 | key: search.tips.title -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3364–3364 | key: search.tips.title -->
 
 Search Tips
 
 <!-- END SOURCE: search.tips.title -->
 
 ##### Sheet section: the syntax rows (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3333–3333 | key: search.tips.section.syntax -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3353–3353 | key: search.tips.section.syntax -->
 
 Typing a search
 
 <!-- END SOURCE: search.tips.section.syntax -->
 
 ##### Sheet section: the notes (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3340–3340 | key: search.tips.section.filters -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3360–3360 | key: search.tips.section.filters -->
 
 Filters and scope
 
@@ -2808,7 +2808,7 @@ Leave selection and clear the checkboxes
 <!-- END SOURCE: search.selection.toggle.off.help -->
 
 ##### Link to the sheet (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.linkTitle | lines: 3317–3317 | key: search.tips.link -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.linkTitle | lines: 3337–3337 | key: search.tips.link -->
 
 *One string for both links: under the prompt on the Search screen before a search (Keywords mode only), and under the Query Inspector when a query cannot run or runs narrower than typed.*
 
@@ -2842,7 +2842,7 @@ Show or hide the search tips: phrases, OR and NOT, exclusions, groups, prefixes,
 <!-- END SOURCE: search.tips.help.v2 -->
 
 ##### Panel heading (macOS)
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.tipsPanel | lines: 2713–2713 | key: search.tips.header -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.tipsPanel | lines: 2720–2720 | key: search.tips.header -->
 
 *Shown in capitals above the rows.*
 
@@ -3527,7 +3527,7 @@ Retry
 *The Search screen's explanatory text outside the Search Tips (§7.13) and the result-set copy §7 already carries: the filter and project-scope footers, the Meaning-mode prompts and notices, the facet panel's coverage lines, the collocation refusals, and the notice when a saved corpus had to be truncated.*
 
 #### The person filter was cleared — \(…) is no longer in the…
-<!-- SOURCE: FRUSExplorer/App/MacSearchViewModel.swift | MacSearchViewModel.refreshPersonRollupBinding | lines: 1527–1528 | key: search.person.filterDropped | same text also in: FRUSExplorer/Search/SearchViewModel.swift -->
+<!-- SOURCE: FRUSExplorer/App/MacSearchViewModel.swift | MacSearchViewModel.refreshPersonRollupBinding | lines: 1533–1534 | key: search.person.filterDropped | same text also in: FRUSExplorer/Search/SearchViewModel.swift -->
 <!-- The same key and wording are declared in each file named above; an edit here is applied to all of them. -->
 
 The person filter was cleared — \(before.label ?? "that person") is no longer in the indexed corpus.
@@ -3685,7 +3685,7 @@ How many lines of a document’s text each result on this screen shows.
 
 #### Filters and Add Documents — the preview length’s name
 
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3240–3240 | key: search.snippet.override.label | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3260–3260 | key: search.snippet.override.label | shared: iOS+macOS (single edit point) -->
 
 Preview length
 
@@ -3693,7 +3693,7 @@ Preview length
 
 #### Filters and Add Documents — the preview length’s first choice
 
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3242–3243 | key: search.snippet.override.followGlobal | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3262–3263 | key: search.snippet.override.followGlobal | shared: iOS+macOS (single edit point) -->
 
 Same as Settings
 

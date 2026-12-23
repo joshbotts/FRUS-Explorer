@@ -49,7 +49,7 @@ struct BulkActionsScreen {
     /// iCloud off sees it (``UITestLaunch/iCloudOffEnvironment``, L152); and with a list's rest held back `listHold` seconds
     /// after its first page, where one is given (`UITestListHold`, row L178).
     static func launch(contentSizeCategory: String? = nil, iCloudOff: Bool = false,
-                       listHold: Int? = nil) -> XCUIApplication {
+                       listHold: Int? = nil, listCeiling: Int? = nil) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
@@ -60,6 +60,7 @@ struct BulkActionsScreen {
         app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = "1"
         if iCloudOff { app.launchEnvironment.merge(UITestLaunch.iCloudOffEnvironment) { _, named in named } }
         if let listHold { app.launchEnvironment["FRUS_UI_TEST_LIST_HOLD"] = String(listHold) }
+        if let listCeiling { app.launchEnvironment["FRUS_UI_TEST_SEARCH_CEILING"] = String(listCeiling) }
         app.launchArguments = UITestLaunch.arguments(startingOn: .search,
                                                      contentSizeCategory: contentSizeCategory)
         app.launch()
@@ -781,7 +782,8 @@ final class ResultSelectionBarFitTests: XCTestCase {
 /// ## Fixture
 /// The thirty-document volume: a first page of twenty-five and five more. `FRUS_UI_TEST_LIST_HOLD` reads the five a number
 /// of seconds after the page, where the app reads them at once and shows no first page for so short a list. The hold is
-/// long, because each look is a tree XCTest reads anew, and every wait for its end is longer.
+/// long, because each look is a tree XCTest reads anew, and every wait for its end is longer. For a list that is cut, as one
+/// of more than 15,000 is, `FRUS_UI_TEST_SEARCH_CEILING` lists twenty-eight of the thirty.
 ///
 /// ## Devices
 /// An iPhone and an iPad; nothing skips.
@@ -800,10 +802,6 @@ final class SearchFirstPageScreenTests: XCTestCase {
 
     override func setUp() async throws {
         continueAfterFailure = false
-        app = BulkActionsScreen.launch(listHold: Self.hold)
-        XCTAssertTrue(navigator.select(.search, resolveTimeout: 15).tapped,
-                      "Could not open the Search tab, so this suite would read another screen")
-        screen.runTheSearch()
     }
 
     override func tearDown() async throws {
@@ -811,12 +809,33 @@ final class SearchFirstPageScreenTests: XCTestCase {
         app = nil
     }
 
+    /// Launches the app and runs the search, whose first page then stands for ``hold`` seconds.
+    ///
+    /// - Parameter ceiling: The most results the list holds, or `nil` for the app's own.
+    private func showAFirstPage(ceiling: Int? = nil) {
+        app = BulkActionsScreen.launch(listHold: Self.hold, listCeiling: ceiling)
+        XCTAssertTrue(navigator.select(.search, resolveTimeout: 15).tapped,
+                      "Could not open the Search tab, so this suite would read another screen")
+        screen.runTheSearch()
+        XCTAssertTrue(searching.exists, "The first page is up and the header does not say that the search goes on")
+    }
+
     private var searching: XCUIElement { app.staticTexts["Searching…"].firstMatch }
     private var count: XCUIElement { app.staticTexts["30 results"].firstMatch }
 
-    /// The titles of the rows on screen, from the top.
-    private func titles() -> [String] {
-        screen.rows.allElementsBoundByIndex.sorted { $0.frame.minY < $1.frame.minY }.map(\.label)
+    /// The rows on screen: each one's title, and where its top is.
+    private func rowTops() -> [String: CGFloat] {
+        Dictionary(screen.rows.allElementsBoundByIndex.map { ($0.label, $0.frame.minY) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Requires every row that was on screen to be where it was.
+    private func assertNoRowMoved(from before: [String: CGFloat], file: StaticString = #filePath, line: UInt = #line) {
+        let after = rowTops()
+        print("[L178] \(before.count) rows before, \(after.count) after; the first at \(before.values.min() ?? -1) and \(after.values.min() ?? -1)")
+        XCTAssertEqual(Set(after.keys), Set(before.keys), "Other rows are on screen", file: file, line: line)
+        for (title, top) in before {
+            XCTAssertEqual(after[title] ?? .nan, top, accuracy: 1, "\(title) moved when the rest of the list arrived", file: file, line: line)
+        }
     }
 
     /// Opens the More menu and answers whether `item` can be chosen, then closes it.
@@ -832,10 +851,10 @@ final class SearchFirstPageScreenTests: XCTestCase {
     /// The page stands under *Searching…*, with what needs the whole list dimmed, until the list is in. Its rows are then
     /// where they were, under the count, and the controls are back.
     func testTheFirstPageStandsUntilTheListIsWhole() throws {
-        XCTAssertTrue(searching.exists, "The first page is up and the header does not say that the search goes on")
+        showAFirstPage()
         XCTAssertFalse(count.exists, "A count is given before the list is whole")
         XCTAssertFalse(app.buttons["Next page"].firstMatch.exists, "There is a page to turn to before the list is whole")
-        let page = titles()
+        let page = rowTops()
         XCTAssertFalse(page.isEmpty)
         XCTAssertFalse(screen.element("search.actions.examine").isEnabled, "The readings have no list to read yet")
         XCTAssertFalse(screen.element("search.actions.checklist").isEnabled, "Checklist Mode has no list yet")
@@ -846,15 +865,31 @@ final class SearchFirstPageScreenTests: XCTestCase {
 
         XCTAssertTrue(count.waitForExistence(timeout: Double(Self.hold) + BulkActionsScreen.patience), "The list never came")
         XCTAssertFalse(searching.exists, "The header still says that the search goes on")
-        XCTAssertEqual(titles(), page, "A row moved when the rest of the list arrived")
+        assertNoRowMoved(from: page)
         XCTAssertTrue(app.buttons["Next page"].firstMatch.waitForExistence(timeout: BulkActionsScreen.patience))
         XCTAssertTrue(screen.element("search.actions.examine").isEnabled && screen.element("search.actions.checklist").isEnabled)
         XCTAssertEqual(moreMenuOffers(waiting), [true, true])
     }
 
+    /// A list cut at its limit gets a line of advice under its count. The line's place is kept over the first page, empty, so
+    /// that no row moves under a finger when it comes.
+    func testNoRowMovesWhenAListThatWasCutArrives() throws {
+        showAFirstPage(ceiling: 28)
+        let advice = app.staticTexts["Add more keywords or filters to see more specific results."].firstMatch
+        let cut = app.staticTexts["28 loaded · 30 total"].firstMatch
+        XCTAssertFalse(advice.exists || cut.exists, "The header says what isn't so yet")
+        let page = rowTops()
+        XCTAssertFalse(page.isEmpty)
+        XCTAssertTrue(searching.exists, "fixture: the list came before the looks were over, so raise the hold")
+
+        XCTAssertTrue(cut.waitForExistence(timeout: Double(Self.hold) + BulkActionsScreen.patience), "The list never came")
+        XCTAssertTrue(advice.exists, "A list that was cut comes with no advice")
+        assertNoRowMoved(from: page)
+    }
+
     /// A date order chosen over a first page puts it away, and the whole list comes in that order.
     func testADateOrderPutsTheFirstPageAway() throws {
-        XCTAssertTrue(searching.exists, "precondition: a first page")
+        showAFirstPage()
         screen.element("search.actions.sort").tap()
         let byDate = app.buttons["Date ↑"].firstMatch
         XCTAssertTrue(byDate.waitForExistence(timeout: BulkActionsScreen.patience), "The Sort menu has no Date ↑")
@@ -863,6 +898,6 @@ final class SearchFirstPageScreenTests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: BulkActionsScreen.patience), .completed,
                        "The page of best matches is still up under a date order")
         XCTAssertTrue(count.waitForExistence(timeout: Double(Self.hold) + BulkActionsScreen.patience), "The list never came")
-        XCTAssertFalse(titles().isEmpty)
+        XCTAssertFalse(rowTops().isEmpty)
     }
 }

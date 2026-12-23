@@ -2438,31 +2438,49 @@ struct SearchView: View {
     }
 
     private var resultCountHeader: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        // Row L178: over a first page the header says *Searching…*, and no count, which isn't so until the list is whole. What
+        // it will say then is laid out and not drawn, so that no row moves when it's said, at any text size.
+        let isWaiting = vm.isShowingFirstPage
+        let scope = isWaiting ? vm.scopeWhenWhole : resultSetScope
+        return VStack(alignment: .leading, spacing: 2) {
             HStack {
-                if vm.isShowingFirstPage { ProgressView().controlSize(.mini) }
-                // No count over a first page (row L178): how many there are isn't known until the list is whole.
-                Text(vm.isShowingFirstPage ? Self.searchingText : resultSetScope.headerDescription)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                if isWaiting {
+                    Text(scope?.headerDescription ?? Self.searchingText)
+                        .font(.footnote)
+                        .hidden()
+                        .overlay(alignment: .topLeading) {
+                            HStack {
+                                ProgressView().controlSize(.mini)
+                                Text(Self.searchingText)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .fixedSize()
+                        }
+                } else {
+                    Text(resultSetScope.headerDescription)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
                 Spacer()
-                // The page turner's place, kept so that no row moves when it comes.
-                if vm.isShowingFirstPage { pageControls.hidden() }
+                if isWaiting, let pages = scope?.pageCount, pages > 1 { pageControls(of: pages).hidden() }
                 // Page controls, shown for the readings that actually page. `!showTimeline` let
                 // them render over the collocates panel, where turning the page moved nothing:
                 // `CollocationRebuildKey` deliberately excludes the page, so the controls worked
                 // and had no effect.
                 if activeReading.isPaged && vm.totalPages > 1 {
-                    pageControls
+                    pageControls(of: vm.totalPages)
                 }
             }
             // Over-cap guidance: shown when the result set hit the hard limit, meaning
             // there are likely more matching documents not visible in the list.
             // Over-cap guidance — only when the result set hit the hard limit.
-            if let guidance = resultSetScope.overCapGuidance {
+            if let guidance = scope?.overCapGuidance {
                 Text(guidance)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+                .opacity(isWaiting ? 0 : 1)
+                .accessibilityHidden(isWaiting)
             }
 
             // Search → Analytics handoff (Direction B): available for any keyword
@@ -2497,7 +2515,9 @@ struct SearchView: View {
 
     /// Previous / next page controls shown in the results header when the result set
     /// spans more than one page. Tapping re-pages `vm.pagedResults` (and resets scroll).
-    private var pageControls: some View {
+    ///
+    /// - Parameter pages: How many pages there are, or will be once the list is whole (row L178).
+    private func pageControls(of pages: Int) -> some View {
         HStack(spacing: 12) {
             Button {
                 if vm.currentPage > 0 { vm.currentPage -= 1 }
@@ -2513,18 +2533,18 @@ struct SearchView: View {
             Text(String(
                 format: String(localized: "search.page.indicator %lld %lld",
                                defaultValue: "Page %lld of %lld"),
-                Int64(vm.currentPage + 1), Int64(vm.totalPages)
+                Int64(vm.currentPage + 1), Int64(pages)
             ))
             .font(.footnote.monospacedDigit())
             .foregroundStyle(.secondary)
 
             Button {
-                if vm.currentPage < vm.totalPages - 1 { vm.currentPage += 1 }
+                if vm.currentPage < pages - 1 { vm.currentPage += 1 }
             } label: {
                 Image(systemName: "chevron.right")
                     .minimumHitTarget()
             }
-            .disabled(vm.currentPage >= vm.totalPages - 1)
+            .disabled(vm.currentPage >= pages - 1)
             .accessibilityLabel(String(localized: "search.page.next",
                                        defaultValue: "Next page"))
         }

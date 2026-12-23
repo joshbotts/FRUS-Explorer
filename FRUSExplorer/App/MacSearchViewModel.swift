@@ -478,7 +478,13 @@ final class MacSearchViewModel {
     /// The first page of the search under way, shown while the rest of its list is read (row L178), or `nil`.
     /// `SearchViewModel.firstPage`, this one's twin, says what goes when it comes, and when it ends. Until it comes the
     /// window keeps the last search's rows on screen, as it does for any search.
-    private(set) var firstPage: [SearchResult]?
+    private(set) var firstPage: SearchFirstPage?
+
+    /// What the window will say of the list once it's whole, while its first page shows, as `SearchViewModel.scopeWhenWhole`
+    /// is on iPhone and iPad.
+    var scopeWhenWhole: ResultSetScope? {
+        isShowingFirstPage ? firstPage?.scopeWhenWhole(limit: listLimit) : nil
+    }
 
     /// Whether ``firstPage`` is what the list shows: not under a date order chosen meanwhile, by which no page is known until
     /// every row is.
@@ -582,7 +588,7 @@ final class MacSearchViewModel {
     /// shrinks the list can never leave this returning a blank page for a
     /// now-out-of-range `currentPage` (mirrors `SearchViewModel.pagedResults`).
     var pagedResults: [SearchResult] {
-        if let firstPage { return firstPage }
+        if let firstPage { return firstPage.rows }
         return lines.filling(rows(onPage: min(max(0, currentPage), totalPages - 1), of: displayedResults),
                              ofList: executedSearchVersion)
     }
@@ -2444,9 +2450,9 @@ final class MacSearchViewModel {
     /// list and everything said of it, as `SearchViewModel` does.
     ///
     /// - Parameters:
-    ///   - rows: The page.
+    ///   - page: The page.
     ///   - run: The run that found it (#1648).
-    private func showFirstPage(_ rows: [SearchResult], of run: Int) {
+    private func showFirstPage(_ page: SearchFirstPage, of run: Int) {
         guard searchRuns.isLatest(run), isSearching, opensOnTheBestMatches else { return }
         results = []
         executedRoute = .keywords
@@ -2458,7 +2464,7 @@ final class MacSearchViewModel {
         currentPage = 0
         // No search's outcome is on screen until this one's is, so nothing says that none was found.
         hasSearched = false
-        firstPage = rows
+        firstPage = page
     }
 
     /// Replaces every search still under way without starting one, for rows cleared with no search

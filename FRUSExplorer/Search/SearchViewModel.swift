@@ -523,7 +523,13 @@ final class SearchViewModel {
     /// While it stands the last search's list is gone, with everything said of it (``showFirstPage(_:of:)``), so whatever
     /// acts on a list, a save, a reading, Checklist Mode, finds none, and is dimmed by its own rule. It ends when the list
     /// comes, when the search fails, and when another search or anything else replaces this one.
-    private(set) var firstPage: [SearchResult]?
+    private(set) var firstPage: SearchFirstPage?
+
+    /// What the header will say once the list is whole, while its first page shows, or `nil` where that isn't known. The
+    /// screen keeps its place and says none of it (`SearchFirstPage.scopeWhenWhole(limit:locale:)`).
+    var scopeWhenWhole: ResultSetScope? {
+        isShowingFirstPage ? firstPage?.scopeWhenWhole(limit: listLimit) : nil
+    }
 
     /// Whether ``firstPage`` is what the list shows. By date no page is known until every row is, so a date order chosen
     /// meanwhile puts it away, and the screen waits for the list as it does for any search by date.
@@ -1106,7 +1112,7 @@ final class SearchViewModel {
     /// Each row has its lines once they're cut (``cutLines()``). While the rest of a list is read, this is its
     /// ``firstPage``, whose rows have theirs.
     var pagedResults: [SearchResult] {
-        if let firstPage { return firstPage }
+        if let firstPage { return firstPage.rows }
         return lines.filling(rows(onPage: min(max(0, currentPage), totalPages - 1), of: displayedResults),
                              ofList: executedSearchVersion)
     }
@@ -2320,9 +2326,9 @@ final class SearchViewModel {
     /// running, and gives no count until the list is whole.
     ///
     /// - Parameters:
-    ///   - rows: The page.
+    ///   - page: The page.
     ///   - run: The run that found it (#1648).
-    private func showFirstPage(_ rows: [SearchResult], of run: Int) {
+    private func showFirstPage(_ page: SearchFirstPage, of run: Int) {
         guard searchRuns.isLatest(run), isSearching, opensOnTheBestMatches else { return }
         results = []
         executedRoute = .keywords
@@ -2332,7 +2338,7 @@ final class SearchViewModel {
         lastRenderedExpression = nil
         userTagCountScope = nil
         currentPage = 0
-        firstPage = rows
+        firstPage = page
     }
 
     /// Starts a run, which replaces the runs under way and stops the keyword fetch of the one that has

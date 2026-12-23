@@ -237,8 +237,8 @@ struct SearchRowsTests {
 /// kept for the pages a reader has come to belong to one list.
 ///
 /// ## How the rest is held
-/// The pipeline's statement hook runs as each statement is prepared. A test counts them, and holds the second one, the whole
-/// list's or its count's, until the first page has been shown or five seconds have gone.
+/// The pipeline's statement hook runs as each statement is prepared. A test counts them, and holds the third one, the whole
+/// list's, after the page's and the count's, until the first page has been shown or five seconds have gone.
 ///
 /// Version history:
 ///   1.0 — 2026-12-23 (row L178): initial implementation
@@ -248,17 +248,17 @@ struct SearchListFetchTests {
     /// What a test saw: the pages shown, on the main actor, and the statements prepared, on the pipeline's.
     private final class Seen: @unchecked Sendable {
         private let lock = NSLock()
-        private var pagesShown: [[SearchResult]] = []
+        private var pagesShown: [SearchFirstPage] = []
         private var statementsPrepared = 0
 
-        var pages: [[SearchResult]] { lock.withLock { pagesShown } }
+        var pages: [SearchFirstPage] { lock.withLock { pagesShown } }
         var statements: Int { lock.withLock { statementsPrepared } }
-        func show(_ page: [SearchResult]) { lock.withLock { pagesShown.append(page) } }
+        func show(_ page: SearchFirstPage) { lock.withLock { pagesShown.append(page) } }
 
-        /// Counts a statement prepared, and holds the second until a page has been shown.
+        /// Counts a statement prepared, and holds the third until a page has been shown.
         func prepared(holdingTheRest: Bool) {
             let number = lock.withLock { statementsPrepared += 1; return statementsPrepared }
-            guard holdingTheRest, number == 2 else { return }
+            guard holdingTheRest, number == 3 else { return }
             let deadline = Date().addingTimeInterval(5)
             while pages.isEmpty, Date() < deadline { usleep(1_000) }
         }
@@ -276,11 +276,43 @@ struct SearchListFetchTests {
             let whole = try await service.search(parameters: berlin, limit: 100)
             #expect(seen.pages.count == 1)
             let page = try #require(seen.pages.first)
-            #expect(page.map(\.id) == whole.prefix(10).map(\.id) && page.map(\.snippet) == whole.prefix(10).map(\.snippet))
+            #expect(page.rows.map(\.id) == whole.prefix(10).map(\.id))
+            #expect(page.rows.map(\.snippet) == whole.prefix(10).map(\.snippet))
+            #expect(page.total == whole.count, "the page comes with the count, for the place of what will be said")
             #expect(list.rows.map(\.id) == whole.map(\.id) && list.total == whole.count)
             #expect(list.rows.prefix(10).map(\.snippet) == whole.prefix(10).map(\.snippet), "the first page keeps its lines")
             #expect(list.rows.dropFirst(10).allSatisfy { $0.awaitsSnippet })
         }
+    }
+
+    @Test("The count is asked for after the first page and before the rest of the list")
+    func theCountComesBeforeTheRest() async throws {
+        try await SearchRowsTests.withService { service, pipeline in
+            let trace = StatementTraceForTesting()
+            await pipeline.setStatementTraceForTesting(trace)
+            _ = try await service.fetchList(parameters: SearchRowsTests.worded[0], limit: 100, firstPage: 10, wait: .seconds(60))
+            await pipeline.setStatementTraceForTesting(nil)
+            // The page reads its rows' text, the count reads no row, and the rest of the list reads rows without text.
+            let kinds = trace.statements.compactMap { statement in
+                statement.contains("COUNT(*)") ? "count" : statement.contains("'' AS body_text") ? "rest"
+                    : statement.contains("LIMIT 10 OFFSET 0") ? "page" : nil
+            }
+            #expect(kinds == ["page", "count", "rest"], "\(trace.statements)")
+        }
+    }
+
+    @Test("What a screen will say of a list is known from its first page and its count", arguments: [
+        (60, "60 results", false, 3), (15_000, "15,000 results", false, 600),
+        (15_001, "15,000 loaded · 15,001 total", true, 600), (47_894, "15,000 loaded · 47,894 total", true, 600),
+        (25, "25 results", false, 1), (26, "26 results", false, 2)])
+    func whatTheScreenWillSay(total: Int, header: String, isCut: Bool, pages: Int) throws {
+        let rows = (0..<25).map { SearchResult(documentId: "d\($0)", volumeId: "v", header: "", snippet: "", bm25Score: 0) }
+        let english = Locale(identifier: "en_US")
+        let scope = try #require(SearchFirstPage(rows: rows, total: total).scopeWhenWhole(limit: 15_000, locale: english))
+        #expect(scope.headerDescription == header)
+        #expect(scope.didHitFetchLimit == isCut && (scope.overCapGuidance != nil) == isCut)
+        #expect(scope.pageCount == pages && scope.loaded == min(total, 15_000))
+        #expect(SearchFirstPage(rows: rows, total: nil).scopeWhenWhole(limit: 15_000) == nil, "nothing is known without a count")
     }
 
     @Test("A list that comes in time is shown whole, and its first page never by itself")
@@ -306,7 +338,7 @@ struct SearchListFetchTests {
                                                        wait: .seconds(60)) { seen.show($0) }
                 await pipeline.setSearchStatementTestHook(nil)
                 #expect(list.rows.count == count && list.total == count)
-                // One statement for a page with room to spare; else the page, the rows and the count.
+                // One statement for a page with room to spare; else the page, the count and the rows.
                 #expect(seen.statements == (size > count ? 1 : 3), "a page of \(size) for \(count) documents")
                 #expect(seen.pages.isEmpty)
             }

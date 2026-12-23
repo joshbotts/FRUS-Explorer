@@ -27,7 +27,7 @@ import Foundation
 /// Before anything of the index is in memory, 15,000 rows of a common word take about a second, and the first 25 a tenth of
 /// one. So a screen that lists its results by relevance asks for its first page, which is handed over while the rest is
 /// read (`SearchService.fetchList(parameters:limit:firstPage:wait:holding:show:)`). It's the list's own first page, in the same
-/// order and with its lines, so that nothing on it moves when the rest arrives. By date no page is known until every row is.
+/// order and with its lines, so that no row changes when the rest arrives. By date no page is known until every row is.
 ///
 /// Version history:
 ///   1.0 — 2026-12-23 (row L178): initial implementation
@@ -42,6 +42,36 @@ struct SearchListFetch: Sendable {
     let totalTime: Duration
 }
 
+// MARK: - SearchFirstPage
+
+/// The first page of a list whose rest is still being read (row L178): its rows, and how many documents the search matches.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L178): initial implementation
+struct SearchFirstPage: Sendable {
+    /// The page's rows, with the lines under them. A full page: a search that fills none is whole.
+    let rows: [SearchResult]
+    /// How many documents the search matches, or `nil` when they could not be counted.
+    let total: Int?
+
+    /// What the screen will say of the list once it's whole, or `nil` where the documents could not be counted.
+    ///
+    /// The screen says none of it over the page, since it isn't so yet. It keeps the place of what it will say: the count,
+    /// which can take more lines than *Searching…*, the page turner, and the advice under a list that was cut. Otherwise the
+    /// rows would move down as the rest arrives, under a finger or a pointer on its way to one of them.
+    ///
+    /// - Parameters:
+    ///   - limit: The most rows the list holds.
+    ///   - locale: The locale that groups the counts.
+    /// - Returns: The scope, with its numbers and nothing of the filters.
+    func scopeWhenWhole(limit: Int, locale: Locale = .autoupdatingCurrent) -> ResultSetScope? {
+        guard let total, !rows.isEmpty else { return nil }
+        let loaded = min(total, limit)
+        return ResultSetScope(loaded: loaded, shown: loaded, fetchLimit: limit, totalMatchCount: total,
+                              documentsOnPage: rows.count, pageCount: (loaded + rows.count - 1) / rows.count, locale: locale)
+    }
+}
+
 extension SearchService {
 
     /// How long a first page waits for the rest of its list before it's shown by itself. Most lists are whole by then, so
@@ -53,52 +83,63 @@ extension SearchService {
     /// A first page that isn't full is the whole list, and its length is the total, so a search that finds little asks the
     /// index nothing more.
     ///
-    /// The rows and the count are asked for together: the two statements share their joins, so the second runs over pages
-    /// the first has already read. A count that fails doesn't fail the search. The screen says that the total isn't known.
+    /// **The count comes before the rest,** and the page is shown with it, so that the screen can keep the place of what it will
+    /// say (``SearchFirstPage/scopeWhenWhole(limit:locale:)``). The pipeline answers one statement at a time, so the list is
+    /// whole no later for it. Nor does the page wait long: the count reads what the page's own ranking has just read. Over a full
+    /// index with nothing cached, on the M5 Mac, it takes 13 to 24 ms for *Berlin* and 48 to 84 for *treaty*, inside `wait`. For
+    /// *government*, which finds 196,395 documents, it takes 300 ms, a little less than the page.
+    ///
+    /// A count that fails doesn't fail the search. The screen says that the total isn't known.
     ///
     /// - Parameters:
     ///   - parameters: The search.
     ///   - limit: The most rows the list holds.
     ///   - size: How many rows a first page has, or `nil` for a list that shows none before it's whole.
     ///   - wait: How long the first page waits for the rest.
-    ///   - hold: How long the rest is held back once the first page is in. `nil` but in a test, which looks at the page.
+    ///   - hold: How long the rest is held back once the first page and the count are in. `nil` but in a test, which looks at
+    ///     the page.
     ///   - show: Called on the main actor with the first page, at most once, if the rest has not come by then. Never called
     ///     once this has returned.
     /// - Returns: The list.
     /// - Throws: What ``search(parameters:limit:offset:)`` throws, `CancellationError` included (#1680).
     nonisolated func fetchList(
         parameters: SearchParameters, limit: Int, firstPage size: Int? = nil, wait: Duration = firstPageWait,
-        holding hold: Duration? = nil, show: @escaping @MainActor @Sendable ([SearchResult]) -> Void = { _ in }
+        holding hold: Duration? = nil, show: @escaping @MainActor @Sendable (SearchFirstPage) -> Void = { _ in }
     ) async throws -> SearchListFetch {
         let clock = ContinuousClock()
         let sent = clock.now
-        var first: [SearchResult] = []
-        if let size, size < limit {
-            first = try await search(parameters: parameters, limit: size)
-            if first.count < size {
-                let time = clock.now - sent
-                return SearchListFetch(rows: first, total: first.count, rowsTime: time, totalTime: time)
-            }
+        guard let size, size < limit else {
+            async let fetched = searchRows(parameters: parameters, limit: limit)
+            async let counted = total(of: parameters)
+            let rows = try await fetched
+            let rowsTime = clock.now - sent
+            return SearchListFetch(rows: rows, total: await counted, rowsTime: rowsTime, totalTime: clock.now - sent)
         }
-        let showing = first.isEmpty ? nil : Task { @MainActor [first] in
-            try await Task.sleep(for: wait)
+        let first = try await search(parameters: parameters, limit: size)
+        let found = clock.now
+        guard first.count == size else {
+            return SearchListFetch(rows: first, total: first.count, rowsTime: found - sent, totalTime: found - sent)
+        }
+        let page = SearchFirstPage(rows: first, total: await total(of: parameters))
+        let totalTime = clock.now - sent
+        let showing = Task { @MainActor in
+            try await Task.sleep(until: found + wait, clock: clock)
             try Task.checkCancellation()
-            show(first)
+            show(page)
         }
-        defer { showing?.cancel() }
-        if let hold, !first.isEmpty { try await Task.sleep(for: hold) }
-        async let fetched = searchRows(parameters: parameters, limit: limit)
-        async let counted: Int? = {
-            do { return try await searchCount(parameters: parameters) } catch { return nil }
-        }()
-        var rows = try await fetched
-        let rowsTime = clock.now - sent
+        defer { showing.cancel() }
+        if let hold { try await Task.sleep(for: hold) }
+        var rows = try await searchRows(parameters: parameters, limit: limit)
         // The first page's rows, which have their lines, in place of the same rows without.
         for (index, row) in first.enumerated() where index < rows.count && rows[index].id == row.id {
             rows[index] = row
         }
-        let total = await counted
-        return SearchListFetch(rows: rows, total: total, rowsTime: rowsTime, totalTime: clock.now - sent)
+        return SearchListFetch(rows: rows, total: page.total, rowsTime: clock.now - sent, totalTime: totalTime)
+    }
+
+    /// How many documents a search matches, or `nil` when they could not be counted.
+    private nonisolated func total(of parameters: SearchParameters) async -> Int? {
+        do { return try await searchCount(parameters: parameters) } catch { return nil }
     }
 }
 

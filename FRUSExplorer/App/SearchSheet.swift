@@ -2200,43 +2200,50 @@ struct MacSearchWindowView: View {
     @ViewBuilder
     private var overCapAdvisory: some View {
         if searchVM.isResultSetTruncated, !resultSetScope.route.isLayer {
-            let loaded = searchVM.results.count
-            let total  = searchVM.totalMatchCount
-            HStack(alignment: .top, spacing: 6) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.subheadline)
-                    .foregroundStyle(FRUSTheme.warningText)
-                VStack(alignment: .leading, spacing: 1) {
-                    // The warning must survive an unavailable count — that combination is
-                    // exactly the case that used to render as "complete".
-                    // Row L139: through CountCopy, so one match reads "match" and a count past 999 is grouped.
-                    Text(total.map {
-                        CountCopy.phrase($0,
-                                         one: String(localized: "search.overCap.loaded.one",
-                                                     defaultValue: "Showing %2$@ of %1$@ match"),
-                                         many: String(localized: "search.overCap.loaded.many",
-                                                      defaultValue: "Showing %2$@ of %1$@ matches"),
-                                         then: [loaded.formatted()])
-                    } ?? CountCopy.phrase(loaded,
-                                          one: String(localized: "search.overCap.firstLoaded.one",
-                                                      defaultValue: "Showing the first %@ match — the total is unavailable"),
-                                          many: String(localized: "search.overCap.firstLoaded.many",
-                                                       defaultValue: "Showing the first %@ matches — the total is unavailable")))
-                        .font(.subheadline.weight(.medium))
-                    Text("Narrow your search with a date range, volume filter, or more specific terms to load every match.")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-                // The "Visualize in Corpus Analytics" handoff now lives in the result-count
-                // header (available for every keyword search, not only over-cap ones).
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(Color.orange.opacity(0.08))
-            .overlay(alignment: .top) { Divider() }
-            .overlay(alignment: .bottom) { Divider() }
+            overCapBanner(loaded: searchVM.results.count, total: searchVM.totalMatchCount)
+        } else if let coming = searchVM.scopeWhenWhole, coming.didHitFetchLimit {
+            // Row L178: over the first page of a list that will be cut, its place is kept and nothing is said, since it isn't
+            // so yet. The rows would otherwise move down as the rest arrives, under a pointer on its way to one of them.
+            overCapBanner(loaded: coming.loaded, total: coming.totalMatchCount).hidden()
         }
+    }
+
+    /// The advisory's banner: how much of the match the list holds, and what to do about it.
+    private func overCapBanner(loaded: Int, total: Int?) -> some View {
+        HStack(alignment: .top, spacing: 6) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.subheadline)
+                .foregroundStyle(FRUSTheme.warningText)
+            VStack(alignment: .leading, spacing: 1) {
+                // The warning must survive an unavailable count — that combination is
+                // exactly the case that used to render as "complete".
+                // Row L139: through CountCopy, so one match reads "match" and a count past 999 is grouped.
+                Text(total.map {
+                    CountCopy.phrase($0,
+                                     one: String(localized: "search.overCap.loaded.one",
+                                                 defaultValue: "Showing %2$@ of %1$@ match"),
+                                     many: String(localized: "search.overCap.loaded.many",
+                                                  defaultValue: "Showing %2$@ of %1$@ matches"),
+                                     then: [loaded.formatted()])
+                } ?? CountCopy.phrase(loaded,
+                                      one: String(localized: "search.overCap.firstLoaded.one",
+                                                  defaultValue: "Showing the first %@ match — the total is unavailable"),
+                                      many: String(localized: "search.overCap.firstLoaded.many",
+                                                   defaultValue: "Showing the first %@ matches — the total is unavailable")))
+                    .font(.subheadline.weight(.medium))
+                Text("Narrow your search with a date range, volume filter, or more specific terms to load every match.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            // The "Visualize in Corpus Analytics" handoff now lives in the result-count
+            // header (available for every keyword search, not only over-cap ones).
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(Color.orange.opacity(0.08))
+        .overlay(alignment: .top) { Divider() }
+        .overlay(alignment: .bottom) { Divider() }
     }
 
     /// The checklist's strip, shown whenever Checklist Mode is on (#189-D, #1576 lane 1): how many

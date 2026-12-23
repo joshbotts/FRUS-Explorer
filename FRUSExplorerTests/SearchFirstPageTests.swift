@@ -72,8 +72,8 @@ private final class StatementHold: @unchecked Sendable {
 
     var statements: Int { lock.withLock { prepared } }
 
-    /// The pipeline's hook, on its actor. The second statement of a search that shows a first page is its whole list's, or
-    /// its count's: held, the list cannot be whole.
+    /// The pipeline's hook, on its actor. The third statement of a search that shows a first page is its whole list's, after
+    /// the page's and the count's: held, the list cannot be whole.
     func hook(holding held: Int?) -> @Sendable (SearchStatementMoment) -> Void {
         { moment in
             guard case .prepared = moment else { return }
@@ -121,8 +121,8 @@ private final class ReversingMeaningSearch: MeaningSearchRunning {
 /// the screen may say what isn't so yet: no count, no page turner, no save, no reading, no list to hold.
 ///
 /// ## How the wait is made
-/// The pipeline's statement hook holds the second statement of a search, its whole list's or its count's, so the list can't
-/// be whole until the test lets it go. The page shows a tenth of a second after it's found.
+/// The pipeline's statement hook holds the third statement of a search, its whole list's, so the list can't be whole until
+/// the test lets it go. The page shows a tenth of a second after it's found.
 ///
 /// Version history:
 ///   1.0 — 2026-12-23 (row L178, the owner's answer 862): initial implementation
@@ -132,14 +132,14 @@ struct SearchFirstPageTests {
 
     /// The view model with the search for "containment" under way and its first page up, over the last search's list, what
     /// holds the rest of the list back, and the search.
-    private func firstPageUp() async throws
+    private func firstPageUp(listLimit: Int = SearchViewModel.searchHardLimit) async throws
         -> (dir: URL, vm: SearchViewModel, hold: StatementHold, search: Task<Bool, Never>) {
-        let (dir, vm) = try await LongListFixture.make()
+        let (dir, vm) = try await LongListFixture.make(listLimit: listLimit)
         vm.keywords = "quillon"
         await vm.search()
         try #require(vm.results.count == 6 && vm.totalMatchCount == 6, "precondition: another search's list on screen")
         let hold = StatementHold()
-        await vm.searchServiceForTesting.pipeline.setSearchStatementTestHook(hold.hook(holding: 2))
+        await vm.searchServiceForTesting.pipeline.setSearchStatementTestHook(hold.hook(holding: 3))
         vm.keywords = "containment"
         let search = Task { await vm.search() }
         try await LongListFixture.until("the first page") { vm.firstPage != nil }
@@ -181,6 +181,29 @@ struct SearchFirstPageTests {
         #expect(vm.pagedResults.map(\.id) == page.map(\.id), "a row moved when the rest arrived")
         #expect(vm.pagedResults.map(\.snippet) == page.map(\.snippet))
         #expect(vm.layerDirection(meaningAvailable: true) == .rankByMeaning)
+    }
+
+    /// A list that was cut says more than *Searching…* when it comes: a longer count, and advice on a line of its own, or in a
+    /// banner on the Mac. The screens lay that out over the first page and draw none of it, so that no row moves.
+    @Test("What the header will say is known over a first page, so that its place is kept, and said by nothing yet",
+          arguments: [40, 60, SearchViewModel.searchHardLimit])
+    func theHeadersPlaceIsKept(limit: Int) async throws {
+        let (dir, vm, hold, search) = try await firstPageUp(listLimit: limit)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let coming = try #require(vm.scopeWhenWhole)
+        #expect(vm.totalMatchCount == nil && vm.resultSetScope.overCapGuidance == nil, "none of it is said")
+        vm.sortOrder = .dateAscending
+        #expect(vm.scopeWhenWhole == nil, "with the page put away there is no place to keep")
+        vm.sortOrder = .relevance
+
+        hold.letGo()
+        #expect(await search.value)
+        #expect(vm.scopeWhenWhole == nil, "the header says it now")
+        #expect(coming.headerDescription == vm.resultSetScope.headerDescription)
+        #expect(coming.overCapGuidance == vm.resultSetScope.overCapGuidance && (coming.overCapGuidance != nil) == (limit < 60))
+        #expect(coming.loaded == vm.results.count && coming.totalMatchCount == vm.totalMatchCount)
+        #expect(coming.didHitFetchLimit == vm.resultSetScope.didHitFetchLimit && coming.pageCount == vm.totalPages)
     }
 
     @Test("A date order chosen over a first page puts it away, and the whole list comes in that order", arguments: [
