@@ -141,7 +141,7 @@ struct WordCloudScopeResolver {
             var searchCut: SavedSearchCut?
             if let saved, let searchService {
                 let parameters = await saved.searchParameters.findingPerson(using: personMentionStore)
-                let limit = SearchViewModel.searchHardLimit
+                let limit = SavedSearchCut.limit
                 let results = try await searchService.search(parameters: parameters, limit: limit)
                 keys = results.map { WordCloudDocumentKey(volumeId: $0.volumeId, documentId: $0.documentId) }
                 // A list as long as the limit may be a longer one cut (L172). The search gives only what it was asked
@@ -311,8 +311,9 @@ struct WorkingCorpusCloudChoice: Equatable {
 ///   collection linked to a saved search, that search's results, which are what it prints (`SmartCollectionRule`);
 /// - **a working corpus**: its keys.
 ///
-/// A saved search can only be run, and a search reaches only the volumes indexed on this device, to Search's own limit,
-/// as the cloud runs it; the reading says how many volumes that was, and whether the limit was reached.
+/// A saved search can only be run, and a search reaches only the volumes indexed on this device. It's read to the limit
+/// the cloud reads it to (`SavedSearchCut.limit`); the reading says how many volumes that was, and whether the limit was
+/// reached.
 ///
 /// **A record that has gone**, deleted here or on another device, reads as no documents, never as the whole series, as
 /// the cloud reads a collection or a corpus that has gone.
@@ -392,7 +393,7 @@ struct SemanticMapScopeReader {
         guard let searchService else {
             return SemanticMapScopeReading(kind: kind, documentKeys: [], source: .searchFailed)
         }
-        let limit = SearchViewModel.searchHardLimit
+        let limit = SavedSearchCut.limit
         do {
             let results = try await searchService.search(
                 parameters: saved.searchParameters.findingPerson(using: personMentionStore), limit: limit)

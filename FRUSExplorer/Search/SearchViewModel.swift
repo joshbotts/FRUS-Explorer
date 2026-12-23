@@ -142,6 +142,11 @@ import Observation
 ///          looks in for a Keywords search alone; a document type's chip has its name in Filters; and a Meaning run is
 ///          recorded by the filters it was sent with
 ///   2.25 — 2026-12-23 (row L170, the owner's answer 849): the date chip names its days in words, and one day once
+///   2.26 — 2026-12-23 (row L178, the owner's answer 862): a search lists 15,000 results, with words or without
+///          (`searchHardLimit`; `filterOnlyHardLimit` is gone, and `keywordFetchCeiling` is `listCeiling`). Its rows come
+///          without their documents' text (`SearchService.fetchList(parameters:limit:firstPage:wait:holding:show:)`), a page's
+///          lines are cut when it's shown (`cutLines()`), and a long list's first page is shown while the rest is read
+///          (`firstPage`). `displayedResults` is kept rather than sorted at each read
 @Observable
 @MainActor
 final class SearchViewModel {
@@ -464,6 +469,7 @@ final class SearchViewModel {
 
     var results: [SearchResult] = [] {
         didSet {
+            refreshDisplayedResults()
             if currentPage >= totalPages { currentPage = 0 }
             // No rows, no route (#1577 lane 2): an emptied list is a keyword list until rows arrive,
             // whoever emptied it. The view clears the rows itself when the field is emptied.
@@ -506,7 +512,27 @@ final class SearchViewModel {
     /// appendix entry has to carry the expression that produced its count.
     var lastRenderedExpression: String?
 
-    var isSearching: Bool = false
+    var isSearching: Bool = false {
+        // No first page outlasts its search, whatever ended it (row L178).
+        didSet { if !isSearching { firstPage = nil } }
+    }
+
+    /// The first page of the search under way, shown while the rest of its list is read (row L178), or `nil`: its best
+    /// matches, with the lines under them, as they'll stand when the list is whole.
+    ///
+    /// While it stands the last search's list is gone, with everything said of it (``showFirstPage(_:of:)``), so whatever
+    /// acts on a list, a save, a reading, Checklist Mode, finds none, and is dimmed by its own rule. It ends when the list
+    /// comes, when the search fails, and when another search or anything else replaces this one.
+    private(set) var firstPage: [SearchResult]?
+
+    /// Whether ``firstPage`` is what the list shows. By date no page is known until every row is, so a date order chosen
+    /// meanwhile puts it away, and the screen waits for the list as it does for any search by date.
+    var isShowingFirstPage: Bool { firstPage != nil && sortOrder == .relevance }
+
+    /// Whether the results are being read as a list, which `SearchView` says as it runs a search: a timeline, a
+    /// concordance or the collocates have no first page to show.
+    @ObservationIgnored var readsAsAList = true
+
     var searchError: String? = nil {
         // #1576 lane 3: an error takes the rows off the screen, and some refusals leave `results`
         // as it was. A selection of rows that are not drawn is one a command must not act on.
@@ -521,7 +547,7 @@ final class SearchViewModel {
     /// The keyword fetch of the run under way, its rows and its total, held so that whatever replaces
     /// the run can cancel it and the kit stops its statements (#1680). `nil` while no keyword run is
     /// under way. A Meaning run has none: its engine does not stop when cancelled.
-    @ObservationIgnored private var keywordFetchUnderWay: Task<KeywordFetch, any Error>?
+    @ObservationIgnored private var keywordFetchUnderWay: Task<SearchListFetch, any Error>?
 
     /// The ranking of a held list's whole match under way (#1577 lane 6), held for the reason
     /// ``keywordFetchUnderWay`` is: it reads the match's keys and fetches rows through the kit, whose statements
@@ -533,18 +559,6 @@ final class SearchViewModel {
     /// filter changed while it ran is not recorded as one it used (the owner's answer 833). A ranking of a list's whole
     /// match brings its own, of the documents it ranked inside, which no parameter value holds (#1577 lane 6).
     @ObservationIgnored private var meaningSignature = SearchScopeSignature.semanticRouteSignature
-
-    /// What a keyword run's fetch brings back: its rows, its total, and how long each took.
-    struct KeywordFetch: Sendable {
-        /// The rows, at most the run's fetch limit.
-        let rows: [SearchResult]
-        /// The whole-query count, or `nil` when it could not be taken.
-        let total: Int?
-        /// The time from sending the search to the rows' return.
-        let rowsTime: Duration
-        /// The time from sending the search to the total's return.
-        let totalTime: Duration
-    }
 
     /// Increments once per executed search — a stable `.task(id:)` key for views that
     /// must recompute when a search *runs*, not when its text changes.
@@ -563,15 +577,11 @@ final class SearchViewModel {
     /// Result ordering. `relevance` = FTS5 BM25 (as returned); the date orders use `dateISO`.
     /// Changing it resets to the first page so the user sees the top of the re-sorted list.
     var sortOrder: SearchSortOrder = .relevance {
-        didSet { if sortOrder != oldValue { currentPage = 0 } }
-    }
-
-    /// `results` ordered by `sortOrder`. Date sorting uses the structured `dateISO` value
-    /// (`yyyy-MM-dd`); undated rows go last in both directions and ISO-date ties break by BM25
-    /// (more relevant first). The order `MacSearchViewModel.allSortedResults` and the web edition
-    /// return too: `SearchSortOrder.sorted(_:)`.
-    var sortedResults: [SearchResult] {
-        sortOrder.sorted(results)
+        didSet {
+            guard sortOrder != oldValue else { return }
+            refreshDisplayedResults()
+            currentPage = 0
+        }
     }
 
     // MARK: - Checklist Mode (#189-D)
@@ -579,7 +589,7 @@ final class SearchViewModel {
     /// True when checklist mode is active. Session-scoped; not persisted (resets on relaunch).
     /// While on, results the user has reviewed this session are hidden.
     var checklistMode: Bool = false {
-        didSet { clampCurrentPage(); pruneSelection() }
+        didSet { shownRowsChanged() }
     }
 
     /// The instant checklist mode was last enabled. Documents opened at or after this instant
@@ -589,14 +599,14 @@ final class SearchViewModel {
     /// `(volumeId|documentId)` keys the user opened since `checklistEnabledAt`, fetched from
     /// `ReadingHistoryEntry` by `SearchView` and pushed in (mirrors `availableUserTags`).
     var readSinceEnabledKeys: Set<String> = [] {
-        didSet { clampCurrentPage(); pruneSelection() }
+        didSet { shownRowsChanged() }
     }
 
     /// The results the reader marked reviewed this session, by hand or with Mark Page Reviewed,
     /// and the last bulk mark apart so that it can be undone (#1576 lane 1). A lightweight
     /// in-memory value, NOT a fabricated `ReadingHistoryEntry`.
     private(set) var reviewedMarks = ReviewedMarks() {
-        didSet { clampCurrentPage(); pruneSelection() }
+        didSet { shownRowsChanged() }
     }
 
     /// `(volumeId|documentId)` keys the reader marked reviewed this session: ``reviewedMarks``' keys.
@@ -623,12 +633,33 @@ final class SearchViewModel {
         checklistMode ? readSinceEnabledKeys.union(markedReviewedKeys) : []
     }
 
-    /// `sortedResults` minus reviewed docs when checklist mode is on. All display-time page math
-    /// pages over this array, so the slice, count, and page index stay in sync.
-    var displayedResults: [SearchResult] {
+    /// The list as shown: ``results`` in the order chosen, less the documents reviewed while Checklist Mode is on. All
+    /// display-time page math pages over this array, so the slice, count, and page index stay in sync.
+    ///
+    /// Kept, and made again only when one of those changes (row L178). It was sorted and filtered again at each read, many
+    /// times for one drawing of the screen, which for 15,000 results by date is 4 ms a time on the M5 Mac.
+    private(set) var displayedResults: [SearchResult] = []
+
+    /// Makes ``displayedResults`` again.
+    private func refreshDisplayedResults() {
+        displayedResults = shown(results)
+    }
+
+    /// `rows` as the list shows them. By date the order is `SearchSortOrder.sorted(_:)`'s, which the Mac's window and the
+    /// web edition list by too: the structured `dateISO` (`yyyy-MM-dd`), the undated last in both directions, and the
+    /// more relevant first on one day.
+    private func shown(_ rows: [SearchResult]) -> [SearchResult] {
+        let sorted = sortOrder.sorted(rows)
         let hidden = hiddenReviewedKeys
-        guard !hidden.isEmpty else { return sortedResults }
-        return sortedResults.filter { !hidden.contains(Self.reviewedKey(volumeId: $0.volumeId, documentId: $0.documentId)) }
+        guard !hidden.isEmpty else { return sorted }
+        return sorted.filter { !hidden.contains(Self.reviewedKey(volumeId: $0.volumeId, documentId: $0.documentId)) }
+    }
+
+    /// Follows a change in which rows Checklist Mode hides: the list as shown, the page in it, and the picks.
+    private func shownRowsChanged() {
+        refreshDisplayedResults()
+        clampCurrentPage()
+        pruneSelection()
     }
 
     /// Enables/disables checklist mode. Enabling stamps the anchor time, anchors the checklist to
@@ -1008,22 +1039,29 @@ final class SearchViewModel {
 
     // MARK: - Pagination
 
-    /// Maximum results fetched by `search()` for a query with text in it.
+    /// The most results a search lists: 15,000 on every device, for words and for a browse with none (row L178, the
+    /// owner's answer 862). The Mac's window lists by it too (`MacSearchViewModel.listLimit`).
     ///
-    /// iOS pages through results (`pageSize` per page) rather than rendering them in one
-    /// continuous list, so the full set is materialised in memory but only a single page
-    /// of rows is ever rendered. Raised from 500 → 1 000 once pagination bounded the
-    /// render cost. The macOS search window uses a separate hard limit of 7 500.
+    /// It's the most documents a working corpus holds (`SemanticMapPicking.corpusCaptureLimit`), so whatever is listed can
+    /// be saved whole, on any device. Until row L178 it was 1,000 on iPhone and iPad, 7,500 on the Mac, and 7,500 for a
+    /// browse.
     ///
-    /// The binding cost is not the rows, it is `body_text`: a keyword query needs it to build each
-    /// row's context snippet, and it measures a 7,416-character mean over the corpus — ~7.7 MB per
-    /// thousand rows, off SQLite overflow pages. That is what this ceiling bounds.
-    static let searchHardLimit: Int = 1_000
+    /// ## What a long list costs
+    /// A thousand rows were what a phone could hold while each brought its document's whole text, for the lines under it.
+    /// Now a row's lines are cut when a page shows it, and the rows alone are small: in the iPhone simulator *Berlin*'s
+    /// 15,000 take 11 MB, where 1,000 took 9 with their text. The first reading is the wait, 1.06 s there against 0.34, so
+    /// the first page is shown as soon as it's found, in 0.11 s (``firstPage``).
+    ///
+    /// ## What it covers
+    /// Measured over the whole series at index version 81: every result, for 90% of 491 subject names searched as words, 98%
+    /// of 321 countries, 98% of 560 last names, and 486 of the 491 subjects browsed by filter. A list of 25,000 would show
+    /// few more of them whole (96%, 98% and 99% of the words), and a corpus could not hold it.
+    nonisolated static let searchHardLimit: Int = 15_000
 
-    /// The ceiling a search with text in it is fetched at: ``searchHardLimit``, except under a UI test that asks for
+    /// The ceiling a search is fetched at: ``searchHardLimit``, except under a UI test that asks for
     /// a lower one (`UITestSearchCeiling`, #1577 lane 6), so that a fixture of a few documents can be a list cut at
     /// its ceiling, which a question then ranks whole. DEBUG builds only read the request; a release build has none.
-    static var keywordFetchCeiling: Int {
+    nonisolated static var listCeiling: Int {
         #if DEBUG
         UITestSearchCeiling.requested ?? searchHardLimit
         #else
@@ -1031,30 +1069,23 @@ final class SearchViewModel {
         #endif
     }
 
-    /// Maximum results fetched for a **filter-only browse** — a subject or person constraint with
-    /// no keyword, phrase, or prefix.
-    ///
-    /// Higher than `searchHardLimit` because the row is a different size. A browse has no query
-    /// terms, so `SearchService` cannot build a context snippet and the fetch does not select
-    /// `body_text` at all; measured, a 1,000-row browse window carried 7,694,772 bytes of body
-    /// before that change and **0 after**, at half the wall time. What remains is header, dateline,
-    /// source note and tag ids — a few hundred bytes a row, so 7,500 costs less than the old 1,000.
-    ///
-    /// 7,500 is chosen against the data rather than by symmetry with macOS: measured over the
-    /// shipped subject index, a 1,000-row ceiling returns every document for 69% of subjects and
-    /// 7,500 does so for **95%**. The remaining 5% are the corpus-wide subjects (*War* reaches
-    /// 58,480 documents) where no ceiling a phone should hold would help, and where the
-    /// "loaded · total" header is the honest answer.
-    static let filterOnlyHardLimit: Int = 7_500
+    /// How long a UI test asks for the rest of a list to be held back, so that it can look at a first page
+    /// (`UITestListHold`, row L178). DEBUG builds only read the request; a release build has none.
+    nonisolated static var listHold: Duration? {
+        #if DEBUG
+        UITestListHold.requested
+        #else
+        nil
+        #endif
+    }
 
-    /// The ceiling the CURRENT results were actually fetched at.
-    ///
-    /// **Recorded with the rows it fetched, not recomputed from `searchParameters`.** Those are the live
-    /// filter state and may have moved since the search ran — the same reason `resultsSnapshot`
-    /// passes `submittedSearchParameters` rather than the live value. Deriving the cap from them
-    /// would make `isResultsCapped` and the facet total answer for a query the user is still
-    /// typing, and both of those decide whether the app claims a count is complete.
-    private(set) var lastFetchLimit: Int = searchHardLimit
+    /// The most results this view model lists: ``listCeiling``, unless a test makes one that lists fewer.
+    let listLimit: Int
+
+    /// The ceiling the CURRENT results were actually fetched at: ``listLimit`` for a keyword search or a browse, and the
+    /// engine's own list length for a Meaning search. Recorded with the rows it fetched, since it decides whether the app
+    /// claims a count is complete.
+    private(set) var lastFetchLimit: Int
 
     /// Number of results rendered per page on iOS.
     static let pageSize: Int = 25
@@ -1071,12 +1102,70 @@ final class SearchViewModel {
     /// keeping the list bounded regardless of how many results were fetched. The page index is
     /// clamped here (side-effect-free) so a reviewed-set change that shrinks the list can never
     /// leave `pagedResults` returning a blank page for a now-out-of-range `currentPage`.
+    ///
+    /// Each row has its lines once they're cut (``cutLines()``). While the rest of a list is read, this is its
+    /// ``firstPage``, whose rows have theirs.
     var pagedResults: [SearchResult] {
-        let base = displayedResults
-        let page = min(max(0, currentPage), totalPages - 1)
+        if let firstPage { return firstPage }
+        return lines.filling(rows(onPage: min(max(0, currentPage), totalPages - 1), of: displayedResults),
+                             ofList: executedSearchVersion)
+    }
+
+    /// The rows of one page of a list as shown; none past its end.
+    private func rows(onPage page: Int, of list: [SearchResult]) -> ArraySlice<SearchResult> {
         let start = page * Self.pageSize
-        guard start < base.count else { return [] }
-        return Array(base[start..<min(start + Self.pageSize, base.count)])
+        guard start < list.count else { return [] }
+        return list[start..<min(start + Self.pageSize, list.count)]
+    }
+
+    // MARK: - The lines under a row (row L178)
+
+    /// The lines cut so far for the list on screen, a page at a time.
+    private var lines = ResultLines()
+
+    /// The page on screen, by its list and its rows: when it changes, `SearchView` has its lines cut.
+    struct PageOnScreen: Equatable {
+        /// The list, by ``executedSearchVersion``.
+        let list: Int
+        /// The rows, by ``SearchResult/id``.
+        let rows: [String]
+    }
+
+    /// The page on screen now.
+    var pageOnScreen: PageOnScreen { PageOnScreen(list: executedSearchVersion, rows: pagedResults.map(\.id)) }
+
+    /// The search whose words the lines under the rows mark, or `nil` for rows that no words found: a held keyword list's
+    /// own, which its rows go on showing while a question ranks them, else the search that ran.
+    private var searchOfTheLines: SearchParameters? {
+        pinnedBase?.ranParameters ?? userTagCountScope?.ranParameters
+    }
+
+    /// Cuts the lines of the page on screen, and then of the page after it, so that a page turned to is drawn whole.
+    ///
+    /// Until a row's lines come it keeps their place empty (`AwaitedSnippetLines`), and its heading, date and badges stand.
+    func cutLines() async {
+        guard firstPage == nil, let search = searchOfTheLines else { return }
+        let list = executedSearchVersion
+        for page in [currentPage, currentPage + 1] {
+            let waiting = lines.filling(rows(onPage: page, of: displayedResults), ofList: list).filter(\.awaitsSnippet)
+            guard !waiting.isEmpty else { continue }
+            guard let cut = try? await searchService.snippets(for: waiting, parameters: search),
+                  list == executedSearchVersion else { return }
+            lines.keep(cut, ofList: list)
+        }
+    }
+
+    /// The lines of the page `rows` will open on, for a list about to be shown, so that it's drawn whole.
+    ///
+    /// - Parameters:
+    ///   - rows: The list's rows.
+    ///   - search: The search that found them.
+    /// - Returns: The lines; none where they have them already, or can't be cut now, which ``cutLines()`` tries again.
+    private func linesOfTheOpeningPage(of rows: [SearchResult], foundBy search: SearchParameters?) async -> [String: String] {
+        guard let search else { return [:] }
+        let waiting = self.rows(onPage: 0, of: shown(rows)).filter(\.awaitsSnippet)
+        guard !waiting.isEmpty else { return [:] }
+        return (try? await searchService.snippets(for: waiting, parameters: search)) ?? [:]
     }
 
     // MARK: - Dependencies
@@ -1090,8 +1179,13 @@ final class SearchViewModel {
 
     // MARK: - Initialisation
 
-    init(searchService: SearchService) {
+    /// - Parameters:
+    ///   - searchService: What the words are searched through.
+    ///   - listLimit: The most results a search lists.
+    init(searchService: SearchService, listLimit: Int = listCeiling) {
         self.searchService = searchService
+        self.listLimit = listLimit
+        lastFetchLimit = listLimit
     }
 
     // MARK: - Setup
@@ -1289,7 +1383,9 @@ final class SearchViewModel {
         // The list as shown, in the search's own order; the rules are `PinnedResultBase`'s, which the Mac's window
         // holds a list by too (#1577 lane 5). A list restored with a phrase or a prefix and no typed words (an older
         // saved search's) is a keyword list all the same, named by those words.
-        let members = PinnedResultBase.members(of: results, shown: displayedResults)
+        // Its rows keep the lines cut for them so far, so that the list is put back with them (row L178).
+        let listed = lines.filling(results, ofList: executedSearchVersion)
+        let members = PinnedResultBase.members(of: listed, shown: displayedResults)
         let (kind, describedQuery) = PinnedResultBase.kind(route: executedRoute, query: submittedQuery,
                                                            ran: userTagCountScope?.ranParameters,
                                                            browseName: browseName)
@@ -1297,9 +1393,9 @@ final class SearchViewModel {
             direction: direction,
             kind: kind,
             query: submittedQuery,
-            rows: results,
+            rows: listed,
             members: members,
-            hiddenByChecklist: results.count - members.count,
+            hiddenByChecklist: listed.count - members.count,
             notDownloaded: executedRoute == .meaning ? beyondLibraryHits.count : 0,
             route: executedRoute,
             fetchLimit: lastFetchLimit,
@@ -1617,59 +1713,48 @@ final class SearchViewModel {
         hasSearched = true
         searchSetAsideByModeSwitch = false
         do {
-            // Concurrently, not sequentially: the two statements share their joins, so the
-            // second runs against pages the first has already faulted in. Mirrors
-            // `MacSearchViewModel.performSearch`, which has always done it this way.
-            // A browse fetches deeper than a keyword search because its rows are far smaller —
-            // no `body_text`, since there are no terms to snippet against. See `filterOnlyHardLimit`.
-            let fetchLimit = params.runsAsFilterOnly ? Self.filterOnlyHardLimit : Self.keywordFetchCeiling
-            // #1577 lane 1: a search inside a document set is timed, for `SearchTimingLog`.
-            let clock = ContinuousClock()
-            let sent = clock.now
+            let fetchLimit = listLimit
+            // Row L178: a long list's best matches are shown while the rest of it is read. For words alone, and a list
+            // that opens on them: a browse's rows come in one short statement, a held list's are in its own order, and
+            // Checklist Mode and a selection wait for the rows they are about.
+            let firstPageSize = base == nil && swapUnderWay == nil && !params.runsAsFilterOnly && readsAsAList
+                && opensOnTheBestMatches ? Self.pageSize : nil
             // A task of its own, so that whatever replaces this run stops it (#1680): the kit stops a
             // search's statements when the task running them is cancelled, and the search that replaced
             // this one then runs at once instead of after them. See `startRun()`.
-            let fetch = Task { [searchService] () async throws -> KeywordFetch in
-                async let fetched = searchService.search(parameters: params, limit: fetchLimit)
-                async let counted: Int? = {
-                    // A failed count must not fail the search. The header and the capture warning
-                    // both degrade to "total unavailable", which is what macOS already shows.
-                    do { return try await searchService.searchCount(parameters: params) }
-                    catch { return nil }
-                }()
-                let rows = try await fetched
-                let rowsTime = clock.now - sent
-                let total = await counted
-                let totalTime = clock.now - sent
-                return KeywordFetch(rows: rows, total: total, rowsTime: rowsTime, totalTime: totalTime)
+            let fetch = Task { [searchService, weak self] in
+                try await searchService.fetchList(parameters: params, limit: fetchLimit, firstPage: firstPageSize,
+                                                  holding: Self.listHold) { [weak self] in
+                    self?.showFirstPage($0, of: run)
+                }
             }
             keywordFetchUnderWay = fetch
             defer { if keywordFetchUnderWay == fetch { keywordFetchUnderWay = nil } }
-            let fetchedRun = try await fetch.value
-            let rows = fetchedRun.rows
-            let rowsTime = fetchedRun.rowsTime
-            let total = fetchedRun.total
-            let totalTime = fetchedRun.totalTime
+            let fetched = try await fetch.value
+            // Words found in a held Meaning list (#1577 lane 4) are its rows, in its order.
+            let rows = base.map { LayeredResultComposer.wordsInMatches(keywordRows: fetched.rows, base: $0) } ?? fetched.rows
+            let openingLines = await linesOfTheOpeningPage(of: rows, foundBy: params)
             // Same actor hop as the fetch, no query: a thin face on the renderer the search used.
             let expression = try? await searchService.matchExpressions(for: params).corpus
             // A run a later one replaced writes nothing (#1648). Asked once, after the last wait, so
             // that what is written is one run's rows with their own total, expression and checklist:
             // written as each came back, a run replaced between two waits left its rows under the last
-            // search's total. Waiting costs nothing seen, since the results are not drawn while a
-            // search runs.
+            // search's total. Waiting costs nothing seen: a long list's first page is on screen by then.
             guard searchRuns.isLatest(run) else { return false }
+            // The whole list takes the first page's place.
+            firstPage = nil
             if let base {
-                // Words found in a held Meaning list (#1577 lane 4). Its total stays `nil`: a capture
+                // Its total stays `nil`: a capture
                 // stores the total beside its partial flag, and the layer's own count there would read
                 // back as "captured from 7 matches" (`ExecutedSearchRoute.wordsInMatches`).
-                results = LayeredResultComposer.wordsInMatches(keywordRows: rows, base: base)
+                results = rows
                 executedRoute = .wordsInMatches(base: base.members.count)
                 totalMatchCount = nil
                 lastLayerFiltersNarrowed = filtersNarrowed
             } else {
                 results = rows
                 executedRoute = .keywords
-                totalMatchCount = total
+                totalMatchCount = fetched.total
                 filterSignatureOfTheRows = SearchScopeSignature.signature(for: params)
             }
             // With the rows, not before the await: `resultSetScope` reads both, and until the rows are
@@ -1678,10 +1763,11 @@ final class SearchViewModel {
             beyondLibraryHits = []
             semanticDisclosure = nil
             semanticNeedsModel = false
+            // #1577 lane 1: a search inside a document set is timed, for `SearchTimingLog`.
             if let documentSet = params.documentIds {
                 SearchTimingLog.record(SearchTimingLog.GatedKeyword(
-                    setSize: documentSet.count, rowCount: rows.count,
-                    rows: rowsTime, total: totalTime))
+                    setSize: documentSet.count, rowCount: fetched.rows.count,
+                    rows: fetched.rowsTime, total: fetched.totalTime))
             }
             // A layer's expression names its base as well, for the method appendix's CSV (#1577 lane 4).
             lastRenderedExpression = base.map { inside in expression.map { $0 + inside.renderedExpressionSuffix } }
@@ -1696,6 +1782,7 @@ final class SearchViewModel {
             // rescue and settled on a confident ranking of the wrong documents. Matches
             // `MacSearchViewModel.performSearch`, which has always ordered these correctly.
             executedSearchVersion &+= 1
+            lines.keep(openingLines, ofList: executedSearchVersion)
             // #1310: the parameters that RAN, frozen here. The live field may already have moved.
             userTagCountScope = .match(params)
             currentPage = 0
@@ -1719,6 +1806,7 @@ final class SearchViewModel {
         } catch {
             // Nor does a replaced run's failure reach the screen (#1648).
             guard searchRuns.isLatest(run) else { return false }
+            firstPage = nil
             results = []
             executedRoute = .keywords
             beyondLibraryHits = []
@@ -1883,6 +1971,7 @@ final class SearchViewModel {
         }
         let ran = searchParameters
         let ranking = try await backend.rerank(query: submittedQuery, base: base.members, parameters: ran)
+        let openingLines = await linesOfTheOpeningPage(of: ranking.results, foundBy: base.ranParameters)
         guard searchRuns.isLatest(run) else { return false }
         results = ranking.results
         executedRoute = .rankedByMeaning(unranked: ranking.results.filter { $0.semanticScore == nil }.count)
@@ -1894,6 +1983,7 @@ final class SearchViewModel {
         lastRenderedExpression = SemanticSearchBackend.renderedExpression(rankingAll: base.members.count)
             + base.renderedExpressionSuffix
         executedSearchVersion &+= 1
+        lines.keep(openingLines, ofList: executedSearchVersion)
         userTagCountScope = .resultKeys(results.map {
             UserTagCountScope.DocumentKey(volumeId: $0.volumeId, documentId: $0.documentId)
         })
@@ -1933,6 +2023,7 @@ final class SearchViewModel {
         wholeMatchRankingUnderWay = ranking
         defer { if wholeMatchRankingUnderWay == ranking { wholeMatchRankingUnderWay = nil } }
         let whole = try await ranking.value
+        let openingLines = await linesOfTheOpeningPage(of: whole.outcome.results, foundBy: ran)
         guard searchRuns.isLatest(run) else { return false }
         pinnedBase?.keepWholeMatch(whole.matchKeys)
         results = whole.outcome.results
@@ -1948,6 +2039,7 @@ final class SearchViewModel {
                                                                           listing: base.fetchLimit)
             + (pinnedBase ?? base).renderedExpressionSuffix
         executedSearchVersion &+= 1
+        lines.keep(openingLines, ofList: executedSearchVersion)
         userTagCountScope = .resultKeys(results.map {
             UserTagCountScope.DocumentKey(volumeId: $0.volumeId, documentId: $0.documentId)
         })
@@ -2215,10 +2307,39 @@ final class SearchViewModel {
         clearFacetNarrowings()
     }
 
+    /// Whether a list would open on the search's best matches, whole: in order of relevance, with nothing hidden as
+    /// reviewed and no selection to keep.
+    private var opensOnTheBestMatches: Bool {
+        sortOrder == .relevance && !checklistMode && !resultSelection.isSelecting
+    }
+
+    /// Puts a search's first page on screen while the rest of its list is read (row L178).
+    ///
+    /// The last search's list goes, with everything said of it, as it goes when a list is cleared: a count, a save or a
+    /// facet left on screen would be another search's, over this one's rows. The header says that the search is still
+    /// running, and gives no count until the list is whole.
+    ///
+    /// - Parameters:
+    ///   - rows: The page.
+    ///   - run: The run that found it (#1648).
+    private func showFirstPage(_ rows: [SearchResult], of run: Int) {
+        guard searchRuns.isLatest(run), isSearching, opensOnTheBestMatches else { return }
+        results = []
+        executedRoute = .keywords
+        beyondLibraryHits = []
+        semanticDisclosure = nil
+        totalMatchCount = nil
+        lastRenderedExpression = nil
+        userTagCountScope = nil
+        currentPage = 0
+        firstPage = rows
+    }
+
     /// Starts a run, which replaces the runs under way and stops the keyword fetch of the one that has
     /// one (#1680), and returns its number. `search()` calls nothing else to start one.
     private func startRun() -> Int {
         stopKeywordFetchUnderWay()
+        firstPage = nil
         return searchRuns.startRun()
     }
 
@@ -2226,6 +2347,7 @@ final class SearchViewModel {
     /// has one (#1680). Every replacement on this screen goes through here or ``startRun()``.
     private func replaceRunsUnderWay() {
         stopKeywordFetchUnderWay()
+        firstPage = nil
         searchRuns.replaceRunsUnderWay()
     }
 
@@ -2461,15 +2583,6 @@ final class SearchViewModel {
     /// results-count header matches the visible rows.
     var resultCount: Int { displayedResults.count }
 
-    /// `true` when the result set hit the ceiling it was fetched at, indicating the query matches
-    /// more documents than are shown. Users should narrow their search terms. Keyed on the raw
-    /// fetch count (not the checklist-filtered view), since the cap is about the FTS5 fetch.
-    ///
-    /// Compares against `lastFetchLimit`, which differs by query shape: a browse is fetched to
-    /// `filterOnlyHardLimit`. Comparing against the keyword ceiling instead would call a
-    /// 7,500-row browse "not capped" at exactly the point it is.
-    var isResultsCapped: Bool { results.count == lastFetchLimit }
-
     // Note: this still checks the legacy `phrase`/`prefixWildcard`/`excludedTermsText`/
     // `booleanMode` fields even though `SearchFilterView` no longer exposes controls for
     // them — a restored `SavedSearch`/`pendingSearch` snapshot can still populate them via
@@ -2545,10 +2658,9 @@ final class SearchViewModel {
 
     /// The match total to show the facet panel, or `nil` when it is not known (R-1c).
     ///
-    /// iOS has never held a whole-query count: `resultCount` is the *fetched* count, capped
-    /// at `searchHardLimit` (1,000). So this returns the fetched count only when the fetch
-    /// demonstrably did **not** hit its cap — at the cap the real total is unknown, and
-    /// reporting 1,000 as "all 1,000 matches" would be exactly the lie the Q-M2 work removed
+    /// The search's own count where it has one. Where the count failed, the fetched count only when the fetch
+    /// demonstrably did **not** hit its cap: at the cap the real total is unknown, and
+    /// reporting 15,000 as "all 15,000 matches" would be exactly the lie the Q-M2 work removed
     /// from macOS. The panel renders "total unavailable" instead.
     ///
     /// The facet *sections* are unaffected either way: they aggregate over the whole match in
@@ -2557,8 +2669,9 @@ final class SearchViewModel {
         // The real total when one was taken; otherwise the old rule, which refuses to report the
         // fetched count as a total once the fetch hit its ceiling. The fallback is not dead code —
         // `searchCount` can fail, and `nil` is what the panel already renders as "total
-        // unavailable".
-        totalMatchCount ?? Self.facetTotal(fetched: results.count, cap: lastFetchLimit)
+        // unavailable". Over a first page there is no list yet, and no count of one (row L178).
+        guard firstPage == nil else { return nil }
+        return totalMatchCount ?? Self.facetTotal(fetched: results.count, cap: lastFetchLimit)
     }
 
     /// The rule behind ``totalMatchCountForFacets``, extracted so it can be tested at the
@@ -2567,7 +2680,7 @@ final class SearchViewModel {
     /// It has to be: a test that only exercises an empty result set cannot distinguish
     /// "return the fetched count" from "return nil at the cap" — both give 0 — and a
     /// mutation replacing the whole rule with `fetched` passed on exactly that basis.
-    /// Reaching the real cap in a test would need a thousand-document fixture.
+    /// Reaching the real cap in a test would need a fixture of 15,000 documents.
     static func facetTotal(fetched: Int, cap: Int) -> Int? {
         fetched >= cap ? nil : fetched
     }

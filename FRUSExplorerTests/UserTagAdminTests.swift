@@ -535,6 +535,7 @@ struct UserTagAssignIndexTests {
 ///   1.1 — A18 (index version 70): `dateISOMax` and `datePrecision`, 14 → 16 fields; the whole unit
 ///          run caught both copies dropping them
 ///   1.2 — index version 72: `indexedClassification`, 16 → 17 fields, which both copies carry
+///   1.3 — row L178: `awaitsSnippet`, 17 → 18 fields, which both carry, and the third copy, `replacingSnippet`, settles
 @Suite("A result row's tags, refreshed (#1576 lane 5)")
 struct SearchResultTagRefreshTests {
 
@@ -547,7 +548,8 @@ struct SearchResultTagRefreshTests {
         dateline: "Washington, May 1", dateISO: "1971-05-01", dateISOMax: "1971-05-03", datePrecision: .month,
         sourceNote: "Source: National Archives.",
         snippet: "a snippet", bm25Score: -3.5, semanticScore: 0.75, subjectTagIds: ["s1", "s2"],
-        userTagIds: ["old"], isEditorialNote: true, isFrontMatter: true, indexedClassification: "Secret; Priority")
+        userTagIds: ["old"], isEditorialNote: true, isFrontMatter: true, indexedClassification: "Secret; Priority",
+        awaitsSnippet: true)
 
     @Test("A row is copied with its new tags, in the index's order, and nothing else changed")
     func everyOtherFieldIsCarried() {
@@ -563,17 +565,17 @@ struct SearchResultTagRefreshTests {
 
         let before = Mirror(reflecting: Self.full).children.map { ($0.label ?? "?", String(describing: $0.value)) }
         let after = Mirror(reflecting: copy).children.map { ($0.label ?? "?", String(describing: $0.value)) }
-        #expect(before.count == 17, """
-            SearchResult has \(before.count) stored fields where it had 17. `replacingUserTagIds` and \
-            `replacingScores` name each field they carry: add the new one to both and to `full` above, \
-            then change this count.
+        #expect(before.count == 18, """
+            SearchResult has \(before.count) stored fields where it had 18. `replacingUserTagIds`, \
+            `replacingScores` and `replacingSnippet` name each field they carry: add the new one to them and to \
+            `full` above, then change this count.
             """)
         var compared = 0
         for (old, new) in zip(before, after) where old.0 != "userTagIds" {
             #expect(old.0 == new.0 && old.1 == new.1, "\(old.0) was \(old.1) and is \(new.1)")
             compared += 1
         }
-        #expect(compared == 16)
+        #expect(compared == 17)
         // The other copy the app makes, a layer's rescoring (#1577 lane 4), carries the two date
         // fields index version 70 added, which the whole unit run found both copies dropping, and
         // the stored classification marking version 72 added.
@@ -581,6 +583,14 @@ struct SearchResultTagRefreshTests {
         #expect(rescored.dateISOMax == "1971-05-03" && rescored.datePrecision == .month)
         #expect(rescored.drawnDate == Self.full.drawnDate)
         #expect(rescored.indexedClassification == "Secret; Priority")
+        #expect(rescored.awaitsSnippet, "a row rescored before its lines are cut still waits for them")
+        // The third, a row given its lines (row L178), waits no longer and changes nothing else.
+        let filled = Self.full.replacingSnippet("its lines")
+        #expect(filled.snippet == "its lines" && !filled.awaitsSnippet)
+        for (old, new) in zip(before, Mirror(reflecting: filled).children)
+        where old.0 != "snippet" && old.0 != "awaitsSnippet" {
+            #expect(old.0 == new.label && old.1 == String(describing: new.value), "\(old.0) was \(old.1)")
+        }
     }
 
     @Test("A document left with no tag has a row with none")

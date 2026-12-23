@@ -692,7 +692,9 @@ struct SearchResultRouteTests {
 
     /// A view model over an index of `documents` documents in one volume, every one holding the word
     /// "containment" and tagged with subject area 2, so one fixture answers a keyword search and a browse.
-    private func makeViewModel(documents: Int) async throws -> (dir: URL, vm: SearchViewModel) {
+    private func makeViewModel(
+        documents: Int, listLimit: Int = SearchViewModel.searchHardLimit
+    ) async throws -> (dir: URL, vm: SearchViewModel) {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("FRUSRoute-\(UUID().uuidString)", isDirectory: true)
         let volDir = dir.appendingPathComponent("volumes")
@@ -713,16 +715,17 @@ struct SearchResultRouteTests {
             (0..<documents).map { (documentId: "d\($0)", buckets: [2], subjects: [10]) }
         }
         _ = try await pipeline.applyDocumentSubjects(rows: subjectRows, digest: "d1", volumeIds: ["vol1"])
-        return (dir, SearchViewModel(searchService: SearchService(fts5Store: fts5, pipeline: pipeline)))
+        return (dir, SearchViewModel(searchService: SearchService(fts5Store: fts5, pipeline: pipeline),
+                                     listLimit: listLimit))
     }
 
-    // MARK: - #1584: a browse is measured against the ceiling it was fetched under
+    // MARK: - #1584: a list is measured against the ceiling it was fetched under
 
-    /// One document more than the keyword ceiling. As a browse it is fetched under 7,500 and is all on the device;
-    /// as a keyword search over the same documents it is cut at 1,000. The screen has to tell the two apart.
+    /// A browse of 1,001 documents, more than a search for words listed when this was written, is all on the device and
+    /// reads so. In a view model that lists 1,000, the same documents found by a word are cut, and say so.
     @Test("A complete browse of more than 1,000 documents reads as complete, and a capture of it is whole")
     func completeBrowsePastTheKeywordCeilingReadsComplete() async throws {
-        let count = SearchViewModel.searchHardLimit + 1
+        let count = 1_001
         let (dir, vm) = try await makeViewModel(documents: count)
         defer { try? FileManager.default.removeItem(at: dir) }
 
@@ -744,12 +747,12 @@ struct SearchResultRouteTests {
         #expect(browse.captureProvenanceDescription == "Search results (subject area Chemical and Bacteriological Warfare)")
         #expect(!browse.isCapturePartial, "a working corpus saved from it is every matching document")
 
-        // The control: the same documents through a keyword search stop at 1,000 and say so.
-        vm.subjectBucket = nil
-        vm.keywords = "containment"
-        await vm.search()
-        #expect(vm.results.count == SearchViewModel.searchHardLimit)
-        let keyword = vm.resultSetScope
+        // The control: the same documents found by a word, in a list that stops at 1,000 and says so.
+        let shorter = SearchViewModel(searchService: vm.searchServiceForTesting, listLimit: 1_000)
+        shorter.keywords = "containment"
+        await shorter.search()
+        #expect(shorter.results.count == 1_000)
+        let keyword = shorter.resultSetScope
         #expect(keyword.headerDescription == "1,000 loaded · 1,001 total")
         #expect(keyword.overCapGuidance != nil)
         #expect(keyword.isCapturePartial)
@@ -1429,11 +1432,12 @@ struct SearchResultRouteTests {
     /// put back with their own route, words found in a Meaning list, and a list ranked by a question (whose rows are
     /// `ranking.results`, never `outcome.results`, so that only a Meaning run's rows are a Meaning list). The Mac has the
     /// same three since lane 5, which gave its window held lists. Each has one more since lane 6: a list cut at its
-    /// ceiling ranked whole (`whole.outcome.results`, with the ranking's route).
+    /// ceiling ranked whole (`whole.outcome.results`, with the ranking's route). And one more since row L178: the last
+    /// search's rows, let go when the next one's first page comes.
     @Test("Each view model writes the route beside every statement that assigns the rows")
     func theRouteIsAssignedBesideEveryAssignmentOfRows() throws {
-        for (path, expected) in [("FRUSExplorer/Search/SearchViewModel.swift", 12),
-                                 ("FRUSExplorer/App/MacSearchViewModel.swift", 13)] {
+        for (path, expected) in [("FRUSExplorer/Search/SearchViewModel.swift", 13),
+                                 ("FRUSExplorer/App/MacSearchViewModel.swift", 14)] {
             let lines = try Self.source(path).components(separatedBy: "\n")
             var assignments = 0
             var meaning = 0
@@ -1711,7 +1715,9 @@ struct SearchResultRouteTests {
                       // The filter's person, found again in the index before the search (#2210).
                       "personBinding = ", "personChoices = ",
                       // Whether a search ran, which the Mac's count and zero-result state read since L129 (#2227).
-                      "hasSearched = "]
+                      "hasSearched = ",
+                      // A first page put away, and the lines of the page the list opens on (row L178).
+                      "firstPage = ", "lines.keep("]
         for (path, headers) in [
             ("FRUSExplorer/App/MacSearchViewModel.swift",
              ["func performSearch(service: SearchService?) async -> Bool {",

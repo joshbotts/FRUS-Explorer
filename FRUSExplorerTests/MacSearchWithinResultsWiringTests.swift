@@ -283,14 +283,17 @@ struct MacSearchWithinResultsWiringTests {
             "private func performSearch(run: Int, service: SearchService?) async -> Bool {", in: Self.model))
         #expect(perform.contains(Self.squeezed("let filtersNarrowed = base?.filtersNarrow(parameters) ?? false")))
         #expect(perform.contains(Self.squeezed("""
+            let rows = base.map { LayeredResultComposer.wordsInMatches(keywordRows: fetched.rows, base: $0) } ?? fetched.rows
+            """)))
+        #expect(perform.contains(Self.squeezed("""
             if let base {
-                results = LayeredResultComposer.wordsInMatches(keywordRows: fetched, base: base)
+                results = rows
                 executedRoute = .wordsInMatches(base: base.members.count)
                 endSelecting()
                 lastLayerFiltersNarrowed = filtersNarrowed
             } else {
             """)))
-        #expect(perform.contains(Self.squeezed("if base != nil { totalMatchCount = nil } else if let total = counted {")),
+        #expect(perform.contains(Self.squeezed("if base != nil { totalMatchCount = nil } else if let total = fetched.total {")),
                 "a layer records the whole match's count, which a capture would read back as its own")
         #expect(perform.contains(Self.squeezed(
             "lastRenderedExpression = base.map { inside in expression.map { $0 + inside.renderedExpressionSuffix } } ?? expression")))

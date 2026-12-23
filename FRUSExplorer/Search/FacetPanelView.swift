@@ -470,6 +470,7 @@ final class FacetPanelController {
 ///         takes `displayedCount`
 ///   1.10 — 2026-12-22 (row L170, the owner's answers 822 and 832): a line under Document type counts the front matter that the
 ///         volumes' editors wrote, which is in neither row
+///   1.11 — 2026-12-23 (row L178): ``awaitingTheList(_:)``, which both hosts put the panel out of sight by over a first page
 struct FacetPanelView: View {
 
     /// The panel's state.
@@ -1318,4 +1319,22 @@ struct FacetPanelView: View {
         }
     }
 
+}
+
+// MARK: - The panel over a first page (row L178)
+
+extension FacetPanelView {
+
+    /// The panel, out of sight while a search's first page stands for its list: what it says is of the last search's match, and
+    /// the new one's can't be described until its list is whole. Hidden and not taken away, so that the sections the reader
+    /// opened are open when it comes back.
+    ///
+    /// - Parameter isWaiting: Whether a first page is on screen.
+    /// - Returns: The panel, or a progress indicator over it.
+    func awaitingTheList(_ isWaiting: Bool) -> some View {
+        opacity(isWaiting ? 0 : 1)
+            .disabled(isWaiting)
+            .accessibilityHidden(isWaiting)
+            .overlay { if isWaiting { ProgressView() } }
+    }
 }

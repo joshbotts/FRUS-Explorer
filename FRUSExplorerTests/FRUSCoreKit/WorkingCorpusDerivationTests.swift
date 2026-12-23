@@ -185,18 +185,21 @@ struct WorkingCorpusCombineTests {
                 == "The new corpus would hold 4 documents, more than the 3 a working corpus keeps. Nothing was saved.")
     }
 
-    @Test("At the record's own budget, 7,500 keys are saved and 7,501 are refused")
+    /// The limit is 15,000 since row L178. Over it, *Combine…* still saves nothing and says both numbers (decision 302).
+    @Test("At the record's own budget, 14,999 and 15,000 keys are saved and 15,001 are refused")
     func atTheRecordsBudget() throws {
-        let first = DerivationFixture.source("First", (1...4_000).map { "v1/d\($0)" })
-        let second = DerivationFixture.source("Second", (3_501...7_500).map { "v1/d\($0)" })
-        let fits = try #require(DerivationFixture.combine([first, second]).capture)
-        #expect(fits.documentKeys.count == 7_500)
-        #expect(!fits.isTruncated)
+        let first = DerivationFixture.source("First", (1...8_000).map { "v1/d\($0)" })
+        let second = DerivationFixture.source("Second", (7_001...14_999).map { "v1/d\($0)" })
         let third = DerivationFixture.source("Third", ["v9/d1"])
-        let over = DerivationFixture.combine([first, second, third])
-        #expect(over == .overBudget(count: 7_501, limit: 7_500))
+        let under = try #require(DerivationFixture.combine([first, second]).capture)
+        #expect(under.documentKeys.count == 14_999 && !under.isTruncated)
+        let fits = try #require(DerivationFixture.combine([first, second, third]).capture)
+        #expect(fits.documentKeys.count == 15_000 && !fits.isTruncated)
+        let fourth = DerivationFixture.source("Fourth", ["v9/d1", "v9/d2"])
+        let over = DerivationFixture.combine([first, second, third, fourth])
+        #expect(over == .overBudget(count: 15_001, limit: 15_000))
         #expect(over.refusal(locale: DerivationFixture.locale)
-                == "The new corpus would hold 7,501 documents, more than the 7,500 a working corpus keeps. Nothing was saved.")
+                == "The new corpus would hold 15,001 documents, more than the 15,000 a working corpus keeps. Nothing was saved.")
     }
 
     @Test("A combination that holds just one source's documents says so before the save")

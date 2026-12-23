@@ -29,14 +29,14 @@ import Testing
 @Suite("Result set scope")
 struct ResultSetScopeTests {
 
-    /// The iPhone shape: 1,000-document ceiling, no whole-query count.
+    /// The iPhone's shape until row L178: a 1,000-document ceiling, and no whole-query count.
     private func iOS(loaded: Int, shown: Int? = nil,
                      onPage: Int = 25, pages: Int = 1) -> ResultSetScope {
         ResultSetScope(loaded: loaded, shown: shown ?? loaded, fetchLimit: 1_000,
                        totalMatchCount: nil, documentsOnPage: onPage, pageCount: pages)
     }
 
-    /// The Mac shape: 7,500-document ceiling, and a real total.
+    /// The Mac's shape until row L178: a 7,500-document ceiling, and a real total.
     private func mac(loaded: Int, total: Int?, shown: Int? = nil,
                      onPage: Int = 25, pages: Int = 1) -> ResultSetScope {
         ResultSetScope(loaded: loaded, shown: shown ?? loaded, fetchLimit: 7_500,
@@ -103,10 +103,22 @@ struct ResultSetScopeTests {
         #expect(!iOS(loaded: 412).didHitFetchLimit)
     }
 
-    @Test("A fetch at its ceiling is truncated")
+    @Test("A fetch at its ceiling with no known total is truncated, and so is one whose total is larger")
     func cappedFetch() {
         #expect(iOS(loaded: 1_000).didHitFetchLimit)
         #expect(mac(loaded: 7_500, total: 195_519).didHitFetchLimit)
+        #expect(mac(loaded: 7_500, total: nil).didHitFetchLimit)
+    }
+
+    /// Until row L178 the ceiling alone decided, so a search that found exactly as many documents as a list holds read
+    /// "7,500 loaded · 7,500 total", with advice to narrow it, and a corpus saved from it was recorded as partial.
+    @Test("A fetch that fills its ceiling with every match is complete")
+    func aFullFetchOfEverything() {
+        let full = mac(loaded: 7_500, total: 7_500)
+        #expect(!full.didHitFetchLimit)
+        #expect(full.headerDescription == "7,500 results")
+        #expect(full.overCapGuidance == nil && full.timelineBiasCaption == nil && full.captureTruncationWarning == nil)
+        #expect(full.captureProvenanceDescription == "Search results" && !full.isCapturePartial)
     }
 
     /// macOS's own `isResultSetTruncated` counts this case, so the type must too — otherwise a set
@@ -631,26 +643,27 @@ struct ResultSetScopeMeaningTests {
         #expect(!ResultSetScope.isMeaningCaptureProvenance(nil), "a corpus with no provenance")
     }
 
-    /// The numbers of #1584: 3,000 tagged documents, all loaded. Under the ceiling the browse was fetched at they are
-    /// a complete set; under the keyword ceiling, which the screen passed, they are "truncated".
-    @Test("3,000 loaded of 3,000 is complete under the browse ceiling and was truncated under the keyword one")
+    /// The numbers of #1584: 3,000 tagged documents, all loaded. Under the ceiling the browse was fetched at they were
+    /// a complete set; under the keyword ceiling, which the screen passed, they were "truncated". Since row L178 the total
+    /// decides, so they are complete under either, and where the total is not known the ceiling still does.
+    @Test("3,000 loaded of 3,000 is complete, whatever the ceiling")
     func aCompleteBrowseIsComplete() {
-        func browse(fetchLimit: Int) -> ResultSetScope {
-            ResultSetScope(loaded: 3_000, shown: 3_000, fetchLimit: fetchLimit, totalMatchCount: 3_000,
+        func browse(fetchLimit: Int, total: Int? = 3_000) -> ResultSetScope {
+            ResultSetScope(loaded: 3_000, shown: 3_000, fetchLimit: fetchLimit, totalMatchCount: total,
                            documentsOnPage: 25, pageCount: 120)
         }
-        let recorded = browse(fetchLimit: 7_500)
-        #expect(recorded.headerDescription == "3,000 results")
-        #expect(recorded.overCapGuidance == nil)
-        #expect(recorded.captureTruncationWarning == nil)
-        #expect(recorded.captureProvenanceDescription == "Search results")
-        #expect(!recorded.isCapturePartial)
-
-        // What the screen composed before: the constant. Kept so the difference stays visible.
-        let constant = browse(fetchLimit: 1_000)
-        #expect(constant.headerDescription == "3,000 loaded · 3,000 total")
-        #expect(constant.captureProvenanceDescription == "Search results — the highest-scoring 3,000 of 3,000 matches")
-        #expect(constant.isCapturePartial)
+        for ceiling in [7_500, 3_000, 1_000] {
+            let recorded = browse(fetchLimit: ceiling)
+            #expect(recorded.headerDescription == "3,000 results")
+            #expect(recorded.overCapGuidance == nil)
+            #expect(recorded.captureTruncationWarning == nil)
+            #expect(recorded.captureProvenanceDescription == "Search results")
+            #expect(!recorded.isCapturePartial)
+        }
+        // With no total, the ceiling the fetch ran under is all there is to go by.
+        #expect(!browse(fetchLimit: 3_001, total: nil).isCapturePartial)
+        #expect(browse(fetchLimit: 3_000, total: nil).headerDescription == "3,000 loaded · total unavailable")
+        #expect(browse(fetchLimit: 3_000, total: nil).isCapturePartial)
     }
 
     @Test("A keyword capture is partial exactly when its evidence is: at its ceiling, or inside a truncated corpus")

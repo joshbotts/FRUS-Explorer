@@ -440,8 +440,8 @@ public extension SearchParameters {
     ///
     /// One definition, because the last time this rule was spelled out per site it was spelled out
     /// five times and three of them disagreed (#1022). `SearchService` uses it to decide whether to
-    /// run without a MATCH; both view models use it to pick a fetch ceiling, because a browse and a
-    /// keyword search have very different per-row costs (see `searchHardLimit`); and the Query
+    /// run without a MATCH; both view models use it to ask for no first page, which only a search with words has
+    /// (`SearchListFetch`); and the Query
     /// Inspector uses it to say a query is filters only, so it never says so of a search that throws.
     var runsAsFilterOnly: Bool { supportsFilterOnlySearch && !hasTextTerms }
 
@@ -492,6 +492,7 @@ public extension SearchParameters {
 ///          document (`document_sources.classification`), and `classificationMarking`, the one a
 ///          row shows, which is the stored value where the source note prints none: the marking
 ///          the volumes covering 1932–1954 print in the opener
+///   1.5 — row L178: `awaitsSnippet`, for a row of a long list, whose lines are cut when a page shows it
 public struct SearchResult: Sendable, Identifiable {
 
     /// Document identifier (e.g. `"d1"`), unique within its volume.
@@ -527,8 +528,13 @@ public struct SearchResult: Sendable, Identifiable {
     /// Source note describing archival provenance, if present.
     public let sourceNote: String?
 
-    /// Context snippet with matching terms wrapped in `<b>…</b>`.
+    /// Context snippet with matching terms wrapped in `<b>…</b>`; empty while ``awaitsSnippet``.
     public let snippet: String
+
+    /// Whether the row's lines are still to be cut (row L178): `SearchService.searchRows(parameters:limit:offset:)`
+    /// lists a search's rows without reading their documents' text, and `SearchService.snippets(for:parameters:)`
+    /// cuts the lines of the rows a page shows. A row that awaits its lines has some, so nothing says it has none.
+    public let awaitsSnippet: Bool
 
     /// BM25 relevance score. Lower (more negative) = more relevant.
     ///
@@ -591,7 +597,8 @@ public struct SearchResult: Sendable, Identifiable {
         userTagIds: [String] = [],
         isEditorialNote: Bool = false,
         isFrontMatter: Bool = false,
-        indexedClassification: String? = nil
+        indexedClassification: String? = nil,
+        awaitsSnippet: Bool = false
     ) {
         self.documentId = documentId
         self.volumeId = volumeId
@@ -610,6 +617,7 @@ public struct SearchResult: Sendable, Identifiable {
         self.isEditorialNote = isEditorialNote
         self.isFrontMatter = isFrontMatter
         self.indexedClassification = indexedClassification
+        self.awaitsSnippet = awaitsSnippet
     }
 
     /// The day or span the index dates the row by, for a row whose text prints no dateline

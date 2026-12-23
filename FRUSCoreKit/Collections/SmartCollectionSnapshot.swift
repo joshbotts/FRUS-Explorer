@@ -66,10 +66,11 @@ public enum SmartCollectionSnapshot {
     /// A resolved document reference from a saved-search result.
     public typealias DocumentRef = (documentId: String, volumeId: String)
 
-    /// The most results a smart collection resolves to: 1,000, the fetch ceiling of a search with text
-    /// in it (`SearchViewModel.searchHardLimit`), at which the app has always run a smart collection's
+    /// The most results a smart collection resolves to: 1,000, at which the app has always run a smart collection's
     /// saved search — for an export, the live preview, the trip packet's reading list and a snapshot.
     /// The default page (`SearchService.defaultPageSize`, 20) once silently truncated those exports.
+    /// It was the length of Search's own list on iPhone and iPad, which row L178 raised to 15,000. This stayed (the
+    /// owner's answer 862).
     public static let resultLimit = 1_000
 
     /// Runs a smart collection's saved search and returns one reference per result, in relevance order,

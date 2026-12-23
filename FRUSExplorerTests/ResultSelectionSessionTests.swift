@@ -714,11 +714,14 @@ struct MacResultSelectionWiringTests {
 
     @Test("Six properties of the Mac's view model take rows off its list, and each tells the selection")
     func observersFollowTheList() throws {
-        let code = Self.squeezedCode(try Self.source(Self.macModel))
-        // The first line of the observer is #1577 lane 2's: an emptied list loses a Meaning route.
+        let mac = try Self.source(Self.macModel)
+        let code = Self.squeezedCode(mac)
+        // The first line of the observer is row L178's: the list as shown is made again before anything reads it. The
+        // second is #1577 lane 2's: an emptied list loses a Meaning route.
         #expect(code.contains(Self.squeezed("""
             var results: [SearchResult] = [] {
                 didSet {
+                    refreshDisplayedResults()
                     if results.isEmpty { executedRoute = .keywords }
                     selectionFollowsReplacedResults()
                 }
@@ -737,9 +740,12 @@ struct MacResultSelectionWiringTests {
         for property in ["var checklistMode: Bool = false {",
                          "var readSinceEnabledKeys: Set<String> = [] {",
                          "private(set) var reviewedMarks = ReviewedMarks() {"] {
-            #expect(code.contains(Self.squeezed(property + " didSet { clampCurrentPage(); pruneSelection() } }")),
+            #expect(code.contains(Self.squeezed(property + " didSet { shownRowsChanged() } }")),
                     "\(property) must prune the selection when it changes")
         }
+        #expect(Self.squeezedCode(try Self.declaration("private func shownRowsChanged() {", in: mac))
+            .contains(Self.squeezed("refreshDisplayedResults() clampCurrentPage() pruneSelection()")),
+                "the picks are pruned to the rows shown now, so the list as shown is made again first")
     }
 
     @Test("The strip's own mark and Undo withdraw a line that offered the same undo")
@@ -763,7 +769,7 @@ struct MacResultSelectionWiringTests {
         let keyword = Self.squeezedCode(try Self.declaration(
             "private func performSearch(run: Int, service: SearchService?) async -> Bool {", in: mac))
         #expect(keyword.contains(Self.squeezed("""
-            results = fetched
+            results = rows
             settleSelection(for: ChecklistAnchor(query: query, parameters: params))
             """)))
         let meaning = Self.squeezedCode(try Self.declaration("private func performMeaningSearch(run: Int) async -> Bool {", in: mac))

@@ -265,7 +265,8 @@ public struct ChronologyRangeSave: Equatable, Sendable {
 
     /// Where the budget cut the range, said before the save, or `nil` when it saves the whole range: "Jan 1 – Dec 31,
     /// 1945 holds 12,030 documents, more than the 7,500 a working corpus keeps, so the save ends on Aug 14, 1945, the
-    /// last whole day that fits. To save the rest, save again from Aug 15, 1945."
+    /// last whole day that fits. To save the rest, save again from Aug 15, 1945." So it read of the series' fullest year
+    /// until row L178. At 15,000 every year fits whole, and a longer range can still be cut.
     ///
     /// - Parameter locale: The locale that writes the days and groups the counts.
     /// - Returns: The sentence, or `nil`.

@@ -383,7 +383,7 @@ class CollectionContentResolver {
 
     /// Executes a smart collection's linked saved search and returns one reference per
     /// result, in relevance order. Mirrors the pre-extraction smart export flow, including
-    /// the full-result-set fetch (`SearchViewModel.searchHardLimit`, not the default page), through
+    /// the full-result-set fetch (`SmartCollectionSnapshot.resultLimit`, not the default page), through
     /// FRUSCoreKit's `SmartCollectionSnapshot.documentRefs`.
     ///
     /// Internal (v1.1) so the live preview can fetch the *lightweight* result list, cap it
@@ -410,11 +410,11 @@ class CollectionContentResolver {
         }
         // Resolve the full result set (not just the first page) — the default `search`
         // limit is `defaultPageSize` (20), which silently truncated smart-collection
-        // exports. Mirror the live saved search's hard limit, through FRUSCoreKit's run (S18b).
+        // exports. At a smart collection's own limit, through FRUSCoreKit's run (S18b).
         // Its person is found in the index as it stands, as Search finds them (#2210).
         let refs = try await SmartCollectionSnapshot.documentRefs(
             parameters: savedSearch.searchParameters.findingPerson(using: appState.personMentionStore),
-            searchService: searchService, limit: SearchViewModel.searchHardLimit)
+            searchService: searchService, limit: SmartCollectionSnapshot.resultLimit)
         if refs.isEmpty, appState.filtersByDeletedTag(savedSearch.searchParameters.userTagIds, in: modelContext) {
             throw CollectionResolveError.savedSearchTagDeleted
         }

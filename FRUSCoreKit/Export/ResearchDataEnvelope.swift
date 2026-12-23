@@ -964,7 +964,8 @@ public struct SearchHistoryEntryExport: Codable, Equatable, Sendable {
     /// unavailable *or* the row predates M-2; ``fetchLimit`` tells those apart.
     public var matchCount: Int?
 
-    /// The fetch ceiling in force (1,000 on iOS, 7,500 on macOS), and the legacy discriminator:
+    /// The fetch ceiling in force (15,000 since row L178; before it 1,000 on iOS, 7,500 on macOS), and the legacy
+    /// discriminator:
     /// `nil` if and only if the row was written before M-2.
     public var fetchLimit: Int?
 

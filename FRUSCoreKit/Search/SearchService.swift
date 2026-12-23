@@ -143,6 +143,10 @@ import FTS5Store
 ///          concordance and Collocates read, is unchanged; no search moves.
 ///          And a result only the reader's own note or summary found shows that passage, under "In your note:" or "In its
 ///          summary:" (the owner's answer 823), where it drew its heading and dateline a second time
+///   2.22 — row L178 (the owner's answer 862): `searchRows(parameters:limit:offset:)` lists a search's rows without reading
+///          their documents' text, and `snippets(for:parameters:)` cuts the lines of the rows a page shows, so that a list
+///          of 15,000 costs what one of 1,000 did. One function cuts a row's lines for both routes and for `search`,
+///          whose rows are unchanged
 public actor SearchService {
 
     // MARK: - Dependencies
@@ -220,9 +224,75 @@ public actor SearchService {
             limit: limit,
             offset: offset
         )
-        let ownTexts = try await ownTextsFoundAlone(among: rows, corpusMatch: corpusMatch, userMatch: userMatch,
-                                                    parameters: parameters)
+        let ownTexts = try await ownTextsFoundAlone(among: rows.map { ($0.volumeId, $0.documentId) },
+                                                    corpusMatch: corpusMatch, userMatch: userMatch, parameters: parameters)
         return try await results(from: rows, parameters: parameters, ownTexts: ownTexts)
+    }
+
+    /// A search's rows in their order, without the lines under them: what a list of thousands is made of, whose lines
+    /// ``snippets(for:parameters:)`` cuts for the rows a page shows (row L178, the owner's answer 862).
+    ///
+    /// ``search(parameters:limit:offset:)`` reads the whole text of every row's document to cut the few lines under it,
+    /// which is most of what a long list costs. These are the same rows in the same order, each marked
+    /// ``SearchResult/awaitsSnippet``. A search with no words has no lines to cut: its rows repeat their heading and
+    /// dateline, as `search`'s do, and await nothing.
+    ///
+    /// Measured for *treaty* over a full index, on the M5 Mac, warm: 7,500 rows 0.17 s and 21 MB, where `search` takes
+    /// 0.96 s and 111 MB; 15,000 rows 0.24 s and 34 MB, which is `search`'s own cost for 1,000.
+    ///
+    /// - Parameters:
+    ///   - parameters: The search.
+    ///   - limit: The most rows to return.
+    ///   - offset: How many rows to skip.
+    /// - Returns: The rows.
+    /// - Throws: As `search` does, `CancellationError` included (#1680).
+    func searchRows(parameters: SearchParameters, limit: Int, offset: Int = 0) async throws -> [SearchResult] {
+        let (corpusMatch, userMatch) = try makeMatchExpressions(from: parameters)
+        let rows = try await pipeline.searchDocuments(
+            corpusMatch: corpusMatch,
+            userContentMatch: userMatch,
+            filters: makeFilters(from: parameters),
+            limit: limit,
+            offset: offset,
+            omittingText: true
+        )
+        try Task.checkCancellation()
+        let hasWords = corpusMatch != nil || userMatch != nil
+        return rows.map { row in
+            Self.result(from: row,
+                        snippet: hasWords ? "" : headerFallbackSnippet(header: row.header, dateline: row.dateline),
+                        awaitsSnippet: hasWords)
+        }
+    }
+
+    /// The lines under `results`, as ``search(parameters:limit:offset:)`` would have cut them for these rows of the same
+    /// search (row L178): a passage of the reader's own note or summary where that alone was found, else the document's
+    /// prose from its match, else its heading and dateline.
+    ///
+    /// A page of 25 takes 3 to 10 ms on the M5 Mac, by the length of its documents.
+    ///
+    /// - Parameters:
+    ///   - results: The rows a page shows.
+    ///   - parameters: The search that found them, whose words the lines mark.
+    /// - Returns: Each row's lines, by ``SearchResult/id``.
+    /// - Throws: What reading the index throws, and `CancellationError` when the calling task is cancelled first.
+    func snippets(for results: [SearchResult], parameters: SearchParameters) async throws -> [String: String] {
+        guard !results.isEmpty else { return [:] }
+        let (corpusMatch, userMatch) = try makeMatchExpressions(from: parameters)
+        let bodies = try await pipeline.documentBodyTextsByKey(forKeys: results.map {
+            WordCloudDocumentKey(volumeId: $0.volumeId, documentId: $0.documentId)
+        })
+        let ownTexts = try await ownTextsFoundAlone(among: results.map { ($0.volumeId, $0.documentId) },
+                                                    corpusMatch: corpusMatch, userMatch: userMatch, parameters: parameters)
+        let anchorTiers = await keywordAnchorTiers(Self.keywordAnchors(from: parameters))
+        var snippets: [String: String] = [:]
+        for result in results {
+            try Task.checkCancellation()
+            snippets[result.id] = snippet(
+                own: ownTexts[result.id], body: bodies[result.id] ?? "", header: result.header, dateline: result.dateline,
+                sourceNote: result.sourceNote, parameters: parameters, anchorTiers: anchorTiers)
+        }
+        return snippets
     }
 
     /// Of a search's rows, those it lists for the reader's own words alone, with those words
@@ -232,15 +302,16 @@ public actor SearchService {
     /// index (``userSource``), whose rows go on showing the heading and dateline again. A question the index can't answer
     /// leaves a row as it was, and costs the search nothing; a cancelled search stops here as elsewhere (#1680).
     private func ownTextsFoundAlone(
-        among rows: [IndexedSearchRow], corpusMatch: String?, userMatch: String?, parameters: SearchParameters
+        among documents: [(volumeId: String, documentId: String)], corpusMatch: String?, userMatch: String?,
+        parameters: SearchParameters
     ) async throws -> [String: IndexingPipeline.OwnTexts] {
-        guard let userMatch, !rows.isEmpty, case .index = userSource else { return [:] }
+        guard let userMatch, !documents.isEmpty, case .index = userSource else { return [:] }
         try Task.checkCancellation()
         var documentAlone = parameters
         documentAlone.includeNotes = false
         documentAlone.includeSummaries = false
         return (try? await pipeline.textsFoundAlone(
-            among: rows.map { ($0.volumeId, $0.documentId) }, userContentMatch: userMatch, corpusMatch: corpusMatch,
+            among: documents, userContentMatch: userMatch, corpusMatch: corpusMatch,
             exactTerms: Self.exactTerms(from: parameters), corpusColumns: Self.exactColumns(for: documentAlone))) ?? [:]
     }
 
@@ -275,41 +346,57 @@ public actor SearchService {
         for (index, row) in rows.enumerated() {
             try Task.checkCancellation()
             snippetRowTestHook?(index)
-            // The window keeps 2,000 characters after the match, so the UI's adjustable `.lineLimit`
-            // (1–10 lines, #189-C) always has text to fill the chosen line count; the rendered length
-            // is clamped per surface at display time, not here.
-            let own = ownTexts.isEmpty ? nil : ownTexts["\(row.volumeId)/\(row.documentId)"]
-            let snippet = own.flatMap { Self.ownTextSnippet($0, in: parameters, stemTiers: anchorTiers) }
-                ?? Self.keywordSnippet(
-                    body: row.bodyText,
-                    header: row.header,
-                    dateline: row.dateline,
-                    sourceNote: row.sourceNote,
-                    stemTiers: anchorTiers
-                ) ?? headerFallbackSnippet(header: row.header, dateline: row.dateline)
-
-            results.append(SearchResult(
-                documentId: row.documentId,
-                volumeId: row.volumeId,
-                documentNumber: row.documentNumber,
-                header: row.header,
-                dateline: row.dateline,
-                dateISO: row.dateISO,
-                dateISOMax: row.dateISOMax,
-                datePrecision: row.datePrecision.flatMap(DatePrecision.init(rawValue:)),
-                sourceNote: row.sourceNote,
-                snippet: snippet,
-                bm25Score: row.score,
-                subjectTagIds: Self.splitTagIds(row.subjectTagIds),
-                userTagIds: Self.splitTagIds(row.userTagIds),
-                isEditorialNote: row.isEditorialNote,
-                isFrontMatter: row.isFrontMatter,
-                indexedClassification: row.classification
-            ))
+            results.append(Self.result(from: row, snippet: snippet(
+                own: ownTexts.isEmpty ? nil : ownTexts["\(row.volumeId)/\(row.documentId)"], body: row.bodyText,
+                header: row.header, dateline: row.dateline, sourceNote: row.sourceNote,
+                parameters: parameters, anchorTiers: anchorTiers)))
         }
         // And after the last row, so that a task cancelled at any point gets no answer.
         try Task.checkCancellation()
         return results
+    }
+
+    /// The lines under one row, by the one rule every route cuts them by (row L178): ``ownTextSnippet(_:in:stemTiers:)``
+    /// where the reader's own words alone were found, else ``keywordSnippet(body:header:dateline:sourceNote:stemTiers:)``,
+    /// else the heading and dateline again.
+    ///
+    /// The window keeps 2,000 characters after the match, so the UI's adjustable `.lineLimit` (1–10 lines, #189-C) always
+    /// has text to fill the chosen line count; the rendered length is clamped per surface at display time, not here.
+    private func snippet(own: IndexingPipeline.OwnTexts?, body: String, header: String, dateline: String?,
+                         sourceNote: String?, parameters: SearchParameters, anchorTiers: [[KeywordAnchor]]) -> String {
+        own.flatMap { Self.ownTextSnippet($0, in: parameters, stemTiers: anchorTiers) }
+            ?? Self.keywordSnippet(body: body, header: header, dateline: dateline, sourceNote: sourceNote,
+                                   stemTiers: anchorTiers)
+            ?? headerFallbackSnippet(header: header, dateline: dateline)
+    }
+
+    /// The pipeline's row as a result.
+    ///
+    /// - Parameters:
+    ///   - row: The row.
+    ///   - snippet: Its lines, or empty while it awaits them.
+    ///   - awaitsSnippet: Whether its lines are still to be cut (row L178).
+    /// - Returns: The result.
+    private static func result(from row: IndexedSearchRow, snippet: String, awaitsSnippet: Bool = false) -> SearchResult {
+        SearchResult(
+            documentId: row.documentId,
+            volumeId: row.volumeId,
+            documentNumber: row.documentNumber,
+            header: row.header,
+            dateline: row.dateline,
+            dateISO: row.dateISO,
+            dateISOMax: row.dateISOMax,
+            datePrecision: row.datePrecision.flatMap(DatePrecision.init(rawValue:)),
+            sourceNote: row.sourceNote,
+            snippet: snippet,
+            bm25Score: row.score,
+            subjectTagIds: splitTagIds(row.subjectTagIds),
+            userTagIds: splitTagIds(row.userTagIds),
+            isEditorialNote: row.isEditorialNote,
+            isFrontMatter: row.isFrontMatter,
+            indexedClassification: row.classification,
+            awaitsSnippet: awaitsSnippet
+        )
     }
 
     /// Returns the exact total number of results matching `parameters`.
@@ -815,12 +902,12 @@ public actor SearchService {
     /// ## Why this takes results rather than parameters
     /// It concordances **exactly the rows on screen**. Passing parameters and re-running the search
     /// would let the concordance and the list disagree about what they are showing, and passing the
-    /// whole retained set would fetch body text for up to 7,500 documents — 37 MB on macOS, for a
+    /// whole retained set would fetch body text for up to 15,000 documents — some 75 MB, for a
     /// view showing twenty lines. The caller hands over its displayed page.
     ///
     /// ## Why body text is fetched here and not carried on `SearchResult`
-    /// `SearchResult` deliberately has no `bodyText`. The view models retain 1,000 results on iOS and
-    /// 7,500 on macOS, so a body per result would be a permanent memory cost paid by every search,
+    /// `SearchResult` deliberately has no `bodyText`. The view models retain up to 15,000 results,
+    /// so a body per result would be a permanent memory cost paid by every search,
     /// for a mode most searches never open — the same mistake the occurrence measure made and had to
     /// undo. One keyed fetch for the visible page instead.
     ///

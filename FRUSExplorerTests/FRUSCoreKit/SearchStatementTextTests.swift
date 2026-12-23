@@ -49,7 +49,8 @@ import Crypto
 ///   1.1 — index version 72: the pin re-taken for the rows' stored classification marking
 ///   1.2 — 2026-12-22 (row L170): the pin re-taken for *Documents only*, which leaves out the editors' own front matter
 ///   1.3 — 2026-12-23 (row L178): the pin re-taken for the number order of a search with filters and no words, whose own
-///         tests are `FilterOnlySearchOrderTests`, below
+///         tests are `FilterOnlySearchOrderTests`, below. The rows of a long list, read with no text, are held to
+///         these statements by `SearchRowsTests`
 @Suite("FRUSCoreKit — the app's search statements on its user half, by their text")
 struct SearchStatementTextTests {
 

@@ -90,7 +90,7 @@ extension SearchService {
 
         // Chunked the way every other bulk body-text reader in the app is: one keyed fetch per 400
         // documents, scanned, then dropped. The whole retained set is never resident at once, which
-        // is what keeps a 7,500-result macOS search from holding 32 MB of prose.
+        // is what keeps a search of 15,000 results from holding 64 MB of prose.
         var offset = 0
         while offset < keys.count, budgetSpent < maxMatches {
             try Task.checkCancellation()

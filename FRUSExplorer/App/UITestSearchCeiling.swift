@@ -21,19 +21,19 @@ import Foundation
 /// ceiling.
 ///
 /// ## Why
-/// A question ranks a held list's whole match only when the list was cut at its ceiling, which on iPhone and iPad is
-/// 1,000 rows for a search with text in it (`SearchViewModel.searchHardLimit`). No fixture a UI test seeds holds more
+/// A question ranks a held list's whole match only when the list was cut at its ceiling, which is
+/// 15,000 rows (`SearchViewModel.searchHardLimit`). No fixture a UI test seeds holds more
 /// than thirty documents that one search matches, so no UI test reached that ranking or the header it gives the list.
-/// A launch that sets ``environmentKey`` to a number, beside `FRUS_UI_TEST_MODE`, fetches such a search at that many
-/// rows instead (`SearchViewModel.keywordFetchCeiling`). Nothing else is replaced: the count, the whole match, the
-/// ranking and the rows fetched again are the app's own, so the list is cut as a list of 1,000 rows of 35,275 is.
+/// A launch that sets ``environmentKey`` to a number, beside `FRUS_UI_TEST_MODE`, fetches a search at that many
+/// rows instead (`SearchViewModel.listCeiling`). Nothing else is replaced: the count, the whole match, the
+/// ranking and the rows fetched again are the app's own, so the list is cut as a list of 15,000 rows of 47,894 is.
 ///
 /// ## Contract
-/// `#if DEBUG`, and inert unless `FRUS_UI_TEST_MODE` is `1` and the value is a whole number above zero. A browse with
-/// no words keeps its own ceiling of 7,500.
+/// `#if DEBUG`, and inert unless `FRUS_UI_TEST_MODE` is `1` and the value is a whole number above zero.
 ///
 /// Version history:
 ///   1.0 — #1577 lane 6: initial implementation
+///   1.1 — 2026-12-23 (row L178): a browse with no words is fetched at it too, since every search has one ceiling
 enum UITestSearchCeiling {
 
     /// The launch-environment key a UI test sets to the ceiling it wants, such as `4`.
@@ -50,6 +50,41 @@ enum UITestSearchCeiling {
         guard environment["FRUS_UI_TEST_MODE"] == "1",
               let value = environment[environmentKey].flatMap({ Int($0) }), value > 0 else { return nil }
         return value
+    }
+}
+
+// MARK: - UITestListHold
+
+/// A pause a UI test can ask for between a search's first page and the rest of its list (row L178), so that it can look at
+/// the page and at what waits for the list.
+///
+/// ## Why
+/// A first page is shown only when the rest takes more than a tenth of a second (`SearchService.firstPageWait`), and a
+/// fixture of thirty documents is read in a few thousandths. A launch that sets ``environmentKey`` to a number of seconds,
+/// beside `FRUS_UI_TEST_MODE`, reads the rest of each list that has a first page that much later. Nothing else changes: the
+/// page, the rows, the count and what the screen says of them are the app's own.
+///
+/// ## Contract
+/// `#if DEBUG`, and inert unless `FRUS_UI_TEST_MODE` is `1` and the value is a number above zero.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L178): initial implementation
+enum UITestListHold {
+
+    /// The launch-environment key a UI test sets to the seconds it wants, such as `15`.
+    static let environmentKey = "FRUS_UI_TEST_LIST_HOLD"
+
+    /// The pause this launch's UI test asks for, or `nil` when it asks for none.
+    static var requested: Duration? { requested(in: ProcessInfo.processInfo.environment) }
+
+    /// ``requested`` with the environment lifted out, so a test can drive every arm.
+    ///
+    /// - Parameter environment: A process environment.
+    /// - Returns: The pause, or `nil` outside a UI test, with no value, or with one that is not a number above zero.
+    static func requested(in environment: [String: String]) -> Duration? {
+        guard environment["FRUS_UI_TEST_MODE"] == "1",
+              let seconds = environment[environmentKey].flatMap(Double.init), seconds > 0 else { return nil }
+        return .seconds(seconds)
     }
 }
 #endif

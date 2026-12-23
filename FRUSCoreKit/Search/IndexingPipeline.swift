@@ -5019,6 +5019,9 @@ public actor IndexingPipeline {
     ///   - filters: Structured filters applied in the `WHERE` clause.
     ///   - limit: Maximum rows returned.
     ///   - offset: Rows to skip (exact, because filtering precedes pagination).
+    ///   - omittingText: Leaves each row's `bodyText` empty, and its document's text unread (row L178): a list of
+    ///     thousands whose lines are cut a page at a time (`SearchService.searchRows(parameters:limit:offset:)`).
+    ///     The rows, their order and every other field are the same.
     /// - Throws: `FTS5Error.emptyQuery` when both match expressions are `nil`, and
     ///   `CancellationError` when the calling task is cancelled before this returns (#1680). A
     ///   statement under way stops at the progress handler's next call, usually within a millisecond.
@@ -5028,13 +5031,14 @@ public actor IndexingPipeline {
         filters: SearchSQLFilters,
         limit: Int,
         offset: Int,
+        omittingText: Bool = false,
         singlePhaseForParity: Bool = false,
         gateByKeyForParity: Bool = false
     ) throws -> [IndexedSearchRow] {
         guard let (sql, binds) = try Self.searchDocumentsStatement(
             corpusMatch: try stoppingWhenCancelled { try corpusHalf(corpusMatch) },
             userContentMatch: userContentMatch, filters: filters,
-            limit: limit, offset: offset, singlePhaseForParity: singlePhaseForParity,
+            limit: limit, offset: offset, omittingText: omittingText, singlePhaseForParity: singlePhaseForParity,
             gateByKeyForParity: gateByKeyForParity)
         else { return [] }
         // Stops when the calling task is cancelled, so a search a later one replaced does not hold up
@@ -5083,6 +5087,7 @@ public actor IndexingPipeline {
     ///   - filters: The filters.
     ///   - limit: The window's size.
     ///   - offset: The window's start.
+    ///   - omittingText: Whether the window's rows leave their documents' text unread (row L178).
     ///   - singlePhaseForParity: The pre-R-3a shape, for its parity tests alone.
     ///   - gateByKeyForParity: The document gate as the key test it was before decision 53, for its
     ///     parity tests alone.
@@ -5093,6 +5098,7 @@ public actor IndexingPipeline {
         filters: SearchSQLFilters,
         limit: Int,
         offset: Int,
+        omittingText: Bool,
         singlePhaseForParity: Bool,
         gateByKeyForParity: Bool
     ) throws -> (sql: String, binds: [String])? {
@@ -5248,6 +5254,11 @@ public actor IndexingPipeline {
             // Phase two reads the stored classification marking (index version 72) with one PRIMARY
             // KEY seek into `document_sources` per row of the window. No filter reads it, so phase
             // one never joins it.
+            //
+            // And each row's text, unless the caller leaves it out (row L178). The text is most of what a long
+            // window costs, since it's on overflow pages: for *treaty* on the M5 Mac, warm, 7,500 rows took
+            // 0.96 s and 111 MB with it, their lines cut, and 0.17 s and 21 MB without; 15,000 without take 0.24 s and 34 MB.
+            let text = omittingText ? "'' AS body_text" : "dc.body_text"
             sql = """
                 \(matchCTE),
                 ranked AS (
@@ -5261,7 +5272,7 @@ public actor IndexingPipeline {
                     LIMIT \(limit) OFFSET \(offset)
                 )
                 SELECT dc.document_id, dc.volume_id, dc.document_number, dc.header, dc.dateline,
-                       dc.source_note, dc.body_text, dc.subject_tag_ids, \(rowTags.sql),
+                       dc.source_note, \(text), dc.subject_tag_ids, \(rowTags.sql),
                        dc.is_editorial_note, dc.is_front_matter, dd.date_iso, r.score,
                        dd.date_iso_max, dd.date_precision, ds.classification
                 FROM ranked r
@@ -5897,7 +5908,7 @@ public actor IndexingPipeline {
     /// an earlier version of the test vacuous.
     ///
     /// ## Whole match, not the page
-    /// Decision R-1-2. The result list is capped (1,000 iOS / 7,500 macOS); these counts are
+    /// Decision R-1-2. The result list is capped (15,000); these counts are
     /// not. Callers must say so rather than let the two numbers be read as one.
     ///
     /// - Parameters:
@@ -6670,7 +6681,7 @@ public actor IndexingPipeline {
     ) throws -> String {
         guard let (sql, _) = try Self.searchDocumentsStatement(
             corpusMatch: try corpusHalf(corpusMatch), userContentMatch: userContentMatch, filters: filters,
-            limit: limit, offset: offset, singlePhaseForParity: false,
+            limit: limit, offset: offset, omittingText: false, singlePhaseForParity: false,
             gateByKeyForParity: gateByKeyForParity)
         else { return "" }
         return try queryPlanForTesting(sql)
@@ -7511,7 +7522,7 @@ public actor IndexingPipeline {
     /// the Chronology list's query takes, by its own conditions (`chronologyRangeConditions`) and its join to
     /// `document_cache`, with none of its display fields and no limit. Chronology's save of a range reads it
     /// (`ChronologyRangeSave`), since the list stops at `ChronologyGrouping.loadLimit` rows and a working corpus keeps
-    /// up to 7,500.
+    /// up to 15,000.
     ///
     /// Not ``documentKeysInDateRange(_:limitToVolumeIds:)``, the keys-only read above: it is unordered and does not
     /// join `document_cache`, so it takes a dated row whose document the index does not hold, which the list never

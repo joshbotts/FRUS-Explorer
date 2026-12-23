@@ -479,7 +479,7 @@ struct WorkingCorpusWordCloudButton: View {
 ///
 /// Display metadata comes from the BULK paths (`CrossReferenceStore.documentHeaders` +
 /// `IndexingPipeline.datesByDocumentKey`, both internally chunked since Session 129) — a
-/// corpus can hold 7,500 keys and per-key queries were rejected at that scale. Headers
+/// corpus can hold 15,000 keys and per-key queries were rejected at that scale. Headers
 /// are display sugar, never a coverage oracle: editorial notes are indexed-but-headerless,
 /// so openability follows VOLUME membership (`WorkingCorpusResolver`'s rule).
 ///

@@ -74,8 +74,7 @@ public struct SearchRunLedger: Equatable, Sendable {
 ///
 /// - `"%lld results"` renders `resultCount`, which is `displayedResults.count` — the
 ///   checklist-**filtered** set.
-/// - `"Showing the first 1,000 results"` renders `searchHardLimit` — the **fetched** set
-///   (`isResultsCapped` keys on `results.count`).
+/// - `"Showing the first 1,000 results"` rendered `searchHardLimit` — the **fetched** set.
 /// - the collocation caveat's `"your %lld results"` is `displayedResults` again.
 ///
 /// So with checklist mode hiding thirteen documents, iOS renders **"987 results"** directly above
@@ -107,7 +106,7 @@ public struct SearchRunLedger: Equatable, Sendable {
 ///
 /// ## What must NOT go in a panel
 /// On macOS `overCapAdvisory` renders above the branch into every analysis panel, so it is already
-/// on screen inside all of them saying "Showing 7,500 of 195,519 matches". Panel copy therefore
+/// on screen inside all of them saying "Showing 15,000 of 195,519 matches". Panel copy therefore
 /// states only its own narrowing and never restates the cap. The capture sheet is the exception:
 /// it is a modal with nothing visible behind it, so it states the whole chain.
 ///
@@ -149,6 +148,8 @@ public struct SearchRunLedger: Equatable, Sendable {
 ///   2.0 — 2026-12-22 (row L170, the owner's answer 833): `narrowing(ofRowsSignedBy:route:askedOf:resources:locale:)` is
 ///         told the route, so that a corpus saved from a Meaning list says what the log says of that search, and names no
 ///         field that a keyword search looks in
+///   2.1 — 2026-12-23 (row L178): a list that holds every document its search matches is whole, though it fills its
+///         ceiling (``didHitFetchLimit``)
 public struct ResultSetScope: Equatable, Sendable {
 
     // MARK: - The sets
@@ -159,10 +160,10 @@ public struct ResultSetScope: Equatable, Sendable {
     public let shown: Int
     /// The ceiling this fetch ran under, as the view model recorded it with the rows (`lastFetchLimit`).
     ///
-    /// On iPhone and iPad that is 1,000 for a search with text in it and 7,500 for a browse with none; on the Mac both
-    /// are 7,500. Never a constant: passing the keyword ceiling for every search is what made a complete browse of
-    /// 1,000 to 7,499 documents read as cut off (#1584). After a Meaning search it is that engine's list length, and
-    /// ``didHitFetchLimit`` does not read it.
+    /// 15,000 for every search since row L178; until then 1,000 on iPhone and iPad for a search with text in it, and
+    /// 7,500 for a browse with none and on the Mac. Never a constant here all the same: passing the keyword ceiling for
+    /// every search is what made a complete browse of 1,000 to 7,499 documents read as cut off (#1584). After a Meaning
+    /// search it is that engine's list length, and ``didHitFetchLimit`` does not read it.
     public let fetchLimit: Int
     /// Every document matching the query, or `nil` where the platform does not compute one.
     ///
@@ -320,10 +321,12 @@ public struct ResultSetScope: Equatable, Sendable {
 
     /// Whether more documents match the query than were loaded.
     ///
-    /// Two ways to know, and macOS's `isResultSetTruncated` already uses both: the fetch hit its
-    /// ceiling, or a known total exceeds what was fetched. The second matters because a total can
-    /// exceed the fetch below the ceiling — a filter applied after the fetch, say — and reporting
-    /// only the ceiling case would call that set complete.
+    /// By the search's total where it's known: the list is cut when more match than were loaded, at the
+    /// ceiling or below it. Without a total, by the ceiling alone: a fetch that filled it may have left some out.
+    ///
+    /// Until row L178 a fetch that filled its ceiling was cut whatever the total said, so a search that found exactly as
+    /// many documents as a list holds read "1,000 loaded · 1,000 total", with advice to narrow it, and a corpus saved
+    /// from it was recorded as partial.
     ///
     /// Always `false` for a Meaning search (#1595). Its list is the nearest documents of a ranking of the whole
     /// series, so there is no larger match the list stopped short of, and narrowing loads nothing more: filters are
@@ -341,9 +344,8 @@ public struct ResultSetScope: Equatable, Sendable {
         case .rankedByMeaning: if let layerBaseWasCut { return layerBaseWasCut }
         case .keywords: break
         }
-        if loaded >= fetchLimit { return true }
         if let totalMatchCount { return totalMatchCount > loaded }
-        return false
+        return loaded >= fetchLimit
     }
 
     /// Whether what is on screen is a subset of the answer to the question — for **either** reason:

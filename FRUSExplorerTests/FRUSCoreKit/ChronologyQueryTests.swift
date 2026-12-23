@@ -2185,9 +2185,9 @@ struct ChronologyRangeSaveTests {
 
     @Test("What the screen says when there is nothing to ask about")
     func saysWhyNothingIsSaved() {
-        #expect(ChronologyRangeSave.firstDayOverLimitSentence(day: "1953-01-01", count: 7_642, locale: Self.english)
-                == "The range cannot be saved: its first day with documents, Jan 1, 1953, holds 7,642 of them, more "
-                + "than the 7,500 a working corpus keeps.")
+        #expect(ChronologyRangeSave.firstDayOverLimitSentence(day: "1953-01-01", count: 15_642, locale: Self.english)
+                == "The range cannot be saved: its first day with documents, Jan 1, 1953, holds 15,642 of them, more "
+                + "than the 15,000 a working corpus keeps.")
         #expect(ChronologyRangeSave.nothingToSave == "The range holds no document, so there is nothing to save.")
     }
 }

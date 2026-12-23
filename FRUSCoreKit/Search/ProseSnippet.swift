@@ -46,9 +46,9 @@ import Foundation
 ///    already took is not looked for again, since prose that repeats it is the document's own.
 ///
 /// ## Why the serial rule is not a regular expression
-/// It was `^(?:No\.\s*\S{1,8}\]?|\d{1,7}\s*\.)\s+`, tried at every pass. A keyword search strips
-/// every row it lists, 7,500 on the Mac, and a Foundation regular expression is compiled each time it
-/// is asked for, so the rule is written out (``endOfSerial(in:at:)``), counting in characters as the
+/// It was `^(?:No\.\s*\S{1,8}\]?|\d{1,7}\s*\.)\s+`, tried at every pass. A keyword search stripped
+/// every row it listed, 7,500 on the Mac (since row L178, the rows a page shows), and a Foundation regular expression is
+/// compiled each time it is asked for, so the rule is written out (``endOfSerial(in:at:)``), counting in characters as the
 /// rest of the strip does. `ProseSnippetTests` holds it to the expression.
 ///
 /// ## The honest fallback

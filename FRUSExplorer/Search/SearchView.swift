@@ -306,6 +306,10 @@ enum ResultReading: String, CaseIterable, Identifiable {
 ///         search's is a sentence of its own, which fits there (the owner's answer 800)
 ///   1.51 — 2026-12-23 (row L170, the owner's answer 860): the ✕ on a filter's chip grows with its words (`NarrowingChipLabel`),
 ///         and Filters is told how wide the window is
+///   1.52 — 2026-12-23 (row L178, the owner's answer 862): a long list's first page shows under *Searching…* while the rest is
+///         read, with no count and no page turner, and an order can be chosen over it (`sortOffered`); a page's lines are cut
+///         when it's shown, their place kept meanwhile (`AwaitedSnippetLines`); and Save as Working Corpus… waits for a
+///         search under way
 
 
 
@@ -486,6 +490,7 @@ struct SearchView: View {
             },
             // #1577 lane 4: a layer's preamble says what its list is.
             layerRoute: vm.executedRoute.isLayer ? vm.executedRoute : nil)
+            .awaitingTheList(vm.firstPage != nil)
     }
 
     /// Whether the inspector card's detail rows are showing. `@SceneStorage` so the choice
@@ -1085,6 +1090,7 @@ struct SearchView: View {
     private func runSearch() async {
         vm.semanticBackend = makeSemanticBackend()
         vm.personMentionStore = appState.personMentionStore
+        vm.readsAsAList = activeReading == .list
         // A search a later one replaced records nothing: its rows never reached the screen (#1648).
         guard await vm.search() else { return }
         vm.recordSearchHistory(projectId: appState.activeProjectId,
@@ -1624,7 +1630,8 @@ struct SearchView: View {
             Label(String(localized: "search.corpus.save", defaultValue: "Save as Working Corpus…"),
                   systemImage: "tray.full")
         }
-        .disabled(vm.displayedResults.isEmpty)
+        // Nor while a search runs (row L178): the rows it would save are the last search's, which are not on screen.
+        .disabled(vm.displayedResults.isEmpty || vm.isSearching)
         #if os(iOS)
         // #1576 lane 3: selection, after the two save items, which
         // `ExamineMenuAuditTests.saveLivesInMoreMenu` keeps adjacent. The list reading only:
@@ -1885,7 +1892,7 @@ struct SearchView: View {
                 .background { menuHitTwin(disabled: !examineOffered && !showFacetSheet) { examineMenuItems } }
             checklistButton.accessibilityIdentifier("search.actions.checklist")
             sortMenu.accessibilityIdentifier("search.actions.sort")
-                .background { menuHitTwin(disabled: vm.results.isEmpty) { sortMenuItems } }
+                .background { menuHitTwin(disabled: !sortOffered) { sortMenuItems } }
             Spacer()
             moreMenu.accessibilityIdentifier("search.actions.more")
                 .background { menuHitTwin(disabled: false) { moreMenuItems } }
@@ -1953,6 +1960,10 @@ struct SearchView: View {
 
     /// Sort control (#305): a compact menu to reorder results by relevance or document date, ported
     /// from the macOS sort bar. The icon fills when a non-default order is active.
+    /// Whether there is a list to sort, or one on its way: over a first page an order can be chosen already, which the
+    /// whole list then comes in (row L178).
+    private var sortOffered: Bool { !vm.results.isEmpty || vm.firstPage != nil }
+
     private var sortMenu: some View {
         Menu {
             sortMenuItems
@@ -1964,7 +1975,7 @@ struct SearchView: View {
                 .labelStyle(.iconOnly)
                 .minimumHitTarget()
         }
-        .disabled(vm.results.isEmpty)
+        .disabled(!sortOffered)
         // #1307: Sort was the one capped control with no Large Content Viewer HUD, which is what
         // carries the magnified NAME once the glyph stops growing. `controlHelp` supplies the
         // accessibility label too, so the separate `.accessibilityLabel` would be a duplicate.
@@ -2098,9 +2109,7 @@ struct SearchView: View {
              ? String(localized: "search.pending.meaning",
                       defaultValue: "Searching by meaning…",
                       comment: "Shown while a semantic search runs, over the word-cloud backdrop")
-             : String(localized: "search.pending.keywords",
-                      defaultValue: "Searching…",
-                      comment: "Shown while a keyword search runs, over the word-cloud backdrop"))
+             : Self.searchingText)
             .font(FRUSTheme.captionFont)
             .foregroundStyle(.secondary)
             .padding(.horizontal, 14)
@@ -2109,9 +2118,26 @@ struct SearchView: View {
             .accessibilityHidden(true)
     }
 
+    /// Whether the results' rows are on screen: a finished search's, or a search's first page while the rest of its list is
+    /// read (row L178).
+    private var showsRows: Bool {
+        vm.isShowingFirstPage || (!vm.isSearching && vm.searchError == nil && !vm.results.isEmpty)
+    }
+
+    /// What a keyword search says while it runs, over the word cloud and, once its first page is up, in the count's place.
+    private static var searchingText: String {
+        String(localized: "search.pending.keywords",
+               defaultValue: "Searching…",
+               comment: "Shown while a keyword search runs, over the word-cloud backdrop and over its first page")
+    }
+
     @ViewBuilder
     private var resultsSection: some View {
-        if vm.isSearching {
+        // Row L178: first, and in one branch for a first page and the whole list, so that the list stands where the reader
+        // has scrolled it when the rest arrives.
+        if showsRows {
+            resultsColumn
+        } else if vm.isSearching {
             // iOS unmounts the whole results area while searching — count header, List and
             // pagination all go — so this is already an empty pending surface and the cloud
             // fights nothing. It is also why the delay matters here: a rare term returns in
@@ -2202,8 +2228,6 @@ struct SearchView: View {
                 await inspectorController.decomposeZeroResult(
                     parameters: vm.submittedSearchParameters, service: appState.searchService)
             }
-        } else if !vm.results.isEmpty {
-            resultsColumn
         } else {
             initialPromptView
         }
@@ -2414,11 +2438,14 @@ struct SearchView: View {
     private var resultCountHeader: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
-                Text(resultSetScope.headerDescription
-                )
+                if vm.isShowingFirstPage { ProgressView().controlSize(.mini) }
+                // No count over a first page (row L178): how many there are isn't known until the list is whole.
+                Text(vm.isShowingFirstPage ? Self.searchingText : resultSetScope.headerDescription)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 Spacer()
+                // The page turner's place, kept so that no row moves when it comes.
+                if vm.isShowingFirstPage { pageControls.hidden() }
                 // Page controls, shown for the readings that actually page. `!showTimeline` let
                 // them render over the collocates panel, where turning the page moved nothing:
                 // `CollocationRebuildKey` deliberately excludes the page, so the controls worked
@@ -2665,6 +2692,8 @@ struct SearchView: View {
         // (#1576 lane 1): the reader who pressed Mark Page Reviewed at the foot of a page would
         // otherwise be left at the foot of the next.
         .id([vm.currentPage, vm.bulkMarkGeneration])
+        // Row L178: a page's lines are cut when it's shown, and the next page's after them.
+        .task(id: vm.pageOnScreen) { await vm.cutLines() }
     }
 
     /// The paged result rows — extracted so the List can hold them AND the beyond-library
@@ -2832,12 +2861,14 @@ struct SearchView: View {
                         } label: {
                             Label(BulkResultCopy.addTags, systemImage: "tag")
                         }
-                        // #1576 lane 3: into selection, with this row picked.
+                        // #1576 lane 3: into selection, with this row picked. Not over a first page (row L178), whose
+                        // list is still being read.
                         Button {
                             vm.beginSelecting(with: result)
                         } label: {
                             Label(ResultSelectionCopy.selectRow, systemImage: "checkmark.circle")
                         }
+                        .disabled(vm.isShowingFirstPage)
                     }
                 }
                 // The same command as a VoiceOver action, which reaches a row's actions without
@@ -3074,6 +3105,11 @@ private struct SearchResultRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(SearchDefaults.effectiveSnippetLineCount(global: globalSnippetLines, override: snippetOverride))
                     .padding(.top, 1)
+            } else if result.awaitsSnippet {
+                AwaitedSnippetLines(count: SearchDefaults.effectiveSnippetLineCount(global: globalSnippetLines,
+                                                                                    override: snippetOverride))
+                    .font(.caption)
+                    .padding(.top, 1)
             }
 
             // Classification chip (Source Explorer Phase 5) — the source note's marking, else
@@ -3125,6 +3161,21 @@ private struct SearchResultRow: View {
         // first thing to suspect.
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
+    }
+}
+
+// MARK: - AwaitedSnippetLines (row L178)
+
+/// The place of a row's lines while they're being cut, on both search surfaces: as many empty lines as the row will draw, so
+/// that nothing below it moves when they come. They take a few thousandths of a second, and VoiceOver passes over them.
+struct AwaitedSnippetLines: View {
+    /// How many lines the row draws of a snippet.
+    let count: Int
+
+    var body: some View {
+        Text(verbatim: " ")
+            .lineLimit(count, reservesSpace: true)
+            .accessibilityHidden(true)
     }
 }
 
