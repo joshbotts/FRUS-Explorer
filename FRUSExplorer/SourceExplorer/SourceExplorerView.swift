@@ -928,7 +928,8 @@ struct SourceExplorerView: View {
         // 1906–1910 Numerical File: resolve the exact digitized roll(s) for this
         // File No. from the bundled index — a direct, page-by-page-ready catalog link
         // with no API key required.
-        if let fileIdentifier, let year = effectiveYear, (1906...1910).contains(year) {
+        if let fileIdentifier, let year = effectiveYear,
+           (1906...1910).contains(year) || client.isNumericalFile(year: year, fileIdentifier: fileIdentifier) {
             numericalFileSection(fileIdentifier: fileIdentifier)
         }
 

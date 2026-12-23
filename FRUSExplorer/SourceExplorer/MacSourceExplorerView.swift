@@ -1176,7 +1176,8 @@ struct MacSourceExplorerView: View {
                 // documents, the bundled index resolves the exact digitized roll first.
                 GroupBox(header) {
                     VStack(alignment: .leading, spacing: 10) {
-                        if let fileId, let year = effectiveYear, (1906...1910).contains(year) {
+                        if let fileId, let year = effectiveYear,
+                           (1906...1910).contains(year) || client.isNumericalFile(year: year, fileIdentifier: fileId) {
                             numericalFileBox(fileIdentifier: fileId)
                             Divider()
                         }

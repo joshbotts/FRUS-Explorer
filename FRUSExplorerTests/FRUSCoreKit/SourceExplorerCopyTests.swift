@@ -167,6 +167,28 @@ struct SourceExplorerCopyTests {
         #expect(Set(CentralFilesPage.allCases.map(SourceExplorerCopy.findingAidsNote(for:))).count == 4)
     }
 
+    /// The Department kept two files in 1910, and the year alone gave every document of it the second one's period, page and manual
+    /// (row L175, the owner's answer 821). The number's form tells which file a document is in, and a case number that a document
+    /// dated earlier cites was given to it later.
+    @Test("A document's file number says which of 1910's two files it is in", arguments: [
+        (1910, "11302/123A", CentralFilesPage.numericalFile, "1906–1910", nil),
+        (1910, "23905–1", .numericalFile, "1906–1910", nil),
+        (1910, "893.77/800", .decimalFile, "1910–1929", "manual-1910-49.pdf"),
+        (1910, "811B.5034", .decimalFile, "1910–1929", "manual-1910-49.pdf"),
+        (1910, nil, .decimalFile, "1910–1929", "manual-1910-49.pdf"),
+        (1911, "815/1245A", .decimalFile, "1910–1929", "manual-1910-49.pdf"),
+        (1909, "10044/128", .numericalFile, "1906–1910", nil),
+        (1905, "2160", .numericalFile, "1906–1910", nil),
+        (1905, nil, .countrySeries, "1789–1906", nil),
+    ] as [(Int, String?, CentralFilesPage, String, String?)])
+    func filesOf1910(_ year: Int, _ id: String?, _ page: CentralFilesPage, _ period: String, _ manual: String?) {
+        let client = NARACatalogClient(keyProvider: NoKey())
+        #expect(client.centralFilesPage(year: year, fileIdentifier: id) == page)
+        #expect(client.decimalFilePeriodURL(year: year, fileIdentifier: id).lastPathComponent == page.rawValue)
+        #expect(client.decimalFilePeriodLabel(year: year, fileIdentifier: id) == period)
+        #expect(client.filingManualURL(year: year, fileIdentifier: id)?.lastPathComponent == manual)
+    }
+
     /// The link and the sentence come from one rule, so they can't be about different pages.
     @Test("The period's link opens the page its sentence is about")
     func pageAndLinkAgree() {

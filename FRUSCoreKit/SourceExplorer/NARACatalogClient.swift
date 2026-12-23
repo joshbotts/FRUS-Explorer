@@ -268,8 +268,11 @@ public actor NARACatalogClient {
     /// | 1973–1979 | Central Foreign Policy File | `rg-59-central-files/1973-1979` |
     ///
     /// ## The mid-year boundaries
-    /// Two eras split *inside* a calendar year, so `year` alone is ambiguous — but the file-number
+    /// Three eras split *inside* a calendar year, so `year` alone is ambiguous — but the file-number
     /// **form** resolves it, because the filing system is fixed by the number, not the document date:
+    /// - **1910**: the Numerical File runs to that August, when the decimal file replaces it. A case number (`11302/123A`)
+    ///   is numerical (1906–1910), and a dotted one (`893.77/800`) decimal; with none, the decimal page is used
+    ///   (``isNumericalFile(year:fileIdentifier:)``, row L175).
     /// - **1963**: the decimal file runs through *January* 1963; the subject-numeric file starts
     ///   *February* 1963. A dotted decimal number (`611.61/…`) is decimal (1910–1963); a
     ///   subject-numeric number (`POL 27 …`) is subject-numeric (1963–1973). `fileIdentifier`
@@ -294,6 +297,7 @@ public actor NARACatalogClient {
     /// ``decimalFilePeriodURL(year:fileIdentifier:)``, under a name of its own so that the sentence under the link can
     /// say what that page has (`SourceExplorerCopy.findingAidsNote(for:)`, row L175).
     public nonisolated func centralFilesPage(year: Int, fileIdentifier: String? = nil) -> CentralFilesPage {
+        if isNumericalFile(year: year, fileIdentifier: fileIdentifier) { return .numericalFile }
         // A decimal file number is 1910–January 1963 *by definition*; when the year says 1963 or
         // later it is a mis-dated or retrospective decimal citation, so the number form (not the
         // year) picks its home. The `year >= 1910` gate ignores the form below the decimal era,
@@ -302,9 +306,7 @@ public actor NARACatalogClient {
         switch year {
         case ..<1906:
             return .countrySeries
-        case 1906...1909:
-            return .numericalFile
-        case 1910...1962:
+        case 1906...1962:   // to 1909 is the Numerical File's, above
             return .decimalFile
         case 1963...1973:
             // Decimal (through January 1963) vs subject-numeric (February 1963 on), by number form.
@@ -314,14 +316,29 @@ public actor NARACatalogClient {
         }
     }
 
+    /// Whether a document's file is the Numerical File, which the Department of State kept from August 1906 to August 1910, when
+    /// the decimal file replaced it.
+    ///
+    /// The form of the number tells in 1910, as it tells the decimal file from the subject-numeric one in 1963, and by the rule
+    /// that reads a case for its rolls (`NumericalFileCitation.caseNumber(fromFileNumber:)`). All 332 documents of 1910 that
+    /// cite a case were given the decimal file's period, page and manual (row L175, the owner's answer 821). A document dated
+    /// before 1906 that cites a case was filed later: *FRUS*, 1907, Part 1 has two.
+    public nonisolated func isNumericalFile(year: Int, fileIdentifier: String?) -> Bool {
+        switch year {
+        case 1906...1909: return true
+        case ...1910: return fileIdentifier.flatMap(NumericalFileCitation.caseNumber(fromFileNumber:)) != nil
+        default: return false
+        }
+    }
+
     /// Human-readable label for the central-file period covering `year` (and, at the mid-year
     /// boundaries, the file-number `fileIdentifier` — see ``decimalFilePeriodURL(year:fileIdentifier:)``).
     public nonisolated func decimalFilePeriodLabel(year: Int, fileIdentifier: String? = nil) -> String {
+        if isNumericalFile(year: year, fileIdentifier: fileIdentifier) { return "1906–1910" }
         let isDecimal = (fileIdentifier.map(Self.isDecimalFileNumber) ?? false) && year >= 1910
         switch year {
         case ..<1906:     return "1789–1906"
-        case 1906...1909: return "1906–1910"
-        case 1910...1929: return "1910–1929"
+        case 1906...1929: return "1910–1929"   // to 1909 is the Numerical File's, above
         case 1930...1939: return "1930–1939"
         case 1940...1944: return "1940–1944"
         case 1945...1949: return "1945–1949"
@@ -355,6 +372,7 @@ public actor NARACatalogClient {
         // broken six working manual links while the audit reported an improvement. The test for a
         // prefix is whether the things built from it resolve, never whether the prefix itself does.
         let base = "https://www.archives.gov/files/research/foreign-policy/state-dept/finding-aids"
+        if isNumericalFile(year: year, fileIdentifier: fileIdentifier) { return nil }
         let decimalManual = URL(string: "\(base)/manual-1960-63.pdf")   // the last decimal manual
         let isDecimal = (fileIdentifier.map(Self.isDecimalFileNumber) ?? false) && year >= 1910
         switch year {
