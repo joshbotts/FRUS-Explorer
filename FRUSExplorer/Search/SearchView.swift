@@ -304,6 +304,8 @@ enum ResultReading: String, CaseIterable, Identifiable {
 ///   1.50 — 2026-12-22 (row L169): Concordance's, Facets' and a dimmed Save this search's second lines stand beside their
 ///         labels, where a menu draws them; each was inside its label's title, and no reader saw one. Save this
 ///         search's is a sentence of its own, which fits there (the owner's answer 800)
+///   1.51 — 2026-12-23 (row L170, the owner's answer 860): the ✕ on a filter's chip grows with its words (`NarrowingChipLabel`),
+///         and Filters is told how wide the window is
 
 
 
@@ -1743,18 +1745,7 @@ struct SearchView: View {
                         Button {
                             removeNarrowing(narrowing.id)
                         } label: {
-                            HStack(spacing: 3) {
-                                Text(narrowing.label)
-                                    .font(.caption)
-                                    .lineLimit(1)
-                                Image(systemName: "xmark")
-                                    .font(.system(size: 8, weight: .semibold))
-                            }
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(Color.accentColor.opacity(0.12),
-                                        in: Capsule())
-                            .foregroundStyle(Color.accentColor)
+                            NarrowingChipLabel(text: narrowing.label)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(String(
@@ -2946,6 +2937,39 @@ struct SearchView: View {
         BulkResultRequest(.addTags, results: [result], fromMeaningSearch: vm.resultsAreSemantic)
     }
     #endif
+}
+
+// MARK: - NarrowingChipLabel (L170)
+
+/// A filter in use, as *Narrowed by* has it over the results on iPhone and iPad: what it is, and the ✕ that says a tap takes it
+/// off. The whole chip is the button, which its host makes.
+///
+/// The ✕ grows with the words. Until L170 it was 8 points at every text size, so at the largest it was a speck beside words
+/// more than three times as tall as they are at the usual one (the owner's answer 860).
+///
+/// Version history:
+///   1.0 — L170: moved out of `SearchView`, with the ✕ scaled
+struct NarrowingChipLabel: View {
+
+    /// What the chip says: the filter's value.
+    let text: String
+
+    /// How tall the ✕ is: 8 points at the usual text size.
+    @ScaledMetric(relativeTo: .caption) private var crossSize: CGFloat = 8
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Text(text)
+                .font(.caption)
+                .lineLimit(1)
+            Image(systemName: "xmark")
+                .font(.system(size: crossSize, weight: .semibold))
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(Color.accentColor.opacity(0.12), in: Capsule())
+        .foregroundStyle(Color.accentColor)
+    }
 }
 
 // MARK: - ChecklistReviewedObserver
