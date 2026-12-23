@@ -1014,9 +1014,10 @@ struct SourceExplorerView: View {
     private func digitizedScanRow(_ scan: DigitizedScanPresentation,
                                   isCandidate: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
+            ChipHeading {
                 Text(scan.title)
                     .font(.callout.weight(.medium))
+            } chips: {
                 if isCandidate { ConfidenceChip(confidence: .medium) }
             }
             if scan.objectCount > 0 {
@@ -1168,8 +1169,9 @@ struct SourceExplorerView: View {
             ForEach(countryResolutions) { resolution in
                 let c = resolution.classification
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
+                    ChipHeading(chipsWrap: true) {
                         Text(c.category.displayName).font(.callout.weight(.semibold))
+                    } chips: {
                         ConfidenceChip(confidence: c.confidence)
                         // P-1: the series, and the rolls under it, exist here only because the bundled
                         // NARA artifact answered — `CentralFilesClassifier.evaluate` returns no home otherwise. The
@@ -1539,8 +1541,9 @@ struct SourceExplorerView: View {
         case .possible(let series, let rationale):
             Section(String(localized: "source.explorer.curatedLot.possible.header",
                            defaultValue: "Possible NARA Catalog Record")) {
-                HStack(spacing: 6) {
+                ChipHeading {
                     Text(series.title).font(.callout)
+                } chips: {
                     ConfidenceChip(confidence: .medium)
                 }
                 curatedSeriesDetail(series)
@@ -1577,8 +1580,9 @@ struct SourceExplorerView: View {
                         if let url = candidate.url { openURL(url) }
                     } label: {
                         VStack(alignment: .leading, spacing: 3) {
-                            HStack(spacing: 6) {
+                            ChipHeading {
                                 Text(candidate.title).font(.callout)
+                            } chips: {
                                 ConfidenceChip(confidence: .medium)
                             }
                             if let detail = curatedSeriesSubtitle(candidate) {
@@ -1910,9 +1914,10 @@ struct SourceExplorerView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            HStack(spacing: 6) {
+            ChipHeading {
                 Text(series.title)
                     .font(.callout.weight(.medium))
+            } chips: {
                 if isCandidate { ConfidenceChip(confidence: .medium) }
             }
             if let dates = series.inclusiveDates {
@@ -2208,9 +2213,10 @@ struct SourceExplorerView: View {
     private func catalogResultRow(result: NARACatalogResult,
                                   isVerified: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
+            ChipHeading {
                 Text(result.title)
                     .font(.callout.weight(.medium))
+            } chips: {
                 // #681: the same chip #669 gives a curated possible match. An unchecked live
                 // hit has no more standing than a curated one, and had been showing with more.
                 if !isVerified { ConfidenceChip(confidence: .medium) }

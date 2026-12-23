@@ -6167,6 +6167,42 @@ struct SecondButtonInARowSourceTests {
     }
 }
 
+// MARK: - ChipHeadingSourceTests
+
+/// Every "Likely" or "Possible" chip stands in a `ChipHeading` with the title it qualifies.
+///
+/// Side by side in a stack of their own, the two shared a line at every text size, and the title broke into pieces of three letters at
+/// the large ones (row L175, the owner's answer 821). There were twelve such stacks, six in each Source Explorer.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L175): initial implementation
+@Suite("A confidence chip stands in a heading that gives it room (row L175)")
+struct ChipHeadingSourceTests {
+
+    @Test("No confidence chip shares a plain stack with its title")
+    func everyConfidenceChipIsInAChipHeading() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer")
+        var chips = 0
+        var outside: [String] = []
+        for path in try FileManager.default.subpathsOfDirectory(atPath: root.path).sorted() where path.hasSuffix(".swift") {
+            // Its own file declares it.
+            guard !path.hasSuffix("/ConfidenceChip.swift") else { continue }
+            let code = MaskedSwift(try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8))
+            let found = code.wordOffsets("ConfidenceChip")
+            guard !found.isEmpty else { continue }
+            let slots = code.wordOffsets("ChipHeading")
+                .compactMap { code.call(named: "ChipHeading", at: $0) }
+                .flatMap(\.labelledClosures).filter { $0.label == "chips" }.map(\.range)
+            chips += found.count
+            outside += found.filter { offset in !slots.contains { $0.contains(offset) } }.map { "\(path):\(code.line(at: $0))" }
+        }
+        // Anti-vacuity: six in each view on 2026-12-23.
+        #expect(chips >= 12, "read only \(chips) chips")
+        #expect(outside.isEmpty, "Give each a ChipHeading: its title first, and the chip under `chips:`. \(outside)")
+    }
+}
+
 // MARK: - MenuSecondLineAuditTests
 
 /// Source-tree gate for row L169: **a menu's second line is a text beside the name, and never in one view with it.**

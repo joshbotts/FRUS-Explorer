@@ -8,6 +8,7 @@
 
 import Testing
 import Foundation
+import SwiftUI
 @testable import FRUSExplorer
 
 // MARK: - SourceExplorerTests
@@ -1807,5 +1808,78 @@ struct SubjectNumericExplorerTests {
         // A property nothing draws.
         #expect(Self.emptySentenceFaults(in: view(failed + asked, draws: "EmptyView()"))
                 == ["relatedEmptyMessage is not drawn exactly once"])
+    }
+}
+
+// MARK: - Headings with chips, as drawn (row L175)
+
+/// What a heading and its chips put on the screen, read back from the picture (row L175, the owner's answer 821).
+///
+/// No property of the view says that a word is broken across lines, so these tests read the drawing, as L165's of the "why related"
+/// chips do. They run where text sizes are drawn: on the Mac a text size changes nothing.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L175): initial implementation
+@Suite("Source Explorer's headings with chips, as drawn (row L175)")
+@MainActor
+struct ChipHeadingDrawnTests {
+
+    /// The words Vision reads in `view` drawn `width` points wide at text size `size`, its lines joined.
+    private static func words(_ view: some View, width: CGFloat, size: DynamicTypeSize) throws -> String {
+        try RenderedText.recognizedLines(in: view.frame(maxWidth: .infinity, alignment: .leading).environment(\.dynamicTypeSize, size),
+                                         width: width).joined(separator: " ")
+    }
+
+    /// The chips of an instruction whose addressee the register of chiefs of mission named: the most a heading has.
+    @ViewBuilder private static var threeChips: some View {
+        ConfidenceChip(confidence: .high)
+        ProvenanceChip(source: .naraCatalog)
+        ProvenanceChip(source: .ohPeopleRegister)
+    }
+
+    private static var seriesName: some View {
+        Text(CentralFilesSeriesCategory.despatches.displayName).font(.callout.weight(.semibold))
+    }
+
+    #if os(iOS)
+    /// A form's row has 330 points for its content on an iPhone 17. A line gives every view in it a share of its width, so at the third
+    /// accessibility size this heading read "Dipl / oma / tic / Des / patc / hes".
+    @Test("A series' heading and its three chips keep their words at every text size", arguments: DynamicTypeSize.allCases)
+    func seriesHeadingKeepsItsWords(_ size: DynamicTypeSize) throws {
+        let heading = ChipHeading(chipsWrap: true) { Self.seriesName } chips: { Self.threeChips }
+        let words = try Self.words(heading, width: 330, size: size)
+        for said in ["Diplomatic", "Despatches", "Likely", "NARA", "catalog", "people", "data"] {
+            #expect(words.contains(said), "\"\(said)\" is broken at \(size): \(words)")
+        }
+        // The control: the same views on one line, as they were.
+        if size == .accessibility3 {
+            let oneLine = try Self.words(HStack(spacing: 6) { Self.seriesName; Self.threeChips }, width: 330, size: size)
+            #expect(!oneLine.contains("Diplomatic") && !oneLine.contains("Despatches"), "one line would do, so this test is vacuous: \(oneLine)")
+        }
+    }
+
+    /// A record's title beside the one chip a possible match has.
+    @Test("A record's title and its chip keep their words at every text size", arguments: DynamicTypeSize.allCases)
+    func recordHeadingKeepsItsWords(_ size: DynamicTypeSize) throws {
+        let heading = ChipHeading {
+            Text(verbatim: "Records Relating to Intelligence Matters, 1953\u{2013}1967").font(.callout.weight(.medium))
+        } chips: {
+            ConfidenceChip(confidence: .medium)
+        }
+        let words = try Self.words(heading, width: 330, size: size)
+        for said in ["Records", "Relating", "Intelligence", "Matters", "Possible"] {
+            #expect(words.contains(said), "\"\(said)\" is broken at \(size): \(words)")
+        }
+    }
+    #endif
+
+    @Test("A title has a line of its own at an accessibility text size, and shares it with its chips at any other")
+    func arrangementFollowsTheTextSize() {
+        for size in DynamicTypeSize.allCases {
+            let short = ChipHeading<Text, Text>.arrangement(at: size, chipsWrap: true)
+            let long = ChipHeading<Text, Text>.arrangement(at: size, chipsWrap: false)
+            #expect(short == (size >= .accessibility1 ? .stacked : .flowing), "\(size)")
+            #expect(long == (size >= .accessibility1 ? .stacked : .beside), "\(size)")
+        }
     }
 }
