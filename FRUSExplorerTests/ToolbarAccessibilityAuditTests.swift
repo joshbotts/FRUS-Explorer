@@ -6146,7 +6146,8 @@ extension MaskedSwift {
 ///
 /// Version history:
 ///   1.0 — 2026-12-23 (row L175): Look Up in NARA's link to a record it found, and a plan's *Show all* under a target
-///   1.1 — 2026-12-23 (row L175, the owner's answer 855): every stack of several buttons, on iPhone and iPad
+///   1.1 — 2026-12-23 (row L175, the owner's answer 855): every stack of several buttons, on iPhone and iPad. Row L174's
+///         `buttonsAnswerAlone()` counts as a style: it is one there
 @Suite("A second button in a list's row has a style of its own (row L175)")
 struct SecondButtonInARowSourceTests {
 
@@ -6185,8 +6186,6 @@ struct SecondButtonInARowSourceTests {
     private static let notARow: [String: String] = [
         "Collections/CollectionListView.swift, projectFilterBanner": "a banner above the list",
         "TripPacket/ArchiveVisitEditorView.swift, sectionHeader": "the links in a section's header",
-        // Row L174 gives these two a style. The entry goes when it lands.
-        "Settings/ConnectionsView.swift, accountSection": "Save and Cancel, for the NARA key",
     ]
 
     /// A letter's films, a scan's two links, and a filing period's page and manuals were each a row of several links with no style, so on
@@ -6207,7 +6206,9 @@ struct SecondButtonInARowSourceTests {
             func calls(_ names: [String]) -> [MaskedSwift.Call] {
                 names.flatMap { name in code.wordOffsets(name).compactMap { code.call(named: name, at: $0) } }
             }
-            func hasStyle(_ call: MaskedSwift.Call) -> Bool { code.modifierChain(after: call.end).contains { $0.name == "buttonStyle" } }
+            func hasStyle(_ call: MaskedSwift.Call) -> Bool {
+                code.modifierChain(after: call.end).contains { ["buttonStyle", "buttonsAnswerAlone"].contains($0.name) }
+            }
             let boxes = calls(containers), hidden = calls(elsewhere)
             let buttons = calls(["Button", "Link", "ShareLink"]).filter { button in
                 !hasStyle(button) && !hidden.contains { $0.start < button.start && button.start < $0.end }
