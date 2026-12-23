@@ -330,9 +330,7 @@ final class SettingsDeleteQuestionTests: XCTestCase {
             if now == frame { break }
             frame = now
         }
-        // A button's frame is its row's. The arrow points at its name, a text inside it.
-        let words = element.staticTexts.firstMatch
-        let asked = words.exists ? words.frame : element.frame
+        let asked = words(of: element)
         let middle = CGPoint(x: asked.midX, y: asked.midY)
         let cell = app.cells.allElementsBoundByIndex.map(\.frame).first { $0.contains(middle) } ?? asked
         print("[L174] \(name): popover \(frame), row \(cell), asked \(asked)")
@@ -340,6 +338,18 @@ final class SettingsDeleteQuestionTests: XCTestCase {
         if let failure = anchorFailure(frame, row: cell, asked: asked, screen: app.frame) {
             XCTFail("\(name)'s question doesn't point at it: \(failure). Popover \(frame), row \(cell), asked \(asked)")
         }
+    }
+
+    /// Where the words of `element` stand, which is what the arrow points at. A button's frame is its row's, so they are the text
+    /// inside it. A button of words alone holds no such text (Erase Everything's, on an iPad under iOS 27.2): its words start at
+    /// the card's margin, and are as wide as they're drawn.
+    private func words(of element: XCUIElement) -> CGRect {
+        let text = element.staticTexts.firstMatch
+        if text.exists { return text.frame }
+        guard element.elementType == .button else { return element.frame }
+        let row = element.frame, margin: CGFloat = 20
+        let width = (element.label as NSString).size(withAttributes: [.font: UIFont.preferredFont(forTextStyle: .body)]).width
+        return CGRect(x: row.minX + margin, y: row.minY, width: width, height: row.height)
     }
 
     /// Why `popover` doesn't point at what asked, or `nil` when it does. An arrow has no frame to read, so this knows a
