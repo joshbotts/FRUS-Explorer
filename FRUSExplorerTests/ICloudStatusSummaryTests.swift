@@ -200,14 +200,44 @@ struct ICloudStatusSummaryTests {
     /// A missing zone is a listing that SUCCEEDED without it. A listing that failed — offline at
     /// launch, a rate limit — establishes nothing, and used to be recorded as missing: a red row,
     /// and now that the workspace banner announces a missing zone, a red banner too.
-    @Test("A failed zone listing is unknown; only a successful one can find the zone missing")
-    func failedListingIsNotAMissingZone() {
-        #expect(AppState.zoneVerification(listedZoneNames: nil) == nil,
+    @Test("A failed zone listing is unknown; only a successful one can find the zone missing",
+          arguments: [true, false])
+    func failedListingIsNotAMissingZone(setupHasEnded: Bool) {
+        #expect(AppState.zoneVerification(listedZoneNames: nil, setupHasEnded: setupHasEnded) == nil,
                 "a failed listing was recorded as a verdict")
-        #expect(AppState.zoneVerification(listedZoneNames: []) == false)
-        #expect(AppState.zoneVerification(listedZoneNames: ["some.other.zone"]) == false)
         #expect(AppState.zoneVerification(
-            listedZoneNames: ["some.other.zone", "com.apple.coredata.cloudkit.zone"]) == true)
+            listedZoneNames: ["some.other.zone", "com.apple.coredata.cloudkit.zone"],
+            setupHasEnded: setupHasEnded) == true)
+    }
+
+    /// L174: the launch's iCloud setup makes the zone, so a listing taken before it ends finds none on an account that
+    /// has never held one. A new reader, with nothing written yet, was told that this device may hold the only copy.
+    @Test("A listing without the zone is a missing copy only once setup has ended")
+    func noZoneBeforeSetupEndsIsNotAMissingCopy() {
+        for listed in [[], ["some.other.zone"]] {
+            #expect(AppState.zoneVerification(listedZoneNames: listed, setupHasEnded: false) == nil,
+                    "a zone that setup had not made yet was reported missing")
+            #expect(AppState.zoneVerification(listedZoneNames: listed, setupHasEnded: true) == false,
+                    "a zone that setup left missing was not reported")
+        }
+    }
+
+    /// The end of setup, in success or failure, lets the check report a missing zone. A launch whose setup sends no
+    /// event at all gets there by the limit, so that a copy which really is missing is reported in the end.
+    @Test("Setup's end lets the check report a missing zone, and so does its limit")
+    func setupEndsByItsEventOrItsLimit() async {
+        // The check itself needs a live iCloud container, so it's kept from asking: `checkCloudKitHealth()` does nothing
+        // with sync off.
+        let told = AppState()
+        told.cloudKitSyncEnabled = false
+        #expect(!told.hasCloudKitSetupEnded)
+        told.noteCloudKitSetupEnded()
+        #expect(told.hasCloudKitSetupEnded)
+
+        let untold = AppState()
+        untold.cloudKitSyncEnabled = false
+        await untold.endCloudKitSetupWait(after: .milliseconds(1))
+        #expect(untold.hasCloudKitSetupEnded, "a setup that sends no event keeps a missing copy from being reported")
     }
 
     /// `checkCloudKitHealth()` and the CloudKit event observer need a live `CKContainer`, so the
@@ -216,21 +246,30 @@ struct ICloudStatusSummaryTests {
     ///
     /// - the account check no longer writes into the sync-EVENT state (it titled the iOS banner
     ///   "iCloud Sync Failed" and outlived a sign-in);
-    /// - the zone listing's failure path goes through `zoneVerification(listedZoneNames:)`;
-    /// - a successful `setup` event re-runs the health check, so a zone that setup was still
-    ///   creating at launch is not left recorded as missing.
+    /// - the zone listing's failure path goes through `zoneVerification(listedZoneNames:setupHasEnded:)`;
+    /// - both paths ask with what setup had done BEFORE the listing was taken (L174);
+    /// - an ended `setup` event, whatever it came to, re-runs the health check, and the launch's first
+    ///   check comes with a second for a setup that sends no event (L174).
     @Test("The health check's CloudKit-bound wiring applies the tested rules")
     func healthCheckWiring() throws {
         let appState = try appSource("FRUSExplorer/App/AppState.swift")
         #expect(!appState.contains("cloudKitSyncState = .failed(Self.accountStatusDescription"),
                 "the account check writes into the sync-event state again")
-        #expect(appState.contains("cloudKitZoneVerified = Self.zoneVerification(listedZoneNames: nil)"),
-                "the failed-listing path no longer goes through zoneVerification(listedZoneNames:)")
+        #expect(appState.contains("cloudKitZoneVerified = Self.zoneVerification(listedZoneNames: nil, setupHasEnded: setupHadEnded)"),
+                "the failed-listing path no longer goes through zoneVerification(listedZoneNames:setupHasEnded:)")
         #expect(!appState.contains("cloudKitZoneVerified = false"),
                 "a hard-coded missing-zone verdict is back")
+        let asked = try #require(appState.range(of: "let setupHadEnded = hasCloudKitSetupEnded"),
+                                 "the check no longer reads what setup had done")
+        let listed = try #require(appState.range(of: "try await container.privateCloudDatabase.allRecordZones()"),
+                                  "the zone listing moved")
+        #expect(asked.lowerBound < listed.lowerBound,
+                "setup is read after the listing: one taken before setup ended can report a missing zone")
         let app = try appSource("FRUSExplorer/App/FRUSExplorerApp.swift")
-        #expect(app.contains(#"if phase == "setup" { appState.checkCloudKitHealth() }"#),
-                "a successful setup event no longer re-runs the health check")
+        #expect(app.contains(#"if hasEnded && phase == "setup" { appState.noteCloudKitSetupEnded() }"#),
+                "an ended setup event no longer re-runs the health check")
+        #expect(app.contains("appState.beginCloudKitHealthChecks()"),
+                "the launch no longer asks again for a setup that sends no event")
     }
 
     // MARK: - The views read the summary, not the facts

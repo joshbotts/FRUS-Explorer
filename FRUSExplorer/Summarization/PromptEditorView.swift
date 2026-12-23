@@ -237,7 +237,7 @@ struct PromptEditorView: View {
                         ? String(localized: "prompt.editor.template.use",
                                  defaultValue: "Use Template")
                         : String(localized: "prompt.editor.template.reset",
-                                 defaultValue: "Reset to Template"),
+                                 defaultValue: "Replace with a Template…"),
                     systemImage: "doc.on.doc"
                 )
             }
@@ -256,7 +256,7 @@ struct PromptEditorView: View {
                            defaultValue: "Prompt text")
                 )
             Text(String(localized: "prompt.editor.promptText.hint",
-                        defaultValue: "Use {{DOCUMENT}} where the document text should be inserted."))
+                        defaultValue: "Put {{DOCUMENT}} where the document’s text belongs. Without it, Apple Intelligence never sees the document."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -367,7 +367,7 @@ private struct SchemaBuilderSection: View {
 
     var body: some View {
         Section(String(localized: "prompt.editor.schema.header",
-                       defaultValue: "Schema Fields")) {
+                       defaultValue: "Fields")) {
             ForEach($fields) { $field in
                 SchemaFieldRow(field: $field)
             }

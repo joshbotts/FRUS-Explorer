@@ -88,7 +88,8 @@ struct StoreSchemaDiagnostic: Sendable, Equatable {
     ///
     /// Written to be pasteable into a bug report: it carries the counts, the direction, and the
     /// actual record-type names, because the names are what turn "sync is broken" into a
-    /// one-line diagnosis.
+    /// one-line diagnosis. What it means for the reader is the row's own text, above it: until L174
+    /// this ended by saying that iCloud still had its copy, which the app doesn't look for in this state.
     var summary: String {
         guard isMismatch else {
             return String(
@@ -114,10 +115,6 @@ struct StoreSchemaDiagnostic: Sendable, Equatable {
                 defaultValue: "In the store but not in this build: \(absentFromModel.joined(separator: ", ")). This store was written by a newer build."
             ))
         }
-        parts.append(String(
-            localized: "storeSchema.summary.consequence",
-            defaultValue: "This usually happens when your stored data does not match the build you are running. The data is safe, and iCloud still has its copy. This build cannot open it, so it is using a separate local store. Nothing you do here will sync."
-        ))
         return parts.joined(separator: " ")
     }
 

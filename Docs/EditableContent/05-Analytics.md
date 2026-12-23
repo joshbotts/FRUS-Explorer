@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §5, §12, §13, §18.2, §18.6, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 528 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 535 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -635,7 +635,7 @@ Choose the typeface the cloud is drawn in and how tightly its words pack togethe
 
 <!-- SOURCE: FRUSExplorer/Settings/WordCloudSettingsView.swift | StopListScope.footer (.allLenses) | lines: 352–353 | key: settings.wordcloud.global.footer | shared: iOS+macOS (single edit point) -->
 
-Words listed here are removed from every word cloud, on top of the built-in stop lists.
+The app leaves these words out of every word cloud, as it does common words like “the” and “which.”
 
 <!-- END SOURCE: settings.wordcloud.global.footer -->
 
@@ -643,7 +643,7 @@ Words listed here are removed from every word cloud, on top of the built-in stop
 
 <!-- SOURCE: FRUSExplorer/Settings/WordCloudSettingsView.swift | StopListScope.footer (.lens) | lines: 355–356 | key: settings.wordcloud.lens.footer | shared: iOS+macOS (single edit point) -->
 
-Words hidden only when the selected lens is active — useful for trimming a recurring false positive (for example, a place the recognizer keeps mistaking) without affecting other lenses.
+The app leaves these words out only in the lens you chose. Use it for a word the app keeps getting wrong there, such as a name it takes for a place.
 
 <!-- END SOURCE: settings.wordcloud.lens.footer -->
 
@@ -654,13 +654,13 @@ Words hidden only when the selected lens is active — useful for trimming a rec
 
 <!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudBench.swift | WordCloudBench.provenance | lines: 205–206 | key: settings.wordcloud.bench.source.cached | shared: iOS+macOS (single edit point) -->
 
-Sampled from your most recent word cloud.
+Sampled from the last word cloud the app counted for a subseries, a subject, or all your indexed volumes, with All terms chosen.
 
 <!-- END SOURCE: settings.wordcloud.bench.source.cached -->
 
 <!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudBench.swift | WordCloudBench.provenance | lines: 207–208 | key: settings.wordcloud.bench.source.canned | shared: iOS+macOS (single edit point) -->
 
-A stand-in sample — open a corpus or subseries cloud and this becomes your own terms.
+These are example words. Open a word cloud of a subseries, a subject, or all your indexed volumes, with All terms chosen, and the sample comes from it instead.
 
 <!-- END SOURCE: settings.wordcloud.bench.source.canned -->
 
@@ -1033,7 +1033,7 @@ Note: replaces `analytics.info.dating.body.v2` (#1306), whose last two sentences
 ### Corpus Analytics — Normalization Caption
 
 #### Share-of-corpus caveat (% of documents mode)
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.normalizationCaption | lines: 1932–1933 | key: analytics.normalize.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.normalizationCaption | lines: 1904–1905 | key: analytics.normalize.caption | shared: iOS+macOS (single edit point) -->
 
 Share of indexed documents per period. Only downloaded, indexed volumes are counted, so this is a share of your local corpus, not the entire FRUS series.
 
@@ -1047,7 +1047,7 @@ word never appears" — the opposite of the truth. The distinction it teaches (A
 stem, Search filters to the exact word) must survive editing.*
 
 #### Title
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 1690–1691 | key: analytics.exactUnsupported.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 1662–1663 | key: analytics.exactUnsupported.title | shared: iOS+macOS (single edit point) -->
 
 Exact-Word Charting Isn’t Available
 
@@ -1057,7 +1057,7 @@ Exact-Word Charting Isn’t Available
 <!-- Placeholder note: the leading interpolation renders the refused terms as a list ("=containment
      and =détente"). Keep `\(unsupportedExactTerms.map { "=\($0)" }.formatted(.list(type: .and)))`
      intact exactly as written. -->
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 1694–1695 | key: analytics.exactUnsupported.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 1666–1667 | key: analytics.exactUnsupported.detail | shared: iOS+macOS (single edit point) -->
 
 \(unsupportedExactTerms.map { "=\($0)" }.formatted(.list(type: .and))) can’t be charted: Analytics counts by word stem in the search index, so it cannot tell “containment” from “container.” Remove the = to chart the stem, or use Search, whose exact-word filter re-reads the stored document text to keep only the exact word.
 
@@ -1094,14 +1094,14 @@ Type a keyword and click Search to chart its frequency across the FRUS corpus.
 <!-- END SOURCE: analytics.prompt.detail.mac -->
 
 #### Detail (iPhone and iPad) (Copy-2a)
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.promptDetail | lines: 2801–2802 | key: analytics.prompt.detail.v2 | shared: iOS only (the macOS wording is the next block) -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.promptDetail | lines: 2773–2774 | key: analytics.prompt.detail.v2 | shared: iOS only (the macOS wording is the next block) -->
 
 Type a keyword and tap Search to chart its frequency across the volumes you’ve indexed.
 
 <!-- END SOURCE: analytics.prompt.detail.v2 -->
 
 #### Detail (macOS) (Copy-2a)
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.promptDetail | lines: 2798–2799 | key: analytics.prompt.detail.mac.v2 | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.promptDetail | lines: 2770–2771 | key: analytics.prompt.detail.mac.v2 | shared: macOS only -->
 
 Type a keyword and click Search to chart its frequency across the volumes you’ve indexed.
 
@@ -2966,11 +2966,11 @@ Chapter openers, front matter and appendix material were not included when the m
 #### Axis caption when the weight is 0
 <!-- The axis shipped OFF until 2026-09-10 and is on at half weight since, so a reader sees this caption only after turning it down to 0. Until build 42 the only prose describing it lived in a feedback screen in Settings ▸ Data & Recovery, so the app's most usable semantic feature was its least discoverable. -->
 
-<!-- SOURCE: FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift | lines: 476–477 | key: related.weights.semantic.off | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift | lines: 476–477 | key: related.weights.semantic.off.v2 | shared: iOS+macOS (single edit point) -->
 
-Off. Raise it to also match documents whose meaning an AI model measured as alike, even when they share no words, citations or archive. Experimental, and untested on nineteenth-century prose.
+Off. Raise it to also match documents whose meaning an AI model measured as alike, even when they share no words, citations, or archive. It’s experimental, and no one knows yet how well it works on nineteenth-century material.
 
-<!-- END SOURCE: related.weights.semantic.off -->
+<!-- END SOURCE: related.weights.semantic.off.v2 -->
 
 #### Axis caption when the weight is raised
 <!-- SOURCE: FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift | lines: 478–479 | key: related.weights.semantic.on | shared: iOS+macOS (single edit point) -->
@@ -3001,7 +3001,7 @@ Matches share this document’s distinctive wording. Searches only the volumes i
 <!-- END SOURCE: related.weights.lexical.on -->
 
 
-### 13.6 Settings ▸ Volumes & Storage ▸ Semantic Vectors
+### 13.6 Settings ▸ Volumes & Storage ▸ Match Files
 
 *One view mounted by both storage hubs, so every string here is a single edit point.*
 
@@ -3009,16 +3009,26 @@ Matches share this document’s distinctive wording. Searches only the volumes i
 #### Section header
 <!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 78–78 | key: settings.vectors.header | shared: iOS+macOS (single edit point) -->
 
-Semantic Vectors
+Match Files
 
 <!-- END SOURCE: settings.vectors.header -->
+
+#### Storage used — the key under the bar
+
+*Row L174 (your answers 801 and 804). Each is followed by its size, and a part that holds nothing is left out. “Volumes” read “XML”, and “Match Files” read “Vectors”. The search model, 310 MB, was counted as part of the index until then.*
+
+<!-- SOURCE: FRUSExplorer/Settings/SettingsComponents.swift | StorageUsageBreakdown.make(…) | lines: 71–76 | keys: settings.storage.segment.xml, settings.storage.segment.figures, settings.storage.segment.index, settings.storage.segment.summaries, settings.storage.segment.vectors, settings.storage.segment.model | shared: iOS+macOS (single edit point) -->
+
+Volumes / Figures / Index / Summaries / Match Files / Search Model
+
+<!-- END SOURCE: settings.storage.segment.xml/.figures/.index/.summaries/.vectors/.model -->
 
 #### Section footer
 <!-- Rewritten in build 42: the previous version opened 'Vectors let the app…', which asks the reader to know what a vector is before the sentence will parse. -->
 
 <!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 94–95 | key: settings.vectors.footer.v4 | shared: iOS+macOS (single edit point) -->
 
-The app can find documents on the same subject even when they use none of the same words. Matches appear in the Related Documents panel, in a section of their own. Each volume needs a small extra file for this, which downloads with the volume and is removed with it (unless you disabled this). The feature is experimental, and how well it works on nineteenth-century material is not yet established.
+The app can find documents on the same subject even when they use none of the same words. Each volume needs a small extra file for this, its match file, which downloads with the volume and is removed with it (unless you disabled this). Meaning searches need these files, and so do the semantic matches in Related Documents. The feature is experimental, and how well it works on nineteenth-century material is not yet established.
 
 <!-- END SOURCE: settings.vectors.footer.v4 -->
 
@@ -3032,67 +3042,93 @@ Download With Volumes
 #### …its detail
 <!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 159–160 | key: settings.vectors.auto.detail.v3 %@ | shared: iOS+macOS (single edit point) -->
 
-Helps Related Documents find documents on the same subject even when they use none of the same words. About %@ per volume.
+Lets Meaning searches and Related Documents find documents on the same subject, even when they use none of the same words. About %@ per volume.
 
 <!-- END SOURCE: settings.vectors.auto.detail.v3 %@ -->
 
 #### …its accessibility hint
 <!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 174–175 | key: settings.vectors.auto.a11y.v3 | shared: iOS+macOS (single edit point) -->
 
-When this is off, the app downloads none of these files on its own — not with a volume, and not when you open Related Documents or search by meaning. You can still download them all with Download Vectors for Every Volume, above.
+When this is off, the app downloads none of these files on its own — not with a volume, and not when you open Related Documents or search by meaning. You can still download them all with Download Match Files for Every Volume, above.
 
 <!-- END SOURCE: settings.vectors.auto.a11y.v3 -->
 
 #### Manual download button
 <!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 187–188 | key: settings.vectors.download.label | shared: iOS+macOS (single edit point) -->
 
-Download Missing Vectors
+Download Missing Match Files
 
 <!-- END SOURCE: settings.vectors.download.label -->
 
 #### …its detail
 <!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 217–220 | keys: settings.vectors.download.detail.v3.one, settings.vectors.download.detail.v3.many | shared: iOS+macOS (single edit point) -->
 
-**One:** %1$@ volume on this device is missing this file. About %2$@ to download, and Related Documents gets better for that volume.
-
-**More:** %1$@ volumes on this device are missing this file. About %2$@ to download, and Related Documents gets better for those volumes.
+**One volume / several:** Meaning searches leave out %1$@ volume on this device until its match file downloads. About %2$@. / Meaning searches leave out %1$@ volumes on this device until their match files download. About %2$@ in all.
 
 <!-- END SOURCE: settings.vectors.download.detail.v3.one/.many -->
 
 #### Remove downloaded vectors
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 354–355 | key: settings.vectors.remove.detail.v2 %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 349–350 | key: settings.vectors.remove.detail.v2 %@ | shared: iOS+macOS (single edit point) -->
 
-Frees %@. Your volumes, notes and search stay exactly as they are. Related Documents keeps working, but semantic matches are unavailable until these files download again.
+Frees %@. Your volumes, notes, and keyword searches stay exactly as they are. Related Documents keeps working, but semantic matches and Meaning searches are unavailable until the match files download again.
 
 <!-- END SOURCE: settings.vectors.remove.detail.v2 %@ -->
 
-#### Retry failed downloads
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 327–328 | key: settings.vectors.retry.detail.v2 | shared: iOS+macOS (single edit point) -->
+#### The button over it
 
-Lets the app try the downloads that failed earlier. Worth using if you were offline before.
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | SemanticStorageSection.removeButton | lines: 345–346 | key: settings.vectors.remove.label | shared: iOS+macOS (single edit point) -->
+
+Remove Downloaded Match Files
+
+<!-- END SOURCE: settings.vectors.remove.label -->
+
+#### Retry failed downloads
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 322–323 | key: settings.vectors.retry.detail.v2 | shared: iOS+macOS (single edit point) -->
+
+*Row L174 (your answer 802). The button downloads the files that failed, at once. Until then it only forgot the failures, and downloaded nothing.*
+
+Worth using if you were offline when they failed.
 
 <!-- END SOURCE: settings.vectors.retry.detail.v2 -->
 
 #### When the build carries no vectors
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 374–375 | key: settings.vectors.unavailable.detail.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 369–370 | key: settings.vectors.unavailable.detail.v2 | shared: iOS+macOS (single edit point) -->
 
-This version of the app cannot match documents by subject, so that part of Related Documents is unavailable. Nothing is wrong with your library.
+This version of the app can’t match documents by subject, so Meaning searches and the semantic matches in Related Documents aren’t available. Nothing is wrong with your library.
 
 <!-- END SOURCE: settings.vectors.unavailable.detail.v2 -->
 
 #### Problems — nothing noticed
 <!-- This deliberately REFUSES to give a clean bill of health: the app only notices a problem when it downloads or searches a volume, so 'no problems' would claim more than it knows. -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 118–119 | key: settings.vectors.problems.none.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 151–152 | key: settings.vectors.problems.none.v2 | shared: iOS+macOS (single edit point) -->
 
-Nothing has gone wrong since the app opened. The app only notices a problem when it downloads or searches a volume, so this does not mean every file is good.
+The app has no problems on record. It finds one only when it downloads or uses a match file, so a file it hasn’t used yet may still have one.
 
 <!-- END SOURCE: settings.vectors.problems.none.v2 -->
 
-#### A file that did not arrive intact
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 150–151 | key: settings.vectors.error.integrity.v2 | shared: iOS+macOS (single edit point) -->
+#### Problems — with some on record
 
-The file did not arrive intact, so the app discarded it. Downloading again usually fixes this.
+*Row L174 (your answer 802). %@ is the count.*
+
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | SemanticStorageReport.problemsCaption | lines: 156–159 | keys: settings.vectors.problems.some.one, settings.vectors.problems.some.many | shared: iOS+macOS (single edit point) -->
+
+**One file / several:** The app has a problem on record for %@ match file. It finds one only when it downloads or uses a file, so others may have one too. / The app has problems on record for %@ match files. It finds one only when it downloads or uses a file, so others may have one too.
+
+<!-- END SOURCE: settings.vectors.problems.some.one/.many -->
+
+#### Match files that failed, while others download
+
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | SemanticStorageReport.failedSoFar(_:) | lines: 168–171 | keys: settings.vectors.download.failed.one, settings.vectors.download.failed.many | shared: iOS+macOS (single edit point) -->
+
+**One file / several:** The app couldn’t download %@ match file. See Problems, below. / The app couldn’t download %@ match files. See Problems, below.
+
+<!-- END SOURCE: settings.vectors.download.failed.one/.many -->
+
+#### A file that did not arrive intact
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticStorageReport.swift | lines: 198–199 | key: settings.vectors.error.integrity.v2 | shared: iOS+macOS (single edit point) -->
+
+The file didn’t arrive intact, so the app discarded it. Downloading it again usually fixes this.
 
 <!-- END SOURCE: settings.vectors.error.integrity.v2 -->
 
@@ -3131,52 +3167,77 @@ Slice: in place of the map, this figure lays the documents out between two volum
 
 *The feedback screen for the "Semantically similar (experimental)" Related Documents axis. Shipped
 before build 44 but never carried here. The `unknown` block is the honest center of the screen —
-the axis is unmeasured exactly where it is meant to help most — and any edit that softens that
-admission is a defect. Short chrome not carried: `settings.semanticFeedback.about.header`,
-`.how.header`, `.recorded.header`, `.total`, `.helpful`, `.share`, `.export`, `.clear`,
-`.clear.confirm`, `.clear.confirmAction`, `.era.unknown`, and since #1545 `.email` (**Email Feedback File**).*
+the axis has been measured least exactly where it should help most — and any edit that softens that
+admission is a defect. The heading and the first two blocks are the owner's picks of December 6, 2026, with what
+wasn't true in them changed (L174, answer 815). Short chrome not carried: `settings.semanticFeedback.how.header`,
+`.recorded.header`, `.total`, `.helpful`, `.share`, `.export`, `.clear`,
+`.clear.confirm`, `.clear.confirmAction`, and since #1545 `.email` (**Email Feedback File**).*
 
 #### Window title
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 162–163 | key: settings.semanticFeedback.title -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 164–165 | key: settings.semanticFeedback.title -->
 
 Semantic Match Feedback
 
 <!-- END SOURCE: settings.semanticFeedback.title -->
 
-#### What the axis is
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 53–61 | key: settings.semanticFeedback.what -->
+#### The heading over what the axis is
 
-The “Semantically similar (experimental)” axis in Related Documents finds documents by an AI model’s scoring of the meaning of their language rather than by citations or archival provenance. It contributes to every Related Documents list unless you lower its weight there. It is still experimental: how well it works on nineteenth-century material is not established, which is what the verdicts below are for.
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.body | lines: 74–75 | key: settings.semanticFeedback.about.header | shared: iOS+macOS (single edit point) -->
+
+About the “Semantically similar” axis
+
+<!-- END SOURCE: settings.semanticFeedback.about.header -->
+
+#### What the axis is
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 56–64 | key: settings.semanticFeedback.what -->
+
+The “Semantically similar (experimental)” axis in Related Documents finds documents whose language an AI model scores as close in meaning, rather than by citations or archival provenance. It contributes to every Related Documents list unless you lower its weight there to zero. It’s still experimental: no one knows yet how well it works on nineteenth-century material, and that’s what your verdicts below are for.
 
 <!-- END SOURCE: settings.semanticFeedback.what -->
 
 #### What is not known
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 63–70 | key: settings.semanticFeedback.unknown -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 65–72 | key: settings.semanticFeedback.unknown -->
 
-What we do not know is how good it is before 1900. The automatic check we can run relies on the editors’ cross-references, and that citation style only becomes common after 1945 — so it reaches barely 500 early documents out of the whole corpus. Nineteenth-century volumes are exactly where this axis is meant to help most, and exactly where nothing has measured it.
+An automatic check can’t answer that question. It relies on the editors’ cross-references, and that citation style was rare before 1900, so the check reaches fewer than 1,000 early documents in the whole series. Nineteenth-century volumes are where the axis should help most, and where it has been measured least.
 
 <!-- END SOURCE: settings.semanticFeedback.unknown -->
 
-#### How to give feedback
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 79–84 | key: settings.semanticFeedback.how -->
+#### How to give feedback, on iPhone and iPad
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.howToGive | lines: 225–226 | key: settings.semanticFeedback.how | shared: iOS only (iPhone and iPad) -->
 
-Long-press (or right-click) any related document that shows the magnifier icon, then choose whether the match was helpful. Nineteenth-century verdicts are worth the most.
+In Related Documents, long-press a document marked with seven dots in a circle, then choose whether the match was helpful. Verdicts are worth the most when you start from a nineteenth-century document.
 
 <!-- END SOURCE: settings.semanticFeedback.how -->
 
+#### How to give feedback, on the Mac
+
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.howToGive | lines: 222–223 | key: settings.semanticFeedback.how.mac | shared: macOS only -->
+
+In Related Documents, right-click a document marked with seven dots in a circle, then choose whether the match was helpful. Verdicts are worth the most when you start from a nineteenth-century document.
+
+<!-- END SOURCE: settings.semanticFeedback.how.mac -->
+
 #### The privacy footer
-*Re-keyed from `settings.semanticFeedback.privacy` for #1545 (2026-10-18): it names where the file goes. `\(SemanticFeedbackMail.address)` is feedback@frusexplorer.app, the one constant the draft is addressed from.*
+*Re-keyed from `settings.semanticFeedback.privacy` for #1545 (2026-10-18): it names where the file goes. `\(address)` is feedback@frusexplorer.app, the one constant the draft is addressed from; at the accessibility text sizes the screen gives it an invisible place for the line to break, after "frus" (L174, answer 854).*
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 113–121 | key: settings.semanticFeedback.privacy.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 206–214 | key: settings.semanticFeedback.privacy.v2 -->
 
-Stored on-device and not synced to iCloud. Each verdict records the two documents, your judgment, the match score, which release of the vectors it applies to, and when you made it. The app shares none of this on its own: to contribute your verdicts, choose Prepare Feedback File, then send the file to \(SemanticFeedbackMail.address). Where this device can send mail, Email Feedback File drafts that message with the file attached; Share Feedback File lets you share it another way.
+Stored on-device and not synced to iCloud. Each verdict records the two documents, your judgment, the match score, which release of the match files it applies to, and when you made it. The app shares none of this on its own: to contribute your verdicts, choose Prepare Feedback File, then send the file to \(address). Where this device can send mail, Email Feedback File drafts that message with the file attached; Share Feedback File lets you share it another way.
 
 <!-- END SOURCE: settings.semanticFeedback.privacy.v2 -->
+
+#### In the counts by era: verdicts on documents with no date
+
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.eraLabel | lines: 240–241 | key: settings.semanticFeedback.era.unknown | shared: iOS+macOS (single edit point) -->
+
+Undated documents
+
+<!-- END SOURCE: settings.semanticFeedback.era.unknown -->
 
 #### The mail draft's subject
 *Added for #1545 (2026-10-18). Email Feedback File opens Mail with this subject, the file attached and feedback@frusexplorer.app filled in; the reader sends it, changes it or throws it away.*
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 264–265 | key: settings.semanticFeedback.mail.subject -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 286–287 | key: settings.semanticFeedback.mail.subject -->
 
 FRUS Explorer Semantic Match Feedback
 
@@ -3185,7 +3246,7 @@ FRUS Explorer Semantic Match Feedback
 #### The mail draft's body
 *Added for #1545 (2026-10-18). `\(version)` is the app's version and build, as About writes them: 1.0 (1861).*
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 266–267 | key: settings.semanticFeedback.mail.body -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 288–289 | key: settings.semanticFeedback.mail.body -->
 
 My Semantic Match Feedback verdicts from FRUS Explorer \(version) are attached.
 
@@ -4449,14 +4510,14 @@ Central file, not printed
 #### Tooltip — Switch to Search with this term — and, if you narrowed the…
 <!-- #1756: re-keyed from analytics.handoff.help.v2. The link now prints Search's own count of the
      search it opens, so the tooltip says how that count can differ from the chart's total. -->
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.searchHandoffBar | lines: 1351–1352 | key: analytics.handoff.help.v3 -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.searchHandoffBar | lines: 1323–1324 | key: analytics.handoff.help.v3 -->
 
 Switch to Search with this term — and, if you narrowed the years of a date-based view, those years — to see the matching documents. The count is Search’s: it takes in a document whose dates overlap the years, even one the chart places before them, and leaves out an undated one, which the chart places in its volume’s first year. Search opens over document text only, with your own notes and summaries left out.
 
 <!-- END SOURCE: analytics.handoff.help.v3 -->
 
 #### Tooltip — Plot raw matching-document counts, or each period’s matches…
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 3036–3037 | key: analytics.normalize.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 3008–3009 | key: analytics.normalize.help -->
 
 Plot raw matching-document counts, or each period’s matches as a share of the indexed documents in that period so a rising corpus size doesn’t masquerade as a rising term.
 

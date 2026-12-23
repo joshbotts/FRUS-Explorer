@@ -53,7 +53,7 @@ whole entry, moved here from `CLAUDE.md`'s *Directory Map* word for word on 2026
   shows no byte progress for the ~6 MB volume download beside it. **#926 added the controls**: a
   device-local `SettingsKeys.autoDownloadSemanticShards` (default ON, so its introduction changes
   nothing for anyone who never touches it) gating both automatic paths, and a manual **Download
-  Missing Vectors** that ignores the switch — pressing a button is the consent it withholds. The
+  Missing Match Files** (*Download Missing Vectors* until L174) that ignores the switch — pressing a button is the consent it withholds. The
   preference is deliberately NOT on `SyncedPreferences`: a download policy is about one device's
   storage and network, and a stored property on a mirrored `@Model` would need a CloudKit
   Production deploy (the #488 gate) to ship. The manual run reports a **count** ("12 of 340"),

@@ -8,6 +8,26 @@
 
 import SwiftUI
 
+// MARK: - ConnectionKeychainCopy
+
+/// What a connection's screen says when the keychain won't do as it's asked, for NARA's key and Zotero's alike (L174, the
+/// owner's answers 815 and 823). Until then NARA's screen printed the error, "The operation couldn’t be completed.
+/// (FRUSExplorer.KeychainError error 0.)", and Zotero's said nothing.
+enum ConnectionKeychainCopy {
+
+    /// The key is not in the keychain; the field still holds it.
+    static var notSaved: String {
+        String(localized: "settings.connections.keychain.notSaved",
+               defaultValue: "The app couldn’t save the key in your keychain. Try again.")
+    }
+
+    /// The key is still in the keychain, so the connection stands.
+    static var notRemoved: String {
+        String(localized: "settings.connections.keychain.notRemoved",
+               defaultValue: "The app couldn’t remove the key from your keychain. Try again.")
+    }
+}
+
 // MARK: - ConnectionsView
 
 /// Settings → System → **Connections** — the two outside services in one place (S-4a).
@@ -127,24 +147,31 @@ struct ConnectionsView: View {
         }
     }
 
+    /// The Zotero row's line. Zotero may give no name with a key, and it read "Connected as your library" then (L174).
+    nonisolated static func zoteroDetail(isConnected: Bool, username: String?) -> String {
+        guard isConnected else {
+            return String(localized: "settings.connections.zotero.off",
+                          defaultValue: "Not connected. Connect to send documents, tags, and notes to your Zotero library.")
+        }
+        guard let username, !username.isEmpty else {
+            return String(localized: "settings.connections.zotero.on.unnamed",
+                          defaultValue: "Connected. The app can send documents, tags, and notes to your Zotero library.")
+        }
+        return String(localized: "settings.connections.zotero.on",
+                      defaultValue: "Connected as \(username). The app can send documents, tags, and notes to your Zotero library.")
+    }
+
     /// Status first, purpose second — one line that answers "does it work?" then "for what?".
     private func statusDetail(_ service: ConnectionService) -> String {
         switch service {
         case .naraCatalog:
             return naraHasKey
                 ? String(localized: "settings.connections.nara.on",
-                         defaultValue: "Key stored — Source Explorer can search archival records.")
+                         defaultValue: "Key stored. Source Explorer and Look Up in NARA can search the NARA Catalog.")
                 : String(localized: "settings.connections.nara.off",
-                         defaultValue: "No key yet. Source Explorer needs one to search lot files and Presidential Library records.")
+                         defaultValue: "No key yet. Source Explorer and Look Up in NARA need one to search the NARA Catalog.")
         case .zotero:
-            if zoteroConnected {
-                let who = zoteroUsername ?? String(localized: "settings.connections.zotero.yourLibrary",
-                                                   defaultValue: "your library")
-                return String(localized: "settings.connections.zotero.on",
-                              defaultValue: "Connected as \(who) — documents, tags and notes can be sent across.")
-            }
-            return String(localized: "settings.connections.zotero.off",
-                          defaultValue: "Not connected. Connect to send documents, tags and notes to your Zotero library.")
+            return Self.zoteroDetail(isConnected: zoteroConnected, username: zoteroUsername)
         }
     }
 
@@ -211,6 +238,8 @@ struct ConnectionsView: View {
 ///
 /// Version history:
 ///   1.0 — S-4a: initial implementation, replacing `NARAKeyView` and the macOS `SettingsNARAPane`
+///   1.1 — L174 (the owner's answer 855): on an iPhone and an iPad, a touch on **Cancel** no longer presses **Save** beside
+///          it, which stored what was typed in place of the key that was there
 struct NARACatalogConnectionView: View {
 
     @State private var hasExistingKey = false
@@ -245,12 +274,12 @@ struct NARACatalogConnectionView: View {
                 )
             } footer: {
                 Text(String(localized: "settings.connections.nara.status.footer",
-                            defaultValue: "Held in your keychain and synced via iCloud Keychain to your other devices."))
+                            defaultValue: "The app keeps your key in your keychain, and iCloud Keychain shares it with your other devices."))
             }
 
             Section {
                 Text(String(localized: "settings.connections.nara.about",
-                            defaultValue: "A free key from the National Archives Catalog. Source Explorer needs it to search lot files and Presidential Library records; everything else in the app works without it."))
+                            defaultValue: "This is a free key from the National Archives. Source Explorer and Look Up in NARA need it to search the NARA Catalog. Everything else in the app works without it."))
                     .foregroundStyle(.secondary)
                 if let helpURL {
                     Link(destination: helpURL) {
@@ -280,20 +309,6 @@ struct NARACatalogConnectionView: View {
             hasExistingKey = await keychainStore.hasAPIKey()
             callCount = NARAAPIKeyStore.shared.callCountLast30Days
         }
-        .confirmationDialog(
-            String(localized: "settings.connections.nara.remove.title",
-                   defaultValue: "Remove the stored key?"),
-            isPresented: $showRemoveConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "settings.connections.remove", defaultValue: "Remove"),
-                   role: .destructive) { removeKey() }
-            Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
-                   role: .cancel) {}
-        } message: {
-            Text(String(localized: "settings.connections.nara.remove.message",
-                        defaultValue: "Source Explorer’s archival search stops working on this device and every device sharing your iCloud Keychain. Nothing you’ve already saved is affected."))
-        }
     }
 
     // MARK: Account
@@ -304,7 +319,7 @@ struct NARACatalogConnectionView: View {
             SettingsNavRow(
                 label: String(localized: "settings.connections.nara.usage",
                               defaultValue: "Requests (30 days)"),
-                value: "\(callCount)"
+                value: callCount.formatted()
             )
 
             if let text = keyText {
@@ -334,6 +349,7 @@ struct NARACatalogConnectionView: View {
                     if isSaving { ProgressView().controlSize(.small) }
                     inlineFeedback
                 }
+                .buttonsAnswerAlone()
             } else {
                 Button {
                     keyText = ""
@@ -364,6 +380,22 @@ struct NARACatalogConnectionView: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.red)
+                    // On the button, so that the question's arrow points at it on an iPhone and an iPad (L174, the owner's
+                    // answer 794). Zotero's Disconnect, below, is the same.
+                    .confirmationDialog(
+                        String(localized: "settings.connections.nara.remove.title",
+                               defaultValue: "Remove the stored key?"),
+                        isPresented: $showRemoveConfirmation,
+                        titleVisibility: .visible
+                    ) {
+                        Button(String(localized: "settings.connections.remove", defaultValue: "Remove"),
+                               role: .destructive) { removeKey() }
+                        Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
+                               role: .cancel) {}
+                    } message: {
+                        Text(String(localized: "settings.connections.nara.remove.message",
+                                    defaultValue: "Source Explorer and Look Up in NARA can’t search the NARA Catalog without it, here or on any device that shares your iCloud Keychain. Nothing you’ve already saved is affected."))
+                    }
                 }
             }
         } header: {
@@ -375,11 +407,8 @@ struct NARACatalogConnectionView: View {
 
     /// What the reader wants to know about the count, not what the developer knows.
     private var usageFooter: String {
-        let base = String(localized: "settings.connections.nara.usage.footer",
-                          defaultValue: "Requests this app has made with your key in the last 30 days. NARA sets the actual rate limit and this app can’t see it, so treat this as your own record rather than a quota.")
-        guard hasExistingKey else { return base }
-        return base + " " + String(localized: "settings.connections.nara.usage.footer.remove",
-                                   defaultValue: "Removing the key hides Source Explorer’s archival search.")
+        String(localized: "settings.connections.nara.usage.footer",
+               defaultValue: "This counts the requests from this device that NARA answered in the last 30 days. NARA limits how many you can make, and the app can’t see how close you are.")
     }
 
     /// Result of the last action, shown beside the control rather than in a section that appears
@@ -420,7 +449,7 @@ struct NARACatalogConnectionView: View {
                 hasExistingKey = true
                 feedback = .saved
             } catch {
-                feedback = .failed(error.localizedDescription)
+                feedback = .failed(ConnectionKeychainCopy.notSaved)
             }
             isSaving = false
         }
@@ -434,7 +463,7 @@ struct NARACatalogConnectionView: View {
                 hasExistingKey = false
                 feedback = .removed
             } catch {
-                feedback = .failed(error.localizedDescription)
+                feedback = .failed(ConnectionKeychainCopy.notRemoved)
             }
         }
     }
@@ -451,6 +480,9 @@ struct NARACatalogConnectionView: View {
 /// Version history:
 ///   1.0 — Zotero Web API integration (Phase 2), as `ZoteroIntegrationView`
 ///   1.1 — S-4a: adopts the shared connection anatomy; renamed
+///   1.2 — L174 (the owner's answer 823): a key that the keychain refuses stays in the field and connects nothing, and a
+///          disconnect that the keychain refuses says so; and on an iPhone and an iPad a touch on an error's words no longer
+///          presses **Connect** (answer 855)
 struct ZoteroConnectionView: View {
 
     @State private var keyText = ""
@@ -481,12 +513,12 @@ struct ZoteroConnectionView: View {
                 )
             } footer: {
                 Text(String(localized: "settings.connections.zotero.status.footer",
-                            defaultValue: "Held in your keychain and synced via iCloud Keychain to your other devices."))
+                            defaultValue: "The app keeps your key in your keychain, and iCloud Keychain shares it with your other devices."))
             }
 
             Section {
                 Text(String(localized: "settings.zotero.about.body",
-                            defaultValue: "Send FRUS documents to your Zotero library with your tags and research notes attached. Zotero syncs them to all your devices, including the Zotero iOS app. This is the only way to get FRUS annotations into Zotero on iPhone and iPad."))
+                            defaultValue: "Send FRUS documents to your Zotero library with your tags and research notes attached. Zotero syncs them to all your devices. On iPhone and iPad, this is the only way to bring your tags and notes into Zotero."))
                     .foregroundStyle(.secondary)
                 if !isConnected, let getKeyURL {
                     Link(destination: getKeyURL) {
@@ -515,23 +547,6 @@ struct ZoteroConnectionView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .onAppear { refresh() }
-        .confirmationDialog(
-            String(localized: "settings.connections.zotero.disconnect.title",
-                   defaultValue: "Disconnect from Zotero?"),
-            isPresented: $showDisconnectConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "settings.zotero.disconnect", defaultValue: "Disconnect"),
-                   role: .destructive) {
-                store.disconnect()
-                refresh()
-            }
-            Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
-                   role: .cancel) {}
-        } message: {
-            Text(String(localized: "settings.connections.zotero.disconnect.message",
-                        defaultValue: "“Send to Zotero Library…” disappears from collections and documents. Anything already sent stays in your Zotero library."))
-        }
     }
 
     @ViewBuilder
@@ -552,6 +567,23 @@ struct ZoteroConnectionView: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.red)
+                .confirmationDialog(
+                    String(localized: "settings.connections.zotero.disconnect.title",
+                           defaultValue: "Disconnect from Zotero?"),
+                    isPresented: $showDisconnectConfirmation,
+                    titleVisibility: .visible
+                ) {
+                    Button(String(localized: "settings.zotero.disconnect", defaultValue: "Disconnect"),
+                           role: .destructive) {
+                        disconnect()
+                    }
+                    Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
+                           role: .cancel) {}
+                } message: {
+                    Text(String(localized: "settings.connections.zotero.disconnect.message",
+                                defaultValue: "This disconnects every device that shares your iCloud Keychain. You can no longer send documents with your tags and notes, and sending a collection saves a file, which Zotero can import on a Mac. Anything already sent stays in your Zotero library."))
+                }
+                if let errorMessage { failure(errorMessage) }
             } else {
                 SecureField(
                     String(localized: "settings.zotero.field.placeholder",
@@ -573,26 +605,43 @@ struct ZoteroConnectionView: View {
                         ProgressView().controlSize(.small)
                     } else if let errorMessage {
                         // Beside the action, not in a footer that shifts the layout under it.
-                        Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption)
-                            .foregroundStyle(.red)
+                        failure(errorMessage)
                     }
                 }
+                .buttonsAnswerAlone()
             }
         } header: {
             Text(String(localized: "settings.connections.account.header", defaultValue: "Account"))
         } footer: {
             Text(isConnected
                  ? String(localized: "settings.connections.zotero.account.footer.on",
-                          defaultValue: "“Send to Zotero Library…” appears on collections and documents while you’re connected.")
+                          defaultValue: "While you’re connected, a document’s Share button offers Send to Zotero Library, and a collection you send goes straight there instead of to a file.")
                  : String(localized: "settings.connections.zotero.account.footer.off",
                           defaultValue: "The key is checked with Zotero before it’s stored, so a bad paste is caught here rather than the first time you try to send something."))
         }
     }
 
+    /// What went wrong with the last action, in red beside or under its button.
+    private func failure(_ message: String) -> some View {
+        Label(message, systemImage: "exclamationmark.triangle.fill")
+            .font(.caption)
+            .foregroundStyle(.red)
+    }
+
     private func refresh() {
         isConnected = store.isConnected
         connectedUsername = store.username
+    }
+
+    /// Forgets the account, unless the keychain keeps its key: the connection stands then, and the screen says so.
+    private func disconnect() {
+        errorMessage = nil
+        do {
+            try store.disconnect()
+        } catch {
+            errorMessage = ConnectionKeychainCopy.notRemoved
+        }
+        refresh()
     }
 
     private func connect() {
@@ -603,10 +652,11 @@ struct ZoteroConnectionView: View {
         Task {
             do {
                 let info = try await client.resolveAccount(key: key)
-                store.storeKey(key)
-                store.setAccount(userID: info.userID, username: info.username)
+                try store.connect(key: key, userID: info.userID, username: info.username)
                 keyText = ""
                 refresh()
+            } catch is KeychainError {
+                errorMessage = ConnectionKeychainCopy.notSaved
             } catch {
                 errorMessage = (error as? ZoteroAPIError)?.errorDescription ?? error.localizedDescription
             }

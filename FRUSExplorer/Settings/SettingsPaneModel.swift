@@ -196,7 +196,12 @@ enum SettingsPane: String, Identifiable, Hashable, CaseIterable, Sendable {
         case .volumesStorage:  return ["index", "reindex", "disk", "space", "free up", "rebuild",
                                        "spotlight", "download", "github", "volumes", "corpus",
                                        "fetch", "sideload", "xml", "import", "tei", "local file",
-                                       "updates", "corrections", "storage"]
+                                       "updates", "corrections", "storage",
+                                       // Search sends a reader to its match files by their buttons' names (L174). "Vectors"
+                                       // and "semantic" are what 1.1 called them.
+                                       "match files", "vectors", "semantic", "meaning",
+                                       "download missing match files",
+                                       "download match files for every volume"]
         case .projects:        return ["project", "research question", "active project", "reorder", "order"]
         case .tags:            return ["user tags", "labels", "merge", "rename", "reorder", "order"]
         case .scopes:          return ["volume scope", "custom scope", "my volume scopes", "subset"]

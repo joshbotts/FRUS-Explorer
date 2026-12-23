@@ -543,7 +543,7 @@ struct PersonRollupWiringTests {
     /// The code that runs a saved search reads its parameters through `findingPerson(using:)`, which finds the person
     /// again under the number they have now (#2210). A reader that skips it counts, collects or summarizes someone
     /// else's documents under the right name, and nothing on screen says so. Read on 2026-12-12: eleven places read a
-    /// saved search's parameters, and these five rightly do not.
+    /// saved search's parameters, and five of them rightly do not. L174 added two that read its tags and run nothing.
     @Test("Everything that runs a saved search finds its person first")
     func savedSearchReadersFindThePerson() throws {
         let asItRuns = "Search finds the person as it runs, and the saved search, by its id, keeps the one the reader chooses"
@@ -554,6 +554,9 @@ struct PersonRollupWiringTests {
             "vm.applyParameters(saved.searchParameters, savedSearch: saved.id)": asItRuns,
             "let kw = search.searchParameters.keywords, !kw.isEmpty {": "it reads the words alone",
             "parameters: search.searchParameters,": "a research export carries the search as it was saved",
+            "appState.filtersByDeletedTag(savedSearch.searchParameters.userTagIds, in: modelContext)":
+                "it reads the tags alone, once the search has run and found nothing",
+            "var parameters = search.searchParameters": "merging two tags changes the tags it keeps, and runs nothing",
         ]
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         var found = 0
@@ -576,7 +579,7 @@ struct PersonRollupWiringTests {
                 }
             }
         }
-        #expect(found == 11, "the scan reads every place, and no fewer: count them again when one is added")
+        #expect(found == 13, "the scan reads every place, and no fewer: count them again when one is added")
         #expect(met == Set(asSaved.keys), "an exception whose line has gone leaves this list")
     }
 

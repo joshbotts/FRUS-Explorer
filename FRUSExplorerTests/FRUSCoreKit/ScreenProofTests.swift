@@ -63,6 +63,8 @@ import Testing
 ///         iPhone's and iPad's menu, which has a string of its own now, and says that the help is the Mac's
 ///   1.7 — L173 (the owner's answer 747): the reader's sections 1 and 2 show the sentences for a volume the app's
 ///         catalogue doesn't list, where section 1 sent the reader to Browse for one
+///   1.8 — 2026-12-22 (row L174, the owner's answers 787 and 811): section 10 ends with a saved search that filters by a tag
+///         deleted since, its chip, its sentence and its button
 @Suite("Screen proofs: the main paths' text under a fixed host")
 struct ScreenProofTests {
 
@@ -596,6 +598,15 @@ struct ScreenProofTests {
                        "the last line, for a search limited to a working corpus")
         document.shows(lastLine { $0.volumeIds = early1960s; $0.personRollupId = 1 },
                        "the last line, for a search narrowed any other way, or two ways at once")
+
+        // L174 (the owner's answers 787 and 811): a filter by a deleted tag matches nothing, and the screen says that instead.
+        document.note("Then a saved search that filters by a tag deleted since: by that tag alone, then by two tags, both of them deleted, then by two of which one is. Its sentence stands under the same heading, in place of the sentences and the last line above, with a button that searches again without what was deleted.")
+        for (chosen, deleted) in [(1, 1), (2, 2), (2, 1)] {
+            let of = "\(deleted) of \(chosen) deleted"
+            document.shows(DeletedTagCopy.filterLabel(chosen: chosen, deleted: deleted, locale: locale) ?? "", "the chip over the results, \(of)")
+            document.shows(DeletedTagCopy.emptyResult(deleted: deleted, locale: locale), "the sentence under the heading, \(of)")
+            document.shows(DeletedTagCopy.searchWithout(deleted: deleted), "the button under it, \(of)")
+        }
 
         document.section("11. Selecting results", [
             "The reader selects results to act on several at once. The menu's items and buttons:",

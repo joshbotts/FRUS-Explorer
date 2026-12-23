@@ -3204,6 +3204,8 @@ extension CodingStandardsAuditTests {
 ///         `.many`, each pair with a block, so `coverageBaseline` loses their old keys, and its ceiling goes 594 → 579
 ///   1.8 — L162 (the owner's answer 790): an empty subseries's sentence is one of two, under new keys with blocks, so
 ///         `coverageBaseline` loses `browser.subseries.emptyState`, and its ceiling goes 579 → 578
+///   1.9 — L174: Settings' changed texts have blocks, so `coverageBaseline`'s ceiling goes 572 → 515, and fourteen counts
+///         print with commas, so `numberBaseline`'s goes 61 → 47 and `numberScanExemptionsCeiling` 29 → 26
 extension CodingStandardsAuditTests {
 
     // MARK: The tree tests
@@ -3248,8 +3250,9 @@ extension CodingStandardsAuditTests {
                 flagged["\(path) | \(lexed.key(of: literal))", default: []].append("line \(literal.line)")
             }
         }
-        // 109 such literals at cd21091f, read by a script before this scan existed.
-        #expect(flagged.count >= 80, "Only \(flagged.count) entr(ies) flagged: the scan is broken, not the tree clean.")
+        // 109 such literals at cd21091f, read by a script before this scan existed, and 73 since L174. The floor stays well
+        // under what is left, since each copy row takes some out.
+        #expect(flagged.count >= 40, "Only \(flagged.count) entr(ies) flagged: the scan is broken, not the tree clean.")
         Self.dumpIfAsked(flagged.keys, as: "numberBaseline")
         let violations = Self.baselineViolations(
             flagged: Set(flagged.keys), baseline: Self.numberBaseline,
@@ -3631,17 +3634,16 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `numberBaseline`. Lower it with every entry deleted.
-    static let numberBaselineCeiling = 59
+    static let numberBaselineCeiling = 45
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
-    static let numberScanExemptionsCeiling = 27
+    static let numberScanExemptionsCeiling = 24
 
     /// What a number the scan reads may be when it is not a quantity, or cannot pass 999: each is a reason.
     enum NumberKind: String, Sendable {
         case year = "a year, which is never grouped"
         case page = "a page or a part's number, which is never grouped"
         case statusCode = "an HTTP status code"
-        case formatVersion = "the index's format version"
         case percentage = "a percentage, which stays under 1,000"
         case ordinal = "a step's, a tier's or a summary's place, which stays under 1,000"
         case smallSetting = "a setting's value, which its control keeps under 1,000"
@@ -3649,9 +3651,6 @@ extension CodingStandardsAuditTests {
 
     /// The literals whose `%lld` is not a quantity, each with its kind. Keyed like `numberBaseline`.
     static let numberScanExemptions: [String: NumberKind] = [
-        #"Settings/IndexHealthView.swift | indexHealth.detail.current %lld"#: .formatVersion,
-        #"Settings/IndexHealthView.swift | indexHealth.detail.pending %lld %lld"#: .formatVersion,
-        #"Settings/IndexHealthView.swift | indexHealth.detail.updating %lld"#: .formatVersion,
         #"../FRUSCoreKit/TripPacket/ArchiveVisitOverlay.swift | archiveVisit.tier.unnamed %lld"#: .ordinal,
         #"App/SupportingViews.swift | summary.history.position %lld %lld"#: .ordinal,
         #"App/SupportingViews.swift | summary.history.position.a11y %lld %lld"#: .ordinal,
@@ -3691,7 +3690,6 @@ extension CodingStandardsAuditTests {
         #"Analytics/AnalyticsChartChrome.swift | analytics.scope.customScope %@ %lld %lld"#,
         #"Analytics/AnalyticsChartChrome.swift | analytics.scope.subject.indexed %@ %lld %lld"#,
         #"Analytics/WordCloud/WordCloudView.swift | analytics.scope.customScope %@ %lld %lld"#,
-        #"App/AppState.swift | settings.model.error.length %lld %lld"#,
         #"App/MacCorpusBrowserWindow.swift | corpus.section.documents %lld"#,
         #"Browser/VolumeSourcesView.swift | browser.sources.lotFile.divided %lld"#,
         #"Collections/CollectionEntryRows.swift | collection.section.collapsedCount %lld"#,
@@ -3699,7 +3697,6 @@ extension CodingStandardsAuditTests {
         #"CrossReference/ReferenceListPanel.swift | graph.list.refCount %lld"#,
         #"DocumentView/ResearchRailView.swift | panel.subjects.more %lld"#,
         #"Models/HistoryPaneSnapshot.swift | history.showing %lld %lld"#,
-        #"ProjectContext/SessionLogView.swift | sessionLog.showing %lld %lld"#,
         #"RelatedDocuments/RelatedDocumentsView.swift | related.overflow %lld"#,
         #"Research/ResearchView.swift | research.row.moreHighlights %lld"#,
         #"Search/SearchFilterView.swift | search.scope.selectedCount %lld"#,
@@ -3707,23 +3704,17 @@ extension CodingStandardsAuditTests {
         #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.lasso.truncated %lld %lld"#,
         #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.region.saved.truncated %lld %lld"#,
         #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.slice.gutter %lld"#,
-        #"Semantic/SemanticStorageReport.swift | settings.vectors.problems.some.v2 %lld"#,
         #"SeriesAnalytics/SourceProvenanceDashboard.swift | series.provenance.filter.a11y.count %lld %lld"#,
         #"SeriesAnalytics/SourceProvenanceDashboard.swift | series.provenance.filter.label.count %lld"#,
         #"SeriesAnalytics/TopCollectionsCard.swift | series.provenance.topCollections.umbrella.v2 %lld %lld"#,
         #"Settings/FRUSSettingsView.swift | settings.projects.related.scopes.unindexed %lld"#,
-        #"Settings/FRUSSettingsView.swift | settings.summarization.headnotes.many %lld"#,
-        #"Settings/SemanticStorageSection.swift | settings.vectors.download.failed.v2 %lld"#,
         #"Settings/SemanticStorageSection.swift | settings.vectors.download.progress %lld %lld"#,
         #"Settings/SemanticStorageSection.swift | settings.vectors.downloaded.value %lld %lld"#,
         #"Settings/SettingsComponents.swift | settings.hub.summary.downloaded %lld %lld"#,
         #"Settings/SettingsComponents.swift | settings.hub.summary.needsAttention %lld"#,
         #"Settings/SettingsComponents.swift | settings.hub.summary.removing %lld"#,
         #"Settings/SettingsComponents.swift | settings.hub.summary.someIndexed %lld"#,
-        #"Settings/SettingsView.swift | settings.corpora.detail %lld"#,
-        #"Settings/SettingsView.swift | settings.corpora.detail.partial %lld %lld"#,
         #"Settings/SettingsView.swift | settings.projects.related.scopes.unindexed %lld"#,
-        #"Settings/SettingsView.swift | settings.summarization.headnotes.many %lld"#,
         #"Settings/WordCloudSettingsView.swift | settings.wordcloud.minCount %lld"#,
         #"SourceExplorer/ArchivalNeighborsSheet.swift | archivalNeighbors.addToVisit %lld"#,
         #"SourceExplorer/ArchivalNeighborsSheet.swift | archivalNeighbors.overflow %lld"#,
@@ -3731,19 +3722,13 @@ extension CodingStandardsAuditTests {
         #"SourceExplorer/CollectionDetailView.swift | collection.detail.divided.intro %lld"#,
         #"SourceExplorer/MacSourceExplorerView.swift | source.explorer.addVisit.refs %lld"#,
         #"SourceExplorer/SourceExplorerView.swift | source.explorer.addVisit.refs %lld"#,
-        #"Summarization/BackgroundSummarizationSettingsView.swift | bg.summarizer.progress.count %lld %lld"#,
-        #"Summarization/BackgroundSummarizationSettingsView.swift | bg.summarizer.progress.failedSuffix %lld"#,
-        #"Summarization/BackgroundSummarizationSettingsView.swift | bg.summarizer.progress.skippedSuffix %lld"#,
-        #"Summarization/SummarizationPaneModel.swift | settings.summarization.lastRun.cancelled.partial %lld"#,
-        #"Summarization/SummarizationPaneModel.swift | settings.summarization.lastRun.partial %lld %lld"#,
-        #"Summarization/SummarizationPaneModel.swift | settings.summarization.lastRun.running %lld %lld"#,
         #"Summarization/SummarizationService.swift | bg.summarizer.step.synthesizing %lld"#,
         #"TripPacket/ArchiveVisitEditorView.swift | archiveVisit.document.refs.counted %lld"#,
         #"TripPacket/ArchiveVisitEditorView.swift | archiveVisit.seedings.more %lld"#,
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 548
+    static let coverageBaselineCeiling = 491
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3796,11 +3781,8 @@ extension CodingStandardsAuditTests {
         #"bg.summarizer.blocked.scope.userTag"#,
         #"bg.summarizer.blocked.scope.workingCorpus"#,
         #"bg.summarizer.progress.allSkipped"#,
-        #"bg.summarizer.prompt.empty"#,
         #"bg.summarizer.scope.customScope.empty"#,
         #"bg.summarizer.scope.customScope.noneDownloaded"#,
-        #"bg.summarizer.scope.savedSearch.empty"#,
-        #"bg.summarizer.scope.userTag.empty"#,
         #"bg.summarizer.scope.workingCorpus.downloaded.one %@ %@"#,
         #"boot.preparingIndex.a11y"#,
         #"browser.administrations.none"#,
@@ -3893,7 +3875,6 @@ extension CodingStandardsAuditTests {
         #"citation.popover.copyCitation.help"#,
         #"citation.popover.copyURL.help"#,
         #"citation.result.download.help"#,
-        #"cloudkit.account.restricted"#,
         #"cloudkit.account.temporarilyUnavailable"#,
         #"cloudkit.initError.skipped"#,
         #"collection.addDocs.browse.filter"#,
@@ -3905,7 +3886,6 @@ extension CodingStandardsAuditTests {
         #"collection.addDocs.citations.unparseable"#,
         #"collection.addDocs.search.hint"#,
         #"collection.addDocs.search.noResults"#,
-        #"collection.addDocs.snippet.help"#,
         #"collection.addDocs.tags.none"#,
         #"collection.addHighlights.empty.detail"#,
         #"collection.browser.empty.detail"#,
@@ -4017,7 +3997,6 @@ extension CodingStandardsAuditTests {
         #"history.filtered.empty.detail"#,
         #"history.scope.help"#,
         #"history.searches.empty.detail"#,
-        #"indexHealth.detail.pending %lld %lld"#,
         #"indexHealth.researchState.a11y"#,
         #"indexing.learnWhileWaiting"#,
         #"indexing.queue.mac.expand.expand.help"#,
@@ -4062,7 +4041,6 @@ extension CodingStandardsAuditTests {
         #"project.home.leads.tune.detail"#,
         #"project.home.missing.detail"#,
         #"project.home.question.placeholder"#,
-        #"prompt.editor.promptText.hint"#,
         #"related.empty.detail.scoped"#,
         #"related.overflow %lld"#,
         #"related.weights.axis.unavailable"#,
@@ -4084,7 +4062,6 @@ extension CodingStandardsAuditTests {
         #"search.docType.both.help"#,
         #"search.docType.documents.help"#,
         #"search.docType.editorialNotes.help"#,
-        #"search.filter.resultPreview.footer"#,
         #"search.filters.preparing"#,
         #"search.filters.toggle.help"#,
         #"search.meaning.placeholder"#,
@@ -4106,7 +4083,6 @@ extension CodingStandardsAuditTests {
         #"search.selection.undo.hint.add"#,
         #"search.selection.undo.hint.mark"#,
         #"search.selection.undo.hint.tag"#,
-        #"search.semantic.empty.none"#,
         #"search.semantic.error.empty"#,
         #"search.semantic.error.failed"#,
         #"search.semantic.error.failed.mac"#,
@@ -4146,96 +4122,51 @@ extension CodingStandardsAuditTests {
         #"series.scope.reset.a11y"#,
         #"seriesMaps.header.language.restore"#,
         #"sessionLog.oldestPartial"#,
-        #"sessionLog.showing %lld %lld"#,
         #"settings.connections.nara.getKey"#,
-        #"settings.connections.nara.on"#,
-        #"settings.connections.nara.status.footer"#,
-        #"settings.connections.nara.usage.footer.remove"#,
-        #"settings.connections.zotero.account.footer.on"#,
-        #"settings.connections.zotero.off"#,
-        #"settings.connections.zotero.on"#,
-        #"settings.connections.zotero.status.footer"#,
-        #"settings.dataRecovery.erase.detail.trail"#,
         #"settings.dataRecovery.fixSync.detail"#,
         #"settings.dataRecovery.reports.brokenRefs.detail"#,
-        #"settings.dataRecovery.resetDevice.detail"#,
         #"settings.dataRecovery.resetDevice.title"#,
         #"settings.dataRecovery.schema.copy.footer"#,
-        #"settings.dataRecovery.schema.detail.current"#,
         #"settings.dataRecovery.schema.detail.pending"#,
         #"settings.dataRecovery.schema.detail.pending.one"#,
         #"settings.dataRecovery.semanticFeedback.detail"#,
-        #"settings.display.citationStyle.footer"#,
-        #"settings.display.textSize.footer"#,
-        #"settings.erase.footer"#,
         #"settings.export.appendix.action"#,
         #"settings.export.database.includeWriting"#,
         #"settings.hub.allVolumes.filter"#,
         #"settings.hub.allVolumes.none.detail"#,
         #"settings.hub.browse.filter"#,
-        #"settings.hub.browse.subseries.detail"#,
         #"settings.hub.browse.subtitle"#,
         #"settings.hub.browse.volumes.detail"#,
         #"settings.hub.concurrency.detail"#,
-        #"settings.hub.corrections.a11y"#,
         #"settings.hub.corrections.upToDate"#,
-        #"settings.hub.corrections.upToDate.detail"#,
         #"settings.hub.download.detail"#,
-        #"settings.hub.freeUp.detail.none"#,
-        #"settings.hub.freeUp.recovery.detail"#,
-        #"settings.hub.freeUp.selectPrompt"#,
-        #"settings.hub.indexFailures.detail"#,
-        #"settings.hub.indexFailures.detail.iOS"#,
-        #"settings.hub.interrupted.row"#,
         #"settings.hub.offline"#,
         #"settings.hub.rebuild.a11y"#,
         #"settings.hub.rebuild.detail"#,
         #"settings.hub.rebuild.title"#,
         #"settings.hub.sideload.detail"#,
-        #"settings.hub.spotlight.detail"#,
         #"settings.hub.spotlight.ok.detail"#,
         #"settings.model.download.detail"#,
         #"settings.model.error.digest"#,
-        #"settings.model.error.http %lld"#,
-        #"settings.model.error.length %lld %lld"#,
         #"settings.model.error.transport"#,
         #"settings.model.present.detail %@"#,
         #"settings.model.unavailable.detail"#,
         #"settings.notes.delete.message"#,
         #"settings.notes.empty"#,
         #"settings.notes.none.filtered"#,
-        #"settings.projects.delete.message"#,
         #"settings.scopes.delete.message"#,
-        #"settings.scopes.facet.add.hint"#,
         #"settings.scopes.facet.coverage.invalid"#,
         #"settings.scopes.facet.coverage.partialRange"#,
         #"settings.scopes.facet.coverage.title"#,
         #"settings.scopes.facet.menu.hint"#,
         #"settings.scopes.row.wordCloud.help"#,
         #"settings.search.scope.documents.a11y"#,
-        #"settings.search.scope.notes.a11y"#,
-        #"settings.search.scope.notes.detail"#,
-        #"settings.search.scope.summaries.a11y"#,
-        #"settings.search.scope.summaries.detail"#,
         #"settings.semanticFeedback.clear.confirm"#,
         #"settings.storage.integrity.a11y"#,
-        #"settings.storage.integrity.suggestion"#,
         #"settings.storage.liveActivity.a11y"#,
-        #"settings.summarization.availability.ready"#,
-        #"settings.summarization.generate.footer"#,
         #"settings.summarization.generate.footer.mac"#,
-        #"settings.summarization.headnotes.many %lld"#,
-        #"settings.summarization.headnotes.one"#,
         #"settings.summarization.lastRun.allSkipped"#,
         #"settings.summarization.useAsTemplate.a11y"#,
-        #"settings.tags.list.footer.grammar"#,
-        #"settings.vectors.download.failed.v2 %lld"#,
-        #"settings.vectors.error.http.v2 %lld"#,
-        #"settings.vectors.problems.some.v2 %lld"#,
-        #"settings.vectors.refused.malformed"#,
-        #"settings.volumes.allowCellular.a11y"#,
-        #"sideload.error.duplicate"#,
-        #"sideload.error.notFRUS"#,
         #"sideload.error.notXML"#,
         #"source.explorer.addVisit.help"#,
         #"source.explorer.cfpf.typeValue"#,
@@ -4270,8 +4201,6 @@ extension CodingStandardsAuditTests {
         #"summ.error.refused.structured"#,
         #"summ.error.unavailable"#,
         #"sync.banner.localOnly.detail"#,
-        #"tag.editor.delete.message"#,
-        #"tag.editor.delete.message.unused"#,
         #"tags.picker.empty.fieldAbove"#,
         #"timeline.empty.detail"#,
         #"timeline.undated"#,
@@ -4291,7 +4220,6 @@ extension CodingStandardsAuditTests {
         #"workingCorpus.coverage.one %@ %@"#,
         #"xref.picker.noDocs.detail"#,
         #"xref.picker.noVolumes.detail"#,
-        #"zotero.error.decoding"#,
         #"zotero.error.http %lld"#,
         #"zotero.error.invalidKey"#,
         #"zotero.error.missingCredentials"#,
@@ -4558,6 +4486,8 @@ extension CodingStandardsAuditTests {
 /// Version history:
 ///   1.0 — 2026-12-21: row L169 (the owner's answer 738). On `bb54ab91` it flagged 20 literals: the nineteen that row
 ///         changed, and the one in `britishSpellingExceptions`
+///   1.1 — 2026-12-22: row L174 (the owner's answer 779). It reads the two manuals, the two quick starts, the Support page,
+///         the Privacy Policy and the README too, and found 30 words in the manuals and the policy
 extension CodingStandardsAuditTests {
 
     /// Entries in `britishSpellingExceptions`. Lower it with every entry deleted.
@@ -4600,6 +4530,23 @@ extension CodingStandardsAuditTests {
             britishSpellingExceptions holds \(listed.count) entries against a pinned \(Self.britishSpellingExceptionsCeiling). \
             It only shrinks: lower the ceiling with every entry deleted.
             """)
+    }
+
+    /// The documents a reader opens from the app, from its website or on GitHub (row L174, the owner's answer 779).
+    static let spelledDocuments = ["Docs/iOS-User-Manual.md", "Docs/macOS-User-Manual.md", "Docs/iOS-Quick-Start.md",
+                                   "Docs/macOS-Quick-Start.md", "Docs/Support.md", "Docs/Privacy-Policy.md", "README.md"]
+
+    /// No document a reader opens is spelled the British way. A word quoted from the volumes, or in another body's title,
+    /// would keep its spelling. None of the seven has one, so there is no list of exceptions; the first to need one starts it.
+    @Test("CodingStandardsAudit: the manuals and the public pages are spelled the American way (row L174)",
+          arguments: spelledDocuments)
+    func documentIsSpelledTheAmericanWay(_ path: String) throws {
+        let text = try String(contentsOf: Self.copyScanSourceRoot.deletingLastPathComponent().appendingPathComponent(path), encoding: .utf8)
+        #expect(text.count >= 2_000, "\(path) holds \(text.count) characters: the wrong file was read, not a clean one.")
+        let words = SpellingScan.prose(ofMarkdown: text).components(separatedBy: "\n").enumerated().flatMap { index, line in
+            SpellingScan.britishWords(in: line).map { "\(path):\(index + 1): \($0)" }
+        }
+        #expect(words.isEmpty, "\(words.count) word(s) are spelled the British way. Spell them the American way:\n\(words.joined(separator: "\n"))")
     }
 
     /// The spelling scan's rules.
@@ -4645,6 +4592,11 @@ extension CodingStandardsAuditTests {
         /// Whether `text` is code of its own: a style sheet, a script or a shader, which has braces and semicolons.
         static func isCode(_ text: String) -> Bool {
             text.contains("{") && text.contains("}") && text.contains(";")
+        }
+
+        /// `markdown` less its code, the addresses of its links and images, and its bare addresses, line for line.
+        static func prose(ofMarkdown markdown: String) -> String {
+            markdown.replacingOccurrences(of: #"`[^`\n]*`|\]\([^)\n]*\)|https?://\S+"#, with: " ", options: .regularExpression)
         }
 
         /// The British spellings in `text`, in order.
@@ -4703,5 +4655,14 @@ extension CodingStandardsAuditTests {
         let found = SpellingScan.texts(in: LexedSource(fixture.source))
             .flatMap { SpellingScan.britishWords(in: $0.catalogText) }
         #expect(found == fixture.words)
+    }
+
+    /// A document's words are read, and its code and addresses aren't.
+    @Test("CodingStandardsAudit: the spelling scan reads a document's words, not its code or its links (row L174)")
+    func spellingScanReadsProse() {
+        let markdown = "The *catalogue* is grey ([labelled](https://example.org/catalogue#colour)).\n"
+            + "Run `git log --grey`, or see https://example.org/behaviour for a judgement."
+        #expect(SpellingScan.prose(ofMarkdown: markdown).components(separatedBy: "\n").map(SpellingScan.britishWords(in:))
+                == [["catalogue", "grey", "labelled"], ["judgement"]])
     }
 }

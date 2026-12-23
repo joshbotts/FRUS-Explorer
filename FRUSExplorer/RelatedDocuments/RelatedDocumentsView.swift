@@ -473,8 +473,8 @@ struct RelatedDocumentsContent: View {
 
     private var semanticAxisCaption: String {
         weights[.semanticSimilarity] == 0
-            ? String(localized: "related.weights.semantic.off",
-                     defaultValue: "Off. Raise it to also match documents whose meaning an AI model measured as alike, even when they share no words, citations or archive. Experimental, and untested on nineteenth-century prose.")
+            ? String(localized: "related.weights.semantic.off.v2",
+                     defaultValue: "Off. Raise it to also match documents whose meaning an AI model measured as alike, even when they share no words, citations, or archive. It’s experimental, and no one knows yet how well it works on nineteenth-century material.")
             : String(localized: "related.weights.semantic.on",
                      defaultValue: "Matches carry a “Semantic match” score. Consider providing feedback to say whether it helped. Those verdicts are how this axis gets judged.")
     }

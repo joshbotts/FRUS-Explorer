@@ -874,10 +874,10 @@ struct CollectionEntryInspector: View {
         CollectionOwnSettings.followedWords(setting, by: entry, promptName: promptName)
     }
 
-    /// A prompt's name by its id, or *None* where no prompt has it.
+    /// A prompt's name by its id, or *Prompt not found* where no prompt has it (L174).
     private func promptName(_ id: UUID) -> String {
         promptChoices.first(where: { $0.id == id })?.name
-            ?? String(localized: "collection.inspector.override.prompt.none", defaultValue: "None")
+            ?? CollectionOwnSettings.promptNotFound
     }
 
     // MARK: - Export overrides (Authoring Phase 5)
@@ -918,6 +918,10 @@ struct CollectionEntryInspector: View {
             Text(followText(.summaryPrompt)).tag(UUID?.none)
             ForEach(promptChoices) { choice in
                 Text(choice.name).tag(UUID?.some(choice.id))
+            }
+            // The prompt chosen here is gone (L174). Without a row for it the menu's label was blank.
+            if let chosen = entry.summaryPromptIdOverride, !promptChoices.contains(where: { $0.id == chosen }) {
+                Text(CollectionOwnSettings.promptNotFound).tag(UUID?.some(chosen))
             }
         }
         .pickerStyle(.menu)

@@ -165,12 +165,10 @@ struct EmbeddedMarkdownLinkTests {
     /// A `String(format:)` is formatted FIRST and then wrapped, so the numbers are part of the text
     /// Markdown reads.
     private static let markdownDrawnBy: [String: (path: String, drawnBy: String)] = [
-        "settings.hub.remove.message.iOS.sideloaded": (
+        // Both hubs draw it (`StorageRemovalPlanTests.removeMessagesReadTheirMarkdown`); the census takes one.
+        "settings.hub.remove.message.v2.unlisted": (
             "FRUSExplorer/Settings/VolumesStorageHubView.swift",
-            #"Text(AttributedString(markdownBody: String(localized: "settings.hub.remove.message.iOS.sideloaded""#),
-        "settings.hub.remove.message.sideloaded": (
-            "FRUSExplorer/Settings/MacVolumesStorageHub.swift",
-            #"Text(AttributedString(markdownBody: String(localized: "settings.hub.remove.message.sideloaded""#),
+            "Text(AttributedString(markdownBody: HubCopy.removeMessage("),
         // Row L139 (#2229): library mode's intro and the unprinted outgoing caption's second sentence each have a
         // singular, so each is two keys, drawn by the same call. The intro's third is for a library with a volume that has
         // no source notes (row L176).

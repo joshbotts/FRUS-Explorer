@@ -417,7 +417,7 @@ Checklist Mode is on, and the reader has marked 32 of the 412 results for “Ber
 
 ¶12 · the note under Collocates, its first sentences · `search.collocation.caveat.measured.complete %@` · `search.collocation.caveat.occurrences.many` · `search.collocation.caveat.counted %@ %@` · `search.collocation.caveat.scope.checklist %@`
 
-> Checklist mode is hiding 32 reviewed documents. They won’t be in this corpus.
+> Checklist Mode is hiding 32 reviewed documents. They won’t be in this corpus.
 
 ¶13 · the warning as it is saved as a working corpus · `corpus.save.checklistHiding %@`
 
@@ -429,7 +429,7 @@ Checklist Mode is on, and the reader has marked 32 of the 412 results for “Ber
 
 ¶15 · the note under Collocates, its first sentences · `search.collocation.caveat.measured.complete %@` · `search.collocation.caveat.occurrences.many` · `search.collocation.caveat.counted %@ %@` · `search.collocation.caveat.scope.checklist.one`
 
-> Checklist mode is hiding 1 reviewed document. It won’t be in this corpus.
+> Checklist Mode is hiding 1 reviewed document. It won’t be in this corpus.
 
 ¶16 · the warning as it is saved as a working corpus · `corpus.save.checklistHiding.one`
 
@@ -845,6 +845,44 @@ Then the last line for a search that something narrowed: “zog”, limited to t
 > No results here means none in what you searched: the documents that pass all of your filters.
 
 ¶14 · the last line, for a search narrowed any other way, or two ways at once · `search.empty.denominator.filters`
+
+Then a saved search that filters by a tag deleted since: by that tag alone, then by two tags, both of them deleted, then by two of which one is. Its sentence stands under the same heading, in place of the sentences and the last line above, with a button that searches again without what was deleted.
+
+> Deleted tag
+
+¶15 · the chip over the results, 1 of 1 deleted · `search.deletedTag.filter.one`
+
+> This search filters by a tag that has been deleted, here or on another device, so it finds nothing.
+
+¶16 · the sentence under the heading, 1 of 1 deleted · `search.deletedTag.empty.one`
+
+> Search Without It
+
+¶17 · the button under it, 1 of 1 deleted · `search.deletedTag.searchWithout.one`
+
+> 2 deleted tags
+
+¶18 · the chip over the results, 2 of 2 deleted · `search.deletedTag.filter.many`
+
+> This search filters by 2 tags that have been deleted, here or on another device, so it finds nothing.
+
+¶19 · the sentence under the heading, 2 of 2 deleted · `search.deletedTag.empty.many`
+
+> Search Without Them
+
+¶20 · the button under it, 2 of 2 deleted · `search.deletedTag.searchWithout.many`
+
+> 2 tags, 1 deleted
+
+¶21 · the chip over the results, 1 of 2 deleted · `search.deletedTag.filter.some %@ %@`
+
+> This search filters by a tag that has been deleted, here or on another device, so it finds nothing.
+
+¶22 · the sentence under the heading, 1 of 2 deleted · `search.deletedTag.empty.one`
+
+> Search Without It
+
+¶23 · the button under it, 1 of 2 deleted · `search.deletedTag.searchWithout.one`
 
 ## 11. Selecting results
 

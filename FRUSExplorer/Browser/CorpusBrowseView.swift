@@ -383,7 +383,7 @@ struct CorporaIndexView: View {
                 Label(String(localized: "common.rename", defaultValue: "Rename"), systemImage: "pencil")
             }
             Button(role: .destructive) {
-                request = WorkingCorpusListRequest(action: .delete([corpus], asks: false))
+                request = WorkingCorpusListRequest(action: .delete([corpus]))
             } label: {
                 Label(String(localized: "common.delete", defaultValue: "Delete"), systemImage: "trash")
             }
@@ -391,7 +391,7 @@ struct CorporaIndexView: View {
     }
 
     /// What a row says: the corpus's name, its count, origin and capture date, and its truncation line.
-    private func rowLabel(_ corpus: WorkingCorpus) -> some View {
+    func rowLabel(_ corpus: WorkingCorpus) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(CorporaAxis.displayName(corpus))
                 .font(.body)
@@ -404,9 +404,9 @@ struct CorporaIndexView: View {
                                                     isDerived: corpus.isDerived) {
                 Text(line)
                     .font(.caption2)
-                    .foregroundStyle(CorporaAxis.drawsTruncationLineInAmber(
-                        corpus.truncationAtCapture, isMeaningCapture: corpus.isMeaningCapture)
-                                     ? FRUSTheme.warningText : Color.secondary)
+                    .foregroundStyle(RowStatusStyle(
+                        isWarning: CorporaAxis.drawsTruncationLineInAmber(
+                            corpus.truncationAtCapture, isMeaningCapture: corpus.isMeaningCapture)))
             }
         }
     }

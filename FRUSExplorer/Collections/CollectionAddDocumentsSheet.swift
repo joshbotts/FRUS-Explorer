@@ -584,7 +584,7 @@ struct CollectionAddDocumentsSheet: View {
                 .menuStyle(.borderlessButton)
                 .fixedSize()
                 .help(String(localized: "collection.addDocs.snippet.help",
-                             defaultValue: "How many lines of matched context each result preview shows."))
+                             defaultValue: "How many lines of a document’s text each result shows."))
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)

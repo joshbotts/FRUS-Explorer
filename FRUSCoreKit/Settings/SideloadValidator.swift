@@ -24,6 +24,8 @@ import FoundationXML
 /// Version history:
 ///   1.0 — Session 24: initial implementation
 ///   1.1 — Session 2026-11-08 (FRUS Explorer Light, S21a): moved into FRUSCoreKit, public, unchanged
+///   1.2 — L174 (the owner's answer 803): the four read as the app's other messages do. `notFRUSVolume`'s reason, the name
+///          of the file's first element, is for a log and is no longer shown
 public enum SideloadError: LocalizedError {
     case notXML
     case notFRUSVolume(reason: String)
@@ -35,15 +37,15 @@ public enum SideloadError: LocalizedError {
         case .notXML:
             return String(localized: "sideload.error.notXML",
                           defaultValue: "The selected file is not valid XML.")
-        case .notFRUSVolume(let reason):
-            return String(localized: "sideload.error.notFRUS",
-                          defaultValue: "This XML file does not appear to be a FRUS volume: \(reason)")
+        case .notFRUSVolume:
+            return String(localized: "sideload.error.notFRUS.v2",
+                          defaultValue: "This file doesn’t appear to be a FRUS volume.")
         case .duplicateVolume(let id):
             return String(localized: "sideload.error.duplicate",
-                          defaultValue: "Volume ‘\(id)’ is already present. Delete it first to replace it.")
+                          defaultValue: "You already have \(id). To replace it, remove it first.")
         case .copyFailed(let error):
             return String(localized: "sideload.error.copy",
-                          defaultValue: "Could not import the file: \(error.localizedDescription)")
+                          defaultValue: "The app couldn’t copy the file: \(error.localizedDescription)")
         }
     }
 }
@@ -90,15 +92,12 @@ public struct SideloadValidator {
         }
 
         guard rootDelegate.rootElementFound else {
-            throw SideloadError.notFRUSVolume(reason: String(
-                localized: "sideload.error.noRoot", defaultValue: "No root element found."))
+            throw SideloadError.notFRUSVolume(reason: "no root element")
         }
 
         guard rootDelegate.looksLikeFRUS else {
-            let reason = String(
-                localized: "sideload.error.unexpectedRoot",
-                defaultValue: "Unexpected root element ’\(rootDelegate.rootElementName ?? "unknown")'.")
-            throw SideloadError.notFRUSVolume(reason: reason)
+            throw SideloadError.notFRUSVolume(
+                reason: "unexpected root element \(rootDelegate.rootElementName ?? "unknown")")
         }
 
         // 2. Check for duplicate

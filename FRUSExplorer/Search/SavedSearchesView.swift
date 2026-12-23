@@ -67,6 +67,8 @@ struct SavedSearchesView: View {
     /// W-5 (#266): per-record new-result counts. A missing key means "no badge" — never
     /// run, nothing new, or not yet evaluated.
     @State private var freshCounts: [UUID: Int] = [:]
+    /// The question a row's Delete asks, from its swipe or its menu, and of which search (L174, answer 788).
+    @State private var deleting = RowDeleteQuestion()
 
     // MARK: - Body
 
@@ -227,20 +229,27 @@ struct SavedSearchesView: View {
                     Button(String(localized: "savedSearches.row.delete",
                                   defaultValue: "Delete"),
                            role: .destructive) {
-                        SavedSearch.deleteEveryCopy(of: search, in: modelContext)
+                        askToDelete(search)
                     }
                 }
-            }
-            .onDelete { offsets in
-                let shown = savedSearches
-                for i in offsets { SavedSearch.deleteEveryCopy(of: shown[i], in: modelContext) }
+                // It was `.onDelete`, where one long swipe deleted a search with no question and no undo (L174).
+                .swipesToDelete { askToDelete(search) }
+                .asksToDelete(row: search.id, $deleting) {
+                    SavedSearch.deleteEveryCopy(of: search, in: modelContext)
+                }
             }
         }.measuresLastRows()
+        .drawnAnewForVoiceOver()
         #if os(iOS)
         .listStyle(.plain)
         #else
         .listStyle(.inset)
         #endif
+    }
+
+    /// Asks before `search` is deleted, naming the smart collections it supplies.
+    private func askToDelete(_ search: SavedSearch) {
+        deleting.ask(.about(search, in: modelContext), of: search.id)
     }
 
     // MARK: - Row

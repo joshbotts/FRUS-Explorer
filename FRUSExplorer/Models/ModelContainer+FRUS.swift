@@ -252,8 +252,13 @@ extension ModelContainer {
                            isStoredInMemoryOnly: false, cloudKitDatabase: .none)
     }
 
-    /// Performs a Fix iCloud Sync reset requested for `configuration`, and ends the remembered
-    /// upload failure (``SyncExportFailureMemory``) when the reset removed every store file it found.
+    /// Performs a Fix iCloud Sync reset requested for `configuration`, sends the reader to the welcome,
+    /// and ends the remembered upload failure (``SyncExportFailureMemory``) when the reset removed every
+    /// store file it found.
+    ///
+    /// The welcome is asked for here, and not as the reader confirms, since L174 (the owner's answer 792):
+    /// this runs before `AppState` is made, which reads the welcome's flags, and only a reset that has been
+    /// carried out brings it. One that was canceled leaves the reader where they were.
     ///
     /// The failure was about changes in the mirrored store that never reached iCloud. A clean reset
     /// has just discarded them, so nothing is left unsent, and forgetting the failure here is what
@@ -264,7 +269,7 @@ extension ModelContainer {
     /// - Parameters:
     ///   - storeURLs: the stores to clear — ``managedStoreURLs`` for the running build.
     ///   - configuration: the build whose request is read and whose failure is forgotten.
-    ///   - defaults: where both live; injectable for tests.
+    ///   - defaults: where they live, with the welcome's flags; injectable for tests.
     ///   - fileManager: injectable for tests.
     /// - Returns: what the reset did, or `nil` when none was requested.
     @discardableResult
@@ -277,6 +282,7 @@ extension ModelContainer {
         guard let outcome = PendingStoreReset.performIfRequested(
             storeURLs: storeURLs, fileManager: fileManager, defaults: defaults,
             configuration: configuration) else { return nil }
+        AppState.returnToWelcome(in: defaults)
         if outcome.isClean {
             SyncExportFailureMemory.forget(defaults: defaults, configuration: configuration)
         }

@@ -35,7 +35,8 @@ public enum SummarizationScope: Sendable, Equatable, Codable {
     /// `documentKeys` is a pre-computed set of `"volumeId/documentId"` strings
     /// built by the settings view by executing the saved search before starting.
     case savedSearch(documentKeys: Set<String>)
-    /// All documents whose volume date range overlaps [earliest, latest] (ISO 8601 strings).
+    /// All documents of every volume whose coverage reaches [earliest, latest]: the years the reader typed, or ISO 8601
+    /// strings.
     case dateRange(earliest: String, latest: String)
     /// All documents in the downloaded member volumes of a saved custom volume scope.
     /// `volumeIds` is a pre-resolved snapshot of the scope's downloaded members, built by
@@ -119,6 +120,9 @@ public struct BatchRunTally: Sendable, Equatable {
 
     /// Whether the run had nothing to do because every document was already summarized.
     public var isEntirelySkipped: Bool { attemptable == 0 && skipped > 0 }
+
+    /// Whether the run found no document to read: a tag used only in volumes this device doesn't hold, for one (L174).
+    public var foundNothing: Bool { attemptable == 0 && skipped == 0 && finished == 0 }
 }
 
 // MARK: - BackgroundSummarizationState
@@ -737,11 +741,23 @@ public actor BackgroundSummarizationService {
 
     // MARK: - Date Range Overlap
 
+    /// Whether a volume's coverage reaches the years from `earliest` to `latest`.
+    ///
+    /// The reader types years, and a volume's coverage is written to the second, so each pair is compared as far as the
+    /// shorter of the two goes. Compared whole, "1962-01-02T…" came after "1962", and until L174 a run left out every volume
+    /// that begins in its last year: for 1962, four, *Cuban Missile Crisis and Aftermath* among them.
     private func overlaps(range: DateRange, earliest: String, latest: String) -> Bool {
+        // Nothing is asked of an end left blank; New Batch Run doesn't start one.
+        guard !latest.isEmpty else { return false }
         // Treat nil bounds as open-ended
         let rangeEnd   = range.latest  ?? "9999-99-99"
         let rangeStart = range.earliest ?? "0000-00-00"
-        return rangeStart <= latest && rangeEnd >= earliest
+        func shortened(_ one: String, _ other: String) -> (Substring, Substring) {
+            let length = min(one.count, other.count)
+            return (one.prefix(length), other.prefix(length))
+        }
+        let start = shortened(rangeStart, latest), end = shortened(rangeEnd, earliest)
+        return start.0 <= start.1 && end.0 >= end.1
     }
 
     // MARK: - Notification

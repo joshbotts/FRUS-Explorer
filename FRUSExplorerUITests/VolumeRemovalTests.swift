@@ -168,7 +168,7 @@ final class VolumeRemovalTests: XCTestCase {
     /// What Free Up Space says when it has nothing to offer — its title, and the start of its
     /// explanation, which blames notes, collections and summaries.
     private static let noCandidatesTitle = "No Removable Volumes"
-    private static let noCandidatesDetail = "Every downloaded volume has attached"
+    private static let noCandidatesDetail = "Free Up Space lists only volumes"
 
     /// What a row's status line ends with while its removal is under way. The app ships no
     /// localization, so the default value is what renders.
@@ -187,17 +187,16 @@ final class VolumeRemovalTests: XCTestCase {
     /// What Browse says on the page of a volume that prints no chapters, as the seeded rows print none.
     private static let noSections = "No structural sections found in this volume."
 
-    /// A phrase only the side-loaded confirmation carries (#777).
-    private static let sideLoadedWarning = "side-loaded"
+    /// A phrase only the confirmation of a volume the catalog doesn't list carries, as the side-loaded rows are (#777).
+    private static let sideLoadedWarning = "because its catalog"
 
     /// A phrase only the catalogue confirmation carries.
-    private static let redownloadPromise = "can be downloaded again"
+    private static let redownloadPromise = "you can download the volume again"
 
-    /// How Free Up Space's recovery line ends, in BOTH its states: the estimate while a volume is
-    /// selected ("~9 KB estimated recovery") and the prompt while none is ("Select volumes to see
-    /// estimated recovery"). So it finds the line whatever is selected; the selection is read from
-    /// the row itself.
-    private static let recoverySuffix = "estimated recovery"
+    /// How Free Up Space's recovery line begins, in each of its two states: the size while a volume is selected ("Frees up
+    /// to about 9 KB") and the prompt while none is. Both are looked for, so the line is found whatever is selected; the
+    /// selection is read from the row itself.
+    private static let recoveryBeginnings = ["Frees up to about ", "Select volumes to see how much space they take."]
 
     /// The title the side-load catalogue reads from ``targetVolumeId``'s header.
     private static let targetTitle = "UI Test Storage Row 04"
@@ -355,7 +354,8 @@ final class VolumeRemovalTests: XCTestCase {
         // #1432: a tap on the row being removed changes nothing — not its checkmark, and not the
         // recovery line, which used to follow the selection while the removal ignored it.
         let recovery = app.staticTexts.matching(
-            NSPredicate(format: "label ENDSWITH %@", Self.recoverySuffix)).firstMatch
+            NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@",
+                        Self.recoveryBeginnings[0], Self.recoveryBeginnings[1])).firstMatch
         let recoveryBefore = recovery.exists ? recovery.label : nil
         sheet.candidate.tap()
         Thread.sleep(forTimeInterval: 1)

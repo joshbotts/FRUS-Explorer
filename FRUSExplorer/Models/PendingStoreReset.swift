@@ -22,7 +22,9 @@ import Foundation
 /// save after the tap is lost, and CloudKit's mirroring metadata is torn mid-flight. Doing it at
 /// launch — before ``ModelContainer/makeFRUSContainer()`` builds a configuration — is the only
 /// point where no connection exists. The cost is that the user must quit and reopen, which the
-/// confirmation dialog says plainly.
+/// confirmation dialog says plainly, and the message after it, and Data & Recovery's row until they
+/// have (L174, the owner's answer 792). `AppState.isFixICloudSyncWaiting` is what the app shows of a
+/// request; it asks for one and withdraws one through this type.
 ///
 /// ## Why the file list is explicit
 /// This deletes files inside the same Application Support directory that holds `frus.db`, the FTS5

@@ -141,5 +141,34 @@ struct BrokenRefsReportExporterTests {
         // nil resolved_volume renders as an empty cell.
         #expect(csv.contains(",unknownAnchor,,"))
     }
+
+    /// Until L174 the first file that couldn't be written stopped the second, and the screen said "Preparing export…" for
+    /// good, on a full device for one (the owner's answer 823).
+    @Test("One file that can't be made doesn't stop the other, and is reported", arguments: ["neither", "csv", "json", "both"])
+    func eachFileStandsAlone(failing: String) throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("broken-refs-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        // A folder that holds something can't be replaced by a file, so the write there fails, as on a full device.
+        for (name, fails) in [("csv", failing == "csv" || failing == "both"), ("json", failing == "json" || failing == "both")]
+        where fails {
+            let blocked = directory.appendingPathComponent("frus-broken-cross-references.\(name)", isDirectory: true)
+            try FileManager.default.createDirectory(at: blocked.appendingPathComponent("held"), withIntermediateDirectories: true)
+        }
+        let index = try Self.index(##"{"sv":"frus1901","sd":"d1","t":"#dX","r":"unknownAnchor","rv":null,"ra":null}"##)
+        let files = BrokenRefsReportExporter.writeFiles(from: index, json: { Data("{}".utf8) }, in: directory)
+        #expect((files.csv != nil) == (failing == "neither" || failing == "json"))
+        #expect((files.json != nil) == (failing == "neither" || failing == "csv"))
+        #expect(files.isComplete == (failing == "neither"))
+        for url in [files.csv, files.json].compactMap({ $0 }) { #expect(try !Data(contentsOf: url).isEmpty) }
+    }
+
+    @Test("A bundled index that can't be read is two files that weren't made")
+    func anUnreadableIndexIsReported() {
+        let files = BrokenRefsReportExporter.writeFiles(
+            from: nil, json: { throw BrokenRefsReportExporter.ExportError.resourceMissing })
+        #expect(files == BrokenRefsReportExporter.Files(csv: nil, json: nil) && !files.isComplete)
+    }
 }
 #endif
