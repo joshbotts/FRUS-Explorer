@@ -20,6 +20,8 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — #1051 B-5: initial implementation
+///   1.1 — 2026-12-23 (row L175, the owner's answer 820): the captions as the owner approved them, at one and at several, and
+///         what the first of them says of the volumes with no source notes, over the shipped data
 struct BrowseArchivesTests {
 
     // MARK: Fixtures
@@ -130,12 +132,43 @@ struct BrowseArchivesTests {
         let usage = try fixture()
         // 40 of 130 notes in a collection → 31%.
         #expect(ArchivesAxis.collectionSharePercent(coverage: usage.coverage) == 31)
-        let caption = ArchivesAxis.indexCaption(coverage: usage.coverage)
-        #expect(caption.contains(130.formatted()))
-        #expect(caption.contains("2 of 3"))
-        #expect(caption.contains("31%"))
-        // volumesScanned - volumesWithNotes = 1 noteless volume, disclosed.
-        #expect(caption.contains("1 volumes") || caption.contains("1 volume"))
+        // 90 of 130 cite the decimal file, the one central file here → 69%, and one volume has no notes.
+        #expect(ArchivesAxis.centralFilesSharePercent(usage: usage) == 69)
+        #expect(ArchivesAxis.indexCaption(usage: usage)
+                == "FRUS’s editors printed a source note with 130 documents, in 2 of the series’ 3 volumes. About 69% of those notes "
+                + "cite the Department of State’s central files, which are the first three types below. The other volume has no source "
+                + "notes, so nothing here comes from it.")
+    }
+
+    /// A type's page says what its percentages are, for several volumes and for one. It opened on the count, and called the
+    /// percentage "each volume’s share of its own sourced documents", which is the type's share (row L175).
+    @Test func aTypesPageSaysWhatItsPercentagesAre() throws {
+        let usage = try fixture()
+        #expect(ArchivesAxis.spec(forCategory: "centralDecimalFile", usage: usage).caption
+                == "Source notes in 2 volumes cite this type of source. The volume with the most documents comes first. Each percentage "
+                + "is the share of a volume’s source notes that cite this type.")
+        #expect(ArchivesAxis.spec(forCategory: "lotFile", usage: usage).caption
+                == "Source notes in 1 volume cite this type of source. The percentage is the share of the volume’s source notes that "
+                + "cite this type.")
+    }
+
+    /// The caption over the types, on the shipped data: its first three types are the central files, and what it says of the
+    /// volumes with no source notes is so. Every volume from 1906 or earlier is one of them, by the year of the volume's id.
+    @Test func theTypesCaptionHoldsOverTheShippedData() throws {
+        let usage = try #require(CollectionUsageIndexStore.shared, "bundled collection-usage-index.json must decode")
+        #expect(ArchivesAxis.categoryDoors(usage: usage).prefix(3).map(\.slug) == ArchivesAxis.centralFileCategories.map(\.rawValue))
+        let caption = ArchivesAxis.indexCaption(usage: usage)
+        let coverage = usage.coverage
+        #expect(caption.hasPrefix("FRUS’s editors printed a source note with \(coverage.noteCount.formatted()) documents, in "
+                                  + "\(coverage.volumesWithNotes) of the series’ \(coverage.volumesScanned) volumes. About "), "\(caption)")
+        #expect(caption.hasSuffix(" The other \(coverage.volumesScanned - coverage.volumesWithNotes) volumes have no source notes, so "
+                                  + "nothing here comes from them. They include every volume from 1906 or earlier."), "\(caption)")
+        let url = try #require(Bundle.main.url(forResource: "manifest", withExtension: "json"))
+        let entries = try JSONDecoder().decode([VolumeManifestEntry].self, from: Data(contentsOf: url))
+        let early = entries.filter { (SourceNoteParser.volumeYear(ofVolumeId: $0.volumeId) ?? 9_999) <= 1906 }
+        #expect(early.count > 60, "read \(early.count) volumes from 1906 or earlier")
+        let withNotes = early.filter { (usage.noteCount(forVolumeId: $0.volumeId) ?? 0) > 0 }.map(\.volumeId)
+        #expect(withNotes.isEmpty, "volumes from 1906 or earlier that have source notes: \(withNotes)")
     }
 
     // MARK: The live bundled artifact

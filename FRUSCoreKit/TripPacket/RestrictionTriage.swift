@@ -127,6 +127,15 @@ public struct RestrictionTriage: Equatable, Sendable {
     /// Whether there is anything to say at all.
     public var isEmpty: Bool { rows.isEmpty && unresolvedDocumentCount == 0 }
 
+    /// This triage over the series `naIds` alone, for a packet that leaves out some of the plan's targets (row L175). The documents with
+    /// no source note stay: they reach no target, so no target's exclusion takes them out. A row that stays keeps the whole plan's count of
+    /// its documents, which the packet doesn't print.
+    ///
+    /// - Parameter naIds: The NAIDs of the series to keep.
+    public func limited(to naIds: Set<String>) -> RestrictionTriage {
+        RestrictionTriage(rows: rows.filter { naIds.contains($0.naId) }, unresolvedDocumentCount: unresolvedDocumentCount)
+    }
+
     /// Builds the triage from the series a reading list cites.
     ///
     /// - Parameters:

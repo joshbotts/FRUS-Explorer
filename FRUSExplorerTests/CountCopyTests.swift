@@ -218,8 +218,8 @@ struct CountCopySiteTests {
                 == "Archival Neighbors, \(Self.big) indexed documents")
         // The two states with no count to say keep their words.
         #expect(VolumeSourcesView.neighborsAccessibilityLabel(count: nil) == "Archival Neighbors")
-        #expect(VolumeSourcesView.neighborsAccessibilityLabel(count: 0)
-                == "Archival Neighbors — no documents in your indexed volumes cite this collection; indexing more volumes may surface some")
+        #expect(VolumeSourcesView.neighborsAccessibilityLabel(count: 0) == "Archival Neighbors, 0 indexed documents",
+                "none is said as any other count is (row L175)")
     }
 
     /// The semantic map's region list, to VoiceOver (row L110): its header's three counts went through `%lld`, which
@@ -824,8 +824,8 @@ struct CountCopyWiringTests {
              declaration: "struct CollectionHeadingRow: View",
              needle: "Text(Self.deleteSectionMessage(entries: sectionEntryCount))"),
         Site(path: "FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift",
-             declaration: "private var deleteMessage: String",
-             needle: "return Self.tierDeleteMessage(targets: members)"),
+             declaration: "private func tierRow(_ tier: ArchiveVisitTier) -> some View",
+             needle: "Text(Self.tierDeleteMessage(targets: members))"),
     ]
 
     /// `text` with every whitespace character removed.
@@ -982,6 +982,11 @@ struct ArchivalOneCountTests {
         #expect(ArchivesAxis.volumeAccessory(documents: 12, sourcedDocuments: 30, locale: Self.us) == "12 docs · 40%")
         #expect(ArchivesAxis.volumeAccessory(documents: 1_204, sourcedDocuments: 1_204, locale: Self.us)
                 == "1,204 docs · 100%")
+        // Under 1% it says so: rounded, it read "1 doc · 0%" for a volume that cites the class (row L175). 1% itself is a number,
+        // and a share that would round up to it isn't.
+        #expect(ArchivesAxis.volumeAccessory(documents: 1, sourcedDocuments: 894, locale: Self.us) == "1 doc · under 1%")
+        #expect(ArchivesAxis.volumeAccessory(documents: 9, sourcedDocuments: 1_000, locale: Self.us) == "9 docs · under 1%")
+        #expect(ArchivesAxis.volumeAccessory(documents: 10, sourcedDocuments: 1_000, locale: Self.us) == "10 docs · 1%")
         // No count of the volume's sourced documents, or none: the count alone.
         #expect(ArchivesAxis.volumeAccessory(documents: 1, sourcedDocuments: nil, locale: Self.us) == "1 doc")
         #expect(ArchivesAxis.volumeAccessory(documents: 7, sourcedDocuments: 0, locale: Self.us) == "7 docs")

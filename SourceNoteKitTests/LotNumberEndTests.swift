@@ -21,6 +21,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — 2026-12-22 (L171, the owner's answer 797)
+///   1.1 — 2026-12-23 (row L175): how a key reads on a screen
 @Suite("A lot's number ends where its form ends")
 struct LotNumberEndTests {
 
@@ -93,5 +94,17 @@ struct LotNumberEndTests {
     ])
     func otherForms(lot: String, key: String) {
         #expect(SourceNoteParser.lotFileNorm(lot) == key)
+    }
+
+    /// A screen shows a lot as FRUS prints it and not by its key (row L175, the owner's answer 807).
+    @Test("A key reads as FRUS prints the lot, and one of another form as it is", arguments: [
+        ("66D95", "66 D 95"), ("54F40", "54 F 40"), ("892D126", "892 D 126"), ("6D379", "6 D 379"), ("2015D608", "2015 D 608"),
+        ("54D361E", "54 D 361E"), ("61D282A", "61 D 282A"),
+        ("122", "122"), ("M88", "M88"), ("F132", "F132"), ("W1444", "W1444"), ("6SD366", "6SD366"), ("64D", "64D"), ("O4D199", "O4D199"), ("", ""),
+    ])
+    func printedForm(key: String, lot: String) {
+        #expect(SourceNoteParser.printedLotNumber(ofKey: key) == lot)
+        // It is the same lot either way.
+        #expect(key.isEmpty || SourceNoteParser.lotFileNorm(lot) == key)
     }
 }

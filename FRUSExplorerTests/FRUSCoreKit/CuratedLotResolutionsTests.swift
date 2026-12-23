@@ -125,7 +125,7 @@ struct CuratedLotResolutionsTests {
         #expect(!confident.isEmpty, "guard is vacuous if the bundle has no lots")
         for lot in curated.lots {
             #expect(!confident.contains(lot.lotNumber),
-                    "\(lot.lotNumber) is curated as non-deterministic AND present in central-files-index.json, where SourceExplorerView renders it with 'Resolved from the bundled index'. Remove one.")
+                    "\(lot.lotNumber) is curated as non-deterministic AND present in central-files-index.json, where SourceExplorerView says that the app found its series by the lot number. Remove one.")
         }
     }
 
@@ -162,7 +162,7 @@ struct CuratedLotResolutionsTests {
             guard let id = record["id"] as? String, curatedKeys.contains(id) else { continue }
             let naId = record["naId"] as? String
             #expect(naId == nil || naId?.isEmpty == true,
-                    "\(id) carries naId \(naId ?? "?") in collection-authority.json. CollectionDetailView captions a NAID with 'resolved offline from the bundled index; no API key required' — a claim curation cannot make.")
+                    "\(id) carries naId \(naId ?? "?") in collection-authority.json. CollectionDetailView shows a NAID as the collection's own record in the catalog, a claim curation cannot make.")
         }
     }
 
@@ -347,16 +347,16 @@ struct CuratedLotWiringAuditTests {
                 "MacSourceExplorerView shows no record group for a curated named series")
     }
 
-    @Test("No curated branch borrows the confident card's 'resolved from the bundled index' caption")
+    @Test("No curated branch borrows the confident card's caption, that the app found the series by its lot number")
     func curatedBranchesAreNotCaptionedAsResolved() throws {
         for path in ["FRUSExplorer/SourceExplorer/SourceExplorerView.swift",
                      "FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift"] {
             let text = try Self.source(path)
-            // The confident caption is keyed `source.explorer.lotFile.bundled.note`. It must
+            // The confident caption is the kit's `SourceExplorerCopy.lotSeriesNote` (row L175). It must
             // appear exactly once per file — in the bundled card — and never inside a curated one.
-            let occurrences = text.components(separatedBy: "source.explorer.lotFile.bundled.note").count - 1
+            let occurrences = text.components(separatedBy: "SourceExplorerCopy.lotSeriesNote").count - 1
             #expect(occurrences == 1,
-                    "\(path) uses the confident 'Resolved from the bundled index' caption \(occurrences) times; a curated outcome must never carry it")
+                    "\(path) uses the confident card's caption \(occurrences) times; a curated outcome must never carry it")
         }
     }
 

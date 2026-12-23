@@ -136,7 +136,7 @@ struct AnnotationsIndexView: View {
                         systemImage: "pencil.line",
                         description: Text(String(
                             localized: "browser.annotations.unavailable.detail",
-                            defaultValue: "The bundled annotation data could not be loaded. Reinstalling the app restores it."))
+                            defaultValue: "The app couldn’t read its data on the editors’ annotations. Quit the app and open it again. If this page still doesn’t load, check for an update to the app."))
                     )
                 }
             }
@@ -429,7 +429,7 @@ struct AnnotationCategoryView: View {
                         systemImage: "pencil.line",
                         description: Text(String(
                             localized: "browser.annotations.unavailable.detail",
-                            defaultValue: "The bundled annotation data could not be loaded. Reinstalling the app restores it."))
+                            defaultValue: "The app couldn’t read its data on the editors’ annotations. Quit the app and open it again. If this page still doesn’t load, check for an update to the app."))
                     )
                 }
             }

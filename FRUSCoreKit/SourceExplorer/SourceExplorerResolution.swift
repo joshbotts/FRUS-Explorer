@@ -203,7 +203,7 @@ public struct SourceExplorerResolution: Sendable {
         // 3. The pre-1906 country series, with the header, dateline and year a route did not pass, read from
         // the index.
         let evaluated = await CentralFilesClassifier.evaluate(
-            route: route, pipeline: pipeline, index: dependencies.centralFiles(),
+            route: route, hasSourceNote: resolution.hasSourceNote, pipeline: pipeline, index: dependencies.centralFiles(),
             roster: dependencies.chiefsOfMission(), astCache: dependencies.parsedDocuments,
             volumeURL: dependencies.volumeURL)
         resolution.documentContext = evaluated.context
@@ -372,6 +372,12 @@ extension SourceExplorerResolution {
         /// Whether the query is running.
         public var isSearching: Bool {
             if case .searching = self { return true }
+            return false
+        }
+
+        /// Whether the search index didn't answer, which is not the same as finding no document (row L175).
+        public var didFail: Bool {
+            if case .failed = self { return true }
             return false
         }
     }
@@ -617,9 +623,17 @@ extension SourceExplorerResolution {
         /// added together (#783). The UNITS need not be. A row says so when the shared unit is a
         /// lot; a class or library row naming the source note's own unit carries no marker, which
         /// is why the footer states the rule for every row rather than leaving it to the marker.
-        public static var sectionFooter: String {
-            String(localized: "source.explorer.unprinted.footer.v2",
-                   defaultValue: "Archival units this document’s footnotes cite for material FRUS did not print. Each is a separate claim from the source note above, which records where this document itself was drawn from, even when the two name the same unit.")
+        ///
+        /// It is the first sentence alone for a document that prints no source note: until row L175 it pointed at "the
+        /// source note above" on those too.
+        ///
+        /// - Parameter hasSourceNote: Whether the document prints one (`SourceExplorerResolution.hasSourceNote`).
+        public static func sectionFooter(hasSourceNote: Bool) -> String {
+            hasSourceNote
+                ? String(localized: "source.explorer.unprinted.footer.v3",
+                         defaultValue: "These are records that this document’s footnotes cite and FRUS doesn’t print. The source note says where the document itself came from, which is a separate claim even when both name the same records.")
+                : String(localized: "source.explorer.unprinted.footer.noSourceNote",
+                         defaultValue: "These are records that this document’s footnotes cite and FRUS doesn’t print.")
         }
     }
 }

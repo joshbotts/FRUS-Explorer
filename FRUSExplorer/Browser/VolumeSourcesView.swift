@@ -82,6 +82,8 @@ import SwiftUI
 ///   1.9 — 2026-12-05: row L110 — the neighbors affordance's VoiceOver label says its count through `CountCopy`,
 ///          "1 indexed document" at one, where it said "1 indexed documents" (`neighborsAccessibilityLabel(count:)`)
 ///   1.10 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.11 — 2026-12-23 (row L175, the owner's answer 820): a source whose list prints a colon after it gains its number, and one
+///          kept by a bureau no longer shows the bureau's; and a 0 says that the list also tries the other names
 struct VolumeSourcesView: View {
 
     /// The volume whose sources list is being shown.
@@ -199,16 +201,12 @@ struct VolumeSourcesView: View {
                 }
             } else if sources.isEmpty {
                 Section {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(String(localized: "browser.sources.empty.title",
-                                    defaultValue: "No Sources Listed"))
-                            .font(.headline)
-                        Text(String(localized: "browser.sources.empty.detail",
-                                    defaultValue: "Index this volume to load its archival sources list."))
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 6)
+                    // Its host draws this view for an indexed volume alone (`SectionNeedsIndex`), and every Sources section of
+                    // the series has a list.
+                    Text(String(localized: "browser.sources.empty.title",
+                                defaultValue: "No Sources Listed"))
+                        .font(.headline)
+                        .padding(.vertical, 6)
                 }
             } else {
                 // The section's narrative introduction, then the nested outline of the
@@ -286,7 +284,7 @@ struct VolumeSourcesView: View {
         .task { await loadSources() }
         // Refresh the count badges when a bulk indexing run finishes (Settings-triggered
         // or otherwise): newly indexed volumes can add neighbors, and a stale subdued 0
-        // asserts "no documents in your indexed volumes cite this collection" — now
+        // says that no document in the indexed volumes cites the source — now
         // false. Mirrors CompilationView's `currentIndexingProgress` observer for its
         // document list. The `isRefreshingCounts` flag absorbs the Group-modifier
         // replication (this body emits sections, so `.onChange` fires once per child).
@@ -322,9 +320,9 @@ struct VolumeSourcesView: View {
         // rows — `62 D 430` in 59 volumes, where NARA's four claiming series carry four
         // different entry numbers.
         if resolution == nil, let claimants = ArchivalResolver.dividedLotClaimants(lotFile: lotFile) {
-            Text(String(format: String(localized: "browser.sources.lotFile.divided %lld",
-                                       defaultValue: "NARA divides this lot across %lld series — open Collection to see them."),
-                        claimants.count))
+            Text(String(format: String(localized: "browser.sources.lotFile.divided %@",
+                                       defaultValue: "NARA divided this lot file across %@ series. Choose Collection below to see them."),
+                        claimants.count.formatted()))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -394,9 +392,9 @@ struct VolumeSourcesView: View {
                     }
                     .buttonStyle(.borderless)
                     .help(String(localized: "browser.sources.catalog.help",
-                                 defaultValue: "View this collection in the National Archives Catalog"))
+                                 defaultValue: "View this collection in the NARA Catalog"))
                     .accessibilityLabel(String(localized: "browser.sources.catalog",
-                                               defaultValue: "View in National Archives Catalog"))
+                                               defaultValue: "View in NARA Catalog"))
                 }
                 if let target = Self.makeNeighborsTarget(for: entry, volumeId: volumeId) {
                     // Three-state affordance (Phase 5): nil count = batch still
@@ -441,7 +439,7 @@ struct VolumeSourcesView: View {
                     .foregroundStyle(count == 0 ? AnyShapeStyle(CaptionStyle.tertiary) : AnyShapeStyle(.tint))
                     .help(count == 0
                           ? String(localized: "browser.sources.archivalNeighbors.zero.help",
-                                   defaultValue: "No documents in your indexed volumes cite this collection — indexing more volumes may surface some")
+                                   defaultValue: "No document in your indexed volumes cites this source as it’s listed here. The list also tries any other names the app knows for it.")
                           : String(localized: "browser.sources.archivalNeighbors.help",
                                    defaultValue: "Show indexed documents drawn from this archival source"))
                     .accessibilityLabel(Self.neighborsAccessibilityLabel(count: count))
@@ -481,7 +479,7 @@ struct VolumeSourcesView: View {
                 .buttonStyle(.borderless)
                 .foregroundStyle(.secondary)
                 .accessibilityHint(String(localized: "browser.sources.collection.hint",
-                                          defaultValue: "Opens the collection’s cross-volume detail"))
+                                          defaultValue: "Opens this collection’s page"))
             } else if let crossVolume, crossVolume.volumeIds.count > 1 {
                 Button {
                     // B2: window on macOS (browsable beside the volumes it names);
@@ -504,9 +502,9 @@ struct VolumeSourcesView: View {
                     Label {
                         Text(CountCopy.phrase(crossVolume.volumeIds.count,
                                               one: String(localized: "browser.sources.crossVolume.one",
-                                                          defaultValue: "Cited in %@ volume"),
+                                                          defaultValue: "Listed in %@ volume"),
                                               many: String(localized: "browser.sources.crossVolume.many",
-                                                           defaultValue: "Cited in %@ volumes")))
+                                                           defaultValue: "Listed in %@ volumes")))
                     } icon: {
                         Image(systemName: "books.vertical")
                     }
@@ -515,7 +513,7 @@ struct VolumeSourcesView: View {
                 .buttonStyle(.borderless)
                 .foregroundStyle(.secondary)
                 .accessibilityHint(String(localized: "browser.sources.crossVolume.hint",
-                                          defaultValue: "Lists the other volumes that cite this collection"))
+                                          defaultValue: "Shows the volumes whose Sources have this heading"))
             }
         }
         .padding(.vertical, 2)
@@ -538,15 +536,13 @@ struct VolumeSourcesView: View {
 
     /// VoiceOver label for the three-state neighbors affordance. A count is `CountCopy`'s, so one reads "1 indexed
     /// document" and a count past 999 is grouped (row L110, from L103's §5: the `%lld` form said "1 indexed documents"
-    /// where one indexed document cites the collection, and grouped nothing).
+    /// where one indexed document cites the collection, and grouped nothing). None is a count like any other since row L175: it
+    /// said that indexing more volumes might find some, which is untrue once they all are.
     ///
     /// - Parameter count: The row's neighbor count, or `nil` while the batch is loading or when it failed.
     /// - Returns: The label.
     nonisolated static func neighborsAccessibilityLabel(count: Int?) -> String {
         switch count {
-        case .some(0):
-            return String(localized: "browser.sources.archivalNeighbors.zero.accessibility",
-                          defaultValue: "Archival Neighbors — no documents in your indexed volumes cite this collection; indexing more volumes may surface some")
         case .some(let n):
             return CountCopy.phrase(n,
                                     one: String(localized: "browser.sources.archivalNeighbors.count.accessibility.one",
@@ -627,6 +623,11 @@ struct VolumeSourcesView: View {
     ///   the library's name, not a match key.
     /// - **Record group + series** (`recordGroup` + `series`).
     ///
+    /// A file listed under the bureau that kept it is matched by its own words. The parser gives such an entry the bureau's name
+    /// for its series, so "India political files for 1970, maintained by the Office of India, Nepal, and Sri Lanka Affairs,
+    /// Bureau of Near Eastern and South Asian Affairs" (*FRUS*, 1969–1976, Volume XI) showed the 17 documents that cite the
+    /// bureau's other files, as did 22 more (row L175, the owner's answer 820).
+    ///
     /// Bibliography rows never produce a target (published works, not collections).
     /// Pure and `nonisolated static` so tests can exercise the gating without a
     /// rendered view or a main-actor hop.
@@ -651,6 +652,10 @@ struct VolumeSourcesView: View {
             }
             if series != nil { libraryRepo = repo }
         }
+        if lot == nil, cls == nil, job == nil, let office = series, namesAnOffice(office),
+           let own = trimmed(entry.rawText), !own.hasPrefix(office) {
+            series = own
+        }
         // #808: a CIA Job number is a key. It joins `document_sources.job_number_norm`, and
         // its affordance is the neighbour count ONLY — no catalog link exists or is implied,
         // because CIA records are not described in the NARA catalog.
@@ -666,6 +671,12 @@ struct VolumeSourcesView: View {
             jobNumber:    job,
             volumeId:     volumeId
         )
+    }
+
+    /// Whether a series is only the name of the office that kept it, which is no file's: "Bureau of Intelligence and Research", or
+    /// "Department of State".
+    nonisolated private static func namesAnOffice(_ series: String) -> Bool {
+        series.hasPrefix("Bureau of ") || series == "Department of State" || series == "Department of State."
     }
 
     // MARK: - Data Loading
@@ -710,7 +721,7 @@ struct VolumeSourcesView: View {
     /// never per row. Called once from `loadSources()` and again whenever a bulk
     /// indexing run finishes (`currentIndexingProgress` → `nil`): newly indexed
     /// volumes can turn a subdued 0 badge into a real count, and a stale 0 would
-    /// falsely assert "no documents in your indexed volumes cite this collection".
+    /// falsely say that no document in the indexed volumes cites the source.
     private func loadNeighborCounts() async {
         guard let pipeline = appState.indexingPipeline else { return }
         let keys = sources.compactMap { entry -> IndexingPipeline.ArchivalNeighborCountKey? in
@@ -904,8 +915,7 @@ struct CrossVolumeProvenanceContent: View {
                                               defaultValue: "Opens this volume in the browser"))
                 }
             } header: {
-                Text(String(localized: "browser.sources.crossVolume.sheet.header",
-                            defaultValue: "Volumes Citing This Collection"))
+                Text(CountCopy.volumes(volumeIds.count))
             } footer: {
                 Text(collectionTitle)
                     .font(.caption)
@@ -958,7 +968,7 @@ struct VolumeSourcesCrossVolumeSheet: View {
                 onNavigate: { dismiss() }
             )
             .navigationTitle(String(localized: "browser.sources.crossVolume.sheet.title",
-                                    defaultValue: "Cross-Volume Provenance"))
+                                    defaultValue: "Volumes with This Heading"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -1002,7 +1012,7 @@ struct CrossVolumeProvenanceWindowView: View {
             onNavigate: nil   // the window stays open — that is the point of B2
         )
         .navigationTitle(String(localized: "browser.sources.crossVolume.sheet.title",
-                                defaultValue: "Cross-Volume Provenance"))
+                                defaultValue: "Volumes with This Heading"))
         .navigationSubtitle(request.title)
         .frame(minWidth: 400, minHeight: 420)
     }

@@ -202,7 +202,7 @@ struct AdministrationIndexView: View {
                         systemImage: "building.columns",
                         description: Text(String(
                             localized: "browser.administrations.unavailable.detail",
-                            defaultValue: "The bundled administration data could not be loaded. Reinstalling the app restores it."))
+                            defaultValue: "The app couldn’t read its data on presidential administrations. Quit the app and open it again. If this page still doesn’t load, check for an update to the app."))
                     )
                 }
             }

@@ -409,6 +409,37 @@ struct ArchivesArrangementTests {
                 "the two remainders must not share an id, or closing one closes the other")
     }
 
+    /// The rows say `Lot 66 D 95`, as FRUS prints it, and the search field says it finds a lot number, so one typed as it's shown
+    /// has to find its row. It was compared as typed with the key `66D95` until row L175, and found nothing for 354 of 1,644 lots.
+    @Test("A lot number is found as it's shown, as it's keyed, and with the word Lot before it")
+    func aLotNumberIsFoundAsItIsShown() {
+        let lot = Self.record("lot:66D95", "S/S – NSC (Miscellaneous) Files", lot: "66D95")
+        #expect(lot.lotNumber == "66 D 95")
+        for query in ["66 D 95", "66D95", "66 d 95", "Lot 66 D 95", "lot 66D95", "66 D", " 66 D 95 "] {
+            #expect(Arrangement.collectionMatches(lot, query: query), "\(query) finds nothing")
+        }
+        for query in ["66 D 96", "Lot 67 D 95", "95 D 66"] {
+            #expect(!Arrangement.collectionMatches(lot, query: query), "\(query) finds the wrong lot")
+        }
+        // The word alone, and a name's own spaces, are matched as they were.
+        #expect(!Arrangement.collectionMatches(lot, query: "Lot "))
+        #expect(Arrangement.collectionMatches(lot, query: "miscellaneous"))
+        #expect(!Arrangement.collectionMatches(Self.record("c", "Subject File"), query: "66 D 95"))
+    }
+
+    /// The authority keys two repositories by a word that isn't their name, and the screens showed it.
+    @Test("A repository reads as its name, in a collection's row and in its section's heading")
+    func aRepositoryReadsAsItsName() {
+        let records = [Self.record("n", "NSC Files", repository: "Nixon"), Self.record("h", "Double Zero Files", repository: "Naval Historical"),
+                       Self.record("c", "Subject File", repository: "Carter Library"), Self.record("u", "Unplaced")]
+        #expect(records.map(\.repositoryName) == ["Nixon Library", "Naval Historical Center", "Carter Library", nil])
+        let sections = Arrangement.collectionSections(
+            records: records, documents: { _ in 0 }, arrangement: .init(grouping: .repository, sort: .init(key: .name, ascending: true)), recordGroupTitles: [:])
+        #expect(sections.map(\.title) == ["Carter Library", "Naval Historical Center", "Nixon Library", Arrangement.unattributedTitle])
+        // The key stays the authority's, so a section a reader closed stays closed.
+        #expect(sections.map(\.groupKey) == ["Carter Library", "Naval Historical", "Nixon", ""])
+    }
+
     @Test("Mid-rebuild the expand button still describes the sections on screen; only a grouping change disables it")
     func expansionStateTellsTheTruthMidRebuild() {
         let records = [Self.record("n", "NSC Files", repository: "Nixon"),
@@ -549,10 +580,18 @@ struct ArchivesArrangementTests {
     func captionFollowsTheGrouping() {
         let repository = Arrangement.collectionCaption(grouping: .repository)
         #expect(Arrangement.collectionCaption(grouping: .ungrouped) == repository)
-        #expect(!repository.contains("listed together last"))
+        #expect(repository == "Each row counts the volumes that cite the collection and the documents whose source notes name it. Where a "
+                + "row counts volumes alone, the app found the collection in those volumes’ lists of sources, and matched no document to it.")
         let recordGroup = Arrangement.collectionCaption(grouping: .recordGroup)
-        #expect(recordGroup.hasPrefix(repository))
-        #expect(recordGroup.contains("listed together last"))
+        #expect(recordGroup == repository + " The National Archives divides its records into record groups. Collections whose citations name "
+                + "no record group, nearly all of the presidential libraries’ among them, are together at the end.")
+    }
+
+    /// "Unattributed" didn't say what was missing, and many of the others do belong to a record group (row L175).
+    @Test("The two groups at the end are named for what a citation leaves out")
+    func remainderGroupsAreNamed() {
+        #expect(Arrangement.unattributedTitle == "(Repository Not Identified)")
+        #expect(Arrangement.noRecordGroupTitle == "(No Record Group Named)")
     }
 
     // MARK: The shipped data

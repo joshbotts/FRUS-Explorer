@@ -1275,7 +1275,15 @@ public enum CollectionGeneratedBlocks {
     /// Phase 1 moved the packet to form-aware unit-grain keys (`TripPacketBuilder.targetKey`),
     /// because this block's key rides the per-document file identifier for central files —
     /// document grain, which is right for a per-volume outline and wrong for a research target.
-    static func tripPacketLabel(for record: SourceRecord) -> String { label(for: record) }
+    ///
+    /// The packet spells out the name of the Central Foreign Policy File, which the index stores as "CFPF" with the film number
+    /// after it (row L175): "Central Foreign Policy File, film P800005–0443, RG 59, Department of State".
+    static func tripPacketLabel(for record: SourceRecord) -> String {
+        let stored = "CFPF"
+        guard let series = record.seriesName, series == stored || series.hasPrefix(stored + " ") else { return label(for: record) }
+        let film = series.dropFirst(stored.count).trimmingCharacters(in: .whitespaces)
+        return label(for: record.withSeries("Central Foreign Policy File" + (film.isEmpty ? "" : ", film \(film)")))
+    }
 
     /// A lot's label in the trip packet, "Marshall Mission Files, Lot 54–D270, RG 59, Department of State" (L167, the owner's
     /// answer 741): `lotName`, which ``PrintedLotName`` read from the notes that cite it, where the label has the stored

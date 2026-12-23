@@ -105,7 +105,7 @@ struct ClustersIndexView: View {
                           defaultValue: "The cluster data and the semantic vectors come from different releases, so the list is not shown.")
         default:
             return String(localized: "browser.clusters.missing",
-                          defaultValue: "This build’s cluster data could not be read. Reinstalling the app restores it.")
+                          defaultValue: "The app couldn’t read its data on semantic clusters. Quit the app and open it again. If this page still doesn’t load, check for an update to the app.")
         }
     }
 

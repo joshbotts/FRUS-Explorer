@@ -406,7 +406,7 @@ public enum SeriesAnalyticsExport {
         }
         caveats.append(String(format: String(
             localized: "series.export.caveat.provenanceNotes %@",
-            defaultValue: "Unit: %@ that FRUS Explorer read. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” marks a note FRUS Explorer could not sort, not a missing one."),
+            defaultValue: "Unit: %@ that FRUS Explorer read. A source note is the citation naming where a document’s archival original was found. “Other Sources” marks a note FRUS Explorer could not sort, not a missing one."),
             ArchivalCounts.sourceNotes(noteCount, locale: locale)))
         return AnalyticsProvenance(
             figureTitle: figureTitle,
@@ -617,7 +617,7 @@ public enum SeriesAnalyticsExport {
         let sorted = [String(localized: "series.plate.provenance.sorted",
                              defaultValue: "FRUS Explorer sorted each source note by the kind of archival collection it cites."),
                       String(localized: "series.plate.provenance.unsorted",
-                             defaultValue: "“Other / Unclassified” marks a note it could not sort, not a missing one.")]
+                             defaultValue: "“Other Sources” marks a note it could not sort, not a missing one.")]
         let hidden = hiddenCategories.sorted().formatted(.list(type: .and).locale(locale))
         let administration = String(localized: "series.plate.admin.bars",
                                     defaultValue: "Each bar is a presidential administration, in the order they served.")

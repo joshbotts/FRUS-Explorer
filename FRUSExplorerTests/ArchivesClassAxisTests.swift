@@ -107,6 +107,85 @@ struct ArchivesClassAxisTests {
                     == SubjectNumericLabelStore.shared?.schedules.map(\.endYear).max())
     }
 
+    // MARK: What no era lists (row L175, the owner's answer 820)
+
+    /// The caption's two paragraphs, at each count. It said that a volume spanning two schedules is in neither section, while 22
+    /// volumes are in two, and nothing said how much is in none.
+    @Test("The caption says how much no section lists, and nothing at none", arguments: [
+        (14_947, 44, " Not listed: 14,947 documents in 44 volumes whose years don’t fit inside one period."),
+        (14, 1, " Not listed: 14 documents in 1 volume whose years don’t fit inside one period."),
+        (1, 1, " Not listed: 1 document in 1 volume whose years don’t fit inside one period."),
+        (0, 0, ""),
+    ])
+    func captionSaysWhatIsNotListed(_ documents: Int, _ volumes: Int, _ expected: String) {
+        let paragraphs = ArchivesClassAxis.caption(unlisted: .init(documents: documents, volumes: volumes))
+        #expect(paragraphs == [
+            "These are the classes of the Department of State’s central files that FRUS’s source notes cite. The meanings shown are from "
+                + "the Department’s filing manuals. A class can mean different things in different filing periods, so each period has "
+                + "its own section.",
+            "The app puts a volume in the section for the years it covers. One that runs to 1963, when the Department changed systems, "
+                + "can be in two." + expected,
+        ])
+    }
+
+    /// Over the shipped data, what the sections list and what the caption says they don't is every document that cites a class.
+    @Test("What no section lists is the rest of the documents that cite a class")
+    func unlistedIsTheRest() throws {
+        let usage = try #require(CollectionUsageIndexStore.shared)
+        let url = try #require(Bundle.main.url(forResource: "manifest", withExtension: "json"))
+        let entries = try JSONDecoder().decode([VolumeManifestEntry].self, from: Data(contentsOf: url))
+        let coverage = ArchivalVolumeCoverage.map(from: entries)
+        let listed = ArchivesClassAxis.eras().reduce(0) { sum, era in
+            sum + ArchivesClassAxis.rows(inEra: era, usage: usage, coverage: coverage).reduce(0) { $0 + $1.documents }
+        }
+        let all = usage.classKeys.reduce(0) { $0 + usage.documentsByVolume(forClassKey: $1).values.reduce(0, +) }
+        let unlisted = ArchivesClassAxis.unlisted(usage: usage, coverage: coverage)
+        #expect(listed > 100_000 && unlisted.documents > 0 && unlisted.volumes > 0, "listed \(listed), left \(unlisted)")
+        #expect(listed + unlisted.documents == all, "listed \(listed), left \(unlisted.documents), of \(all)")
+    }
+
+    /// Counted by document: a volume that spans the renumbering of 1950 is in no section, and one of 1958 to 1963 is in the section for
+    /// 1963 alone, so its documents that cite decimal classes are in none, as *FRUS*, 1961–1963, Volume XXII's are.
+    @Test("What no section lists is counted by document, not by volume")
+    func unlistedIsCountedByDocument() throws {
+        let json = """
+        {
+          "schemaVersion": 1, "generated": "x",
+          "volumes": ["inside", "straddling", "late"],
+          "volumeNoteCounts": [5, 3, 6],
+          "collectionIds": [], "classKeys": ["611.51", "POL 7"], "categories": [], "collections": [],
+          "classes": [{"k": 0, "v": [0, 1, 2], "n": [5, 3, 4]}, {"k": 1, "v": [2], "n": [2]}],
+          "volumeCategories": [],
+          "coverage": {"volumesScanned": 3, "volumesWithNotes": 3, "noteCount": 14, "notesInACollection": 0,
+                       "notesWithAClassKey": 14, "authorityCollectionCount": 1, "authorityCollectionsReached": 0}
+        }
+        """
+        let usage = try JSONDecoder().decode(CollectionUsageIndex.self, from: Data(json.utf8))
+        let coverage = ["inside": ArchivalVolumeCoverage(firstYear: 1951, lastYear: 1954),
+                        "straddling": ArchivalVolumeCoverage(firstYear: 1948, lastYear: 1955),
+                        "late": ArchivalVolumeCoverage(firstYear: 1958, lastYear: 1963)]
+        #expect(ArchivesClassAxis.unlisted(usage: usage, coverage: coverage) == .init(documents: 7, volumes: 2))
+        #expect(ArchivesClassAxis.unlisted(usage: usage, coverage: coverage.filter { $0.key == "inside" }) == .init(documents: 9, volumes: 2),
+                "a volume with no years is in no section")
+    }
+
+    /// A class's page says which section it was opened from, and what its percentages are, for several volumes and for one.
+    @Test("A class's page says what its percentages are")
+    func classPageCaption() throws {
+        let usage = try #require(CollectionUsageIndexStore.shared)
+        let era = ArchivesClassAxis.FilingEra(id: "subject:1963", scheduleId: "1963", system: .subjectNumeric, span: 1963...1963)
+        func caption(_ volumes: [String]) -> String? {
+            ArchivesClassAxis.spec(for: .init(key: "SOC 14-1 S VIET", gloss: nil, glossAlternates: [], documents: 9, volumeIds: volumes),
+                                   era: era, usage: usage).caption
+        }
+        #expect(caption(["frus1961-63v04", "frus1961-63v03"])
+                == "Under Subject-numeric file · 1963, 2 volumes cite this class in their source notes. The volume with the most documents "
+                + "comes first. Each percentage is the share of a volume’s source notes that cite the class.")
+        #expect(caption(["frus1961-63v03"])
+                == "Under Subject-numeric file · 1963, 1 volume cites this class in its source notes. The percentage is the share of the "
+                + "volume’s source notes that cite the class.")
+    }
+
     @Test("Each era admits only its own filing system's keys")
     func systemsDoNotMix() throws {
         let usage = try #require(CollectionUsageIndexStore.shared)

@@ -147,6 +147,10 @@ import SwiftUI
 ///   1.23 — 2026-12-05 (#2071, L105): the section says so as well where the dateline misprints its date
 ///           (`documentRollsNote`). Mirrors MacSourceExplorerView 1.21.
 ///   1.24 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.25 — 2026-12-23 (row L175, the owner's answers 806 to 809): the sentences whose words follow what the note gives are
+///           FRUSCoreKit's `SourceExplorerCopy`, which the Mac twin reads too; a finding aid shows a sentence for the reader
+///           and not its curator's note; and a neighbors list that couldn't be looked for says so. Mirrors
+///           MacSourceExplorerView 1.24.
 struct SourceExplorerView: View {
 
     // MARK: - Input
@@ -198,9 +202,11 @@ struct SourceExplorerView: View {
     /// The parsed note, `nil` until `load()` starts.
     private var parsed: ParsedSourceNote? { resolution?.parsed }
     /// Up to 5 NARA Catalog results; replaces the old single-result `catalogResult`.
-    @State private var catalogResults: [NARACatalogResult] = []
-    @State private var isLoading = false
-    @State private var loadError: String? = nil
+    private var catalogResults: [NARACatalogResult] { catalog.results }
+    private var isLoading: Bool { catalog.isSearching }
+    private var loadError: String? { catalog.error }
+    /// The NARA Catalog's answer, the newest request's alone (`CatalogSearchState`, row L175).
+    @State private var catalog = CatalogSearchState()
     /// What the live catalogue results are evidence of (#681). Set alongside the
     /// query so the heading and the caveat cannot describe a query never issued.
     @State private var catalogEvidence: CatalogQueryEvidence? = nil
@@ -388,7 +394,7 @@ struct SourceExplorerView: View {
         } footer: {
             if authorityRecord != nil {
                 Text(String(localized: "source.explorer.collection.footer",
-                            defaultValue: "Matched against the bundled cross-volume collection authority."))
+                            defaultValue: "The app matched this source note to its own list of the collections FRUS cites."))
             }
         }
     }
@@ -438,7 +444,7 @@ struct SourceExplorerView: View {
                 if !hasSourceNote && !packetPointers.isEmpty { addToVisitMenu }
             }
         } footer: {
-            Text(UnprintedPointer.sectionFooter)
+            Text(UnprintedPointer.sectionFooter(hasSourceNote: hasSourceNote))
         }
     }
 
@@ -756,7 +762,7 @@ struct SourceExplorerView: View {
         Section(String(localized: "source.explorer.provenance.header", defaultValue: "Provenance")) {
             LabeledContent(
                 String(localized: "source.explorer.nara.repository", defaultValue: "Repository"),
-                value: "National Archives and Records Administration"
+                value: SourceExplorerCopy.nationalArchivesName
             )
             LabeledContent(
                 String(localized: "source.explorer.nara.rg", defaultValue: "Record Group"),
@@ -770,7 +776,8 @@ struct SourceExplorerView: View {
         // answers it with no API key. Until this the panel went straight to the key prompt.
         lotCardSections(for: .naraCollection(recordGroup: recordGroup, series: series,
                                              lotFile: lotFile, box: box))
-        let fb = client.resolveRG59CentralFiles(fileIdentifier: [series, lotFile].compactMap { $0 }.joined(separator: " "))
+        let fb = client.manualSearchURL(query: [series, lotFile].compactMap { $0 }.joined(separator: " "),
+                                        recordGroup: recordGroup, groups: VolumeSourcesIndexStore.shared)
         naraResultSection(requiresKey: true, fallbackURL: fb)
     }
 
@@ -817,45 +824,39 @@ struct SourceExplorerView: View {
         Section(String(localized: "source.explorer.provenance.header", defaultValue: "Provenance")) {
             LabeledContent(
                 String(localized: "source.explorer.cia.repository", defaultValue: "Repository"),
-                value: "Central Intelligence Agency"
+                value: SourceExplorerCopy.ciaName
             )
-            if let jobNumber { LabeledContent(String(localized: "source.explorer.cia.job", defaultValue: "Job/Accession No."), value: jobNumber) }
+            if let jobNumber { LabeledContent(String(localized: "source.explorer.cia.job", defaultValue: "Job Number"), value: jobNumber) }
             if let box       { LabeledContent(String(localized: "source.explorer.cia.box", defaultValue: "Box"), value: box) }
         }
         Section(String(localized: "source.explorer.cia.header", defaultValue: "CIA Research")) {
             Button {
                 openURL(client.ciaResearchURL(jobNumber: jobNumber))
             } label: {
-                Label(
-                    jobNumber != nil
-                        ? String(localized: "source.explorer.cia.crestLink",
-                                 defaultValue: "Search CIA CREST for This Job Number")
-                        : String(localized: "source.explorer.cia.crestLinkGeneral",
-                                 defaultValue: "Browse CIA CREST Database"),
-                    systemImage: "arrow.up.right.square"
-                )
+                Label(SourceExplorerCopy.crestLabel(jobNumber: jobNumber), systemImage: "arrow.up.right.square")
             }
-            Text(String(localized: "source.explorer.cia.note",
-                        defaultValue: "CIA records are not in the NARA Catalog. The CREST database (cia.gov/readingroom) holds declassified CIA documents, including released operational files and historical collections."))
+            Text(SourceExplorerCopy.ciaNote)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
     }
 
-    // MARK: - CFPF Panel (Central Foreign Policy Files 1973–1979)
+    // MARK: - CFPF Panel (Central Foreign Policy File)
 
-    /// Panel for documents sourced from the State Dept. Central Foreign Policy Files (CFPF).
+    /// Panel for documents sourced from the State Dept. Central Foreign Policy File (CFPF).
     ///
-    /// CFPF records are on P-Reels, D-Reels, and N-Reels at NARA, and the electronic
-    /// telegrams subset is searchable via the AAD database. No API key is required.
+    /// The National Archives holds the file through 1979, on microfilm printouts and in its AAD database. The Department of
+    /// State still holds what is dated or filmed from 1980 on, 1,654 documents, so whom to ask, and whether the database can
+    /// help, follow who holds the document (`ForeignPolicyFileCustody`, row L175). No API key is required.
     @ViewBuilder
     private func cfpfPanel(fileIdentifier: String?) -> some View {
+        let text = SourceExplorerCopy.foreignPolicyFile(
+            custody: ForeignPolicyFileCustody(note: rawSourceNote, year: effectiveYear), fileIdentifier: fileIdentifier)
         Section(String(localized: "source.explorer.provenance.header",
                        defaultValue: "Provenance")) {
             LabeledContent(
                 String(localized: "source.explorer.cfpf.type", defaultValue: "Type"),
-                value: String(localized: "source.explorer.cfpf.typeValue",
-                              defaultValue: "State Dept. Central Foreign Policy File (1973–1979)")
+                value: text.typeValue
             )
             LabeledContent(
                 String(localized: "source.explorer.cfpf.rg", defaultValue: "Record Group"),
@@ -870,8 +871,7 @@ struct SourceExplorerView: View {
             }
             // #315: the CFPF variant of the central-files citation guidance — telegram
             // channel/serial numbers are the primary locator in this era's files.
-            Text(String(localized: "source.explorer.cfpf.cite.note",
-                        defaultValue: "To request the original record from NARA, give them the file identifier above. Add any telegram channel and serial numbers, the from/to information, and the document’s date from the source note."))
+            Text(text.request)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -880,23 +880,20 @@ struct SourceExplorerView: View {
             Button {
                 openURL(client.cfpfFAQURL)
             } label: {
-                Label(
-                    String(localized: "source.explorer.cfpf.faqLink",
-                           defaultValue: "CFPF Research Guide (PDF)"),
-                    systemImage: "doc.fill"
-                )
+                Label(SourceExplorerCopy.foreignPolicyFileQuestionsLabel, systemImage: "doc.fill")
             }
-            Button {
-                openURL(client.cfpfAADURL)
-            } label: {
-                Label(
-                    String(localized: "source.explorer.cfpf.aadLink",
-                           defaultValue: "Search AAD Electronic Telegrams Database"),
-                    systemImage: "arrow.up.right.square"
-                )
+            if text.offersAAD {
+                Button {
+                    openURL(client.cfpfAADURL)
+                } label: {
+                    Label(
+                        String(localized: "source.explorer.cfpf.aadLink",
+                               defaultValue: "Search AAD Electronic Telegrams Database"),
+                        systemImage: "arrow.up.right.square"
+                    )
+                }
             }
-            Text(String(localized: "source.explorer.cfpf.note",
-                        defaultValue: "CFPF records are available on microfilm (P-Reels, D-Reels, N-Reels) printouts at NARA and as P-Reel index descriptions and electronic telegrams in the AAD database. No API key is required for either resource."))
+            Text(text.resourcesNote)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -910,12 +907,7 @@ struct SourceExplorerView: View {
                        defaultValue: "Provenance")) {
             LabeledContent(
                 String(localized: "source.explorer.centralFiles.type", defaultValue: "Type"),
-                // `recordGroup` already carries the "RG-" prefix (e.g. "RG-59"), so interpolating
-                // it after a literal "RG " rendered "State Dept. Central Files (RG RG-59)".
-                // Normalised to "RG 59", matching the Record Group row in `lotFilePanel` and the
-                // macOS panel, which now share this one text under this one key.
-                value: String(localized: "source.explorer.centralFiles.typeValue",
-                              defaultValue: "State Dept. Central Files (\(recordGroup.replacingOccurrences(of: "RG-", with: "RG ")))")
+                value: SourceExplorerCopy.centralFilesTypeValue(recordGroup: recordGroup)
             )
             if let fileIdentifier {
                 LabeledContent(
@@ -929,16 +921,17 @@ struct SourceExplorerView: View {
             // names each element a request should carry. Guidance text only — the
             // discrete serial/from-to fields are deliberately NOT parsed (that would
             // touch the shared SourceNoteKit grammar and force a corpus re-index).
-            Text(String(localized: "source.explorer.centralFiles.cite.note",
-                        defaultValue: "To request the original record from NARA, give them the decimal file number above. Add any telegram serial number, the from/to information, and the document’s date from the source note. Archivists use these details to find the record within the file."))
+            Text(SourceExplorerCopy.centralFilesRequest(fileIdentifier: fileIdentifier))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
 
         // 1906–1910 Numerical File: resolve the exact digitized roll(s) for this
         // File No. from the bundled index — a direct, page-by-page-ready catalog link
-        // with no API key required.
-        if let fileIdentifier, let year = effectiveYear, (1906...1910).contains(year) {
+        // with no API key required. The number's form tells in 1910, whose decimal files were offered these rolls too
+        // (row L175, the owner's answer 853).
+        if let fileIdentifier, let year = effectiveYear,
+           client.isNumericalFile(year: year, fileIdentifier: fileIdentifier) {
             numericalFileSection(fileIdentifier: fileIdentifier)
         }
 
@@ -991,13 +984,7 @@ struct SourceExplorerView: View {
             case .multipleRanges(let ranges):
                 Section(String(localized: "source.explorer.scans.header.v2",
                                defaultValue: "Digitized Scans")) {
-                    Text(String(localized: "source.explorer.scans.multiple",
-                                defaultValue: """
-                                \(ranges.count) scanned file ranges contain \(fileIdentifier). \
-                                They are listed narrowest first. NARA digitized this file in \
-                                overlapping sets, so the widest range is not wrong. The \
-                                narrowest is simply the most specific.
-                                """))
+                    Text(SourceExplorerCopy.overlappingScans(fileIdentifier: fileIdentifier, rangeCount: ranges.count))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     ForEach(ranges) { digitizedRangeRow($0, isCandidate: true) }
@@ -1005,12 +992,8 @@ struct SourceExplorerView: View {
             case .classDigitizedButSerialNotCovered(let count):
                 Section(String(localized: "source.explorer.scans.header.v2",
                                defaultValue: "Digitized Scans")) {
-                    Text(String(localized: "source.explorer.scans.classOnly",
-                                defaultValue: """
-                                NARA has scanned \(count) file ranges in decimal class \(cls), \
-                                but none of them covers \(fileIdentifier). The scans for this \
-                                file are partial.
-                                """))
+                    Text(SourceExplorerCopy.classOnlyPartlyScanned(
+                        fileIdentifier: fileIdentifier, decimalClass: cls, rangeCount: count))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -1029,13 +1012,17 @@ struct SourceExplorerView: View {
     /// Both routes render through `DigitizedScanPresentation` so they cannot drift on what a
     /// scan row says, while each section keeps its own heading, prose and empty state (the two
     /// mean different things — see that type). The macOS twin mirrors this.
+    ///
+    /// Its two links are in one row of the form, so they are made to answer alone: a touch on one would open both without it (row
+    /// L175). So are the rolls of a country's series and the periods' pages, below.
     @ViewBuilder
     private func digitizedScanRow(_ scan: DigitizedScanPresentation,
                                   isCandidate: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
+            ChipHeading {
                 Text(scan.title)
                     .font(.callout.weight(.medium))
+            } chips: {
                 if isCandidate { ConfidenceChip(confidence: .medium) }
             }
             if scan.objectCount > 0 {
@@ -1061,6 +1048,7 @@ struct SourceExplorerView: View {
                 }
             }
         }
+        .buttonsAnswerAlone()
         .padding(.vertical, 4)
     }
 
@@ -1143,8 +1131,7 @@ struct SourceExplorerView: View {
     @ViewBuilder
     private var countrySeriesSection: some View {
         Section {
-            Text(String(localized: "source.explorer.countrySeries.intro",
-                        defaultValue: "This document predates the 1906 Numerical File. Based on its dateline and FRUS chapter, it was likely filed in the digitized series below — open a roll and review the images for the document’s date."))
+            Text(SourceExplorerCopy.countrySeriesIntro)
                 .font(.caption)
                 .foregroundStyle(.secondary)
             if let rollsNote = resolution?.documentRollsNote {
@@ -1188,8 +1175,9 @@ struct SourceExplorerView: View {
             ForEach(countryResolutions) { resolution in
                 let c = resolution.classification
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
+                    ChipHeading(chipsWrap: true) {
                         Text(c.category.displayName).font(.callout.weight(.semibold))
+                    } chips: {
                         ConfidenceChip(confidence: c.confidence)
                         // P-1: the series, and the rolls under it, exist here only because the bundled
                         // NARA artifact answered — `CentralFilesClassifier.evaluate` returns no home otherwise. The
@@ -1216,11 +1204,12 @@ struct SourceExplorerView: View {
                         }
                     }
                 }
+                .buttonsAnswerAlone()
                 .padding(.vertical, 2)
             }
         } header: {
             Text(String(localized: "source.explorer.countrySeries.header.v2",
-                        defaultValue: "Digitized Department of State Records (pre-1906)"))
+                        defaultValue: "Digitized Department of State Records (to August 1906)"))
         }
     }
 
@@ -1238,7 +1227,7 @@ struct SourceExplorerView: View {
 
     /// Shown for a document with no source note whenever the pre-1906 section did not resolve to a
     /// roll: while it checks, when it could not check (saying why), when it checked and nothing
-    /// matched, and for a document from 1906 on, where it does not apply. Only "nothing matched" says
+    /// matched, and for a document from August 15, 1906, on, where it does not apply. Only "nothing matched" says
     /// the filing couldn't be predicted from the dateline and chapter, because it is the one state in
     /// which that was tried. Every state adds the era's likely series when the year is known.
     @ViewBuilder
@@ -1262,7 +1251,7 @@ struct SourceExplorerView: View {
                     .foregroundStyle(.secondary)
             case .noMatch:
                 Text(String(localized: "source.explorer.noNote.detail",
-                            defaultValue: "This document carries no archival source note, and its exact filing couldn’t be predicted from its dateline and FRUS chapter."))
+                            defaultValue: "This document has no archival source note, and its exact filing couldn’t be predicted from its dateline and FRUS chapter."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             case .resolved:
@@ -1281,19 +1270,7 @@ struct SourceExplorerView: View {
 
     /// A plain-language note on the likely State Department file series for a note-less
     /// document, inferred from its year. Used when no specific roll can be predicted.
-    private var predictedSeriesNote: String? {
-        guard let year = effectiveYear else { return nil }
-        switch year {
-        case ..<1906:
-            return String(localized: "source.explorer.noNote.series.diplomatic",
-                          defaultValue: "Documents of this era are held in the country-arranged diplomatic series (Despatches and Instructions) at the National Archives, Record Group 59.")
-        case 1906...1910:
-            return String(localized: "source.explorer.noNote.series.numerical",
-                          defaultValue: "Documents of this era are filed in the 1906–1910 Numerical File at the National Archives, Record Group 59, arranged by case number rather than by country or date.")
-        default:
-            return nil
-        }
-    }
+    private var predictedSeriesNote: String? { SourceExplorerCopy.likelyFiling(year: effectiveYear) }
 
     /// Resolves a 1906–1910 "File No." to the digitized Numerical File roll(s) that hold
     /// its case, from the bundled `central-files-index.json` (no API key, no network).
@@ -1328,8 +1305,7 @@ struct SourceExplorerView: View {
                           systemImage: "arrow.up.right.square")
                 }
             } else {
-                Text(String(localized: "source.explorer.numericalFile.found",
-                            defaultValue: "These digitized rolls hold File No. \(fileIdentifier). Open one and review the images page by page — documents are filed in numeric order by case."))
+                Text(SourceExplorerCopy.numericalFileRolls(fileIdentifier: fileIdentifier, rollCount: rolls.count))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 // #663 follow-up: the roll's own PDF and image count, joined by NAID from
@@ -1387,8 +1363,7 @@ struct SourceExplorerView: View {
                         )
                     }
                 }
-                Text(String(localized: "source.explorer.decimalPeriod.hint",
-                            defaultValue: "Purport indexes and the filing manual for this period are available on the linked NARA page. Box lists are available on-site at the National Archives at College Park."))
+                Text(SourceExplorerCopy.findingAidsNote(for: client.centralFilesPage(year: year, fileIdentifier: fileIdentifier)))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
@@ -1413,6 +1388,7 @@ struct SourceExplorerView: View {
                             }
                         }
                     }
+                    .buttonsAnswerAlone()
                     .padding(.vertical, 1)
                 }
             }
@@ -1452,8 +1428,7 @@ struct SourceExplorerView: View {
                     value: block
                 )
             }
-            Text(String(localized: "source.explorer.subjectNumeric.cite.note",
-                        defaultValue: "To request the original record from NARA, you will need the file designation above and the block of years it was filed in (1963, 1964–66, 1967–69 or 1970–73). Add any telegram or airgram number, the from/to information, and the document’s date from the source note. NARA asks that a central-file citation name the file designation, not a folder or a box."))
+            Text(SourceExplorerCopy.subjectNumericRequest(designation: citation.designation))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -1518,15 +1493,7 @@ struct SourceExplorerView: View {
                        defaultValue: "Provenance")) {
             LabeledContent(
                 String(localized: "source.explorer.lotFile.type", defaultValue: "Type"),
-                value: {
-                    let rg = effectiveRG ?? "RG-59"
-                    if rg == "RG-84" {
-                        return String(localized: "source.explorer.lotFile.typeValueRG84",
-                                      defaultValue: "State Dept. Post Records Lot File (RG 84)")
-                    }
-                    return String(localized: "source.explorer.lotFile.typeValue",
-                                  defaultValue: "State Dept. Lot File")
-                }()
+                value: SourceExplorerCopy.lotFileTypeValue(noteRecordGroup: recordGroup)
             )
             if let rg = effectiveRG {
                 LabeledContent(
@@ -1555,16 +1522,9 @@ struct SourceExplorerView: View {
         lotCardSections(for: .lotFile(recordGroup: recordGroup, lotNumber: lotNumber,
                                       fileIdentifier: fileIdentifier))
 
-        // Fallback: pre-scoped NARA Catalog search for the lot number.
-        // Use RG 84 fallback URL for F-designator (post record) lot files.
-        let fb: URL = {
-            let rg = effectiveRG ?? "RG-59"
-            if rg == "RG-84" {
-                return client.resolveRG84LotFile(lotNumber: lotNumber)
-            }
-            return client.resolveRG59CentralFiles(fileIdentifier: "Lot \(lotNumber)")
-        }()
-        naraResultSection(requiresKey: true, fallbackURL: fb)
+        // Fallback: a NARA Catalog search for the lot number, within the lot's own record group.
+        naraResultSection(requiresKey: true, fallbackURL: client.manualSearchURL(
+            query: "Lot \(lotNumber)", recordGroup: effectiveRG ?? "RG-59", groups: VolumeSourcesIndexStore.shared))
     }
 
     /// The hand-curated outcome for a lot NARA's catalogue does not resolve by control
@@ -1573,7 +1533,7 @@ struct SourceExplorerView: View {
     ///
     /// Every branch is deliberately hedged. A curated match was reached by collection name
     /// or by creator, not by a control number, so none of them may borrow
-    /// `bundledLotSection`'s "Resolved from the bundled index" caption.
+    /// `bundledLotSection`'s caption, "The app found this series by its lot number".
     ///
     /// Mirrored by `MacSourceExplorerView.curatedLotBox` — keep in sync.
     @ViewBuilder
@@ -1582,8 +1542,9 @@ struct SourceExplorerView: View {
         case .possible(let series, let rationale):
             Section(String(localized: "source.explorer.curatedLot.possible.header",
                            defaultValue: "Possible NARA Catalog Record")) {
-                HStack(spacing: 6) {
+                ChipHeading {
                     Text(series.title).font(.callout)
+                } chips: {
                     ConfidenceChip(confidence: .medium)
                 }
                 curatedSeriesDetail(series)
@@ -1597,8 +1558,7 @@ struct SourceExplorerView: View {
                                  defaultValue: "Open Series in NARA Catalog"),
                           systemImage: "arrow.up.right.square")
                 }
-                Text(String(localized: "source.explorer.curatedLot.possible.note",
-                            defaultValue: "This match was made by collection name, not by a catalog control number. Confirm the lot number against the series before citing it."))
+                Text(SourceExplorerCopy.possibleSeriesNote)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -1621,8 +1581,9 @@ struct SourceExplorerView: View {
                         if let url = candidate.url { openURL(url) }
                     } label: {
                         VStack(alignment: .leading, spacing: 3) {
-                            HStack(spacing: 6) {
+                            ChipHeading {
                                 Text(candidate.title).font(.callout)
+                            } chips: {
                                 ConfidenceChip(confidence: .medium)
                             }
                             if let detail = curatedSeriesSubtitle(candidate) {
@@ -1824,13 +1785,11 @@ struct SourceExplorerView: View {
                       systemImage: "arrow.up.right.square")
             }
             if entry.hmsMlrEntryNumbers?.isEmpty == false || entry.seriesHmsMlrEntryNumbers?.isEmpty == false {
-                Text(String(localized: "source.explorer.lotFile.cite.note",
-                            defaultValue: "When requesting the original records from NARA, cite the HMS/MLR entry number together with the lot number — it is the identifier archives staff use to locate the series."))
+                Text(SourceExplorerCopy.entryNumberNote)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            Text(String(localized: "source.explorer.lotFile.bundled.note",
-                        defaultValue: "Resolved from the bundled index — no API key required. Records may be described at the series level rather than digitized page-by-page."))
+            Text(SourceExplorerCopy.lotSeriesNote)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -1848,13 +1807,9 @@ struct SourceExplorerView: View {
                        defaultValue: "Provenance")) {
             LabeledContent(
                 String(localized: "source.explorer.presLib.type", defaultValue: "Type"),
-                value: String(localized: "source.explorer.presLib.typeValue",
-                              defaultValue: "Presidential Library")
+                value: SourceExplorerCopy.libraryTypeValue(repository: library)
             )
-            LabeledContent(
-                String(localized: "source.explorer.presLib.library", defaultValue: "Library"),
-                value: library
-            )
+            LabeledContent(SourceExplorerCopy.libraryRowLabel(repository: library), value: library)
             if !collection.isEmpty {
                 LabeledContent(
                     String(localized: "source.explorer.presLib.collection",
@@ -1960,9 +1915,10 @@ struct SourceExplorerView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            HStack(spacing: 6) {
+            ChipHeading {
                 Text(series.title)
                     .font(.callout.weight(.medium))
+            } chips: {
                 if isCandidate { ConfidenceChip(confidence: .medium) }
             }
             if let dates = series.inclusiveDates {
@@ -2057,8 +2013,8 @@ struct SourceExplorerView: View {
     ///
     /// Shows the repository's **own** title for the collection, not the FRUS shorthand, so a
     /// researcher can confirm the destination rather than trust it — `Matlock Files` is the
-    /// citation; `Matlock, Jack F., JR.: Files, 1983-1986` is the aid. The curator's rationale
-    /// rides along for the same reason.
+    /// citation; `Matlock, Jack F., JR.: Files, 1983-1986` is the aid. A sentence under it says what
+    /// the aid covers (`readerNote`); the curator's own note stays in the file (row L175).
     @ViewBuilder
     private func curatedLibrarySection(_ curated: CuratedLibraryResolution) -> some View {
         Section(String(localized: "source.explorer.curatedLibrary.header",
@@ -2077,8 +2033,8 @@ struct SourceExplorerView: View {
                           systemImage: "building.columns")
                 }
             }
-            if let rationale = curated.rationale, !rationale.isEmpty {
-                Text(rationale)
+            if let note = curated.readerNote {
+                Text(note)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -2247,8 +2203,7 @@ struct SourceExplorerView: View {
                 systemImage: "key"
             )
             .font(.callout.weight(.medium))
-            Text(String(localized: "source.explorer.noKey.explanation",
-                        defaultValue: "A free NARA Catalog API key is required to search for lot file and Presidential Library records. Add your key in Settings → Connections."))
+            Text(SourceExplorerCopy.keyNeeded)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -2259,9 +2214,10 @@ struct SourceExplorerView: View {
     private func catalogResultRow(result: NARACatalogResult,
                                   isVerified: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
+            ChipHeading {
                 Text(result.title)
                     .font(.callout.weight(.medium))
+            } chips: {
                 // #681: the same chip #669 gives a curated possible match. An unchecked live
                 // hit has no more standing than a curated one, and had been showing with more.
                 if !isVerified { ConfidenceChip(confidence: .medium) }
@@ -2316,6 +2272,7 @@ struct SourceExplorerView: View {
         let start = resolvedDocument == document
             ? resolution?.resolvingAgain() ?? SourceExplorerResolution(rawSourceNote: rawSourceNote)
             : SourceExplorerResolution(rawSourceNote: rawSourceNote)
+        catalog.beginLoad(keepingAnswer: resolvedDocument == document)
         resolution = start
         resolvedDocument = document
 
@@ -2395,15 +2352,14 @@ struct SourceExplorerView: View {
 
     /// Executes an API operation and stores the results (or an error message).
     private func fetchResults(_ operation: @Sendable () async throws -> [NARACatalogResult]) async {
-        isLoading = true
-        loadError = nil
+        let request = catalog.beginRequest()
+        let outcome: Result<[NARACatalogResult], any Error>
         do {
-            let results = try await operation()
-            catalogResults = results
+            outcome = .success(try await operation())
         } catch {
-            loadError = error.localizedDescription
+            outcome = .failure(error)
         }
-        isLoading = false
+        catalog.finish(request, with: outcome)
     }
 
     /// A short description of *why* the related documents are neighbors, shown atop the
@@ -2419,10 +2375,7 @@ struct SourceExplorerView: View {
     ///
     /// Shown once the source note has been parsed (so the header is always visible while the
     /// Source Explorer is open) with three states: a loading spinner, the list of matches, or
-    /// an empty state that says why there are none, in one of four sentences
-    /// (`relatedEmptyState(for:note:)`): no other indexed document shares the note's key; the
-    /// note cites the Subject-Numeric File and nothing else was matched to its file; it cites
-    /// that file in a form the app cannot match on; or it is not a recognized archival citation.
+    /// an empty state that says why there are none (`relatedEmptyMessage`).
     @ViewBuilder
     private var relatedDocumentsSection: some View {
         if relatedLoading || parsed != nil {
@@ -2455,11 +2408,7 @@ struct SourceExplorerView: View {
                         .buttonStyle(.plain)
                     }
                     if relatedTotalCount > relatedDocs.count {
-                        Text(CountCopy.phrase(relatedTotalCount - relatedDocs.count,
-                                              one: String(localized: "source.explorer.related.overflow.one",
-                                                          defaultValue: "%@ more document not shown"),
-                                              many: String(localized: "source.explorer.related.overflow.many",
-                                                           defaultValue: "%@ more documents not shown")))
+                        Text(SourceExplorerCopy.neighborsNotShown(relatedTotalCount - relatedDocs.count))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .padding(.top, 2)
@@ -2492,23 +2441,12 @@ struct SourceExplorerView: View {
         }
     }
 
-    /// Explains an empty related-documents result: a matched key with no neighbors in the indexed
-    /// volumes, a Subject-Numeric citation in either of its two states, or an unmatched note type.
+    /// Explains an empty Archival Neighbors list: the search index didn't answer, or it did and the rule both twins ask
+    /// (`relatedEmptyState(for:note:)`) says why there is no neighbor, in the kit's words (`SourceExplorerCopy.noNeighbors`).
     private var relatedEmptyMessage: String {
-        switch SourceExplorerView.relatedEmptyState(for: parsed, note: rawSourceNote) {
-        case .noNeighbors:
-            return String(localized: "source.explorer.related.empty.noNeighbors",
-                          defaultValue: "No other indexed documents cite this archival source. Index more volumes to surface related documents.")
-        case .subjectNumericNoNeighbors:
-            return String(localized: "source.explorer.related.empty.subjectNumeric",
-                          defaultValue: "This source note cites the Subject-Numeric File. No other indexed document was matched to the same file. Index more volumes to surface related documents.")
-        case .subjectNumericUnkeyed:
-            return String(localized: "source.explorer.related.empty.subjectNumeric.unkeyed",
-                          defaultValue: "This source note cites the Subject-Numeric File, but not in a form the app can match on, so documents from the same file can’t be matched.")
-        case .unmatched:
-            return String(localized: "source.explorer.related.empty.unmatched",
-                          defaultValue: "This source note doesn’t cite a recognized lot file, central file, or presidential library, so related documents can’t be matched.")
-        }
+        resolution?.relatedDocuments.didFail == true
+            ? SourceExplorerCopy.neighborsUnavailable
+            : SourceExplorerCopy.noNeighbors(SourceExplorerView.relatedEmptyState(for: parsed, note: rawSourceNote))
     }
 
     @ViewBuilder

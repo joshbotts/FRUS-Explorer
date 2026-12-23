@@ -40,6 +40,8 @@ import SourceNoteKit
 ///   1.0 — Session 2026-08-07: #354 item 1
 ///   1.1 — 2026-10-01: #1514, review round 1 — the panel's explainer, the Mac note and the State
 ///          records link, driven through the real parser and read in both views
+///   1.2 — 2026-12-23: row L175 (the owner's answer 807) — the Leahy Papers reach Record Group 218,
+///          and a quotation names the volumes it is from
 @Suite("Named file series routing")
 struct NamedFileSeriesRoutingTests {
 
@@ -73,7 +75,7 @@ struct NamedFileSeriesRoutingTests {
             // `.unrecognized`, because the trailing document type has no colon before it. The
             // colon form (`Hopkins Papers: Telegram`, above) reaches the series name fine.
             // A parser gap, not a routing one — recorded here so it is not rediscovered.
-            ("Leahy Papers", "Library of Congress, Manuscript Division"),
+            ("Leahy Papers", "RG 218 — Records of the U.S. Joint Chiefs of Staff"),
             ("Hull Papers", "Library of Congress, Manuscript Division"),
             ("Stimson Papers", "Manuscripts and Archives, Yale University Library"),
             ("J.C.S. Files", "RG 218 — Records of the U.S. Joint Chiefs of Staff"),
@@ -175,13 +177,18 @@ struct NamedFileSeriesRoutingTests {
     /// Pinned as literals because a wrong digit is a working link to the wrong records.
     @Test("The record-group identifiers are the verified ones")
     func recordGroupIdentifiersAreVerified() {
-        let byNumber = Dictionary(
-            uniqueKeysWithValues: (NamedFileSeriesRouting.entries + [NamedFileSeriesRouting.foreignServicePosts])
-                .compactMap { entry -> (String, (String, String))? in
-                    guard case .recordGroup(let number, let naId, let title) = entry.destination
-                    else { return nil }
-                    return (number, (naId, title))
-                })
+        let groups = (NamedFileSeriesRouting.entries + [NamedFileSeriesRouting.foreignServicePosts])
+            .compactMap { entry -> (String, (String, String))? in
+                guard case .recordGroup(let number, let naId, let title) = entry.destination
+                else { return nil }
+                return (number, (naId, title))
+            }
+        // Two names can share a record group: the J.C.S. Files and the Leahy Papers are both in 218.
+        let byNumber = Dictionary(groups, uniquingKeysWith: { first, _ in first })
+        for (number, group) in groups {
+            #expect(byNumber[number]?.0 == group.0 && byNumber[number]?.1 == group.1,
+                    Comment(rawValue: "RG \(number) is given two identifiers"))
+        }
         #expect(byNumber["218"]?.0 == "545")
         #expect(byNumber["218"]?.1 == "Records of the U.S. Joint Chiefs of Staff")
         #expect(byNumber["353"]?.0 == "661")
@@ -210,6 +217,19 @@ struct NamedFileSeriesRoutingTests {
         for entry in NamedFileSeriesRouting.entries + [NamedFileSeriesRouting.foreignServicePosts] {
             #expect(entry.evidence.count > 40,
                     Comment(rawValue: "\(NamedFileSeriesRouting.title(entry)) has no usable evidence line"))
+        }
+    }
+
+    /// A quotation says which volumes it comes from, and never "the volume's": 631 of the 1,008 documents
+    /// that show one of the four papers' sentences are in a volume that words it differently or doesn't
+    /// print it (row L175, the owner's answer 807).
+    @Test("A quotation names the volumes it comes from, not the one the reader has open")
+    func quotationsNameTheirVolumes() {
+        for entry in NamedFileSeriesRouting.entries where entry.evidence.contains("“") {
+            #expect(!entry.evidence.contains("The volume's") && !entry.evidence.contains("The volume’s"),
+                    Comment(rawValue: "\(entry.spellings[0]) quotes the open volume: \(entry.evidence)"))
+            #expect(entry.evidence.contains("conferences"),
+                    Comment(rawValue: "\(entry.spellings[0]) doesn't say which volumes it quotes"))
         }
     }
 

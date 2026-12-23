@@ -98,10 +98,10 @@ public enum LookupStrategy: String, CaseIterable, Identifiable, Sendable {
                           defaultValue: "Use for series names or collection descriptions. Restricts results to RG 84 (State Dept. post records).")
         case .centralURL:
             return String(localized: "nara.lookup.strategy.centralURL.hint",
-                          defaultValue: "Use for decimal file identifiers (e.g. “862S.01/10-1646”) or central file keywords. Opens a pre-filtered NARA Catalog search — no API key required.")
+                          defaultValue: "Use for a number such as 862S.01/10-1646 from the central files. The app doesn’t search the catalog for these numbers. It lists NARA’s finding aids by filing period instead, and you don’t need an API key.")
         case .keyword:
             return String(localized: "nara.lookup.strategy.keyword.hint",
-                          defaultValue: "General free-text search across all record groups in the NARA Catalog. Useful when the collection type is unclear.")
+                          defaultValue: "Searches the whole NARA Catalog and shows the best match. Useful when you don’t know which kind of collection it is.")
         }
     }
 

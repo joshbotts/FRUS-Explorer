@@ -108,6 +108,10 @@ import SourceNoteKit
 ///   1.2 — 2026-11-08 (FRUS Explorer Light, S22a): moved into FRUSCoreKit
 ///   1.3 — 2026-11-11 (FRUS Explorer Light, S22c): public, with `Entry` and the three members both Source
 ///          Explorer views read while they draw, for a host that draws what they draw
+///   1.4 — 2026-12-23 (row L175, the owner's answer 807): seven holdings lines. Princeton's two collections are
+///          at the Mudd library, not Firestone; Columbia's Harriman papers are five boxes, and the rest are at the
+///          Library of Congress; the Center of Military History is cited for officers' papers, since the Army's
+///          own records are mostly at the National Archives; and four are written as sentences
 public enum ManuscriptRepositoryGuidance {
 
     // MARK: - Verification
@@ -186,8 +190,9 @@ public enum ManuscriptRepositoryGuidance {
 
         Entry(name: "U.S. Army Center of Military History",
               formerName: nil,
-              holdings: "The Center, at Fort McNair, Washington, D.C., holds the Army's "
-                      + "historical records and the personal papers of senior Army officers.",
+              holdings: "The Center, at Fort McNair in Washington, D.C., holds the papers of "
+                      + "senior Army officers, the Williams, Westmoreland, and Abrams papers "
+                      + "among them.",
               url: URL(string: "https://history.army.mil/Research/Series-and-Collections/"),
               verification: .searchIndex,
               spellings: ["Center of Military History"]),
@@ -195,9 +200,8 @@ public enum ManuscriptRepositoryGuidance {
         Entry(name: "Naval History and Heritage Command",
               formerName: "Naval Historical Center",
               holdings: "The Navy Archives at the Washington Navy Yard holds these records. "
-                      + "The Naval Historical Center was redesignated the Naval History and "
-                      + "Heritage Command on 1 December 2008 — searching under the name in "
-                      + "this citation will not find it.",
+                      + "The Naval Historical Center became the Naval History and Heritage "
+                      + "Command on December 1, 2008, so search under its new name.",
               url: URL(string: "https://www.history.navy.mil/research/archives.html"),
               verification: .fetched,
               spellings: ["Naval Historical Center"]),
@@ -212,9 +216,9 @@ public enum ManuscriptRepositoryGuidance {
 
         Entry(name: "U.S. Army Heritage and Education Center",
               formerName: "U.S. Army Military History Institute",
-              holdings: "Carlisle Barracks, Pennsylvania. The Military History Institute's "
-                      + "holdings are now part of the Army Heritage and Education Center — "
-                      + "searching under the name in this citation will not find them.",
+              holdings: "The Military History Institute’s holdings are now at the U.S. Army "
+                      + "Heritage and Education Center in Carlisle, Pennsylvania. Search under "
+                      + "that name.",
               url: URL(string: "https://ahec.armywarcollege.edu/"),
               verification: .fetched,
               spellings: ["U.S. Army Military History Institute",
@@ -224,18 +228,18 @@ public enum ManuscriptRepositoryGuidance {
 
         Entry(name: "Princeton University Library",
               formerName: nil,
-              holdings: "Special Collections at Firestone Library holds the Adlai E. "
-                      + "Stevenson and Herman Phleger papers, described in the library's "
-                      + "own finding aids.",
+              holdings: "The Seeley G. Mudd Manuscript Library holds Princeton’s Public "
+                      + "Policy Papers, the Adlai E. Stevenson and Herman Phleger papers among "
+                      + "them.",
               url: URL(string: "https://findingaids.princeton.edu/"),
               verification: .fetched,
               spellings: ["Princeton University"]),
 
         Entry(name: "Hoover Institution Library & Archives",
               formerName: nil,
-              holdings: "At Stanford University — a private institution unrelated to the "
-                      + "NARA-administered Herbert Hoover Presidential Library. Holds the "
-                      + "Lansdale, Williams and Stilwell papers.",
+              holdings: "This archive at Stanford University holds the Lansdale, Williams, and "
+                      + "Stilwell papers. It isn’t part of the Herbert Hoover Presidential "
+                      + "Library, which the National Archives runs.",
               url: URL(string: "https://www.hoover.org/library-archives"),
               verification: .fetched,
               spellings: ["Hoover Institution"]),
@@ -266,15 +270,16 @@ public enum ManuscriptRepositoryGuidance {
 
         Entry(name: "Columbia University Libraries",
               formerName: nil,
-              holdings: "The Rare Book & Manuscript Library in New York holds the W. Averell "
-                      + "Harriman Papers cited here.",
+              holdings: "The Rare Book & Manuscript Library in New York holds a small collection "
+                      + "of W. Averell Harriman’s papers. Most of his papers are at the Library "
+                      + "of Congress.",
               url: URL(string: "https://library.columbia.edu/libraries/rbml.html"),
               verification: .fetched,
               spellings: ["Columbia University"]),
 
         Entry(name: "Massachusetts Historical Society",
               formerName: nil,
-              holdings: "Boston. Holds the Henry Cabot Lodge II Papers.",
+              holdings: "The Society, in Boston, holds the Henry Cabot Lodge II Papers.",
               url: URL(string: "https://www.masshist.org/"),
               verification: .fetched,
               spellings: ["Massachusetts Historical Society"]),

@@ -365,11 +365,12 @@ struct ArchivalAnalyticsView: View {
         .sheet(item: $classNeighborsTarget) { target in
             if let appState {
                 ArchivalNeighborsSheet(appState: appState) { scopeVolumeIds in
-                    guard let pipeline = appState.indexingPipeline else { return ([], 0, nil) }
-                    return (try? await pipeline.archivalNeighbors(
-                        forLotFile: nil, recordGroup: nil, series: nil, repository: nil,
-                        decimalClass: target.classKey,
-                        scopeVolumeIds: scopeVolumeIds)) ?? ([], 0, nil)
+                    await .ofSource(in: appState.indexingPipeline) {
+                        try await $0.archivalNeighbors(
+                            forLotFile: nil, recordGroup: nil, series: nil, repository: nil,
+                            decimalClass: target.classKey,
+                            scopeVolumeIds: scopeVolumeIds)
+                    }
                 }
                 .environment(appState)
                 .environment(\.sceneID, sceneID ?? .anyWindow)
@@ -874,8 +875,8 @@ struct ArchivalAnalyticsView: View {
     /// `fractionLength` has a *minimum* of zero, so a plain percent style renders the class
     /// lens's 1977–1992 share — 3 documents in 12,697 notes — as "0%", which states that the
     /// rows below account for none of the era while three bars sit under it. Anything below a
-    /// percent says so in words instead.
-    static func shareText(_ share: Double) -> String {
+    /// percent says so in words instead. Browse ▸ Archives' volume lists give a small share in the same words (row L175).
+    nonisolated static func shareText(_ share: Double) -> String {
         guard share >= 0.01 else {
             return String(localized: "archival.denominator.underOnePercent",
                           defaultValue: "under 1%")
@@ -1876,13 +1877,14 @@ struct ArchivalAnalyticsView: View {
     /// The iPhone sheet's loader — the same record-level query the collection detail runs.
     private func loadNeighbors(for record: AuthorityCollectionRecord,
                                scopeVolumeIds: Set<String>?) async -> ArchivalNeighborsResult {
-        guard let pipeline = appState?.indexingPipeline else { return ([], 0, nil) }
-        return (try? await pipeline.collectionNeighbors(
-            lotFileNorm: record.lotFileNorm,
-            repository: record.repository,
-            recordGroup: record.recordGroup,
-            names: [record.name] + record.aliases,
-            scopeVolumeIds: scopeVolumeIds)) ?? ([], 0, nil)
+        await .ofSource(in: appState?.indexingPipeline) {
+            try await $0.collectionNeighbors(
+                lotFileNorm: record.lotFileNorm,
+                repository: record.repository,
+                recordGroup: record.recordGroup,
+                names: [record.name] + record.aliases,
+                scopeVolumeIds: scopeVolumeIds)
+        }
     }
     #endif
 }

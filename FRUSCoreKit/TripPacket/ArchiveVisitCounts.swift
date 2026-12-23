@@ -24,6 +24,8 @@ import Foundation
 ///          move here and count repositories by one rule, presidential libraries included
 ///   1.2 — 2026-11-23 (FRUS Explorer Light, S30a): moved into FRUSCoreKit, public; what it counts and says
 ///          is unchanged
+///   1.3 — 2026-12-23 (row L175, the owner's answer 816): a section for what the Department of State still holds, and a
+///          summary of its own for a plan with no target at a repository, which read "3 targets across 0 repositories."
 public enum ArchiveVisitCounts {
 
     /// "1 target" / "N targets".
@@ -63,25 +65,37 @@ public enum ArchiveVisitCounts {
         String(localized: "archiveVisit.section.unplaced", defaultValue: "Confirm before you travel")
     }
 
-    /// The Targets-list section a target is drawn under: its repository, or the unplaced group.
+    /// The heading of the Targets list's group for records the Department of State still holds (row L175), the packet's
+    /// section of the same name. Like the unplaced group, it is never counted as a repository.
+    public static var stateDepartmentSectionHeading: String {
+        String(localized: "archiveVisit.section.stateDepartment", defaultValue: "Still at the Department of State")
+    }
+
+    /// What that group says once, in the plan's section as in the packet's: why, and what to do.
+    public static var stateDepartmentSectionNote: String {
+        String(localized: "archiveVisit.section.stateDepartment.note",
+               defaultValue: "NARA says that the Department of State still holds its central files from 1980 on, and NARA sends requests for film numbers from P80 on there too. To see these records, send the Department a request under the Freedom of Information Act.")
+    }
+
+    /// The Targets-list section a target is drawn under: its repository, the Department of State's group, or the
+    /// unplaced one.
     ///
     /// - Parameter target: A derived research target.
     /// - Returns: The section heading.
     public static func sectionHeading(for target: TripPacketModel.Target) -> String {
-        target.facility.chapterHeading ?? unplacedSectionHeading
+        target.facility.chapterHeading ?? (target.isStillAtState ? stateDepartmentSectionHeading : unplacedSectionHeading)
     }
 
     /// The Targets list's sections, in drawing order: every repository once, in the model's
-    /// facility order, then the unplaced group when any target falls in it.
+    /// facility order, then the Department of State's group and the unplaced one, each when any target falls in it.
     ///
     /// - Parameter targets: The plan's derived targets.
     /// - Returns: The section headings.
     public static func sectionHeadings(of targets: [TripPacketModel.Target]) -> [String] {
-        let repositories = TripPacketModel.repositoryNames(of: targets)
-        guard targets.contains(where: { $0.facility.chapterHeading == nil }) else {
-            return repositories
-        }
-        return repositories + [unplacedSectionHeading]
+        var headings = TripPacketModel.repositoryNames(of: targets)
+        if targets.contains(where: \.isStillAtState) { headings.append(stateDepartmentSectionHeading) }
+        if targets.contains(where: { !$0.canHeadChapter && !$0.isStillAtState }) { headings.append(unplacedSectionHeading) }
+        return headings
     }
 
     /// How many repositories hold a plan's targets — the repository sections the editor draws,
@@ -95,24 +109,36 @@ public enum ArchiveVisitCounts {
         model.repositoryNames.count
     }
 
-    /// The plan editor's summary line: "6 targets across 3 repositories."
+    /// The plan editor's summary line: "6 targets across 3 repositories.", or, where none is at a repository, that.
     ///
-    /// - Parameter model: The derived plan.
+    /// - Parameter model: The derived plan, with a target: the editor says something else of a plan with none.
     /// - Returns: The line.
     public static func editorSummary(of model: TripPacketModel) -> String {
         let targets = model.targets.count
         let repositories = repositoryCount(of: model)
+        guard repositories > 0 || targets == 0 else {
+            return CountCopy.phrase(
+                targets,
+                one: String(localized: "archiveVisit.editor.summary.noRepository.one",
+                            defaultValue: "The one target isn’t placed at a repository."),
+                many: targets == 2
+                    ? String(localized: "archiveVisit.editor.summary.noRepository.two",
+                             defaultValue: "Neither of the 2 targets is placed at a repository.")
+                    : String(localized: "archiveVisit.editor.summary.noRepository.many",
+                             defaultValue: "None of the %@ targets is placed at a repository."))
+        }
         return String(localized: "archiveVisit.editor.summary.v3",
                       defaultValue: "\(ArchiveVisitCounts.targets(targets)) across \(ArchiveVisitCounts.repositories(repositories)).")
     }
 
-    /// The Archives Visits list row's summary: "6 targets · 3 repositories".
+    /// The Archives Visits list row's summary: "6 targets · 3 repositories", or "3 targets" where none is at a repository.
     ///
     /// - Parameter model: The derived plan.
     /// - Returns: The phrase.
     public static func listSummary(of model: TripPacketModel) -> String {
         let targets = model.targets.count
         let repositories = repositoryCount(of: model)
+        guard repositories > 0 else { return ArchiveVisitCounts.targets(targets) }
         return String(format: String(
             localized: "archiveVisit.list.summary %@ %@",
             defaultValue: "%1$@ · %2$@"),

@@ -74,7 +74,7 @@ public enum SemanticMapVolumes {
     /// cut is not load-bearing; what matters is that a volume's colour rests on more than a handful.
     ///
     /// Without it the map drew a boundary a reader could see and could not explain: `frus1898`
-    /// (1,194 documents, one note) took the "Other / Unclassified" colour while `frus1899` (810
+    /// (1,194 documents, one note) took the "Other Sources" colour while `frus1899` (810
     /// documents, no notes) took the absence colour, two adjacent volumes of identical editorial
     /// character separated by whether one note happened to parse.
     ///

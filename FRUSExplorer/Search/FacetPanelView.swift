@@ -1108,14 +1108,36 @@ struct FacetPanelView: View {
         return parts.topic.isEmpty ? parts.tag : "\(parts.topic) · \(parts.tag)"
     }
 
+    /// A row's name on one line: its short form where it has one and the whole name doesn't fit, as on the narrowest iPhone at the
+    /// five largest text sizes. VoiceOver says the whole name.
+    @ViewBuilder
+    private func rowLabel(_ bucket: FacetBucket, in kind: FacetSection) -> some View {
+        if let short = Self.shortLabel(for: bucket, in: kind) {
+            ViewThatFits(in: .horizontal) {
+                Text(bucket.label).lineLimit(1)
+                Text(short).lineLimit(1)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(bucket.label))
+        } else {
+            Text(bucket.label).lineLimit(1)
+        }
+    }
+
+    /// The short form of a row's name, or `nil` where it has none (`SourceProvenanceCategory.shortName`, row L175).
+    nonisolated static func shortLabel(for bucket: FacetBucket, in kind: FacetSection) -> String? {
+        guard kind == .provenance, let category = SourceProvenanceCategory(rawValue: bucket.key),
+              category.shortName != category.displayName else { return nil }
+        return category.shortName
+    }
+
     /// A row in a section that narrows on the tap, as all five did before #775.
     @ViewBuilder
     private func immediateRow(_ bucket: FacetBucket, in kind: FacetSection) -> some View {
         let narrowing = FacetNarrowing.forBucket(bucket, in: kind)
         let content = HStack(spacing: 6) {
-            Text(bucket.label)
+            rowLabel(bucket, in: kind)
                 .font(.caption)
-                .lineLimit(1)
             Spacer(minLength: 4)
             Text(bucket.count.formatted())
                 .font(.caption.monospacedDigit())
