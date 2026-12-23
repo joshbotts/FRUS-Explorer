@@ -191,6 +191,9 @@ import UniformTypeIdentifiers
 ///          toolbar's height over the Contents label and the first row; and the banner spans the column
 ///   1.39 — L149: the live preview keeps a floor beside Contents (`previewMinWidth`), so the window stops narrowing
 ///          before the preview gives way with the inspector open
+///   1.40 — L173 (the owner's answers 747 and 786): *Sort*'s two choices each say what they can do to the reader's
+///          sections, the menu bar's Collection ▸ Sort by Date offers the same two, and a sort writes a line at the top
+///          of Contents that says what it did, with *Undo* (`CollectionDateSort`)
 struct MacCollectionManagerView: View {
 
     @Environment(AppState.self) private var appState
@@ -908,6 +911,10 @@ private struct CollectionDetailPane<Banner: View>: View {
     @State private var name: String
     @State private var note: String
     @State private var sortedEntries: [CollectionEntry]
+    /// The last *Sort by Date*, for as long as the outline is the order it left (`CollectionDateSortFollow`): the line at
+    /// the top of the list says what it did and holds its *Undo* (L173). It goes with the pane when another collection
+    /// is chosen.
+    @State private var dateSort: CollectionDateSort?
     /// Front matter (Authoring Phase 4): title-page subtitle, live-autosaved like name.
     @State private var subtitle: String
     /// Front matter: title-page author line (placeholder = active Project name).
@@ -1083,6 +1090,8 @@ private struct CollectionDetailPane<Banner: View>: View {
         // #1416: the outline follows entries another writer adds, removes or moves — a document window's Add to
         // Collection, iCloud — so the rows, the live preview and the export sheet all see them.
         .modifier(CollectionEntriesModelSync(outline: $sortedEntries, collection: collection))
+        // L173: a sort's line and its Undo go with the first change to the order the sort left.
+        .modifier(CollectionDateSortFollow(sort: $dateSort, outline: sortedEntries))
         // L36: the selected row, and a row whose inspector opens, is the preview's chosen one.
         .onChange(of: selectedEntryId) { _, id in previewPlace.choose(id) }
         .onChange(of: inspectedEntryId) { _, id in previewPlace.choose(id) }
@@ -1234,7 +1243,7 @@ private struct CollectionDetailPane<Banner: View>: View {
             // Mirrors the Export toolbar button's `.disabled` condition — a smart
             // collection (savedSearchId set) exports with zero static entries.
             canExport: !sortedEntries.isEmpty || collection.savedSearchId != nil,
-            hasEntries: !sortedEntries.isEmpty,
+            canSortByDate: offersDateSort,
             hasDocuments: !orderedDocumentKeys.isEmpty,
             takesHandAddedEntries: takesHandAddedEntries,
             addDocuments: { showAddDocuments = true },
@@ -1242,7 +1251,7 @@ private struct CollectionDetailPane<Banner: View>: View {
             addProse: { addStructuralEntry(kind: .prose) },
             addHighlights: { showAddHighlights = true },
             addApparatus: { addGeneratedEntry(type: $0) },
-            sortByDate: { sortByDate() },
+            sortByDate: { sortByDate($0) },
             togglePreview: { showPreview.toggle() },
             isPartsShown: showParts,
             toggleParts: { showParts.toggle() },
@@ -1534,6 +1543,11 @@ private struct CollectionDetailPane<Banner: View>: View {
                             .padding(.top, 4)
                     }
                 } else {
+                    // L173: what the last Sort by Date did, and its Undo, at the top of the list it sorted. Untagged, so
+                    // selection skips it.
+                    if let dateSort, dateSort.stands(in: sortedEntries) {
+                        CollectionDateSortLine(sort: dateSort) { undoDateSort() }
+                    }
                     let duplicateKeys = duplicateDocumentKeys
                     let outline = CollectionOutline.linearize(sortedEntries)
                     // #1619, decision 22: a smart collection's rows are only the entries it keeps, its apparatus; its
@@ -1571,6 +1585,7 @@ private struct CollectionDetailPane<Banner: View>: View {
                 }
             }.measuresLastRows()
             .listStyle(.inset)
+            .modifier(CollectionDateSortReveal(sort: dateSort))
             // ↩ toggles the selected entry's inspector (A7) — same action as the
             // row's ⓘ button, gated to the kinds the inspector supports. Fires only
             // while focus is inside the List (an in-row text field consumes its own
@@ -1953,11 +1968,7 @@ private struct CollectionDetailPane<Banner: View>: View {
                          defaultValue: "Add documents, a section heading, a note block, passages, or a generated apparatus block"))
 
             Menu {
-                ForEach(CollectionDateSortScope.allCases, id: \.self) { scope in
-                    Button { sortByDate(scope) } label: {
-                        Label(scope.displayLabel, systemImage: scope.systemImage)
-                    }
-                }
+                CollectionDateSortItems(sort: sortByDate)
             } label: {
                 // Composer v2 §Export: the trigger reads "Sort" (the menu supplies the ⌄); the two
                 // date-sort scopes live inside.
@@ -1966,7 +1977,7 @@ private struct CollectionDetailPane<Banner: View>: View {
             }
             .accessibilityLabel(String(localized: "collection.sort.date.accessibility",
                                        defaultValue: "Sort by date"))
-            .disabled(sortedEntries.isEmpty)
+            .disabled(!offersDateSort)
 
             // L84: opened from its button, the popover brings no pointed part into view.
             Button { settingsReveal = nil; showCollectionSettingsPopover = true } label: {
@@ -2144,8 +2155,14 @@ private struct CollectionDetailPane<Banner: View>: View {
         try? modelContext.save()
     }
 
-    /// Sorts `sortedEntries` in ascending chronological order, then persists the new
-    /// `sortOrder` values to SwiftData.
+    /// Whether *Sort by Date* has documents to put in order (`CollectionDateSort.isOffered(for:savedSearchId:)`, L173):
+    /// the toolbar's *Sort* and the Collection menu's.
+    private var offersDateSort: Bool {
+        CollectionDateSort.isOffered(for: sortedEntries, savedSearchId: collection.savedSearchId)
+    }
+
+    /// Sorts `sortedEntries` in ascending chronological order in the scope the reader chose, persists the new
+    /// `sortOrder` values to SwiftData, and keeps what the sort did for its line and its *Undo* (L173).
     ///
     /// **Sort key hierarchy (most precise wins):**
     /// 1. Per-document `date_iso` from `document_dates` (loaded asynchronously at pane entry).
@@ -2155,13 +2172,19 @@ private struct CollectionDetailPane<Banner: View>: View {
     ///    or genuinely lacks a date, so all documents from a later volume still sort after
     ///    those from an earlier volume.
     /// 3. `"9999"` sentinel — documents with no date information sort to the end.
-    private func sortByDate(_ scope: CollectionDateSortScope = .wholeCollection) {
+    private func sortByDate(_ scope: CollectionDateSortScope) {
         let manifest = appState.manifestStore.diffResult?.known
             ?? appState.manifestStore.bundledEntries
-        sortedEntries = CollectionEntryData.sortedByDate(
-            sortedEntries, documentDates: documentDates, manifest: manifest,
-            withinSections: scope == .withinSections)
-        reindexEntries()
+        dateSort = CollectionDateSort.apply(scope, to: &sortedEntries, in: collection,
+                                            documentDates: documentDates, manifest: manifest, after: dateSort)
+        try? modelContext.save()
+    }
+
+    /// Puts back the order the reader had before *Sort by Date* (L173), and takes its line away.
+    private func undoDateSort() {
+        dateSort?.undo(outline: &sortedEntries, in: collection)
+        dateSort = nil
+        try? modelContext.save()
     }
 
     // MARK: - Committing edits (#1413's shape on the Mac)

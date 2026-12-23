@@ -165,6 +165,7 @@ struct AppSourceTreeTests {
         "FRUSCoreKit/AnalyticsValueUnitTests.swift": "reads the kit's Analytics folder beside the app's, by two paths of its own",
         "FRUSCoreKit/SourceProvenanceDataTests.swift": "Swift Charts marks and their colour scale",
         "BackgroundTaskAppStateTests.swift": "the app's calls that start an index pass, held to AppState's count, which kit code cannot name; the kit's own calls run inside the pipeline methods those calls reach",
+        "BootStateHonestyTests.swift": "SwiftUI views that wait for AppState's search index, and what they draw where it would not open",
         "BrowseScopeTests.swift": "call sites of ScopeIndexView, a SwiftUI view",
         "BrowseTwoPaneMetricsTests.swift": "root selections on the browser's view model, an app type",
         "BundledArtifactProvenanceTests.swift": "lists FRUSExplorer/Resources, bundled data and not source",

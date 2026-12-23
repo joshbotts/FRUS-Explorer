@@ -6,13 +6,16 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+import CryptoKit
 import Foundation
 import Observation
 import SQLite3
 import SwiftData
 import SwiftUI
 import Testing
+import TipKit
 import UIKit
+import WebKit
 @testable import FRUSExplorer
 
 // MARK: - CorpusVolumePageFollowTests
@@ -1140,16 +1143,22 @@ private final class PassCount {
     init(_ value: Int) { self.value = value }
 }
 
-/// One of Browse's own pages, in a window of the test host's scene, so that its keyed loads run as SwiftUI runs them.
+/// One of Browse's own pages, or a document's, in a window of the test host's scene, so that its keyed loads run as
+/// SwiftUI runs them.
 @MainActor
 private final class HostedPage {
     private var window: UIWindow?
+    /// The page's own store, which holds the visits a document's page records.
+    let container: ModelContainer
 
     init(_ page: some View, in appState: AppState) throws {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
                                  "the test host has no window scene to host the page in")
+        // One thing can be presented over a page at a time, and the first document opened after the app is installed comes
+        // with a tip, so an alert that a test waits for would never appear (L173). A reader's tap closes the tip first.
+        Tips.hideAllTipsForTesting()
         let window = UIWindow(windowScene: scene)
-        let container = try ModelContainer.makeTestContainer()
+        container = try ModelContainer.makeTestContainer()
         window.rootViewController = UIHostingController(
             rootView: NavigationStack { page }.environment(appState).modelContainer(container))
         window.isHidden = false
@@ -1164,6 +1173,58 @@ private final class HostedPage {
         window?.rootViewController = nil
         window = nil
         return await eventually(timeout: .seconds(2)) { controller == nil }
+    }
+
+    /// The web view a document's page draws its document in, once the page has read it.
+    var webView: WKWebView? {
+        var views: [UIView] = window.map { [$0] } ?? []
+        while let view = views.popLast() {
+            if let web = view as? WKWebView { return web }
+            views += view.subviews
+        }
+        return nil
+    }
+
+    /// How many visits a document's page has recorded, which it does each time it reads its document.
+    var visits: Int { (try? container.mainContext.fetchCount(FetchDescriptor<ReadingHistoryEntry>())) ?? -1 }
+
+    /// Follows the first cross-reference in the document, as a tap on it does, once the page has drawn one.
+    func followCrossReference() async -> Bool {
+        let script = """
+            (() => {
+              const link = document.querySelector('a.cross-ref');
+              if (!link) { return false; }
+              link.click();
+              return true;
+            })()
+            """
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(10))
+        while clock.now < deadline {
+            if let web = webView, let followed = try? await web.evaluateJavaScript(script) as? Bool, followed { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return false
+    }
+
+    /// The alert over the page, or `nil`.
+    var alert: UIAlertController? { window?.rootViewController?.presentedViewController as? UIAlertController }
+
+    /// The kind of thing that is presented over the page, for a failure to name.
+    var presented: String { window?.rootViewController?.presentedViewController.map { "\(type(of: $0))" } ?? "nothing" }
+
+    /// What the popover over the page points at, in the window's points, or `nil` where there is no popover.
+    var popoverAnchor: CGRect? {
+        guard let window, let popover = window.rootViewController?.presentedViewController?.popoverPresentationController
+        else { return nil }
+        guard let view = popover.sourceView else { return popover.sourceItem?.frame(in: window) }
+        return view.convert(popover.sourceRect.isNull ? view.bounds : popover.sourceRect, to: window)
+    }
+
+    /// Takes what is presented over the page down, so that the page can be closed.
+    func dismissPresented() async -> Bool {
+        window?.rootViewController?.dismiss(animated: false)
+        return await eventually { window?.rootViewController?.presentedViewController == nil }
     }
 }
 
@@ -1192,6 +1253,829 @@ private final class DrawnMarks {
     }
 }
 
+// MARK: - DocumentPageFollowsItsVolumeTests
+
+/// A document opened while its volume isn't on the device, as from a note, a collection or History, is read when the
+/// volume arrives (L173, the owner's answer 752).
+///
+/// Until L173 its page said *Volume Not Downloaded* until the reader opened the document again. The iPhone's and iPad's
+/// page is run here, in a window, over the library above, whose downloads and removals reach it by the app's own steps.
+/// The Mac's page shares the follower, and the rest of it is read from its source, since nothing on the Mac runs a unit
+/// test. The check copy walked it before and after.
+///
+/// Version history:
+///   1.0 — L173: initial implementation
+@Suite("A document's page reads its document when its volume arrives (answer 752)")
+@MainActor
+struct DocumentPageFollowsItsVolumeTests {
+
+    /// The document the pages here show, the second of its volume's three.
+    fileprivate static let document = DocumentBrowserEntry(documentId: "d2", volumeId: WiredLibrary.volumeId,
+                                                           header: "Document 2")
+
+    /// Gives a page time to do what it should not: read its document again, or before its volume is here. What a page
+    /// waits for on its way to saying that it can't is one question to the index and one to the disk.
+    private static func settle() async { try? await Task.sleep(for: .milliseconds(500)) }
+
+    @Test("A page opened before its volume is here reads its document when the volume arrives, and records one visit")
+    func aWaitingPageReads() async throws {
+        let arrival = WiredLibrary.delivering(WiredLibrary.file(documents: 3))
+        try await WiredLibrary.with(documents: nil, transfer: arrival) { library in
+            let page = try HostedPage(DocumentView(entry: Self.document), in: library.appState)
+            await Self.settle()
+            #expect(page.webView == nil)
+            #expect(page.visits == 0, "a page that waits for its volume is recorded as a visit")
+            #expect(await library.download() == .queued)
+            #expect(await eventually { page.webView != nil },
+                    "the volume is here, and its document's page says it isn't until the document is opened again")
+            try #require(await eventually { library.appState.isVolumeIndexed(WiredLibrary.volumeId) })
+            await Self.settle()
+            #expect(page.visits == 1, "one opening of the document is recorded \(page.visits) times")
+            _ = await page.close()
+        }
+    }
+
+    /// What covers a page while its volume arrives: another page pushed over it, or another tab.
+    enum Cover: CaseIterable { case page, tab }
+
+    @Test("A page behind another one, or behind another tab, reads its document when the reader comes back to it",
+          arguments: Cover.allCases)
+    func aCoveredPageReads(under cover: Cover) async throws {
+        let arrival = WiredLibrary.delivering(WiredLibrary.file(documents: 3))
+        try await WiredLibrary.with(documents: nil, transfer: arrival) { library in
+            let state = CoverState()
+            let page = try HostedPage(CoveredReader(cover: cover, state: state), in: library.appState)
+            await Self.settle()
+            state.isUp = true
+            await Self.settle()
+            #expect(await library.download() == .queued)
+            try #require(await eventually { library.appState.isVolumeIndexed(WiredLibrary.volumeId) })
+            await Self.settle()
+            state.isUp = false
+            #expect(await eventually { page.webView != nil },
+                    "the volume arrived behind another \(cover), and the page says it isn't here")
+            await Self.settle()
+            #expect(page.visits == 1, "one opening of the document is recorded \(page.visits) times")
+            _ = await page.close()
+        }
+    }
+
+    /// Held before L173 as well: a page with a document in it asks nothing of its volume.
+    @Test("A document already read stays when its volume is removed, and isn't read again when the volume comes back")
+    func aReadPageStays() async throws {
+        let back = WiredLibrary.delivering(WiredLibrary.file(documents: 3))
+        try await WiredLibrary.with(documents: 3, transfer: back) { library in
+            let page = try HostedPage(DocumentView(entry: Self.document), in: library.appState)
+            try #require(await eventually { page.webView != nil }, "precondition: the page reads its document")
+            let drawn = page.webView
+            try await library.manager.deleteVolume(volumeId: WiredLibrary.volumeId)
+            try #require(await eventually { !library.appState.isVolumeDownloaded(WiredLibrary.volumeId) })
+            await Self.settle()
+            #expect(page.webView === drawn, "the document leaves the screen with its volume")
+            #expect(await library.download() == .queued)
+            try #require(await eventually { library.appState.isVolumeIndexed(WiredLibrary.volumeId) })
+            await Self.settle()
+            #expect(page.webView === drawn)
+            #expect(page.visits == 1, "the volume's return is recorded as a visit")
+            _ = await page.close()
+        }
+    }
+
+    /// Held before L173 as well, by an observer of the iPhone's and iPad's page alone (F-19). The Mac's page looked for
+    /// two seconds and gave up, so this start takes longer than that.
+    @Test("A page opened before the app has started reads its document once it has, however long that takes")
+    func anEarlyPageReads() async throws {
+        try await WiredLibrary.with(documents: 3, transfer: WiredLibrary.held) { library in
+            library.appState.downloadManager = nil
+            let page = try HostedPage(DocumentView(entry: Self.document), in: library.appState)
+            try await Task.sleep(for: .milliseconds(2_500))
+            #expect(page.webView == nil && page.visits == 0)
+            library.appState.downloadManager = library.manager
+            #expect(await eventually { page.webView != nil }, "the app has started, and the page still waits for it")
+            await Self.settle()
+            #expect(page.visits == 1, "one opening of the document is recorded \(page.visits) times")
+            _ = await page.close()
+        }
+    }
+
+    @Test("The follower loads a waiting page once, and asks the index again when a pass over its volume first ends")
+    func theFollowerLoadsOnce() async throws {
+        let arrival = WiredLibrary.delivering(WiredLibrary.file(documents: 3))
+        try await WiredLibrary.with(documents: nil, transfer: arrival) { library in
+            let reader = FollowedReader(waitsFor: [.volumeMissing])
+            let page = try HostedPage(FollowedReaderView(reader: reader), in: library.appState)
+            #expect(await library.download() == .queued)
+            #expect(await eventually { reader.loads == 1 && reader.indexReads == 1 },
+                    "the volume is here and indexed: loaded \(reader.loads) times, asked the index \(reader.indexReads)")
+            // Its document read, the page waits for nothing: the volume can go and come back.
+            try await library.manager.deleteVolume(volumeId: WiredLibrary.volumeId)
+            try #require(await eventually { !library.appState.isVolumeDownloaded(WiredLibrary.volumeId) })
+            await Self.settle()
+            #expect(await library.download() == .queued)
+            #expect(await eventually { reader.indexReads == 2 })
+            // An update leaves the file and the index's rows in place throughout, and has a reload of its own.
+            #expect(await library.download(force: true) == .queued)
+            try #require(await eventually { library.appState.finishedIndexingPasses[WiredLibrary.volumeId] == 3 })
+            await Self.settle()
+            #expect(reader.loads == 1, "a document already read is loaded again")
+            #expect(reader.indexReads == 2)
+            _ = await page.close()
+        }
+    }
+
+    /// SwiftUI runs one `onChange` twice in a frame at most, and drops a third change for good. The volume's arrival is the
+    /// first change to what the follower hears and the page's load the second. The index reads a small volume in that frame
+    /// too, and here it always does.
+    @Test("The index's answer is heard though it comes in the frame that loads the page")
+    func theFollowerHearsTheIndexAsItLoads() async throws {
+        try await WiredLibrary.with(documents: nil, transfer: WiredLibrary.held) { library in
+            let reader = FollowedReader(waitsFor: [.volumeMissing])
+            reader.onceLoaded = { library.appState.markVolumeIndexed(WiredLibrary.volumeId) }
+            let page = try HostedPage(FollowedReaderView(reader: reader), in: library.appState)
+            await Self.settle()
+            try WiredLibrary.file(documents: 3).write(to: library.manager.volumeURL(for: WiredLibrary.volumeId),
+                                                      atomically: true, encoding: .utf8)
+            library.appState.volumeFilesDidChange()
+            #expect(await eventually { reader.loads == 1 && reader.indexReads == 1 },
+                    "loaded \(reader.loads) times, asked the index \(reader.indexReads)")
+            _ = await page.close()
+        }
+    }
+
+    /// The Mac's window that comes back with the app, on a document whose volume was removed.
+    @Test("The follower loads a page that waits for the app to start, and again when its volume arrives")
+    func theFollowerHearsTheStart() async throws {
+        let arrival = WiredLibrary.delivering(WiredLibrary.file(documents: 3))
+        try await WiredLibrary.with(documents: nil, transfer: arrival) { library in
+            library.appState.downloadManager = nil
+            let reader = FollowedReader(waitsFor: [.awaitingBoot, .volumeMissing])
+            let page = try HostedPage(FollowedReaderView(reader: reader), in: library.appState)
+            await Self.settle()
+            #expect(reader.loads == 0)
+            library.appState.downloadManager = library.manager
+            #expect(await eventually { reader.loads == 1 }, "the app has started, and the page isn't told")
+            await Self.settle()
+            #expect(reader.loads == 1, "the page is loaded again while its volume isn't here")
+            #expect(await library.download() == .queued)
+            #expect(await eventually { reader.loads == 2 && reader.indexReads == 1 })
+            _ = await page.close()
+
+            // One wait that gives way to the other with both answers yes: the volume came in between.
+            let quick = FollowedReader(waitsFor: [.awaitingBoot, .volumeMissing])
+            let second = try HostedPage(FollowedReaderView(reader: quick), in: library.appState)
+            await Self.settle()
+            quick.load()
+            #expect(await eventually { quick.loads == 2 }, "a volume that arrived as the page began to wait is missed")
+            _ = await second.close()
+        }
+    }
+
+    @Test("A page that waits for another volume, or is given another document in place, is left to its own load")
+    func theFollowerKeepsToItsVolume() async throws {
+        let arrival = WiredLibrary.delivering(WiredLibrary.file(documents: 3))
+        try await WiredLibrary.with(documents: nil, transfer: arrival) { library in
+            let reader = FollowedReader(volumeId: "frus1969-76v02", waitsFor: [.volumeMissing])
+            let page = try HostedPage(FollowedReaderView(reader: reader), in: library.appState)
+            await Self.settle()
+            #expect(await library.download() == .queued)
+            try #require(await eventually { library.appState.isVolumeIndexed(WiredLibrary.volumeId) })
+            await Self.settle()
+            #expect(reader.loads == 0 && reader.indexReads == 0, "another volume's arrival loads the page")
+            // An iPad's reader takes the document in the volume that is here, which that document's load reads.
+            reader.volumeId = WiredLibrary.volumeId
+            await Self.settle()
+            #expect(reader.loads == 0 && reader.indexReads == 0, "the document given in place is loaded twice")
+            _ = await page.close()
+        }
+    }
+
+    /// The app's source folder.
+    private static let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("FRUSExplorer")
+
+    /// The app's file at `relative`, with each run of white space as one space.
+    private static func source(_ relative: String) throws -> String {
+        try String(contentsOf: app.appendingPathComponent(relative), encoding: .utf8)
+            .replacing(/\s+/, with: " ")
+    }
+
+    @Test("The Mac's page waits for the app's start and for its volume, and records a visit once the document is read")
+    func theMacsPageFollows() throws {
+        let page = try Self.source("App/MacDocumentView.swift")
+        #expect(page.contains("""
+            .modifier(DocumentLoadFollower(volumeId: entry.volumeId, gate: loadGate, \
+            load: { Task { await loadDocument() } }, \
+            readIndexAgain: { Task { await readNeighbors(); await readRevision() } }))
+            """), "the page no longer hears its volume arrive")
+        #expect(page.contains("""
+            guard let dm = appState.downloadManager else { loadGate = .awaitingBoot return }
+            """), "the page no longer waits for the app's start")
+        let load = try #require(page.range(of: "private func loadDocument() async {"))
+        let loadEnd = try #require(page.range(of: "private func readNeighbors() async {", range: load.upperBound..<page.endIndex))
+        #expect(!page[load.upperBound..<loadEnd.lowerBound].contains("Task.sleep"), "the page looks for so long and gives up")
+        // What the body draws comes from what the page found as it loaded, not from the disk, which no view hears
+        // change: asked there, it answered that the volume was here, and the page said *Could not load document*.
+        let start = try #require(page.range(of: "var body: some View {"))
+        let end = try #require(page.range(of: ".task {", range: start.upperBound..<page.endIndex))
+        let body = page[start.upperBound..<end.lowerBound]
+        #expect(!body.contains(".isVolumeDownloaded("), "the page asks the disk as it draws")
+        let missing = try #require(body.range(of: "} else if loadGate == .volumeMissing {"))
+        let failed = try #require(body.range(of: "} else if let error = vm.loadError {"))
+        #expect(missing.upperBound < failed.lowerBound, "a volume that isn't here is drawn as a document that can't load")
+        #expect(page.contains("""
+            if vm.renderModel != nil { \
+            vm.recordReadingHistory(projectId: appState.activeProjectId, in: modelContext) }
+            """), "a page that waits for its volume is recorded as a visit")
+    }
+
+    @Test("What a page and its rail show from the index is asked for again once the index has read the volume")
+    func theIndexIsAskedAgain() throws {
+        #expect(try Self.source("DocumentView/DocumentView.swift").contains("""
+            .modifier(DocumentLoadFollower(volumeId: entry.volumeId, gate: loadGate, \
+            load: loadIfItWaited, readIndexAgain: readIndexAgain))
+            """))
+        let rail = try Self.source("DocumentView/ResearchRailView.swift")
+        #expect(rail.contains(".task(id: indexKey) { await loadClassification() }"), """
+            a document read before its volume is indexed has no type to correct in the rail until it's opened again
+            """)
+        #expect(rail.contains("""
+            [entry.volumeId, entry.documentId, \
+            appState.isVolumeIndexed(entry.volumeId) ? "indexed" : "not indexed"]
+            """))
+    }
+}
+
+/// Whether something covers a page.
+@MainActor
+@Observable
+private final class CoverState {
+    var isUp = false
+}
+
+/// A document's page that another page, or another tab, can cover, as in Browse's stack and between the app's tabs.
+private struct CoveredReader: View {
+    let cover: DocumentPageFollowsItsVolumeTests.Cover
+    @Bindable var state: CoverState
+
+    var body: some View {
+        switch cover {
+        case .page:
+            DocumentView(entry: DocumentPageFollowsItsVolumeTests.document)
+                .navigationDestination(isPresented: $state.isUp) { Color.clear }
+        case .tab:
+            TabView(selection: $state.isUp) {
+                Tab("Reader", systemImage: "doc.text", value: false) {
+                    DocumentView(entry: DocumentPageFollowsItsVolumeTests.document)
+                }
+                Tab("Another", systemImage: "gear", value: true) { Color.clear }
+            }
+        }
+    }
+}
+
+/// What `DocumentLoadFollower` is told of a page, and what it has asked the page to do.
+@MainActor
+@Observable
+private final class FollowedReader {
+    var volumeId: String
+    /// What the page waits for, first to last: each load finds the next of them, and the last one reads the document.
+    private var waits: [DocumentLoadGate]
+    private(set) var loads = 0
+    private(set) var indexReads = 0
+    /// What else comes about in the frame that loads the page, once the page has stopped waiting.
+    var onceLoaded: () -> Void = {}
+
+    init(volumeId: String = WiredLibrary.volumeId, waitsFor waits: [DocumentLoadGate]) {
+        self.volumeId = volumeId
+        self.waits = waits
+    }
+
+    var gate: DocumentLoadGate { waits.first ?? .open }
+
+    func load() {
+        loads += 1
+        waits = Array(waits.dropFirst())
+    }
+
+    func readIndexAgain() { indexReads += 1 }
+}
+
+/// A view that follows its volume as a document's page does.
+private struct FollowedReaderView: View {
+    let reader: FollowedReader
+
+    var body: some View {
+        Color.clear.modifier(DocumentLoadFollower(volumeId: reader.volumeId, gate: reader.gate,
+                                                  load: reader.load, readIndexAgain: reader.readIndexAgain))
+            .onChange(of: reader.gate) { reader.onceLoaded() }
+    }
+}
+
+// MARK: - UnlistedCrossReferenceTests
+
+/// What the reader is told and offered when a cross-reference goes into a volume that isn't on this device: the
+/// download, where the app's catalogue has an address for the volume, and that the app can't download it where it
+/// hasn't (L173). Until L173 the alert offered **Download Volume** for both, and for a volume the catalogue doesn't list
+/// the button did nothing.
+///
+/// The document is read and its link followed in the page itself, and the alert is the one UIKit was given. The Mac's
+/// is read from its source (`CorpusBrowserFollowsTheLibraryWiringTests`).
+///
+/// Version history:
+///   1.0 — L173: initial implementation
+@Suite("A cross-reference into a volume the app can't download offers no download")
+@MainActor
+struct UnlistedCrossReferenceTests {
+
+    /// A volume that isn't here, and what the alert over a document that refers to it says and offers.
+    struct Reference: CustomTestStringConvertible, Sendable {
+        let volumeId: String
+        let message: String
+        let buttons: [String]
+        var testDescription: String { volumeId }
+    }
+
+    /// The first is in no catalogue. The second is listed, and its alert is as it was.
+    nonisolated static let references = [
+        Reference(volumeId: "frus1961-63v99",
+                  message: "The app can’t download the linked document’s volume, frus1961-63v99, because its catalog "
+                    + "doesn’t list it. If you added the volume from your own file, add that file again in Settings → "
+                    + "Volumes & Storage.",
+                  buttons: ["View Connections", "Cancel"]),
+        Reference(volumeId: "frus1961-63v14",
+                  message: "The linked document is in FRUS, 1961–1963, vol. XIV, which isn’t downloaded yet. Download the "
+                    + "volume to open the document, or view how the two documents connect.",
+                  buttons: ["Download Volume", "View Connections", "Cancel"]),
+    ]
+
+    @Test("The alert says why the app can't download a volume, and offers a download only where one can start",
+          arguments: references)
+    func theAlertOffersWhatCanBeDone(for reference: Reference) async throws {
+        try await WiredLibrary.with(documents: 3, transfer: WiredLibrary.held) { library in
+            let link = "See <ref target=\"\(reference.volumeId)#d5\">Document 5</ref>."
+            try WiredLibrary.file(documents: 3).replacing("body text", with: link)
+                .write(to: library.manager.volumeURL(for: WiredLibrary.volumeId), atomically: true, encoding: .utf8)
+            let page = try HostedPage(DocumentView(entry: DocumentPageFollowsItsVolumeTests.document),
+                                      in: library.appState)
+            try #require(await page.followCrossReference(), "precondition: the document draws its cross-reference")
+            try #require(await eventually { page.alert != nil }, "the reference into a missing volume says nothing")
+            #expect(page.alert?.title == "Volume Not Downloaded")
+            #expect(page.alert?.message == reference.message)
+            #expect(page.alert?.actions.compactMap(\.title) == reference.buttons)
+            #expect(await page.dismissPresented())
+            _ = await page.close()
+        }
+    }
+}
+
+// MARK: - RemovalQuestionTests
+
+/// The question before a note or a highlight is deleted points at what the reader is asked about (L173, the owner's
+/// answer 794).
+///
+/// On iPhone and iPad a confirmation is a popover, whose arrow points at the view that carries it (#1357). These three
+/// hung on the whole page or sheet, so the arrow pointed at no note and at no highlight. A highlight has no button of
+/// its own, so the reader's question hangs on a clear view laid over the letter that was tapped, and its place comes
+/// from the page. The other two hang on the note's row and on the highlight's own **Remove…**.
+///
+/// The reader's page is read, highlighted and tapped here as it runs, and the place is the one UIKit was given for the
+/// popover. Nothing here can press a context menu or a button, so the other two are read from their source. All three
+/// were looked at on an iPhone and an iPad.
+///
+/// Version history:
+///   1.0 — L173: initial implementation
+@Suite("The question before a deletion points at what it's about (answer 794)")
+@MainActor
+struct RemovalQuestionTests {
+
+    /// How the reader has the page when they tap a highlight, and the word that's highlighted.
+    struct Reading: CustomTestStringConvertible, Sendable {
+        let testDescription: String
+        let word: String
+        let magnification: Double
+    }
+
+    /// The first word is on the page's first screen. The other is in its twentieth paragraph.
+    nonisolated static let readings = [
+        Reading(testDescription: "as it opens", word: "p02w10", magnification: 1),
+        Reading(testDescription: "scrolled", word: "p20w15", magnification: 1),
+        Reading(testDescription: "scrolled and magnified", word: "p20w15", magnification: 2),
+    ]
+
+    /// A word's box, as JavaScript that a script here can start with: `box` in the page's client points.
+    private static func finding(_ word: String) -> String {
+        """
+        const texts = document.createTreeWalker(document.querySelector('.frus-document'), NodeFilter.SHOW_TEXT);
+        let found = texts.nextNode();
+        while (found && !found.data.includes('\(word)')) { found = texts.nextNode(); }
+        const letters = new Range(), first = found.data.indexOf('\(word)');
+        letters.setStart(found, first);
+        letters.setEnd(found, first + \(word.count));
+        const box = letters.getBoundingClientRect();
+        """
+    }
+
+    /// The numbers `script` returns as an array, once it returns `count` of them; `nil` before that.
+    private static func numbers(_ count: Int, from script: String, in web: WKWebView) async -> [Double]? {
+        let numbers = (try? await web.evaluateJavaScript("(() => { \(script) })()")) as? [NSNumber]
+        return numbers?.count == count ? numbers?.map(\.doubleValue) : nil
+    }
+
+    /// Magnifies the page and brings `word` to the middle of the view, as far as the page goes, as fingers do. Says
+    /// where in the window the word then stands, by the scroll view's own numbers, once the page has heard of both.
+    ///
+    /// A page that has just loaded can still put its view back at the top and at its own size, so this is done again
+    /// until the page keeps it.
+    private static func bring(_ word: String, magnified scale: CGFloat, in web: WKWebView) async throws -> CGRect {
+        let scroll = web.scrollView
+        var heard: [Double]?
+        for _ in 0..<10 {
+            let place = try #require(await numbers(4, from: """
+                \(finding(word)) const page = document.documentElement.getBoundingClientRect();
+                return [box.x - page.x, box.y - page.y, box.width, box.height];
+                """, in: web), "\(word) isn't on the page").map { $0 * scale }
+            let inPage = CGRect(x: place[0], y: place[1], width: place[2], height: place[3])
+            scroll.setZoomScale(scale, animated: false)
+            scroll.setContentOffset(
+                CGPoint(x: max(0, min(inPage.midX - scroll.bounds.width / 2, scroll.contentSize.width - scroll.bounds.width)),
+                        y: max(0, min(inPage.midY - scroll.bounds.height / 2, scroll.contentSize.height - scroll.bounds.height))),
+                animated: false)
+            // The page and its scroll view are in two processes, so their readings must agree. The page can say where it
+            // is before it has laid itself out there, so the word has to be in its reach as well.
+            var agreeing = 0
+            for _ in 0..<20 where agreeing < 3 {
+                try await Task.sleep(for: .milliseconds(50))
+                heard = await numbers(4, from: """
+                    \(finding(word)) const v = visualViewport;
+                    const reached = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+                    return [v.scale, v.pageLeft, v.pageTop, reached ? 1 : 0];
+                    """, in: web)
+                let agree = heard.map {
+                    abs($0[0] - scale) < 0.01 && abs(scroll.zoomScale - scale) < 0.01
+                        && abs($0[1] * scale - scroll.contentOffset.x) < 1
+                        && abs($0[2] * scale - scroll.contentOffset.y) < 1 && $0[3] == 1
+                }
+                agreeing = agree == true ? agreeing + 1 : 0
+            }
+            if agreeing == 3 { return scroll.convert(inPage, to: nil) }
+        }
+        return try #require(nil as CGRect?, """
+            precondition: the page stands at \(scroll.zoomScale)× and \(scroll.contentOffset), and says \(heard ?? [])
+            """)
+    }
+
+    @Test("Remove Highlight points at the letter that was tapped, wherever the page is", arguments: readings)
+    func theQuestionPointsAtTheHighlight(on reading: Reading) async throws {
+        try await WiredLibrary.with(documents: 3, transfer: WiredLibrary.held) { library in
+            let text = (1...40).map { p in (1...30).map { String(format: "p%02dw%02d", p, $0) }.joined(separator: " ") }
+                .joined(separator: "</p><p>")
+            let file = library.manager.volumeURL(for: WiredLibrary.volumeId)
+            try WiredLibrary.file(documents: 3).replacing("body text", with: text)
+                .write(to: file, atomically: true, encoding: .utf8)
+            let document = DocumentPageFollowsItsVolumeTests.document
+            let read = DocumentViewModel(entry: document, volumeEntry: nil, parser: FRUSDocumentParser())
+            await read.load(volumeURL: file)
+            let model = try #require(read.renderModel, "precondition: the document can be read")
+            let flat = buildFlatText(from: model)
+            let start = flat.utf16.distance(from: flat.startIndex, to: try #require(flat.range(of: reading.word)).lowerBound)
+
+            let page = try HostedPage(DocumentView(entry: document), in: library.appState)
+            page.container.mainContext.insert(DocumentHighlight(
+                volumeId: document.volumeId, documentId: document.documentId,
+                startOffset: start, endOffset: start + reading.word.utf16.count,
+                renderingVersion: ASTToRenderNodeConverter.renderingVersion(for: model)))
+            try page.container.mainContext.save()
+            try #require(await eventually { page.webView != nil }, "precondition: the page reads its document")
+            let web = try #require(page.webView)
+            var drawn: [Double]?
+            for _ in 0..<200 where drawn != [1] {
+                try await Task.sleep(for: .milliseconds(50))
+                drawn = await Self.numbers(1, from: "return [document.readyState === 'complete' ? CSS.highlights.size : 0];",
+                                           in: web)
+            }
+            try #require(drawn == [1], "precondition: the page draws its highlight")
+
+            let word = try await Self.bring(reading.word, magnified: reading.magnification, in: web)
+            let tapped = await Self.numbers(1, from: """
+                \(Self.finding(reading.word)) const x = box.x + box.width / 2, y = box.y + box.height / 2;
+                document.elementFromPoint(x, y).dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: y }));
+                return [1];
+                """, in: web)
+            try #require(tapped == [1], "precondition: the highlight is where a tap can reach it")
+            let pointsAtTheWord = await eventually(timeout: .seconds(5)) {
+                guard let anchor = page.popoverAnchor else { return false }
+                return abs(anchor.minY - word.minY) < 1 && abs(anchor.maxY - word.maxY) < 1
+                    && anchor.minX > word.minX - 1 && anchor.maxX < word.maxX + 1
+            }
+            #expect(pointsAtTheWord, """
+                the word is at \(word), and the question points at \(page.popoverAnchor.map { "\($0)" } ?? "nothing"), over \
+                \(page.presented)
+                """)
+            #expect(page.alert?.title == "Remove Highlight")
+            #expect(await page.dismissPresented())
+            _ = await page.close()
+        }
+    }
+
+    /// The app's file at `relative`, with each run of white space as one space.
+    private static func source(_ relative: String) throws -> String {
+        let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer")
+        return try String(contentsOf: app.appendingPathComponent(relative), encoding: .utf8).replacing(/\s+/, with: " ")
+    }
+
+    @Test("All Notes asks on the note's own row, and the review of changes on the highlight's own button")
+    func theOtherTwoHangOnWhatAsks() throws {
+        let notes = try Self.source("Research/AllNotesScreen.swift")
+        #expect(notes.contains(".buttonStyle(.plain) .modifier(NoteRowDeletion { delete(row) }) }.measuresLastRows()"),
+                "a note's row in the list no longer carries its own question")
+        #expect(notes.contains("""
+            .contextMenu { Button(role: .destructive) { isAsking = true } label: { \
+            Label(NoteEditorDialogCopy.deleteAction, systemImage: "trash") } } \
+            .modifier(DeleteNoteConfirmation(isPresented: $isAsking, delete: delete))
+            """), "the row's Delete no longer asks on the row")
+        #expect(!notes.contains(".confirmationDialog("), "All Notes asks from the page again, whose arrow points at no note")
+
+        let sheet = try Self.source("DocumentView/DocumentChangeReviewSheet.swift")
+        #expect(sheet.contains("""
+            RemoveHighlightButton { searches[highlight.id] = nil HighlightReview.delete(highlight, in: modelContext) \
+            appState.revisionReviewToken += 1 }
+            """), "a highlight's row no longer has a button that asks")
+        #expect(sheet.contains("""
+            { isAsking = true } .buttonStyle(.bordered) .controlSize(.small) \
+            .highlightRemovalConfirmation(isPresented: $isAsking, remove: remove)
+            """), "the button's question no longer hangs on the button")
+        #expect(sheet.components(separatedBy: "confirmationDialog(").count == 2, "the sheet asks from somewhere else too")
+    }
+}
+
+// MARK: - StorageCountsArrivalsTests
+
+/// Volumes & Storage counts and lists a volume that arrives while the page is open (L173, the owner's answer 761).
+///
+/// Until L173 the page measured as it opened and after its own removals, imports and passes: "5 of 553 downloaded", 35
+/// seconds after the sixth had arrived, with the sixth in no list. The iPhone's and iPad's page is run here, in a
+/// window, over the library above. The Mac's shares the model it draws from and the modifier that measures again, so
+/// that much of it is read from its source; the check copy walked it before and after.
+///
+/// Version history:
+///   1.0 — L173: initial implementation
+@Suite("Volumes & Storage counts a download that finishes while it's open (answer 761)")
+@MainActor
+struct StorageCountsArrivalsTests {
+
+    /// A second volume, for a queue of two.
+    private static let second = "frus1969-76v02"
+
+    /// The page, open over `library` and measured once, with what it draws from.
+    private static func openPage(over library: WiredLibrary) async throws -> (HostedPage, DownloadedVolumesListModel) {
+        // Without a connection the page asks GitHub for no catalogue.
+        library.appState.isOnline = false
+        let page = try HostedPage(VolumesStorageHubView(), in: library.appState)
+        let shown = library.appState.downloadedVolumes
+        try #require(await eventually { shown.report != nil }, "precondition: the page measures as it opens")
+        return (page, shown)
+    }
+
+    /// The page's sentence, over the catalogue's 553 volumes.
+    private static func sentence(_ shown: DownloadedVolumesListModel) -> String {
+        shown.heroContent(catalogCount: 553, interruptedCount: 0).status
+    }
+
+    @Test("A volume that arrives is counted and listed, and read as indexed once its pass ends")
+    func anArrivalIsCounted() async throws {
+        let arrival = WiredLibrary.delivering(WiredLibrary.file(documents: 3))
+        try await WiredLibrary.with(documents: nil, transfer: arrival) { library in
+            let (page, shown) = try await Self.openPage(over: library)
+            #expect(Self.sentence(shown) == "0 of 553 downloaded · nothing indexed yet")
+            #expect(await library.download() == .queued)
+            #expect(await eventually { shown.entries.map(\.volumeId) == [WiredLibrary.volumeId] },
+                    "the volume is here, and the page lists it nowhere until it is opened again")
+            #expect(await eventually { Self.sentence(shown) == "1 of 553 downloaded · all indexed · nothing needs attention" },
+                    "the volume is here and indexed, and the page says “\(Self.sentence(shown))”")
+            #expect(shown.indexState(of: WiredLibrary.volumeId) == .indexed)
+            _ = await page.close()
+        }
+    }
+
+    @Test("A queue is measured once it empties, not as each volume lands, and one the reader cancels is measured too")
+    func aCancelledQueueCountsWhatLanded() async throws {
+        let deliver = WiredLibrary.delivering(WiredLibrary.file(documents: 3))
+        // The first volume lands. The second goes on until the reader cancels it.
+        let transfer: DownloadManager.DownloadTask = { request in
+            guard request.url?.lastPathComponent == "volume.xml" else { return try await WiredLibrary.held(request) }
+            return try await deliver(request)
+        }
+        try await WiredLibrary.with(documents: nil, transfer: transfer) { library in
+            let (page, shown) = try await Self.openPage(over: library)
+            #expect(await library.manager.enqueueDownload(volumeId: Self.second, downloadUrl: "https://example.invalid/2.xml",
+                                                          force: false) == .queued)
+            #expect(await library.download() == .queued)
+            try #require(await eventually { library.appState.isVolumeIndexed(WiredLibrary.volumeId) })
+            #expect(shown.entries.isEmpty, "the whole library is measured for one volume of a queue")
+            await library.manager.cancelAll()
+            #expect(await eventually { shown.entries.map(\.volumeId) == [WiredLibrary.volumeId] },
+                    "the queue was cancelled, and the volume that had landed is listed nowhere")
+            #expect(Self.sentence(shown) == "1 of 553 downloaded · all indexed · nothing needs attention")
+            _ = await page.close()
+        }
+    }
+
+    @Test("A download that fails leaves the count as it was, with no error on the page")
+    func aFailedDownloadChangesNothing() async throws {
+        let library = WiredLibrary.file(documents: 3)
+        let transfer: DownloadManager.DownloadTask = { request in
+            guard request.url?.lastPathComponent == "volume.xml" else { throw URLError(.badServerResponse) }
+            return try await WiredLibrary.delivering(library)(request)
+        }
+        try await WiredLibrary.with(documents: 3, transfer: transfer) { library in
+            let (page, shown) = try await Self.openPage(over: library)
+            try #require(await eventually { Self.sentence(shown) == "1 of 553 downloaded · all indexed · nothing needs attention" })
+            #expect(await library.manager.enqueueDownload(volumeId: Self.second, downloadUrl: "https://example.invalid/2.xml",
+                                                          force: false) == .queued)
+            try #require(await eventually { library.appState.downloadFailures[Self.second] != nil },
+                         "precondition: the download fails for good")
+            try? await Task.sleep(for: .milliseconds(500))
+            #expect(Self.sentence(shown) == "1 of 553 downloaded · all indexed · nothing needs attention")
+            #expect(shown.loadError == nil)
+            _ = await page.close()
+        }
+    }
+
+    @Test("Between the two measurements a volume's row follows its own pass, and an unlisted volume waits for its report")
+    func eachPassIsHeard() {
+        let appState = AppState()
+        let shown = appState.downloadedVolumes
+        shown.report = StorageReport(
+            totalVolumesBytes: 20, totalIndexBytes: 0, totalSummariesBytes: 0, totalVectorBytes: 0,
+            totalModelBytes: 0, perVolume: ["frus1900", "frus1901"].map { VolumeStorageEntry(volumeId: $0, volumeFileBytes: 10) })
+        #expect(Self.sentence(shown) == "2 of 553 downloaded · 2 not yet indexed · nothing needs attention")
+        appState.markVolumeIndexed("frus1900")
+        #expect(shown.indexState(of: "frus1900") == .indexed)
+        #expect(Self.sentence(shown) == "2 of 553 downloaded · 1 not yet indexed · nothing needs attention")
+        // Arrived and read since the last measurement: in no count until the next, and right in it at once.
+        appState.markVolumeIndexed("frus1902")
+        #expect(Self.sentence(shown) == "2 of 553 downloaded · 1 not yet indexed · nothing needs attention")
+        appState.markVolumeIndexed("frus1901")
+        #expect(Self.sentence(shown) == "2 of 553 downloaded · all indexed · nothing needs attention")
+    }
+
+    @Test("The page and the list pushed over it measure when a queue empties and when its indexing ends, and not before")
+    func theTwoMeasurements() async throws {
+        let appState = AppState()
+        let counter = MeasurementCount()
+        let page = try HostedPage(Text(verbatim: "Volumes & Storage")
+            .modifier(MeasuresAgainAfterDownloads(measure: { counter.count += 1 })), in: appState)
+        func settle() async { try? await Task.sleep(for: .milliseconds(300)) }
+        await settle()
+        #expect(counter.count == 0, "opening the page is its own measurement's business")
+        appState.downloadQueue = ["frus1900", "frus1901"]
+        await settle()
+        appState.downloadQueue = ["frus1901"]
+        await settle()
+        #expect(counter.count == 0, "a volume that leaves the queue has the whole library measured")
+        let update = IndexingProgressUpdate(volumeId: "frus1900", stage: .reading, completedDocuments: 1, totalDocuments: 2,
+                                            docsPerSecond: 1)
+        appState.indexingBatch = IndexingBatch(total: 2, completed: 0, latest: update, volumeIds: ["frus1900", "frus1901"])
+        appState.downloadQueue = []
+        #expect(await eventually { counter.count == 1 }, "the queue has emptied, and nothing measures")
+        appState.indexingBatch?.completed = 1
+        await settle()
+        #expect(counter.count == 1, "a volume's pass has the whole library measured")
+        appState.indexingBatch = nil
+        #expect(await eventually { counter.count == 2 }, "the indexing has ended, and nothing measures")
+        _ = await page.close()
+    }
+
+    /// A volume's match file lands after its text, when the page has done measuring. The section that counts them is run
+    /// here in a window, and the size it hands to the page's hero is what is read.
+    @Test("A match file that lands, or goes with its volume, is counted, and the hero's size follows the count")
+    func aMatchFileIsCounted() async throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("match-files-\(UUID().uuidString)", isDirectory: true)
+        let published = folder.appendingPathComponent("published", isDirectory: true)
+        try FileManager.default.createDirectory(at: published, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let volumeId = WiredLibrary.volumeId, provenance = SemanticSetFixture.provenance
+        let file = SemanticVectorsArtifacts.volumeShard(
+            codes: Array(repeating: Array(repeating: 1, count: provenance.shippingDims), count: 3),
+            scales: [1, 1, 1], dims: provenance.shippingDims, provenance: provenance)
+        try file.write(to: published.appendingPathComponent("\(volumeId).vec"))
+        let store = SemanticShardStore(directory: folder.appendingPathComponent("device", isDirectory: true),
+                                       provenance: provenance, expectedCounts: [volumeId: 3])
+        let digest = SHA256.hash(data: file).map { String(format: "%02x", $0) }.joined()
+
+        try await WiredLibrary.with(documents: 3, transfer: WiredLibrary.held) { library in
+            let appState = library.appState
+            appState.semanticShardStore = store
+            appState.semanticShardFetcher = SemanticShardFetcher(
+                baseURL: published, expectations: [volumeId: .init(bytes: file.count, sha256: digest)])
+            let shown = appState.downloadedVolumes
+            shown.report = StorageReport(totalVolumesBytes: 20, totalIndexBytes: 7, totalSummariesBytes: 0,
+                                         totalVectorBytes: 0, totalFigureBytes: 3,
+                                         totalModelBytes: 0, perVolume: [VolumeStorageEntry(volumeId: volumeId, volumeFileBytes: 20)])
+            let page = try HostedPage(Form { SemanticStorageSection() }, in: appState)
+            try? await Task.sleep(for: .milliseconds(500))
+            #expect(shown.report?.totalVectorBytes == 0)
+
+            // With Download With Volumes on, as it is by default, whatever another suite has it at.
+            let key = SettingsKeys.autoDownloadSemanticShards, saved = UserDefaults.standard.object(forKey: key)
+            UserDefaults.standard.set(true, forKey: key)
+            appState.isOnline = true
+            let started = appState.fetchSemanticShardIfNeeded(for: volumeId, reason: .volumeDownloaded)
+            if let saved { UserDefaults.standard.set(saved, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+            try #require(started, "precondition: the match file is fetched as its volume is")
+            #expect(await eventually { shown.report?.totalVectorBytes == file.count },
+                    "the match file is here, and the page counts \(shown.report?.totalVectorBytes ?? -1) bytes of them")
+            #expect(shown.report?.grandTotalBytes == 30 + file.count, "the rest of the report was lost")
+            #expect(shown.entries.map(\.volumeId) == [volumeId])
+
+            // As the app's removal of a volume does (`theRemovalsSaySo`).
+            await store.removeShard(for: volumeId)
+            appState.semanticShardsDidChange()
+            #expect(await eventually { shown.report?.totalVectorBytes == 0 }, "a removed volume's match file is counted")
+
+            // A run of the reader's own, begun on a page they have since left, so that its end is all this one hears.
+            await appState.downloadAllSemanticShards()
+            #expect(await eventually { shown.report?.totalVectorBytes == file.count },
+                    "Download Missing Match Files has ended, and the page counts none of what it brought")
+            _ = await page.close()
+        }
+    }
+
+    @Test("A run of files is measured once at a time, and once more when they're all here, not once for each")
+    func aRunIsNotMeasuredFileByFile() async {
+        let gate = OneMeasurementAtATime(pause: .milliseconds(50))
+        let run = HeldMeasurement()
+        let opened = Task { await gate.ask(atOnce: true) { await run.measure() } }
+        #expect(await eventually { run.isHeld }, "a page that opens waits to measure")
+        for _ in 1...60 {
+            run.files += 1
+            await gate.ask(atOnce: false) { await run.measure() }
+        }
+        #expect(run.counted == [0], "a file has a measurement of its own, beside the one running")
+        run.release()
+        await opened.value
+        #expect(run.counted == [0, 60], "the files that came while the page measured are counted \(run.counted)")
+        run.files += 1
+        await gate.ask(atOnce: false) { await run.measure() }
+        #expect(run.counted == [0, 60, 61], "the next file isn't counted")
+    }
+
+    @Test("The reader's own press is measured at once, though files are landing")
+    func aPressIsMeasuredAtOnce() async {
+        let gate = OneMeasurementAtATime(pause: .seconds(3600))
+        let counter = MeasurementCount()
+        Task { await gate.ask(atOnce: false) { counter.count += 1 } }
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(counter.count == 0, "a file that lands doesn't wait for the next")
+        await gate.ask(atOnce: true) { counter.count += 1 }
+        #expect(await eventually { counter.count == 1 }, "the reader's press waits for the files that are landing")
+    }
+
+    @Test("Both platforms' pages measure again after a download, and so does the list iPhone and iPad push over theirs")
+    func bothPagesMeasureAgain() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func source(_ name: String) throws -> String {
+            try String(contentsOf: root.appending(path: "FRUSExplorer/Settings/\(name)"), encoding: .utf8)
+        }
+        let mount = ".modifier(MeasuresAgainAfterDownloads(measure: loadReport))"
+        let mac = try source("MacVolumesStorageHub.swift"), phone = try source("VolumesStorageHubView.swift")
+        #expect(mac.components(separatedBy: mount).count - 1 == 1, "the Mac's page keeps the count it opened with")
+        #expect(phone.components(separatedBy: mount).count - 1 == 2,
+                "the page on iPhone and iPad, or the list pushed over it, keeps the count it opened with")
+    }
+}
+
+/// How many times a page has measured.
+@MainActor
+private final class MeasurementCount {
+    var count = 0
+}
+
+/// A measurement whose first run goes on until it's let go, as one of a full library does while files land.
+@MainActor
+private final class HeldMeasurement {
+    /// The files on the device.
+    var files = 0
+    /// How many files each run found as it began.
+    private(set) var counted: [Int] = []
+    private var held: CheckedContinuation<Void, Never>?
+
+    /// Whether the first run has begun and not been let go.
+    var isHeld: Bool { held != nil }
+
+    func measure() async {
+        counted.append(files)
+        if counted.count == 1 { await withCheckedContinuation { held = $0 } }
+    }
+
+    func release() {
+        held?.resume()
+        held = nil
+    }
+}
+
 // MARK: - CorpusBrowserFollowsTheLibraryWiringTests
 
 /// The Mac Corpus Browser asks `AppState` what it draws, its page follows the answer, and the app's paths that take a
@@ -1208,6 +2092,8 @@ private final class DrawnMarks {
 ///          volume from the reader's own file say so (the owner's answer 738); and an open chapter whose volume has
 ///          gone offers its download
 ///   1.2 — L162: the Cross-Reference Graph window's list of volumes asks `AppState` too (the owner's answer 752)
+///   1.3 — L173 (the owner's answer 747): the page of a document in a volume the catalogue doesn't list says so, and so
+///          does the Mac's alert for a cross-reference into one
 struct CorpusBrowserFollowsTheLibraryWiringTests {
 
     /// The app's source folder.
@@ -1414,15 +2300,61 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
         #expect(!words.contains("Button"))
     }
 
+    @Test("A document of a volume the catalogue doesn't list says the app can't download it, with no button (answer 747)")
+    func aDocumentOfAnUnlistedVolumeSaysSo() throws {
+        // Each page keeps its title, and what it says and offers of a volume the catalogue lists.
+        let onPhone = try Self.source("DocumentView/DocumentView.swift").replacing(/\s+/, with: " ")
+        #expect(onPhone.contains("""
+            Text(appState.manifestStore.downloadableEntry(forVolumeId: entry.volumeId) == nil \
+            ? ReaderCopy.volumeNotListedDetail \
+            : ReaderCopy.volumeMissingDetail(volume: ReaderCopy.volumeName(
+            """), "an iPhone or iPad sends the reader to Browse for a volume that Browse doesn't list")
+        let onMac = try Self.source("App/MacDocumentView.swift").replacing(/\s+/, with: " ")
+        #expect(onMac.contains("let download = appState.manifestStore.downloadableEntry(forVolumeId: entry.volumeId)"))
+        #expect(onMac.contains("""
+            Text(download == nil ? ReaderCopy.volumeNotListedDetail \
+            : String(localized: "document.notDownloaded.detail",
+            """))
+        #expect(onMac.contains("""
+            } actions: { if let download { Button(String(localized: "document.notDownloaded.download",
+            """), "the Mac offers a download that can't start")
+    }
+
+    /// The iPhone's and iPad's alert is read as it is presented (`UnlistedCrossReferenceTests`).
+    @Test("The Mac's alert for a cross-reference into an unlisted volume names the volume, and has OK alone")
+    func theMacsAlertForAnUnlistedVolume() throws {
+        let page = try Self.source("App/MacDocumentView.swift").replacing(/\s+/, with: " ")
+        let start = try #require(page.range(of: "presenting: crossRefDownloadVolumeId ) { volumeId in"))
+        let end = try #require(page.range(of: ".alert(", range: start.upperBound..<page.endIndex))
+        let alert = page[start.upperBound..<end.lowerBound]
+        #expect(alert.contains("""
+            if let download = appState.manifestStore.downloadableEntry(forVolumeId: volumeId) { \
+            Button(String(localized: "document.crossref.download.confirm",
+            """), "the Mac's alert offers a download that can't start")
+        #expect(alert.contains("""
+            } else { Button(String(localized: "common.ok", defaultValue: "OK")) { crossRefDownloadVolumeId = nil } }
+            """), "an alert with nothing to download has something to cancel")
+        #expect(alert.contains("""
+            if appState.manifestStore.downloadableEntry(forVolumeId: volumeId) == nil { \
+            Text(ReaderCopy.crossReferenceNotListedMessage(volume: name)) } else {
+            """))
+        #expect(alert.contains("let name = ReaderCopy.volumeName(volumeId, entry: "))
+    }
+
     @Test("A removal and a reset say that a volume's file has gone")
     func theRemovalsSaySo() throws {
         let boot = try Self.source("App/FRUSExplorerApp.swift")
-        let start = try #require(boot.range(of: "onVolumeDeleted: indexPipeline.map { pipeline in"))
+        // Made without a pipeline since L173's part 12, which asks for it as a volume is removed.
+        let start = try #require(boot.range(of: "onVolumeDeleted: {"))
         let end = try #require(boot.range(of: "preferences: downloadPreferences", range: start.upperBound..<boot.endIndex))
-        #expect(boot[start.upperBound..<end.lowerBound].contains("appState.volumeFilesDidChange()"),
+        let removal = boot[start.upperBound..<end.lowerBound]
+        #expect(removal.contains("appState.volumeFilesDidChange()"),
                 "a volume removed in Settings is drawn as downloaded in the Corpus Browser again")
+        let matchFile = try #require(removal.range(of: "await appState.semanticShardStore?.removeShard(for: volumeId)"))
+        #expect(removal[matchFile.upperBound...].contains("await appState.semanticShardsDidChange()"),
+                "Volumes & Storage counts a removed volume's match file until the page is opened again")
         let reset = try Self.source("Settings/ResetService.swift")
-        #expect(reset.contains("appState.volumeFilesDidChange()"),
+        #expect(reset.contains("appState.volumeFilesDidChange()") && reset.contains("appState.semanticShardsDidChange()"),
                 "Reset Local Data deletes every file without saying so")
     }
 

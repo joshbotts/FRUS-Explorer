@@ -416,7 +416,12 @@ struct StorageHeroContent: Equatable, Sendable {
 ///          ``librarySummary(catalogCount:interruptedCount:)``, the hero both hubs draw
 ///   1.4 — L106 (#2104, answer 213): ``removeVolumes(_:in:context:remeasure:)`` flushes the counts
 ///          in memory of the word cloud and of Corpus Analytics once each volume's index rows are gone
-///   1.5 — L174 (the owner's answer 801): ``noteModelBytes(_:)``
+///   1.5 — L173 (the owner's answer 761): ``noteIndexed(_:)``, so "not yet indexed" follows each pass between the
+///          two measurements a queue of downloads has (`MeasuresAgainAfterDownloads`), and ``noteVectorBytes(_:)``, so the
+///          hero's size and bar follow the match files the Match Files section counts
+///   1.6 — L173 (answer 799): ``removeVolumes(_:in:context:remeasure:)`` removes the files when the app has no index,
+///          and leaves their rows to the index that opens next
+///   1.7 — L174 (the owner's answer 801): ``noteModelBytes(_:)``
 @MainActor
 @Observable
 final class DownloadedVolumesListModel {
@@ -482,6 +487,24 @@ final class DownloadedVolumesListModel {
         } catch {
             loadError = error.localizedDescription
         }
+    }
+
+    /// Takes in that the index has read `volumeId`, so that its row and the hero's "not yet indexed" follow the pass
+    /// that just ended, where they waited for the next measurement (L173, the owner's answer 761).
+    ///
+    /// `AppState.markVolumeIndexed(_:)` calls it at the end of each pass, and it asks nothing of the disk. A volume a
+    /// download has brought since the last measurement isn't in ``report`` yet; it is kept here for the one that will be.
+    func noteIndexed(_ volumeId: String) {
+        indexedVolumeIds.insert(volumeId)
+    }
+
+    /// Takes in what the match files take, as the Match Files section has just measured them, so that the hero's
+    /// size and its bar agree with the section below them (L173). Nothing else is measured again. The report counts the
+    /// same files (`DownloadManager.storageReport(indexDirectory:)`), but as the page opened: a volume's match file lands
+    /// after that, and **Remove Downloaded Match Files** left the bar with the files it had removed.
+    func noteVectorBytes(_ bytes: Int) {
+        guard let report, report.totalVectorBytes != bytes else { return }
+        self.report = report.countingVectors(as: bytes)
     }
 
     /// The hero's one-line state of a measured library, or `nil` while there is no report (#1476).
@@ -671,23 +694,24 @@ final class DownloadedVolumesListModel {
     ///
     /// - Parameters:
     ///   - volumeIds: The volumes to remove.
-    ///   - appState: Supplies the pipeline and the download manager. Without either this removes
-    ///     nothing, as each hub's own copy did.
+    ///   - appState: Supplies the pipeline and the download manager. Without a download manager this
+    ///     removes nothing. Without a pipeline, when the index would not open at the launch, it removes
+    ///     the files, and the rows go when the index next opens (`SearchIndexFile.noteRemoval(of:)`, L173).
     ///   - context: The main-actor context `AppState.refreshAfterCorpusChange(context:)` requires.
     ///   - remeasure: The calling hub's `loadReport()`, which writes its measurement here.
     func removeVolumes(_ volumeIds: [String],
                        in appState: AppState,
                        context: ModelContext,
                        remeasure: @MainActor () async -> Void) async {
-        guard let dm = appState.downloadManager,
-              let pipeline = appState.indexingPipeline else { return }
+        guard let dm = appState.downloadManager else { return }
+        let pipeline = appState.indexingPipeline
         await removeVolumes(
             volumeIds,
             unindex: { volumeId in
                 #if DEBUG
                 await UITestVolumeSeeder.holdStorageRemovalIfRequested()
                 #endif
-                try? await pipeline.removeVolume(volumeId)
+                try? await pipeline?.removeVolume(volumeId)
                 appState.markVolumeUnindexed(volumeId)
                 // Its rows are gone: flush the counts in memory of the word cloud (#2104) and of
                 // Corpus Analytics (answer 213), whose keys say nothing of what the index held.
@@ -699,7 +723,7 @@ final class DownloadedVolumesListModel {
             },
             remeasure: {
                 if volumeIds.count > 1 {
-                    try? await pipeline.vacuumIndex()
+                    try? await pipeline?.vacuumIndex()
                 }
                 appState.refreshAfterCorpusChange(context: context)
                 await remeasure()

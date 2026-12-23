@@ -79,6 +79,7 @@ import Charts
 ///         its shares in one fixed form
 ///   1.17 — 2026-12-21 (row L169, the owner's answer 738): the ranking's hint names the full list, which its button opens
 ///         wherever the chart has a bar
+///   1.18 — L173 (the owner's answer 799): Your Library says that the index would not open, where it counted for good
 private struct ArchivalAllUnitsPresentation: Identifiable {
     /// Fresh per presentation, which is all `.sheet(item:)` needs.
     let id = UUID()
@@ -1384,6 +1385,7 @@ struct ArchivalAnalyticsView: View {
         } else {
             loadingState(String(localized: "archival.library.loading",
                                 defaultValue: "Counting your indexed source notes…"))
+                .givesWayToIndexFailure(in: appState)
         }
     }
 

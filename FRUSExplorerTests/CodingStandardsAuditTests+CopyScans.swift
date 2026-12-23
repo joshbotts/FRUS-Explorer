@@ -3732,7 +3732,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 515
+    static let coverageBaselineCeiling = 507
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3763,7 +3763,6 @@ extension CodingStandardsAuditTests {
         #"analytics.saved.menu.help"#,
         #"analytics.saved.star.help"#,
         #"analytics.scope.menu.help"#,
-        #"analytics.unavailable.detail"#,
         #"analytics.viewMode.picker.help"#,
         #"analytics.yearRange.categoricalNote"#,
         #"analytics.yearRange.reset.help"#,
@@ -3867,7 +3866,6 @@ extension CodingStandardsAuditTests {
         #"chronology.chart.toggle.help"#,
         #"chronology.colors.help.v2"#,
         #"chronology.summary.capped"#,
-        #"chronology.unavailable.detail"#,
         #"chronology.undated.note"#,
         #"chronology.wordcloud.help"#,
         #"citation.batch.empty.detail"#,
@@ -3939,8 +3937,6 @@ extension CodingStandardsAuditTests {
         #"collection.ribbon.add.help"#,
         #"collection.richtext.link.help"#,
         #"collection.section.inspect.help"#,
-        #"collection.sort.date.scope.sections.help"#,
-        #"collection.sort.date.scope.whole.help"#,
         #"collection.toolbar.settings.help"#,
         #"collections.empty.description"#,
         #"collections.empty.description.picker"#,
@@ -4030,7 +4026,6 @@ extension CodingStandardsAuditTests {
         #"panel.subjects.chip.hint"#,
         #"people.corrections.footer"#,
         #"people.corrections.toolbar.help"#,
-        #"people.detail.career.source"#,
         #"people.detail.findMentions.help"#,
         #"people.detail.mergeManual.help"#,
         #"people.detail.possiblySame.footer"#,
@@ -4045,7 +4040,6 @@ extension CodingStandardsAuditTests {
         #"personAnalytics.decade.help"#,
         #"personAnalytics.export.relationship.help"#,
         #"personAnalytics.relationship.empty.detail"#,
-        #"personAnalytics.unavailable.detail"#,
         #"personCoMention.dock.empty"#,
         #"personCoMention.node.help"#,
         #"project.collections.manage.allAttached"#,
@@ -4122,7 +4116,6 @@ extension CodingStandardsAuditTests {
         #"search.token.editor.elsewhere.help"#,
         #"search.token.editor.facets.help"#,
         #"search.token.editor.facets.subject.help"#,
-        #"search.unavailable.detail"#,
         #"search.usertags.countFooter"#,
         #"semanticAnalytics.about.collapsed"#,
         #"semanticMap.a11y.region.hint"#,
@@ -4236,7 +4229,6 @@ extension CodingStandardsAuditTests {
         #"wordcloud.loading.subseries"#,
         #"wordcloud.loading.workingCorpus"#,
         #"wordcloud.tap.hint"#,
-        #"wordcloud.unavailable.detail"#,
         #"wordcloud.word.hide.global"#,
         #"wordcloud.word.hide.lens"#,
         #"workingCorpus.coverage.one %@ %@"#,

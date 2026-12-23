@@ -325,6 +325,7 @@ struct ArchivalNeighborsContent: View {
                     ProgressView(String(localized: "archivalNeighbors.preparingIndex",
                                         defaultValue: "Preparing your index…"))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .givesWayToIndexFailure(in: appState)
                 } else if isLoading {
                     ProgressView()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -583,6 +584,7 @@ struct ArchivalNeighborsContent: View {
 ///          `didLoad` — the `.task` sits on a branch-swapping `Group`, so per the
 ///          documented Group gotcha every query ran twice.
 ///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.5 — L173 (the owner's answer 799): an index that would not open is said, where the list prepared one for good
 struct ArchivalNeighborsSheet: View {
 
     /// Shared app state, used to navigate to a tapped neighbor.

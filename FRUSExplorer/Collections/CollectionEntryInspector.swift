@@ -1798,8 +1798,10 @@ struct CollectionEntryInspector: View {
             crossRefCount = inbound + outbound
         }
 
-        sourceNote = try? await appState.indexingPipeline?
+        // As the export asks for it (L173).
+        let stored = try? await appState.indexingPipeline?
             .fetchDocumentSourceNote(volumeId: vid, documentId: did)
+        sourceNote = SourceNoteParser.sourceNote(stored, inVolume: vid)
 
         isLoading = false
     }

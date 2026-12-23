@@ -29,6 +29,7 @@ import SwiftUI
 ///          not from the door that opened the document
 ///   1.4 — 2026-12-22 (plan of record row L165; the owner's answer 732): a row's chips are ``WhyRelatedChips``, on as
 ///          many lines as they need
+///   1.5 — L173 (the owner's answer 799): an index that would not open is said, where the list prepared one for good
 struct RelatedDocumentsContent: View {
 
     /// Shared app state — resolves the scope, runs the ranking, and receives the row-tap hand-off.
@@ -107,6 +108,7 @@ struct RelatedDocumentsContent: View {
                     ProgressView(String(localized: "related.preparingIndex",
                                         defaultValue: "Preparing your index…"))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .givesWayToIndexFailure(in: appState)
                 } else if isLoading {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if rows.isEmpty, offIndexLeads.documentCount == 0 {

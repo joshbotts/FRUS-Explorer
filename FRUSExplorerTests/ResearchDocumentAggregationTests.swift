@@ -612,6 +612,114 @@ struct ResearchDocumentRowTextTests {
     }
 }
 
+// MARK: - CitationMatchNameTests
+
+/// Citation Lookup names a document it found by its heading, its number and its volume's title (L173; the owner's answer
+/// 747). A result read "d23" over "frus1955-57v14", and a note *Batch* resolved "Resolved — frus1955-57v14 d23".
+///
+/// The headings are the volumes' own, as the index holds them.
+///
+/// Version history:
+///   1.0 — L173: initial implementation
+@Suite("Citation Lookup names what it finds (L173)")
+struct CitationMatchNameTests {
+
+    /// 1955–1957, Volume XIV, as every screen shows it.
+    private static let volumeXIV = "Foreign Relations of the United States, 1955–1957, Arab-Israeli Dispute, 1955, Volume XIV"
+
+    /// Facts as `CrossReferenceStore.documentTitleFacts(for:)` returns them for one document.
+    private func facts(_ header: String?, _ number: String?, note: Bool = false) -> DocumentDisplayTitle.Facts {
+        DocumentDisplayTitle.Facts(header: header, documentNumber: number, isEditorialNote: note)
+    }
+
+    @Test("A document found is named by its heading, over its number and its volume's title")
+    func namedByItsHeading() {
+        let name = CitationMatchName(
+            volumeId: "frus1955-57v14", documentId: "d23",
+            facts: facts("23. Telegram From the Embassy in Israel to the Department of State", "23"),
+            volumeTitle: Self.volumeXIV)
+        #expect(name.title == "Telegram From the Embassy in Israel to the Department of State")
+        #expect(name.detail == "Document 23 · \(Self.volumeXIV)")
+        #expect(name.heading == "23. Telegram From the Embassy in Israel to the Department of State",
+                "the reader's bar takes the heading whole, as from Search")
+    }
+
+    /// Several documents can begin on the page a citation names, and be telegrams between the same two people. "d474"
+    /// told them apart, so the number is on the row still.
+    @Test("Documents with one heading are told apart by their numbers")
+    func oneHeadingManyDocuments() {
+        let head = "The Chargé in the Soviet Union (Kennan) to the Secretary of State"
+        let numbers: [String] = ["474", "475", "476"]
+        let names = numbers.map {
+            CitationMatchName(volumeId: "frus1946v06", documentId: "d\($0)", facts: facts(head, $0), volumeTitle: "1946, VI")
+        }
+        #expect(names.map(\.title) == [head, head, head])
+        #expect(names.map(\.detail) == ["Document 474 · 1946, VI", "Document 475 · 1946, VI", "Document 476 · 1946, VI"])
+    }
+
+    @Test("A document printed without a number, and an editorial note, are named as the other lists name them")
+    func unnumberedAndEditorialNote() {
+        let potsdam = CitationMatchName(
+            volumeId: "frus1945Berlinv02", documentId: "d710a-1",
+            facts: facts("The Secretary of State to the Acting Secretary of State",
+                         "[Unnumbered document following Document 710 (#1)]"),
+            volumeTitle: "Potsdam, II")
+        #expect(potsdam.title == "The Secretary of State to the Acting Secretary of State")
+        #expect(potsdam.detail == "Unnumbered (d710a-1) · Potsdam, II")
+        let note = CitationMatchName(volumeId: "v", documentId: "d304", facts: facts("Editorial Note", "304", note: true),
+                                     volumeTitle: "V")
+        #expect(note.title == "Editorial Note 304")
+        #expect(note.heading == "Editorial Note 304")
+    }
+
+    @Test("An id stays where nothing else names the document or the volume, and is never offered as a heading")
+    func idsWhereNothingElseNamesIt() {
+        let unindexed = CitationMatchName(volumeId: "frus1955-57v14", documentId: "d23", facts: nil,
+                                          volumeTitle: Self.volumeXIV)
+        #expect(unindexed.title == "d23")
+        #expect(unindexed.detail == "Document 23 · \(Self.volumeXIV)")
+        #expect(unindexed.heading == nil)
+        // One of the corpus's seven documents with no heading at all, in a volume the catalog has no title for.
+        let headless = CitationMatchName(volumeId: "frus1861", documentId: "d7", facts: facts(nil, "7"), volumeTitle: nil)
+        #expect(headless.title == "d7")
+        #expect(headless.detail == "Document 7 · frus1861")
+        #expect(headless.heading == nil)
+        // An id that spells no number is given once.
+        let section = CitationMatchName(volumeId: "frus1861", documentId: "eta_d1", facts: nil, volumeTitle: "1861")
+        #expect(section.title == "eta_d1")
+        #expect(section.detail == "1861")
+    }
+
+    /// The rows draw the name, in all three modes, and no id of their own. The view needs a live form and an engine, so
+    /// its source is read.
+    @Test("A result and a resolved note draw the name, read before the row is shown")
+    func theRowsDrawTheName() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appending(path: "FRUSExplorer/Citation/CitationLookupView.swift"),
+                                encoding: .utf8)
+        #expect(source.contains("CitationResultRow(match: match, name: name(of: match), appState: appState)"))
+        let row = try #require(CitationLookupViewWiringTests.body(after: "private struct CitationResultRow: View",
+                                                                  in: source))
+        #expect(row.contains("Text(name.title) .font(.headline) Text(name.detail) .font(.caption) .foregroundStyle(.secondary)"),
+                "\(row)")
+        #expect(!row.contains("Text(match.documentId)") && !row.contains("Text(match.volumeId)"), "\(row)")
+        let resolved = try #require(CitationLookupViewWiringTests.body(
+            after: "private func batchOutcomeLabel(_ row: BatchCitationRow)", in: source))
+        #expect(resolved.contains("defaultValue: \"Resolved — %@\"), found?.title ?? \"\"))"), "\(resolved)")
+        #expect(resolved.contains("Text(found.detail)"), "\(resolved)")
+        #expect(!resolved.contains("volumeId"), "\(resolved)")
+
+        // Read before the row is shown, so that no row is drawn under its id first.
+        let lookup = try #require(CitationLookupViewWiringTests.body(after: "private func performLookup() async", in: source))
+        let read = try #require(lookup.range(of: "await readHeadings(of: matches)"), "\(lookup)")
+        let shown = try #require(lookup.range(of: "isSearching = false"), "\(lookup)")
+        #expect(read.upperBound <= shown.lowerBound, "\(lookup)")
+        let batch = try #require(CitationLookupViewWiringTests.body(after: "private func performBatchLookup() async",
+                                                                    in: source))
+        #expect(batch.contains("await readHeadings(of: Array(row.matches.prefix(1))) batchRows.append(row)"), "\(batch)")
+    }
+}
+
 #if os(iOS)
 // MARK: - ResearchRowHeadsTests
 

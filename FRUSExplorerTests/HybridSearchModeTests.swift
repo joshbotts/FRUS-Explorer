@@ -456,7 +456,7 @@ struct HybridSearchModeTests {
                 == "Match files for 1 volume are still downloading in the background. Searching again in a moment may find more.")
     }
 
-    /// The label a control in the Semantic Vectors section is declared with, read from its source.
+    /// The label a control in the Match Files section is declared with, read from its source.
     private static func storageSectionLabel(_ key: String) throws -> String {
         let source = try searchSurfaceSource("FRUSExplorer/Settings/SemanticStorageSection.swift")
         let call = try #require(source.range(of: "localized: \"\(key)\""), "\(key) is not declared")

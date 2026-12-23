@@ -30,11 +30,14 @@ import SwiftUI
 ///   1.0 — #900
 ///   1.1 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///      verb or pronoun a count governs agrees with it (the owner's answer 668)
+///   1.2 — L173 (the owner's answer 761): the count follows a match file that lands or goes while the page is open, and
+///      the hero's size and bar follow the count
 struct SemanticStorageSection: View {
 
     @Environment(AppState.self) private var appState
 
-    /// The current figures. Reloaded on appearance and after any action that changes them.
+    /// The current figures. Reloaded on appearance, after any action that changes them, and after a match file lands or
+    /// goes (L173).
     @State private var report: SemanticStorageReport = .unavailable
     /// Set while a destructive action runs, so the buttons cannot be pressed twice.
     @State private var busy = false
@@ -49,6 +52,8 @@ struct SemanticStorageSection: View {
     /// downloaded volumes (W-19 row L-6). Kept separate from `awaiting` so #926's default count is
     /// untouched: this number is only ever read by the button that states its own size.
     @State private var awaitingCorpusWide: [String] = []
+    /// Runs ``reload()`` once at a time: a run of downloads brings files faster than it counts them (L173).
+    @State private var measurement = OneMeasurementAtATime()
 
     var body: some View {
         Section {
@@ -89,7 +94,12 @@ struct SemanticStorageSection: View {
                 localized: "settings.vectors.footer.v4",
                 defaultValue: "The app can find documents on the same subject even when they use none of the same words. Each volume needs a small extra file for this, its match file, which downloads with the volume and is removed with it (unless you disabled this). Meaning searches need these files, and so do the semantic matches in Related Documents. The feature is experimental, and how well it works on nineteenth-century material is not yet established."))
         }
-        .task(id: reloadToken) { await reload() }
+        .task(id: reloadToken) { await measurement.ask(atOnce: true, reload) }
+        // L173: a volume's match file lands after its text, and a removed volume takes its file with it, while the page
+        // is open. Each left the count as it was until the page was opened again.
+        .onChange(of: appState.semanticShardsGeneration) {
+            Task { await measurement.ask(atOnce: false, reload) }
+        }
     }
 
     // MARK: - Rows
@@ -368,6 +378,7 @@ struct SemanticStorageSection: View {
         report = await appState.semanticStorageReport()
         awaiting = await appState.semanticShardsAwaitingDownload()
         awaitingCorpusWide = await appState.semanticShardsAwaitingDownload(scope: .entireCorpus)
+        if report.isAvailable { appState.downloadedVolumes.noteVectorBytes(report.bytesOnDisk) }
     }
 
     /// Human byte sizes, one formatter for every figure in this section.

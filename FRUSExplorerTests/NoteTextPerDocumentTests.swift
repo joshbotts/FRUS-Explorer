@@ -578,15 +578,15 @@ struct NoteTextPerDocumentTests {
 @Suite("note_text has one writer")
 struct NoteTextWriterScanTests {
 
-    /// The files allowed to reach the two column methods directly.
+    /// The files allowed to reach the two column methods directly: the writer, and the pipeline that
+    /// owns the column.
     ///
-    /// `ResearchNote` is the writer. `FRUSExplorerApp` is the boot and post-download REPLAY, which
-    /// is batch-grained on purpose — it walks every note once and then reconciles the rows no note
-    /// accounts for, which a per-document call cannot express.
+    /// The pipeline writes it in one more place, `restoreUserContent(inVolume:)`, which puts back the
+    /// notes of each volume a pass stores (L173) with the text `ResearchNote.indexedTextPerDocument`
+    /// composes. Until then a download's hook in `FRUSExplorerApp` wrote them, and that file was here.
     private static let permitted: Set<String> = [
         "FRUSExplorer/Models/ResearchNote.swift",
         "FRUSCoreKit/Search/IndexingPipeline.swift",
-        "FRUSExplorer/App/FRUSExplorerApp.swift",
     ]
 
     @Test("The app's replays reach the column through the shared reconcile, never their own sweep")

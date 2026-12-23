@@ -151,6 +151,7 @@ public struct VolumeStorageEntry: Sendable {
 ///   1.2 — #1516: `totalFigureBytes`, the volumes' figure images — a figure of its own, drawn as
 ///          its own segment of the Volumes & Storage bar, and part of `grandTotalBytes`.
 ///   1.3 — L20 (#1920, HCD-1): `indexOverheadFactor` measured again, 0.86 where it was 2.8
+///   1.4 — L173 (the owner's answer 761): `countingVectors(as:)`
 ///   1.5 — L174 (the owner's answer 801): `totalModelBytes`, the search model, which had been counted in the index, and
 ///          `countingModel(as:)`
 public struct StorageReport: Sendable {
@@ -195,6 +196,16 @@ public struct StorageReport: Sendable {
         self.totalFigureBytes = totalFigureBytes
         self.totalModelBytes = totalModelBytes
         self.perVolume = perVolume
+    }
+
+    /// This report with the match files' size counted again, and everything else as it was measured (L173).
+    ///
+    /// - Parameter bytes: What the downloaded semantic-vector shards take now.
+    /// - Returns: The report.
+    func countingVectors(as bytes: Int) -> StorageReport {
+        StorageReport(totalVolumesBytes: totalVolumesBytes, totalIndexBytes: totalIndexBytes,
+                      totalSummariesBytes: totalSummariesBytes, totalVectorBytes: bytes,
+                      totalFigureBytes: totalFigureBytes, totalModelBytes: totalModelBytes, perVolume: perVolume)
     }
 
     /// Combined total of all managed storage.

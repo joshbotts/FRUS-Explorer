@@ -749,28 +749,47 @@ struct ExportSaveLine: Equatable, Sendable {
     let failed: Bool
 }
 
-/// Copies an export's prepared files to where the reader chose on the Mac (R6a, F3).
+/// Saves the Mac's files where the reader chose: an export's prepared files (R6a, F3), and the text of a citation or a
+/// catalog record (L173).
 ///
 /// Data & Recovery prepares each export in a temporary directory, for the share sheet. A Mac's share
 /// menu offers only places to send a file, so the Mac also saves it: one file where a save panel
 /// names it, and several into a new folder inside the folder an open panel chooses, numbered when
 /// that folder already holds one of the name, so an export never writes over an earlier one. Foundation
-/// only, so the iOS test target holds it to its rules.
+/// only, but for the alert the Mac shows, so the iOS test target holds it to its rules.
+///
+/// **A file the reader agreed to replace goes only when the whole new one takes its place, and a save that fails says why**
+/// (the owner's answer 776). Each save of one file is an atomic write (`write(_:to:)`).
 ///
 /// Version history:
 ///   1.0 — R6a (F3): initial implementation
 ///   1.1 — 2026-12-21 (row L169, the owner's answer 728): the comma after the new folder's name goes inside its closing
 ///         quotation mark
+///   1.2 — 2026-12-22 (row L173, the owner's answer 776): a save that fails leaves the old file where it is; a collection's
+///         export is saved here too, and so is the text of a citation or a catalog record, which says why in an alert
 enum ExportDestinationWriter {
 
     /// Copies `file` to `destination`, replacing a file there, which the save panel has already asked
-    /// the reader about.
+    /// the reader about. `file` stays, so a save that failed can be tried again elsewhere.
+    ///
+    /// Until L173 the old file was removed first, and a copy that then failed, for want of room or of the prepared file,
+    /// left the reader with neither.
     static func save(_ file: URL, to destination: URL) throws {
-        let manager = FileManager.default
-        if manager.fileExists(atPath: destination.path) {
-            try manager.removeItem(at: destination)
-        }
-        try manager.copyItem(at: file, to: destination)
+        try write(Data(contentsOf: file, options: .mappedIfSafe), to: destination)
+    }
+
+    /// Writes `data` to `destination`, whole or not at all: a write that fails leaves a file already there as it was.
+    ///
+    /// Foundation writes the new file apart and then puts it in the old one's place. `IndexDatabaseExporter` does the same
+    /// by hand, because SQLite writes its file; done that way here, a full disk's reason names the staging folder ("couldn’t
+    /// be copied to “NSIRD_FRUS Explorer_x2YvQ1”"), and this one's names the file and the disk.
+    ///
+    /// **It works in the App Sandbox,** where a save panel grants the one file and not its folder. Measured on macOS 27.3 in
+    /// a sandboxed process holding such a grant: a new file and a replaced one, on the Mac's own disk, on external disks in
+    /// APFS, HFS+ and ExFAT, on one whose top folder can't be written, and on one that can't take the system's own staging
+    /// folder there.
+    static func write(_ data: Data, to destination: URL) throws {
+        try data.write(to: destination, options: .atomic)
     }
 
     /// Copies `files` into a new folder named `folderName` inside `parent`, or `folderName 2`, `3` and
@@ -813,12 +832,38 @@ enum ExportDestinationWriter {
             then: [name, parent])
     }
 
-    /// The line under an export that could not be saved.
+    /// The line under an export that could not be saved, here and in a collection's *Export Complete* on the Mac.
     static func failedLine(_ error: any Error) -> String {
         String(localized: "settings.export.saveFailed",
                defaultValue: "Couldn’t save the export: \(error.localizedDescription)")
     }
 }
+
+#if os(macOS)
+extension ExportDestinationWriter {
+    /// Writes `text` where a save panel named, and says why in an alert when the Mac can't (the owner's answer 776).
+    ///
+    /// For a save whose window has no line to say it in: a document's BibTeX and Zotero files, and a catalog record from
+    /// Source Explorer. Until L173 the first and the last said nothing.
+    ///
+    /// - Returns: Whether the file was saved.
+    @MainActor
+    @discardableResult
+    static func saveOrSayWhy(_ text: String, to destination: URL) -> Bool {
+        do {
+            try write(Data(text.utf8), to: destination)
+            return true
+        } catch {
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = String(localized: "export.save.failed.title", defaultValue: "Couldn’t Save the File")
+            alert.informativeText = error.localizedDescription
+            alert.runModal()
+            return false
+        }
+    }
+}
+#endif
 
 // MARK: - Counts
 

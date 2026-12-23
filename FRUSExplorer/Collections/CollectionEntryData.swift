@@ -11,8 +11,8 @@ import SwiftData
 
 // MARK: - CollectionDateSortScope
 
-/// The two scopes the "Sort by Date" control offers, surfaced identically on the macOS
-/// manager ribbon and the iPad/iOS toolbar.
+/// The two scopes every *Sort by Date* menu offers (`CollectionDateSortItems`): the iPhone's and the iPad's, the Mac
+/// window's *Sort*, and since L173 the Mac's menu bar, which sorted the whole collection and offered no choice.
 ///
 /// - ``wholeCollection`` — the original (and default) behavior: documents flow through the
 ///   fixed structural anchors in ONE global chronology, so a document can cross a heading
@@ -38,15 +38,16 @@ enum CollectionDateSortScope: CaseIterable, Sendable {
         }
     }
 
-    /// A one-line help/tooltip clarifying the scope's effect.
-    var helpText: String {
+    /// What the sort can do to the reader's sections, on the item's second line in every menu (L173, the owner's answer
+    /// 786). Until then two texts said it at more length (`helpText`) and no screen showed them.
+    var detail: String {
         switch self {
         case .wholeCollection:
-            return String(localized: "collection.sort.date.scope.whole.help",
-                          defaultValue: "Order every document into one chronology — a document may move past a section heading")
+            return String(localized: "collection.sort.date.scope.whole.detail",
+                          defaultValue: "Documents can move to another section")
         case .withinSections:
-            return String(localized: "collection.sort.date.scope.sections.help",
-                          defaultValue: "Order documents chronologically within each section — documents stay under their heading")
+            return String(localized: "collection.sort.date.scope.sections.detail",
+                          defaultValue: "Documents stay in their sections")
         }
     }
 
@@ -56,6 +57,147 @@ enum CollectionDateSortScope: CaseIterable, Sendable {
         case .wholeCollection: return "arrow.up.arrow.down"
         case .withinSections:  return "list.bullet.indent"
         }
+    }
+}
+
+// MARK: - CollectionDateSort
+
+/// One *Sort by Date* (L173; the owner's answers 747 and 786): what it did to a collection's order, which the line at the
+/// top of the list says (`CollectionDateSortLine`), and the order *Undo* puts back. Until L173 a choice in the menu
+/// replaced the order the reader had arranged by hand, saved it and synced it, with no word and no way back.
+///
+/// Both editors sort through ``apply(_:to:in:documentDates:manifest:after:)`` and undo through ``undo(outline:in:)``, and
+/// hold the last sort while its order stands.
+///
+/// **Sorts in a row are one change to the reader's order.** A reader who sees three documents in another section can
+/// choose the other scope next, which then moves nothing, since the list is in date order already. A record of that sort
+/// alone would have nothing to undo, and the way back to the order arranged by hand would be gone. So a sort made while
+/// the last one's order stands keeps the order that one found: the line says what became of the reader's own order, and
+/// one *Undo* puts it back.
+///
+/// **A document's section** is the one ``CollectionDateSortScope/withinSections`` keeps it in: under the nearest heading
+/// above it, of any depth, or ahead of the first heading. A document the sort leaves anywhere else has moved to another
+/// section.
+///
+/// **How long *Undo* is offered.** While the outline is the order the sort left (``stands(in:)``). An entry added, moved
+/// or removed since, by this editor, in another window or on another device, is not in the order the sort found, or has
+/// another place there, so putting that order back would lose the later change. The line goes with the first of them
+/// (`CollectionDateSortFollow`), and with the editor, when the reader leaves the collection.
+///
+/// Version history:
+///   1.0 — L173: initial implementation
+struct CollectionDateSort: Identifiable, Equatable {
+
+    /// This sort, apart from another that did the same, so that VoiceOver says each one's line.
+    let id = UUID()
+    /// Every entry's id, in the reader's own order: the one the sort found, or the first of several in a row found.
+    let orderBefore: [UUID]
+    /// Every entry's id, in the order the sort left.
+    let orderAfter: [UUID]
+    /// How many documents the sort put in order: every document of the outline, moved or not.
+    let documentCount: Int
+    /// How many of them are in another section than in the reader's own order.
+    let changedSectionCount: Int
+
+    /// What a sort that took `before` to `after` did.
+    init(from before: [CollectionEntry], to after: [CollectionEntry]) {
+        orderBefore = before.map(\.id)
+        orderAfter = after.map(\.id)
+        let documents = before.filter { $0.entryKind == .document }
+        documentCount = documents.count
+        let old = Self.headings(in: before), new = Self.headings(in: after)
+        changedSectionCount = documents.count { old[$0.id] != new[$0.id] }
+    }
+
+    /// The heading each document of `outline` is under, by the document's id. A document ahead of the first heading has
+    /// none.
+    private static func headings(in outline: [CollectionEntry]) -> [UUID: UUID] {
+        var heading: UUID?
+        var byDocument: [UUID: UUID] = [:]
+        for entry in outline {
+            if entry.entryKind == .heading {
+                heading = entry.id
+            } else if entry.entryKind == .document, let heading {
+                byDocument[entry.id] = heading
+            }
+        }
+        return byDocument
+    }
+
+    /// Whether the reader's own order changed. Where it did not, there is nothing to undo.
+    var changedOrder: Bool { orderBefore != orderAfter }
+
+    /// What the line says: how many documents were sorted, and how many of them that moved to another section, where it
+    /// moved any; or that they were in date order already, where nothing moved.
+    ///
+    /// - Parameter locale: The locale that groups the counts; the user's own unless a test passes one.
+    func sentence(locale: Locale = .autoupdatingCurrent) -> String {
+        guard changedOrder else {
+            return String(localized: "collection.sort.date.change.none",
+                          defaultValue: "These documents were already in date order.")
+        }
+        let documents = CountCopy.documents(documentCount, locale: locale)
+        guard changedSectionCount > 0 else {
+            return String(format: String(localized: "collection.sort.date.change.sorted",
+                                         defaultValue: "Sorted %@ by date."), documents)
+        }
+        // Never one: a heading keeps its place and a section its number of documents, so a document that leaves a section
+        // has taken another's place. "of them" would read the same after one.
+        let moved = String(localized: "collection.sort.date.change.moved",
+                           defaultValue: "Sorted %2$@ by date. That moved %1$@ of them to another section.")
+        return CountCopy.phrase(changedSectionCount, one: moved, many: moved, then: [documents], locale: locale)
+    }
+
+    /// Whether *Sort by Date* has documents to put in order: two of them, in a collection that lists its own. A smart
+    /// collection's come from its saved search, and the entries it holds from before its link are not part of it (#1619,
+    /// decision 22). Where this is `false` the menus are dimmed, as for an empty collection, so the line never speaks of
+    /// documents the reader cannot see in the list.
+    static func isOffered(for outline: [CollectionEntry], savedSearchId: UUID?) -> Bool {
+        SmartCollectionRule.takesHandAddedEntries(savedSearchId: savedSearchId)
+            && outline.lazy.filter { $0.entryKind == .document }.prefix(2).count == 2
+    }
+
+    /// Sorts `outline` by date in `scope` (`CollectionEntryData.sortedByDate`) and numbers `collection`'s entries in the
+    /// new order. A sort that moves nothing writes nothing. The caller saves.
+    ///
+    /// - Parameter last: The sort the editor holds, if any. While its order stands the reader has done nothing to the
+    ///   list since, so the new record keeps the order that one found.
+    /// - Returns: What became of the reader's own order.
+    @MainActor
+    static func apply(_ scope: CollectionDateSortScope, to outline: inout [CollectionEntry], in collection: Collection,
+                      documentDates: [String: String], manifest: [VolumeManifestEntry],
+                      after last: CollectionDateSort?) -> CollectionDateSort {
+        let sorted = CollectionEntryData.sortedByDate(outline, documentDates: documentDates, manifest: manifest,
+                                                      withinSections: scope == .withinSections)
+        let sort = CollectionDateSort(from: last?.ownOrder(of: outline) ?? outline, to: sorted)
+        guard sorted.map(\.id) != outline.map(\.id) else { return sort }
+        outline = sorted
+        CollectionEntryOrdering.renumber(outline, in: collection)
+        return sort
+    }
+
+    /// Whether `outline` is still the order this sort left.
+    func stands(in outline: [CollectionEntry]) -> Bool { outline.map(\.id) == orderAfter }
+
+    /// `outline`'s entries in the reader's own order (``orderBefore``), or `nil` once the order this sort left no longer
+    /// stands.
+    private func ownOrder(of outline: [CollectionEntry]) -> [CollectionEntry]? {
+        guard stands(in: outline) else { return nil }
+        // Grouped rather than keyed: a copy of an entry that a sync left shares its id, and both keep a place.
+        var entries = Dictionary(grouping: outline, by: \.id)
+        return orderBefore.compactMap { id in
+            guard entries[id]?.isEmpty == false else { return nil }
+            return entries[id]?.removeFirst()
+        }
+    }
+
+    /// Puts `outline` back in the reader's own order and numbers `collection`'s entries in it. Does nothing once the
+    /// sort's own order no longer stands. The caller saves.
+    @MainActor
+    func undo(outline: inout [CollectionEntry], in collection: Collection) {
+        guard let own = ownOrder(of: outline) else { return }
+        outline = own
+        CollectionEntryOrdering.renumber(outline, in: collection)
     }
 }
 
@@ -79,6 +221,8 @@ enum CollectionDateSortScope: CaseIterable, Sendable {
 ///          label documents with
 ///   1.3 — L89 (#2136): `readerEntry(for:headers:numbers:)`, the reader's entry both collection views open a
 ///          document with: its heading as its row shows it, where it carried the title override, else the id
+///   1.4 — L173: `sortedByDate` is `CollectionDateSort`'s, which both editors call, so that a sort can be undone; the
+///          scope's `detail` in place of the `helpText` no screen showed
 enum CollectionEntryData {
 
     /// Bulk-loads document headers (from `document_cache` via `CrossReferenceStore`) and

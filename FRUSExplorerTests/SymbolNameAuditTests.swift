@@ -155,7 +155,9 @@ struct SymbolNameAuditTests {
         let symbols = Set(try Self.literals().map(\.symbol))
         #expect(!symbols.contains("search.mode.facets"))
         #expect(!symbols.contains("search.corpus.save"))
-        #expect(!symbols.contains("wordcloud.unavailable.title"))
+        // `wordcloud.unavailable.title` until L173 retired that key: a check of a key the source no longer
+        // holds passes whatever the scan does.
+        #expect(!symbols.contains("wordcloud.empty.title"))
     }
 
     /// The symbol-bearing types the literal scan cannot reach, checked the runtime way — the

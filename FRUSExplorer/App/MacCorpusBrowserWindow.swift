@@ -1468,6 +1468,8 @@ private struct CorpusVolumeDownloadingView: View {
 ///          listing the file's before the update; and leaves "Downloading…" when the download is cancelled
 ///          (#2313), where it stayed until it was opened again. Says Volume Removed of a volume added from the
 ///          reader's own file (the owner's answer 738)
+///   1.17 — L173 (the owner's answer 799): the banner says that the index would not open, where it said the volume
+///          was not indexed
 private struct CorpusVolumeDetailView: View {
     let volume: VolumeManifestEntry
     /// The window's detail-column path; opening a section pushes onto it.
@@ -1848,20 +1850,26 @@ private struct CorpusVolumeDetailView: View {
     /// indexed or a prior pass was interrupted (#214). Unlike the old content walls it does not
     /// hide the structure — it just explains that search / document text need indexing and
     /// offers to run it. `interrupted` takes visual precedence when both apply.
+    ///
+    /// With an index that would not open, nothing here can say whether the volume is indexed, so the banner says
+    /// what is wrong with the index instead (L173).
     @ViewBuilder
     private var indexStatusBanner: some View {
+        let failed = appState.searchIndexFailure != nil
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: isInterrupted ? "exclamationmark.triangle.fill" : "magnifyingglass.circle")
-                .foregroundStyle(isInterrupted ? FRUSTheme.warningText : .secondary)
+            Image(systemName: failed || isInterrupted ? "exclamationmark.triangle.fill" : "magnifyingglass.circle")
+                .foregroundStyle(failed || isInterrupted ? FRUSTheme.warningText : .secondary)
                 .imageScale(.large)
             VStack(alignment: .leading, spacing: 2) {
-                Text(isInterrupted
+                Text(failed ? SearchIndexFailureCopy.title
+                     : isInterrupted
                      ? String(localized: "corpus.volume.indexInterrupted.title",
                               defaultValue: "Indexing Interrupted")
                      : String(localized: "corpus.volume.indexRequired.title",
                               defaultValue: "Not Indexed Yet"))
                     .font(.subheadline.weight(.semibold))
-                Text(isInterrupted
+                Text(failed ? SearchIndexFailureCopy.detail
+                     : isInterrupted
                      ? String(localized: "corpus.volume.indexInterrupted.detail",
                               defaultValue: "You can browse this volume’s contents now. Re-index it to restore full search coverage and document text.")
                      : String(localized: "corpus.volume.indexRequired.detail",
@@ -2159,6 +2167,8 @@ private struct DiscoveredMetadataRow: View {
 ///          opened again. Once its volume has gone it says what the volume's page says then, and downloads the volume
 ///          as that page does, where it kept the documents of a volume that had gone; and of a volume added from the
 ///          reader's own file, that it was removed (the owner's answer 738)
+///   1.9 — L173 (the owner's answer 799): the page says that the index would not open, where it said the volume was
+///          not indexed
 private struct CorpusSectionDocumentView: View {
     let volumeId: String
     /// The section as it was when the reader opened it, which is what the window's path keeps.
@@ -2472,6 +2482,7 @@ private struct CorpusSectionDocumentView: View {
                                 .foregroundStyle(.secondary)
                         }
                         .padding(.vertical, 2)
+                        .givesWayToIndexFailure(in: appState)
                     }
                 }
             }

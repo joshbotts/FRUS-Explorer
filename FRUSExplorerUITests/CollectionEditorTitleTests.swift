@@ -3623,10 +3623,12 @@ struct CollectionSettingsDriver {
 /// a read of its value alone waits for a choice that never comes.
 ///
 /// ## On the code before L44
-/// The settings have no step rows, so each test fails at its first step row.
+/// The settings have no step rows, so each test fails at its first step row. On the code before L173 the first fails at
+/// the touch on the sentence, which put the template back.
 ///
 /// Version history:
 ///   1.0 — L44: initial implementation
+///   1.1 — L173: a touch on the line's sentence leaves the change as it is
 @MainActor
 final class CollectionTemplateStepsTests: XCTestCase {
 
@@ -3642,7 +3644,7 @@ final class CollectionTemplateStepsTests: XCTestCase {
     }
 
     /// A new collection's rows say what it is (J26), a card writes its seven with the line and *Undo* under it (J17),
-    /// and *Undo* puts back what was there.
+    /// a touch on the line's sentence changes nothing (L173), and *Undo* puts back what was there.
     func testATemplateSaysWhatChangedAndUndoPutsItBack() throws {
         launch()
         driver.createCollection()
@@ -3670,6 +3672,12 @@ final class CollectionTemplateStepsTests: XCTestCase {
         XCTAssertTrue(undo.isHittable, "The line's Undo is not in view where the choice was made (J17)")
         XCTAssertEqual(card.value as? String, "Active", "The chosen card is not drawn in force")
         attachScreenshot("Step 1 after a card")
+
+        // On the sentence's last line, over *Undo*'s words: as near to the button as the sentence comes (L173).
+        app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: undo.frame.midX, dy: line.frame.maxY - 5)).tap()
+        XCTAssertFalse(line.waitForNonExistence(timeout: 2), "A touch on the line's sentence pressed Undo")
+        XCTAssertEqual(card.value as? String, "Active", "A touch on the line's sentence put the template back")
 
         undo.tap()
         XCTAssertTrue(driver.waitUntil { !line.exists }, "Undo left the line")

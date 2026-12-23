@@ -249,6 +249,8 @@ import Foundation
 ///          which Word repeats on each page the table runs onto (`w:tblHeader`), kept whole (`w:cantSplit`) and with the
 ///          row after them (`keptWithNext(_:)`); a label row below an ordinary one is kept whole and with the next, and
 ///          not repeated
+///   1.37 — L173: words of the book's own that a volume's file tags as a source note (`.printedMark`) are a paragraph of
+///          the text, where each was a footnote or the *Source:* line
 public final class DocxCollectionExporter: CollectionExporter {
 
     /// Where figure images come from (#1516): the app's store, which `ExportFormat.makeExporter()`
@@ -1710,6 +1712,11 @@ public final class DocxCollectionExporter: CollectionExporter {
         case .figureBlock(let figure):
             // #1516: none of a figure is flat text, so none of it is handed the tracker.
             return figureDocxXML(figure, story: story, footnoteIDMap: footnoteIDMap)
+        case .printedMark(let c):
+            // L173: nor are words of the book's own, a paragraph of the text's.
+            return paragraphsDocx(c, props: RunProps(), story: story, footnoteIDMap: footnoteIDMap, tracker: nil) {
+                wPara(runs: $0, styleId: story.style("Normal"))
+            }
         case .elementSpace:
             // `.elementSpace` separates two inline elements; between blocks it separates nothing.
             return ""
@@ -2094,7 +2101,7 @@ public final class DocxCollectionExporter: CollectionExporter {
             return figure.isBare
         case .heading, .dateline, .letterOpener, .letterCloser, .salutation, .paragraph,
              .footnoteBody, .tableBlock, .listBlock, .editorialNoteBlock,
-             .titlePageBlock, .attachmentBlock, .attachmentHeading:
+             .titlePageBlock, .attachmentBlock, .attachmentHeading, .printedMark:
             return false
         }
     }
@@ -2426,7 +2433,7 @@ public final class DocxCollectionExporter: CollectionExporter {
                      .salutation(let c), .paragraph(let c), .boldText(let c), .italicText(let c),
                      .smallCapsText(let c), .underlineText(let c), .termText(let c), .editorialNoteBlock(let c),
                      .suppliedText(let c), .sicText(let c), .corrText(let c), .titlePageBlock(let c),
-                     .attachmentHeading(let c):
+                     .attachmentHeading(let c), .printedMark(let c):
                     walk(c)
                 case .persNameLink(_, let c, _), .glossLink(_, let c, _), .crossRefLink(_, _, _, _, let c),
                      .attachmentBlock(_, let c), .unknown(_, let c):

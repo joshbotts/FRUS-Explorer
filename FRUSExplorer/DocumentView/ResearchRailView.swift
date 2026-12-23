@@ -188,7 +188,8 @@ struct ResearchRailView: View {
     @State private var showAddToCollection = false
     /// #279 / W-4: the classification block's state — the effective flag (index value,
     /// overrides applied), whether an override exists, and the parsed (TEI) value it would
-    /// restore to. Loaded per document; nil until known.
+    /// restore to. Loaded per document, and again when its volume is indexed or removed (`indexKey`,
+    /// L173); nil until known.
     @State private var effectiveIsEditorialNote: Bool?
     @State private var hasClassificationOverride = false
     @State private var parsedIsEditorialNote: Bool?
@@ -197,7 +198,7 @@ struct ResearchRailView: View {
     @State private var showSharePopover = false
     #endif
     /// What the week's tile opens Chronology on, or why it has nothing to open (row L147, #2276): read from the
-    /// index for each document, and again when its volume is indexed or removed (`weekKey`).
+    /// index for each document, and again when its volume is indexed or removed (`indexKey`).
     @State private var week: RailWeek = .loading
 
     /// Horizontal inset for the rail's content (tighter than the full-width panel's
@@ -275,8 +276,8 @@ struct ResearchRailView: View {
                 withAnimation(.easeInOut(duration: 0.15)) { proxy.scrollTo(stop) }
             }
         }
-        .task(id: entry.id) { await loadClassification() }
-        .task(id: weekKey) { await loadWeek() }
+        .task(id: indexKey) { await loadClassification() }
+        .task(id: indexKey) { await loadWeek() }
         .sheet(isPresented: $showTagPicker) {
             UserTagPickerSheet(
                 entry: entry,
@@ -1498,9 +1499,9 @@ enum RailWeek: Equatable {
 ///   1.0 — 2026-12-18 (row L147, #2276): initial implementation
 extension ResearchRailView {
 
-    /// What the week is read again on: the document, and whether its volume is indexed, so a volume indexed
-    /// or removed while its document is open is read again.
-    private var weekKey: [String] {
+    /// What the rail reads the index again on: the document, and whether its volume is indexed, so a volume indexed
+    /// or removed while its document is open is read again. The week's, and since L173 the document's type's.
+    private var indexKey: [String] {
         [entry.volumeId, entry.documentId, appState.isVolumeIndexed(entry.volumeId) ? "indexed" : "not indexed"]
     }
 

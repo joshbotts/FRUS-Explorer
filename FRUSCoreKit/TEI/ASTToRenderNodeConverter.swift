@@ -12,6 +12,11 @@ import CryptoKit
 import Crypto
 #endif
 import Foundation
+// SourceNoteKit is a module of its own only where a package builds it as one (FRUSCoreKit's SPM
+// target); in the app's module its declarations are already in scope.
+#if canImport(SourceNoteKit)
+import SourceNoteKit
+#endif
 
 // MARK: - Converter
 
@@ -128,6 +133,12 @@ import Foundation
 ///          body and the footnotes, so no flat text changes and `kVersion` does not move
 ///   1.16 — L112: a cell of a row the volume marks as a label (`<row role="label">`) says so (`TableCell.inLabelRow`),
 ///          which Word reads. The reader's HTML and the flat text do not read it, so `kVersion` does not move
+///   1.17 — L173: a note tagged as a source note in a volume of 1906 or earlier is words of the book's own, such as
+///          "[Translation.]", and so is a later one that is only a mark ("[Enclosure]"). Each converts to its words
+///          (`.printedMark`) in place of a marker and a body (the owner's answer 795). The counter still counts it, so
+///          every later note keeps its key. **`kVersion` is deliberately
+///          NOT bumped:** `flatText` skips the mark as it skipped the marker, so every document's flat text and
+///          `body_hash` are byte-identical and no stored highlight goes stale
 public struct ASTToRenderNodeConverter {
 
     /// Converter algorithm version. Bump whenever the flat-text output changes
@@ -231,9 +242,9 @@ public struct ASTToRenderNodeConverter {
     /// Rules:
     /// - `.plainText` / `.formulaText` → contribute their string value.
     /// - `.lineBreak` → contributes `"\n"`.
-    /// - `.pageBreak`, `.footnoteMarker`, `.figureBlock`, `.footnoteBody`, `.elementSpace` → skip
-    ///   (no chars). A figure's head and captions are skipped with it (#1516): the serializer
-    ///   draws them under `data-skip`.
+    /// - `.pageBreak`, `.footnoteMarker`, `.printedMark`, `.figureBlock`, `.footnoteBody`, `.elementSpace`
+    ///   → skip (no chars). A figure's head and captions are skipped with it (#1516), and a mark's words
+    ///   (L173): the serializer draws them under `data-skip`.
     /// - `.suppliedText` children → recurse without adding brackets.
     /// - `.tableBlock` → recurse each cell's children in row-major order. Its caption is skipped
     ///   (#1495): the serializer draws it under `data-skip`.
@@ -250,7 +261,7 @@ public struct ASTToRenderNodeConverter {
                 result += s
             case .lineBreak:
                 result += "\n"
-            case .pageBreak, .footnoteMarker, .figureBlock, .footnoteBody, .elementSpace:
+            case .pageBreak, .footnoteMarker, .printedMark, .figureBlock, .footnoteBody, .elementSpace:
                 break
             case .tableBlock(_, let rows):
                 for row in rows {
@@ -418,6 +429,10 @@ public struct ASTToRenderNodeConverter {
             // an empty string. The counter still advances for every note, so the DOM key below is
             // dense and stable regardless.
             let displayLabel = Self.printedLabel(from: printedNumber)
+            if type == .source, displayLabel == nil, isPrintedMark(children) {
+                let words = convertNodes(children)
+                return words.isEmpty ? [] : [.printedMark(words)]
+            }
             citingNotes.append(children)
             let convertedChildren = convertNodes(children)
             citingNotes.removeLast()
@@ -654,6 +669,20 @@ public struct ASTToRenderNodeConverter {
         case .unknown(let name, _, let children):
             return [.unknown(name: name, children: convertNodes(children))]
         }
+    }
+
+    // MARK: - Printed marks (L173)
+
+    /// Whether the note holding `children`, which the file tags as a source note, is words of the book's own.
+    ///
+    /// The rule is the shared parser's, so that the page and the index can't come to differ. It judges the note by its
+    /// own words: 28 of the later marks hold a footnote ("[Attachment]", then the footnote's number), whose text isn't
+    /// the mark's. A converter that isn't told its volume keeps every note a note: the index's builds only the flat
+    /// text, which holds neither.
+    private func isPrintedMark(_ children: [FRUSASTNode]) -> Bool {
+        guard let volumeId else { return false }
+        let words = FRUSASTNode.printedText(of: children, excludingFootnotes: true)
+        return SourceNoteParser.sourceNote(words, inVolume: volumeId) == nil
     }
 
     // MARK: - Figures (#1516)

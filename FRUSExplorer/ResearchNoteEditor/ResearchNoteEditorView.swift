@@ -483,8 +483,8 @@ struct ResearchNoteEditorView: View {
 
 // MARK: - The note editor's dialogs (L19, IPA-2)
 
-/// The words of the note editor's two dialogs: "Discard Changes?", and All Notes' "Delete Note?",
-/// whose keys and words the editor's Delete shares so that both ask the same question.
+/// The words of the note editor's two dialogs: "Discard Changes?", and "Delete Note?", which All Notes
+/// asks too, in the same words (`DeleteNoteConfirmation`).
 ///
 /// Version history:
 ///   1.0 — L19 (#1919, IPA-2): initial implementation
@@ -511,19 +511,19 @@ enum NoteEditorDialogCopy {
             : String(localized: "note.editor.discard.message.edit",
                      defaultValue: "Your changes to this note have not been saved.")
     }
-    /// All Notes' title (`AllNotesScreen`).
+    /// "Delete Note?"
     static var deleteTitle: String {
         String(localized: "settings.notes.delete.title", defaultValue: "Delete Note?")
     }
-    /// All Notes' destructive button.
+    /// Its destructive button, and **Delete** in a note's context menu in All Notes.
     static var deleteAction: String {
         String(localized: "settings.notes.delete.confirm", defaultValue: "Delete")
     }
-    /// All Notes' cancel button.
+    /// Its cancel button.
     static var deleteCancel: String {
         String(localized: "settings.notes.delete.cancel", defaultValue: "Cancel")
     }
-    /// All Notes' message.
+    /// Its message.
     static var deleteMessage: String {
         String(localized: "settings.notes.delete.message",
                defaultValue: "This note will be permanently deleted.")
@@ -550,11 +550,14 @@ private struct DiscardChangesConfirmation: ViewModifier {
     }
 }
 
-/// "Delete Note?" from the editor's Delete button, in All Notes' words (L19, IPA-2).
-private struct DeleteNoteConfirmation: ViewModifier {
+/// "Delete Note?" from the editor's Delete button (L19, IPA-2) and from a note's row in All Notes (L173).
+///
+/// Hang it on the view that asks: on iPhone and iPad the question is a popover whose arrow points at the view that
+/// carries it (#1357).
+struct DeleteNoteConfirmation: ViewModifier {
     /// Whether the dialog is up.
     @Binding var isPresented: Bool
-    /// Deletes the note and leaves.
+    /// Deletes the note. The editor leaves too.
     let delete: () -> Void
 
     func body(content: Content) -> some View {

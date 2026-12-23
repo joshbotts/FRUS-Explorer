@@ -53,7 +53,8 @@ import UniformTypeIdentifiers
 /// change to its model type, so CloudKit drip-importing notes/summaries/collections/history rows
 /// re-rendered it continuously; left open overnight that pegged a CPU core (Session 160, confirmed
 /// by a sustained-100%-CPU microstackshot). `indexedVolumeIds` is snapshotted on the same cadence
-/// for the same reason — the old pane ran `isVolumeIndexed()` once per row *per render pass*.
+/// for the same reason — the old pane ran `isVolumeIndexed()` once per row *per render pass* — and
+/// takes in each volume as its pass ends (`DownloadedVolumesListModel.noteIndexed(_:)`, L173).
 ///
 /// Version history:
 ///   1.0 — S-2b: initial implementation, merging `SettingsStoragePane` + `SettingsAddVolumesPane`
@@ -66,6 +67,11 @@ import UniformTypeIdentifiers
 ///          Cancel All, which asks first
 ///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///          verb or pronoun a count governs agrees with it (the owner's answer 668), and "all" gives way at one
+///   1.5 — L173 (the owner's answer 761): measured again when the download queue empties and when the indexing it
+///          started has ended (`MeasuresAgainAfterDownloads`), so a volume that arrives while the page is open is
+///          counted and listed
+///   1.6 — L173 (the owner's answer 799): Rebuild From Scratch works on an index that would not open, and says so
+///          where that leaves nothing to rebuild; Index Remaining is off without an index, as on iPhone and iPad
 struct MacVolumesStorageHub: View {
 
     // MARK: - Batch tracking
@@ -147,6 +153,9 @@ struct MacVolumesStorageHub: View {
     }
     /// Number of volumes that failed during the most recent indexing run.
     @State private var bulkIndexingFailureCount: Int? = nil
+    /// What Rebuild From Scratch came to where it left nothing to rebuild, for the line under it. The line goes when
+    /// the reader leaves the page or asks for a rebuild again (L173).
+    @State private var notRebuilt: SearchIndexToRebuild? = nil
     /// Non-nil while a Settings-triggered bulk indexing batch is active.
     @State private var settingsBatch: BatchKind? = nil
     /// The interrupted volume currently being re-indexed, or `"all"` during the sweep.
@@ -224,6 +233,9 @@ struct MacVolumesStorageHub: View {
             // exists for asking again without reopening Settings.
             if appState.isOnline { await appState.manifestStore.refresh() }
         }
+        // L173 (the owner's answer 761): a volume that arrives while the page is open is counted and listed.
+        .modifier(MeasuresAgainAfterDownloads(measure: loadReport))
+        .onDisappear { notRebuilt = nil }
         .fileImporter(
             isPresented: $isImporting,
             allowedContentTypes: [.xml],
@@ -258,6 +270,7 @@ struct MacVolumesStorageHub: View {
             Button(String(localized: "settings.hub.rebuild.confirm",
                           defaultValue: "Delete & Rebuild"), role: .destructive) {
                 bulkIndexingFailureCount = nil
+                notRebuilt = nil
                 Task { await rebuildIndex() }
             }
             Button(String(localized: "settings.hub.rebuild.cancel",
@@ -510,7 +523,7 @@ struct MacVolumesStorageHub: View {
                                 defaultValue: "Index Remaining"))
                 }
                 .buttonStyle(.bordered)
-                .disabled(actionsBusy)
+                .disabled(actionsBusy || appState.indexingPipeline == nil)
                 .controlHelp(
                     String(localized: "settings.hub.indexRemaining.a11y.v2",
                            defaultValue: "Index volumes not yet fully indexed"),
@@ -527,7 +540,7 @@ struct MacVolumesStorageHub: View {
                 }
                 .buttonStyle(.bordered)
                 .tint(.red)
-                .disabled(actionsBusy || hasNothingToRebuild)
+                .disabled(actionsBusy || !appState.canRebuildSearchIndex || hasNothingToRebuild)
                 .controlHelp(
                     String(localized: "settings.hub.rebuild.a11y",
                            defaultValue: "Delete the search index and rebuild it"),
@@ -536,6 +549,8 @@ struct MacVolumesStorageHub: View {
                     systemImage: "trash.circle"
                 )
             }
+
+            notRebuilt?.statusRow
 
             if let failures = bulkIndexingFailureCount, failures > 0 {
                 SettingsStatusRow(
@@ -759,8 +774,11 @@ struct MacVolumesStorageHub: View {
     // MARK: - Derived
 
     /// Whether Rebuild From Scratch has no volume to read again (L174, the owner's answer 801), so that it's dimmed: it
-    /// asked to read "all 0 volumes". Not while the library is still being measured.
-    private var hasNothingToRebuild: Bool { storageReport?.perVolume.isEmpty ?? false }
+    /// asked to read "all 0 volumes". Not while the library is still being measured, nor where the index would not open,
+    /// which the button makes anew whether or not there are volumes to read (L173, answer 799).
+    private var hasNothingToRebuild: Bool {
+        appState.searchIndexFailure == nil && storageReport?.perVolume.isEmpty ?? false
+    }
 
     /// The storage split behind the hero's usage bar.
     private var usageBreakdown: StorageUsageBreakdown {
@@ -1064,12 +1082,23 @@ struct MacVolumesStorageHub: View {
     /// inside `storeIndexData` — that is what clears rows orphaned by deleted volumes, duplicate
     /// page ranges from earlier bugs, and accumulated FTS5 b-tree fragmentation.
     ///
-    /// User data (notes, highlights, summaries, collections, tags) lives in SwiftData and is
-    /// completely unaffected.
+    /// The reader's notes, highlights, summaries, collections and tags are SwiftData records, which
+    /// this does not touch. Search reads a copy of the notes, summaries and tags, and of the document
+    /// types the reader corrected, from the index: the wipe takes that copy too, and the pass puts it
+    /// back into each volume's rows as it stores them (L173, `IndexingPipeline.restoreUserContent`).
+    ///
+    /// An index that would not open at the launch is opened again first, or a new one made in its place (L173, answer
+    /// 799). Where that leaves nothing to rebuild, a line under the button says so.
     private func rebuildIndex() async {
-        guard let pipeline = appState.indexingPipeline else { return }
         let total = storageReport?.perVolume.count ?? 0
         settingsBatch = .rebuildAll(total: total)
+        let index = await appState.searchIndexToRebuild()
+        guard case .ready(let pipeline) = index else {
+            notRebuilt = index
+            settingsBatch = nil
+            await loadReport()
+            return
+        }
         // The wipe, the pass and the re-read of which volumes the index now holds (#1526): the
         // pass reports no volume as it finishes it, so without the re-read the app treated nothing
         // as indexed until a relaunch.

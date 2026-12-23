@@ -538,7 +538,7 @@ struct DataRecoveryView: View {
     private func performLocalReset() {
         isResetting = true
         Task {
-            await ResetService.resetLocalData(appState: appState)
+            await ResetService.resetLocalData(appState: appState) { _ in }
             await MainActor.run { isResetting = false }
         }
     }
