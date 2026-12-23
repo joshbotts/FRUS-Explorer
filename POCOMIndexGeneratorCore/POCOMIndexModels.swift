@@ -29,7 +29,14 @@ import Foundation
 /// Source Explorer can tell a Department letter to the U.S. minister at a post from a note to a
 /// foreign legation in Washington. The type case is William L. Dayton, minister to France and the
 /// addressee of `frus1863p2/d573`, and he is not authority-reachable at all. The app decoder is
-/// `FRUSExplorer/Models/POCOMIndex.swift`, and the wire keys below are its contract.
+/// `FRUSCoreKit/Models/POCOMIndex.swift`, and the wire keys below are its contract.
+///
+/// ## Version 3: what the register says of a post
+/// Version 3 gives a post in `careers` the register's own note on it (``POCOMAssignment/pn``), which is
+/// the only thing that says a nominee never served: Clare Boothe Luce, appointed to Brazil in 1959,
+/// "Declined appointment." It also takes the register's titles for the missions to international
+/// organizations, and gives six places and four posts in Beijing the names their ids can't. `chiefs`,
+/// `names` and `roles` don't change.
 ///
 /// ## Why the join runs backwards
 /// POCOM carries **no FRUS anchor of any kind**: a person record is
@@ -170,17 +177,24 @@ public struct POCOMAssignment: Codable, Sendable, Equatable {
     public let st: String?
     /// Date they left it.
     public let en: String?
-    /// A note the register attaches to the termination — "Left Tehran on", "Died at post" — which
-    /// is often the only thing distinguishing an ordinary rotation from an incident.
+    /// The register's note on how the post ended, in its own words: "Died at post on", "Superseded".
+    /// Its words stop at "on" where the day follows in ``en``; the app drops that word, and this file
+    /// keeps it.
     public let nt: String?
+    /// The register's note on the post itself (version 3): "Declined appointment.", "Commissioned to
+    /// Yugoslavia." Absent when it has none, so a post without one encodes as it did before.
+    public let pn: String?
 
-    public init(r: String, p: String?, ap: String?, st: String?, en: String?, nt: String?) {
+    /// Creates a post. `pn` is absent unless the register has a note on the post itself.
+    public init(r: String, p: String?, ap: String?, st: String?, en: String?, nt: String?,
+                pn: String? = nil) {
         self.r = r
         self.p = p
         self.ap = ap
         self.st = st
         self.en = en
         self.nt = nt
+        self.pn = pn
     }
 
     /// The earliest date this assignment states, for chronological ordering. Appointments with no

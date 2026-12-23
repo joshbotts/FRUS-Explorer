@@ -221,13 +221,17 @@ struct VolumeUpdateReviewTests {
         #expect(research.contains("case .reviewSheet:\n            reviewEntry = entry\n            return"))
         #expect(research.contains("vanishedDocumentKeys()"))
         let app = try Self.source("App/FRUSExplorerApp.swift")
-        // Both pushes select. The post-download push selects in place; the launch's is
-        // `GeneratedSummary.reconcileSummaryText` since L24 (#1915), which Import from JSON runs too,
-        // and which selects inside `GeneratedSummary.swift`.
-        #expect(app.components(separatedBy: "GeneratedSummary.newestNonDraftPerDocument(").count - 1 == 1)
-        #expect(app.components(separatedBy: "GeneratedSummary.draftOnlyDocuments(").count - 1 == 1)
-        #expect(app.components(separatedBy: "GeneratedSummary.reconcileSummaryText(").count - 1 == 1,
-                "the launch's push must run the shared pass")
+        // Both pushes select. The library's is `GeneratedSummary.reconcileSummaryText` since L24 (#1915):
+        // the launch and, since L173, a settled iCloud import run it here, and Import from JSON runs it
+        // too. A volume's is the pass's own since L173, by the selection `StoredUserContent` makes beside
+        // the pipeline's initialiser; until then a download's hook made it here.
+        #expect(!app.contains("GeneratedSummary.newestNonDraftPerDocument("))
+        #expect(!app.contains("GeneratedSummary.draftOnlyDocuments("))
+        #expect(app.components(separatedBy: "GeneratedSummary.reconcileSummaryText(").count - 1 == 2,
+                "the launch's push and a settled import's must run the shared pass")
+        let stored = try Self.source("Search/IndexingPipeline+App.swift")
+        #expect(stored.contains("in GeneratedSummary.newestNonDraftPerDocument(summaries)"),
+                "a pass must put back a document's newest summary that is not a draft")
         let summary = try Self.source("Models/GeneratedSummary.swift")
         let passStart = try #require(summary.range(of: "static func reconcileSummaryText(")).upperBound
         let pass = summary[passStart...].prefix(1_600)

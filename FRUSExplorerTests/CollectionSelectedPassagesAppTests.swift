@@ -49,6 +49,38 @@ struct CollectionSelectedPassagesAppTests {
         }
     }
 
+    /// The PDF's half of `CollectionPrintedMarkTests`: words of the book's own that a volume's file tags as a source note.
+    @Test("The PDF prints words of the book's own in their place, and never as a source note (L173)")
+    func printedMarks() async throws {
+        typealias M = SourceNoteCallFixtures
+        let compact = PrintedMarkFixtures.compact
+        try await withOmissionMarksDirectory { dir in
+            let store = try await M.store(in: dir)
+            for (doc, printed, source) in [
+                (M.despatch, ["Mr. Adams to Mr. Seward.[Extract.]No. 12.]"], nil),
+                (M.enclosures, PrintedMarkFixtures.enclosures.marks.map { $0.drawn + $0.next }, nil),
+                (M.laterEnclosure, PrintedMarkFixtures.laterEnclosure.marks.map { $0.drawn + $0.next }, "Source: 886A.2553/4–1654"),
+                (M.laterAppendix, PrintedMarkFixtures.laterAppendix.marks.map { $0.drawn + $0.next }, nil)
+            ] as [(M.Document, [String], String?)] {
+                for sourceNote in [false, true] {
+                    let collection = try M.collection(doc, depth: .full, sourceNote: sourceNote, store: store)
+                    let url = try await PDFCollectionExporter().export(
+                        metadata: CollectionExportMetadata(name: "L173", note: nil),
+                        items: try await M.items(collection, store: store), options: CollectionExportOptions(composing: collection))
+                    defer { try? FileManager.default.removeItem(at: url) }
+                    let text = try #require(PDFDocument(url: url)?.string)
+                    for words in printed {
+                        #expect(compact(text).contains(compact(words)), "\(doc.id), Source note \(sourceNote): \(text)")
+                    }
+                    let expected = sourceNote ? source : nil
+                    #expect(text.components(separatedBy: "Source:").count == (expected == nil ? 1 : 2),
+                            "\(doc.id), Source note \(sourceNote): \(text)")
+                    if let expected { #expect(compact(text).contains(compact(expected)), "\(text)") }
+                }
+            }
+        }
+    }
+
     @Test("The export sheet counts the documents in selected passages, and one with none among the citations")
     func sheetSentence() {
         func document(_ id: String, _ depth: CollectionBodyDepth, offered: Int = 1) -> CollectionExportDocument {

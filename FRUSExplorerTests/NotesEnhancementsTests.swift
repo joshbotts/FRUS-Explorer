@@ -276,8 +276,8 @@ struct NotesEnhancementsTests {
     /// Since lane HYG (2026-10-01) the overload that took tags is deleted, so a caller passing
     /// `userTagIds:` no longer compiles and the argument check below cannot fail on a building
     /// tree; `R1FollowUpFixTests.noteWriterTakesNoTags` is what fails if the overload comes back.
-    /// What this test still guards is its `calls > 0` half: that the two files it reads are where
-    /// the note-to-index push lives.
+    /// What this test still guards is its `calls > 0` half: that the file it reads is where the
+    /// note-to-index push lives.
     @Test("No note-grained caller writes the document's tag column")
     func noteWritersDoNotSpeakForTheDocumentTagColumn() throws {
         let root = URL(fileURLWithPath: #filePath)
@@ -287,8 +287,12 @@ struct NotesEnhancementsTests {
         // is what the `calls > 0` assertion below exists to force. The editor and the collection
         // editor now call `ResearchNote.reindexNoteText` and reach no pipeline method of their own;
         // `NoteTextWriterScanTests` is what keeps them that way.
-        let files = ["Models/ResearchNote.swift",
-                     "App/FRUSExplorerApp.swift"]
+        //
+        // L173 took the app's boot out of the list. Its download hook wrote the notes of the volume it
+        // had just indexed. Now every pass puts them back itself, with the document's own tags beside
+        // them: `ReaderWorkAfterIndexingTests` gives a note a tag that its document doesn't have, and
+        // looks for it.
+        let files = ["Models/ResearchNote.swift"]
         for relative in files {
             let source = try String(contentsOf: root.appendingPathComponent(relative),
                                     encoding: .utf8)

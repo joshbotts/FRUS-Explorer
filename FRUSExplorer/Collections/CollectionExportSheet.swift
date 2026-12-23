@@ -62,6 +62,9 @@ import UIKit
 ///   1.12 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.13 — 2026-12-22 (row L169): each paper's dimensions, and each format's line, are drawn under its name in the
 ///          menus: the options were stacks of two texts, and a menu draws a stack's first alone (`formatMenu`)
+///   1.14 — 2026-12-22 (row L173): the quotation check asks one function, with an index open or none
+///          (`excerptReport(for:asking:)`), where its branch for none stopped the app over the same passage quoted twice;
+///          and on the Mac a **Save To…** that fails keeps its window open and says why (the owner's answer 776)
 struct ExportSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -785,20 +788,29 @@ struct ExportSheetView: View {
             verification = nil
             return
         }
+        verification = await Self.excerptReport(for: requests, asking: appState.indexingPipeline)
+
+        #if DEBUG
+        print("[CollectionExportSheet] Verified \(requests.count) excerpt(s): "
+              + "\(verification?.verifiedCount ?? 0) ok, \(verification?.failures.count ?? 0) not found")
+        #endif
+    }
+
+    /// What the check says of `requests`, with the index to read or with none.
+    ///
+    /// **Nothing to read is not a verdict.** Treating it as "not found" would accuse the researcher's quotations of being
+    /// wrong because a query failed, so a read that fails, and an app with no index open, give every quotation
+    /// `.documentNotIndexed`, which reports as a limit on the check. Until L173 the second had a branch of its own, which
+    /// stopped the app over the same passage quoted twice.
+    ///
+    /// - Parameters:
+    ///   - requests: The collection's quotations. The same one may come twice.
+    ///   - pipeline: The index, or `nil` before the app has opened it and where it can't.
+    static func excerptReport(for requests: [ExcerptVerifier.Request],
+                              asking pipeline: IndexingPipeline?) async -> ExcerptVerificationReport {
         let keys = Set(requests.map { WordCloudDocumentKey(volumeId: $0.volumeId,
                                                            documentId: $0.documentId) })
-        // A read failure is not a verdict. Treating it as "not found" would accuse the researcher's
-        // quotations of being wrong because a query failed, so an empty map degrades every request
-        // to `.documentNotIndexed`, which reports as a limit on the check.
-        guard let pipeline = appState.indexingPipeline else {
-            // No pipeline means nothing is indexed on this device yet. Every quotation reports as
-            // uncheckable rather than as wrong.
-            verification = ExcerptVerificationReport(
-                outcomes: Dictionary(uniqueKeysWithValues:
-                    requests.map { ($0, ExcerptVerifier.Outcome.documentNotIndexed) }))
-            return
-        }
-        let bodies = (try? await pipeline.documentBodyTextsByKey(forKeys: Array(keys))) ?? [:]
+        let bodies = (try? await pipeline?.documentBodyTextsByKey(forKeys: Array(keys))) ?? [:]
         let outcomes = ExcerptVerifier.verify(requests, bodyTexts: bodies)
         // R-5 P3b-1 (design Q-7 g): the verifier reads a vanished document and a freed volume
         // alike — no body text — and used to tell the reader "their volumes are not downloaded"
@@ -808,17 +820,12 @@ struct ExportSheetView: View {
         for request in outcomes.filter({ $0.value == .documentNotIndexed }).keys {
             let key = "\(request.volumeId)/\(request.documentId)"
             guard changeKinds[key] == nil else { continue }
-            let row = try? await pipeline.documentRevision(volumeId: request.volumeId,
-                                                          documentId: request.documentId)
+            let row = try? await pipeline?.documentRevision(volumeId: request.volumeId,
+                                                           documentId: request.documentId)
             changeKinds[key] = row?.changeKind ?? ""
         }
-        verification = ExcerptVerificationReport(
+        return ExcerptVerificationReport(
             outcomes: ExcerptVerifier.upgradingVanished(outcomes, changeKinds: changeKinds))
-
-        #if DEBUG
-        print("[CollectionExportSheet] Verified \(requests.count) excerpt(s): "
-              + "\(verification?.verifiedCount ?? 0) ok, \(verification?.failures.count ?? 0) not found")
-        #endif
     }
 
     private func recordExport(format: String, documentCount: Int) {
@@ -1184,13 +1191,16 @@ struct ExportSheetView: View {
 /// Offers two actions:
 /// - **Reveal in Finder** — opens the file's containing folder with the file selected.
 /// - **Save To…** — presents an `NSSavePanel` so the user can copy the exported file
-///   to a permanent location of their choice.
+///   to a permanent location of their choice. When the Mac can't save it there, the window stays open and says why under
+///   the file's name (the owner's answer 776), so the reader can choose another place.
 ///
 /// The file lives in `FileManager.temporaryDirectory` and will be cleaned up by
 /// the OS; using the Save panel is the recommended path for keeping the output.
 struct MacExportCompleteView: View {
     let url: URL
     @Environment(\.dismiss) private var dismiss
+    /// Why the last **Save To…** failed, under the file's name.
+    @State private var saveFailure: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -1208,6 +1218,15 @@ struct MacExportCompleteView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
+
+                if let saveFailure {
+                    Label(saveFailure, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.red)
+                        .font(.callout)
+                        .fixedSize(horizontal: false, vertical: true)
+                        // It wraps within the window: with no width of its own, one this long made the window twice as wide.
+                        .frame(idealWidth: 292)
+                }
             }
             .padding(.horizontal, 24)
             .padding(.top, 28)
@@ -1234,15 +1253,7 @@ struct MacExportCompleteView: View {
 
                 Button(String(localized: "export.mac.saveTo",
                               defaultValue: "Save To\u{2026}")) {
-                    let panel = NSSavePanel()
-                    panel.nameFieldStringValue = url.lastPathComponent
-                    panel.canCreateDirectories = true
-                    if panel.runModal() == .OK, let dest = panel.url {
-                        try? FileManager.default.removeItem(at: dest)
-                        try? FileManager.default.copyItem(at: url, to: dest)
-                        NSWorkspace.shared.activateFileViewerSelecting([dest])
-                    }
-                    dismiss()
+                    saveCopy()
                 }
                 .keyboardShortcut(.defaultAction)
                 .buttonStyle(.borderedProminent)
@@ -1251,6 +1262,27 @@ struct MacExportCompleteView: View {
             .padding(.vertical, 12)
         }
         .frame(minWidth: 340)
+    }
+
+    /// Copies the export where the reader says, shows it in Finder and closes the window. When the Mac can't, the window
+    /// stays, with the reason: the export is still in the temporary folder.
+    private func saveCopy() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = url.lastPathComponent
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .OK, let destination = panel.url else {
+            dismiss()
+            return
+        }
+        do {
+            try ExportDestinationWriter.save(url, to: destination)
+            NSWorkspace.shared.activateFileViewerSelecting([destination])
+            dismiss()
+        } catch {
+            let reason = ExportDestinationWriter.failedLine(error)
+            saveFailure = reason
+            AccessibilityNotification.Announcement(reason).post()
+        }
     }
 }
 #endif

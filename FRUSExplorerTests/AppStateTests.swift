@@ -544,7 +544,7 @@ struct CommandFocusedValueTests {
         collectionId: UUID,
         isPreviewShown: Bool = false,
         canExport: Bool = true,
-        hasEntries: Bool = true,
+        canSortByDate: Bool = true,
         hasDocuments: Bool = true,
         takesHandAddedEntries: Bool = true,
         isPartsShown: Bool = false
@@ -553,11 +553,11 @@ struct CommandFocusedValueTests {
             collectionId: collectionId,
             isPreviewShown: isPreviewShown,
             canExport: canExport,
-            hasEntries: hasEntries,
+            canSortByDate: canSortByDate,
             hasDocuments: hasDocuments,
             takesHandAddedEntries: takesHandAddedEntries,
             addDocuments: {}, addHeading: {}, addProse: {},
-            addHighlights: {}, addApparatus: { _ in }, sortByDate: {},
+            addHighlights: {}, addApparatus: { _ in }, sortByDate: { _ in },
             togglePreview: {}, isPartsShown: isPartsShown, toggleParts: {}, toggleSettings: {},
             exportCollection: {}
         )
@@ -603,10 +603,10 @@ struct CommandFocusedValueTests {
         let a = detailActions(collectionId: id)
         let b = CollectionDetailCommandActions(
             collectionId: id, isPreviewShown: false, canExport: true,
-            hasEntries: true, hasDocuments: true, takesHandAddedEntries: true,
+            canSortByDate: true, hasDocuments: true, takesHandAddedEntries: true,
             addDocuments: { sideEffect += 1 }, addHeading: { sideEffect += 1 },
             addProse: { sideEffect += 1 }, addHighlights: { sideEffect += 1 },
-            addApparatus: { _ in sideEffect += 1 }, sortByDate: { sideEffect += 1 },
+            addApparatus: { _ in sideEffect += 1 }, sortByDate: { _ in sideEffect += 1 },
             togglePreview: { sideEffect += 1 }, isPartsShown: false, toggleParts: { sideEffect += 1 },
             toggleSettings: { sideEffect += 1 },
             exportCollection: { sideEffect += 1 }
@@ -622,7 +622,7 @@ struct CommandFocusedValueTests {
         #expect(detailActions(collectionId: UUID()) != base)
         #expect(detailActions(collectionId: id, isPreviewShown: true) != base)
         #expect(detailActions(collectionId: id, canExport: false) != base)
-        #expect(detailActions(collectionId: id, hasEntries: false) != base)
+        #expect(detailActions(collectionId: id, canSortByDate: false) != base)
         #expect(detailActions(collectionId: id, hasDocuments: false) != base)
         #expect(detailActions(collectionId: id, takesHandAddedEntries: false) != base)   // #1619
         #expect(detailActions(collectionId: id, isPartsShown: true) != base)   // L45: View ▸ Show Parts' checkmark

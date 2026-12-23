@@ -281,6 +281,8 @@ struct ExcerptVerificationReportTests {
 ///   1.0 — M-3: initial implementation
 ///   1.1 — 2026-10-25 (FRUS Explorer Light, S18a): moved to the kit's suites with `ExcerptVerifier`; the three
 ///          tests that read the app's export sheet are Xcode's alone, and the source root is one folder further up
+///   1.2 — 2026-12-22 (row L173): with no index open the sheet's own report is asked, where its source was read, and
+///          with the same passage twice, which stopped the app
 @Suite("Excerpt verification wiring")
 struct ExcerptVerificationWiringTests {
 
@@ -323,8 +325,18 @@ struct ExcerptVerificationWiringTests {
         let sheet = try Self.source("FRUSExplorer/Collections/CollectionExportSheet.swift")
         #expect(sheet.contains("documentBodyTextsByKey(forKeys: Array(keys))) ?? [:]"),
                 "a thrown read must degrade to an empty map, which reports as not-indexed")
-        #expect(sheet.contains("ExcerptVerifier.Outcome.documentNotIndexed"),
-                "a missing pipeline must report uncheckable rather than skipping the check")
+    }
+
+    /// The app has no index before it has finished starting, and where it couldn't open one. The branch for it built its
+    /// dictionary with `uniqueKeysWithValues`, so a collection that quotes the same passage twice stopped the app as its
+    /// export sheet opened.
+    @Test("With no index open, each quotation is one that couldn't be checked, the same passage twice included")
+    func noIndexIsNotAVerdict() async {
+        let twice = ExcerptVerifier.Request(volumeId: "v1", documentId: "d1", text: "the same words, quoted twice")
+        let once = ExcerptVerifier.Request(volumeId: "v1", documentId: "d2", text: "other words, quoted once")
+        let report = await ExportSheetView.excerptReport(for: [twice, once, twice], asking: nil)
+        #expect(report.unindexed == [twice, once])
+        #expect(!report.hasFailures && report.verifiedCount == 0)
     }
 
     #endif
