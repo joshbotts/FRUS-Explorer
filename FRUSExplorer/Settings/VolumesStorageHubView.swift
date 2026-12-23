@@ -55,6 +55,8 @@ import UniformTypeIdentifiers
 ///   1.4 — L20 (#1920, HCD-2): Cancel All above Active Downloads' rows, which asks first
 ///   1.5 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///      verb or pronoun a count governs agrees with it (the owner's answer 668), and "all" gives way at one
+///   1.6 — L174: its words (the owner's answer 801), and a touch on the storage card's words no longer runs **Compact
+///      Database** (answer 855)
 struct VolumesStorageHubView: View {
 
     // MARK: - Batch tracking
@@ -858,6 +860,7 @@ struct VolumesStorageHubView: View {
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .takesItsOwnTouches()
                 if case .available = compactionAvailability {
                     HStack(spacing: 8) {
                         Button {
@@ -873,10 +876,12 @@ struct VolumesStorageHubView: View {
                         #endif
                         if isCompacting { ProgressView().controlSize(.small) }
                     }
+                    .buttonsAnswerAlone()
                     Text(String(localized: "settings.storage.compact.caveat",
                                 defaultValue: "Rewrites the search index to return its unused space to your device. You can’t search while it runs, which usually takes a few seconds, longer on a large library. Nothing you’ve written changes."))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
+                        .takesItsOwnTouches()
                 }
             }
             .padding(.top, 4)

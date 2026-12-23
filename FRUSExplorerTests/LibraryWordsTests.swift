@@ -243,4 +243,92 @@ struct SettingsRowValueTests {
         #expect(SettingsNavRow(label: "Generated so far", value: "4").spoken == "Generated so far, 4")
     }
 }
+
+// MARK: - RowTouchTests (L174)
+
+/// One touch in a list's row presses one button at most (`buttonsAnswerAlone()`; the owner's answer 855).
+///
+/// ## The defect it stops
+/// On an iPhone and an iPad a button with no style of its own answers for its whole row. In Settings ▸ Connections a touch on
+/// **Cancel** pressed **Save** beside it too, so what was typed took the place of the NARA key that was there, and in
+/// Volumes & Storage a touch on any word of the storage card ran **Compact Database**.
+///
+/// ## What it measures
+/// It makes the calls UIKit makes for a tap on a row, as L173's test of a collection's line does, on Settings' two shapes: two
+/// buttons side by side, and a button among words. The same two with nothing added are the control, and the tap presses them.
+/// `SettingsRowTouchTests` touches the key's two buttons themselves, in the app.
+///
+/// Version history:
+///   1.0 — L174: initial implementation
+@Suite("One touch in a row of Settings presses one button at most (L174)")
+@MainActor
+struct RowTouchTests {
+
+    /// Save and Cancel as Connections has them, and Compact Database as the storage card has it.
+    private struct Rows: View {
+        /// Whether the rows have what Settings gives them.
+        let hasStyle: Bool
+        /// Told of each button that is pressed.
+        let press: (String) -> Void
+
+        var body: some View {
+            let kind = hasStyle ? "" : ", with no style"
+            let saveAndCancel = HStack {
+                Button("Save") { press("Save\(kind)") }
+                Spacer()
+                Button("Cancel") { press("Cancel\(kind)") }
+            }
+            let compact = HStack { Button("Compact Database") { press("Compact Database\(kind)") } }
+            if hasStyle {
+                saveAndCancel.buttonsAnswerAlone()
+                VStack { Text("Words over it").takesItsOwnTouches(); compact.buttonsAnswerAlone(); Text("Words under it").takesItsOwnTouches() }
+            } else {
+                saveAndCancel
+                VStack { Text("Words over it"); compact; Text("Words under it") }
+            }
+        }
+    }
+
+    @Test("A tap on a row presses none of its buttons")
+    func aTapOnTheRow() async throws {
+        var pressed: [String] = []
+        let host = try HostedView(List { Rows(hasStyle: true) { pressed.append($0) }; Rows(hasStyle: false) { pressed.append($0) } },
+                                  in: .init(style: .light, contrast: .normal))
+        defer { host.close() }
+        func list() -> UICollectionView? {
+            var views: [UIView] = [host.window]
+            while let view = views.popLast() {
+                if let list = view as? UICollectionView { return list }
+                views += view.subviews
+            }
+            return nil
+        }
+        let rows = (0..<4).map { IndexPath(item: $0, section: 0) }
+        for _ in 0..<200 where rows.contains(where: { list()?.cellForItem(at: $0) == nil }) {
+            host.window.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let drawn = try #require(list(), "the list was not drawn")
+        for row in rows {
+            if drawn.delegate?.collectionView?(drawn, shouldSelectItemAt: row) ?? true {
+                drawn.selectItem(at: row, animated: false, scrollPosition: [])
+                drawn.delegate?.collectionView?(drawn, didSelectItemAt: row)
+            }
+            drawn.delegate?.collectionView?(drawn, performPrimaryActionForItemAt: row)
+        }
+        #expect(Set(pressed) == ["Save, with no style", "Cancel, with no style", "Compact Database, with no style"],
+                "the taps on the four rows pressed \(pressed)")
+    }
+
+    /// The rows themselves are private to their screens, so this reads the source for what they're given.
+    @Test("Settings' three rows have the style, and the words round Compact Database take their own touches")
+    func theRowsHaveIt() throws {
+        func times(_ words: String, in file: String) throws -> Int {
+            try DebugStoreSeparationTests.appSource("FRUSExplorer/Settings/\(file)").components(separatedBy: words).count - 1
+        }
+        #expect(try times(".buttonsAnswerAlone()", in: "ConnectionsView.swift") == 2, "Save and Cancel, and Zotero's Connect")
+        #expect(try times(".buttonsAnswerAlone()", in: "VolumesStorageHubView.swift") == 1)
+        #expect(try times(".takesItsOwnTouches()", in: "VolumesStorageHubView.swift") == 2)
+    }
+}
 #endif

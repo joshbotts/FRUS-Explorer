@@ -776,3 +776,34 @@ struct SettingsReorderButton: View {
     }
 }
 #endif
+
+// MARK: - Touches in a list's row (L174)
+
+extension View {
+
+    /// The buttons in here answer for themselves alone, where they stand in a list's or a form's row on an iPhone or an iPad.
+    ///
+    /// There a button with no style of its own answers for its whole row, and one touch presses every such button in it. In
+    /// Connections a touch on **Cancel** saved the NARA key that was typed, in place of the one that was there, and in Volumes &
+    /// Storage a touch on any word of the storage card ran **Compact Database** (L174, the owner's answer 855). With a style they
+    /// look as they did. A Mac's buttons answer for themselves already, and keep their look.
+    func buttonsAnswerAlone() -> some View {
+        #if os(iOS)
+        buttonStyle(.borderless)
+        #else
+        self
+        #endif
+    }
+
+    /// These words take the touches that land on them and do nothing with them, where they stand right above or under a button
+    /// in such a row: iOS gives a button the touches that land within about 12 points of it, whatever its style (L173).
+    func takesItsOwnTouches() -> some View {
+        #if os(iOS)
+        contentShape(Rectangle())
+            .gesture(TapGesture())
+            .accessibilityRespondsToUserInteraction(false)
+        #else
+        self
+        #endif
+    }
+}

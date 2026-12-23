@@ -476,3 +476,124 @@ final class SettingsRowActionsVoiceOverTests: XCTestCase {
         if voiceOver.isEnabled { try? voiceOver.disable() }
     }
 }
+
+// MARK: - SettingsRowTouchTests (L174)
+
+/// In Settings ▸ Connections, **Cancel** leaves the NARA key as it was, and **Save** stores the one that was typed (L174, the
+/// owner's answer 855).
+///
+/// ## The defect it stops
+/// The two share a row, and neither had a style of its own, so on an iPhone and an iPad one touch pressed both: a reader who
+/// typed a key and thought better of it lost the one that was there. 1.1 has it too.
+///
+/// ## What it touches
+/// The buttons themselves, as a reader does: a key typed and cancelled where there was none, one saved, and another typed over
+/// it and cancelled. A key that is stored says *Saved* beside the button, so no *Saved* is what shows that none was. The values
+/// are made up, and the test takes out what it stored. It skips where the simulator holds a key already, since it couldn't
+/// put that one back.
+///
+/// ## Devices
+/// **iPhone 17** (`OS=27.0`) **and iPad Pro 13-inch (M5)** (`OS=27.2`), allowing 600 s.
+///
+/// Version history:
+///   1.0 — L174: initial implementation
+@MainActor
+final class SettingsRowTouchTests: XCTestCase {
+
+    private static let patience: TimeInterval = 30
+
+    var app: XCUIApplication!
+    /// Whether a key was typed, and so may have been stored.
+    private var hasTyped = false
+
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+
+    override func tearDown() async throws {
+        if hasTyped { takeTheKeyOut() }
+        app?.terminate()
+        app = nil
+        try await super.tearDown()
+    }
+
+    func testCancelLeavesTheKeyAsItWas() throws {
+        openTheKeysScreen()
+        try XCTSkipIf(!text("No key stored").waitForExistence(timeout: 5),
+                      "This simulator holds a NARA key already, and the test couldn't put it back")
+
+        type("first-made-up-key", after: "Add Key…")
+        touch("Cancel")
+        XCTAssertFalse(text("Saved").waitForExistence(timeout: 4), "Cancel stored the key that was typed")
+        XCTAssertTrue(text("No key stored").exists, "After Cancel the screen says that a key is stored")
+
+        type("first-made-up-key", after: "Add Key…")
+        touch("Save")
+        XCTAssertTrue(text("Saved").waitForExistence(timeout: Self.patience), "Save didn't store the key that was typed")
+        XCTAssertTrue(text("Key stored").exists, "After Save the screen doesn't say that a key is stored")
+
+        type("second-made-up-key", after: "Replace Key…")
+        touch("Cancel")
+        XCTAssertFalse(text("Saved").waitForExistence(timeout: 4), "Cancel stored the second key in place of the first")
+        XCTAssertTrue(text("Key stored").exists, "After Cancel the first key is gone")
+    }
+
+    // MARK: - Steps
+
+    private func openTheKeysScreen() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        app.launchArguments = UITestLaunch.arguments(startingOn: .settings)
+        app.launch()
+        _ = navigator.select(.settings, resolveTimeout: 15)
+        for name in ["Connections", "NARA Catalog"] { row(name)?.tap() }
+        _ = app.navigationBars["NARA Catalog"].waitForExistence(timeout: Self.patience)
+    }
+
+    /// Opens the field with `button`, and types `key` in it.
+    private func type(_ key: String, after button: String) {
+        row(button)?.tap()
+        let field = app.secureTextFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: Self.patience), "\(button) opened no field")
+        field.tap()
+        hasTyped = true
+        field.typeText(key)
+    }
+
+    /// Touches the button named `name`, beside the other.
+    private func touch(_ name: String) {
+        let button = app.buttons[name].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: Self.patience), "There is no \(name)")
+        button.tap()
+        XCTAssertTrue(app.secureTextFields.firstMatch.waitForNonExistence(timeout: Self.patience), "\(name) left the field open")
+    }
+
+    /// Takes out the key the test stored, from a new launch, since a failure can leave the field open.
+    private func takeTheKeyOut() {
+        app?.terminate()
+        openTheKeysScreen()
+        let remove = app.buttons["Remove Key"].firstMatch
+        for _ in 0..<6 where !(remove.exists && remove.isHittable) { app.swipeUp(velocity: .slow) }
+        guard remove.exists else { return }
+        remove.tap()
+        let yes = app.buttons["Remove"].firstMatch
+        if yes.waitForExistence(timeout: Self.patience) { yes.tap() }
+        _ = text("No key stored").waitForExistence(timeout: Self.patience)
+    }
+
+    /// The list's row, or the button in it, whose words start with `name`.
+    private func row(_ name: String) -> XCUIElement? {
+        let named = NSPredicate(format: "label BEGINSWITH %@", name)
+        for swipe in 0..<14 {
+            let found = [app.collectionViews.buttons.matching(named).firstMatch, app.collectionViews.staticTexts.matching(named).firstMatch]
+                .first { $0.exists && $0.isHittable }
+            if let found { return found }
+            swipe < 9 ? app.swipeUp(velocity: .slow) : app.swipeDown(velocity: .slow)
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        XCTFail("\"\(name)\" is not on this screen")
+        return nil
+    }
+
+    private func text(_ words: String) -> XCUIElement { app.staticTexts[words].firstMatch }
+}

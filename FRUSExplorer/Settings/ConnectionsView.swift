@@ -238,6 +238,8 @@ struct ConnectionsView: View {
 ///
 /// Version history:
 ///   1.0 — S-4a: initial implementation, replacing `NARAKeyView` and the macOS `SettingsNARAPane`
+///   1.1 — L174 (the owner's answer 855): on an iPhone and an iPad, a touch on **Cancel** no longer presses **Save** beside
+///          it, which stored what was typed in place of the key that was there
 struct NARACatalogConnectionView: View {
 
     @State private var hasExistingKey = false
@@ -347,6 +349,7 @@ struct NARACatalogConnectionView: View {
                     if isSaving { ProgressView().controlSize(.small) }
                     inlineFeedback
                 }
+                .buttonsAnswerAlone()
             } else {
                 Button {
                     keyText = ""
@@ -478,7 +481,8 @@ struct NARACatalogConnectionView: View {
 ///   1.0 — Zotero Web API integration (Phase 2), as `ZoteroIntegrationView`
 ///   1.1 — S-4a: adopts the shared connection anatomy; renamed
 ///   1.2 — L174 (the owner's answer 823): a key that the keychain refuses stays in the field and connects nothing, and a
-///          disconnect that the keychain refuses says so
+///          disconnect that the keychain refuses says so; and on an iPhone and an iPad a touch on an error's words no longer
+///          presses **Connect** (answer 855)
 struct ZoteroConnectionView: View {
 
     @State private var keyText = ""
@@ -604,6 +608,7 @@ struct ZoteroConnectionView: View {
                         failure(errorMessage)
                     }
                 }
+                .buttonsAnswerAlone()
             }
         } header: {
             Text(String(localized: "settings.connections.account.header", defaultValue: "Account"))

@@ -310,7 +310,7 @@ You added this copy from your own file. Update replaces it with the published vo
 
 #### Storage & Index footer
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | storageAndIndexSection footer | lines: 555–556 | key: settings.hub.storageIndex.footer | shared: iOS (macOS carries the same text separately) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | storageAndIndexSection footer | lines: 557–558 | key: settings.hub.storageIndex.footer | shared: iOS (macOS carries the same text separately) -->
 
 Removing volumes or rebuilding the index doesn’t touch your notes, highlights, or tags. The whole series takes about 3.3 GB for its volumes, and 3 to 3.5 GB for its search index.
 
@@ -356,7 +356,7 @@ The app deletes its search index and starts a new one. Your notes, highlights, s
 
 #### Free Up Space — removal confirmation
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | MacManageStorageSheet / FreeUpSpaceSheet confirmation | lines: 1721–1722 | key: settings.hub.freeUp.confirm.message | shared: iOS+macOS (single edit point — the Mac adopted these keys when its missing confirmation was added) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | MacManageStorageSheet / FreeUpSpaceSheet confirmation | lines: 1726–1727 | key: settings.hub.freeUp.confirm.message | shared: iOS+macOS (single edit point — the Mac adopted these keys when its missing confirmation was added) -->
 
 The app deletes these volumes’ files and their part of the search index. Any highlights and tags on them are kept, and you can download the volumes again.
 
@@ -364,7 +364,7 @@ The app deletes these volumes’ files and their part of the search index. Any h
 
 #### Free Up Space — size-estimate note
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | FreeUpSpaceSheet | lines: 1681–1682 | key: settings.hub.freeUp.estimateNote | shared: iOS (macOS carries the same text separately) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | FreeUpSpaceSheet | lines: 1686–1687 | key: settings.hub.freeUp.estimateNote | shared: iOS (macOS carries the same text separately) -->
 
 Each size is the volume’s files plus an estimate of its share of the search index. Removing one volume frees only its files. With two or more, the app frees the index’s share too.
 
@@ -396,7 +396,7 @@ Removing volumes…
 
 #### Under Free Up Space…, on iPhone and iPad, with no volume to list
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | VolumesStorageHubView.freeUpSpaceDetail | lines: 564–565 | key: settings.hub.freeUp.detail.none | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | VolumesStorageHubView.freeUpSpaceDetail | lines: 566–567 | key: settings.hub.freeUp.detail.none | shared: iOS only (iPhone and iPad) -->
 
 No volumes to remove. This lists only volumes the app can download again that have no notes, collections, or summaries.
 
@@ -494,7 +494,7 @@ Could not measure storage
 
 #### Download options footer (iOS only)
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | optionsSection footer | lines: 670–671 | key: settings.hub.options.footer | shared: iOS only — absorbed the retired iCloud-Backup exclusion note -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | optionsSection footer | lines: 672–673 | key: settings.hub.options.footer | shared: iOS only — absorbed the retired iCloud-Backup exclusion note -->
 
 Volume files are large, so Wi-Fi is best. iCloud Backup leaves them out, because the app can download them again. If you added a volume from your own file, keep that file.
 
@@ -502,7 +502,7 @@ Volume files are large, so Wi-Fi is best. iCloud Backup leaves them out, because
 
 #### Allow Cellular Downloads — what VoiceOver says it does
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | VolumesStorageHubView.advancedSection | lines: 651–652 | key: settings.volumes.allowCellular.a11y | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | VolumesStorageHubView.advancedSection | lines: 653–654 | key: settings.volumes.allowCellular.a11y | shared: iOS only (iPhone and iPad) -->
 
 When this is off, the app downloads volumes and the search model only over Wi-Fi. Match files, about 294 KB each, can still download over cellular.
 
@@ -633,7 +633,7 @@ Both keys are held in your keychain and travel with iCloud Keychain to your othe
 
 #### NARA Catalog — about
 
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | NARACatalogConnectionView About section | lines: 279–280 | key: settings.connections.nara.about | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | NARACatalogConnectionView About section | lines: 281–282 | key: settings.connections.nara.about | shared: iOS+macOS (single edit point) -->
 
 This is a free key from the National Archives. Source Explorer and Look Up in NARA need it to search the NARA Catalog. Everything else in the app works without it.
 
@@ -641,7 +641,7 @@ This is a free key from the National Archives. Source Explorer and Look Up in NA
 
 #### Zotero — about
 
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView About section | lines: 516–517 | key: settings.zotero.about.body | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView About section | lines: 520–521 | key: settings.zotero.about.body | shared: iOS+macOS (single edit point) -->
 
 Send FRUS documents to your Zotero library with your tags and research notes attached. Zotero syncs them to all your devices. On iPhone and iPad, this is the only way to bring your tags and notes into Zotero.
 
@@ -1939,7 +1939,7 @@ Tips point out controls that are easy to miss, such as the rows in Search’s Fa
 ### Storage hub — the reindex and maintenance controls
 
 #### No volumes on this device yet. Download them from GitHub,…
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | lines: 399–400 | key: settings.hub.downloaded.empty.iOS.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | lines: 401–402 | key: settings.hub.downloaded.empty.iOS.v2 -->
 
 No volumes on this device yet. Download them from GitHub, or add an XML file you already have.
 
@@ -1947,7 +1947,7 @@ No volumes on this device yet. Download them from GitHub, or add an XML file you
 
 #### Add Volumes, on iPhone and iPad — while the device is offline
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | VolumesStorageHubView.addVolumesSection | lines: 376–377 | key: settings.hub.offline.detail | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | VolumesStorageHubView.addVolumesSection | lines: 378–379 | key: settings.hub.offline.detail | shared: iOS only (iPhone and iPad) -->
 
 Downloads start when you reconnect.
 
@@ -1977,14 +1977,14 @@ Try Index Remaining again. If it keeps failing, choose Rebuild From Scratch.
 
 #### Under it, on iPhone and iPad
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | VolumesStorageHubView.storageAndIndexSection | lines: 546–547 | key: settings.hub.indexFailures.detail.iOS | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | VolumesStorageHubView.storageAndIndexSection | lines: 548–549 | key: settings.hub.indexFailures.detail.iOS | shared: iOS only (iPhone and iPad) -->
 
 Try Index Remaining again. If it keeps failing, choose Rebuild From Scratch.
 
 <!-- END SOURCE: settings.hub.indexFailures.detail.iOS -->
 
 #### Only volumes not yet fully indexed.
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | lines: 520–521 | key: settings.hub.indexRemaining.detail.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | lines: 522–523 | key: settings.hub.indexRemaining.detail.v2 -->
 
 *The line under **Index Remaining** in Volumes & Storage ▸ Storage & Index on iPhone and iPad. The button indexes each downloaded volume the index holds no document of, and since #1689 each one whose indexing stopped before the app finished writing it to the index, which can hold some of its documents and not the rest. Until then it passed the second kind over, and the line read "Only volumes not yet indexed." (`settings.hub.indexRemaining.detail`).*
 
@@ -2025,7 +2025,7 @@ Rebuilds what Spotlight knows about your documents. Quicker than a full reindex,
 ### Storage hub — index health
 
 #### The app updates the index by itself when a new version im…
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | lines: 582–583 | key: settings.storage.indexHealth.footer.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | lines: 584–585 | key: settings.storage.indexHealth.footer.v2 -->
 
 The app updates the index by itself when a new version improves how indexing works. Check Integrity runs a full check whenever you ask for one.
 
@@ -2033,7 +2033,7 @@ The app updates the index by itself when a new version improves how indexing wor
 
 #### Under the Spotlight Index’s rebuild, on iPhone and iPad
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | VolumesStorageHubView.advancedSection | lines: 601–602 | key: settings.hub.spotlight.detail | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | VolumesStorageHubView.advancedSection | lines: 603–604 | key: settings.hub.spotlight.detail | shared: iOS only (iPhone and iPad) -->
 
 Rebuilds what Spotlight knows about your documents.
 
@@ -2341,28 +2341,28 @@ Key stored. Source Explorer and Look Up in NARA can search the NARA Catalog.
 
 #### NARA Catalog — under the status
 
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | NARACatalogConnectionView.body | lines: 274–275 | key: settings.connections.nara.status.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | NARACatalogConnectionView.body | lines: 276–277 | key: settings.connections.nara.status.footer | shared: iOS+macOS (single edit point) -->
 
 The app keeps your key in your keychain, and iCloud Keychain shares it with your other devices.
 
 <!-- END SOURCE: settings.connections.nara.status.footer -->
 
 #### Alert message — Source Explorer and Look Up in NARA can’t search the NARA…
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | NARACatalogConnectionView.body | lines: 393–394 | key: settings.connections.nara.remove.message -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | NARACatalogConnectionView.body | lines: 396–397 | key: settings.connections.nara.remove.message -->
 
 Source Explorer and Look Up in NARA can’t search the NARA Catalog without it, here or on any device that shares your iCloud Keychain. Nothing you’ve already saved is affected.
 
 <!-- END SOURCE: settings.connections.nara.remove.message -->
 
 #### This counts the requests from this device that NARA…
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | NARACatalogConnectionView.usageFooter | lines: 407–408 | key: settings.connections.nara.usage.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | NARACatalogConnectionView.usageFooter | lines: 410–411 | key: settings.connections.nara.usage.footer -->
 
 This counts the requests from this device that NARA answered in the last 30 days. NARA limits how many you can make, and the app can’t see how close you are.
 
 <!-- END SOURCE: settings.connections.nara.usage.footer -->
 
 #### Alert message — This disconnects every device that shares your iCloud…
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.body | lines: 579–580 | key: settings.connections.zotero.disconnect.message -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.body | lines: 583–584 | key: settings.connections.zotero.disconnect.message -->
 
 This disconnects every device that shares your iCloud Keychain. You can no longer send documents with your tags and notes, and sending a collection saves a file, which Zotero can import on a Mac. Anything already sent stays in your Zotero library.
 
@@ -2394,7 +2394,7 @@ Connected. The app can send documents, tags, and notes to your Zotero library.
 
 #### Zotero — under the status
 
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.body | lines: 511–512 | key: settings.connections.zotero.status.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.body | lines: 515–516 | key: settings.connections.zotero.status.footer | shared: iOS+macOS (single edit point) -->
 
 The app keeps your key in your keychain, and iCloud Keychain shares it with your other devices.
 
@@ -2402,14 +2402,14 @@ The app keeps your key in your keychain, and iCloud Keychain shares it with your
 
 #### Zotero — under Account, connected
 
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.accountSection | lines: 612–613 | key: settings.connections.zotero.account.footer.on | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.accountSection | lines: 617–618 | key: settings.connections.zotero.account.footer.on | shared: iOS+macOS (single edit point) -->
 
 While you’re connected, a document’s Share button offers Send to Zotero Library, and a collection you send goes straight there instead of to a file.
 
 <!-- END SOURCE: settings.connections.zotero.account.footer.on -->
 
 #### Footer — The key is checked with Zotero before it’s stored, so a bad…
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.accountSection | lines: 614–615 | key: settings.connections.zotero.account.footer.off -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.accountSection | lines: 619–620 | key: settings.connections.zotero.account.footer.off -->
 
 The key is checked with Zotero before it’s stored, so a bad paste is caught here rather than the first time you try to send something.
 
@@ -3255,7 +3255,7 @@ Re-read the published list to refresh sizes and download links.
 *One text on both hubs since #1483 (2026-10-01): its one block, `settings.hub.browse.corpus.detail`, is with the Mac hub’s earlier in §18.13, and an edit there is applied to this footer too.*
 
 #### Empty state — Free Up Space lists only volumes the app can download…
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | FreeUpSpaceSheet.body | lines: 1668–1669 | key: settings.hub.freeUp.none.detail.iOS | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | FreeUpSpaceSheet.body | lines: 1673–1674 | key: settings.hub.freeUp.none.detail.iOS | shared: iOS only -->
 
 Free Up Space lists only volumes the app can download again that have no notes, collections, or summaries. To remove any other volume, use the full list in Volumes & Storage.
 
