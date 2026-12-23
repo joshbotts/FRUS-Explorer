@@ -528,12 +528,13 @@ let package = Package(
         /// Builds the bundled `source-provenance-index.json` (SA-3a): parses every
         /// FRUS volume's per-document source notes with the app's real `SourceNoteParser`
         /// grammar, maps each parse to a stable `ProvenanceCategory`, and aggregates the
-        /// counts by coverage decade (from the enriched `manifest.json` date ranges) so
+        /// counts by coverage decade (by TEIHeaderKit's `VolumeYears`, from `manifest.json`) so
         /// the SA-3 "Archival Sourcing Over Time" dashboard can render the corpus-wide
         /// provenance evolution offline / zero-index. Entirely offline.
         .target(
             name: "SourceProvenanceIndexGeneratorCore",
-            dependencies: [.target(name: "SourceNoteKit"), .target(name: "GeneratorKit")],
+            dependencies: [.target(name: "SourceNoteKit"), .target(name: "GeneratorKit"),
+                           .target(name: "TEIHeaderKit")],
             path: "SourceProvenanceIndexGeneratorCore",
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
@@ -1137,6 +1138,8 @@ let package = Package(
                 .target(name: "SourceExplorerExportGeneratorCore"),
                 .target(name: "FRUSCoreKit"),
                 .target(name: "FTS5Store"),
+                // A volume's years, for the measurement's bands.
+                .target(name: "TEIHeaderKit"),
             ],
             path: "ProvenanceFlowIndexGeneratorCore",
             swiftSettings: [.swiftLanguageMode(.v6)]
@@ -1328,6 +1331,8 @@ let package = Package(
                 .target(name: "GeneratorKit"),
                 .target(name: "CollectionAuthorityGeneratorCore"),
                 .target(name: "SourceExplorerExportGeneratorCore"),
+                // A volume's years, for the two measurements' bands.
+                .target(name: "TEIHeaderKit"),
             ],
             path: "ExternalCitationIndexGeneratorCore",
             swiftSettings: [.swiftLanguageMode(.v6)]

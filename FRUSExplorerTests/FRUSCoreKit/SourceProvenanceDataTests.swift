@@ -274,10 +274,13 @@ struct SourceProvenanceDataTests {
         #expect(index.totalSourceNotes == 264628)
         // 523 → 478 volumes and 16 → 9 decades with it: 45 volumes of 1906 and earlier had nothing but such marks, and every
         // decade before the 1900s was theirs.
+        // 9 → 10 decades with row L176 (the owner's answer 793), which counts each volume by the years in its title:
+        // `frus1989-92v31`, START I, 1989–1991, stands in the 1990s, and its 1988 document no longer puts it in the 1980s.
+        // 25 other volumes changed decade with it, and no note was gained or lost.
         #expect(index.volumesCovered == 478)
         #expect(index.byVolume?.count == 478,
                 "schema 2 must carry one row per covered volume; got \(index.byVolume?.count ?? -1)")
-        #expect(index.byDecade.count == 9, "the 1900s to the 1980s; got \(index.byDecade.count)")
+        #expect(index.byDecade.count == 10, "the 1900s to the 1990s; got \(index.byDecade.count)")
         #expect(index.categories.count == 11)
         #expect(index.categories == SourceProvenanceCategory.ordered.map(\.rawValue),
                 "the artifact's category order is the enum's; got \(index.categories)")
@@ -318,8 +321,8 @@ struct SourceProvenanceDataTests {
             }
         }
         // 16 until index version 81: seven of them were before 1900, and held marks the volumes print and no source
-        // note (row L171, the owner's answer 795).
-        #expect(entered == 9, "read \(entered) decades")
+        // note (row L171, the owner's answer 795). The tenth is the 1990s, which one volume entered with row L176.
+        #expect(entered == 10, "read \(entered) decades")
     }
 
     /// The Central Foreign Policy File began in July 1973. No note is placed in it before the
@@ -642,17 +645,17 @@ struct SourceProvenanceDataTests {
     /// category now has a row in every decade, zero where it has no notes.
     ///
     /// The second half is that nothing else moved. The rows with notes are the rows as they were
-    /// (61 of them, 264,628 notes), each with the share its count gives, and `listed(_:)` returns
+    /// (67 of them, 264,628 notes), each with the share its count gives, and `listed(_:)` returns
     /// exactly those.
     @Test("Over the bundled index every category has a share row in every decade, zero where it has no notes")
     func bundledSharesAreDense() throws {
         let index = try bundledIndex()
         let data = SourceProvenanceData(index: index)
         let rows = data.shareByDecade
-        let decades = [1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970, 1980]
+        let decades = [1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990]
 
         // Categories × decades, each pair once, by decade and then in display order.
-        #expect(rows.count == 99, "\(rows.count) rows for 9 decades of 11 categories")
+        #expect(rows.count == 110, "\(rows.count) rows for 10 decades of 11 categories")
         let wanted = decades.flatMap { decade in
             SourceProvenanceCategory.ordered.map { "\(decade)-\($0.rawValue)" }
         }
@@ -674,12 +677,12 @@ struct SourceProvenanceDataTests {
         #expect(share(1960, .centralForeignPolicyFile) == 0)
         #expect((share(1960, .subjectNumericFile) ?? 0) > 0.27)
         // 34 → 38 at index version 81: a foreign archive holds 9 notes now, in two decades. The others were filed there by a word in a
-        // later remark (the owner's answer 796).
-        #expect(rows.filter { $0.share == 0 }.count == 38)
+        // later remark (the owner's answer 796). 38 → 43 with row L176: the 1990s, one volume, have notes of six kinds.
+        #expect(rows.filter { $0.share == 0 }.count == 43)
 
         // The rows with notes are the rows as they were, share for share.
         let before = rowsWithNotes(in: index)
-        #expect(before.count == 61)
+        #expect(before.count == 67)
         let withNotes = rows.filter { $0.share > 0 }
         #expect(withNotes.map(\.id) == before.map(\.id))
         #expect(withNotes.map(\.share) == before.map(\.share))
@@ -815,7 +818,7 @@ struct SourceProvenanceDataTests {
           arguments: [[], [SourceProvenanceCategory.unrecognized]])
     func drawnStackHasNoHole(hidden: [SourceProvenanceCategory]) throws {
         let scan = try scanOfTheDrawnStack(hiding: Set(hidden))
-        // The scan read a chart: the stack runs from the 1900s to the 1980s, 80 of the axis's
+        // The scan read a chart: the stack runs from the 1900s to the 1990s, 90 of the axis's
         // 132 years, on a plot some 600 points wide at 2×.
         #expect(scan.columns > 400, "the stack was read as \(scan.columns) columns wide")
         #expect(scan.worstHole == 0, """

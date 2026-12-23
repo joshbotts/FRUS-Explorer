@@ -2779,7 +2779,7 @@ Left to right is how far each document leans from %1$@ toward %2$@. The reading 
 #### Reading a slice's vertical axis
 <!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapSlice.swift | lines: 244–245 | key: semanticMap.caveat.slice.vertical.v2 | shared: iOS+macOS (single edit point) -->
 
-Up and down is the volume’s coverage midpoint, not each document’s own date.
+Up and down is the middle year each document’s volume covers, with later years higher, not the document’s own date.
 
 <!-- END SOURCE: semanticMap.caveat.slice.vertical.v2 -->
 
@@ -4614,6 +4614,6 @@ Position shows similarity, not time; distances between far-apart regions are not
 
 <!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 4050–4051 | key: semanticMap.a11y.summary.position.slice -->
 
-On this slice, left to right is how far each document leans from \($0.from) toward \($0.to). Up and down is the volume’s coverage midpoint, not each document’s own date.
+On this slice, left to right is how far each document leans from \($0.from) toward \($0.to). Up and down is the middle year each document’s volume covers, with later years higher, not the document’s own date.
 
 <!-- END SOURCE: semanticMap.a11y.summary.position.slice -->

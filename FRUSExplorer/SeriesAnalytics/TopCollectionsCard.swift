@@ -117,7 +117,7 @@ struct TopCollectionsCard: View {
 
     /// The era bands the page's year range OVERLAPS.
     ///
-    /// Overlap, not containment: the first band runs 1861–1947 and holds 261 of the 553 volumes,
+    /// Overlap, not containment: the first band runs 1861–1947 and holds 259 of the 553 volumes,
     /// so "the band starts inside the range" would drop it for any range beginning after 1861 —
     /// silently discarding almost half the series. The default 1861…1993 selects all five.
     private var bands: [ArchivalEraBand] {

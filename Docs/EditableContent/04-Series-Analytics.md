@@ -26,7 +26,7 @@ Where did the editors of Foreign Relations of the United States find the documen
 
 <!-- SOURCE: FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift | mixOverTimeChart caption | lines: 401–402 | key: series.provenance.trend.caption -->
 
-Each decade’s source notes divided among the archival collections they cite, so every decade totals 100%. A volume’s decade is set by the midpoint of its coverage. The trend begins in 1900 because earlier volumes carry no archival source notes.
+Each decade’s source notes divided among the archival collections they cite, so every decade totals 100%. Each volume counts in one decade, by the middle year it covers. The trend begins in 1900 because earlier volumes carry no archival source notes.
 
 <!-- END SOURCE: series.provenance.trend.caption -->
 
@@ -148,7 +148,7 @@ Where in the world does Foreign Relations of the United States look? Every volum
 #### Chart 1 caption — Regional emphasis over time
 <!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift | SeriesGeographyDashboard.regionTrendChart | lines: 214–215 | key: series.geography.trend.caption -->
 
-Each decade’s volumes divided among the regions they cover. A volume spanning several regions splits evenly between them, so every decade totals 100%. A volume’s decade is set by the midpoint of its coverage.
+Each decade’s volumes divided among the regions they cover. A volume spanning several regions splits evenly between them, so every decade totals 100%. Each volume counts in one decade, by the middle year it covers.
 
 <!-- END SOURCE: series.geography.trend.caption -->
 

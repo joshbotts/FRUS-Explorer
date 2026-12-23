@@ -2314,15 +2314,15 @@ struct SemanticMapSpikeView: View {
                     provenanceForVolume: provenanceForVolume)
     }
 
-    /// A volume's coverage midpoint year, for the slice's vertical axis.
+    /// The middle year a volume covers, for the slice's vertical axis.
     ///
-    /// The VOLUME's, not the document's: the manifest knows a coverage range for all 553 volumes,
+    /// The VOLUME's, not the document's: the manifest gives the years of all 553 volumes,
     /// where a per-document date exists only for volumes this device has indexed. A y-axis that meant
     /// one thing for some rows and another for the rest would be worse than a coarse one that means
     /// the same everywhere — and the caveat says which it is.
     ///
     /// - Parameter volumeID: The volume.
-    /// - Returns: The midpoint year, when the manifest has a range.
+    /// - Returns: The year, or `nil` when nothing gives the volume one.
     private func yearForVolume(_ volumeID: String) -> Int? {
         SemanticMapVolumes.coverageYear(of: appState.manifestStore.entry(forVolumeId: volumeID))
     }
@@ -4048,7 +4048,7 @@ struct SemanticMapSpikeView: View {
                          defaultValue: "%@ more sit between regions and are not listed."))
         let position = slice.map {
             String(localized: "semanticMap.a11y.summary.position.slice",
-                   defaultValue: "On this slice, left to right is how far each document leans from \($0.from) toward \($0.to). Up and down is the volume’s coverage midpoint, not each document’s own date.")
+                   defaultValue: "On this slice, left to right is how far each document leans from \($0.from) toward \($0.to). Up and down is the middle year each document’s volume covers, with later years higher, not the document’s own date.")
         } ?? String(localized: "semanticMap.a11y.summary.position.map",
                     defaultValue: "Position shows similarity, not time; distances between far-apart regions are not meaningful.")
         return [counts, unlisted, position].joined(separator: " ")

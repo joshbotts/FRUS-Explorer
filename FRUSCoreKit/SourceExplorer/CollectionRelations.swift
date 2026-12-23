@@ -52,9 +52,9 @@ public struct RelatedCollection: Identifiable, Sendable, Equatable {
 ///
 /// These are **not** SA-3's decades. The provenance dashboard buckets by decade because it
 /// charts the whole series at once; for a single collection a decade axis is wrong in both
-/// directions. Measured over the shipped manifest under SA-3's own midpoint rule, it splits the
-/// 66-volume `1969-76` subseries across the 1960s and 1970s, while its single 1960s bar holds
-/// volumes from five different subseries — `1952-54`, `1955-57`, `1961-63`, `1964-68`, `1969-76`.
+/// directions. Measured over the shipped manifest by the year SA-3 places a volume at (2026-12-23), it
+/// splits the 66-volume `1969-76` subseries across the 1960s and 1970s, while its single 1960s bar holds
+/// volumes from four different subseries — `1917-72`, `1961-63`, `1964-68`, `1969-76`.
 ///
 /// From 1955 the buckets are exactly the published subseries (`1955-57`, `1958-60`,
 /// `1961-63`, `1964-68`, `1969-76`, `1977-80`, `1981-88`, `1989-92`). Earlier, FRUS published
@@ -207,23 +207,12 @@ public enum CollectionRelations {
         }
     }()
 
-    /// The volume's coverage midpoint — the same join SA-3a's generator uses for its decade
-    /// attribution (`(earliest + latest) / 2`, falling back to whichever endpoint parses).
-    /// Only the bucket boundaries differ between the two surfaces; the attribution does not.
-    public static func midpointYear(earliest: String?, latest: String?) -> Int? {
-        let first = FRUSVolumeMetadata.firstYear(in: earliest)
-        let last = FRUSVolumeMetadata.firstYear(in: latest)
-        guard let start = first ?? last, let end = last ?? first else { return nil }
-        return (min(start, end) + max(start, end)) / 2
-    }
-
-    /// The era a coverage midpoint belongs to.
+    /// The era the middle of a volume's years belongs to (`VolumeYears.middle`), which is the year a volume counts under on
+    /// every surface that groups volumes by years. Only the groups' bounds differ between those surfaces.
     ///
-    /// Clamped at both ends rather than returning `nil`: eight manifest volumes have a coverage
-    /// midpoint before the series' own 1861 floor — six because they print retrospective annexes
-    /// (`frus1872p2v5` reaches back to 1620, for a midpoint of 1746), and two because their
-    /// coverage simply opens in 1860. None is cited by any authority record today, but dropping a
-    /// citing volume would silently shrink a count the user is reading as complete.
+    /// Clamped at both ends rather than returning `nil`. By that rule every volume in the manifest stands in 1861–1990, so
+    /// the clamp is for a side-loaded volume with years of its own: dropping a citing volume would silently shrink a count
+    /// the user is reading as complete.
     public static func eraIndex(forMidpointYear year: Int) -> Int {
         for era in coverageEras where year <= era.endYear {
             return era.index
@@ -235,8 +224,8 @@ public enum CollectionRelations {
     /// last — interior gaps included, because a gap in a collection's use is itself the shape
     /// the chart is there to show.
     ///
-    /// - Parameter volumeMidpoints: One coverage midpoint per citing volume (volumes whose
-    ///   date range does not parse are simply absent).
+    /// - Parameter volumeMidpoints: The middle of each citing volume's years (volumes that give no
+    ///   year are simply absent).
     /// - Returns: Contiguous era buckets, or an empty array when the volumes reach fewer than
     ///   two eras — a single bar states nothing the section header does not.
     public static func citedOverTime(volumeMidpoints: [Int]) -> [CollectionEraCount] {

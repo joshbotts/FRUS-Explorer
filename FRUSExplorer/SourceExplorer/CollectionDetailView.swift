@@ -1205,9 +1205,7 @@ struct CollectionDetailView: View {
     /// - Parameter ticket: What `CollectionDetailLoad.open(for:)` issued this load.
     private func loadTimeline(with ticket: CollectionDetailLoad.Ticket) {
         let midpoints = record.volumeIds.compactMap { volumeId -> Int? in
-            guard let entry = appState.manifestStore.entry(forVolumeId: volumeId) else { return nil }
-            return CollectionRelations.midpointYear(earliest: entry.dateRange.earliest,
-                                                    latest: entry.dateRange.latest)
+            appState.manifestStore.entry(forVolumeId: volumeId)?.coveredYears?.middle
         }
         detail.record(timeline: CollectionRelations.citedOverTime(volumeMidpoints: midpoints),
                       with: ticket)

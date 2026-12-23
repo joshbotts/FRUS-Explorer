@@ -13,11 +13,14 @@
 // limitations under the License.
 
 import Foundation
+#if canImport(TEIHeaderKit)
+import TEIHeaderKit
+#endif
 
 /// What the map reads of a volume: its era, its year, and the archival category its notes name most.
 ///
 /// Three per-volume facts the lenses and the slice are drawn by, out of the app so a host reads them
-/// from the same files: the era and the year from the manifest's coverage range, the category from the
+/// from the same files: the era and the year from the years the volume covers, the category from the
 /// bundled `source-provenance-index.json`. Each is a property of the VOLUME, so every point in a volume
 /// takes the same colour and the same height.
 ///
@@ -25,44 +28,35 @@ import Foundation
 ///   1.0 — 2026-11-24: FRUS Explorer Light's S28a — `era(of:)` out of `ManifestStore.eraForVolume(_:)`,
 ///          and `coverageYear(of:)`, `minimumProvenanceNotes` and `dominantProvenance(byVolume:)` out of
 ///          `SemanticMapSpikeView`, each of which calls it
+///   1.1 — 2026-12-23: row L176 (the owner's answer 793) — both go by the years in the volume's title
+///          (`VolumeManifestEntry.coveredYears`), and no longer by its earliest and latest documents
 public enum SemanticMapVolumes {
 
-    /// The coverage era a volume falls into, from its manifest date range.
+    /// The coverage era a volume falls into, by the middle of the years it covers.
     ///
     /// Uses the app's own `CoverageEra` banding rather than a scheme invented at the call site, so
     /// an era-coloured map, an era-split analytics chart and an era-banded feedback log all mean the
     /// same thing by "before 1900".
     ///
     /// - Parameter entry: The volume's manifest entry.
-    /// - Returns: The era, or `nil` when the volume has no usable date range.
+    /// - Returns: The era, or `nil` when nothing gives the volume a year.
     public static func era(of entry: VolumeManifestEntry?) -> CoverageEra? {
-        guard let entry,
-              let earliest = entry.dateRange.earliest.flatMap({ Int($0.prefix(4)) }),
-              let latest = entry.dateRange.latest.flatMap({ Int($0.prefix(4)) })
-        else { return nil }
-        // The midpoint, matching every other era-banding in the app: a volume belongs to exactly one
-        // era, and its span is what decides which.
-        return CoverageEra.bucket(year: (earliest + latest) / 2)
+        // The middle year, matching every other era-banding in the app: a volume belongs to exactly one
+        // era, and the years it covers are what decides which.
+        coverageYear(of: entry).map { CoverageEra.bucket(year: $0) }
     }
 
-    /// A volume's coverage midpoint year, for the slice's vertical axis.
+    /// The middle year a volume covers, for the slice's vertical axis.
     ///
-    /// The VOLUME's, not the document's: the manifest knows a coverage range for all 553 volumes,
-    /// where a per-document date exists only for volumes a device has indexed. A y-axis that meant
-    /// one thing for some rows and another for the rest would be worse than a coarse one that means
-    /// the same everywhere — and the slice's caveat says which it is.
+    /// The VOLUME's, not the document's: the manifest gives the years of all 553 volumes, where a
+    /// per-document date exists only for volumes a device has indexed. A y-axis that meant one thing
+    /// for some rows and another for the rest would be worse than a coarse one that means the same
+    /// everywhere — and the slice's caveat says which it is.
     ///
     /// - Parameter entry: The volume's manifest entry.
-    /// - Returns: The midpoint year, when the manifest has a range.
+    /// - Returns: The year, or `nil` when nothing gives the volume one.
     public static func coverageYear(of entry: VolumeManifestEntry?) -> Int? {
-        guard let entry else { return nil }
-        // The manifest stores coverage as ISO-ish strings; the leading four characters are the year,
-        // which is all a vertical axis over 160 years of corpus needs.
-        let years = [entry.dateRange.earliest, entry.dateRange.latest]
-            .compactMap { $0.flatMap { Int($0.prefix(4)) } }
-            .filter { $0 > 1700 && $0 < 2200 }
-        guard !years.isEmpty else { return nil }
-        return years.reduce(0, +) / years.count
+        entry?.coveredYears?.middle
     }
 
     /// The fewest source notes a volume needs before the lens will colour it.

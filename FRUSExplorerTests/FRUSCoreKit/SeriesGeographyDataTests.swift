@@ -31,7 +31,8 @@ struct SeriesGeographyDataTests {
     // MARK: - Fixtures
 
     /// Builds a manifest entry with just the fields `SeriesGeographyData`
-    /// reads (tags + date range); all others are neutral.
+    /// reads (tags, and a date range that gives the volume its years, since its
+    /// title and its subseries give none); all others are neutral.
     private func entry(
         id: String,
         earliest: String?,
@@ -41,7 +42,7 @@ struct SeriesGeographyDataTests {
         VolumeManifestEntry(
             volumeId: id,
             filename: "\(id).xml",
-            subseries: "1969-76",
+            subseries: "sideloaded",
             title: "Title \(id)",
             dateRange: DateRange(earliest: earliest, latest: latest),
             publicationDate: nil,
@@ -90,7 +91,7 @@ struct SeriesGeographyDataTests {
 
     // MARK: - Coverage decade bucketing
 
-    @Test("coverageDecade floors the coverage midpoint to a decade")
+    @Test("coverageDecade floors the middle year a volume covers to a decade")
     func decadeBucketing() {
         // 1946–1952 → midpoint 1949 → 1940s.
         #expect(SeriesGeographyData.coverageDecade(

@@ -61,8 +61,9 @@ struct SemanticCopyAccuracyTests {
                 "the caveat dropped a pole label, so it no longer says what the axis runs between")
         // And it must still disclose the y-axis substitution, which is the part most likely to be
         // misread as a document date.
-        #expect(sentence.lowercased().contains("coverage midpoint"), """
-            The caveat no longer says the vertical axis is the VOLUME's coverage midpoint rather \
+        // The words are answer 831's: "coverage midpoint" until row L176, which few readers would know.
+        #expect(sentence.contains("the middle year each document’s volume covers"), """
+            The caveat no longer says the vertical axis is the VOLUME's middle year rather \
             than each document's own date. A reader who misses that will read the slice as a \
             timeline of documents.
             """)

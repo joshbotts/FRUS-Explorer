@@ -10,10 +10,14 @@ import Foundation
 #if canImport(SourceNoteKit)
 import SourceNoteKit
 #endif
+#if canImport(TEIHeaderKit)
+import TEIHeaderKit
+#endif
 
 // MARK: - ArchivalVolumeCoverage
 
-/// One volume's coverage span, as the archival-analytics joins need it.
+/// One volume's coverage span, as the archival-analytics joins need it: the years it covers by the one rule
+/// (`VolumeYears`), and no longer its documents' first and last.
 ///
 /// Carried as a value rather than read back off the manifest inside the derivation, so the
 /// whole Collections computation is a pure function of its inputs and the tests can drive it
@@ -22,14 +26,15 @@ import SourceNoteKit
 /// Version history:
 ///   1.0 — Session 2026-08-09: #765 stage 1
 ///   1.1 — 2026-11-12 (FRUS Explorer Light, S24c): moved into FRUSCoreKit, public
+///   1.2 — 2026-12-23 (L176, the owner's answer 793): ``map(from:limitedTo:)`` reads `VolumeManifestEntry.coveredYears`
 public struct ArchivalVolumeCoverage: Sendable, Equatable {
     /// Earliest coverage year.
     public let firstYear: Int
     /// Latest coverage year.
     public let lastYear: Int
 
-    /// The midpoint SA-3a and #762 both attribute by — `(first + last) / 2`.
-    public var midpointYear: Int { (min(firstYear, lastYear) + max(firstYear, lastYear)) / 2 }
+    /// The year the volume counts under, as on every surface that groups volumes by years (`VolumeYears.middle`).
+    public var midpointYear: Int { VolumeYears(firstYear, lastYear).middle }
 
     /// Creates a coverage span, ordering the endpoints.
     public init(firstYear: Int, lastYear: Int) {
@@ -47,7 +52,7 @@ extension ArchivalVolumeCoverage {
     /// of what a scope means. It is also the input the parity test needs to drive directly, which
     /// a `@MainActor` view method could not offer.
     ///
-    /// A volume with no parseable year at either end of its `dateRange` is **skipped**, not
+    /// A volume that gives no year, in its title, its subseries or its documents' dates, is **skipped**, not
     /// defaulted — an invented year would place it in a band on no evidence.
     ///
     /// - Parameters:
@@ -60,10 +65,8 @@ extension ArchivalVolumeCoverage {
         result.reserveCapacity(allowed?.count ?? entries.count)
         for entry in entries {
             if let allowed, !allowed.contains(entry.volumeId) { continue }
-            let first = FRUSVolumeMetadata.firstYear(in: entry.dateRange.earliest)
-            let last = FRUSVolumeMetadata.firstYear(in: entry.dateRange.latest)
-            guard let start = first ?? last, let end = last ?? first else { continue }
-            result[entry.volumeId] = ArchivalVolumeCoverage(firstYear: start, lastYear: end)
+            guard let years = entry.coveredYears else { continue }
+            result[entry.volumeId] = ArchivalVolumeCoverage(firstYear: years.first, lastYear: years.last)
         }
         return result
     }

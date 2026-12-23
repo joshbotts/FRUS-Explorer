@@ -185,34 +185,33 @@ struct PipelineTests {
 @Suite("coverageDecade bucketing")
 struct DecadeBucketingTests {
 
-    private func range(_ e: String?, _ l: String?) -> ManifestVolumeEntry.DateRange {
-        .init(earliest: e, latest: l)
+    private func entry(_ earliest: String?, _ latest: String?, title: String? = nil, subseries: String? = nil)
+        -> ManifestVolumeEntry {
+        ManifestVolumeEntry(volumeId: "v", title: title, subseries: subseries,
+                            dateRange: .init(earliest: earliest, latest: latest))
     }
 
-    @Test("Midpoint floored to the decade")
-    func midpoint() {
-        // 1918..1922 → midpoint 1920 → 1920
-        #expect(coverageDecade(for: range("1918-01-01T00:00:00-05:00", "1922-12-31T23:59:59-05:00")) == 1920)
-        // 1955..1957 → midpoint 1956 → 1950
-        #expect(coverageDecade(for: range("1955-01-01T00:00:00Z", "1957-12-31T00:00:00Z")) == 1950)
-        // single year 1920 → 1920
-        #expect(coverageDecade(for: range("1920-06-01T00:00:00Z", "1920-06-30T00:00:00Z")) == 1920)
+    @Test("A volume counts in the decade of the middle year it covers, by the years in its title")
+    func theTitlesYears() {
+        let series = "Foreign Relations of the United States, "
+        // By its documents, whose last is from 1975, this one stood in the 1960s.
+        #expect(coverageDecade(for: entry("1952-01-11T00:00:00-05:00", "1975-05-12T23:59:59-05:00",
+                                          title: series + "1952–1954, Guatemala", subseries: "1952-54")) == 1950)
+        #expect(coverageDecade(for: entry("1974-08-13", "1981-01-13",
+                                          title: series + "1969–1976, Volume XXXVII, Energy Crisis, 1974–1980",
+                                          subseries: "1969-76")) == 1970)
+        #expect(coverageDecade(for: entry("1861-01-21", "1864-11-27", title: "Papers Relating to Foreign Affairs",
+                                          subseries: "1864")) == 1860)
     }
 
-    @Test("Missing endpoints fall back to the present one")
-    func missing() {
-        #expect(coverageDecade(for: range("1933-01-01T00:00:00Z", nil)) == 1930)
-        #expect(coverageDecade(for: range(nil, "1948-01-01T00:00:00Z")) == 1940)
-        #expect(coverageDecade(for: range(nil, nil)) == nil)
-        #expect(coverageDecade(for: nil) == nil)
-    }
-
-    @Test("firstYear reads the leading four digits")
-    func firstYearHelper() {
-        #expect(firstYear("1920-01-01T00:00:00-05:00") == 1920)
-        #expect(firstYear("abcd-01-01") == nil)
-        #expect(firstYear("19") == nil)
-        #expect(firstYear(nil) == nil)
+    @Test("Where neither the title nor the subseries gives a year, the documents' years do")
+    func theDocumentsYears() {
+        #expect(coverageDecade(for: entry("1918-01-01T00:00:00-05:00", "1922-12-31T23:59:59-05:00")) == 1920)
+        #expect(coverageDecade(for: entry("1955-01-01T00:00:00Z", "1957-12-31T00:00:00Z")) == 1950)
+        #expect(coverageDecade(for: entry("1933-01-01T00:00:00Z", nil)) == 1930)
+        #expect(coverageDecade(for: entry(nil, "1948-01-01T00:00:00Z")) == 1940)
+        #expect(coverageDecade(for: entry(nil, nil)) == nil)
+        #expect(coverageDecade(for: ManifestVolumeEntry(volumeId: "v", title: nil, subseries: nil, dateRange: nil)) == nil)
     }
 }
 

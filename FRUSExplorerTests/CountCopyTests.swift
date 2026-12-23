@@ -241,8 +241,8 @@ struct CountCopySiteTests {
                                                         slice: (from: "frus1961-63v05", to: "frus1969-76v12"))
         #expect(spoken == "Semantic map: 140 regions covering \(Self.big) documents. \(92_268.formatted()) more sit "
                 + "between regions and are not listed. On this slice, left to right is how far each document leans from "
-                + "frus1961-63v05 toward frus1969-76v12. Up and down is the volume’s coverage midpoint, not each "
-                + "document’s own date.")
+                + "frus1961-63v05 toward frus1969-76v12. Up and down is the middle year each document’s volume "
+                + "covers, with later years higher, not the document’s own date.")
         #expect(!spoken.contains("not time"))
     }
 

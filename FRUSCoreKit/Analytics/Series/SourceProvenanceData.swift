@@ -16,7 +16,8 @@ import Foundation
 /// The generator parses every volume's per-document source notes (each TEI
 /// `type="source"` element) with the shared `SourceNoteParser` grammar, maps each
 /// parse to a stable provenance category, and aggregates the counts by coverage
-/// decade (the manifest `dateRange` midpoint). Zero-count categories are *omitted*
+/// decade (that of the middle year each volume covers, by TEIHeaderKit's `VolumeYears`,
+/// the rule this app reads too). Zero-count categories are *omitted*
 /// from a decade's `counts` for size, so a missing key reads as `0`.
 ///
 /// This is a pure `Codable`/`Sendable` value with no SwiftUI dependency; the view

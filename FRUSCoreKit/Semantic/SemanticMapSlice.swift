@@ -26,7 +26,7 @@ import SemanticVectorsKit
 /// that draws the slice elsewhere lays it out and labels it as the app does.
 ///
 /// **x is the projection, y is the volume's coverage year** — the design's "drive the x-axis with it
-/// while y stays date". The date is the *volume's* coverage midpoint, not the document's, because that
+/// while y stays date". The date is the middle year the *volume* covers, not the document's, because that
 /// is what the bundle knows for all 553 volumes; a per-document date exists only for volumes a device
 /// has indexed, and a y-axis that meant one thing for some rows and another for the rest would be worse
 /// than a coarse one that means the same thing everywhere. ``SemanticMapVolumes/coverageYear(of:)`` is
@@ -242,7 +242,7 @@ public enum SemanticMapSlice {
                 approximate, so treat a clear side as meaningful and a small gap as noise.
                 """), negative, positive)
         let vertical = String(localized: "semanticMap.caveat.slice.vertical.v2",
-                              defaultValue: "Up and down is the volume’s coverage midpoint, not each document’s own date.")
+                              defaultValue: "Up and down is the middle year each document’s volume covers, with later years higher, not the document’s own date.")
         return position + " " + vertical
     }
 }

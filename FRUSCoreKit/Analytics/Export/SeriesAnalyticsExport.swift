@@ -355,7 +355,7 @@ public enum SeriesAnalyticsExport {
             valueMode: nil,
             countingUnit: String(localized: "series.export.unit.volumes", defaultValue: "Volumes"),
             datingRule: String(localized: "series.export.dating.geography",
-                               defaultValue: "Dating: no document date is read. A volume is placed by the years its source file says it covers. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it."),
+                               defaultValue: "Dating: each volume counts in the decade of the middle year it covers. Its years are those in its title, narrowed to its documents’ own years where the two overlap. A volume whose title gives no year takes the year in its subseries’ name. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it."),
             corpusStatement: corpusStatement(catalog: catalog, place: place, locale: locale, timeZone: timeZone),
             extraCaveats: [scopeCaveat(scopeLabel)].compactMap { $0 } + extra,
             // PV-1: the regions come from the volume tag taxonomy, which folds into the OH subjects.
@@ -420,7 +420,7 @@ public enum SeriesAnalyticsExport {
             countingUnit: String(localized: "series.export.unit.notes",
                                  defaultValue: "Source notes"),
             datingRule: String(localized: "series.export.dating.provenance",
-                               defaultValue: "Dating: no document date is read. Each source note sits in the coverage decade of the volume that printed it, taken from that volume’s declared date range. The trend starts around 1900. Earlier volumes are published correspondence and carry no archival source notes."),
+                               defaultValue: "Dating: each source note counts in the decade of the middle year its volume covers. A volume’s years are those in its title, narrowed to its documents’ own years where the two overlap. The trend starts in 1900. The volumes for 1906 and earlier print no source notes."),
             corpusStatement: corpusStatement(sourceNotesCounted: counted, place: place, locale: locale),
             extraCaveats: caveats + extra,
             // Row Copy-5 (D1): the chart's figure prints its short plate in place of the method, which the CSV keeps.

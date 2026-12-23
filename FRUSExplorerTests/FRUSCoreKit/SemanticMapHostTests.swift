@@ -66,7 +66,7 @@ struct SemanticMapHostTests {
                 #expect(slots.allSatisfy { Int($0) < lens.legend.count }, "\(lens.rawValue) paints an unnamed slot")
             }
         }
-        // The era lens bands each volume by its coverage's midpoint, row for row.
+        // The era lens bands each volume by the middle year it covers, row for row.
         let eras = SemanticMapColouring.indices(
             for: .era, map: loaded.map, index: loaded.index,
             eraForVolume: { SemanticMapVolumes.era(of: catalogue[$0]) }, isDownloaded: { _ in false })
@@ -78,23 +78,25 @@ struct SemanticMapHostTests {
         }
     }
 
-    @Test("A volume's era keeps every year of its range; the slice's year keeps those inside the series")
-    func eraAndYearReadTheCoverage() throws {
-        let entry = try #require(try testManifestEntries().first {
-            $0.dateRange.earliest != nil && $0.dateRange.latest != nil
-        })
+    /// The era and the slice's year are the middle of the years in a volume's title, whatever days its documents have
+    /// (the owner's answer 793). *FRUS*, 1945, Volume I, has documents of 1943 to 1946, so by their middle it stood in
+    /// the era before its own.
+    @Test("A volume's era and its year on a slice go by the years in its title, not by its documents' days")
+    func eraAndYearReadTheTitle() throws {
+        let entry = try #require(try testManifestEntries().first { $0.volumeId == "frus1945v01" })
+        #expect(SemanticMapVolumes.coverageYear(of: entry) == 1945)
+        #expect(SemanticMapVolumes.era(of: entry) == CoverageEra.bucket(year: 1945))
         let earliest = try #require(entry.dateRange.earliest.flatMap { Int($0.prefix(4)) })
         let latest = try #require(entry.dateRange.latest.flatMap { Int($0.prefix(4)) })
-        #expect(SemanticMapVolumes.era(of: entry) == CoverageEra.bucket(year: (earliest + latest) / 2))
-        #expect(SemanticMapVolumes.coverageYear(of: entry) == (earliest + latest) / 2)
+        #expect(CoverageEra.bucket(year: (earliest + latest) / 2) != CoverageEra.bucket(year: 1945),
+                "the volume no longer shows the difference: pick another")
         #expect(SemanticMapVolumes.era(of: nil) == nil && SemanticMapVolumes.coverageYear(of: nil) == nil)
 
-        // A range with a year outside the series: the era's midpoint keeps it, the slice's year drops it.
-        let odd = try Self.entry(entry, earliest: "1600-01-01", latest: "1960-12-31")
-        #expect(SemanticMapVolumes.era(of: odd) == CoverageEra.bucket(year: (1600 + 1960) / 2))
-        #expect(SemanticMapVolumes.coverageYear(of: odd) == 1960)
-        let undated = try Self.entry(entry, earliest: nil, latest: nil)
-        #expect(SemanticMapVolumes.era(of: undated) == nil && SemanticMapVolumes.coverageYear(of: undated) == nil)
+        // Other days, or none, leave a volume with a year in its title where it is.
+        for days in [("1600-01-01", "1960-12-31"), (nil, nil)] as [(String?, String?)] {
+            let other = try Self.entry(entry, earliest: days.0, latest: days.1)
+            #expect(SemanticMapVolumes.coverageYear(of: other) == 1945)
+        }
     }
 
     /// `entry` with another coverage range, through its own coding.

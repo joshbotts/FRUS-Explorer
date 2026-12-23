@@ -7,6 +7,9 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import Foundation
+#if canImport(TEIHeaderKit)
+import TEIHeaderKit
+#endif
 
 // MARK: - GeographicRegion
 
@@ -93,10 +96,9 @@ public enum GeographicRegion: Int, CaseIterable, Sendable, Hashable {
 ///
 /// This carries no SwiftUI and depends only on `VolumeManifestEntry` plus a
 /// caller-supplied `placeRegions` slug→region map (the view builds that from the
-/// tag store, keeping this model pure and unit-testable). All year parsing goes
-/// through `FRUSVolumeMetadata.firstYear(in:)`, which extracts the first
-/// four-digit run and therefore handles a bare year, an ISO date, and a full ISO
-/// datetime identically.
+/// tag store, keeping this model pure and unit-testable). A volume's years come
+/// from `VolumeManifestEntry.coveredYears`, the one rule every surface that groups
+/// volumes by years reads.
 ///
 /// Place tags are volume-level *editorial* tags: a volume "touches" a region if
 /// it carries any place tag mapped to that region. A volume commonly touches
@@ -111,14 +113,14 @@ public enum GeographicRegion: Int, CaseIterable, Sendable, Hashable {
 ///     clean partition per decade. Volumes with no region are excluded from the
 ///     shares (but counted in `volumesWithoutRegion`).
 ///
-/// A volume's decade is the decade of its coverage midpoint: the midpoint of
-/// `firstYear(earliest)…firstYear(latest)`, floored to the decade.
+/// A volume's decade is the decade of the middle year it covers (`VolumeYears.middle`).
 ///
 /// Version history:
 ///   1.0 — Analytics SA-2: initial implementation
 ///   1.1 — Analytics SA (x-axis bounds): `regionShareByDecade(in:)` year-range
 ///          filter for the editable dashboard year range
 ///   1.2 — 2026-11-12 (FRUS Explorer Light, S24b): moved into FRUSCoreKit, public
+///   1.3 — 2026-12-23 (L176, the owner's answer 793): a volume's decade goes by the years in its title
 public struct SeriesGeographyData: Sendable {
 
     // MARK: Point types
@@ -309,23 +311,12 @@ public struct SeriesGeographyData: Sendable {
         regionShareByDecade.filter { domain.contains($0.decade) }
     }
 
-    /// The coverage-midpoint decade for one volume, or `nil` when neither
-    /// endpoint parses.
-    ///
-    /// Uses `firstYear(earliest)` and `firstYear(latest)`; when only one
-    /// endpoint parses it stands in for both. The midpoint is the integer
-    /// average of the two years, floored to the decade.
+    /// The decade of the middle year one volume covers, or `nil` when nothing
+    /// gives the volume a year.
     ///
     /// - Parameter entry: The volume manifest entry.
     /// - Returns: The coverage decade (e.g. `1940`), or `nil`.
     public static func coverageDecade(for entry: VolumeManifestEntry) -> Int? {
-        let earliest = FRUSVolumeMetadata.firstYear(in: entry.dateRange.earliest)
-        let latest = FRUSVolumeMetadata.firstYear(in: entry.dateRange.latest)
-        // Fall back to whichever endpoint exists when only one parses.
-        guard let start = earliest ?? latest, let end = latest ?? earliest else {
-            return nil
-        }
-        let midpoint = (start + end) / 2
-        return (midpoint / 10) * 10
+        entry.coveredYears.map { $0.middle / 10 * 10 }
     }
 }

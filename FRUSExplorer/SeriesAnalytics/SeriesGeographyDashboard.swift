@@ -212,7 +212,7 @@ struct SeriesGeographyDashboard: View {
             title: String(localized: "series.geography.trend.title",
                           defaultValue: "Regional emphasis over time"),
             caption: String(localized: "series.geography.trend.caption",
-                            defaultValue: "Each decade’s volumes divided among the regions they cover. A volume spanning several regions splits evenly between them, so every decade totals 100%. A volume’s decade is set by the midpoint of its coverage."),
+                            defaultValue: "Each decade’s volumes divided among the regions they cover. A volume spanning several regions splits evenly between them, so every decade totals 100%. Each volume counts in one decade, by the middle year it covers."),
             inspector: ChartInspectorAdapters.regionTrendTable(shares),
             provenance: SeriesAnalyticsExport.geography(
                 figureTitle: String(localized: "series.geography.trend.title",

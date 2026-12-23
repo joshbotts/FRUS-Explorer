@@ -252,7 +252,7 @@ public final class ManifestStore {
     ///
     /// Version history:
     ///   1.0 — New UI scaffolding
-    /// The coverage era a volume falls into, from its manifest date range.
+    /// The coverage era a volume falls into, by the middle of the years it covers.
     ///
     /// Uses the app's own `CoverageEra` banding rather than a scheme invented at the call site, so
     /// an era-coloured map, an era-split analytics chart and an era-banded feedback log all mean the
@@ -262,7 +262,7 @@ public final class ManifestStore {
     /// host bands a volume from its own catalogue as this does; this passes the store's entry.
     ///
     /// - Parameter volumeId: The volume to band.
-    /// - Returns: The era, or `nil` when the volume has no usable date range.
+    /// - Returns: The era, or `nil` when nothing gives the volume a year.
     func eraForVolume(_ volumeId: String) -> CoverageEra? {
         SemanticMapVolumes.era(of: entry(forVolumeId: volumeId))
     }

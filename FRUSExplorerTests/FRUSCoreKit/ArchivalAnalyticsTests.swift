@@ -88,8 +88,8 @@ struct ArchivalEraBandTests {
             let claiming = ArchivalEraBand.all.filter { $0.contains(midpointYear: year) }
             #expect(claiming.count == 1, "year \(year) is claimed by \(claiming.count) bands")
         }
-        // The clamp is inherited from the era axis and matters: `frus1872p2v5` prints a
-        // retrospective annex reaching back to 1620, for a midpoint of 1746.
+        // The clamp is inherited from the era axis. No catalogued volume needs it since a volume stands by the
+        // years in its title (answer 793), and a side-loaded one with years of its own can.
         #expect(ArchivalEraBand.band(forMidpointYear: 1746).index == 0)
         #expect(ArchivalEraBand.band(forMidpointYear: 2100).index == ArchivalEraBand.all.count - 1)
     }
@@ -484,14 +484,14 @@ struct ArchivalCollectionsDataTests {
 
     @Test("The card's year range selects the bands it OVERLAPS")
     func cardBandSelection() {
-        // Containment would drop the first band — 261 of 552 volumes — for any range starting
+        // Containment would drop the first band — 259 of 553 volumes — for any range starting
         // after 1861, which is most of them.
         #expect(ArchivalEraBand.bands(overlapping: 1861, through: 1993).count
                 == ArchivalEraBand.all.count, "the default range must cover the whole axis")
         #expect(ArchivalEraBand.bands(overlapping: 1900, through: 1993).contains(
                     where: { $0.index == 0 }), """
             A range starting after 1861 must still include the 1861–1947 band it overlaps; \
-            dropping it would silently discard 261 volumes.
+            dropping it would silently discard 259 volumes.
             """)
 
         // A range inside one band selects exactly that band.
@@ -534,8 +534,11 @@ struct ArchivalCollectionsDataTests {
         }
         // The last band gained one when FRUS 1981–1988 vol. XVI (coverage 1981–1988, midpoint
         // 1985) joined the manifest at OH PR #460. Looked at before updating, as the message asks:
-        // the manifest changed, the coverage builder did not.
-        #expect(counts == [261, 120, 64, 66, 42], """
+        // the manifest changed, the coverage builder did not. L176 changed the builder: a volume stands by the
+        // years in its title (the owner's answer 793), which moved ten volumes between bands. Five of 1948's went
+        // from the first band to the second and three others the opposite way, `frus1952-54Guat` from the third to
+        // the second, and `frus1961-63v22` from the second to the third.
+        #expect(counts == [259, 122, 64, 66, 42], """
             The band distribution moved. Either the manifest changed or the coverage builder \
             re-dated volumes; both need a look before this number is updated.
             """)
