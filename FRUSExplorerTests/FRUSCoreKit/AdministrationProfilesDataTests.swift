@@ -462,6 +462,15 @@ struct AdministrationProfilesDataTests {
         #expect(derived.profiles.allSatisfy { $0.documentCount > 0 })
         #expect(derived.mostDocumentedProfile != nil)
 
+        // The volumes counted as the dashboard opens, with the documents dated to a span left out. In four of them the
+        // new president's one document dated to a day was written before the change, so they leave that president's
+        // count (L168): Carter's go from 36 to 34 and Reagan's from 17 to 15. With the spans counted, both stand.
+        let counted = Dictionary(uniqueKeysWithValues: derived.profiles.map { ($0.id, $0.volumeCount) })
+        #expect(counted["carter"] == 34 && counted["reagan"] == 15)
+        let withSpans = AdministrationProfilesData(index: index, includeEditorialNotes: true).profiles
+        #expect(withSpans.first { $0.id == "carter" }?.volumeCount == 37)
+        #expect(withSpans.first { $0.id == "reagan" }?.volumeCount == 17)
+
         // Grover Cleveland's two non-consecutive terms decode as DISTINCT
         // administrations (the chart keys x-position on the id, so they never
         // merge into one bar).
