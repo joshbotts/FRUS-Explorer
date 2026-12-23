@@ -902,7 +902,7 @@ public actor SearchService {
     /// ## Why this takes results rather than parameters
     /// It concordances **exactly the rows on screen**. Passing parameters and re-running the search
     /// would let the concordance and the list disagree about what they are showing, and passing the
-    /// whole retained set would fetch body text for up to 15,000 documents — some 75 MB, for a
+    /// whole retained set would fetch body text for up to 15,000 documents — tens of megabytes, for a
     /// view showing twenty lines. The caller hands over its displayed page.
     ///
     /// ## Why body text is fetched here and not carried on `SearchResult`

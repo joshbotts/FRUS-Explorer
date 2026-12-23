@@ -2817,7 +2817,7 @@ struct MacSearchWindowView: View {
     ///
     /// The macOS twin of `SearchView.rebuildConcordance()`. Deliberately concordances
     /// `pagedResults` rather than `results`: this window retains up to 15,000 results, and fetching
-    /// body text for all of them would be ~75 MB for a view showing twenty lines.
+    /// body text for all of them would be tens of megabytes for a view showing twenty lines.
     private func rebuildConcordance() async {
         guard showConcordance, let service = appState.searchService else { return }
         let page = searchVM.pagedResults
