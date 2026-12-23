@@ -4164,10 +4164,45 @@ struct ThreeBlocksTests {
             "August 2, 1974 | v1 d2.",
             "August 8, 1974 | v1 d8.",
             "Gerald R. Ford, 1974–1977",
-            "August 1974 – August 1974 | frus1969-76ve14p1 d144.",
+            "August 1974 | frus1969-76ve14p1 d144.",
             "August 12, 1974 | v1 d12.",
         ])
         #expect(block.coverageLine == CollectionGeneratedBlocks.chronologyByAdministrationLine(placesSharedDays: true))
+    }
+
+    /// The index stores a date of one month or one year as that month's or year's first and last days, and the block
+    /// printed both, "April 1865 – April 1865", until L168 (the owner's answer 846): 251 documents dated to a month and 44
+    /// to a year, in a full index at version 81. The dates are the index's for six documents of FRUS, `frus1862` d578 the
+    /// one of its month-dated documents that runs into a second month.
+    @Test("A date of one month or one year is printed once, and a span keeps its two ends")
+    func aMonthOrAYearIsPrintedOnce() async throws {
+        var source = ThreeBlocksBlockSource()
+        source.dates = [
+            "frus1872p2v2/ch1subch3": DocumentDateMetadata(dateISO: "1857-01-01", dateISOMax: "1865-03-28", precision: .year,
+                                                           certainty: nil),
+            "frus1861/d1": DocumentDateMetadata(dateISO: "1861-01-01", dateISOMax: "1861-12-31", precision: .year,
+                                                certainty: nil),
+            "frus1862/d578": DocumentDateMetadata(dateISO: "1862-07-23", dateISOMax: "1862-08-23", precision: .month,
+                                                  certainty: nil),
+            "frus1865p4/d145": DocumentDateMetadata(dateISO: "1865-04-01", dateISOMax: "1865-04-30", precision: .month,
+                                                    certainty: nil),
+            "frus1865p4/d899": DocumentDateMetadata(dateISO: "1865-04-09", dateISOMax: "1865-04-15", precision: .day,
+                                                    certainty: nil),
+            "frus1945v05/d174": Self.day("1945-04-12"),
+        ]
+        let block = await CollectionGeneratedBlocks.resolve(
+            type: .chronology,
+            documents: [("frus1872p2v2", "ch1subch3"), ("frus1861", "d1"), ("frus1862", "d578"), ("frus1865p4", "d145"),
+                        ("frus1865p4", "d899"), ("frus1945v05", "d174")],
+            dataSource: source, locale: Locale(identifier: "en_US"))
+        #expect(block.rows.map(\.text) == [
+            "1857 – 1865",
+            "1861",
+            "July 1862 – August 1862",
+            "April 1865",
+            "April 9, 1865 – April 15, 1865",
+            "April 12, 1945",
+        ])
     }
 
     @Test("The line says how a shared day's document goes only where the block holds one")
