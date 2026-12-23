@@ -38,6 +38,7 @@ import Testing
 ///   1.1 — 2026-12-13: L124 — ``FilterPersonFieldTests``, which types into the panel itself
 ///   1.2 — 2026-12-22 (row L170, the owner's answer 789): ``FilterSearchScopeTests``, *Search Scope* in a Keywords search
 ///         alone
+///   1.3 — 2026-12-23 (row L170, the owner's answer 857): ``FilterDateHelpTests``, the help under the date filter's two days
 @Suite("Filter panel collapse and ordering")
 struct FilterPanelCollapseTests {
 
@@ -440,3 +441,80 @@ struct FilterPersonFieldTests {
     }
 }
 #endif
+
+// MARK: - FilterDateHelpTests
+
+/// The help under *Limit by date* says what its two days find (the owner's answer 857).
+///
+/// Until 1.1.1 it said that a document with only a month or a year in its dateline is treated as January 1 of that period.
+/// That was so before the index's version 5. Since then a document has a first day and a last, and the filter finds it by any
+/// day between them. So the filter is run here over one document of each kind, in the forms the series itself uses.
+///
+/// Version history:
+///   1.0 — 2026-12-23: L170
+@Suite("Filters ▸ Limit by date, and the help under its two days") @MainActor
+struct FilterDateHelpTests {
+
+    private static let volume = "frus1961-63v05"
+
+    /// A telegram of one day, a memorandum of "October 1962", one of "1962", an editorial note dated to its volume's years,
+    /// and a document with no date.
+    private static let documents = """
+        <div type="document" xml:id="d1" n="1" frus:doc-dateTime-min="1962-10-22T19:00:00-05:00" frus:doc-dateTime-max="1962-10-22T19:00:00-05:00">
+          <head>Telegram</head><dateline>Washington, <date when="1962-10-22">October 22, 1962</date>.</dateline><p>The talks began.</p></div>
+        <div type="document" xml:id="d2" n="2" frus:doc-dateTime-min="1962-09-30T23:00:00-05:00" frus:doc-dateTime-max="1962-10-31T23:59:59-05:00">
+          <head>Memorandum</head><dateline>Washington, <date notBefore="1962-10-01T00:00:00-04:00" notAfter="1962-10-31T23:59:59-05:00" when="1962-10">October 1962</date>.</dateline><p>The talks went on.</p></div>
+        <div type="document" xml:id="d3" n="3" frus:doc-dateTime-min="1962-01-01T00:00:00-05:00" frus:doc-dateTime-max="1962-12-31T23:59:59-05:00">
+          <head>Paper</head><dateline>Washington, <date when="1962">1962</date>.</dateline><p>The talks of the year.</p></div>
+        <div type="document" subtype="editorial-note" xml:id="d4" n="4" frus:doc-dateTime-min="1960-12-01T00:00:00-05:00" frus:doc-dateTime-max="1963-12-31T23:59:59-05:00">
+          <head>Editorial Note</head><p>The talks are described elsewhere.</p></div>
+        <div type="document" xml:id="d5" n="5"><head>Draft</head><p>Talks, with no date.</p></div>
+        """
+
+    private static func makeFixture() async throws -> PhraseAcrossHeadingTests.Fixture {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSFilterDateHelp-\(UUID().uuidString)", isDirectory: true)
+        let volumes = dir.appendingPathComponent("volumes")
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        let xml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TEI xmlns="http://www.tei-c.org/ns/1.0" xmlns:frus="http://history.state.gov/frus/ns/1.0">
+              <teiHeader><fileDesc><titleStmt><title>\(volume)</title></titleStmt>
+              <publicationStmt><date>1998</date></publicationStmt>
+              <sourceDesc><p>Test fixture</p></sourceDesc></fileDesc></teiHeader>
+              <text><body><div type="compilation" xml:id="comp1">\(documents)</div></body></text>
+            </TEI>
+            """
+        try Data(xml.utf8).write(to: volumes.appendingPathComponent("\(volume).xml"))
+        let database = dir.appendingPathComponent("index.db")
+        let store = try FTS5Store(databaseURL: database)
+        let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: database, volumesDirectory: volumes,
+                                            resources: .none, defaults: InMemoryIndexingStampStore())
+        try await pipeline.indexVolume(volume)
+        return PhraseAcrossHeadingTests.Fixture(
+            dir: dir, volumes: volumes, store: store, pipeline: pipeline,
+            service: SearchService(fts5Store: store, pipeline: pipeline),
+            analytics: CorpusAnalyticsService(fts5Store: store, pipeline: pipeline))
+    }
+
+    @Test("A document is found by any day of its span, one with no date by none, and the help says so")
+    func theHelpSaysWhatTheTwoDaysFind() async throws {
+        let fixture = try await Self.makeFixture()
+        defer { fixture.remove() }
+        func found(_ from: String?, _ to: String?) async throws -> [String] {
+            let range = from.map { DateRange(earliest: $0, latest: to) }
+            return try await PhraseAcrossHeadingTests.found(SearchParameters(keywords: "talks", dateRange: range), by: fixture.service)
+        }
+        #expect(try await found(nil, nil) == ["d1", "d2", "d3", "d4", "d5"])
+        // The month, the year and the volume's years each hold October 22, and so does the last day of October.
+        #expect(try await found("1962-10-22", "1962-10-22") == ["d1", "d2", "d3", "d4"])
+        #expect(try await found("1962-10-31", "1962-10-31") == ["d2", "d3", "d4"])
+        // January 1 is a day of the year 1962 and of the volume's years. It's no day of October.
+        #expect(try await found("1962-01-01", "1962-01-01") == ["d3", "d4"])
+        #expect(try await found("1963-06-01", "1963-06-30") == ["d4"])
+
+        let help = SearchFilterView.dateRangeNote
+        #expect(help.contains("any of its days") && help.contains("no date") && help.contains("editorial notes"), "\(help)")
+        #expect(!help.contains("January 1"), "a month or a year isn't treated as its first day: \(help)")
+    }
+}

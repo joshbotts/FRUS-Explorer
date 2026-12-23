@@ -81,6 +81,8 @@ import SwiftData
 ///   1.14 — 2026-12-22 (row L170, the owner's answer 789): Search Scope is here for a Keywords search alone, the only one
 ///         that reads it, by the engine the host passes (`searchMode`)
 ///   1.15 — 2026-12-22 (row L170, the owner's answers 822 and 832): *Document Type* says what *Documents only* leaves out
+///   1.16 — 2026-12-23 (row L170, the owner's answer 857): the help under the two days says what they find. It said that a
+///         month or a year is treated as January 1, which the index hasn't done since its version 5
 struct SearchFilterView: View {
 
     @Bindable var vm: SearchViewModel
@@ -436,6 +438,13 @@ struct SearchFilterView: View {
         }
     }
 
+    /// What the two days find, which stands under them. A document has a first day and a last in the index, and the filter
+    /// asks for one whose first is no later than *To* and whose last is no earlier than *From*.
+    static var dateRangeNote: String {
+        String(localized: "search.daterange.help.v2",
+               defaultValue: "Documents with no date the app can read are left out. One dated to a span is found when any of its days is in your range. Most editorial notes have a span, often all the years their volume covers.")
+    }
+
     private var dateRangeSection: some View {
         Section {
             Toggle(
@@ -466,8 +475,7 @@ struct SearchFilterView: View {
                     displayedComponents: .date
                 )
                 .id("to \(vm.dateRangeRevision)")
-                Text(String(localized: "search.daterange.help",
-                            defaultValue: "Documents without a parseable date are excluded. Documents with only a year or month in their dateline are treated as January 1 of that period and may appear as false positives near range boundaries."))
+                Text(Self.dateRangeNote)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
