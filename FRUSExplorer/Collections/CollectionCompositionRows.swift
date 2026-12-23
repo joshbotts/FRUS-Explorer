@@ -430,7 +430,8 @@ struct CollectionStepScreen<Content: View>: View {
 
 /// The line a choice writes where it was made, and its *Undo* (L44; the design's §4.3): what changed, old to new, for as
 /// long as the screen is open. VoiceOver says it when it appears, and *Undo* is the element after it (the design's §9).
-/// Since L173 a *Sort by Date* writes one at the top of the collection's list (`CollectionDateSortLine`).
+/// Since L173 a *Sort by Date* writes one at the top of the collection's list (`CollectionDateSortLine`), and on iPhone
+/// and iPad a touch on the sentence leaves the change as it is.
 struct CollectionChangeLine: View {
     /// What changed.
     let sentence: String
@@ -444,10 +445,21 @@ struct CollectionChangeLine: View {
             Text(sentence)
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
+                #if os(iOS)
+                // iOS gives a button the touches that land near it, and a sentence of one line is that near to *Undo*:
+                // so the sentence takes its own, and does nothing with them (L173).
+                .contentShape(Rectangle())
+                .gesture(TapGesture())
+                .accessibilityRespondsToUserInteraction(false)
+                #endif
                 .accessibilityIdentifier(identifier)
             if let onUndo {
                 Button(String(localized: "collection.settings.undo", defaultValue: "Undo"),
                        systemImage: "arrow.uturn.backward", action: onUndo)
+                    #if os(iOS)
+                    // In a list a button with no style of its own answers for its whole row, the sentence too (L173).
+                    .buttonStyle(.borderless)
+                    #endif
                     .accessibilityIdentifier("\(identifier).undo")
                     .collectionSettingsStop("\(identifier).undo")
             }

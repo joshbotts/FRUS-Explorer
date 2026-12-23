@@ -2431,7 +2431,7 @@ Like \(template), except \(list).
 <!-- END SOURCE: collection.documents.difference.item -->
 
 #### A template sets the seven settings below and nothing else…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionDocumentsStep.body | lines: 592–593 | key: collection.documents.templates.footer -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionDocumentsStep.body | lines: 604–605 | key: collection.documents.templates.footer -->
 
 *Under step 1's templates.*
 
@@ -2467,7 +2467,7 @@ Nothing changed: this collection’s documents already had these settings.
 <!-- END SOURCE: collection.template.change.none -->
 
 #### Sets the seven settings below. Undo stays offered while…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionTemplateCard.body | lines: 1084–1085 | key: collection.template.hint -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionTemplateCard.body | lines: 1096–1097 | key: collection.template.hint -->
 
 *What VoiceOver says after a card's name and line.*
 
@@ -2476,7 +2476,7 @@ Sets the seven settings below. Undo stays offered while this screen is open.
 <!-- END SOURCE: collection.template.hint -->
 
 #### A shortcut sets the contents list, the word cloud and the…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionApparatusStep.body | lines: 1219–1220 | key: collection.apparatus.shortcuts.footer -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionApparatusStep.body | lines: 1231–1232 | key: collection.apparatus.shortcuts.footer -->
 
 *Under step 2's three shortcuts, *Suggested for…*, *All* and *None* (decisions 168 and 170).*
 
@@ -2485,7 +2485,7 @@ A shortcut sets the contents list, the word cloud and the blocks below, adding a
 <!-- END SOURCE: collection.apparatus.shortcuts.footer -->
 
 #### A ticked block has its row in the outline, a Chronology…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionApparatusStep.body | lines: 1274–1275 | key: collection.apparatus.blocks.footer -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionApparatusStep.body | lines: 1286–1287 | key: collection.apparatus.blocks.footer -->
 
 *Under step 2's ticks, one for each block.*
 
@@ -2602,7 +2602,7 @@ Follow the collection: \(value)
 <!-- END SOURCE: collection.setting.ownCount.many -->
 
 #### Lists the sections and documents that set %@ for themselves.
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionDocumentsStep.ownCount(_:) | lines: 996–997 | key: collection.setting.ownCount.hint %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionDocumentsStep.ownCount(_:) | lines: 1008–1009 | key: collection.setting.ownCount.hint %@ -->
 
 *What VoiceOver says after that button's label.*
 
@@ -2611,7 +2611,7 @@ Lists the sections and documents that set %@ for themselves.
 <!-- END SOURCE: collection.setting.ownCount.hint %@ -->
 
 #### The chosen sections and documents follow the collection again.
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionOwnSettingsList.body | lines: 1147–1148 | key: collection.setting.own.clear.hint -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionOwnSettingsList.body | lines: 1159–1160 | key: collection.setting.own.clear.hint -->
 
 *What VoiceOver says after **Clear**, in that list.*
 
@@ -3152,7 +3152,7 @@ evidence" caveat to the Word Cloud popover (§5) so the two surfaces don't drift
 *Two of the owner's picks from the design's §8.1 (decision 164). **Save as Template…** keeps a collection's seven step-1 settings under a name (C2-4, decision 195): step 1 lists the templates saved under the six, as **Your Templates**, on every platform, each chosen as one of the six is, and renamed and deleted from its card's menu. **Same Settings for Others…**, on a document's row, gives that document's eight settings to other documents of the collection; a title, a date line, which notes and highlights print and a headnote's text are never given (the third review's J1). Each change writes a line where it was made, with **Undo**, as L44's choices do. The words are the row's proposal.*
 
 #### Your Templates, and the footer under it
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionDocumentsStep.savedTemplatesSection | lines: 801–803 | keys: collection.savedTemplate.header, collection.savedTemplate.footer | same text also in: FRUSExplorer/Collections/CollectionCompositionRows.swift (CollectionDocumentsMenu, the header) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionDocumentsStep.savedTemplatesSection | lines: 813–815 | keys: collection.savedTemplate.header, collection.savedTemplate.footer | same text also in: FRUSExplorer/Collections/CollectionCompositionRows.swift (CollectionDocumentsMenu, the header) -->
 
 *Step 1's section under the six templates, and its footer. On the Mac's New Collection form, the header also heads the Documents menu's saved templates.*
 
@@ -3163,7 +3163,7 @@ evidence" caveat to the Word Cloud popover (§5) so the two surfaces don't drift
 <!-- END SOURCE: collection.savedTemplate.header -->
 
 #### Save as Template…, Rename… and Delete Template
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionDocumentsStep.saveTitle, renameTitle, deleteTitle | lines: 938–948 | keys: collection.savedTemplate.saveAction, collection.savedTemplate.rename, collection.savedTemplate.delete -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionDocumentsStep.saveTitle, renameTitle, deleteTitle | lines: 950–960 | keys: collection.savedTemplate.saveAction, collection.savedTemplate.rename, collection.savedTemplate.delete -->
 
 *The button at the foot of Your Templates, and a saved card's two menu items, which VoiceOver offers as the card's actions.*
 
@@ -3174,7 +3174,7 @@ evidence" caveat to the Word Cloud popover (§5) so the two surfaces don't drift
 <!-- END SOURCE: collection.savedTemplate.saveAction -->
 
 #### Keeps the seven settings below under a name you type.
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionDocumentsStep.saveButton(refusal:) | lines: 817–817 | key: collection.savedTemplate.saveAction.hint -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionDocumentsStep.saveButton(refusal:) | lines: 829–829 | key: collection.savedTemplate.saveAction.hint -->
 
 *What VoiceOver says after Save as Template…'s name, where it is offered. Where it is not, it says the next block's line instead.*
 
@@ -3192,7 +3192,7 @@ Keeps the seven settings below as a template you name.
 <!-- END SOURCE: collection.savedTemplate.refusal -->
 
 #### The name field
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionDocumentsStep.nameField(_:) | lines: 837–850 | keys: collection.savedTemplate.name.new, collection.savedTemplate.name.saveButton, collection.savedTemplate.name.rename %@, collection.savedTemplate.name.renameButton, collection.savedTemplate.name.prompt -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionDocumentsStep.nameField(_:) | lines: 849–862 | keys: collection.savedTemplate.name.new, collection.savedTemplate.name.saveButton, collection.savedTemplate.name.rename %@, collection.savedTemplate.name.renameButton, collection.savedTemplate.name.prompt -->
 
 *Opened in place under the saved cards by Save as Template… or by a card's Rename…, with Cancel. The label over the field is also what VoiceOver calls the field; the button that writes the name waits for one.*
 
@@ -6511,21 +6511,21 @@ Each line is resolved against the FRUS manifest and your local index — footnot
 <!-- END SOURCE: collection.addDocs.citations.hint -->
 
 #### Summaries are generated on demand for documents that don’t…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionCompositionRows.body | lines: 622–623 | key: composition.summaryPrompt.hint -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionCompositionRows.body | lines: 634–635 | key: composition.summaryPrompt.hint -->
 
 Summaries are generated on demand for documents that don’t already have one for this prompt. Requires Apple Intelligence.
 
 <!-- END SOURCE: composition.summaryPrompt.hint -->
 
 #### See also — Under each document, the documents it cites that are also…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionCompositionRows.body | lines: 645–646 | key: composition.seeAlso.subtitle -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionCompositionRows.body | lines: 657–658 | key: composition.seeAlso.subtitle -->
 
 Under each document, the documents it cites that are also part of this collection.
 
 <!-- END SOURCE: composition.seeAlso.subtitle -->
 
 #### Wording — Your own words for the labels an export prints…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionCompositionRows.body | lines: 1430–1431 | key: composition.wording.subtitle -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionCompositionRows.body | lines: 1442–1443 | key: composition.wording.subtitle -->
 
 Your own words for the labels an export prints. A word left empty prints the app’s default.
 
@@ -6533,7 +6533,7 @@ Your own words for the labels an export prints. A word left empty prints the app
 
 #### The page — its section in Collection settings (L48)
 <!-- L48 (2026-11-28; the Collections design's §8.1, candidate 7; the owner's answer of 2026-11-27, "Split by who it follows"): the page's two choices a collection keeps, in a section of their own under *Citations & wording*, on every platform. The section's footer points to the third choice, the paper, which is the device's and is chosen in the export sheet. The choice *Between documents* and its lines are the next block's. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionPageRows.body | lines: 1494–1507 | keys: composition.page.numbersInWord, composition.page.numbersInWord.subtitle, composition.group.page, composition.group.page.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionPageRows.body | lines: 1506–1519 | keys: composition.page.numbersInWord, composition.page.numbersInWord.subtitle, composition.group.page, composition.group.page.footer | shared: iOS+macOS (single edit point) -->
 
 **The switch:** Page numbers in Word
 
@@ -6563,7 +6563,7 @@ Your own words for the labels an export prints. A word left empty prints the app
 
 #### Analysis & apparatus — the Note on the Text would say something (L58)
 <!-- L58 (2026-11-28; the design's §3.6): shown where the collection has no Note on the Text and one would say something. Since L44 it is under the Note's tick in step 2, which adds the Note as its button **Add Note on the Text** did. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionCompositionRows.noteOnTheTextLine(onAdd:) | lines: 1251–1252 | key: composition.noteOnTheText.line | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionCompositionRows.noteOnTheTextLine(onAdd:) | lines: 1263–1264 | key: composition.noteOnTheText.line | shared: iOS+macOS (single edit point) -->
 
 This collection’s export adds your own changes to what FRUS volumes printed: it adds your titles or headnotes, or leaves something out. A Note on the Text would say so.
 
@@ -6669,7 +6669,7 @@ Empty note block
 <!-- END SOURCE: collection.smart.earlier.emptyNote -->
 
 #### Saved search not found
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkRows.body | lines: 2746–2746 | key: collection.editor.smart.missing -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkRows.body | lines: 2742–2742 | key: collection.editor.smart.missing -->
 
 *Where a smart collection's Smart Collection section names its saved search, when no saved search has the linked one's id any more (#1619 review): in Collection settings on iPhone and iPad, and in the Mac Collections window's ⚙ Collection popover. Unlink sits beside it either way.*
 
@@ -6678,7 +6678,7 @@ Saved search not found
 <!-- END SOURCE: collection.editor.smart.missing -->
 
 #### The linked saved search could not be found. It may have…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkRows.body | lines: 2758–2759 | key: collection.editor.smart.missing.explanation -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkRows.body | lines: 2754–2755 | key: collection.editor.smart.missing.explanation -->
 
 *The line under it, in place of the line that says what the link does. A smart collection takes nothing by hand, so the line says how to take it back (#1619 review).*
 
@@ -6687,7 +6687,7 @@ The linked saved search could not be found. It may have been deleted. Unlink it 
 <!-- END SOURCE: collection.editor.smart.missing.explanation -->
 
 #### Link to Saved Search…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkButton.body | lines: 2791–2792 | key: collection.editor.smart.link -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkButton.body | lines: 2787–2788 | key: collection.editor.smart.link -->
 
 *A Smart Collection section's button for a collection that is not linked: in Collection settings on iPhone and iPad, and since #1687 in the Mac Collections window's ⚙ Collection popover, which until then could unlink a collection and not link one. The Mac's New Collection sheet held it too until L44, which made that sheet a name and the two steps. It opens the list of saved searches, newest first; in the Collections window it first closes the popover, and the list opens over the window. It is dimmed until a search is saved, over the next block's line (on the Mac, the one after it).*
 
@@ -6696,7 +6696,7 @@ Link to Saved Search…
 <!-- END SOURCE: collection.editor.smart.link -->
 
 #### Save a search from the Search tab to enable smart collections.
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkButton.body | lines: 2806–2807 | key: collection.editor.smart.noSearches -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkButton.body | lines: 2802–2803 | key: collection.editor.smart.noSearches -->
 
 *Under the dimmed Link to Saved Search… on iPhone and iPad, while no search is saved.*
 
@@ -6705,7 +6705,7 @@ Save a search from the Search tab to enable smart collections.
 <!-- END SOURCE: collection.editor.smart.noSearches -->
 
 #### Save a search from the Search window to enable smart collections.
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkButton.body | lines: 2801–2802 | key: collection.editor.smart.noSearches.mac -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkButton.body | lines: 2797–2798 | key: collection.editor.smart.noSearches.mac -->
 
 *The same line on the Mac (#1687): in the Collections window's ⚙ Collection popover, and in the New Collection sheet, where it had named the Search tab, which the Mac does not have.*
 

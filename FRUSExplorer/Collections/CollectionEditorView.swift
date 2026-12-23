@@ -198,10 +198,10 @@ import UIKit
 ///          heading as its row shows it (`CollectionEntryData.readerEntry(for:headers:numbers:)`), where it carried the
 ///          row's title override, else the document's id
 ///   2026-12-22 — L165 (the owner's answer 732): the iPhone's Collection settings row draws its words without the gear
+///          at an accessibility text size, where *Collection* broke inside the word (`CollectionSettingsRowLabel`)
 ///   2026-12-22 — L173 (the owner's answers 747 and 786): each *Sort by Date* menu says under each choice what it can do
 ///          to the reader's sections (`CollectionDateSortItems`), and a sort writes a line at the top of Contents that
 ///          says what it did, with *Undo* (`CollectionDateSort`, `CollectionDateSortLine`)
-///          at an accessibility text size, where *Collection* broke inside the word (`CollectionSettingsRowLabel`)
 struct CollectionEditorView: View {
 
     @Environment(AppState.self) private var appState
@@ -2503,10 +2503,6 @@ struct CollectionDateSortLine: View {
     var body: some View {
         CollectionChangeLine(sentence: sort.sentence(), identifier: "collection.sort.date.change",
                              onUndo: sort.changedOrder ? onUndo : nil)
-            #if os(iOS)
-            // In a list a button with no style of its own answers for its whole row, so a touch on the sentence undid the sort.
-            .buttonStyle(.borderless)
-            #endif
             .id(sort.id)
     }
 }

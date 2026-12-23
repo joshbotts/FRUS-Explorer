@@ -10083,8 +10083,10 @@ struct CollectionDateSortTests {
     }
 
     /// The taps are the calls UIKit makes for one on a row, as `RealEditorHost.openSettings()` makes them. The second row
-    /// is a line of the same make whose button has no style, and the tap on its sentence presses that.
-    @Test("A tap on the line's sentence leaves the sort as it is")
+    /// is the line as Collection settings draws it after a choice, five times over. The third is one of the same make
+    /// whose button has no style, and the tap on its row presses that. They can't show that iOS also gives a button the
+    /// touches that land near it: `CollectionTemplateStepsTests` touches the sentence itself, on a device.
+    @Test("A tap on the line's row leaves the change as it is, a sort's or a setting's")
     func theSentenceIsNoButton() async throws {
         let container = try ModelContainer.makeTestContainer()
         let (collection, start) = try Self.collection(Self.arranged, in: container.mainContext)
@@ -10098,6 +10100,9 @@ struct CollectionDateSortTests {
         let window = UIWindow(windowScene: scene)
         window.rootViewController = UIHostingController(rootView: List {
             CollectionDateSortLine(sort: sort) { pressed.append("the sort's Undo") }
+            CollectionChangeLine(sentence: "Changed to Reading Packet.", identifier: "test.change") {
+                pressed.append("a setting's Undo")
+            }
             VStack {
                 Text(sort.sentence())
                 Button("Undo") { pressed.append("a button with no style") }
@@ -10117,7 +10122,7 @@ struct CollectionDateSortTests {
             }
             return nil
         }
-        let rows = [IndexPath(item: 0, section: 0), IndexPath(item: 1, section: 0)]
+        let rows = (0..<3).map { IndexPath(item: $0, section: 0) }
         var waited = 0
         while rows.contains(where: { list()?.cellForItem(at: $0) == nil }), waited < 200 {
             try? await Task.sleep(for: .milliseconds(10))
@@ -10132,7 +10137,7 @@ struct CollectionDateSortTests {
             drawn.delegate?.collectionView?(drawn, performPrimaryActionForItemAt: row)
         }
         try? await Task.sleep(for: .milliseconds(200))
-        #expect(pressed == ["a button with no style"], "a tap on the two sentences pressed \(pressed)")
+        #expect(pressed == ["a button with no style"], "a tap on each of the three rows pressed \(pressed)")
         withExtendedLifetime(container) {}
     }
     #endif
