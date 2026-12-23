@@ -791,9 +791,9 @@ Its CSV does not print: `# Grouped by: By print year, lag in years`
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `series.plate.coloring.region` · `analytics.export.credit %@`
 
-> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. It places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them.
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. It places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them. The figure counts whole decades, so it includes years outside 1961–1963.
 
-¶3 · caveat · `series.plate.covers.checked %@ %@` · `series.plate.regionTrend.decades` · `series.plate.regionTrend.bands` · `series.plate.regionTrend.split`
+¶3 · caveat · `series.plate.covers.checked %@ %@` · `series.plate.regionTrend.decades` · `series.plate.regionTrend.bands` · `series.plate.regionTrend.split` · `analytics.plate.wholeDecades %@`
 
 > A volume’s regions and places come from the Office of the Historian’s subject tags for it.
 
@@ -821,7 +821,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Figure: Regional emphasis over time
 # Grouped by: By coverage decade, share of volumes
 # Scope: 1961-63
-# Year range: 1961–1963
+# Year range: 1961–1963, counted in whole decades (1960–1969)
 # Counting: Volumes
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
@@ -841,7 +841,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 3 | `analytics.export.field.figure` · `series.geography.trend.title` |
 | 4 | `analytics.export.field.groupedBy` · `series.export.axis.regionTrend` |
 | 5 | `analytics.export.field.scope` |
-| 6 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
+| 6 | `analytics.export.field.yearRange` · `analytics.export.range.decades %@ %@` |
 | 7 | `analytics.export.field.counting` · `series.chart.peryear.y = series.geography.countries.x = series.geography.totals.y = series.export.unit.volumes` |
 | 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 10 | `analytics.export.preamble.method` |
@@ -872,7 +872,7 @@ Its plate does not print: “Regional emphasis over time”
 
 Its plate does not print: “1961-63 · 1961–1963 · Colored by region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
 
-Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. It places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them.”
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. It places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them. The figure counts whole decades, so it includes years outside 1961–1963.”
 
 ```text
 # Figure: Overall regional emphasis
@@ -890,7 +890,7 @@ Its CSV does not print: `# Figure: Regional emphasis over time`
 
 Its CSV does not print: `# Grouped by: By coverage decade, share of volumes`
 
-Its CSV does not print: `# Year range: 1961–1963`
+Its CSV does not print: `# Year range: 1961–1963, counted in whole decades (1960–1969)`
 
 ### Geography: Most-covered countries
 
@@ -912,7 +912,7 @@ Its plate does not print: “Regional emphasis over time”
 
 Its plate does not print: “1961-63 · 1961–1963 · Colored by region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
 
-Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. It places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them.”
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. It places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them. The figure counts whole decades, so it includes years outside 1961–1963.”
 
 ```text
 # Figure: Most-covered countries
@@ -930,7 +930,7 @@ Its CSV does not print: `# Figure: Regional emphasis over time`
 
 Its CSV does not print: `# Grouped by: By coverage decade, share of volumes`
 
-Its CSV does not print: `# Year range: 1961–1963`
+Its CSV does not print: `# Year range: 1961–1963, counted in whole decades (1960–1969)`
 
 ### Source provenance: Archival provenance over time
 
@@ -944,9 +944,9 @@ Its CSV does not print: `# Year range: 1961–1963`
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `series.plate.coloring.kind` · `analytics.export.credit %@`
 
-> The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 23, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.
+> The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 23, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent. The figure counts whole decades, so it includes years outside 1961–1963.
 
-¶3 · caveat · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.provenanceTrend.decades` · `series.plate.provenanceTrend.bands`
+¶3 · caveat · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.provenanceTrend.decades` · `series.plate.provenanceTrend.bands` · `analytics.plate.wholeDecades %@`
 
 > FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other Sources” marks a note it could not sort, not a missing one.
 
@@ -974,7 +974,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Figure: Archival provenance over time
 # Grouped by: By coverage decade, share of source notes
 # Scope: 1961-63
-# Year range: 1961–1963
+# Year range: 1961–1963, counted in whole decades (1960–1969)
 # Counting: Source notes
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
@@ -994,7 +994,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 3 | `analytics.export.field.figure` · `series.provenance.trend.title` |
 | 4 | `analytics.export.field.groupedBy` · `series.export.axis.provenanceMix` |
 | 5 | `analytics.export.field.scope` |
-| 6 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
+| 6 | `analytics.export.field.yearRange` · `analytics.export.range.decades %@ %@` |
 | 7 | `analytics.export.field.counting` · `series.provenance.composition.y = series.provenance.density.y = series.export.unit.notes` |
 | 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 10 | `analytics.export.preamble.method` |
@@ -1025,7 +1025,7 @@ Its plate does not print: “Archival provenance over time”
 
 Its plate does not print: “1961-63 · 1961–1963 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
 
-Its plate does not print: “The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 23, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
+Its plate does not print: “The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 23, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent. The figure counts whole decades, so it includes years outside 1961–1963.”
 
 ```text
 # Figure: Overall provenance composition
@@ -1043,7 +1043,7 @@ Its CSV does not print: `# Figure: Archival provenance over time`
 
 Its CSV does not print: `# Grouped by: By coverage decade, share of source notes`
 
-Its CSV does not print: `# Year range: 1961–1963`
+Its CSV does not print: `# Year range: 1961–1963, counted in whole decades (1960–1969)`
 
 ### Source provenance: The documentary base by decade
 
@@ -1057,9 +1057,9 @@ Everything else is as above. What differs:
 
 ¶2 on its plate · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
 
-> The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 23, 2026. Each bar’s height is the number of source notes in the volumes whose middle year falls in its decade.
+> The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 23, 2026. Each bar’s height is the number of source notes in the volumes whose middle year falls in its decade. The figure counts whole decades, so it includes years outside 1961–1963.
 
-¶3 on its plate · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.density.bars`
+¶3 on its plate · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.density.bars` · `analytics.plate.wholeDecades %@`
 
 > Volumes covering the 1970s, 1980s, and 1990s are still being published, so those decades will grow.
 
@@ -1069,7 +1069,7 @@ Its plate does not print: “Archival provenance over time”
 
 Its plate does not print: “1961-63 · 1961–1963 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
 
-Its plate does not print: “The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 23, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
+Its plate does not print: “The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 23, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent. The figure counts whole decades, so it includes years outside 1961–1963.”
 
 Its plate does not print: “FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other Sources” marks a note it could not sort, not a missing one.”
 
