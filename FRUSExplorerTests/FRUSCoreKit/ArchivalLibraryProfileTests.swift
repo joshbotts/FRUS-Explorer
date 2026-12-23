@@ -101,6 +101,7 @@ struct StoredProvenanceCategoryTests {
 ///   1.0 — Session 2026-08-09: #765 stage 1
 ///   1.1 — 2026-10-02 (#1543, landing round 2): the composition chart is drawn at an iPhone's
 ///          width and a wide one, and its bar measured
+///   1.2 — 2026-12-23 (row L176, the owner's answer 834): how many collections the list leaves out, and the page's sentences
 @Suite("Archival analytics — your library profile")
 struct ArchivalLibraryProfileTests {
 
@@ -268,6 +269,74 @@ struct ArchivalLibraryProfileTests {
             the same body of records.
             """)
         #expect(profile.unresolvedCollectionNoteCount == 0)
+        #expect(profile.collectionCount == 2, "both are listed")
+    }
+
+    /// The list ended at twelve collections, and nothing on the page said so (row L176, the owner's answer 834).
+    @Test("The profile counts every collection the notes name, and lists the first twelve")
+    func collectionsPastTheCapAreCounted() throws {
+        let records = (1...15).map { place in
+            AuthorityCollectionRecord(id: "lot:\(60 + place)D1", name: "Files \(place)", repository: "Department of State",
+                                      lotFileNorm: "\(60 + place)D1")
+        }
+        let index = try authorityIndex(records)
+        let groups = (1...15).map { place in
+            IndexingPipeline.ArchivalLibraryCollectionGroup(lotFileNorm: "\(60 + place)D1", repository: "Department of State",
+                                                            seriesName: "Files \(place)", documentCount: place)
+        }
+        let profile = ArchivalLibraryProfile.make(
+            groups: [group("v1", "lot_file", "Department of State", 120)], collectionGroups: groups,
+            coverage: coverage([("v1", 1965)]), authority: index)
+        #expect(profile.collections.count == ArchivalLibraryProfile.collectionCap && profile.collectionCount == 15)
+        #expect(profile.collections.first?.documentCount == 15 && profile.collections.last?.documentCount == 4)
+        #expect(ArchivalCounts.libraryCollections(profile, locale: Locale(identifier: "en_US"))
+                == "These are the 12 collections your source notes name most, of 15.")
+    }
+
+    @Test("Your Library says what it counts, in how many volumes, and what the series has besides")
+    func introSentences() {
+        func intro(_ notes: Int, _ volumes: Int, of indexed: Int, others: Int?) -> String {
+            ArchivalCounts.libraryIntro(notes: notes, volumes: volumes, indexed: indexed, others: others,
+                                        locale: Locale(identifier: "en_US"))
+        }
+        #expect(intro(794, 3, of: 3, others: 550)
+                == "These charts count **your** library: 794 source notes, in the 3 volumes you’ve indexed. The series has 550 more volumes.")
+        #expect(intro(794, 3, of: 5, others: 548)
+                == "These charts count **your** library: 794 source notes, in 3 of the 5 volumes you’ve indexed. The series has 548 more volumes.")
+        #expect(intro(1, 1, of: 1, others: 1)
+                == "These charts count **your** library: 1 source note, in the 1 volume you’ve indexed. The series has 1 more volume.")
+        #expect(intro(231_000, 501, of: 553, others: 0)
+                == "These charts count **your** library: 231,000 source notes, in 501 of the 553 volumes you’ve indexed. The series has no other volumes.")
+        #expect(intro(794, 3, of: 3, others: nil)
+                == "These charts count **your** library: 794 source notes, in the 3 volumes you’ve indexed.", "before the catalog is read")
+    }
+
+    @Test("The list of collections says how many it has, of how many, and which notes it leaves out")
+    func collectionSentences() {
+        func caption(listed: Int, of count: Int, central: Int = 0, unknown: Int = 0) -> String {
+            let list = (0..<listed).map { place in
+                ArchivalLibraryCollection(record: AuthorityCollectionRecord(id: "lot:\(place)", name: "Files \(place)"), documentCount: 1)
+            }
+            return ArchivalCounts.libraryCollections(
+                ArchivalLibraryProfile(noteCount: 794, volumeCount: 3, composition: [], bands: [], collections: list,
+                                       centralFileNoteCount: central, unresolvedCollectionNoteCount: unknown, collectionCount: count),
+                locale: Locale(identifier: "en_US"))
+        }
+        let central = "464 notes that cite the central files, which are filing systems, not collections"
+        #expect(caption(listed: 12, of: 32, central: 464, unknown: 36) == "These are the 12 collections your source notes name most, of "
+            + "32. Not counted among them: \(central), and 36 that name something the app doesn’t recognize.")
+        #expect(caption(listed: 12, of: 32, central: 464, unknown: 1).hasSuffix("\(central), and 1 that names something the app doesn’t recognize."))
+        #expect(caption(listed: 12, of: 32, central: 1) == "These are the 12 collections your source notes name most, of 32. Not "
+            + "counted among them: 1 note that cites the central files, which are filing systems, not collections.")
+        #expect(caption(listed: 12, of: 32, unknown: 36)
+                == "These are the 12 collections your source notes name most, of 32. Not counted among them: 36 notes that name something the app doesn’t recognize.")
+        #expect(caption(listed: 12, of: 32, unknown: 1).hasSuffix(" Not counted among them: 1 note that names something the app doesn’t recognize."))
+        #expect(caption(listed: 9, of: 9) == "These are the 9 collections your source notes name.")
+        #expect(caption(listed: 1, of: 1) == "This is the 1 collection your source notes name.")
+        // With none to list there is no "them" to leave the notes out of.
+        #expect(caption(listed: 0, of: 0, central: 464) == "None of your volumes’ source notes names a collection the app recognizes. "
+            + "Not counted: \(central).")
+        #expect(caption(listed: 0, of: 0) == "None of your volumes’ source notes names a collection the app recognizes.")
     }
 
     @Test("A library citation never resolves onto a State lot cluster")
@@ -301,9 +370,12 @@ struct ArchivalLibraryProfileTests {
             coverage: coverage([("v1", 1960)]), authority: nil)
         #expect(profile.collections.isEmpty)
         #expect(profile.unresolvedCollectionNoteCount == 3, """
-            With no authority the list is empty for a reason the footer states, rather than \
+            With no authority the list is empty for a reason its caption states, rather than \
             implying the reader's library cites nothing recognisable.
             """)
+        #expect(profile.collectionCount == 0)
+        #expect(ArchivalCounts.libraryCollections(profile, locale: Locale(identifier: "en_US"))
+                == "None of your volumes’ source notes names a collection the app recognizes. Not counted: 3 notes that name something the app doesn’t recognize.")
     }
 
     #if !SWIFT_PACKAGE // the composition chart, drawn, and the card's code: the app's (SwiftUI, Charts)

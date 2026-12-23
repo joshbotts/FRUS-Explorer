@@ -18,7 +18,7 @@ Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md`
 
 *Shown under the Mode control on both platforms.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 405–406 | key: archival.mode.help.v2 -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 409–410 | key: archival.mode.help.v2 -->
 
 Choose what to see: collections ranked by era, the network of collections that the same volumes cite, references between collections, or where your own volumes’ documents come from.
 
@@ -28,7 +28,7 @@ Choose what to see: collections ranked by era, the network of collections that t
 
 #### Network mode is unavailable
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 476–477 | key: archival.network.unavailable -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 480–481 | key: archival.network.unavailable -->
 
 The app couldn’t read its data on archival collections. Quit the app and open it again. If this page still doesn’t load, check for an update to the app.
 
@@ -38,7 +38,7 @@ The app couldn’t read its data on archival collections. Quit the app and open 
 
 #### Flows mode is unavailable
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 499–500 | key: archival.flows.unavailable -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 503–504 | key: archival.flows.unavailable -->
 
 The app couldn’t read its data on references between collections. Quit the app and open it again. If this page still doesn’t load, check for an update to the app.
 
@@ -48,7 +48,7 @@ The app couldn’t read its data on references between collections. Quit the app
 
 #### Document counts are unavailable, so only the volume weight is offered
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1256–1257 | key: archival.caveats.noUsageIndex -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1259–1260 | key: archival.caveats.noUsageIndex -->
 
 The app couldn’t read its document counts, so you can’t count by documents.
 
@@ -75,7 +75,7 @@ Most central-file citations name the file the citing document itself came from �
 
 #### While the archival authority loads
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 533–534 | key: archival.collections.loading -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 537–538 | key: archival.collections.loading -->
 
 Loading collections…
 
@@ -87,7 +87,7 @@ Loading collections…
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 195–195 | key: archival.ranking.caption.v2.many %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 196–196 | key: archival.ranking.caption.v2.many %@ %@ %@ -->
 
 The %1$@ for %2$@ draw on %3$@. *(“The 122 volumes for 1948–1960 draw on 698 collections.” %1$@ is the volumes with their noun, %2$@ the era, “1947 or earlier” for the first, and %3$@ what they reach: “698 collections”, “3,643 classes”. The next two sentences follow it. Row L176 (your answer 834).)*
 
@@ -95,7 +95,7 @@ The %1$@ for %2$@ draw on %3$@. *(“The 122 volumes for 1948–1960 draw on 698
 
 #### Ranking caption, for one volume
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 193–193 | key: archival.ranking.caption.v2.one %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 194–194 | key: archival.ranking.caption.v2.one %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 The %1$@ for %2$@ draws on %3$@.
 
@@ -167,19 +167,19 @@ Bars are colored by who holds the records.
 
 *Wherever the chart has a bar. The button opens every unit as a list, each row opening what its bar opens. Until row L169 (your answer 738) the line sent a reader to a “list below” that this screen doesn’t have, and the button appeared only when the chart was cut at twelve bars.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.drillInHint | lines: 877–878 | key: archival.ranking.drillIn.collections -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.drillInHint | lines: 880–881 | key: archival.ranking.drillIn.collections -->
 
 Select a bar, or a row in the full list, to open that collection’s record.
 
 <!-- END SOURCE: archival.ranking.drillIn.collections -->
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.drillInHint | lines: 879–880 | key: archival.ranking.drillIn.classes -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.drillInHint | lines: 882–883 | key: archival.ranking.drillIn.classes -->
 
 Select a bar, or a row in the full list, to see that file number’s documents. *(When the chart ranks file numbers.)*
 
 <!-- END SOURCE: archival.ranking.drillIn.classes -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.showAll | lines: 301–302 | keys: archival.allUnits.button.v2.one %@, archival.allUnits.button.v2.many %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.showAll | lines: 302–303 | keys: archival.allUnits.button.v2.one %@, archival.allUnits.button.v2.many %@ -->
 
 **One:** Show the %@ in this era *(“Show the 1 collection in this era”.)*
 
@@ -191,7 +191,7 @@ Select a bar, or a row in the full list, to see that file number’s documents. 
 
 #### Nothing to rank in this era
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1058–1059 | key: archival.ranking.empty -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1061–1062 | key: archival.ranking.empty -->
 
 *In place of a chart with no bar. It names two of the page’s menus.*
 
@@ -201,9 +201,9 @@ There’s nothing to rank for these choices. Try another era, or change **Show**
 
 ---
 
-#### The caveat block — title
+#### Under Flows’ diagrams — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1590–1590 | key: archival.caveats.measured -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalFlowsView.swift | lines: 650–650, 673–673 | key: archival.caveats.measured -->
 
 Measured here
 
@@ -1107,31 +1107,63 @@ Most central-file citations point at the citing document’s immediate archival 
 
 ---
 
----
-
----
-
 ### 9.5 Your Library — the same questions asked of your own index
 
-#### What this mode is for
+#### What this mode counts, where every indexed volume has source notes
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1319–1327 | keys: archival.library.intro.one, archival.library.intro.many, archival.library.intro.volumes.one, archival.library.intro.volumes.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryIntro | lines: 559–562 | keys: archival.library.counts.all.one, archival.library.counts.all.many -->
 
-**One:** The archival profile of **your** library — computed from the %1$@ source note across the 1 indexed volume that carries it, not from the bundled corpus-wide aggregates.
+**One:** These charts count **your** library: %2$@, in the %1$@ volume you’ve indexed.
 
-**More:** The archival profile of **your** library — computed from the %1$@ source notes across %2$@, not from the bundled corpus-wide aggregates.
+**More:** These charts count **your** library: %2$@, in the %1$@ volumes you’ve indexed. *(%2$@ is the source notes with their noun: “These charts count your library: 794 source notes, in the 3 volumes you’ve indexed.”)*
 
-**Its volumes (`%2$@`), one / more:** the %@ indexed volume that carries them / the %@ indexed volumes that carry them
+<!-- END SOURCE: archival.library.counts.all.one/.many -->
 
-<!-- END SOURCE: archival.library.intro -->
+---
+
+#### What this mode counts, where some have none
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryIntro | lines: 555–556 | key: archival.library.counts.some %@ %@ %@ -->
+
+These charts count **your** library: %1$@, in %2$@ of the %3$@ volumes you’ve indexed. *(“…794 source notes, in 3 of the 5 volumes you’ve indexed.”)*
+
+<!-- END SOURCE: archival.library.counts.some %@ %@ %@ -->
+
+---
+
+#### The rest of the series
+
+*The next sentence.*
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryIntro | lines: 568–569 | keys: archival.library.others.one, archival.library.others.many -->
+
+**One:** The series has %@ more volume.
+
+**More:** The series has %@ more volumes.
+
+<!-- END SOURCE: archival.library.others.one/.many -->
+
+---
+
+#### The rest of the series, when you’ve indexed all of it
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryIntro | lines: 566–566 | key: archival.library.others.none -->
+
+The series has no other volumes.
+
+<!-- END SOURCE: archival.library.others.none -->
 
 ---
 
 #### While your source notes are counted
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1311–1312 | key: archival.library.loading -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1313–1314 | key: archival.library.loading -->
 
 Counting your indexed source notes…
 
@@ -1141,7 +1173,7 @@ Counting your indexed source notes…
 
 #### Composition card — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1457–1458 | key: archival.library.composition.title | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1452–1453 | key: archival.library.composition.title | shared: iOS+macOS (the same key in both views — edit both) -->
 
 Where your documents come from
 
@@ -1151,9 +1183,9 @@ Where your documents come from
 
 #### Composition card — caption
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1343–1344 | key: archival.library.composition.caption -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1338–1339 | key: archival.library.composition.caption -->
 
-Every source note in your index, divided among the kinds of archival collection they cite.
+Every source note in your index, by the kind of source it cites.
 
 <!-- END SOURCE: archival.library.composition.caption -->
 
@@ -1161,7 +1193,7 @@ Every source note in your index, divided among the kinds of archival collection 
 
 #### Citation-forms card — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1477–1478 | key: archival.library.bands.title | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1472–1473 | key: archival.library.bands.title | shared: iOS+macOS (the same key in both views — edit both) -->
 
 Citation forms across your volumes
 
@@ -1171,9 +1203,9 @@ Citation forms across your volumes
 
 #### Citation-forms card — caption
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1416–1417 | key: archival.library.bands.caption -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1411–1412 | key: archival.library.bands.caption -->
 
-The same composition, split by the era your volumes cover. Read left to right it is the shift from the State Department’s decimal file, through the postwar bureau lot files, to the presidential libraries.
+The same source notes, by era. Each volume counts in one era, by the middle year it covers.
 
 <!-- END SOURCE: archival.library.bands.caption -->
 
@@ -1181,7 +1213,7 @@ The same composition, split by the era your volumes cover. Read left to right it
 
 #### Your collections card — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1572–1573 | key: archival.library.collections.title | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1553–1554 | key: archival.library.collections.title | shared: iOS+macOS (the same key in both views — edit both) -->
 
 Your most-cited collections
 
@@ -1189,35 +1221,113 @@ Your most-cited collections
 
 ---
 
-#### Your collections card — caption
+#### Your collections card — caption, where the list stops at 12
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1508–1516| keys: archival.library.collections.caption.v2.one, archival.library.collections.caption.v2.many, archival.library.collections.caption.unrecognized.one, archival.library.collections.caption.unrecognized.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 588–589 | key: archival.library.collections.first %@ %@ -->
 
-**One:** Matched from your own source notes against the archival authority list in the app. %1$@ note cites the central files, which are filing systems rather than collections. %2$@ Neither group is listed here.
+These are the %1$@ collections your source notes name most, of %2$@. *(“These are the 12 collections your source notes name most, of 32.”)*
 
-**More:** Matched from your own source notes against the archival authority list in the app. %1$@ notes cite the central files, which are filing systems rather than collections. %2$@ Neither group is listed here.
-
-**Its third sentence (`%2$@`), one / more:** Another %@ names something the list does not recognize. / Another %@ name something the list does not recognize.
-
-<!-- END SOURCE: archival.library.collections.caption -->
+<!-- END SOURCE: archival.library.collections.first %@ %@ -->
 
 ---
 
-#### Your collections card — nothing resolved
+#### Your collections card — caption, where it has them all
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1524–1525 | key: archival.library.collections.empty -->
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-None of your volumes’ source notes name a collection the bundled authority recognizes.
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 592–595 | keys: archival.library.collections.all.one, archival.library.collections.all.many -->
+
+**One:** This is the %@ collection your source notes name.
+
+**More:** These are the %@ collections your source notes name.
+
+<!-- END SOURCE: archival.library.collections.all.one/.many -->
+
+---
+
+#### Your collections card — caption, with no collection to list
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 585–586 | key: archival.library.collections.empty -->
+
+None of your volumes’ source notes names a collection the app recognizes.
 
 <!-- END SOURCE: archival.library.collections.empty -->
 
 ---
 
+#### Your collections card — what the list leaves out
+
+*The caption’s second sentence, only where there is something to say.*
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 626–626 | key: archival.library.collections.apart %@ -->
+
+Not counted among them: %@. *(%@ is one of the three below.)*
+
+<!-- END SOURCE: archival.library.collections.apart %@ -->
+
+---
+
+#### The same, with no collection to list
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 625–625 | key: archival.library.collections.apart.alone %@ -->
+
+Not counted: %@.
+
+<!-- END SOURCE: archival.library.collections.apart.alone %@ -->
+
+---
+
+#### What it leaves out — notes to the central files
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 600–603 | keys: archival.library.collections.apart.central.one, archival.library.collections.apart.central.many -->
+
+**One:** %@ note that cites the central files, which are filing systems, not collections
+
+**More:** %@ notes that cite the central files, which are filing systems, not collections
+
+<!-- END SOURCE: archival.library.collections.apart.central.one/.many -->
+
+---
+
+#### What it leaves out — those, and notes the app doesn’t recognize
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 608–611 | keys: archival.library.collections.apart.both.one, archival.library.collections.apart.both.many -->
+
+**One:** %2$@, and %1$@ that names something the app doesn’t recognize
+
+**More:** %2$@, and %1$@ that name something the app doesn’t recognize *(“Not counted among them: 464 notes that cite the central files, which are filing systems, not collections, and 36 that name something the app doesn’t recognize.”)*
+
+<!-- END SOURCE: archival.library.collections.apart.both.one/.many -->
+
+---
+
+#### What it leaves out — only notes the app doesn’t recognize
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.libraryCollections | lines: 617–620 | keys: archival.library.collections.apart.unknown.one, archival.library.collections.apart.unknown.many -->
+
+**One:** %@ note that names something the app doesn’t recognize
+
+**More:** %@ notes that name something the app doesn’t recognize
+
+<!-- END SOURCE: archival.library.collections.apart.unknown.one/.many -->
+
+---
+
 #### Your collections card — row hint
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1559–1560 | key: archival.library.collections.hint -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1540–1541 | key: archival.library.collections.hint -->
 
 Shows the documents in your index drawn from this collection
 
@@ -1225,43 +1335,9 @@ Shows the documents in your index drawn from this collection
 
 ---
 
-#### Footer — what these figures cover
-
-*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
-
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1594–1602 | keys: archival.library.footer.one, archival.library.footer.many, archival.library.footer.more.one, archival.library.footer.more.many -->
-
-**One:** Counted from the %1$@ volume you have indexed. %2$@
-
-**More:** Counted from the %1$@ volumes you have indexed. %2$@
-
-**The rest of the series (`%2$@`), one / more:** %@ more exists in the series. / %@ more exist in the series.
-
-<!-- END SOURCE: archival.library.footer -->
-
----
-
-#### Footer — the two counts the collections list leaves out
-
-*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
-
-<!-- #838(2) moved the "a source note is not a document" explanation off the page into the ⓘ
-     (archival.info.library.detail); the footer keeps only the two measured counts. -->
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1607–1615 | keys: archival.library.footer.detail.one, archival.library.footer.detail.many, archival.library.footer.detail.unrecognized.one, archival.library.footer.detail.unrecognized.many -->
-
-**One:** %1$@ note cites the central files, counted in the composition above. %2$@
-
-**More:** %1$@ notes cite the central files, counted in the composition above. %2$@
-
-**Its second sentence (`%2$@`), one / more:** Another %@ names something the app’s archival authority list does not recognize. / Another %@ name something the app’s archival authority list does not recognize.
-
-<!-- END SOURCE: archival.library.footer.detail -->
-
----
-
 #### Nothing indexed yet — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1625–1625 | key: archival.library.empty.title -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1569–1569 | key: archival.library.empty.title -->
 
 No Source Notes Yet
 
@@ -1271,7 +1347,7 @@ No Source Notes Yet
 
 #### Nothing indexed yet — detail
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1627–1628 | key: archival.library.empty.detail -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1571–1572 | key: archival.library.empty.detail -->
 
 Download and index a volume and this page will show where its documents came from. The Collections mode works without any downloads.
 
@@ -1407,8 +1483,6 @@ Collections and classes are different things
 A named collection is a body of records with a custodian. A central-file class is a subject heading inside one of the State Department’s central filing systems — 763.72 in the decimal file for the European War, POL 27 VIET S in the Subject-Numeric File for the war in South Vietnam. The two are never mixed in one ranking. Classes are ranked at one depth: a decimal file number stands for itself, while subject-numeric designators are grouped to their category and number, or to their category alone when they have no number, and a grouped row opens to the exact designators underneath it. Before 1948 the series cites classes far more than collections. After 1976 it barely cites classes at all.
 
 <!-- END SOURCE: archival.info.units.detail.v3 -->
-
----
 
 ---
 
@@ -2269,8 +2343,6 @@ This source note cites the Subject-Numeric File, but not in a form the app can m
 
 ---
 
----
-
 ## 14. Short strings bumped since the build-42 pass — the parts about this area
 
 *The section’s introduction is in `README.md`; its other parts are in the other files.*
@@ -2811,21 +2883,21 @@ Footnotes in the %1$@ for %2$@ cite unprinted material in %3$@. *(In place of th
 <!-- END SOURCE: archival.ranking.caption.pointers.v2 %@ %@ %@ -->
 
 #### When one collection entered the published record, and how…
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.perCollectionTimingPointer | lines: 1228–1229 | key: archival.collections.timingPointer -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.perCollectionTimingPointer | lines: 1231–1232 | key: archival.collections.timingPointer -->
 
 When one collection entered the published record, and how long the editors kept returning to it, is on that collection’s own record, under Cited Over Time.
 
 <!-- END SOURCE: archival.collections.timingPointer -->
 
 #### The app couldn’t read its data on unprinted material, so you…
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.collectionsConditionalCaveats | lines: 1274–1275 | key: archival.caveats.noExternalIndex -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.collectionsConditionalCaveats | lines: 1277–1278 | key: archival.caveats.noExternalIndex -->
 
 The app couldn’t read its data on unprinted material, so you can’t count unprinted pointers.
 
 <!-- END SOURCE: archival.caveats.noExternalIndex -->
 
 #### Where these figures come from, what each count measures…
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.methodPointer | lines: 1286–1287 | key: archival.caveats.pointer -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.methodPointer | lines: 1289–1290 | key: archival.caveats.pointer -->
 
 Where these figures come from, what each count measures, and how coverage changes by era — in About These Figures, above.
 

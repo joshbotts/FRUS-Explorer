@@ -80,6 +80,9 @@ import Charts
 ///   1.17 — 2026-12-21 (row L169, the owner's answer 738): the ranking's hint names the full list, which its button opens
 ///         wherever the chart has a bar
 ///   1.18 — L173 (the owner's answer 799): Your Library says that the index would not open, where it counted for good
+///   1.19 — 2026-12-23 (row L176, the owner's answer 834): the rankings' sentences are `ArchivalCounts`', which say which
+///         volumes an era has, and why the Central Files are hidden only where that is so; Your Library gives each of its
+///         counts once, says how many collections its list leaves out, and places a side-loaded volume in its era
 private struct ArchivalAllUnitsPresentation: Identifiable {
     /// Fresh per presentation, which is all `.sheet(item:)` needs.
     let id = UUID()
@@ -1303,7 +1306,6 @@ struct ArchivalAnalyticsView: View {
                 libraryCompositionCard(profile)
                 libraryBandsCard(profile)
                 libraryCollectionsCard(profile)
-                libraryFooter(profile)
                 // #838(3): every mode ends with the one line that says where the method is.
                 methodPointer
             }
@@ -1315,16 +1317,9 @@ struct ArchivalAnalyticsView: View {
     }
 
     private func libraryIntro(_ profile: ArchivalLibraryProfile) -> some View {
-        Text(AttributedString(markdownBody: CountCopy.phrase(profile.noteCount,
-                                                             one: String(localized: "archival.library.intro.one",
-                                                                         defaultValue: "The archival profile of **your** library — computed from the %1$@ source note across the 1 indexed volume that carries it, not from the bundled corpus-wide aggregates."),
-                                                             many: String(localized: "archival.library.intro.many",
-                                                                          defaultValue: "The archival profile of **your** library — computed from the %1$@ source notes across %2$@, not from the bundled corpus-wide aggregates."),
-                                                             then: [CountCopy.phrase(profile.volumeCount,
-                                                                                     one: String(localized: "archival.library.intro.volumes.one",
-                                                                                                 defaultValue: "the %@ indexed volume that carries them"),
-                                                                                     many: String(localized: "archival.library.intro.volumes.many",
-                                                                                                  defaultValue: "the %@ indexed volumes that carry them"))])))
+        Text(AttributedString(markdownBody: ArchivalCounts.libraryIntro(
+            notes: profile.noteCount, volumes: profile.volumeCount,
+            indexed: appState?.indexedVolumeIds.count ?? profile.volumeCount, others: seriesVolumesNotIndexed)))
             .font(.callout)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -1335,13 +1330,13 @@ struct ArchivalAnalyticsView: View {
             title: String(localized: "archival.library.composition.title",
                           defaultValue: "Where your documents come from"),
             axisLabel: String(localized: "archival.export.axis.composition",
-                              defaultValue: "Divided by kind of archival collection"),
+                              defaultValue: "Kind of source"),
             profile: profile, indexedVolumes: indexedVolumes)
         return SeriesChartCard(
             title: String(localized: "archival.library.composition.title",
                           defaultValue: "Where your documents come from"),
             caption: String(localized: "archival.library.composition.caption",
-                            defaultValue: "Every source note in your index, divided among the kinds of archival collection they cite."),
+                            defaultValue: "Every source note in your index, by the kind of source it cites."),
             inspector: libraryCompositionTable(profile),
             onInspect: { inspectorData = $0 },
             controls: {
@@ -1408,13 +1403,13 @@ struct ArchivalAnalyticsView: View {
             title: String(localized: "archival.library.bands.title",
                           defaultValue: "Citation forms across your volumes"),
             axisLabel: String(localized: "archival.export.axis.bands",
-                              defaultValue: "Divided by coverage era and kind of collection"),
+                              defaultValue: "Era and kind of source"),
             profile: profile, indexedVolumes: indexedVolumes)
         return SeriesChartCard(
             title: String(localized: "archival.library.bands.title",
                           defaultValue: "Citation forms across your volumes"),
             caption: String(localized: "archival.library.bands.caption",
-                            defaultValue: "The same composition, split by the era your volumes cover. Read left to right it is the shift from the State Department’s decimal file, through the postwar bureau lot files, to the presidential libraries."),
+                            defaultValue: "The same source notes, by era. Each volume counts in one era, by the middle year it covers."),
             inspector: libraryBandsTable(profile),
             axValueColumn: 2,
             onInspect: { inspectorData = $0 },
@@ -1499,34 +1494,20 @@ struct ArchivalAnalyticsView: View {
             title: String(localized: "archival.library.collections.title",
                           defaultValue: "Your most-cited collections"),
             axisLabel: String(localized: "archival.export.axis.collections",
-                              defaultValue: "Ranked by documents drawn from the collection"),
+                              defaultValue: "Collection"),
             profile: profile, indexedVolumes: indexedVolumes)
         return SeriesChartCard(
             title: String(localized: "archival.library.collections.title",
                           defaultValue: "Your most-cited collections"),
-            caption: CountCopy.phrase(profile.centralFileNoteCount,
-                                      one: String(localized: "archival.library.collections.caption.v2.one",
-                                                  defaultValue: "Matched from your own source notes against the archival authority list in the app. %1$@ note cites the central files, which are filing systems rather than collections. %2$@ Neither group is listed here."),
-                                      many: String(localized: "archival.library.collections.caption.v2.many",
-                                                   defaultValue: "Matched from your own source notes against the archival authority list in the app. %1$@ notes cite the central files, which are filing systems rather than collections. %2$@ Neither group is listed here."),
-                                      then: [CountCopy.phrase(profile.unresolvedCollectionNoteCount,
-                                                              one: String(localized: "archival.library.collections.caption.unrecognized.one",
-                                                                          defaultValue: "Another %@ names something the list does not recognize."),
-                                                              many: String(localized: "archival.library.collections.caption.unrecognized.many",
-                                                                           defaultValue: "Another %@ name something the list does not recognize."))]),
+            caption: ArchivalCounts.libraryCollections(profile),
             inspector: libraryCollectionsTable(profile),
             onInspect: { inspectorData = $0 },
             controls: {
                 exportControl(table: libraryCollectionsTable(profile), provenance: provenance)
             }
         ) {
-            if profile.collections.isEmpty {
-                Text(String(localized: "archival.library.collections.empty",
-                            defaultValue: "None of your volumes’ source notes name a collection the bundled authority recognizes."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
+            // With no collection to list, the caption says so.
+            if !profile.collections.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(profile.collections) { item in
                         Button {
@@ -1581,43 +1562,6 @@ struct ArchivalAnalyticsView: View {
                  $0.record.repository ?? ArchivalRepositoryCategory.from($0.record).displayName,
                  "\($0.documentCount)"]
             })
-    }
-
-    private func libraryFooter(_ profile: ArchivalLibraryProfile) -> some View {
-        let indexed = appState?.indexedVolumeIds.count ?? profile.volumeCount
-        let total = corpusVolumeCount
-        return VStack(alignment: .leading, spacing: 6) {
-            Text(String(localized: "archival.caveats.measured", defaultValue: "Measured here"))
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
-            Text(CountCopy.phrase(indexed,
-                                  one: String(localized: "archival.library.footer.one",
-                                              defaultValue: "Counted from the %1$@ volume you have indexed. %2$@"),
-                                  many: String(localized: "archival.library.footer.many",
-                                               defaultValue: "Counted from the %1$@ volumes you have indexed. %2$@"),
-                                  then: [CountCopy.phrase(max(total - indexed, 0),
-                                                          one: String(localized: "archival.library.footer.more.one",
-                                                                      defaultValue: "%@ more exists in the series."),
-                                                          many: String(localized: "archival.library.footer.more.many",
-                                                                       defaultValue: "%@ more exist in the series."))]))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(CountCopy.phrase(profile.centralFileNoteCount,
-                                  one: String(localized: "archival.library.footer.detail.one",
-                                              defaultValue: "%1$@ note cites the central files, counted in the composition above. %2$@"),
-                                  many: String(localized: "archival.library.footer.detail.many",
-                                               defaultValue: "%1$@ notes cite the central files, counted in the composition above. %2$@"),
-                                  then: [CountCopy.phrase(profile.unresolvedCollectionNoteCount,
-                                                          one: String(localized: "archival.library.footer.detail.unrecognized.one",
-                                                                      defaultValue: "Another %@ names something the app’s archival authority list does not recognize."),
-                                                          many: String(localized: "archival.library.footer.detail.unrecognized.many",
-                                                                       defaultValue: "Another %@ name something the app’s archival authority list does not recognize."))]))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.top, 4)
     }
 
     private var libraryEmptyState: some View {
@@ -1699,10 +1643,12 @@ struct ArchivalAnalyticsView: View {
             ?? AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: [], catalog: .init(offeredVolumeIds: [], listing: nil))
     }
 
-    /// Volumes in the series, for the library footer's "more exist" clause.
-    private var corpusVolumeCount: Int {
-        guard let store = appState?.manifestStore else { return 0 }
-        return (store.diffResult?.known ?? store.bundledEntries).count
+    /// The volumes of the series that this device hasn't indexed, or `nil` before the app has read its catalog. A volume
+    /// from the reader's own file is indexed and is none of the series', so the two counts can't be subtracted.
+    private var seriesVolumesNotIndexed: Int? {
+        let series = scopableVolumeIds
+        guard let appState, !series.isEmpty else { return nil }
+        return series.subtracting(appState.indexedVolumeIds).count
     }
 
     /// Builds the corpus-wide derivation off the main actor.
@@ -1742,7 +1688,9 @@ struct ArchivalAnalyticsView: View {
         guard mode == .yourLibrary, !hasLoadedLibrary,
               let pipeline = appState?.indexingPipeline else { return }
         hasLoadedLibrary = true
-        let coverage = volumeCoverage()
+        // Every volume the reader can have, their own files among them: the total has those volumes' source notes, so the
+        // chart by era has them too.
+        let coverage = ArchivalVolumeCoverage.map(from: appState?.manifestStore.browsableEntries ?? [])
         let authority = CollectionAuthorityStore.shared
         do {
             let groups = try await pipeline.archivalLibraryGroups()

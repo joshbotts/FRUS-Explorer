@@ -78,6 +78,7 @@ public struct ArchivalLibraryCollection: Identifiable, Sendable, Equatable {
 /// Version history:
 ///   1.0 — Session 2026-08-09: #765 stage 1 (rider E)
 ///   1.1 — 2026-11-12 (FRUS Explorer Light, S24c): moved into FRUSCoreKit, public
+///   1.2 — 2026-12-23 (row L176, the owner's answer 834): ``collectionCount``, of which the list has the first twelve
 public struct ArchivalLibraryProfile: Sendable, Equatable {
 
     /// Collections listed in the ranking.
@@ -97,6 +98,9 @@ public struct ArchivalLibraryProfile: Sendable, Equatable {
     public let centralFileNoteCount: Int
     /// Notes in collection-shaped citations that resolved to no authority record.
     public let unresolvedCollectionNoteCount: Int
+    /// The collections the notes name in all, of which ``collections`` has the first ``collectionCap``. The list ended at
+    /// twelve without a word (row L176).
+    public var collectionCount = 0
 
     /// A profile with nothing in it — the honest state for an empty index.
     public static let empty = ArchivalLibraryProfile(
@@ -174,7 +178,8 @@ public struct ArchivalLibraryProfile: Sendable, Equatable {
             centralFileNoteCount: (totals[.centralDecimalFile] ?? 0)
                 + (totals[.subjectNumericFile] ?? 0)
                 + (totals[.centralForeignPolicyFile] ?? 0),
-            unresolvedCollectionNoteCount: ranked.unresolved)
+            unresolvedCollectionNoteCount: ranked.unresolved,
+            collectionCount: ranked.count)
     }
 
     /// Resolves each collection-shaped group against the authority and sums by record.
@@ -187,9 +192,9 @@ public struct ArchivalLibraryProfile: Sendable, Equatable {
     private static func rankCollections(
         _ groups: [IndexingPipeline.ArchivalLibraryCollectionGroup],
         authority: CollectionAuthorityIndex?
-    ) -> (collections: [ArchivalLibraryCollection], unresolved: Int) {
+    ) -> (collections: [ArchivalLibraryCollection], count: Int, unresolved: Int) {
         guard let authority else {
-            return ([], groups.reduce(0) { $0 + $1.documentCount })
+            return ([], 0, groups.reduce(0) { $0 + $1.documentCount })
         }
         var counts: [String: Int] = [:]
         var records: [String: AuthorityCollectionRecord] = [:]
@@ -212,7 +217,7 @@ public struct ArchivalLibraryProfile: Sendable, Equatable {
                 guard let record = records[id] else { return nil }
                 return ArchivalLibraryCollection(record: record, documentCount: count)
             }
-        return (collections, unresolved)
+        return (collections, counts.count, unresolved)
     }
 
     /// The authority record for one stored citation group.

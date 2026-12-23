@@ -172,13 +172,17 @@ struct EmbeddedMarkdownLinkTests {
             "FRUSExplorer/Settings/MacVolumesStorageHub.swift",
             #"Text(AttributedString(markdownBody: String(localized: "settings.hub.remove.message.sideloaded""#),
         // Row L139 (#2229): library mode's intro and the unprinted outgoing caption's second sentence each have a
-        // singular, so each is two keys, drawn by the same call.
-        "archival.library.intro.one": (
+        // singular, so each is two keys, drawn by the same call. The intro's third is for a library with a volume that has
+        // no source notes (row L176).
+        "archival.library.counts.all.one": (
             "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
-            "Text(AttributedString(markdownBody: CountCopy.phrase(profile.noteCount,"),
-        "archival.library.intro.many": (
+            "Text(AttributedString(markdownBody: ArchivalCounts.libraryIntro("),
+        "archival.library.counts.all.many": (
             "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
-            "Text(AttributedString(markdownBody: CountCopy.phrase(profile.noteCount,"),
+            "Text(AttributedString(markdownBody: ArchivalCounts.libraryIntro("),
+        "archival.library.counts.some %@ %@ %@": (
+            "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
+            "Text(AttributedString(markdownBody: ArchivalCounts.libraryIntro("),
         // Row L176: the ranking's sentences that name the page's own menus, and two of the popover's paragraphs.
         "archival.denominator.tryClasses": (
             "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift", "Text(AttributedString(markdownBody: pointer))"),

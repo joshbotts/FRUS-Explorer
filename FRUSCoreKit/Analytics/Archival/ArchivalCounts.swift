@@ -31,7 +31,8 @@ import Foundation
 ///   1.6 — 2026-12-23 (row L176, the owner's answer 834): the ranking's sentences say which volumes an era holds and how a
 ///         volume gets its era, name the page's own controls, and give a reason for the hidden Central Files only where it
 ///         holds; the line of source notes, the group's list and the full list's words came here from the view. And the
-///         Network's: `networkSummary`, in place of the dock's four separate sentences, and `networkNothingToDraw`
+///         Network's: `networkSummary`, in place of the dock's four separate sentences, and `networkNothingToDraw`. And Your
+///         Library's two, `libraryIntro` and `libraryCollections`, which gave three of their counts twice
 public enum ArchivalCounts {
 
     /// "1 source note" / "59,973 source notes" — an era's denominator.
@@ -529,6 +530,101 @@ public enum ArchivalCounts {
                 defaultValue: "The full graph shows %1$@ partners, %2$@ of them in this group. Of those %2$@, %3$@ is one of %4$@ that share the most volumes: %5$@ each."),
                 partners, number(group.count), name, number(sharing), number(most))
         }
+    }
+
+    // MARK: Your Library
+
+    /// What Your Library counts, over its charts: the reader's source notes, in how many of their volumes, and how many
+    /// volumes the series has besides (row L176, the owner's answer 834). It carries Markdown, for "your".
+    ///
+    /// The page said that it was "not from the bundled corpus-wide aggregates", and gave three of its counts again at its
+    /// foot.
+    ///
+    /// - Parameters:
+    ///   - notes: The source notes in the reader's index.
+    ///   - volumes: The volumes that have one.
+    ///   - indexed: The volumes the reader has indexed.
+    ///   - others: The volumes of the series that they haven't, or `nil` while that isn't known.
+    ///   - locale: The locale that groups the counts, the reader's own by default.
+    /// - Returns: The sentences.
+    public static func libraryIntro(notes: Int, volumes: Int, indexed: Int, others: Int?,
+                                    locale: Locale = .autoupdatingCurrent) -> String {
+        func number(_ count: Int) -> String { count.formatted(.number.locale(locale)) }
+        let noted = sourceNotes(notes, locale: locale)
+        let counted = volumes < indexed
+            ? String(format: String(localized: "archival.library.counts.some %@ %@ %@",
+                                    defaultValue: "These charts count **your** library: %1$@, in %2$@ of the %3$@ volumes you’ve indexed."),
+                     noted, number(volumes), number(indexed))
+            : CountCopy.phrase(volumes,
+                               one: String(localized: "archival.library.counts.all.one",
+                                           defaultValue: "These charts count **your** library: %2$@, in the %1$@ volume you’ve indexed."),
+                               many: String(localized: "archival.library.counts.all.many",
+                                            defaultValue: "These charts count **your** library: %2$@, in the %1$@ volumes you’ve indexed."),
+                               then: [noted], locale: locale)
+        guard let others else { return counted }
+        let rest = others == 0
+            ? String(localized: "archival.library.others.none", defaultValue: "The series has no other volumes.")
+            : CountCopy.phrase(others,
+                               one: String(localized: "archival.library.others.one", defaultValue: "The series has %@ more volume."),
+                               many: String(localized: "archival.library.others.many", defaultValue: "The series has %@ more volumes."),
+                               locale: locale)
+        return "\(counted) \(rest)"
+    }
+
+    /// What Your Library's list of collections has, of how many, and which source notes it can't list (row L176, the owner's
+    /// answer 834).
+    ///
+    /// - Parameters:
+    ///   - profile: The library's profile.
+    ///   - locale: The locale that groups the counts, the reader's own by default.
+    /// - Returns: The sentences.
+    public static func libraryCollections(_ profile: ArchivalLibraryProfile, locale: Locale = .autoupdatingCurrent) -> String {
+        func number(_ count: Int) -> String { count.formatted(.number.locale(locale)) }
+        let listed = profile.collections.count
+        let list = listed == 0
+            ? String(localized: "archival.library.collections.empty",
+                     defaultValue: "None of your volumes’ source notes names a collection the app recognizes.")
+            : profile.collectionCount > listed
+                ? String(format: String(localized: "archival.library.collections.first %@ %@",
+                                        defaultValue: "These are the %1$@ collections your source notes name most, of %2$@."),
+                         number(listed), number(profile.collectionCount))
+                : CountCopy.phrase(listed,
+                                   one: String(localized: "archival.library.collections.all.one",
+                                               defaultValue: "This is the %@ collection your source notes name."),
+                                   many: String(localized: "archival.library.collections.all.many",
+                                                defaultValue: "These are the %@ collections your source notes name."),
+                                   locale: locale)
+        let central = profile.centralFileNoteCount, unknown = profile.unresolvedCollectionNoteCount
+        guard central + unknown > 0 else { return list }
+        let centralFiles = CountCopy.phrase(central,
+                                            one: String(localized: "archival.library.collections.apart.central.one",
+                                                        defaultValue: "%@ note that cites the central files, which are filing systems, not collections"),
+                                            many: String(localized: "archival.library.collections.apart.central.many",
+                                                         defaultValue: "%@ notes that cite the central files, which are filing systems, not collections"),
+                                            locale: locale)
+        let apart: String
+        if central > 0, unknown > 0 {
+            apart = CountCopy.phrase(unknown,
+                                     one: String(localized: "archival.library.collections.apart.both.one",
+                                                 defaultValue: "%2$@, and %1$@ that names something the app doesn’t recognize"),
+                                     many: String(localized: "archival.library.collections.apart.both.many",
+                                                  defaultValue: "%2$@, and %1$@ that name something the app doesn’t recognize"),
+                                     then: [centralFiles], locale: locale)
+        } else if central > 0 {
+            apart = centralFiles
+        } else {
+            apart = CountCopy.phrase(unknown,
+                                     one: String(localized: "archival.library.collections.apart.unknown.one",
+                                                 defaultValue: "%@ note that names something the app doesn’t recognize"),
+                                     many: String(localized: "archival.library.collections.apart.unknown.many",
+                                                  defaultValue: "%@ notes that name something the app doesn’t recognize"),
+                                     locale: locale)
+        }
+        // With no collection listed there is no "them" for the notes to be left out of.
+        let lead = listed == 0
+            ? String(localized: "archival.library.collections.apart.alone %@", defaultValue: "Not counted: %@.")
+            : String(localized: "archival.library.collections.apart %@", defaultValue: "Not counted among them: %@.")
+        return "\(list) \(String(format: lead, apart))"
     }
 
     // MARK: Shared class codes (#1257)

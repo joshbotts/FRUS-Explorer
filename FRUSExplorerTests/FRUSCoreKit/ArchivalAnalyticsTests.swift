@@ -869,13 +869,11 @@ struct ArchivalCollectionsDataTests {
             ("Analytics/ArchivalNetworkView.swift", "archival.network.class.caption.v2",
              ["a subject heading inside one of the State Department’s central filing systems, not a collection"],
              ["State Department’s filing system"]),
-            // Row L139 (#2229): the caption has a singular, so it is read at one and at many.
-            ("Analytics/ArchivalAnalyticsView.swift", "archival.library.collections.caption.v2.one",
-             ["note cites the central files, which are filing systems rather than collections"],
-             ["are a filing system rather than a collection"]),
-            ("Analytics/ArchivalAnalyticsView.swift", "archival.library.collections.caption.v2.many",
-             ["notes cite the central files, which are filing systems rather than collections"],
-             ["are a filing system rather than a collection"]),
+            // Row L139 (#2229): the caption has a singular, so it is read at one and at many. The kit's since row L176.
+            ("../FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift", "archival.library.collections.apart.central.one",
+             ["note that cites the central files, which are filing systems, not collections"], ["a filing system"]),
+            ("../FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift", "archival.library.collections.apart.central.many",
+             ["notes that cite the central files, which are filing systems, not collections"], ["a filing system"]),
             ("Theme/FRUSTheme.swift", "archival.info.library.detail.v2",
              ["notes citing the central files — the decimal file, the Subject-Numeric File and the Central Foreign Policy File — cite a filing system rather than a collection"],
              ["notes citing the central files are a filing system"]),
