@@ -88,6 +88,27 @@ struct CatalogSearchStateTests {
         #expect(state.results.isEmpty && state.isAutomatic, "the reader's search landed on the next document")
     }
 
+    /// The Mac draws the catalog's box beside a library that the app knows once something has been asked, whatever came of it. After
+    /// one search, every later document of such a library had the box too.
+    @Test("Whether the catalog was asked is the document's own")
+    func hasAskedIsTheDocuments() {
+        var state = CatalogSearchState()
+        state.beginLoad()
+        #expect(!state.hasAsked)
+        let request = state.beginRequest(automatic: false)
+        #expect(state.hasAsked, "a search that is still running is seen")
+        state.finish(request, with: .success([]))
+        #expect(state.hasAsked, "a search that finds nothing is seen")
+        state.finish(state.beginRequest(automatic: false), with: .failure(Cancelled()))
+        #expect(state.hasAsked, "a search that fails is seen")
+        state.beginLoad()
+        #expect(!state.hasAsked, "the next document hasn't been searched for")
+        let again = state.beginRequest()
+        state.beginLoad(keepingAnswer: true)
+        state.finish(again, with: .success([]))
+        #expect(state.hasAsked, "the same document has")
+    }
+
     /// A failed search leaves what an earlier one found, marked as it was.
     @Test("A failure leaves the records that are there, and what they are")
     func failureKeepsTheRecords() {

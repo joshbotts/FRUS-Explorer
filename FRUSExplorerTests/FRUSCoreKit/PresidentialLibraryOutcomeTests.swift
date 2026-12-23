@@ -392,20 +392,15 @@ struct PresidentialLibraryOutcomeTests {
                 hatch for the manual search field. A user's typed query still fills \
                 `catalogResults`, and with the box gone the Search button does nothing visible.
                 """)
-        #expect(branch.contains("catalogResults.isEmpty"),
+        // Owner-verified regression: gating on results alone opens the box only on SUCCESS. A search that finds nothing holds no
+        // records and no error, and one blocked by a missing key holds none either, so the user saw neither "No matching record
+        // found" nor the key prompt. What has to be observable is that a search was attempted, and since row L175 that is a fact
+        // of the document's own (`CatalogSearchState.hasAsked`), which the next one doesn't inherit.
+        #expect(branch.contains("if let parsed, catalog.hasAsked {"),
                 """
-                The macOS offline branch reaches `naraBox` unconditionally — that is the \
-                automatic result set the owner decision suppresses. Gate it on manual state.
-                """)
-        // Owner-verified regression: gating on results alone opens the box only on SUCCESS.
-        // A search that finds nothing sets `catalogResults = []` with no error, and one
-        // blocked by a missing key populates nothing either — so the user saw neither "No
-        // matching record found" nor the key prompt, and Search still did nothing visible.
-        #expect(branch.contains("manualSearchRan"),
-                """
-                The macOS offline branch shows the results box only when the manual search \
-                SUCCEEDED. A zero-result search and a missing-key search must both still \
-                render — what has to be observable is that a search was attempted.
+                The macOS offline branch must show the results box once a search was attempted for this \
+                document, found or not, and only then: unconditionally, it is the automatic result \
+                set the owner decision suppresses.
                 """)
     }
 

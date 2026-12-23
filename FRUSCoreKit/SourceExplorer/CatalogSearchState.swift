@@ -34,6 +34,11 @@ struct CatalogSearchState {
     /// Whether ``results`` came from the app's own lookup and not from words the reader typed, which go to another endpoint with no
     /// record-group filter and no acceptance test (#680).
     private(set) var isAutomatic = true
+    /// Whether anything has been asked about this document, found or not. The Mac's box for the catalog's answer comes back beside a
+    /// library that the app knows by this: a search that finds nothing, or that has no key, has to be seen to have run (#681).
+    /// The view kept the fact itself and never cleared it, so after one search every later document of such a library had a second
+    /// box, which said that no record was found where none was looked for.
+    private(set) var hasAsked = false
 
     /// The newest request's number.
     private var latest = 0
@@ -56,6 +61,7 @@ struct CatalogSearchState {
     mutating func beginRequest(automatic: Bool = true) -> Int {
         latest += 1
         isSearching = true
+        hasAsked = true
         error = nil
         pendingIsAutomatic = automatic
         return latest
