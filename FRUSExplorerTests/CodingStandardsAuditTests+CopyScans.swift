@@ -3631,7 +3631,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `numberBaseline`. Lower it with every entry deleted.
-    static let numberBaselineCeiling = 57
+    static let numberBaselineCeiling = 56
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
     static let numberScanExemptionsCeiling = 29
@@ -3739,11 +3739,10 @@ extension CodingStandardsAuditTests {
         #"Summarization/SummarizationPaneModel.swift | settings.summarization.lastRun.running %lld %lld"#,
         #"Summarization/SummarizationService.swift | bg.summarizer.step.synthesizing %lld"#,
         #"TripPacket/ArchiveVisitEditorView.swift | archiveVisit.document.refs.counted %lld"#,
-        #"TripPacket/ArchiveVisitEditorView.swift | archiveVisit.seedings.more %lld"#,
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 549
+    static let coverageBaselineCeiling = 548
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3785,7 +3784,6 @@ extension CodingStandardsAuditTests {
         #"archival.network.sector.hint"#,
         #"archivalNeighbors.window.empty.detail"#,
         #"archiveVisit.editor.noMatches"#,
-        #"archiveVisit.seedings.more %lld"#,
         #"background.summarizer.notification.body.allSkipped"#,
         #"bg.summarizer.blocked.model"#,
         #"bg.summarizer.blocked.noPrompts"#,

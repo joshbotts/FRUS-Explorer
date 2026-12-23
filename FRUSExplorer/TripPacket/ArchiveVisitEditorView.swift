@@ -93,6 +93,9 @@ import SwiftData
 ///         not that it has no notes, and keeps its two switches; a stored target has a name and says why it is there; the
 ///         records the Department of State still holds have a section; and the two counts and the filter are named as the
 ///         packet names them, with Named In, Source Notes and Footnotes for Claim, Drawn from and Pointed at
+///   1.19 — 2026-12-23 (row L175, the owner's answer 819): a target lists its first eight documents, and its first eight citations,
+///         and a button lists them all, where a line said that the packet has the same short list; and footnotes are counted,
+///         not the citations in them
 struct ArchiveVisitEditorView: View {
 
     let plan: ArchiveVisitPlan
@@ -169,9 +172,31 @@ struct ArchiveVisitEditorView: View {
         static var referencesLabel: String { String(localized: "archiveVisit.document.refs", defaultValue: "Unprinted references") }
     }
 
+    /// A target's list of documents or of citations: the first eight until the reader asks for the rest (row L175, the owner's
+    /// answer 819).
+    struct SeedingLists {
+        /// Which of a target's two lists.
+        enum Kind: String { case documents, citations }
+
+        private var whole: Set<String> = []
+
+        /// The entries a target's list draws, and whether a button offers the rest.
+        func shown<Entry>(of all: [Entry], _ kind: Kind, target: String) -> (entries: ArraySlice<Entry>, hasMore: Bool) {
+            let limit = TripPacketExporter.seedingRowLimit
+            guard all.count > limit, !whole.contains(Self.key(kind, target)) else { return (all[...], false) }
+            return (all.prefix(limit), true)
+        }
+
+        /// Lists every entry from now on.
+        mutating func showAll(_ kind: Kind, target: String) { whole.insert(Self.key(kind, target)) }
+
+        private static func key(_ kind: Kind, _ target: String) -> String { "\(kind.rawValue)|\(target)" }
+    }
+
     @State private var tab: Tab = .targets
     @State private var derived: ArchiveVisitDerivation.Derived?
     @State private var seedFacts: [String: SeedFacts] = [:]
+    @State private var seedingLists = SeedingLists()
     /// The live index's pointed-at sparsity (Phase 4): documents with lot/library footnote
     /// references over all indexed documents — the measured local fact the sparsity
     /// captions state beside the corpus-wide claim. `nil` until measured.
@@ -1094,7 +1119,7 @@ struct ArchiveVisitEditorView: View {
     }
 
     /// The expanded row: the seedings, itemized under their claims with verbatim context —
-    /// the two groups visibly distinct, capped at the shipped 8-per-list grammar.
+    /// the two groups visibly distinct, each opening on the packet's first eight with a button for the rest.
     @ViewBuilder
     private func seedingRows(_ target: TripPacketModel.Target) -> some View {
         if !target.drawnFrom.isEmpty {
@@ -1105,7 +1130,8 @@ struct ArchiveVisitEditorView: View {
                                                defaultValue: "Published from this file: %@ documents")))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
-            ForEach(target.drawnFrom.prefix(TripPacketExporter.seedingRowLimit), id: \.id) { doc in
+            let list = seedingLists.shown(of: target.drawnFrom, .documents, target: target.key)
+            ForEach(list.entries, id: \.id) { doc in
                 VStack(alignment: .leading, spacing: 2) {
                     // The citation is Markdown BY DESIGN (CitationFormatter wraps the
                     // series title in underscores for copy/export) — parse it, so the
@@ -1117,13 +1143,8 @@ struct ArchiveVisitEditorView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            if target.drawnFrom.count > TripPacketExporter.seedingRowLimit {
-                Text(String(format: String(
-                    localized: "archiveVisit.seedings.more %lld",
-                    defaultValue: "…and %lld more — the export carries the same capped list."),
-                    Int64(target.drawnFrom.count - TripPacketExporter.seedingRowLimit)))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+            if list.hasMore {
+                showAllButton(ArchiveVisitCopy.showAllDocuments(target.drawnFrom.count), .documents, target: target.key)
             }
         }
         if !target.pointedAt.isEmpty {
@@ -1134,8 +1155,8 @@ struct ArchiveVisitEditorView: View {
                                                defaultValue: "Cited in %@ footnotes, not printed")))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
-            ForEach(Array(target.pointedAt.prefix(TripPacketExporter.seedingRowLimit)
-                        .enumerated()), id: \.offset) { _, seeding in
+            let list = seedingLists.shown(of: target.pointedAt, .citations, target: target.key)
+            ForEach(Array(list.entries.enumerated()), id: \.offset) { _, seeding in
                 VStack(alignment: .leading, spacing: 2) {
                     // Format first, then parse: the wrapper adds no Markdown of its own,
                     // and parsing the whole line renders the citation's italics.
@@ -1156,15 +1177,19 @@ struct ArchiveVisitEditorView: View {
                     }
                 }
             }
-            if target.pointedAt.count > TripPacketExporter.seedingRowLimit {
-                Text(String(format: String(
-                    localized: "archiveVisit.seedings.more %lld",
-                    defaultValue: "…and %lld more — the export carries the same capped list."),
-                    Int64(target.pointedAt.count - TripPacketExporter.seedingRowLimit)))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+            if list.hasMore {
+                showAllButton(ArchiveVisitCopy.showAllCitations(target.pointedAt.count), .citations, target: target.key)
             }
         }
+    }
+
+    /// The button under a target's first eight. Borderless, since a button in a list's row with no style of its own answers a touch
+    /// anywhere on the row, on an iPhone and an iPad (row L173).
+    private func showAllButton(_ label: String, _ kind: SeedingLists.Kind, target: String) -> some View {
+        Button(label) { seedingLists.showAll(kind, target: target) }
+            .font(.caption)
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("archiveVisit.seedings.showAll.\(kind.rawValue)")
     }
 
     private func hasSubstitute(_ target: TripPacketModel.Target,

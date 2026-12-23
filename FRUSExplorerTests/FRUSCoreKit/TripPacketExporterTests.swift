@@ -1969,7 +1969,8 @@ struct TripPacketExporterTests {
         let text = exporter.export()
         let pairs = [
             ("That target is listed under \"Confirm before you travel.\"", "That target is in the plan, under \"Confirm before you travel.\""),
-            ("FRUS Explorer marks each document this applies to under its target above.", "In the plan, a ⇄ marks each target this applies to."),
+            ("FRUS Explorer marks each listed document this applies to, under its target above.",
+             "In the plan, a ⇄ marks each target this applies to."),
             ("\nThe row of each affected target gives its access status. Staff cannot",
              "\nIn the plan, the row of each affected target gives its access status. Staff cannot"),
             ("More than one digitized unit claims some of these documents, because NARA digitizes its records in layers. Check that "

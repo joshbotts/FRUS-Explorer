@@ -1347,6 +1347,41 @@ struct ArchiveVisitExporterOverlayTests {
     }
 }
 
+// MARK: - ArchiveVisitSeedingListTests
+
+/// A target's documents, and its citations, past the first eight (row L175, the owner's answer 819). The plan listed eight and said
+/// that the packet has the same short list, while the packet said that the plan lists the rest.
+///
+/// Version history:
+///   1.0 — 2026-12-23: row L175
+@Suite("Archives Visit lists behind a target (L175)")
+struct ArchiveVisitSeedingListTests {
+
+    private typealias Lists = ArchiveVisitEditorView.SeedingLists
+
+    @Test("A long list opens on the packet's eight, and lists everything once asked")
+    func longListOpensOnEight() {
+        var lists = Lists()
+        let documents = Array(1...74)
+        #expect(Array(lists.shown(of: documents, .documents, target: "lot|54D423").entries) == Array(1...8))
+        #expect(lists.shown(of: documents, .documents, target: "lot|54D423").hasMore)
+        lists.showAll(.documents, target: "lot|54D423")
+        #expect(Array(lists.shown(of: documents, .documents, target: "lot|54D423").entries) == documents, "all 74, in their order")
+        #expect(!lists.shown(of: documents, .documents, target: "lot|54D423").hasMore, "nothing is left for a button to offer")
+        // One list was asked for: the same target's citations, and another target's documents, still open on eight.
+        #expect(lists.shown(of: documents, .citations, target: "lot|54D423").entries.count == 8)
+        #expect(lists.shown(of: documents, .documents, target: "lot|60D627").entries.count == 8)
+    }
+
+    /// Eight entries are the whole list, so no button stands under them.
+    @Test("A list of eight or fewer has no button", arguments: [0, 1, 8])
+    func shortListHasNoButton(_ count: Int) {
+        let shown = Lists().shown(of: Array(0..<count), .documents, target: "lot|54D423")
+        #expect(shown.entries.count == count && !shown.hasMore)
+        #expect(Lists().shown(of: Array(0..<9), .documents, target: "lot|54D423").hasMore, "the ninth is what a button offers")
+    }
+}
+
 // MARK: - ArchiveVisitUnreadDocumentTests
 
 /// A plan syncs to every device, and each has its own volumes: what the plan says of a document whose volume isn't indexed here, in

@@ -185,7 +185,8 @@ enum TripPacketEnglish {
 ///          files, which it said nothing of, and counts as unknown only the documents with no source note; a sentence that
 ///          points at the target list has a second form for when the list is off; and a draft that is copied alone no longer
 ///          says "listed above"
-///   2.15 — 2026-12-23 (row L175, the owner's answer 819): footnotes are counted, not the citations in them
+///   2.15 — 2026-12-23 (row L175, the owner's answer 819): footnotes are counted, not the citations in them; and the plan lists
+///          every document, as the line under the first eight says, so the summary speaks of each listed document
 public struct TripPacketExporter {
 
     /// The packet to render.
@@ -893,7 +894,7 @@ public struct TripPacketExporter {
                        + "exists: \"Researchers must use microfilm and online resources when those options are "
                        + "available.\" "
                        + (deliverables.includeTargets
-                          ? "FRUS Explorer marks each document this applies to under its target above."
+                          ? "FRUS Explorer marks each listed document this applies to, under its target above."
                           : "In the plan, a ⇄ marks each target this applies to."))
         }
         out.append(model.substitutes.coverageNote)

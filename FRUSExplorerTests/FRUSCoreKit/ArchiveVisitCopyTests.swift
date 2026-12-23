@@ -47,6 +47,16 @@ struct ArchiveVisitCopyTests {
         #expect(ArchiveVisitCopy.coverage(indexed: count, of: count) == nil)
     }
 
+    // MARK: - Every document behind a target
+
+    /// The plan said "…and 66 more — the export carries the same capped list.", and the packet that the plan lists them.
+    @Test("The buttons that list everything behind a target")
+    func showAll() {
+        #expect(ArchiveVisitCopy.showAllDocuments(74) == "Show all 74 documents")
+        #expect(ArchiveVisitCopy.showAllCitations(53) == "Show all 53 citations")
+        #expect(ArchiveVisitCopy.showAllDocuments(1_063) == "Show all 1,063 documents")
+    }
+
     // MARK: - A target the plan no longer leads to
 
     /// A stored target's row showed the key's own text after its first bar, "54D423" among them. Each kind of key names its target,

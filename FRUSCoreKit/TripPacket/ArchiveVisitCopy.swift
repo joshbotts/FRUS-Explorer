@@ -60,6 +60,23 @@ public enum ArchiveVisitCopy {
         return "\(read) \(missing)"
     }
 
+    // MARK: - Every document behind a target
+
+    /// The button that lists every document published from a target's file. The plan opens on the first eight
+    /// (`TripPacketExporter.seedingRowLimit`), which is all that the packet lists, so the button is never drawn for one.
+    public static func showAllDocuments(_ count: Int) -> String {
+        String(format: String(localized: "archiveVisit.seedings.showAll %@", defaultValue: "Show all %@"), CountCopy.documents(count))
+    }
+
+    /// The button that lists every citation of the file in a footnote. It counts citations, since each has a row of its own, while
+    /// the heading over them counts the footnotes they are in.
+    public static func showAllCitations(_ count: Int) -> String {
+        String(format: String(localized: "archiveVisit.seedings.showAll %@", defaultValue: "Show all %@"),
+               CountCopy.phrase(count,
+                                one: String(localized: "archiveVisit.seedings.citations.one", defaultValue: "%@ citation"),
+                                many: String(localized: "archiveVisit.seedings.citations.many", defaultValue: "%@ citations")))
+    }
+
     // MARK: - A target the plan no longer leads to
 
     /// What a stored target is called on a device that derives none for it: the name its key gives.

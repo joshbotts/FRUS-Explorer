@@ -5026,11 +5026,7 @@ struct CaveatGrayAuditTests {
         Caveat("FRUSExplorer/Research/ResearchView.swift", #""research.row.moreHighlights %lld""#),
         Caveat("FRUSExplorer/SourceExplorer/SourceExplorerView.swift", "SourceExplorerCopy.neighborsNotShown("),
         Caveat("FRUSExplorer/SourceExplorer/CollectionDetailView.swift", #""collection.detail.aliases.more.many""#),
-        Caveat("FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift",
-               "target.drawnFrom.count - TripPacketExporter.seedingRowLimit"),
         Caveat("FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift", #""archiveVisit.seeding.inherited""#),
-        Caveat("FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift",
-               "target.pointedAt.count - TripPacketExporter.seedingRowLimit"),
         Caveat("FRUSExplorer/Search/SearchFilterView.swift", "if let source = corpus.sourceDescription, !source.isEmpty {"),
         Caveat("FRUSExplorer/Settings/VolumesStorageHubView.swift", #""settings.storage.compact.caveat""#),
         // The iPhone, outside a list: panels, cards and popovers.
@@ -5064,9 +5060,9 @@ struct CaveatGrayAuditTests {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     }
 
-    @Test("#2260: the list names 36 caveats and the Mac's line")
-    func namesThirtySeven() {
-        #expect(Self.caveats.reduce(0) { $0 + $1.count } == 37)
+    @Test("#2260: the list names 34 caveats and the Mac's line")
+    func namesThirtyFive() {
+        #expect(Self.caveats.reduce(0) { $0 + $1.count } == 35)
     }
 
     @Test("#2260: each caveat is drawn in the captions' gray, not the palest (the owner's answer 681)",
