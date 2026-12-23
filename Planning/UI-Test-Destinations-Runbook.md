@@ -2494,7 +2494,12 @@ then `backboardd` aborted in Metal as the second launched the app (`-[MTLTexture
 under `CA::OGL::FlattenNode::retain_surface`, #1620's frames), and the test "crashed with signal kill". Each alone, booted
 afresh with the app removed, passed. **On the iPhone, leave the app installed.** With the app removed, its first launch
 indexed the spoken-row volume and opened the while-indexing guide over Search, and the first test failed at "Filters did
-not open"; with the app left installed both passed.
+not open"; with the app left installed both passed. **On the iPad, leave it installed too** (row L170, 2026-12-23): under
+iOS 27.2 the guide came up there as well, the test's tap on Filters closed it, and both tests failed in the same words.
+
+Measured again on 2026-12-23, with the chip's days in words (row L170), the app left installed: **iPhone 17 (`80CF0F18`)
+under iOS 27.0 at `f668cf8e9`: 2 tests, 2 passed (13 and 20 s)**; **iPad Pro 13-inch (M5) (`6F46E6FA`) under 27.2 at
+`2db32df83`, each alone on a fresh boot: 1 passed and 1 passed (22 and 38 s)**.
 ```bash
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \

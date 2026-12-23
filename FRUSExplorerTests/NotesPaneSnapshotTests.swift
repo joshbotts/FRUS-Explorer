@@ -264,7 +264,7 @@ struct AllNotesFiltersTests {
         [view as? UITextField].compactMap(\.self) + view.subviews.flatMap { fields(in: $0) }
     }
 
-    /// The screens of an iPhone 17, 16, 17e and SE. The system's button breaks *All projects* on the first and the third.
+    /// The screens of an iPhone 17, 16, 17e and SE. With the system's button the first of them fails, and the others pass.
     @Test("At the usual text size the two share a line, and each takes one line of it",
           arguments: [402, 393, 390, 375] as [CGFloat])
     func atTheUsualSize(_ width: CGFloat) async throws {
