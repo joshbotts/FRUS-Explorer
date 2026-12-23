@@ -10022,3 +10022,32 @@ Row L166 of the plan of record from 2026-12-12 (decision 1131), built from `v2` 
 **Records.** The plan: the row's record, decisions 1281 to 1289, L171's Merged line, and a sentence of L164's record corrected. The UI runbook: the Collocates test's entry, `AuxWindowCloseTests`' and `RailAtCompactWidthTests`'.
 
 **Of the same kind, listed and left; found, and left;** and **not run:** the plan's record.
+
+## Session 2026-12-22 — L173, small mends across the app: a sort that can be undone, pages that follow their volume, a search index that can be replaced, the reader's work kept through a rebuild, the book's own marks, the Mac's saves, and a person's Career
+
+Row L173 of the plan of record from 2026-12-12, built from `v2` at `303db546` (#2323) on `claude/l173-three-small-mends`, in its own session and worktree. No index version, no stored property and no setting.
+
+**Why.** The orchestrator's audits of 1.1 and L162's walks had found places where the app did something small and wrong and said nothing: a sort that couldn't be taken back, a page that didn't notice its volume arrive, a *Download* that couldn't work, a save that closed its window as if it had gone through. The larger ones share a cause. The index is a file that can be damaged, and that is written again whole after an update to the app; and nothing had asked what becomes of a reader who meets either.
+
+**What changed.** The record names each file.
+- **A collection** says what *Sort by Date* did, with *Undo*. On iPhone and iPad only *Undo* itself takes a touch there, in Collection settings too.
+- **Citation Lookup** names what it finds. **A document whose volume no catalog lists** says so, with no *Download*.
+- **A document's page, and Volumes & Storage,** notice a volume that arrives while they're open. A corrected document is drawn again where the reader is. A link to another document's footnote comes to the note.
+- **The index** keeps the reader's work through a rebuild, says when it can't be opened and can be replaced, is replaced when it's damaged inside, and gives its room back after a reset.
+- **The book's own marks** ("[Translation.]", "[Enclosure]") are printed as words, on the page and in every export.
+- **The Mac's saves** keep the old file and say why they failed.
+- **A person's Career** says which posts were never taken up, and prints the register's own notes, titles and places as they should read.
+
+**The defects, shown first** (decision 183): the record's *Shows*.
+
+**Found out on the way.**
+- SwiftUI runs one `onChange` at most twice in a frame, and drops a third change. A page that watched for its volume and for the index in one of them never read the index.
+- iOS gives a button the touches that land 12 to 16 points above its words, whatever its style. A unit test that asks a list which row a touch selects can't see it. Only a touch in a running app does.
+- SQLite leaves a smaller index in its log, and copies a log back by itself only past a thousand pages. So *Compact Database* could leave a log as large as the index beside it for as long as the app stayed open.
+- A mark of the book's own and an archive's source note have one tag in the volumes' files. L171 took the rule that tells them apart, and the index and two of the archival files follow it.
+
+**Checks:** the record's. In the landing set, `swift test` ran 6,370 tests and the unit target 10,016, and none failed.
+
+**Records.** The plan: the row's record, decisions 1290 to 1315, and L166's Merged line. EditableContent: 16 blocks added, two retired and 446 ranges moved, with the Amendment-Log's bullet. One proof. Both manuals. The kit's runbook, three sections. The UI suites' index and runbook: `CollectionTemplateStepsTests`' entry.
+
+**Left as they are, and not run:** the record.
