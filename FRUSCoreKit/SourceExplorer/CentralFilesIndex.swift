@@ -397,7 +397,7 @@ public struct CountryRoll: Codable, Sendable, Equatable, Identifiable {
     /// Whether the roll covers any day from `from` through `through`: the one date test both paths
     /// make, a day being the span from it through it (#1976).
     ///
-    /// A roll with one bound filters on that bound alone, and an inverted one matches every day: each is a title the
+    /// A roll with one bound filters on that bound alone, and an inverted one by the years near either bound: each is a title the
     /// generator could not date in full. Since L105 (#2070) it reads the titles in full and dates such a roll by the
     /// rolls beside it in its file unit, so the index bundled on 2026-12-05 holds 9 with one bound and 22 inverted of
     /// 6,654 (406 and 155 before, when a lookup of Mexico's despatches on 15 July 1865 listed 50 rolls). The guards
@@ -409,12 +409,21 @@ public struct CountryRoll: Codable, Sendable, Equatable, Identifiable {
         // An **inverted** range (start > end) that survived the plausibility filter — both bounds
         // in-window but reversed, e.g. "January 10, 1870 - March 31, 1861" — is still a corrupt
         // title date and, unguarded, is unsatisfiable (no date is ≥1870 AND ≤1861), so the roll
-        // vanishes from every date query. We can't tell which bound is wrong, so fall back to a
-        // geography-only match rather than hide the roll.
-        if let start, let end, start > end { return true }
+        // vanishes from every date query. We can't tell which bound is wrong, but one of them is right, so the volume lies near one
+        // of the two, and a letter dated within ten years of either is offered the roll. Until row L175 every letter of the
+        // country was, whatever its date: 1,129 letters, all 361 despatches from Hawaii among them, for a roll of 1858.
+        if let start, let end, start > end {
+            return [start, end].contains { Self.years(from: from, through: through, to: $0) <= 10 }
+        }
         if let start, through < start { return false }
         if let end, from > end { return false }
         return true
+    }
+
+    /// How many years lie between the days `from` through `through` and `bound`: none where it falls in one of their years.
+    private static func years(from: String, through: String, to bound: String) -> Int {
+        guard let first = Int(from.prefix(4)), let last = Int(through.prefix(4)), let year = Int(bound.prefix(4)) else { return 0 }
+        return max(0, first - year, year - last)
     }
 
     /// An ISO date whose year falls in the plausible pre-1906 country-series window (1780–1911),

@@ -508,6 +508,32 @@ struct CentralFilesIndexTests {
         #expect(CountryRoll.plausibleDate("1887-05-31") == "1887-05-31")
         #expect(CountryRoll.plausibleDate(nil) == nil)
     }
+
+    /// A roll whose title prints its dates backward was offered to every letter of its country (row L175). One of its two dates is
+    /// right, so the volume lies near one of them: this one is Venezuela's, "June 18, 1882-Dec. 15, 1863", a misprint of 1883, and
+    /// it was on the list of a despatch of 1906.
+    @Test("A roll whose dates run backward is offered within ten years of one of them", arguments: [
+        ("1883-03-01", true), ("1892-12-31", true), ("1893-01-01", false), ("1906-02-01", false),
+        ("1870-05-05", true), ("1853-01-01", true), ("1852-12-31", false),
+    ])
+    func backwardRollIsOfferedNearItsDates(_ day: String, _ offered: Bool) {
+        let roll = CountryRoll(naId: "188947939", title: "June 18, 1882-Dec. 15, 1863", geoKeys: ["venezuela"],
+                               startISO: "1882-06-18", endISO: "1863-12-15", catalogURL: "u")
+        #expect(roll.matches(geoKey: "venezuela", dateISO: day) == offered)
+        #expect(roll.matchesDate(day) == offered, "a run filed by date takes the same test")
+        // The control: the same roll with its misprint corrected is offered to its own letters alone.
+        let right = CountryRoll(naId: "188947939", title: "June 18, 1882-Dec. 15, 1883", geoKeys: ["venezuela"],
+                                startISO: "1882-06-18", endISO: "1883-12-15", catalogURL: "u")
+        #expect(right.matches(geoKey: "venezuela", dateISO: day) == (day == "1883-03-01"))
+    }
+
+    /// A letter that is dated across several years is near the roll when any of its years is.
+    @Test("A letter dated across years is near a backward roll by its nearest year")
+    func backwardRollAndALetterDatedAcrossYears() {
+        let roll = CountryRoll(naId: "1", title: "x", geoKeys: ["venezuela"], startISO: "1882-06-18", endISO: "1863-12-15", catalogURL: "u")
+        #expect(roll.matches(geoKey: "venezuela", from: "1892-01-01", through: "1899-12-31"))
+        #expect(!roll.matches(geoKey: "venezuela", from: "1893-01-01", through: "1899-12-31"))
+    }
 }
 
 // MARK: - W-8: the chronological-run consular tail in the bundle
