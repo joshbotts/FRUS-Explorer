@@ -201,10 +201,16 @@ struct ScreenProofTests {
                         CollocationCaveatCopy.omitted(52, locale: locale)].joined(separator: " "),
                        "the note under Collocates, where one document held more occurrences than the scan reads in one",
                        separators: Self.collocationNoteParts)
+        // Row L176 (the owner's answer 836): "Checkpoint Charlie" is a phrase, and Collocates reads each word of it.
+        document.shows(phone(loaded: 18).collocationNote(occurrences: 57, documents: 18, wordsSoughtTogether: .inPhrase),
+                       "the note under Collocates, for a phrase", separators: Self.collocationNoteParts)
+        document.shows(phone(loaded: 18).collocationNote(occurrences: 57, documents: 18, wordsSoughtTogether: .nearOneAnother),
+                       "the note under Collocates, for a proximity search", separators: Self.collocationNoteParts)
+        document.shows(CollocationCaveatCopy.score, "the note's last sentence, while the list ranks by Evidence")
         // A row of its own since #2218 (the owner's answer 618), not the note's first sentence.
         document.shows(CollocationCaveatCopy.unpriced(cutoff: 110, locale: locale),
                        "the row just above the first word Collocates marks unpriced, in the order shown, where the series' counts leave out rare words")
-        document.shows(CollocationCaveatCopy.omitted(1, locale: locale), "the note's last sentence, for one occurrence")
+        document.shows(CollocationCaveatCopy.omitted(1, locale: locale), "the note's sentence on one long document, for one occurrence")
         document.shows(CollocationCaveatCopy.rowCounts(fold: "3.4", nearby: 12, seriesWide: 3_438, locale: locale),
                        "a Collocates row's numbers")
         document.shows(CollocationCaveatCopy.rowCountsUnpriced(fold: "8.0", nearby: 6, cutoff: 110, locale: locale),

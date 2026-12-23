@@ -637,7 +637,7 @@ These results matched, but none of their text could be aligned on your search te
 
 <!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | key: search.collocation.unavailable.noArtifact -->
 
-The bundled corpus reference could not be loaded, so there is nothing to measure these neighborhoods against.
+The app couldn’t read its word counts for the series, so Collocates has nothing to compare your results with. Quit the app and open it again. If Collocates still doesn’t load, check for an update to the app.
 
 <!-- END SOURCE: search.collocation.unavailable.noArtifact -->
 
@@ -645,21 +645,29 @@ The bundled corpus reference could not be loaded, so there is nothing to measure
 
 *Interpolated with the setting that differs.*
 
-Your Word Cloud settings count words differently from the bundled corpus reference, so the two can’t be compared: %@. Restore that setting to rank these neighbors.
+Collocates compares your results with the series’ word counts, and your Word Cloud settings count words differently: %@. To use Collocates, change that back in Settings → Word Cloud.
 
 <!-- END SOURCE: search.collocation.unavailable.mismatch %@ -->
+
+#### The same, where more than one setting differs
+
+**`%@` is each setting that differs, with semicolons between them.**
+
+<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.detail(for:) | lines: 336–337 | key: search.collocation.unavailable.mismatch.several %@ | shared: iOS+macOS (single edit point) -->
+
+Collocates compares your results with the series’ word counts, and your Word Cloud settings count words differently: %@. To use Collocates, change those back in Settings → Word Cloud.
+
+<!-- END SOURCE: search.collocation.unavailable.mismatch.several %@ -->
 
 <!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | key: search.collocation.unavailable.languageAnalysis -->
 
 *Added by #1373. Shown when this device's lemmatiser failed its check. Reworded by #1539: the app now checks again each time it becomes active, and the panel rebuilds when a check finds the lemmatiser working.*
 
-*Since #1608 (2026-10-12) a reader should not meet it. With no lemmatiser the panel now counts the neighbors as printed and ranks them against a second corpus reference that was counted as printed, under the note in the next block. This sentence is left for a launch on which that second reference could not be loaded. Its text is unchanged.*
-
-This device’s language analysis isn’t reducing words to their dictionary forms right now, so the words near your matches can’t be compared with the bundled corpus reference. FRUS Explorer checks again each time you come back to it, and this panel updates if it recovers; if it doesn’t, quitting and reopening FRUS Explorer may restore it.
+This device’s language analysis isn’t reducing words to their dictionary forms right now, so the words near your matches can’t be compared with the series’ word counts. The app checks again each time you come back to it, and this panel updates if it recovers; if it doesn’t, quitting and reopening the app may restore it.
 
 <!-- END SOURCE: search.collocation.unavailable.languageAnalysis -->
 
-<!-- SOURCE: FRUSCoreKit/Search/Collocation.swift | CollocationAnalysis.printedFormsNote(for:) | lines: 267–268 | key: search.collocation.printedForms.note -->
+<!-- SOURCE: FRUSCoreKit/Search/Collocation.swift | CollocationAnalysis.printedFormsNote(for:) | lines: 318–319 | key: search.collocation.printedForms.note -->
 
 *Added by #1608 (2026-10-12). The first row of the collocates list on a launch whose language analysis has no lemmatiser: the panel ranks where it used to refuse, and says that it compared printed forms, why, and that the ranking can differ on another device, as the owner's condition for the fallback asks. The same row stands above the panel's message when such a count ranked nothing (*No word appears at least 3 times…* and *Nothing near your matches is used more here…*, both further down): each is a result of counting printed forms, and a device that reduces words can rank where this one found nothing. The example is a verb because a printed count still folds a regular plural by rule while* Merge plural and singular forms *is on. It does not say that the app checks again: with that sentence the note was seven lines on an iPhone 17 and left two rows of the ranking on screen. The panel is still ranked again when a check finds the lemmatiser working, and the note then goes.*
 
@@ -669,9 +677,17 @@ Compared as printed: this device’s language analysis isn’t reducing words to
 
 <!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | key: search.collocation.unavailable.noMatches -->
 
-None of these results contains a whole word this measure can center on. Phrase, wildcard and proximity searches match in ways a word window cannot anchor to.
+Collocates couldn’t find your words in the text of these results. It can’t use an exact-word search (=) or some wildcards, and it doesn’t look in your notes or summaries.
 
 <!-- END SOURCE: search.collocation.unavailable.noMatches -->
+
+#### The app couldn’t finish the count
+
+<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.detail(for:) | lines: 328–329 | key: search.collocation.unavailable.scanFailed | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t finish reading your results. Close Collocates and open it again.
+
+<!-- END SOURCE: search.collocation.unavailable.scanFailed -->
 
 <!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | keys: search.collocation.unavailable.floor.one, search.collocation.unavailable.floor.many -->
 
@@ -693,7 +709,7 @@ Nothing near your matches is used more here than across the corpus. That is a re
 
 <!-- END SOURCE: search.collocation.unavailable.nothingDistinctive -->
 
-<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.unavailableDetail | lines: 350–351 | key: search.collocation.unavailable.nothingDistinctive.v2 -->
+<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.unavailableDetail | lines: 358–359 | key: search.collocation.unavailable.nothingDistinctive.v2 -->
 
 Compared with the whole series, no word is used more often near your matches. That is a real result, not an error: this query sits in ordinary FRUS prose.
 
@@ -731,15 +747,43 @@ The scan stopped at %1$@ of your %2$@ results, so this ranking covers part of th
 
 <!-- END SOURCE: search.collocation.caveat.occurrences.many -->
 
+#### The note, for a search for a phrase
+
+**Added by row L176 (the owner’s answer 836). It follows the sentences on what was measured, and comes before the documents Checklist Mode left out. A search for “missile crisis” reads the words around every* missile *and every* crisis *in the documents that hold the phrase: 1,918 places over the series, 1,144 of them apart from it.**
+
+<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.eachWordCounts(_:) | lines: 69–70 | key: search.collocation.caveat.eachWord.phrase | shared: iOS+macOS (single edit point) -->
+
+Each of your words counts wherever it stands in those documents, not only in the phrase.
+
+<!-- END SOURCE: search.collocation.caveat.eachWord.phrase -->
+
+#### The same, for a proximity search
+
+<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.eachWordCounts(_:) | lines: 72–73 | key: search.collocation.caveat.eachWord.near | shared: iOS+macOS (single edit point) -->
+
+Each of your words counts wherever it stands in those documents, not only near the others.
+
+<!-- END SOURCE: search.collocation.caveat.eachWord.near -->
+
 <!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.omitted(_:locale:) | keys: search.collocation.caveat.omitted.one, search.collocation.caveat.omitted.many -->
 
-*The note's last sentence, shown only when the cap on occurrences read in one document left some out (row 1.1's copy pass, the owner's answer 414). `%@` is that count, grouped; it printed through `%lld` until then, as “52 further matches were skipped so no single document can dominate.” (`search.collocation.caveat.perDocument`).*
+*A sentence of the note, after the ones above, shown only when the cap on occurrences read in one document left some out (row 1.1's copy pass, the owner's answer 414). `%@` is that count, grouped; it printed through `%lld` until then, as “52 further matches were skipped so no single document can dominate.” (`search.collocation.caveat.perDocument`).*
 
 **One:** The app left out %@ more occurrence, so that no single document dominates the ranking.
 
 **More:** The app left out %@ more occurrences, so that no single document dominates the ranking.
 
 <!-- END SOURCE: search.collocation.caveat.omitted.one/.many -->
+
+#### What the score measures
+
+**The note’s last sentence while the list ranks by Evidence. Under Concentration each row ends in its multiple, with its ×, and the sentence isn’t there (row L176, the owner’s answer 836).**
+
+<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.score | lines: 80–81 | key: search.collocation.caveat.score | shared: iOS+macOS (single edit point) -->
+
+The score on the right, log-likelihood (G²), measures how strong the evidence is that a word is used more near your matches than across the series.
+
+<!-- END SOURCE: search.collocation.caveat.score -->
 
 <!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.unpriced(cutoff:locale:) | key: search.collocation.caveat.unpriced %@ -->
 
@@ -771,7 +815,7 @@ Unpriced: a word used fewer than %@ times in the whole series has no series-wide
 
 *Source: `FRUSExplorer/Search/ResultSetScope.swift`*
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:) | key: search.collocation.caveat.measured.capped %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:wordsSoughtTogether:) | key: search.collocation.caveat.measured.capped %@ -->
 
 *The note over a list cut at its ceiling. `%@` is what the scan read, from the block above: “1,268 occurrences of your terms, in 409 documents that had indexed text”. The owner chose the count after a colon for a search that loads every match (answer 414); 1.1's copy pass gave the other forms the same colon.*
 
@@ -779,7 +823,7 @@ Measured over every result this search loaded, not the page on screen: %@. Those
 
 <!-- END SOURCE: search.collocation.caveat.measured.capped %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:) | key: search.collocation.caveat.measured.complete %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:wordsSoughtTogether:) | key: search.collocation.caveat.measured.complete %@ -->
 
 *The note over a search that loaded every match (the owner's answer 414).*
 
@@ -787,7 +831,7 @@ Measured over every result this search loaded, which is every matching document:
 
 <!-- END SOURCE: search.collocation.caveat.measured.complete %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:) | key: search.collocation.caveat.measured.wordsInMatches %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:wordsSoughtTogether:) | key: search.collocation.caveat.measured.wordsInMatches %@ -->
 
 *The note over words found inside a held Meaning list. The line above it says "the highest-scoring matches", which those rows are not: they were chosen by a question and kept for their words. Shown on iPhone and iPad since #1577 lane 4 and in the Mac's Search window since lane 5, over a list held with Search Within These Results (§7.15); written in lane 2.*
 
@@ -795,7 +839,7 @@ Measured over every result this search loaded, not the page on screen: %@. Those
 
 <!-- END SOURCE: search.collocation.caveat.measured.wordsInMatches %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:) | key: search.collocation.caveat.scope.checklist %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:wordsSoughtTogether:) | key: search.collocation.caveat.scope.checklist %@ -->
 
 *Added after the Collocates scope line while Checklist Mode hides rows. Its leading space joins it to the sentence before.*
 
@@ -803,7 +847,7 @@ Measured over every result this search loaded, not the page on screen: %@. Those
 
 <!-- END SOURCE: search.collocation.caveat.scope.checklist %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:) | key: search.collocation.caveat.scope.checklist.one -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:wordsSoughtTogether:) | key: search.collocation.caveat.scope.checklist.one -->
 
 *The same for one hidden document (#1683): it read "1 reviewed documents are excluded."*
 
@@ -849,7 +893,7 @@ The set is fixed at capture. Re-running the query later may find different docum
 
 <!-- END SOURCE: corpus.save.footer -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 686–687 | key: corpus.save.truncated.total %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 688–689 | key: corpus.save.truncated.total %@ %@ -->
 
 *Interpolated with the captured and total counts. Since #1577 lane 6 it is also the warning over a ranking of a whole match that could rank none of it, whose rows are then the held list's own, the highest-scoring of the documents it ranked inside; the total is then theirs.*
 
@@ -857,7 +901,7 @@ These %1$@ documents are the highest-scoring of %2$@ matching documents. Counts 
 
 <!-- END SOURCE: corpus.save.truncated.total %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 673–674 | key: corpus.save.truncated.unknown %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 675–676 | key: corpus.save.truncated.unknown %@ -->
 
 *Interpolated with the captured count.*
 
@@ -889,7 +933,7 @@ These %1$@ documents are the %2$@ closest to your question of %3$@ matching docu
 
 <!-- END SOURCE: corpus.save.rankedWholeMatch.unranked %@ %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 715–716 | key: corpus.save.checklistHiding %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 717–718 | key: corpus.save.checklistHiding %@ -->
 
 *Interpolated with the hidden count.*
 
@@ -905,7 +949,7 @@ Checklist mode is hiding %@ reviewed document. It won’t be in this corpus.
 
 <!-- END SOURCE: corpus.save.checklistHiding.one -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 636–637 | key: corpus.save.meaning -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 638–639 | key: corpus.save.meaning -->
 
 *The Save Working Corpus sheet's warning for a list saved from a Meaning search (#1598).*
 
@@ -929,7 +973,7 @@ Meaning search — the %@ closest matches
 
 <!-- END SOURCE: corpus.save.source.meaning %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 733–734 | key: corpus.save.source.meaning.one -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 735–736 | key: corpus.save.source.meaning.one -->
 
 *The same, when the search returned one row.*
 

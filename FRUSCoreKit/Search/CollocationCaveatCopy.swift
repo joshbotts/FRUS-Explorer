@@ -29,10 +29,12 @@ import Foundation
 ///         grouped and worded by the owner
 ///   1.2 — #2218: the app draws *unpriced*'s sentence as a row of its own, just above the first word its list marks so,
 ///         and no longer as the note's first sentence (the owner's answer 618); the words are unchanged
+///   1.3 — 2026-12-23 (row L176, the owner's answer 836): that each word of a phrase counts on its own, and what the
+///         score beside each word measures
 public enum CollocationCaveatCopy {
 
     /// "1,268 occurrences of your terms, in 409 documents that had indexed text": what the scan read, as the note under
-    /// Collocates gives it after the scope's opening clause (`ResultSetScope.collocationNote(occurrences:documents:)`),
+    /// Collocates gives it after the scope's opening clause (`ResultSetScope.collocationNote(occurrences:documents:wordsSoughtTogether:)`),
     /// which closes the sentence. Occurrences, as the Concordance counts them, and not matches, which Facets counts in
     /// documents (row *1.1's copy pass*, answer 414).
     ///
@@ -53,6 +55,30 @@ public enum CollocationCaveatCopy {
                                              defaultValue: "%@ occurrences of your terms"),
                                 locale: locale),
                CountCopy.documents(documents, locale: locale))
+    }
+
+    /// That a phrase's words, or a proximity search's, are each counted wherever they stand in the documents found: the
+    /// sentence the note adds for a search that asked for its words together (row L176, the owner's answer 836).
+    ///
+    /// - Parameter together: How the search asked for its words to stand together
+    ///   (`CollocationResult.wordsSoughtTogether`).
+    /// - Returns: The sentence.
+    public static func eachWordCounts(_ together: WordsSoughtTogether) -> String {
+        switch together {
+        case .inPhrase:
+            String(localized: "search.collocation.caveat.eachWord.phrase",
+                   defaultValue: "Each of your words counts wherever it stands in those documents, not only in the phrase.")
+        case .nearOneAnother:
+            String(localized: "search.collocation.caveat.eachWord.near",
+                   defaultValue: "Each of your words counts wherever it stands in those documents, not only near the others.")
+        }
+    }
+
+    /// What the number at the end of each row measures while the list ranks by *Evidence* (row L176, the owner's answer
+    /// 836). Under *Concentration* that number is the row's multiple, which carries its "×".
+    public static var score: String {
+        String(localized: "search.collocation.caveat.score",
+               defaultValue: "The score on the right, log-likelihood (G²), measures how strong the evidence is that a word is used more near your matches than across the series.")
     }
 
     /// The line a scan adds when it left out occurrences beyond the most it reads in one document (row *1.1's copy

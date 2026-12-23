@@ -48,6 +48,8 @@ import SwiftUI
 ///   1.7 — #2218: the note is the list's first row, whole on every platform, and the definition of *unpriced* is a
 ///          row of its own just above the first word marked so, in the order shown (`CollocationListRow`)
 ///   1.8 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.9 — 2026-12-23 (row L176, the owner's answer 836): the note says that each word of a phrase counts on its own,
+///          and what the score measures; the refusals say what the app compares, in the app's own words
 struct CollocationView: View {
 
     /// Which set the search is showing, so the panel can say what it measured over.
@@ -131,7 +133,8 @@ struct CollocationView: View {
         var parts: [String] = [
             // WHICH set was measured, then how much of it the scan read, in one sentence (row 1.1's copy pass, answer
             // 414). No count of results: macOS's over-cap advisory sits above every panel with those figures.
-            scope.collocationNote(occurrences: result.anchorCount, documents: result.documentsScanned)
+            scope.collocationNote(occurrences: result.anchorCount, documents: result.documentsScanned,
+                                  wordsSoughtTogether: result.wordsSoughtTogether)
         ]
         if result.wasBounded {
             parts.append(CollocationCaveatCopy.bounded(offered: result.documentsOffered,
@@ -140,6 +143,8 @@ struct CollocationView: View {
         if result.omittedAnchorCount > 0 {
             parts.append(CollocationCaveatCopy.omitted(result.omittedAnchorCount))
         }
+        // Under Concentration a row ends in its multiple, with its "×", and needs no sentence.
+        if order == .evidence { parts.append(CollocationCaveatCopy.score) }
         return parts.joined(separator: " ")
     }
 
@@ -313,31 +318,34 @@ struct CollocationView: View {
         }
     }
 
-    /// What the panel says for each refusal.
-    private static func detail(for reason: CollocationAnalysis.Unavailable) -> String {
+    /// What the panel says for each refusal. Not private, so that a test can read the sentences.
+    static func detail(for reason: CollocationAnalysis.Unavailable) -> String {
         switch reason {
         case .pending:
             return String(localized: "search.collocation.unavailable.pending",
-                          defaultValue: "Loading the bundled corpus reference…")
+                          defaultValue: "Loading the series’ word counts…")
         case .scanFailed:
             return String(localized: "search.collocation.unavailable.scanFailed",
-                          defaultValue: "The scan couldn’t finish. Try opening this panel again.")
+                          defaultValue: "The app couldn’t finish reading your results. Close Collocates and open it again.")
         case .noArtifact:
             return String(localized: "search.collocation.unavailable.noArtifact",
-                          defaultValue: "The bundled corpus reference could not be loaded, so there is nothing to measure these neighborhoods against.")
+                          defaultValue: "The app couldn’t read its word counts for the series, so Collocates has nothing to compare your results with. Quit the app and open it again. If Collocates still doesn’t load, check for an update to the app.")
         case .configurationMismatch(let mismatches):
-            return String(format: String(
-                localized: "search.collocation.unavailable.mismatch %@",
-                defaultValue: "Your Word Cloud settings count words differently from the bundled corpus reference, so the two can’t be compared: %@. Restore that setting to rank these neighbors."),
-                Self.describe(mismatches))
+            let differences = Self.differences(mismatches)
+            let sentence = differences.count > 1
+                ? String(localized: "search.collocation.unavailable.mismatch.several %@",
+                         defaultValue: "Collocates compares your results with the series’ word counts, and your Word Cloud settings count words differently: %@. To use Collocates, change those back in Settings → Word Cloud.")
+                : String(localized: "search.collocation.unavailable.mismatch %@",
+                         defaultValue: "Collocates compares your results with the series’ word counts, and your Word Cloud settings count words differently: %@. To use Collocates, change that back in Settings → Word Cloud.")
+            return String(format: sentence, differences.joined(separator: "; "))
         case .languageAnalysisUnavailable:
             // Since #1608 a launch with no lemmatiser ranks printed forms and says so in the list's
             // first row; this is what is left for one whose printed-form reference did not load.
             return String(localized: "search.collocation.unavailable.languageAnalysis",
-                          defaultValue: "This device’s language analysis isn’t reducing words to their dictionary forms right now, so the words near your matches can’t be compared with the bundled corpus reference. FRUS Explorer checks again each time you come back to it, and this panel updates if it recovers; if it doesn’t, quitting and reopening FRUS Explorer may restore it.")
+                          defaultValue: "This device’s language analysis isn’t reducing words to their dictionary forms right now, so the words near your matches can’t be compared with the series’ word counts. The app checks again each time you come back to it, and this panel updates if it recovers; if it doesn’t, quitting and reopening the app may restore it.")
         case .noMatches:
             return String(localized: "search.collocation.unavailable.noMatches",
-                          defaultValue: "None of these results contains a whole word this measure can center on. Phrase, wildcard and proximity searches match in ways a word window cannot anchor to.")
+                          defaultValue: "Collocates couldn’t find your words in the text of these results. It can’t use an exact-word search (=) or some wildcards, and it doesn’t look in your notes or summaries.")
         case .noNeighboursAboveFloor(let minimum, _):
             return CountCopy.phrase(minimum,
                                     one: String(localized: "search.collocation.unavailable.floor.one",
@@ -352,10 +360,10 @@ struct CollocationView: View {
         }
     }
 
-    /// Names the mismatched settings the way the user's own controls do.
-    private static func describe(
+    /// What each mismatched setting is, named the way the reader's own controls name it, each once.
+    private static func differences(
         _ mismatches: [KeynessBaselineFile.Configuration.Mismatch]
-    ) -> String {
+    ) -> [String] {
         mismatches.map { mismatch in
             switch mismatch {
             case .diplomaticLayer:
@@ -379,7 +387,6 @@ struct CollocationView: View {
             }
         }
         .reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
-        .joined(separator: "; ")
     }
 
     private static let scoreFormatter: NumberFormatter = {

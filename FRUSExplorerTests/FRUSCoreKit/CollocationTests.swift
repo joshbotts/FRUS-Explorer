@@ -283,6 +283,91 @@ struct CollocationAnalysisTests {
                 "without it the view cannot distinguish a word the corpus never used from one it never priced")
         #expect(r.generated == "2026-07-27")
     }
+
+    @Test("What the search asked of its words travels with the ranking, for its note")
+    func wordsSoughtTogetherTravels() throws {
+        func ranked(_ together: WordsSoughtTogether?) -> CollocationResult? {
+            result(CollocationAnalysis.rank(
+                counts: ["ratify": 90], windowTokenCount: 10_000, anchorLemmas: [], windowSize: 10,
+                documentsScanned: 40, documentsInScope: 40, documentsOffered: 40, anchorCount: 60, omittedAnchorCount: 0,
+                wordForm: .dictionary, reference: reference, wordsSoughtTogether: together))
+        }
+        for together in [WordsSoughtTogether.inPhrase, .nearOneAnother, nil] {
+            #expect(try #require(ranked(together)).wordsSoughtTogether == together)
+        }
+    }
+}
+
+// MARK: - WordsSoughtTogetherTests
+
+/// Which searches get the sentence that says their words are each counted wherever they stand (row L176, the owner's
+/// answer 836): one for a phrase of two words or more, or for two words or more near one another, and no other.
+///
+/// Until this row nothing said so. A search for "missile crisis" reads the words around 1,918 places in the series, and
+/// 1,144 of them are a *missile* or a *crisis* apart from the phrase.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L176): initial implementation
+@Suite("Collocates says so when a search asked for its words together (row L176)")
+struct WordsSoughtTogetherTests {
+
+    /// What a search typed as `keywords` asks of its words.
+    private static func asked(_ keywords: String) -> WordsSoughtTogether? {
+        WordsSoughtTogether(askedBy: SearchParameters(keywords: keywords))
+    }
+
+    @Test("A phrase of two words or more asks for them in the phrase, however it's quoted", arguments: [
+        "\"missile crisis\"", "“missile crisis”", "cuba \"missile crisis\"", "\"cold war\" OR korea",
+        "\"missile crisis\" NEAR(cuba khrushchev, 10)",
+    ])
+    func phrases(keywords: String) {
+        #expect(Self.asked(keywords) == .inPhrase)
+    }
+
+    @Test("The phrase field asks as quotation marks do")
+    func phraseField() {
+        var parameters = SearchParameters(keywords: "cuba")
+        parameters.phrase = "missile crisis"
+        #expect(WordsSoughtTogether(askedBy: parameters) == .inPhrase)
+        parameters.phrase = "crisis"
+        #expect(WordsSoughtTogether(askedBy: parameters) == nil)
+    }
+
+    @Test("A proximity search of two words or more asks for them near one another", arguments: [
+        "NEAR(missile crisis, 10)", "NEAR/5(missile crisis)", "near(missile crisis)", "berlin NEAR(\"missile crisis\" cuba, 30)",
+    ])
+    func proximities(keywords: String) {
+        #expect(Self.asked(keywords) == .nearOneAnother)
+    }
+
+    @Test("Words that may stand anywhere, a quoted word, and an excluded phrase ask for nothing", arguments: [
+        "crisis", "missile crisis", "missile OR crisis", "\"crisis\"", "missil*", "NEAR(crisis, 10)",
+        "crisis NOT \"cold war\"", "crisis -\"cold war\"",
+    ])
+    func wordsAnywhere(keywords: String) {
+        #expect(Self.asked(keywords) == nil)
+    }
+
+    @Test("The note gives the sentence after what was measured, and before the documents left out")
+    func whereTheNoteSaysIt() {
+        func scope(shown: Int, total: Int? = nil) -> ResultSetScope {
+            ResultSetScope(loaded: 310, shown: shown, fetchLimit: 310 + (total == nil ? 1 : 0), totalMatchCount: total,
+                           documentsOnPage: 25, pageCount: 13, locale: Locale(identifier: "en_US"))
+        }
+        let measured = "Measured over every result this search loaded, which is every matching document: 1,918 occurrences of your terms, in 310 documents that had indexed text."
+        let phrase = "Each of your words counts wherever it stands in those documents, not only in the phrase."
+        let near = "Each of your words counts wherever it stands in those documents, not only near the others."
+        #expect(scope(shown: 310).collocationNote(occurrences: 1_918, documents: 310) == measured)
+        #expect(scope(shown: 310).collocationNote(occurrences: 1_918, documents: 310, wordsSoughtTogether: .inPhrase)
+                == "\(measured) \(phrase)")
+        #expect(scope(shown: 310).collocationNote(occurrences: 1_918, documents: 310, wordsSoughtTogether: .nearOneAnother)
+                == "\(measured) \(near)")
+        #expect(scope(shown: 308).collocationNote(occurrences: 1_918, documents: 310, wordsSoughtTogether: .inPhrase)
+                == "\(measured) \(phrase) 2 reviewed documents are excluded.")
+        #expect(scope(shown: 310, total: 9_000)
+                    .collocationNote(occurrences: 1_918, documents: 310, wordsSoughtTogether: .inPhrase)
+                    .hasSuffix("Those are the highest-scoring matches, not a sample of all of them. \(phrase)"))
+    }
 }
 
 // MARK: - CollocationVocabularyPairingTests
@@ -557,6 +642,32 @@ struct CollocationNoteWiringTests {
                 noteRow(CollocationCaveatCopy.unpriced(cutoff: result.referenceCutoffCount),
                         identifier: Self.unpricedDefinitionIdentifier)
             """)), "the definition's row doesn't draw the definition")
+    }
+
+    /// Under *Concentration* a row ends in its multiple, so the sentence on the score would be false there.
+    @Test("The note says what the score measures while the list ranks by Evidence, and asks the ranking for its search")
+    func noteSaysWhatTheScoreIs() throws {
+        let source = try Self.code()
+        #expect(source.components(separatedBy: "CollocationCaveatCopy.score)").count == 2)
+        let note = try Self.body(of: "private func scanNote(_ result: CollocationResult) -> String", in: source)
+        #expect(note.contains(Self.squeezed("if order == .evidence { parts.append(CollocationCaveatCopy.score) }")))
+        #expect(note.contains("wordsSoughtTogether:result.wordsSoughtTogether"),
+                "the note no longer reads what the search asked from the ranking it describes")
+        #expect(CollocationCaveatCopy.score
+                == "The score on the right, log-likelihood (G²), measures how strong the evidence is that a word is used more near your matches than across the series.")
+    }
+
+    /// Row L176 (the owner's answer 836): each names what the app compares, and what to change back.
+    @Test("A setting that differs is named with where to change it back, and so are two")
+    @MainActor
+    func settingsThatDiffer() {
+        #expect(CollocationView.detail(for: .configurationMismatch([.diplomaticLayer]))
+                == "Collocates compares your results with the series’ word counts, and your Word Cloud settings count words differently: “Hide common diplomatic words” is off. To use Collocates, change that back in Settings → Word Cloud.")
+        let two = CollocationView.detail(for: .configurationMismatch([.diplomaticLayer, .foldPlurals]))
+        #expect(two.contains("“Hide common diplomatic words” is off; "), "\(two)")
+        #expect(two.hasSuffix(". To use Collocates, change those back in Settings → Word Cloud."), "\(two)")
+        // Two mismatches with one name are one setting to the reader.
+        #expect(CollocationView.detail(for: .configurationMismatch([.lexicons, .stopwords])).contains("change that back"))
     }
 
     /// 1.1 cut the note at four lines on iPhone and iPad, and only the Mac gave the rest, in a tooltip.

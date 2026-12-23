@@ -2082,12 +2082,13 @@ struct LanguageAnalysisSummaryTests {
 /// The four refusals that once told the reader only to quit and reopen (#1539).
 struct LanguageAnalysisRefusalCopyTests {
 
-    /// Each refusal for want of language analysis, by file and key.
-    static let refusals: [(path: String, key: String)] = [
-        ("FRUSExplorer/Search/CollocationView.swift", "search.collocation.unavailable.languageAnalysis"),
-        ("FRUSExplorer/Analytics/WordCloud/WordCloudView.swift", "wordcloud.keyness.unavailable.languageAnalysis"),
-        ("FRUSExplorer/Analytics/WordCloud/WordCloudView.swift", "wordcloud.lens.unavailable.names %@ %@"),
-        ("FRUSExplorer/Analytics/WordCloud/WordCloudView.swift", "wordcloud.lens.unavailable.classes %@ %@"),
+    /// Each refusal for want of language analysis, by file and key, with what it calls the app: "the app" on the screen
+    /// since row L176 (the owner's answer 836), whose Collocates came first.
+    static let refusals: [(path: String, key: String, app: String)] = [
+        ("FRUSExplorer/Search/CollocationView.swift", "search.collocation.unavailable.languageAnalysis", "the app"),
+        ("FRUSExplorer/Analytics/WordCloud/WordCloudView.swift", "wordcloud.keyness.unavailable.languageAnalysis", "FRUS Explorer"),
+        ("FRUSExplorer/Analytics/WordCloud/WordCloudView.swift", "wordcloud.lens.unavailable.names %@ %@", "FRUS Explorer"),
+        ("FRUSExplorer/Analytics/WordCloud/WordCloudView.swift", "wordcloud.lens.unavailable.classes %@ %@", "FRUS Explorer"),
     ]
 
     @Test("Each refusal says the app checks again when the reader comes back, and keeps quitting as the fallback",
@@ -2102,8 +2103,9 @@ struct LanguageAnalysisRefusalCopyTests {
         let open = try #require(source.range(of: "defaultValue: \"", range: declared.upperBound..<source.endIndex))
         let close = try #require(source.range(of: "\")", range: open.upperBound..<source.endIndex))
         let text = String(source[open.upperBound..<close.lowerBound])
-        #expect(text.contains("FRUS Explorer checks again each time you come back to it"), "\(key): \(text)")
-        #expect(text.hasSuffix("if it doesn’t, quitting and reopening FRUS Explorer may restore it."), "\(key): \(text)")
+        let opening = entry.app.prefix(1).uppercased() + entry.app.dropFirst()
+        #expect(text.contains("\(opening) checks again each time you come back to it"), "\(key): \(text)")
+        #expect(text.hasSuffix("if it doesn’t, quitting and reopening \(entry.app) may restore it."), "\(key): \(text)")
     }
 }
 

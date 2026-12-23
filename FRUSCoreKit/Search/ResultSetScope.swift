@@ -146,6 +146,8 @@ public struct SearchRunLedger: Equatable, Sendable {
 ///         the app's overload passes
 ///   1.9 — 2026-12-21 (row L169, the owner's answer 738): the record of a keyword list ranked by a question sets its
 ///         comma inside the query's quotation marks
+///   1.10 — 2026-12-23 (row L176, the owner's answer 836): the note under Collocates says that each word of a phrase, or
+///         of a proximity search, counts wherever it stands
 public struct ResultSetScope: Equatable, Sendable {
 
     // MARK: - The sets
@@ -951,8 +953,11 @@ public struct ResultSetScope: Equatable, Sendable {
     /// - Parameters:
     ///   - occurrences: The occurrences the windows centred on (`CollocationResult.anchorCount`).
     ///   - documents: The documents that had indexed text (`CollocationResult.documentsScanned`).
+    ///   - together: How the search asked for its words to stand together (`CollocationResult.wordsSoughtTogether`). The
+    ///     sentence on that says "those documents", so it comes before the one on the documents left out.
     /// - Returns: The note's first sentences.
-    public func collocationNote(occurrences: Int, documents: Int) -> String {
+    public func collocationNote(occurrences: Int, documents: Int,
+                                wordsSoughtTogether together: WordsSoughtTogether? = nil) -> String {
         let counted = CollocationCaveatCopy.counted(occurrences: occurrences, documents: documents, locale: locale)
         var note: String
         if case .wordsInMatches = route {
@@ -969,6 +974,7 @@ public struct ResultSetScope: Equatable, Sendable {
                                          defaultValue: "Measured over every result this search loaded, which is every matching document: %@."),
                           counted)
         }
+        if let together { note += " " + CollocationCaveatCopy.eachWordCounts(together) }
         if hiddenByChecklist > 0 {
             // #1683: one excluded document read "1 reviewed documents are excluded."
             note += CountCopy.phrase(
