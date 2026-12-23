@@ -158,7 +158,7 @@ Saved as a working corpus, the search warns of nothing: it holds every match. Th
 
 > Meaning search — the 7 closest matches (years 1961; filters applied only to the 100 closest matches)
 
-¶24 · the record, for a Meaning search with a filter · `corpus.save.source.meaning %@` · `appendix.scope.years %@` · `appendix.scope.semantic.filters.askedOf.many`
+¶27 · the record, for a Meaning search with a filter · `corpus.save.source.meaning %@` · `appendix.scope.years %@` · `appendix.scope.semantic.filters.askedOf.many`
 
 ## 3. Facets, over the same search
 
