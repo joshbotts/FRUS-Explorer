@@ -39,7 +39,7 @@ measured failure).
 | `VolumeAnnotationsIndexGenerator` | `volume-annotations-index.json` (what each volume's editors annotated; regenerated with every index bump) | the manifest, `CORPUS_COMMIT` (required); a full index it builds through the kit's pipeline, or `INDEX_DB` |
 | `ExternalCitationIndexGenerator` | `external-citation-index.json` | the authority, `decimal-class-labels.json` |
 | `SourceProvenanceIndexGenerator` | `source-provenance-index.json` | the manifest |
-| `AdministrationProfilesIndexGenerator` | `administration-profiles-index.json` | `administrations.json` |
+| `AdministrationProfilesIndexGenerator` | `administration-profiles-index.json` | `administrations.json`, `presidential-handovers.json`; its log names each document of a day two presidents share that the second lacks, to be read and added by hand (row L168) |
 | `CrossRefValidationGenerator` | `Planning/cross-ref-validation/`; copy `broken-refs-index.json` into Resources | the manifest |
 | `CorpusStructureSweepGenerator` | `Planning/corpus-structure-sweep/` | `CORPUS_COMMIT` (required) |
 | `tools/oh-report/build_oh_report.py` | `Planning/OH-Report-<date>/` | `CORPUS_COMMIT` (required), the cross-ref CSV |

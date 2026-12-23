@@ -192,7 +192,7 @@ new volume does to them: 25 in Tier 1, 5 in Tier 2, 11 in Tier 3 and 4 in Tier 4
 | `volume-annotations-index.json` | `VolumeAnnotationsIndexGenerator -c release` (`CORPUS_COMMIT` required) | What each volume's editors annotated (`Planning/Editors-Annotations-Design-2026-11-06.md`). The new volume needs its row. The categories the app reads are counted from a full index of the catalogue: run it after `ResolvedEdgeIndexGenerator` with `INDEX_DB` set to the index that run kept with `INDEX_DIR`, so the corpus is indexed once. **Every index bump regenerates it too**, since the version it records must be the current one. |
 | `broken-refs-index.json` | `CrossRefValidationGenerator -c release`, then `cp Planning/cross-ref-validation/broken-refs-index.json FRUSExplorer/Resources/` | Same two-way effect: refs that were `unknownVolume` may now resolve. Do **not** point `OUTPUT_DIR` at `Resources` — that dumps the CSV and report into the bundle. |
 | `source-provenance-index.json` | `SourceProvenanceIndexGenerator -c release` | Schema 2; per-volume table must gain a row or `supportsVolumeScope` degrades. |
-| `administration-profiles-index.json` | `AdministrationProfilesIndexGenerator -c release` | `administrations.json` already runs through Trump-2, so no table edit is needed for any volume OH could plausibly publish. |
+| `administration-profiles-index.json` | `AdministrationProfilesIndexGenerator -c release` | `administrations.json` already runs through Trump-2, so no table edit is needed for any volume OH could plausibly publish. **Read the run's last lines** (row L168): they name each document dated on a day the presidency changed that `presidential-handovers.json` lacks, and where the rule put it. Read each one, add it to that file with its president, and run again. January 20, 1989 has no document yet. |
 | `cloud-vectors-core.json`, `cloud-vectors-volumes.json`, `keyness-baseline.json`, `keyness-baseline-printed.json` | `CloudVectorsGenerator -c release` | **One run, four files — regenerating one alone is a mistake the artifact tests catch.** The fourth, since #1608, is the keyness reference counted as printed. ~50–60 min measured in August 2026; about 21 min on the M5 MacBook on 2026-10-12, and about 52 of processor time with `VERIFY_PRINTED_WALK=1`. |
 | `semantic-vectors-index.json`, `semantic-vectors-binary.bin`, `semantic-shards-manifest.json`, `semantic-map.bin`, `semantic-map-index.json` | `SemanticVectorsGenerator -c release` | §4 and §5. The long pole. |
 | `series-dates.bin`, `series-links.bin`, `series-layout.bin`, `series-maps-index.json` | `tools/series-maps/build_series_maps.py`, then `SeriesMapsGenerator -c release` (step 12a) | The series' chronology and cross-reference graph beside the semantic map (#2119). **In the map's row order and pinned to its `layoutIdentity`**, so every relayout of the map makes them again, and the app treats a set made for another map as absent. One run writes the website's images, `figures.json` and the data the packer reads, and the four files are committed with the images. 4,949,176 bytes of binaries at corpus `e971439bc`, beside an index of 2,255 bytes. |
@@ -682,6 +682,7 @@ proof.
 | `SeriesMapsRulesTests` | 11,140 documents dated to a span; 139,285 references in footnotes, 146,699 in all | all three: 3 documents more with a span, and 15 links more, each from a footnote | all |
 | `SemanticMapSurfaceTests` | 523 volumes with a custodian on the map | — | the volumes, if it prints source notes |
 | `AdministrationProfilesDataTests`, `VolumeAnnotationsTests` | 553 volumes | — | yes |
+| `PresidentialHandoversTests.theListIsWhole` | `presidential-handovers.json` has every document dated on a day two presidents share | fails if it has one: read it and add it (step 7) | the same |
 | `ExportProofTests`' proof of the semantic map | how many clusters there are, the documents in them and in none, and each one's labels and count | all, in any release that embeds a volume: it draws another map (§4.5) | all |
 | `CitationFormatterTests`, and the sentences in `ExportProofTests`, `AnalyticsExportTests` and `ArchivalAnalyticsExportTests` | 553 volumes, and the day each file was counted | the day | yes |
 | `SeriesFactsIndexTests` | 698 series from the National Archives | — | only after a keyed run that resolves new lots |
@@ -840,6 +841,10 @@ L26's measured changes alone (§10a).
    `tools/corpus-watch/vocabulary.json` with it: the watch's selftest, which
    `Scripts/check_repo_hygiene.py` runs, fails while the two name different commits (row L127).
    `AdministrationProfilesIndexGenerator` takes no `MANIFEST`: it reads every file in `VOLUMES_DIR`.
+   Its last lines name each document of a day two presidents share that `presidential-handovers.json`
+   lacks (row L168). The rule places such a document at once, by the hour it prints or by most of the
+   working day, so a release can go out with one there. But the rule alone gave 16 of the 134 listed
+   documents to the other president, so read each, add it to the file, and run the generator again.
 8. `CrossRefValidationGenerator`, then copy **only** `broken-refs-index.json` into `Resources/`. Then
    `ProvenanceFlowIndexGenerator`, on the authority step 6 wrote and with `RESOURCES_DIR` naming a folder that holds the
    new `cited-page-map.json` and `broken-refs-index.json` beside the bundled `person-authority-index.json`,
@@ -1453,6 +1458,7 @@ cache=${CACHE_DIR:-$PWD/.cache/volume-sources}      # only the root checkout hol
 unset CATALOG_API_KEY GITHUB_TOKEN                  # nothing here asks the National Archives, or GitHub
 export VOLUMES_DIR=$volumes MANIFEST=$out/manifest.json COLLECTION_AUTHORITY=$out/collection-authority.json
 export CENTRAL_FILES_INDEX=$R/central-files-index.json ADMINISTRATIONS=$R/administrations.json
+export HANDOVERS=$R/presidential-handovers.json
 run() {                                             # <tool> <the file it writes> [NAME=value…]
   local tool=$1 file=$2 date=$day; shift 2
   [[ $day == shipped ]] && date=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["generated"])' $R/$file)

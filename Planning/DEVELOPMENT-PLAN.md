@@ -10076,3 +10076,31 @@ Row L174 of the plan of record from 2026-12-12 (the owner's answer 724), built f
 **Checks:** the plan's record. In the landing set, `swift test` ran 6,378 tests and the unit target 10,134, and none failed.
 
 **Records.** The plan: the row's record, decisions 1316 to 1351, and L173's Merged line. EditableContent, 360 ranges re-pointed, and one screen proof. Both manuals, the analysis guide, the Privacy Policy with its page and its paste. The kit's runbook, and the UI runbook with its index: three suites. The web edition's note, on the pull request.
+
+## Session 2026-12-22 — L168, the days two presidents share: a document dated on the day the presidency changed goes under the president in office when it was written, and a month or a year is printed once (the owner's answers 717 to 723, 729, 743 and 846)
+
+Row L168 of the plan of record from 2026-12-12, built from `v2` at `6bddc19d` (#2330) on `claude/l168-shared-days`, in its own session and worktree. No index version, no stored property and no setting.
+
+**Why.** A term ends on the day the next begins, at an hour the day alone doesn't give. The Administration Profiles and the semantic map gave the whole day to the incoming president, and a collection's Chronology gave it a heading of its own. So the Secretary of State's telegram of 2 p.m. on April 12, 1945, sent while Roosevelt was alive, counted for Truman.
+
+**What changed.** The record names each file.
+- **One list, kept by hand:** `presidential-handovers.json`, the moment of each of the 31 handovers with its source, and the 146 documents the owner settled, each with its president.
+- **One rule** for a document the list lacks, in the kit's `PresidentialHandovers`: the time it prints, or else whoever held office for most of the working day.
+- **Three readers of both:** the profiles' generator, the map's scope by president, and the Chronology.
+- **The text** in those three places, in the CSV and in both manuals, as the owner approved it.
+- **A date of one month or one year is printed once** in the Chronology, in a commit of its own (answer 846).
+- **The website's old tour pictures are deleted,** in a commit of its own (answer 825).
+
+**The defects, shown first** (decision 183): the record's *Shown first*.
+
+**Found out on the way.**
+- The corpus writes a printed "midnight" as the first moment of its day, where the document means the end of it. `frus1945v03` d42, of April 13, 1945 at midnight in Moscow, is 24 hours later than its attribute says. 1,975 of the 2,085 dates written at 00:00 print the word.
+- Sorted by date alone, a Chronology whose documents of one day fall under two presidents would have opened Truman's heading, Roosevelt's, and Truman's again. It sorts by president first.
+- The dashboard opens with editorial notes left out, and counts a volume for a president only where one of its documents is dated to a day in the term. So moving 55 documents took two volumes from Carter's count there and two from Reagan's.
+- Two of the pictures this makes stale print a president's count only in a line of small gray text. The list of file names didn't show it, and looking at them did.
+
+**Checks:** the record's. In the landing set, `swift test` ran 6,399 tests and the unit target 10,150, and none failed.
+
+**Records.** The plan: the row's record, decisions 1352 to 1362, L174's Merged line, and the line on L178, which has started (answer 859). EditableContent: one block added, one removed, four texts changed and 201 ranges moved, with the Amendment-Log's bullet. Five proofs. Both manuals. The generators' index and runbook, the kit's runbook, and the plan for a new volume's release. The screenshots' README: two captures marked stale.
+
+**Left as they are, and not run:** the record.

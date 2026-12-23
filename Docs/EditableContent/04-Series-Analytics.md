@@ -73,7 +73,7 @@ The `AdministrationProfilesDashboard` is a single shared SwiftUI view (used via 
 #### Dashboard intro
 <!-- SOURCE: FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift | AdministrationProfilesDashboard.intro | lines: 257–258 | key: series.admin.intro | shared: iOS+macOS (single edit point) -->
 
-Whose foreign policy does Foreign Relations of the United States document? Every dated document is assigned to the presidential administration in office when the events it records took place. These charts show how many documents each administration draws, and how densely the series covers each term. Select any administration to see which volumes carry its record.
+Whose foreign policy does Foreign Relations of the United States document? Every dated document is assigned to the presidential administration in office on its date. These charts show how many documents each administration draws, and how densely the series covers each term. Select any administration to see which volumes carry its record.
 
 <!-- END SOURCE: series.admin.intro -->
 Note: `AdministrationProfilesDashboard` is one shared SwiftUI view rendered on both iOS and macOS; editing this key changes both platforms.
