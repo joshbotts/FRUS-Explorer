@@ -4,7 +4,7 @@
 
 What a reader gets from the four dashboards of About the Series: each chart's figure and CSV. In each situation the first chart of a dashboard is written in full, and its other charts by what differs.
 
-Read from the bundled files: manifest.json (553 volumes), source-provenance-index.json (generated 2026-12-23), administration-profiles-index.json (generated 2026-12-22) and document-subject-index.json.
+Read from the bundled files: manifest.json (553 volumes), source-provenance-index.json (generated 2026-12-23), administration-profiles-index.json (generated 2026-12-22), document-subject-index.json and volume-tag-taxonomy.json.
 
 Taken as given: FRUS Explorer read the live listing of published volumes on the day of the export, when it named the 553 volumes this version offers.
 
@@ -195,9 +195,9 @@ Its CSV does not print: `# Corpus: these figures come from the whole FRUS series
 
 ¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `series.plate.coloring.region` · `analytics.export.credit %@`
 
-> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. It places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them.
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. It places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them. The 1990s have one volume so far.
 
-¶3 · caveat · `series.plate.covers.checked %@ %@` · `series.plate.regionTrend.decades` · `series.plate.regionTrend.bands` · `series.plate.regionTrend.split`
+¶3 · caveat · `series.lastDecade.one %@` · `series.plate.covers.checked %@ %@` · `series.plate.regionTrend.decades` · `series.plate.regionTrend.bands` · `series.plate.regionTrend.split`
 
 > A volume’s regions and places come from the Office of the Historian’s subject tags for it.
 
@@ -226,7 +226,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Dating: each volume counts in the decade of the middle year it covers. Its years are those in its title, narrowed to its documents’ own years where the two overlap. A volume whose title gives no year takes the year in its subseries’ name. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it.
+# Dating: each volume counts in the decade of the middle year it covers. Its years are those in its title, narrowed to its documents’ own years where the two overlap. A volume whose title gives no year takes the year in its subseries’ name. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it. The 1990s have one volume so far.
 # Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer also matched the volumes to the Office of the Historian's subject taxonomy. The matching is FRUS Explorer's own. Where FRUS Explorer found no match, it left the item unmatched rather than guess.
@@ -244,7 +244,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 7 | `analytics.export.field.counting` · `series.chart.peryear.y = series.geography.countries.x = series.geography.totals.y = series.export.unit.volumes` |
 | 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 10 | `analytics.export.preamble.method` |
-| 11 | `series.export.dating.geography` |
+| 11 | `series.export.dating.geography` · `series.lastDecade.one %@` |
 | 12 | `series.export.caveat.corpus.checked.many %@ %@` |
 | 13 | `provenance.method.frusText.amongOthers` |
 | 14 | `provenance.method.joined %@` · `provenance.partner.ohSubjects` |
@@ -270,7 +270,7 @@ Its plate does not print: “Regional emphasis over time”
 
 Its plate does not print: “Whole corpus · 1861–1993 · Colored by region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
 
-Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. It places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them.”
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. It places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them. The 1990s have one volume so far.”
 
 ```text
 # Figure: Overall regional emphasis
@@ -284,11 +284,19 @@ Line 3 of its CSV · `analytics.export.field.figure` · `series.geography.totals
 
 Line 4 of its CSV · `analytics.export.field.groupedBy` · `series.export.axis.regionTotals`
 
+```text
+# Dating: each volume counts in the decade of the middle year it covers. Its years are those in its title, narrowed to its documents’ own years where the two overlap. A volume whose title gives no year takes the year in its subseries’ name. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it.
+```
+
+Line 10 of its CSV · `series.export.dating.geography`
+
 Its CSV does not print: `# Figure: Regional emphasis over time`
 
 Its CSV does not print: `# Grouped by: By coverage decade, share of volumes`
 
 Its CSV does not print: `# Year range: 1861–1993`
+
+Its CSV does not print: `# Dating: each volume counts in the decade of the middle year it covers. Its years are those in its title, narrowed to its documents’ own years where the two overlap. A volume whose title gives no year takes the year in its subseries’ name. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it. The 1990s have one volume so far.`
 
 ### Geography: Most-covered countries
 
@@ -310,7 +318,7 @@ Its plate does not print: “Regional emphasis over time”
 
 Its plate does not print: “Whole corpus · 1861–1993 · Colored by region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
 
-Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. It places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them.”
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. It places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them. The 1990s have one volume so far.”
 
 ```text
 # Figure: Most-covered countries
@@ -324,11 +332,19 @@ Line 3 of its CSV · `analytics.export.field.figure` · `series.geography.countr
 
 Line 4 of its CSV · `analytics.export.field.groupedBy` · `series.export.axis.topCountries`
 
+```text
+# Dating: each volume counts in the decade of the middle year it covers. Its years are those in its title, narrowed to its documents’ own years where the two overlap. A volume whose title gives no year takes the year in its subseries’ name. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it.
+```
+
+Line 10 of its CSV · `series.export.dating.geography`
+
 Its CSV does not print: `# Figure: Regional emphasis over time`
 
 Its CSV does not print: `# Grouped by: By coverage decade, share of volumes`
 
 Its CSV does not print: `# Year range: 1861–1993`
+
+Its CSV does not print: `# Dating: each volume counts in the decade of the middle year it covers. Its years are those in its title, narrowed to its documents’ own years where the two overlap. A volume whose title gives no year takes the year in its subseries’ name. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it. The 1990s have one volume so far.`
 
 ### Source provenance: Archival provenance over time
 
@@ -342,9 +358,9 @@ Its CSV does not print: `# Year range: 1861–1993`
 
 ¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `series.plate.coloring.kind` · `analytics.export.credit %@`
 
-> The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 23, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.
+> The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 23, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent. The 1990s have one volume so far.
 
-¶3 · caveat · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.provenanceTrend.decades` · `series.plate.provenanceTrend.bands`
+¶3 · caveat · `series.lastDecade.one %@` · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.provenanceTrend.decades` · `series.plate.provenanceTrend.bands`
 
 > FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other Sources” marks a note it could not sort, not a missing one.
 
@@ -373,7 +389,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Dating: each source note counts in the decade of the middle year its volume covers. A volume’s years are those in its title, narrowed to its documents’ own years where the two overlap. The trend starts in 1900. The volumes for 1906 and earlier print no source notes.
+# Dating: each source note counts in the decade of the middle year its volume covers. A volume’s years are those in its title, narrowed to its documents’ own years where the two overlap. The trend starts in 1900. The volumes for 1906 and earlier print no source notes. The 1990s have one volume so far.
 # Corpus: these figures come from the source notes of the whole published FRUS series, as counted on December 23, 2026: 478 volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 # Unit: 264,628 source notes that FRUS Explorer read. A source note is the citation naming where a document’s archival original was found. “Other Sources” marks a note FRUS Explorer could not sort, not a missing one.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
@@ -391,7 +407,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 7 | `analytics.export.field.counting` · `series.provenance.composition.y = series.provenance.density.y = series.export.unit.notes` |
 | 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 10 | `analytics.export.preamble.method` |
-| 11 | `series.export.dating.provenance` |
+| 11 | `series.export.dating.provenance` · `series.lastDecade.one %@` |
 | 12 | `series.export.caveat.corpus.sourceNotes.many %@ %@` |
 | 13 | `series.export.caveat.provenanceNotes %@` |
 | 14 | `provenance.method.frusText` |
@@ -417,7 +433,7 @@ Its plate does not print: “Archival provenance over time”
 
 Its plate does not print: “Whole corpus · 1861–1993 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
 
-Its plate does not print: “The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 23, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
+Its plate does not print: “The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 23, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent. The 1990s have one volume so far.”
 
 ```text
 # Figure: Overall provenance composition
@@ -431,11 +447,19 @@ Line 3 of its CSV · `analytics.export.field.figure` · `series.provenance.compo
 
 Line 4 of its CSV · `analytics.export.field.groupedBy` · `series.export.axis.composition`
 
+```text
+# Dating: each source note counts in the decade of the middle year its volume covers. A volume’s years are those in its title, narrowed to its documents’ own years where the two overlap. The trend starts in 1900. The volumes for 1906 and earlier print no source notes.
+```
+
+Line 10 of its CSV · `series.export.dating.provenance`
+
 Its CSV does not print: `# Figure: Archival provenance over time`
 
 Its CSV does not print: `# Grouped by: By coverage decade, share of source notes`
 
 Its CSV does not print: `# Year range: 1861–1993`
+
+Its CSV does not print: `# Dating: each source note counts in the decade of the middle year its volume covers. A volume’s years are those in its title, narrowed to its documents’ own years where the two overlap. The trend starts in 1900. The volumes for 1906 and earlier print no source notes. The 1990s have one volume so far.`
 
 ### Source provenance: The documentary base by decade
 
@@ -461,7 +485,7 @@ Its plate does not print: “Archival provenance over time”
 
 Its plate does not print: “Whole corpus · 1861–1993 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
 
-Its plate does not print: “The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 23, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
+Its plate does not print: “The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 23, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent. The 1990s have one volume so far.”
 
 Its plate does not print: “FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other Sources” marks a note it could not sort, not a missing one.”
 
@@ -477,9 +501,17 @@ Line 3 of its CSV · `analytics.export.field.figure` · `series.provenance.densi
 
 Line 4 of its CSV · `analytics.export.field.groupedBy` · `series.export.axis.density`
 
+```text
+# Dating: each source note counts in the decade of the middle year its volume covers. A volume’s years are those in its title, narrowed to its documents’ own years where the two overlap. The trend starts in 1900. The volumes for 1906 and earlier print no source notes.
+```
+
+Line 11 of its CSV · `series.export.dating.provenance`
+
 Its CSV does not print: `# Figure: Archival provenance over time`
 
 Its CSV does not print: `# Grouped by: By coverage decade, share of source notes`
+
+Its CSV does not print: `# Dating: each source note counts in the decade of the middle year its volume covers. A volume’s years are those in its title, narrowed to its documents’ own years where the two overlap. The trend starts in 1900. The volumes for 1906 and earlier print no source notes. The 1990s have one volume so far.`
 
 ### Administrations: Documents per administration
 
@@ -1349,9 +1381,9 @@ Its CSV does not print: `# Grouped by: By print year, lag in years`
 
 ¶4 · caveat · `series.plate.tags`
 
-> This figure only counts the volumes in “Arms Control and Disarmament · Nuclear Weapons.”
+> This figure only counts the volumes in “Arms Control and Disarmament · Nuclear Weapons.” In this scope, the 1990s have one volume.
 
-¶5 · caveat · `series.plate.scope %@`
+¶5 · caveat · `series.plate.scope %@` · `series.lastDecade.scoped.one %@`
 
 > Sources: Foreign Relations of the United States (public domain) and subject tags, both from the Office of the Historian, U.S. Department of State.
 
@@ -1376,7 +1408,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Dating: each volume counts in the decade of the middle year it covers. Its years are those in its title, narrowed to its documents’ own years where the two overlap. A volume whose title gives no year takes the year in its subseries’ name. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it.
+# Dating: each volume counts in the decade of the middle year it covers. Its years are those in its title, narrowed to its documents’ own years where the two overlap. A volume whose title gives no year takes the year in its subseries’ name. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it. In this scope, the 1990s have one volume.
 # Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 # Scoped to Arms Control and Disarmament · Nuclear Weapons: every figure below is counted again from that subset’s volumes alone, so it cannot be compared with a whole-series export.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
@@ -1395,7 +1427,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 7 | `analytics.export.field.counting` · `series.chart.peryear.y = series.geography.countries.x = series.geography.totals.y = series.export.unit.volumes` |
 | 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 10 | `analytics.export.preamble.method` |
-| 11 | `series.export.dating.geography` |
+| 11 | `series.export.dating.geography` · `series.lastDecade.scoped.one %@` |
 | 12 | `series.export.caveat.corpus.checked.many %@ %@` |
 | 13 | `series.export.caveat.scope %@` |
 | 14 | `provenance.method.frusText.amongOthers` |
@@ -1418,11 +1450,17 @@ Everything else is as above. What differs:
 
 ¶3 on its plate · `series.plate.covers.checked %@ %@` · `series.plate.regionTotals.bars` · `series.plate.regionTotals.overlap`
 
+> This figure only counts the volumes in “Arms Control and Disarmament · Nuclear Weapons.”
+
+¶5 on its plate · `series.plate.scope %@`
+
 Its plate does not print: “Regional emphasis over time”
 
 Its plate does not print: “Arms Control and Disarmament · Nuclear Weapons · 1861–1993 · Colored by region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
 
 Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. It places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them.”
+
+Its plate does not print: “This figure only counts the volumes in “Arms Control and Disarmament · Nuclear Weapons.” In this scope, the 1990s have one volume.”
 
 ```text
 # Figure: Overall regional emphasis
@@ -1436,11 +1474,19 @@ Line 3 of its CSV · `analytics.export.field.figure` · `series.geography.totals
 
 Line 4 of its CSV · `analytics.export.field.groupedBy` · `series.export.axis.regionTotals`
 
+```text
+# Dating: each volume counts in the decade of the middle year it covers. Its years are those in its title, narrowed to its documents’ own years where the two overlap. A volume whose title gives no year takes the year in its subseries’ name. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it.
+```
+
+Line 10 of its CSV · `series.export.dating.geography`
+
 Its CSV does not print: `# Figure: Regional emphasis over time`
 
 Its CSV does not print: `# Grouped by: By coverage decade, share of volumes`
 
 Its CSV does not print: `# Year range: 1861–1993`
+
+Its CSV does not print: `# Dating: each volume counts in the decade of the middle year it covers. Its years are those in its title, narrowed to its documents’ own years where the two overlap. A volume whose title gives no year takes the year in its subseries’ name. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it. In this scope, the 1990s have one volume.`
 
 ### Geography: Most-covered countries
 
@@ -1458,11 +1504,17 @@ Everything else is as above. What differs:
 
 ¶3 on its plate · `series.plate.covers.checked %@ %@` · `series.plate.countries.rank` · `series.plate.countries.bars`
 
+> This figure only counts the volumes in “Arms Control and Disarmament · Nuclear Weapons.”
+
+¶5 on its plate · `series.plate.scope %@`
+
 Its plate does not print: “Regional emphasis over time”
 
 Its plate does not print: “Arms Control and Disarmament · Nuclear Weapons · 1861–1993 · Colored by region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
 
 Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. It places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them.”
+
+Its plate does not print: “This figure only counts the volumes in “Arms Control and Disarmament · Nuclear Weapons.” In this scope, the 1990s have one volume.”
 
 ```text
 # Figure: Most-covered countries
@@ -1476,11 +1528,19 @@ Line 3 of its CSV · `analytics.export.field.figure` · `series.geography.countr
 
 Line 4 of its CSV · `analytics.export.field.groupedBy` · `series.export.axis.topCountries`
 
+```text
+# Dating: each volume counts in the decade of the middle year it covers. Its years are those in its title, narrowed to its documents’ own years where the two overlap. A volume whose title gives no year takes the year in its subseries’ name. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it.
+```
+
+Line 10 of its CSV · `series.export.dating.geography`
+
 Its CSV does not print: `# Figure: Regional emphasis over time`
 
 Its CSV does not print: `# Grouped by: By coverage decade, share of volumes`
 
 Its CSV does not print: `# Year range: 1861–1993`
+
+Its CSV does not print: `# Dating: each volume counts in the decade of the middle year it covers. Its years are those in its title, narrowed to its documents’ own years where the two overlap. A volume whose title gives no year takes the year in its subseries’ name. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it. In this scope, the 1990s have one volume.`
 
 ### Source provenance: Archival provenance over time
 
@@ -1502,9 +1562,9 @@ Its CSV does not print: `# Year range: 1861–1993`
 
 ¶4 · caveat · `series.plate.provenance.sorted` · `series.plate.provenance.unsorted`
 
-> This figure only counts the volumes in “Arms Control and Disarmament · Nuclear Weapons.”
+> This figure only counts the volumes in “Arms Control and Disarmament · Nuclear Weapons.” In this scope, the 1990s have one volume with source notes.
 
-¶5 · caveat · `series.plate.scope %@`
+¶5 · caveat · `series.plate.scope %@` · `series.lastDecade.scoped.notes.one %@`
 
 > Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
@@ -1529,7 +1589,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Dating: each source note counts in the decade of the middle year its volume covers. A volume’s years are those in its title, narrowed to its documents’ own years where the two overlap. The trend starts in 1900. The volumes for 1906 and earlier print no source notes.
+# Dating: each source note counts in the decade of the middle year its volume covers. A volume’s years are those in its title, narrowed to its documents’ own years where the two overlap. The trend starts in 1900. The volumes for 1906 and earlier print no source notes. In this scope, the 1990s have one volume with source notes.
 # Corpus: these figures come from the source notes of the whole published FRUS series, as counted on December 23, 2026: 478 volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 # Scoped to Arms Control and Disarmament · Nuclear Weapons: every figure below is counted again from that subset’s volumes alone, so it cannot be compared with a whole-series export.
 # Unit: 142,876 source notes that FRUS Explorer read. A source note is the citation naming where a document’s archival original was found. “Other Sources” marks a note FRUS Explorer could not sort, not a missing one.
@@ -1548,7 +1608,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 7 | `analytics.export.field.counting` · `series.provenance.composition.y = series.provenance.density.y = series.export.unit.notes` |
 | 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 10 | `analytics.export.preamble.method` |
-| 11 | `series.export.dating.provenance` |
+| 11 | `series.export.dating.provenance` · `series.lastDecade.scoped.notes.one %@` |
 | 12 | `series.export.caveat.corpus.sourceNotes.many %@ %@` |
 | 13 | `series.export.caveat.scope %@` |
 | 14 | `series.export.caveat.provenanceNotes %@` |
@@ -1571,11 +1631,17 @@ Everything else is as above. What differs:
 
 ¶3 on its plate · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.composition.bars`
 
+> This figure only counts the volumes in “Arms Control and Disarmament · Nuclear Weapons.”
+
+¶5 on its plate · `series.plate.scope %@`
+
 Its plate does not print: “Archival provenance over time”
 
 Its plate does not print: “Arms Control and Disarmament · Nuclear Weapons · 1861–1993 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
 
 Its plate does not print: “The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 23, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
+
+Its plate does not print: “This figure only counts the volumes in “Arms Control and Disarmament · Nuclear Weapons.” In this scope, the 1990s have one volume with source notes.”
 
 ```text
 # Figure: Overall provenance composition
@@ -1589,11 +1655,19 @@ Line 3 of its CSV · `analytics.export.field.figure` · `series.provenance.compo
 
 Line 4 of its CSV · `analytics.export.field.groupedBy` · `series.export.axis.composition`
 
+```text
+# Dating: each source note counts in the decade of the middle year its volume covers. A volume’s years are those in its title, narrowed to its documents’ own years where the two overlap. The trend starts in 1900. The volumes for 1906 and earlier print no source notes.
+```
+
+Line 10 of its CSV · `series.export.dating.provenance`
+
 Its CSV does not print: `# Figure: Archival provenance over time`
 
 Its CSV does not print: `# Grouped by: By coverage decade, share of source notes`
 
 Its CSV does not print: `# Year range: 1861–1993`
+
+Its CSV does not print: `# Dating: each source note counts in the decade of the middle year its volume covers. A volume’s years are those in its title, narrowed to its documents’ own years where the two overlap. The trend starts in 1900. The volumes for 1906 and earlier print no source notes. In this scope, the 1990s have one volume with source notes.`
 
 ### Source provenance: The documentary base by decade
 
@@ -1615,6 +1689,10 @@ Everything else is as above. What differs:
 
 ¶4 on its plate · `series.plate.density.growing`
 
+> This figure only counts the volumes in “Arms Control and Disarmament · Nuclear Weapons.”
+
+¶5 on its plate · `series.plate.scope %@`
+
 Its plate does not print: “Archival provenance over time”
 
 Its plate does not print: “Arms Control and Disarmament · Nuclear Weapons · 1861–1993 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
@@ -1622,6 +1700,8 @@ Its plate does not print: “Arms Control and Disarmament · Nuclear Weapons · 
 Its plate does not print: “The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 23, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
 
 Its plate does not print: “FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other Sources” marks a note it could not sort, not a missing one.”
+
+Its plate does not print: “This figure only counts the volumes in “Arms Control and Disarmament · Nuclear Weapons.” In this scope, the 1990s have one volume with source notes.”
 
 ```text
 # Figure: The documentary base by decade
@@ -1635,9 +1715,17 @@ Line 3 of its CSV · `analytics.export.field.figure` · `series.provenance.densi
 
 Line 4 of its CSV · `analytics.export.field.groupedBy` · `series.export.axis.density`
 
+```text
+# Dating: each source note counts in the decade of the middle year its volume covers. A volume’s years are those in its title, narrowed to its documents’ own years where the two overlap. The trend starts in 1900. The volumes for 1906 and earlier print no source notes.
+```
+
+Line 11 of its CSV · `series.export.dating.provenance`
+
 Its CSV does not print: `# Figure: Archival provenance over time`
 
 Its CSV does not print: `# Grouped by: By coverage decade, share of source notes`
+
+Its CSV does not print: `# Dating: each source note counts in the decade of the middle year its volume covers. A volume’s years are those in its title, narrowed to its documents’ own years where the two overlap. The trend starts in 1900. The volumes for 1906 and earlier print no source notes. In this scope, the 1990s have one volume with source notes.`
 
 ### Administrations: Documents per administration
 
