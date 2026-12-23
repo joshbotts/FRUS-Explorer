@@ -10081,6 +10081,60 @@ struct CollectionDateSortTests {
         host.close()
         withExtendedLifetime(container) {}
     }
+
+    /// The taps are the calls UIKit makes for one on a row, as `RealEditorHost.openSettings()` makes them. The second row
+    /// is a line of the same make whose button has no style, and the tap on its sentence presses that.
+    @Test("A tap on the line's sentence leaves the sort as it is")
+    func theSentenceIsNoButton() async throws {
+        let container = try ModelContainer.makeTestContainer()
+        let (collection, start) = try Self.collection(Self.arranged, in: container.mainContext)
+        var sorted = start
+        let sort = CollectionDateSort.apply(.wholeCollection, to: &sorted, in: collection,
+                                            documentDates: Self.dates, manifest: [], after: nil)
+        try #require(sort.changedOrder, "the line has no Undo to press")
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                 "the test host has no window scene to host the list in")
+        var pressed: [String] = []
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: List {
+            CollectionDateSortLine(sort: sort) { pressed.append("the sort's Undo") }
+            VStack {
+                Text(sort.sentence())
+                Button("Undo") { pressed.append("a button with no style") }
+            }
+        })
+        window.isHidden = false
+        window.layoutIfNeeded()
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        func list() -> UICollectionView? {
+            var views: [UIView] = [window]
+            while let view = views.popLast() {
+                if let list = view as? UICollectionView { return list }
+                views += view.subviews
+            }
+            return nil
+        }
+        let rows = [IndexPath(item: 0, section: 0), IndexPath(item: 1, section: 0)]
+        var waited = 0
+        while rows.contains(where: { list()?.cellForItem(at: $0) == nil }), waited < 200 {
+            try? await Task.sleep(for: .milliseconds(10))
+            waited += 1
+        }
+        let drawn = try #require(list(), "the list was not drawn")
+        for row in rows {
+            if drawn.delegate?.collectionView?(drawn, shouldSelectItemAt: row) ?? true {
+                drawn.selectItem(at: row, animated: false, scrollPosition: [])
+                drawn.delegate?.collectionView?(drawn, didSelectItemAt: row)
+            }
+            drawn.delegate?.collectionView?(drawn, performPrimaryActionForItemAt: row)
+        }
+        try? await Task.sleep(for: .milliseconds(200))
+        #expect(pressed == ["a button with no style"], "a tap on the two sentences pressed \(pressed)")
+        withExtendedLifetime(container) {}
+    }
     #endif
 
     // MARK: What the menus say, and where they are offered
