@@ -2427,7 +2427,7 @@ xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
 
 **`FilterVolumeListTests` (2026-10-15, in `MeaningResultsSeamTests.swift`) runs on any iPhone or iPad, and nothing skips.** It guards Search's Filters volume list (`SearchViewModel.availableVolumes`), which gates My Working Corpora, My Volume Scopes, By Subject and Limit to Volumes, and which Search read only when the tab appeared until 2026-10-15 (the `MeaningResultsSeamTests` entry above has the finding). The defect needs a volume indexed after the Search tab first appears. `MeaningResultsSeamTests` meets that only where the window opens on Search and boot's read of the index loses the race; this suite makes it certain with two of `UITestBrowseSeams`' seams. `FRUS_UI_TEST_COLD_SEEDED_VOLUME` un-indexes the fixture at launch, and `FRUS_UI_TEST_FINISH_SEEDED_DOWNLOAD_ON_SIGNAL` finishes its download when the test, on Search, posts the signal; the app's own post-download closure then indexes it, as after any download. The test reads Filters ▸ Limit to Volumes ▸ Volumes before the signal, for the premise (the fixture's row, "Kennedy-Khrushchev", is not there), and again once a keyword search for the fixture's phrase lists its documents (the row is there). A simulator that holds other indexed volumes draws Volumes from the start, so the test looks for the fixture's own row; where none is indexed, the Person header with no Volumes row above it is the answer.
 
-Measured on 2026-10-15 under iOS 27.0. **On the code before the fix it failed at its last assertion on both devices**, with the volume indexed and its documents listed: iPhone 17 (`80CF0F18…`, 84 s), whose app logged the list at 0 volumes after the index had marked the fixture, and iPad Pro 13-inch (M5) (`9AB3A0C9…`, 114 s), whose list stayed at the two other volumes it holds. **With the fix: iPhone 17, 1 test, 1 passed (103 s); iPad Pro 13-inch (M5), 1 test, 1 passed (107 s).**
+Measured on 2026-10-15 under iOS 27.0. **On the code before the fix it failed at its last assertion on both devices**, with the volume indexed and its documents listed: iPhone 17 (`80CF0F18…`, 84 s), whose app logged the list at 0 volumes after the index had marked the fixture, and iPad Pro 13-inch (M5) (`9AB3A0C9…`, 114 s), whose list stayed at the two other volumes it holds. **With the fix: iPhone 17, 1 test, 1 passed (103 s); iPad Pro 13-inch (M5), 1 test, 1 passed (107 s).** Measured again on 2026-12-23, with Document Type a menu on the iPhone (row L170, at `4b27ee12b`): iPhone 17 under iOS 27.0, 1 passed (27 s); iPad Pro 13-inch (M5) (`6F46E6FA…`) under 27.2, 1 passed (26 s).
 ```bash
 xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
@@ -2457,6 +2457,8 @@ Measured on 2026-11-15 under iOS 27.0, each device alone under the heavy-job loc
 (479 s)**. **The control** (the sheet's `onDismiss` taken out, iPhone 17): 3 tests, 3 failed, each at its first count
 after the sheet closed ("the results header does not read “1 result”: the list was not searched again under the filters
 the chips describe").
+Measured again on 2026-12-23, with Document Type a menu on the iPhone (row L170, at `4b27ee12b`): **iPhone 17 (`80CF0F18`)
+under iOS 27.0: 3 tests, 3 passed (98 s)**; **iPad Pro 13-inch (M5) (`6F46E6FA`) under 27.2: 3 tests, 3 passed (117 s)**.
 ```bash
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.0" \
@@ -2567,7 +2569,10 @@ passed alone after); **under 27.0, 3 passed** (Tokyo 99 s, the pickers 133 s, AX
 (`80CF0F18`) under 27.0 at `4629f655`, the class in one run: 4 passed** (Tokyo 21 s, the pickers 25 s, the main
 window 31 s, the word cloud 21 s); **iPad Pro 13-inch (M5) (`6F46E6FA`) under 27.2 at `bde61eb0`, each alone on a
 fresh boot with the app uninstalled first: 4 passed** (Tokyo 59 s, the pickers 54 s, the main window 49 s, the word
-cloud 45 s).
+cloud 45 s). And on 2026-12-23, with the chip's days in words (row L170): **iPhone 17 (`80CF0F18`) under 27.0 at `f668cf8e9`,
+the class in one run: 4 passed** (Tokyo 23 s, the pickers 30 s, the main window 25 s, the word cloud 36 s); **iPad Pro
+13-inch (M5) (`6F46E6FA`) under 27.2 at `4b27ee12b`, each alone on a fresh boot with the app uninstalled first: 4
+passed** (Tokyo 40 s, the pickers 52 s, the main window 40 s, the word cloud 44 s).
 ```bash
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
