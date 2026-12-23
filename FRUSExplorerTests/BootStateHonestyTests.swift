@@ -1307,7 +1307,8 @@ struct SearchIndexFailurePagesTests {
           arguments: ["Settings/VolumesStorageHubView.swift", "Settings/MacVolumesStorageHub.swift"])
     func theHubsAskForTheIndexFirst(_ hub: String) throws {
         let code = try Self.code(hub)
-        #expect(code.contains(".disabled(actionsBusy || !appState.canRebuildSearchIndex)"), "the button is off with no index")
+        #expect(code.contains(".disabled(actionsBusy || !appState.canRebuildSearchIndex || hasNothingToRebuild)"),
+                "the button is off with no index")
         #expect(code.contains("notRebuilt = nil Task { await rebuildIndex() }"), "the last try's line stays during this one")
         #expect(code.contains(".onDisappear { notRebuilt = nil }"), "the line is there when the page is opened again")
         #expect(code.contains("notRebuilt?.statusRow"), "the reader confirmed Delete & Rebuild, and is told nothing")

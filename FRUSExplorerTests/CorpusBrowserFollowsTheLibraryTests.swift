@@ -1908,7 +1908,7 @@ struct StorageCountsArrivalsTests {
         let shown = appState.downloadedVolumes
         shown.report = StorageReport(
             totalVolumesBytes: 20, totalIndexBytes: 0, totalSummariesBytes: 0, totalVectorBytes: 0,
-            perVolume: ["frus1900", "frus1901"].map { VolumeStorageEntry(volumeId: $0, volumeFileBytes: 10) })
+            totalModelBytes: 0, perVolume: ["frus1900", "frus1901"].map { VolumeStorageEntry(volumeId: $0, volumeFileBytes: 10) })
         #expect(Self.sentence(shown) == "2 of 553 downloaded · 2 not yet indexed · nothing needs attention")
         appState.markVolumeIndexed("frus1900")
         #expect(shown.indexState(of: "frus1900") == .indexed)
@@ -1973,7 +1973,7 @@ struct StorageCountsArrivalsTests {
             let shown = appState.downloadedVolumes
             shown.report = StorageReport(totalVolumesBytes: 20, totalIndexBytes: 7, totalSummariesBytes: 0,
                                          totalVectorBytes: 0, totalFigureBytes: 3,
-                                         perVolume: [VolumeStorageEntry(volumeId: volumeId, volumeFileBytes: 20)])
+                                         totalModelBytes: 0, perVolume: [VolumeStorageEntry(volumeId: volumeId, volumeFileBytes: 20)])
             let page = try HostedPage(Form { SemanticStorageSection() }, in: appState)
             try? await Task.sleep(for: .milliseconds(500))
             #expect(shown.report?.totalVectorBytes == 0)
@@ -1998,7 +1998,7 @@ struct StorageCountsArrivalsTests {
             // A run of the reader's own, begun on a page they have since left, so that its end is all this one hears.
             await appState.downloadAllSemanticShards()
             #expect(await eventually { shown.report?.totalVectorBytes == file.count },
-                    "Download Missing Vectors has ended, and the page counts none of what it brought")
+                    "Download Missing Match Files has ended, and the page counts none of what it brought")
             _ = await page.close()
         }
     }

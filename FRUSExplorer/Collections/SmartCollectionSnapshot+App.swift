@@ -65,9 +65,9 @@ extension SmartCollectionSnapshot {
     /// (the Collections design's §4.5), each of which opens the result. Non-destructive: the smart collection is
     /// untouched.
     ///
-    /// - Throws: `CollectionResolveError.searchServiceUnavailable` where Search is not ready, and `.savedSearchMissing`
-    ///   where the linked saved search is gone, each in the words the export says them in; else the search's or the
-    ///   save's own error.
+    /// - Throws: `CollectionResolveError.searchServiceUnavailable` where Search is not ready, `.savedSearchMissing`
+    ///   where the linked saved search is gone, and `.savedSearchTagDeleted` where a deleted tag left it with nothing
+    ///   (L174), each in the words the export says them in; else the search's or the save's own error.
     /// - Returns: The snapshot.
     @MainActor
     static func createFromLinkedSearch(of smart: Collection, appState: AppState,
@@ -84,6 +84,9 @@ extension SmartCollectionSnapshot {
         let refs = try await documentRefs(parameters: parameters, searchService: searchService,
                                           limit: SearchViewModel.searchHardLimit)
             .map { (documentId: $0.documentId, volumeId: $0.volumeId) }
+        if refs.isEmpty, appState.filtersByDeletedTag(parameters.userTagIds, in: context) {
+            throw CollectionResolveError.savedSearchTagDeleted
+        }
         let snapshot = create(from: smart, results: refs, into: context)
         if let pid = appState.activeProjectId, !snapshot.projectIds.contains(pid) {
             snapshot.projectIds.append(pid)

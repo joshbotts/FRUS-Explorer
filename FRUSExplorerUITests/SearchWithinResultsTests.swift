@@ -407,8 +407,10 @@ final class SearchWithinResultsTests: XCTestCase {
         let back = app.buttons["Back to the 3 Matches"].firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: LayerScreen.patience), "There is no way back to the list")
         XCTAssertTrue(app.buttons["Search the Whole Library for These Words"].firstMatch.exists)
-        XCTAssertFalse(app.staticTexts["No semantic matches yet"].exists,
-                       "The corpus-wide fallback is not shown while a base is held")
+        // Either of its headings: "No Results" where missing match files aren't the reason (L174).
+        for heading in ["No semantic matches yet", "No Results"] {
+            XCTAssertFalse(app.staticTexts[heading].exists, "The corpus-wide fallback is not shown while a base is held")
+        }
         back.tap()
         screen.waitForText("3 closest matches", "after Back")
         XCTAssertTrue(screen.modePicker.waitForExistence(timeout: LayerScreen.patience))

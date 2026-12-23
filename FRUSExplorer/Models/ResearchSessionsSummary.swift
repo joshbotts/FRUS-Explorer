@@ -33,6 +33,8 @@ import SwiftData
 ///          truncated scan, so neither the row nor the confirmation dialog can understate an
 ///          irreversible action by an order of magnitude
 ///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.4 — L174 (the owner's answer 812): ``hasRecentQueries``, Corpus Analytics' recent queries, which the switch covers
+///          and the delete takes too; so there can be something to delete with no session recorded
 struct ResearchSessionsSummary: Equatable, Sendable {
 
     /// How many sessions have been recorded — derived, not stored. Approximate when
@@ -53,10 +55,17 @@ struct ResearchSessionsSummary: Equatable, Sendable {
     /// the dialog announce "1000 sessions" while destroying 1,200.
     var isSessionCountExact: Bool = true
 
+    /// Whether Corpus Analytics keeps recent queries on this device (``AnalyticsQueryLists``). They are no session's, so
+    /// no count here holds them, and "Delete Recorded Sessions…" removes them with the rest.
+    var hasRecentQueries: Bool = false
+
     /// Nothing recorded yet.
     static let empty = ResearchSessionsSummary()
 
-    /// Whether there is anything to show or delete.
+    /// Whether there is anything to delete: an event, or a recent query.
+    var canDelete: Bool { !isEmpty || hasRecentQueries }
+
+    /// Whether there is no event to show.
     ///
     /// Keyed to the **row count**, not the session count. A row with no timestamp cannot be placed
     /// in a session, so a store of nothing but undated rows derives zero sessions — and if that
@@ -71,8 +80,11 @@ struct ResearchSessionsSummary: Equatable, Sendable {
     ///   - calendar: Injected for the same reason.
     func text(now: Date = .now, calendar: Calendar = .current) -> String {
         guard !isEmpty else {
-            return String(localized: "settings.sessions.log.empty",
-                          defaultValue: "Nothing recorded yet")
+            return hasRecentQueries
+                ? String(localized: "settings.sessions.log.empty.noSessions",
+                         defaultValue: "No sessions recorded yet")
+                : String(localized: "settings.sessions.log.empty",
+                         defaultValue: "Nothing recorded yet")
         }
         var parts = [Self.sessions(sessionCount, exact: isSessionCountExact),
                      Self.events(eventCount)]
@@ -135,9 +147,12 @@ struct ResearchSessionsSummary: Equatable, Sendable {
     /// says so, so the number is never quoted as a total in the one place it must not be: the
     /// confirmation for an unbounded, irreversible, CloudKit-propagating delete.
     ///
-    /// - Parameter context: The SwiftData context to read.
+    /// - Parameters:
+    ///   - context: The SwiftData context to read.
+    ///   - defaults: Where Corpus Analytics keeps its recent queries; a test passes its own.
     @MainActor
-    static func fetch(from context: ModelContext) -> ResearchSessionsSummary {
+    static func fetch(from context: ModelContext,
+                      defaults: UserDefaults = .standard) -> ResearchSessionsSummary {
         let activities = ResearchTrailSessions.activities(in: context, limit: activityScanLimit)
         let sessions = ResearchTrailSessions.group(activities)
         return ResearchSessionsSummary(
@@ -146,7 +161,8 @@ struct ResearchSessionsSummary: Equatable, Sendable {
             lastSessionStart: sessions.first?.startedAt,
             // The scan filled its window, so there may be older activities — and therefore older
             // sessions — that this count cannot see.
-            isSessionCountExact: activities.count < activityScanLimit)
+            isSessionCountExact: activities.count < activityScanLimit,
+            hasRecentQueries: AnalyticsQueryLists.hasRecent(in: defaults))
     }
 
     /// How many activities the summary loads to count sessions with.

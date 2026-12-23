@@ -286,14 +286,18 @@ struct CorpusBrowserWindowView: View {
                     Button { sortDescending.toggle() } label: {
                         Image(systemName: sortDescending ? "arrow.down" : "arrow.up")
                     }
-                    .help(sortDescending ? "Sort oldest first" : "Sort newest first")
+                    .help(sortDescending
+                          ? String(localized: "corpus.sidebar.sort.oldest.help", defaultValue: "Sort oldest first")
+                          : String(localized: "corpus.sidebar.sort.newest.help", defaultValue: "Sort newest first"))
                 }
                 ToolbarItem(placement: .automatic) {
                     Button { filterDownloaded.toggle() } label: {
                         Image(systemName: filterDownloaded
                               ? "arrow.down.circle.fill" : "arrow.down.circle")
                     }
-                    .help(filterDownloaded ? "Show all subseries" : "Show downloaded only")
+                    .help(filterDownloaded
+                          ? String(localized: "corpus.sidebar.filter.all.help", defaultValue: "Show all subseries")
+                          : String(localized: "corpus.sidebar.filter.downloaded.help", defaultValue: "Show downloaded only"))
                 }
             }
         } detail: {

@@ -796,7 +796,7 @@ struct ResearchItemTallyTests {
 
     @Test("A row's summary: its counts, or the words for none")
     func summaries() {
-        #expect(ResearchItemCounts.ProjectTally().summary == "Nothing filed yet")
+        #expect(ResearchItemCounts.ProjectTally().summary == "No notes or collections yet")
         #expect(ResearchItemCounts.TagTally().summary == "Not applied to anything")
         #expect(ResearchItemCounts.ProjectTally(notes: 1, collections: 2).summary == "1 note · 2 collections")
         #expect(ResearchItemCounts.TagTally(notes: 3, documents: 1).summary == "3 notes · 1 document")

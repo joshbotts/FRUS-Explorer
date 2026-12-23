@@ -1452,8 +1452,10 @@ private struct CollectionDetailPane<Banner: View>: View {
             // presented on the pane once this popover has closed.
             Section {
                 if let searchId = collection.savedSearchId {
+                    let linked = allSavedSearches.first(where: { $0.id == searchId })
                     SmartCollectionLinkRows(
-                        savedSearchName: allSavedSearches.first(where: { $0.id == searchId })?.name,
+                        savedSearchName: linked?.name,
+                        savedSearchTagIds: linked?.searchParameters.userTagIds ?? [],
                         onUnlink: {
                             if CollectionEditorCommit.savedSearch(nil, to: collection) { try? modelContext.save() }
                         })

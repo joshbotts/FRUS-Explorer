@@ -559,7 +559,7 @@ struct SemanticFeedbackAnchorEraTests {
 
     /// Measured over a full index, no document has a dateline year and no date in the index; the
     /// rule still keeps the door's year for one, and an anchor nothing dates stays undated, which
-    /// is what *Undated anchor* says.
+    /// is what *Undated documents* counts.
     @Test("An anchor the index does not date keeps the door's year, and one nothing dates stays undated")
     func undatedInTheIndex() async throws {
         try await withIndex { pipeline in
@@ -642,6 +642,7 @@ struct SemanticFeedbackAnchorEraTests {
 ///
 /// Version history:
 ///   1.0 — 2026-10-18 (#1545): initial implementation
+///   1.1 — L174 (the owner's answer 854): the address as the screen shows it, which breaks across two lines with no hyphen
 @Suite("Semantic Match Feedback mail draft (#1545)")
 struct SemanticFeedbackMailTests {
 
@@ -678,8 +679,10 @@ struct SemanticFeedbackMailTests {
                 .deletingLastPathComponent().deletingLastPathComponent()
                 .appendingPathComponent("FRUSExplorer/Settings/SemanticFeedbackView.swift"),
             encoding: .utf8)
-        #expect(source.contains("\\(SemanticFeedbackMail.address)"),
+        #expect(source.contains("Text(Self.whereVerdictsGo(address: SemanticFeedbackMail.shown(at: textSize)))"),
                 "the footer must name the address from the constant")
+        #expect(source.contains(".accessibilityLabel(Self.whereVerdictsGo(address: SemanticFeedbackMail.address))"),
+                "VoiceOver must read the address itself, with nothing invisible in it")
         #expect(source.contains("if SemanticFeedbackMail.canCompose(attaching: exportURL) {"))
         #expect(source.contains("composeMail(attaching: exportURL)"))
         #expect(source.contains("ShareLink(item: exportURL)"), "the share sheet stays as the fallback")
@@ -688,4 +691,41 @@ struct SemanticFeedbackMailTests {
         #expect(source.components(separatedBy: "feedback@frusexplorer.app").count == 2,
                 "the address is one constant, spelt once")
     }
+
+    // MARK: The address as the screen shows it (L174)
+
+    @Test("The address shown is the address, but for an invisible place to break the line at the largest text sizes")
+    func theAddressShown() {
+        for size in DynamicTypeSize.allCases {
+            let shown = SemanticFeedbackMail.shown(at: size)
+            #expect(shown.replacingOccurrences(of: "\u{200B}", with: "") == SemanticFeedbackMail.address, "\(size)")
+            #expect(shown.unicodeScalars.contains("\u{200B}") == size.isAccessibilitySize, "\(size)")
+        }
+        let draftsTo = SemanticFeedbackMail(version: "1.0").recipients.joined()
+        #expect(draftsTo.unicodeScalars.filter { !$0.isASCII }.isEmpty, "the draft's address has something invisible in it")
+    }
+
+    @Test("The footer names the address it is given")
+    @MainActor
+    func theFooterNamesTheAddress() {
+        #expect(SemanticFeedbackView.whereVerdictsGo(address: SemanticFeedbackMail.address)
+            .contains("then send the file to feedback@frusexplorer.app. Where this device can send mail,"))
+    }
+
+    #if os(iOS)
+    /// The address in a form's footer, as the screen has it, against the same words broken by hand, which draw no hyphen. The
+    /// address with no break point is the control: it draws one, so the pictures differ.
+    @Test("At the largest text size an iPhone breaks the address with no hyphen")
+    @MainActor
+    func theAddressBreaksWithNoHyphen() async throws {
+        func drawn(_ words: String) async throws -> DrawnView {
+            try await DrawnView(Form { Section { Text("A row") } footer: { Text(words) } }.frame(width: 402).dynamicTypeSize(.accessibility5),
+                                in: .init(style: .light, contrast: .normal))
+        }
+        let byHand = try await drawn("feedback@frus\nexplorer.app")
+        let shown = try await drawn(SemanticFeedbackMail.shown(at: .accessibility5)), control = try await drawn(SemanticFeedbackMail.address)
+        #expect(shown.isSame(as: byHand))
+        #expect(!control.isSame(as: byHand), "the address with no break point draws no hyphen any more")
+    }
+    #endif
 }

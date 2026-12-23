@@ -64,10 +64,12 @@ extension WorkingCorpusDerivation {
 
 // MARK: - WorkingCorpusActionCopy
 
-/// The words of the lists' actions (L66): the action names and the two questions the lists ask.
+/// The words of the lists' actions (L66): the action names and the subtraction's question. The delete's is
+/// `DeleteQuestion.corpora(named:)`, with the other deletes that ask (L174).
 ///
 /// Version history:
 ///   1.0 — 2026-11-29 (L66): initial implementation
+///   1.1 — L174: the delete's question left for `DeleteQuestion`
 enum WorkingCorpusActionCopy {
 
     /// *Combine…*: every document any of the chosen corpora holds, each once.
@@ -106,24 +108,6 @@ enum WorkingCorpusActionCopy {
     static var subtractHelp: String {
         String(localized: "corpora.action.subtract.help",
                defaultValue: "Choose two: a new corpus of one’s documents that the other does not hold.")
-    }
-
-    /// The delete question's title, with how many.
-    ///
-    /// - Parameter count: How many corpora.
-    /// - Returns: The title.
-    static func deleteTitle(_ count: Int) -> String {
-        CountCopy.phrase(count,
-                         one: String(localized: "corpora.delete.title.one %@",
-                                     defaultValue: "Delete %@ Working Corpus?"),
-                         many: String(localized: "corpora.delete.title.many %@",
-                                      defaultValue: "Delete %@ Working Corpora?"))
-    }
-
-    /// The delete question's message: a delete syncs.
-    static var deleteMessage: String {
-        String(localized: "corpora.delete.message",
-               defaultValue: "A delete syncs, and removes what it deletes from every device. If you used this corpus as a seed for other corpora, they will not be affected.")
     }
 
     /// The subtraction's question: which corpus keeps its documents.
@@ -181,8 +165,9 @@ struct WorkingCorpusListRequest: Identifiable {
     enum Action {
         /// A new name for the corpus.
         case rename(WorkingCorpus)
-        /// The corpora deleted; `asks` puts one question first, which says how many.
-        case delete([WorkingCorpus], asks: Bool)
+        /// The corpora deleted, once the reader confirms (L174, the owner's answer 788): one is named, and several are
+        /// counted.
+        case delete([WorkingCorpus])
         /// *Combine…* over the corpora.
         case combine([WorkingCorpus])
         /// *Documents in Common…* over the corpora.
@@ -243,7 +228,7 @@ struct WorkingCorpusSelectionMenu: View {
         }
         Section {
             Button(role: .destructive) {
-                request = WorkingCorpusListRequest(action: .delete(chosen, asks: true))
+                request = WorkingCorpusListRequest(action: .delete(chosen))
             } label: {
                 Label(WorkingCorpusActionCopy.deleteChosen, systemImage: "trash")
             }
@@ -386,6 +371,11 @@ private struct WorkingCorpusActionsModifier: ViewModifier {
     /// The names typed into the rename's field, by corpus: the field reads the corpus's name until it is edited, so it
     /// holds that name as the question opens.
     @State private var typedNames: [UUID: String] = [:]
+    /// What a delete asks, and of which corpora, written as it is asked: while the question is up an import can delete one
+    /// of them, whose record is not read again (L174).
+    @State private var deletion: (question: DeleteQuestion, ids: [UUID])?
+    /// The ids of the corpora in the store, live, so that a question about corpora that have all gone closes.
+    @Query private var stored: [WorkingCorpus]
 
     func body(content: Content) -> some View {
         content
@@ -398,15 +388,18 @@ private struct WorkingCorpusActionsModifier: ViewModifier {
                 Button(String(localized: "common.cancel", defaultValue: "Cancel"), role: .cancel) {}
                 Button(String(localized: "common.save", defaultValue: "Save")) { rename(corpus) }
             }
-            .alert(WorkingCorpusActionCopy.deleteTitle(deleting.count),
-                   isPresented: isAsking { if case .delete(_, asks: true) = $0 { true } else { false } },
-                   presenting: deleting) { corpora in
+            .alert(deletion?.question.title ?? "",
+                   isPresented: isAsking { if case .delete = $0 { deletion != nil } else { false } }) {
                 Button(String(localized: "common.delete", defaultValue: "Delete"), role: .destructive) {
-                    delete(corpora)
+                    delete(deletion?.ids ?? [])
                 }
                 Button(String(localized: "common.cancel", defaultValue: "Cancel"), role: .cancel) {}
-            } message: { _ in
-                Text(WorkingCorpusActionCopy.deleteMessage)
+            } message: {
+                Text(deletion?.question.message ?? "")
+            }
+            .onChange(of: stored.map(\.id)) { _, ids in
+                guard case .delete? = request?.action, let asked = deletion?.ids, Set(ids).isDisjoint(with: asked) else { return }
+                request = nil
             }
             .alert(WorkingCorpusActionCopy.subtractTitle,
                    isPresented: isAsking { if case .subtract = $0 { true } else { false } },
@@ -445,12 +438,6 @@ private struct WorkingCorpusActionsModifier: ViewModifier {
         return nil
     }
 
-    /// The corpora a delete's question names; empty while none is asked.
-    private var deleting: [WorkingCorpus] {
-        if case .delete(let corpora, asks: true)? = request?.action { return corpora }
-        return []
-    }
-
     /// The two corpora a subtraction's question names.
     private var subtracting: (WorkingCorpus, WorkingCorpus)? {
         if case .subtract(let first, let second)? = request?.action { return (first, second) }
@@ -466,9 +453,9 @@ private struct WorkingCorpusActionsModifier: ViewModifier {
         switch request.action {
         case .rename(let corpus):
             typedNames[corpus.id] = nil
-        case .delete(let corpora, asks: false):
-            delete(corpora)
-        case .delete(_, asks: true), .subtract:
+        case .delete(let corpora):
+            deletion = (.corpora(named: corpora.map(CorporaAxis.displayName)), corpora.map(\.id))
+        case .subtract:
             break
         case .combine(let corpora):
             derive(WorkingCorpusDerivation.combine(corpora.map(WorkingCorpusSource.init), stamp: stamp))
@@ -494,10 +481,10 @@ private struct WorkingCorpusActionsModifier: ViewModifier {
         request = nil
     }
 
-    /// Deletes the corpora. A delete syncs, and removes each from every device; a corpus made from one stays, since it
-    /// holds its own keys and names its sources in words.
-    private func delete(_ corpora: [WorkingCorpus]) {
-        for corpus in corpora { modelContext.delete(corpus) }
+    /// Deletes the corpora with `ids` that are still in the store. A delete syncs, and removes each from every device; a
+    /// corpus made from one stays, since it holds its own keys and names its sources in words.
+    private func delete(_ ids: [UUID]) {
+        for corpus in stored where ids.contains(corpus.id) { modelContext.delete(corpus) }
         try? modelContext.save()
         request = nil
         onFinished()

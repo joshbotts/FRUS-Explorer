@@ -457,6 +457,8 @@ extension FeatureInfoButton where Footer == EmptyView {
 ///         deep orange in light appearance and the system's orange in dark (the owner's answer 680)
 ///   1.7 — L164 (#2317): ``CaptionStyle``, below, the gray of every caption on iPhone and iPad, which answers Increase
 ///         Contrast in a list's rows (the owner's answer 835)
+///   1.8 — L164: ``RowStatusStyle``, below, a warning or a gray line that can be read in a chosen row (the owner's answers
+///         844 and 846)
 enum FRUSTheme {
 
     // MARK: Typography
@@ -1078,7 +1080,8 @@ struct CaptionStyle: ShapeStyle {
 }
 
 extension EnvironmentValues {
-    /// Whether a view is in a row the reader has chosen in a list, for ``CaptionStyle`` (`chosenInList(_:)`).
+    /// Whether a view is in a row the reader has chosen in a list, for ``CaptionStyle`` and ``RowStatusStyle``
+    /// (`chosenInList(_:)`).
     @Entry fileprivate(set) var isInAChosenRow = false
 }
 
@@ -1087,9 +1090,44 @@ extension View {
     /// be chosen on an iPhone or iPad (`List(selection:)` in Edit mode).
     ///
     /// SwiftUI has a value that should say so, `backgroundProminence`, and it can't be relied on: under iPadOS 27.0 it marked
-    /// the first of two chosen rows and not the second, which was left dark gray on blue (L164). Nothing but ``CaptionStyle``
-    /// reads this one, and only with Increase Contrast on, so nothing changes with the switch off.
+    /// the first of two chosen rows and not the second, which was left dark gray on blue (L164). Two styles read this one:
+    /// ``CaptionStyle`` with Increase Contrast on, and ``RowStatusStyle`` with the switch on or off.
     func chosenInList(_ isChosen: Bool) -> some View { environment(\.isInAChosenRow, isChosen) }
+}
+
+/// The color of a line in a list's row that says whether something is missing: gray when nothing is, and the app's warning
+/// color when something is (``FRUSTheme/warningText``).
+///
+/// ## In a chosen row
+/// There a warning takes the row's own text color, and the gray is a caption's (``CaptionStyle``), since neither color was made
+/// for the ground a chosen row has. The words still say what is missing, and the color is back once the row is let go (the
+/// owner's answers 844, for an iPad, and 846, for an iPhone). Before, in light appearance (iPadOS and iOS 27.0, macOS 27.3,
+/// L164):
+/// - On an iPad the row is solid blue under white words. The warning read 1.58:1 and the gray 2.04:1, where the row's name
+///   reads 3.52:1.
+/// - On an iPhone it is gray under black ones. The warning read 3.65:1 and the gray 2.88:1, where the name reads 13.80:1. With
+///   Increase Contrast on the warning fell to 2.93:1, since the row's gray darkens and the warning doesn't.
+/// - On a Mac it is the accent color, blue unless the reader picks another, under white words. The warning read 1.03:1, as
+///   bright as the blue behind it, where the name reads 5.32:1. The gray turns pale blue there by itself, as a caption does.
+///
+/// A row that isn't chosen keeps both colors.
+///
+/// `ChosenCorpusRowTests` draws the two rows that use it.
+///
+/// Version history:
+///   1.0 — L164: initial implementation, for a working corpus's row in Settings and in Browse
+struct RowStatusStyle: ShapeStyle {
+
+    /// Whether the line warns.
+    let isWarning: Bool
+
+    /// The warning color or gray, or in a chosen row the color of the row's own words or of its captions.
+    func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
+        guard environment.isInAChosenRow else {
+            return AnyShapeStyle(isWarning ? FRUSTheme.warningText : Color.secondary)
+        }
+        return isWarning ? AnyShapeStyle(HierarchicalShapeStyle.primary) : CaptionStyle.secondary.resolve(in: environment)
+    }
 }
 
 /// The color of a caption that is itself a link, or a button's only words: half the link's own blue, as any caption in a

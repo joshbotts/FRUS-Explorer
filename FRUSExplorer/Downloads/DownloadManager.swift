@@ -575,15 +575,18 @@ public actor DownloadManager {
         // twice in the hero figure (once as itself, once inside "Index") for as long as
         // the walk has existed, and shard bytes joined the double-count when vectors
         // shipped. The index figure now excludes the two children, and vectors are
-        // measured once, as their own figure.
+        // measured once, as their own figure. So is the search model since L174 (the owner's
+        // answer 801): `SemanticModel/` is a third child, and its 310 MB read as index.
         var indexBytes = 0
         var vectorBytes = 0
+        var modelBytes = 0
         if let indexDir = indexDirectory {
             let vectorsDir = indexDir.appendingPathComponent("SemanticVectors", isDirectory: true)
-            var excluded = [vectorsDir]
-            excluded.append(volumesDirectory)
-            indexBytes = Self.directorySize(at: indexDir, excludingSubdirectories: excluded)
+            let modelDir = indexDir.appendingPathComponent("SemanticModel", isDirectory: true)
+            indexBytes = Self.directorySize(at: indexDir,
+                                            excludingSubdirectories: [vectorsDir, modelDir, volumesDirectory])
             vectorBytes = Self.directorySize(at: vectorsDir)
+            modelBytes = Self.directorySize(at: modelDir)
         }
 
         return StorageReport(
@@ -592,6 +595,7 @@ public actor DownloadManager {
             totalSummariesBytes: 0,
             totalVectorBytes: vectorBytes,
             totalFigureBytes: totalFigures,
+            totalModelBytes: modelBytes,
             perVolume: perVolume.sorted { $0.volumeId < $1.volumeId }
         )
     }
@@ -783,6 +787,16 @@ public actor DownloadManager {
 
     private var sideloadedVolumeIds: [String] {
         preferences.stringArray(forKey: Self.sideloadedVolumeIdsKey) ?? []
+    }
+
+    /// ``isSideloaded(_:)`` for a caller that can't wait for the actor: a document's citation says whether the reader added
+    /// its volume (L174).
+    ///
+    /// - Parameters:
+    ///   - volumeId: The volume.
+    ///   - preferences: Where the record is kept; a test passes its own.
+    nonisolated static func recordsSideload(of volumeId: String, in preferences: UserDefaults = .standard) -> Bool {
+        preferences.stringArray(forKey: sideloadedVolumeIdsKey)?.contains(volumeId) ?? false
     }
 
     private func clearSideloaded(_ volumeId: String) {

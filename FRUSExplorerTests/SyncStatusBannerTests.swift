@@ -81,10 +81,13 @@ struct SyncStatusBannerTests {
 
     /// A missing zone means nothing uploads or downloads — the silent failure the zone check
     /// exists for. It is announced now that a failed LISTING records "unknown", not "missing".
-    @Test("A missing sync zone shows")
+    /// Its line sent the reader to Fix iCloud Sync, which would clear this device's copy (L174).
+    @Test("A missing copy shows, and never names Fix iCloud Sync")
     func zoneMissingShows() throws {
         let content = try #require(SyncStatusBanner.content(for: .zoneMissing))
-        #expect(content.title == "iCloud Sync Zone Missing")
+        #expect(content.title == "iCloud Copy Missing")
+        #expect(content.detail == "Nothing syncs, and this device may hold the only copy. See Details.")
+        #expect(!content.detail.contains("Fix iCloud Sync"))
         #expect(content.systemImage == "exclamationmark.icloud.fill")
     }
 

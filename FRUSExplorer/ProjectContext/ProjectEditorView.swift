@@ -38,6 +38,8 @@ import SwiftData
 ///   1.2 — S-3b: a "Manage" section carries Merge and Delete as visible rows, so the two
 ///          destructive project actions stop being swipe- and long-press-only on iOS and
 ///          ellipsis-menu-only on macOS. The host still presents the merge picker.
+///   1.3 — L174 (the owner's answers 788, 794 and 813): Delete Project's question names the project, says what goes with
+///          it and what stays, and hangs on the button, so its arrow points there
 struct ProjectEditorView: View {
 
     @Environment(\.modelContext) private var modelContext
@@ -68,6 +70,8 @@ struct ProjectEditorView: View {
 
     @State private var name: String
     @State private var researchQuestion: String
+    /// The question Delete Project asks (`DeleteQuestion`, L174), written as it is asked.
+    @State private var deleteQuestion: DeleteQuestion?
     @State private var showDeleteConfirmation = false
 
     init(projectToEdit: Project? = nil,
@@ -213,25 +217,6 @@ struct ProjectEditorView: View {
 
             manageSection
         }
-        .confirmationDialog(
-            String(localized: "settings.projects.delete.title", defaultValue: "Delete Project?"),
-            isPresented: $showDeleteConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "settings.projects.delete.confirm", defaultValue: "Delete"),
-                   role: .destructive) {
-                if let project = projectToEdit {
-                    ProjectAdminService.delete(project, context: modelContext, appState: appState)
-                }
-                onDeleted?()
-                dismiss()
-            }
-            Button(String(localized: "settings.projects.delete.cancel", defaultValue: "Cancel"),
-                   role: .cancel) {}
-        } message: {
-            Text(String(localized: "settings.projects.delete.message",
-                        defaultValue: "Activity records are kept but unlinked from this project."))
-        }
     }
 
     /// Merge and Delete, as visible rows rather than a swipe or a context menu (S-3b).
@@ -257,12 +242,19 @@ struct ProjectEditorView: View {
                 }
                 if onDeleted != nil {
                     Button(role: .destructive) {
+                        deleteQuestion = .project(named: project.name)
                         showDeleteConfirmation = true
                     } label: {
                         Label(String(localized: "project.editor.delete",
                                      defaultValue: "Delete Project"),
                               systemImage: "trash")
                     }.destructiveRowColor()
+                    // On the button, so that an iPhone's and an iPad's question points at it (L174, answers 788 and 794).
+                    .asksToDelete(deleteQuestion, isPresented: $showDeleteConfirmation) {
+                        ProjectAdminService.delete(project, context: modelContext, appState: appState)
+                        onDeleted?()
+                        dismiss()
+                    }
                 }
             } header: {
                 Text(String(localized: "project.editor.manage.header", defaultValue: "Manage"))

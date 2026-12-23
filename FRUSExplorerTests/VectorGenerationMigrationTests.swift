@@ -178,7 +178,7 @@ struct VectorGenerationMigrationTests {
         }
         #expect(await store.volumeIDsOnDisk().isEmpty,
                 "a shard that failed verification was still written to the store")
-        #expect(!SemanticStorageReport.describe(try #require(recorded)).isEmpty,
+        #expect(SemanticStorageReport.describe(try #require(recorded))?.isEmpty == false,
                 "the reader is left with a silently empty axis instead of a diagnosis")
         print("[migration] host-behind-bundle refused \(sampleID): served \(stale.count) bytes "
               + "against a \(current.count)-byte expectation")

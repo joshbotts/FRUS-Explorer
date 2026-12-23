@@ -227,7 +227,7 @@ struct SummaryBlockView: View {
                     // seeder runs only at launch — and a regeneration then did nothing at all.
                     if case .unavailable = resolution {
                         Text(String(localized: "summary.block.noPrompt",
-                                    defaultValue: "No summarization prompt is available. Add one in Settings ▸ Research ▸ Summarization."))
+                                    defaultValue: "No summarization prompt is available. Add one in Settings → Research → Summarization."))
                             .font(.caption2)
                             .foregroundStyle(FRUSTheme.warningText)
                     } else if case .standardFallback(let p) = resolution, vm.activeSummary != nil {
@@ -561,7 +561,9 @@ struct StatusBarView: View {
                     return String(localized: "activetask.summarizing.preparing",
                                   defaultValue: "Preparing to summarize…")
                 }
-                let base = "Summarizing \(tally.finished)/\(tally.attemptable)"
+                let base = String(format: String(localized: "activetask.summarizing %@ %@",
+                                                 defaultValue: "Summarizing %1$@/%2$@"),
+                                  tally.finished.formatted(), tally.attemptable.formatted())
                 guard let id = docId else { return base }
                 if let detail = SummarizationStepLabel.detail(for: step) {
                     return "\(base) — \(id), \(detail)"
@@ -598,7 +600,7 @@ struct StatusBarView: View {
     /// Renders ONE compact sync-state label for the right side of the status bar.
     ///
     /// Shows "Local Only" when CloudKit init failed, "iCloud Account Issue" for an unavailable account,
-    /// "Zone Missing" when the private zone is gone, "Sync Stopped" (a button opening its detail)
+    /// "iCloud Copy Missing" when the private zone is gone, "Sync Stopped" (a button opening its detail)
     /// when an upload failed in an earlier launch and none has succeeded since (#1531), the
     /// failure (also a button) when the most recent event failed or an upload has not recovered
     /// since one failed earlier in this launch, a spinning indicator while a sync event is in flight,
@@ -619,7 +621,7 @@ struct StatusBarView: View {
             // See AppState.cloudKitInitError / FRUSExplorerApp.cloudKitDiagnostic(_:).
             let guidance = String(
                 localized: "statusBar.sync.disabled.help",
-                defaultValue: "iCloud sync is unavailable — notes, collections, and tags won’t sync across devices. Check that you are signed in to iCloud and that the app has iCloud permissions in System Settings."
+                defaultValue: "The app couldn’t open the research that syncs with iCloud, so it’s keeping a separate set on this device. Your earlier notes and collections don’t show here, and what you add now won’t sync. Update the app if you can, then quit it and open it again. If that doesn’t help, use Export as JSON to save what you’ve added, then choose Fix iCloud Sync, both in Data & Recovery. That clears both sets from this device and downloads what iCloud has, so any earlier work that never reached iCloud is lost."
             )
             // Computed via an immediately-invoked closure (not an `if`/`else` directly
             // in this @ViewBuilder body) — a plain `if let … else …` whose branches
@@ -656,15 +658,15 @@ struct StatusBarView: View {
             // Zone deletion is a silent failure the event system never reports, which is why it
             // outranks the event state rather than sitting beside it.
             Label(
-                String(localized: "statusBar.sync.zoneMissing", defaultValue: "Zone Missing"),
+                String(localized: "statusBar.sync.zoneMissing", defaultValue: "iCloud Copy Missing"),
                 systemImage: "exclamationmark.icloud.fill"
             )
             .font(.subheadline)
             .foregroundStyle(.red)
-            // "Settings → Danger Zone" has never existed on this platform; the recovery
-            // ladder lives in Data & Recovery since S-4b. Same destination as the iOS cell.
+            // The words of the iPhone's and iPad's Settings row (`settings.icloud.zoneMissing.detail`), which
+            // say to save the copy here first and not to use Fix iCloud Sync (L174, answer 791).
             .help(String(localized: "statusBar.sync.zoneMissing.help",
-                         defaultValue: "The iCloud sync zone is missing — data cannot upload or download. Force-quit the app and relaunch to trigger zone recreation, or use Settings → Data & Recovery → Fix iCloud Sync."))
+                         defaultValue: "The app can’t find your research in iCloud, so nothing syncs. This device may hold the only copy, so first save it with Export as JSON, in Data & Recovery. Then quit the app and open it again. Don’t use Fix iCloud Sync, which would clear this device’s copy."))
 
         case .idle:
             // Waiting for the first event; assume OK until proven otherwise.
@@ -699,7 +701,7 @@ struct StatusBarView: View {
 
         case .stopped(let run):
             // #1531: an upload failed in an earlier launch and none has succeeded since. A button
-            // for the same reason Sync Error is one (M-11), red like Zone Missing: nothing this Mac
+            // for the same reason Sync Error is one (M-11), red like a missing copy: nothing this Mac
             // writes is reaching iCloud. The popover says since when and why, in selectable text.
             let detail = SyncStoppedCopy.fullDetail(run)
             Button {
@@ -738,19 +740,19 @@ struct StatusBarView: View {
                 .foregroundStyle(FRUSTheme.warningText)
             }
             .buttonStyle(.plain)
-            .help(message)
+            .help(SyncFailedCopy.detail)
             .popover(isPresented: $showsSyncErrorDetail, arrowEdge: .bottom) {
                 syncDetailPopover(
                     title: String(localized: "statusBar.sync.error.title",
                                   defaultValue: "iCloud Sync Failed"),
                     systemImage: "exclamationmark.icloud",
-                    text: message)
+                    text: SyncFailedCopy.fullDetail(message))
             }
         }
     }
 
     /// The popover behind the Sync Error and Sync Stopped chips: a title, the explanation in
-    /// selectable text, and the way into Sync Diagnostics. One function, so the two popovers cannot
+    /// selectable text, and the way into the Sync Log. One function, so the two popovers cannot
     /// drift apart and the diagnostics link's text is declared once.
     private func syncDetailPopover(title: String, systemImage: String, text: String) -> some View {
         NavigationStack {
@@ -766,7 +768,7 @@ struct StatusBarView: View {
                         .environment(appState)
                 } label: {
                     Label(String(localized: "statusBar.sync.error.diagnostics",
-                                 defaultValue: "Open Sync Diagnostics"),
+                                 defaultValue: "Open Sync Log"),
                           systemImage: "stethoscope")
                 }
             }

@@ -181,7 +181,7 @@ public actor SemanticQuerySearcher {
     /// meaning here, where there is no candidate order: every member is scored or it is not. So
     /// the bound is a count of volumes, taken from those with most unranked members first, since
     /// they are what the next search gains most from. At the mean file size of 294 KB, 24 volumes
-    /// are about 7 MB a search. Download Missing Vectors in Settings fetches the rest.
+    /// are about 7 MB a search. Download Missing Match Files in Settings fetches the rest.
     public static let setFetchVolumeLimit = 24
 
     /// Creates a searcher.

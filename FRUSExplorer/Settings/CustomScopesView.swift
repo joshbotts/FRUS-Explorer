@@ -47,6 +47,7 @@ import SwiftData
 ///   1.5 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///          verb or pronoun a count governs agrees with it (the owner's answer 668), so a one-volume scope reads "not
 ///          indexed yet" where it read "none"
+///   1.6 — L174 (the owner's answer 794): the question before a delete hangs on the row that asks it
 struct CustomScopesView: View {
 
     @Environment(AppState.self) private var appState
@@ -69,12 +70,19 @@ struct CustomScopesView: View {
     ///
     /// Two pieces of state that must agree can disagree. One value cannot.
     @State private var editorTarget: ScopeEditorTarget?
-    /// The scope pending delete confirmation, or `nil`.
+    /// The question a row's swipe asks, and of which scope.
     ///
     /// A bare `.onDelete` was enabling SwiftUI's default full-swipe, so one uninterrupted gesture
     /// destroyed a hand-curated volume set with no confirmation and no undo. macOS has always
     /// asked ("Delete Scope?"); this asks the same question in the same words.
-    @State private var scopeToDelete: CustomVolumeScope?
+    @State private var deleting = RowDeleteQuestion()
+
+    /// The question itself, the same for every scope.
+    static var deleteQuestion: DeleteQuestion {
+        DeleteQuestion(title: String(localized: "settings.scopes.delete.title", defaultValue: "Delete Scope?"),
+                       message: String(localized: "settings.scopes.delete.message",
+                                       defaultValue: "Searches already run with this scope are unaffected."))
+    }
 
     var body: some View {
         List {
@@ -92,16 +100,14 @@ struct CustomScopesView: View {
                             scopeRow(scope)
                         }
                         .buttonStyle(.plain)
-                        // `allowsFullSwipe: false` rather than a bare `.onDelete`: the swipe arms
-                        // the confirmation instead of performing the delete, so a stray full
-                        // swipe cannot destroy a hand-curated scope.
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button(role: .destructive) {
-                                scopeToDelete = scope
-                            } label: {
-                                Label(String(localized: "common.delete", defaultValue: "Delete"),
-                                      systemImage: "trash")
-                            }
+                        // The swipe asks and doesn't delete, so a stray full swipe cannot destroy a
+                        // hand-curated scope. The question is the one the macOS pane raises, in the same words
+                        // and under the same keys. It hangs on the row, so that its arrow points there (L174,
+                        // answer 794).
+                        .swipesToDelete { deleting.ask(Self.deleteQuestion, of: scope.id) }
+                        .asksToDelete(row: scope.id, $deleting) {
+                            modelContext.delete(scope)
+                            try? modelContext.save()
                         }
                         .contextMenu {
                             wordCloudAction(scope)
@@ -123,32 +129,12 @@ struct CustomScopesView: View {
                             defaultValue: "Scopes sync to your other devices via iCloud. Deleting a scope does not affect searches already run with it."))
             }
         }.measuresLastRows()
+        .drawnAnewForVoiceOver()
         .navigationTitle(String(localized: "settings.scopes.title",
                                 defaultValue: "Volume Scopes"))
         .sheet(item: $editorTarget) { target in
             CustomScopeEditorView(scope: target.scope, isDraft: target.isDraft)
                 .environment(appState)
-        }
-        // The same dialog the macOS pane raises, in the same words and under the same keys.
-        .confirmationDialog(
-            String(localized: "settings.scopes.delete.title", defaultValue: "Delete Scope?"),
-            isPresented: Binding(get: { scopeToDelete != nil },
-                                 set: { if !$0 { scopeToDelete = nil } }),
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "common.delete", defaultValue: "Delete"),
-                   role: .destructive) {
-                if let scope = scopeToDelete {
-                    modelContext.delete(scope)
-                    try? modelContext.save()
-                }
-                scopeToDelete = nil
-            }
-            Button(String(localized: "common.cancel", defaultValue: "Cancel"),
-                   role: .cancel) { scopeToDelete = nil }
-        } message: {
-            Text(String(localized: "settings.scopes.delete.message",
-                        defaultValue: "Searches already run with this scope are unaffected."))
         }
     }
 
@@ -355,15 +341,18 @@ struct CustomScopeEditorView: View {
             Button {
                 facetSheet = .person
             } label: {
-                Label(String(localized: "settings.scopes.facet.person",
-                             defaultValue: "Person…"), systemImage: "person")
+                // Two texts in a menu's button are its title and the line under it.
+                Text(String(localized: "settings.scopes.facet.person", defaultValue: "Person…"))
+                Text(String(localized: "settings.scopes.facet.person.detail",
+                            defaultValue: "Looks only in volumes you’ve indexed"))
+                Image(systemName: "person")
             }
             .disabled(appState.personMentionStore == nil)
             Button {
                 facetSheet = .tag
             } label: {
                 Label(String(localized: "settings.scopes.facet.tag",
-                             defaultValue: "Manifest Tag…"), systemImage: "tag")
+                             defaultValue: "Office of the Historian Tag…"), systemImage: "tag")
             }
             Button {
                 facetSheet = .coverage
@@ -387,7 +376,7 @@ struct CustomScopeEditorView: View {
 
     /// Handles a person facet pick: resolves the person's mention volumes via the #264
     /// primitive and unions them (only indexed volumes have mention rows — that subset
-    /// is inherent to the facet and disclosed in the picker's hint).
+    /// is inherent to the facet, and the menu says so under Person…).
     private func addVolumes(forPerson entry: PersonIndexEntry) {
         guard let store = appState.personMentionStore,
               let rollupId = entry.rollupId else { return }
@@ -607,10 +596,13 @@ struct CustomScopeEditorView: View {
             PersonMergePickerSheet(excludingRollupId: nil,
                                    onPick: { addVolumes(forPerson: $0) },
                                    title: String(localized: "settings.scopes.facet.person.title",
-                                                 defaultValue: "Add Volumes by Person"))
+                                                 defaultValue: "Add Volumes by Person"),
+                                   rowHint: String(localized: "settings.scopes.facet.person.hint",
+                                                   defaultValue: "Adds the volumes that mention this person to the scope"))
                 .environment(appState)
         case .tag:
-            TagFacetPicker(entries: allManifestEntries, currentSelection: selection) { ids in
+            TagFacetPicker(entries: allManifestEntries, currentSelection: selection,
+                           name: { appState.volumeLevelTagStore.resolve(slug: $0)?.displayName ?? $0 }) { ids in
                 selection.formUnion(ids)
             }
         case .coverage:
@@ -795,14 +787,15 @@ private struct SubjectFacetPicker: View {
             .disabled(fullyAdded)
             .accessibilityLabel(entry.name)
             .accessibilityHint(String(localized: "settings.scopes.facet.add.hint",
-                                      defaultValue: "Adds this facet’s volumes to the scope"))
+                                      defaultValue: "Adds these volumes to the scope"))
         }.measuresLastRows()
     }
 }
 
 // MARK: - TagFacetPicker (#258 Phase 4)
 
-/// Searchable list of the manifest's OH tag slugs; tapping a tag UNIONS its volumes into
+/// Searchable list of the Office of the Historian's tags, by the names Browse shows them under (L174; until then by
+/// their slugs, "trade-and-commercial-policy-agreements"); tapping a tag UNIONS its volumes into
 /// the scope. Same interaction contract as `SubjectFacetPicker`.
 private struct TagFacetPicker: View {
 
@@ -810,6 +803,8 @@ private struct TagFacetPicker: View {
     let entries: [VolumeManifestEntry]
     /// The editor's current selection, for the already-added checkmarks.
     let currentSelection: Set<String>
+    /// A tag's name, by its slug; the slug itself for one the bundled taxonomy doesn't have.
+    let name: (String) -> String
     /// Unions the tag's volumes into the editor's selection.
     let onAdd: (Set<String>) -> Void
 
@@ -820,7 +815,7 @@ private struct TagFacetPicker: View {
     private var catalog: [ScopeFacets.TagEntry] {
         let all = ScopeFacets.tagCatalog(entries)
         guard !searchText.isEmpty else { return all }
-        return all.filter { $0.slug.localizedCaseInsensitiveContains(searchText) }
+        return all.filter { name($0.slug).localizedStandardContains(searchText) || $0.slug.localizedCaseInsensitiveContains(searchText) }
     }
 
     /// The picker's chrome title, shared by both platform bodies.
@@ -900,7 +895,7 @@ private struct TagFacetPicker: View {
             } label: {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(tag.slug)
+                        Text(name(tag.slug))
                         Text(CountCopy.phrase(tag.volumeCount,
                                               one: String(localized: "settings.scopes.facet.tag.row.one",
                                                           defaultValue: "%@ volume"),
@@ -917,9 +912,9 @@ private struct TagFacetPicker: View {
             }
             .buttonStyle(.plain)
             .disabled(fullyAdded)
-            .accessibilityLabel(tag.slug)
+            .accessibilityLabel(name(tag.slug))
             .accessibilityHint(String(localized: "settings.scopes.facet.add.hint",
-                                      defaultValue: "Adds this facet’s volumes to the scope"))
+                                      defaultValue: "Adds these volumes to the scope"))
         }.measuresLastRows()
     }
 }
@@ -977,7 +972,7 @@ private struct CoverageFacetSheet: View {
     /// The explanatory footer, shared by both platform bodies.
     private var footerString: String {
         String(localized: "settings.scopes.facet.coverage.footer",
-               defaultValue: "Adds volumes whose coverage overlaps the years you set. You can also narrow by editor. Leave both years blank to add by editor name alone. Volumes with no coverage dates in the manifest never match a year range.")
+               defaultValue: "Adds volumes whose coverage overlaps the years you set. You can also narrow by editor. Leave both years blank to add by editor name alone. Volumes with no coverage dates never match a year range.")
     }
 
     /// The add button's live label: match count, or an input prompt. A half-entered range

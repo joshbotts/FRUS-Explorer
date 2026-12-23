@@ -300,12 +300,6 @@ struct SemanticMeaningEmptyState: View {
         SemanticModeStripCopy.beyondHeader(count: count)
     }
 
-    /// The sentence under "No semantic matches yet" (``SemanticModeStripCopy/emptyStatement(disclosure:locale:)``).
-    static func emptyStatement(disclosure: SemanticSearchBackend.Disclosure?,
-                               locale: Locale = .autoupdatingCurrent) -> String {
-        SemanticModeStripCopy.emptyStatement(disclosure: disclosure, locale: locale)
-    }
-
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
@@ -317,14 +311,16 @@ struct SemanticMeaningEmptyState: View {
                     // empty state rendered the same disclosures twice — measured on the sim.
                     if beyondHits.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
-                            Label(String(localized: "search.semantic.empty.title",
-                                         defaultValue: "No semantic matches yet"),
+                            // The kit's, so that the two agree on why there is nothing (L174).
+                            Label(SemanticModeStripCopy.emptyTitle(disclosure: disclosure),
                                   systemImage: SemanticGlyph.feature)
                                 .font(.headline)
-                            Text(Self.emptyStatement(disclosure: disclosure))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
+                            if let statement = SemanticModeStripCopy.emptyStatement(disclosure: disclosure) {
+                                Text(statement)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                         .padding(.horizontal)
                     } else {

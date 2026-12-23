@@ -1064,8 +1064,10 @@ struct CollectionEditorView: View {
     private var smartCollectionRows: some View {
         Group {
             if let searchId = collection.savedSearchId {
+                let linked = allSavedSearches.first(where: { $0.id == searchId })
                 SmartCollectionLinkRows(
-                    savedSearchName: allSavedSearches.first(where: { $0.id == searchId })?.name,
+                    savedSearchName: linked?.name,
+                    savedSearchTagIds: linked?.searchParameters.userTagIds ?? [],
                     onUnlink: { linkSavedSearch(nil) })
             } else {
                 SmartCollectionLinkButton(hasSavedSearches: !allSavedSearches.isEmpty) {
@@ -2730,8 +2732,28 @@ struct SmartCollectionLinkRows: View {
     /// The linked saved search's name, or `nil` when no saved search has the linked id: it was deleted, on this device
     /// or another.
     let savedSearchName: String?
+    /// The tags the linked saved search filters by, as it stores them; none when it can't be found.
+    let savedSearchTagIds: [String]
     /// Removes the link. The caller commits it.
     let onUnlink: () -> Void
+
+    @Environment(AppState.self) private var appState
+    /// Every tag in the store, live, so that the line follows a tag deleted here or on another device (L174).
+    @Query private var userTags: [UserTag]
+
+    /// The line under the link: what the link does, or why it brings no documents.
+    private var explanation: String {
+        guard savedSearchName != nil else {
+            return String(localized: "collection.editor.smart.missing.explanation",
+                          defaultValue: "The linked saved search could not be found. It may have been deleted. Unlink it to add to this collection by hand.")
+        }
+        guard DeletedSearchTags.ids(in: savedSearchTagIds, stored: appState.settledTagIds(userTags)).isEmpty else {
+            return String(localized: "collection.editor.smart.deletedTag",
+                          defaultValue: "This saved search filters by a tag that has been deleted, here or on another device, so this collection has no documents. Unlink it, then link another saved search or add documents by hand.")
+        }
+        return String(localized: "collection.editor.smart.explanation",
+                      defaultValue: "Documents are resolved from this saved search at export time. Static entries are ignored.")
+    }
 
     var body: some View {
         HStack {
@@ -2750,11 +2772,7 @@ struct SmartCollectionLinkRows: View {
                 .font(.callout)
                 .collectionSettingsStop("collection.editor.smart.unlink.button")
         }
-        Text(savedSearchName == nil
-             ? String(localized: "collection.editor.smart.missing.explanation",
-                      defaultValue: "The linked saved search could not be found. It may have been deleted. Unlink it to add to this collection by hand.")
-             : String(localized: "collection.editor.smart.explanation",
-                      defaultValue: "Documents are resolved from this saved search at export time. Static entries are ignored."))
+        Text(explanation)
             .font(.caption)
             .foregroundStyle(.secondary)
     }
