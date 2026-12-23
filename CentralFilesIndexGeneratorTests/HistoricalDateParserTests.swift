@@ -280,4 +280,39 @@ struct HistoricalDateParserTests {
         // Three digits with no mark may have lost any of the four: this is 1881's.
         #expect(Self.range("Volume 56: November 16, 1880 - February 28, 181") == ["1880-11-16", "1881-02-28"])
     }
+
+    /// Eleven rolls took the first or the last day of a year for a date their titles do print, so a lookup listed them outside
+    /// their span: seven of them for 33 letters of FRUS, each beside the right roll (row L175, the owner's answer 821).
+    @Test("A mark the OCR left in a month or around its day doesn't cost the date", arguments: [
+        // The month broken in two.
+        ("Ma r. 29, 1845-Feb. 16, 1849", "1845-03-29", "1849-02-16"),                       // Colombia, 189277584
+        ("Ma y 19, 1885-Dec. 30, 1896", "1885-05-19", "1896-12-30"),                        // Denmark's notes, 188111002
+        ("Jan. 1-J une 30, 1904", "1904-01-01", "1904-06-30"),                              // Great Britain's notes, 188098631
+        ("Volume 25: J\"uly 24, 1868 - June 5, 1869", "1868-07-24", "1869-06-05"),           // China, 189032714
+        // The day run into the month, or parted from it.
+        ("Despatches: January 9, 1864 - December16, 1869", "1864-01-09", "1869-12-16"),     // Smyrna, 211926486
+        ("Despatches: Volume 27: June 19, 1878 - March7, 1879", "1878-06-19", "1879-03-07"), // Shanghai, 210971333
+        ("Volume 3: July ,1, 1887 - May 31, 1888", "1887-07-01", "1888-05-31"),             // Persia, 188505632
+        ("Volume 8 June- 15, 1874-Dec. 24, 1879", "1874-06-15", "1879-12-24"),              // the Netherlands' notes, 188171793
+        // A letter after the day, in it, and for it.
+        ("Apr. 6---July 16a 1880", "1880-04-06", "1880-07-16"),                             // Turkey, 188893604
+        ("Volume 27; December 23, 1860-May 1S, 1861", "1860-12-23", "1861-05-18"),          // Mexico, 189112633
+        ("Feb. B, 1902-Apr. 26, 1903", "1902-02-01", "1903-04-26"),                         // Austria, 189228858
+    ])
+    func marksInAMonthOrAroundItsDay(_ title: String, _ start: String, _ end: String) {
+        #expect(Self.range(title) == [start, end])
+    }
+
+    /// A day that can't be read leaves its month, so the span is the widest it may be: a start opens on the month's first day, and
+    /// an end closes on its last. An S is a 5 or an 8, so a start that has one isn't read as the later of the two.
+    @Test("A day that can't be read never makes a roll's span too short")
+    func unreadableDayKeepsTheWidestSpan() {
+        #expect(Self.range("Feb. 3, 1902-Apr. B, 1903") == ["1902-02-03", "1903-04-30"])
+        #expect(Self.range("May 1S, 1861-Dec. 22, 1861") == ["1861-01-01", "1861-12-22"])
+        #expect(Self.range("June ZS-Oct. 29, 1897") == ["1897-06-01", "1897-10-29"])
+        // Only after a month: these words aren't months, and the dash between two dates stays one.
+        #expect(Self.range("Volume27, 1865-Mar. 7, 1866") == ["1865-01-01", "1866-03-07"])
+        #expect(Self.range("Volume 102- February 15-April 5, 1870") == ["1870-02-15", "1870-04-05"])
+        #expect(Self.range("Nov-Dec. 15, 1880") == ["1880-11-01", "1880-12-15"])
+    }
 }

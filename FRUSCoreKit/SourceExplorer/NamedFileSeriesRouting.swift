@@ -17,7 +17,7 @@ import SourceNoteKit
 ///
 /// ## The citation shape, and why it is the hardest one
 /// `Roosevelt Papers`. `J.C.S. Files`. `Moscow Embassy Files`. That is the whole source note —
-/// no lot number, no record group, no repository. A reader of FRUS 1943 sees `Leahy Papers` and
+/// no lot number, no record group, no repository. A reader of FRUS 1943 sees `Hull Papers` and
 /// has no way to learn it means the Manuscript Division of the Library of Congress.
 ///
 /// Measured with the shipped parser over the corpus's 222,364 distinct notes: **5,745
@@ -48,14 +48,23 @@ import SourceNoteKit
 ///
 /// > 4. Hopkins Papers —The papers of Harry L. Hopkins, deposited in the Franklin D. Roosevelt
 /// > Library at Hyde Park.
-/// > 7. Leahy Papers —The diary of Fleet Admiral William D. Leahy, deposited in the Manuscripts
-/// > Division of the Library of Congress…
 /// > 8. Roosevelt Papers —The papers of President Franklin D. Roosevelt, deposited in the
 /// > Franklin D. Roosevelt Library at Hyde Park.
 ///
 /// That is better evidence than anything this project could assemble from outside: it is the
 /// editors saying where they got the document. Each entry carries the sentence, and both views
 /// show it, so a researcher can judge the claim instead of trusting it.
+///
+/// **A quotation names the volumes it comes from** (row L175). Of the 1,008 documents that show one
+/// of the four papers' sentences, 631 are in a volume that words it differently or doesn't print it,
+/// so "The volume's Sources section" claimed the open volume's own words for another's.
+///
+/// ## Two volumes can disagree, and the reader's own volume decides
+/// `frus1943` and the 1944 Quebec volume list the Leahy Papers as the admiral's *diary*, at the
+/// Library of Congress. None of the 65 documents that cite the papers is in either. They are in the
+/// Cairo, Tehran and Potsdam volumes, which describe "a collection of official papers, now in the
+/// custody of the Joint Chiefs of Staff", and the National Archives' guide lists Leahy's files in
+/// Record Group 218. The table sent all 65 to the Library of Congress until row L175.
 ///
 /// ## What is deliberately refused
 /// The issue proposed `Defense→330` and `Army→319`. Both are **wrong**, and the volumes say so:
@@ -97,6 +106,8 @@ import SourceNoteKit
 ///   1.2 — 2026-11-08 (FRUS Explorer Light, S22a): moved into FRUSCoreKit
 ///   1.3 — 2026-11-11 (FRUS Explorer Light, S22c): public, with `Destination`, `Entry` and the nine members
 ///          both Source Explorer views read while they draw, for a host that draws what they draw
+///   1.4 — 2026-12-23 (row L175, the owner's answer 807): the Leahy Papers' documents are sent to Record
+///          Group 218 and not to the Library of Congress, and each quotation names the volumes it is from
 public enum NamedFileSeriesRouting {
 
     // MARK: - Destination
@@ -138,28 +149,33 @@ public enum NamedFileSeriesRouting {
     static let entries: [Entry] = [
         Entry(destination: .repository(name: "Franklin D. Roosevelt Presidential Library",
                                        url: URL(string: "https://www.fdrlibrary.org/archives")),
-              evidence: "The volume's Sources section: “Roosevelt Papers — The papers of "
-                      + "President Franklin D. Roosevelt, deposited in the Franklin D. "
-                      + "Roosevelt Library at Hyde Park.”",
+              evidence: "In the volume on the 1943 conferences at Washington and Quebec, the editors "
+                      + "write: “Roosevelt Papers — The papers of President Franklin D. Roosevelt, "
+                      + "deposited in the Franklin D. Roosevelt Library at Hyde Park.”",
               spellings: ["Roosevelt Papers"]),
 
         Entry(destination: .recordGroup(number: "218", naId: "545",
                                         title: "Records of the U.S. Joint Chiefs of Staff"),
-              evidence: "The volume's Sources section: “J.C.S. Files — The files of the Joint "
-                      + "Chiefs of Staff.” Record Group 218 is the Joint Chiefs' own records.",
+              evidence: "In the volumes on the wartime conferences, the editors write: “J.C.S. Files — "
+                      + "The files of the Joint Chiefs of Staff.” Record Group 218 is the Joint Chiefs’ "
+                      + "own records.",
               spellings: ["J.C.S. Files", "J. C. S. Files", "JCS Files", "JCS Records"]),
 
         Entry(destination: .repository(name: "Franklin D. Roosevelt Presidential Library",
                                        url: URL(string: "https://www.fdrlibrary.org/archives")),
-              evidence: "The volume's Sources section: “Hopkins Papers — The papers of Harry L. "
-                      + "Hopkins, deposited in the Franklin D. Roosevelt Library at Hyde Park.”",
+              evidence: "In the volume on the 1943 conferences at Washington and Quebec, the editors "
+                      + "write: “Hopkins Papers — The papers of Harry L. Hopkins, deposited in the "
+                      + "Franklin D. Roosevelt Library at Hyde Park.”",
               spellings: ["Hopkins Papers"]),
 
-        Entry(destination: .repository(name: "Library of Congress, Manuscript Division",
-                                       url: URL(string: "https://www.loc.gov/rr/mss/")),
-              evidence: "The volume's Sources section: “Leahy Papers — The diary of Fleet "
-                      + "Admiral William D. Leahy, deposited in the Manuscripts Division of the "
-                      + "Library of Congress.”",
+        // Not the Library of Congress, where `frus1943` and the 1944 Quebec volume put the admiral's diary:
+        // no document in either cites the papers, and the volumes whose documents do say otherwise.
+        Entry(destination: .recordGroup(number: "218", naId: "545",
+                                        title: "Records of the U.S. Joint Chiefs of Staff"),
+              evidence: "The volumes on the Cairo, Tehran, and Potsdam conferences describe the Leahy "
+                      + "Papers as “a collection of official papers, now in the custody of the Joint "
+                      + "Chiefs of Staff.” The Joint Chiefs’ records are now Record Group 218 at the "
+                      + "National Archives, and Leahy’s files are among them.",
               spellings: ["Leahy Papers"]),
 
         Entry(destination: .recordGroup(
@@ -172,16 +188,17 @@ public enum NamedFileSeriesRouting {
 
         Entry(destination: .repository(name: "Library of Congress, Manuscript Division",
                                        url: URL(string: "https://www.loc.gov/rr/mss/")),
-              evidence: "The volume's Sources section: “Hull Papers — The papers of Cordell "
-                      + "Hull, deposited in the Manuscripts Division of the Library of "
-                      + "Congress.”",
+              evidence: "In the volume on the 1943 conferences at Washington and Quebec, the editors "
+                      + "write: “Hull Papers — The papers of Cordell Hull, deposited in the Manuscripts "
+                      + "Division of the Library of Congress.”",
               spellings: ["Hull Papers"]),
 
         Entry(destination: .repository(
                 name: "Manuscripts and Archives, Yale University Library",
                 url: URL(string: "https://library.yale.edu/visit-and-study/visit-information/manuscripts-and-archives-reading-room")),
-              evidence: "The volume's Sources section: “Stimson Papers — The diary of Secretary "
-                      + "of War Henry L. Stimson, deposited in the Yale University Library.”",
+              evidence: "In the volume on the 1943 conferences at Washington and Quebec, the editors "
+                      + "write: “Stimson Papers — The diary of Secretary of War Henry L. Stimson, "
+                      + "deposited in the Yale University Library.”",
               spellings: ["Stimson Papers"]),
     ]
 

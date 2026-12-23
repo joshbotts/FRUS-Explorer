@@ -2861,7 +2861,7 @@ Search tips
 <!-- END SOURCE: search.tips.link -->
 
 ##### Find menu item (iPadOS and macOS)
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4717–4717, 5320–5320| key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4724–4724, 5327–5327| key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
 
 *On iPad it switches to the Search tab and opens the sheet; on the Mac it brings the Search window forward with the Tips panel open. The key appears twice in the file with the same text — keep them the same.*
 
@@ -3417,16 +3417,17 @@ A cluster is a grouping detected by an AI model that the corpus fell into on its
 ### 16.2 Archives
 
 #### The coverage statement
-<!-- Placeholder note: keep `%1$@` to `%5$@` intact, and the `%%` after `%4$@`, which prints the
-     percent sign. `%3$@` is the volumes read, with their noun ("553 volumes"). The last sentence is the
-     refusal — the noteless volumes, mostly the pre-1906 annuals, cannot appear on this axis. -->
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | lines: 90–98 | keys: browser.archives.coverage.one, browser.archives.coverage.many, browser.archives.coverage.noteless.one, browser.archives.coverage.noteless.many -->
+<!-- Placeholder note: keep `%1$@` to `%4$@` intact, and the `%%` after `%4$@`, which prints the
+     percent sign. `%1$@` is the documents, `%2$@` the volumes with source notes, `%3$@` the series'
+     volumes, and `%4$@` the share of the notes that cite the central files. The volumes with none are
+     a sentence of their own after it. The app counts every figure (row L175, your answer 820). -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | lines: 93–104 | keys: browser.archives.coverage.one, browser.archives.coverage.many, browser.archives.coverage.noteless.one, browser.archives.coverage.noteless.many -->
 
-**One:** FRUS’s editors printed a source note under %1$@ document across %2$@ of %3$@ — the archival record this axis browses. About %4$@%% of those notes name an archival collection; most of the rest cite a State Department central-file number. %5$@
+**One:** FRUS’s editors printed a source note with %1$@ document, in %2$@ of the series’ %3$@ volumes. About %4$@%% of those notes cite the Department of State’s central files, which are the first three types below.
 
-**More:** FRUS’s editors printed a source note under %1$@ documents across %2$@ of %3$@ — the archival record this axis browses. About %4$@%% of those notes name an archival collection; most of the rest cite a State Department central-file number. %5$@
+**More:** FRUS’s editors printed a source note with %1$@ documents, in %2$@ of the series’ %3$@ volumes. About %4$@%% of those notes cite the Department of State’s central files, which are the first three types below.
 
-**The volumes with no notes (`%5$@`), one / more:** %@ volume, mostly the pre-1906 annuals, prints no notes and cannot appear here. / %@ volumes, mostly the pre-1906 annuals, print no notes and cannot appear here.
+**The volumes with no source notes, one / more:** The other volume has no source notes, so nothing here comes from it. / The other %@ volumes have no source notes, so nothing here comes from them. They include every volume from 1906 or earlier.
 
 <!-- END SOURCE: browser.archives.coverage -->
 
@@ -3533,7 +3534,7 @@ and does not need to — what they can act on is the button. Do not promise that
 and do not name a cause the app has not established.*
 
 ### Could not load this section's documents.
-<!-- SOURCE: FRUSExplorer/Browser/CompilationView.swift | lines: 588–589 | key: browser.compilation.loadFailed -->
+<!-- SOURCE: FRUSExplorer/Browser/CompilationView.swift | lines: 591–592 | key: browser.compilation.loadFailed -->
 
 Could not load this section’s documents.
 
@@ -3553,7 +3554,7 @@ FRUS Explorer could not read this section from its search index. Retry below; if
 <!-- A button label on the row above, beside a circular-arrow icon. Keep it a verb the reader can
      act on — it asks for the same section's documents again, and it is the only way out of the
      error row: this screen has no pull-to-refresh. -->
-<!-- SOURCE: FRUSExplorer/Browser/CompilationView.swift | lines: 600–601 | key: browser.compilation.loadFailed.retry -->
+<!-- SOURCE: FRUSExplorer/Browser/CompilationView.swift | lines: 603–604 | key: browser.compilation.loadFailed.retry -->
 
 Retry
 
@@ -3694,7 +3695,7 @@ Detected topics from the Office of the Historian, matched by name — not the vo
 <!-- END SOURCE: facets.subjects.provenance -->
 
 #### Ranks the collections behind all %lld volumes these matches…
-<!-- SOURCE: FRUSExplorer/Search/FacetPanelView.swift | FacetPanelView.archivalProfileButton | lines: 1299–1302 | keys: facets.provenance.openProfile.detail.one, facets.provenance.openProfile.detail.many -->
+<!-- SOURCE: FRUSExplorer/Search/FacetPanelView.swift | FacetPanelView.archivalProfileButton | lines: 1321–1324 | keys: facets.provenance.openProfile.detail.one, facets.provenance.openProfile.detail.many -->
 
 **One:** Ranks the collections behind the %@ volume these matches sit in — whole volumes, not the matches themselves.
 
@@ -3904,6 +3905,42 @@ You can browse this volume’s contents now. Index it to search inside it and op
 
 <!-- END SOURCE: corpus.volume.indexRequired.detail -->
 
+#### A volume’s Persons, before the volume is indexed — iPhone and iPad
+
+*Under *Not Indexed Yet*, over **Index Now**. The page said that the volume has no list of persons.*
+
+<!-- SOURCE: FRUSExplorer/Browser/CompilationDocumentsPresentation.swift | SectionNeedsIndex.detail | lines: 398–399 | key: browser.compilation.indexRequired.persons | shared: iOS only -->
+
+This volume has a list of persons. Index the volume to see it here.
+
+<!-- END SOURCE: browser.compilation.indexRequired.persons -->
+
+#### A volume’s Sources, before the volume is indexed — iPhone and iPad
+
+<!-- SOURCE: FRUSExplorer/Browser/CompilationDocumentsPresentation.swift | SectionNeedsIndex.detail | lines: 401–402 | key: browser.compilation.indexRequired.sources | shared: iOS only -->
+
+This volume lists its sources. Index the volume to see them here.
+
+<!-- END SOURCE: browser.compilation.indexRequired.sources -->
+
+#### A volume’s Persons, before the volume is indexed — Mac
+
+*The button is at the top of the volume’s own page.*
+
+<!-- SOURCE: FRUSExplorer/Browser/CompilationDocumentsPresentation.swift | SectionNeedsIndex.macDetail | lines: 413–414 | key: corpus.section.needsIndex.persons | shared: macOS only -->
+
+This volume has a list of persons. Index the volume from its page to see it here.
+
+<!-- END SOURCE: corpus.section.needsIndex.persons -->
+
+#### A volume’s Sources, before the volume is indexed — Mac
+
+<!-- SOURCE: FRUSExplorer/Browser/CompilationDocumentsPresentation.swift | SectionNeedsIndex.macDetail | lines: 416–417 | key: corpus.section.needsIndex.sources | shared: macOS only -->
+
+This volume lists its sources. Index the volume from its page to see them here.
+
+<!-- END SOURCE: corpus.section.needsIndex.sources -->
+
 #### Indexing will begin automatically when the download completes.
 <!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDownloadingView.body | lines: 1392–1392 | key: corpus.volume.downloading | shared: macOS only -->
 
@@ -3923,59 +3960,111 @@ Loading contents…
 
 <!-- END SOURCE: corpus.volume.loadingContents -->
 
-#### Counts are documents whose printed source note names the…
+#### Over the list of collections — what a row counts
 <!-- SOURCE: FRUSExplorer/Browser/ArchivesArrangement.swift | ArchivesArrangement.collectionCaption | lines: 478–479 | key: browser.archives.collections.counts -->
 
-Counts are documents whose printed source note names the collection; one cited only in a volume’s front matter shows its volumes alone.
+Each row counts the volumes that cite the collection and the documents whose source notes name it. Where a row counts volumes alone, the app found the collection in those volumes’ lists of sources, and matched no document to it.
 
 <!-- END SOURCE: browser.archives.collections.counts -->
 
-#### Record groups are the National Archives’ own divisions.…
+#### After it, where the list is grouped by record group
 <!-- SOURCE: FRUSExplorer/Browser/ArchivesArrangement.swift | ArchivesArrangement.collectionCaption | lines: 481–482 | key: browser.archives.collections.noRecordGroup -->
 
-Record groups are the National Archives’ own divisions. Collections whose citations name none — nearly every presidential-library collection among them — are listed together last.
+The National Archives divides its records into record groups. Collections whose citations name no record group, nearly all of the presidential libraries’ among them, are together at the end.
 
 <!-- END SOURCE: browser.archives.collections.noRecordGroup -->
 
-#### \(…) volumes with documents drawn from \(…), largest count…
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesAxis.spec | lines: 161–164 | keys: browser.archives.drill.caption.one, browser.archives.drill.caption.many -->
+#### A type’s page — over its volumes
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesAxis.spec | lines: 191–194 | keys: browser.archives.drill.caption.one, browser.archives.drill.caption.many -->
 
-**One:** %1$@ volume with documents drawn from %2$@, largest count first. Percentages are each volume’s share of its own sourced documents — the notes printed under documents, not every document in the volume.
+**One:** Source notes in %@ volume cite this type of source. The percentage is the share of the volume’s source notes that cite this type.
 
-**More:** %1$@ volumes with documents drawn from %2$@, largest count first. Percentages are each volume’s share of its own sourced documents — the notes printed under documents, not every document in the volume.
+**More:** Source notes in %@ volumes cite this type of source. The volume with the most documents comes first. Each percentage is the share of a volume’s source notes that cite this type.
 
 <!-- END SOURCE: browser.archives.drill.caption.one/.many -->
 
 #### A volume’s count and share in a drill list (#1643)
 
-*Added by #1643. Beside each volume in the list a provenance type or a central-file class opens: the volume’s documents from that door, and their share of its own sourced documents — “12 docs · 40%”. It read “1 docs · 3%” for a volume with one. `%1$@` is the count with its noun, “1 doc” or “1,204 docs”, the app’s shared short count; `%2$@` is the share. A volume with no sourced-document count shows the count alone. Keep `%%`, which prints one percent sign.*
+*Added by #1643. Beside each volume in the list a provenance type or a central-file class opens: the volume’s documents from that door, and their share of its own sourced documents — “12 docs · 40%”. It read “1 docs · 3%” for a volume with one. `%1$@` is the count with its noun, “1 doc” or “1,204 docs”, the app’s shared short count; `%2$@` is the share. A volume with no sourced-document count shows the count alone. A share under 1% is written “1 doc · under 1%”, in Archival Analytics’ words, since row L175 (your answer 820). Keep `%%`, which prints one percent sign.*
 
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesAxis.volumeAccessory | lines: 131–132 | key: browser.archives.accessory.share %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesAxis.volumeAccessory | lines: 161–162 | key: browser.archives.accessory.share %@ %@ | shared: iOS+macOS (single edit point) -->
 
 %1$@ · %2$@%%
 
 <!-- END SOURCE: browser.archives.accessory.share %@ %@ -->
 
-#### Central-file classes, grouped by the filing schedule in…
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.classesLens | lines: 418–428 | key: browser.archives.classes.caption -->
+#### Over the list of classes — its first paragraph
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 270–271 | key: browser.archives.classes.caption | shared: iOS+macOS (single edit point) -->
 
-Central-file classes, grouped by the filing schedule in force. A volume is counted in the era its coverage falls inside; one spanning two schedules is counted in neither, because the same number means different things on either side. Readings come from the Department’s own filing manuals. Each era lists every class its volumes’ source notes cite; by class number, it follows its own file — decimal numbers digit by digit, so 711.11 comes before 711.2, and subject-numeric designators by their numbers.
+These are the classes of the Department of State’s central files that FRUS’s source notes cite. The meanings shown are from the Department’s filing manuals. A class can mean different things in different filing periods, so each period has its own section.
 
 <!-- END SOURCE: browser.archives.classes.caption -->
 
-#### About \(…)% of sourced documents name an archival…
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.collectionsLens | lines: 570–571 | key: browser.archives.collections.ceiling -->
+#### Over the list of classes — its second paragraph
 
-About \(ArchivesAxis.collectionSharePercent(coverage: usage.coverage))% of sourced documents name an archival collection; the rest — mostly central-file citations — are under Provenance Types.
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 272–273 | key: browser.archives.classes.placement | shared: iOS+macOS (single edit point) -->
 
-<!-- END SOURCE: browser.archives.collections.ceiling -->
+The app puts a volume in the section for the years it covers. One that runs to 1963, when the Department changed systems, can be in two.
 
-#### Volumes citing %1$@ whose coverage falls inside %2$@.…
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.spec | lines: 289–293 | key: browser.archives.class.caption %@ %@ -->
+<!-- END SOURCE: browser.archives.classes.placement -->
 
-Volumes citing %1$@ whose coverage falls inside %2$@. Counted from document source notes.
+#### After it — the documents that no section lists
 
-<!-- END SOURCE: browser.archives.class.caption %@ %@ -->
+*`%1$@` is the documents and `%2$@` the volumes, each with its noun: “14,947 documents”, “44 volumes”. The app counts both, and leaves the sentence out when there is nothing to count.*
+
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 275–276 | key: browser.archives.classes.unlisted %@ %@ | shared: iOS+macOS (single edit point) -->
+
+Not listed: %1$@ in %2$@ whose years don’t fit inside one period.
+
+<!-- END SOURCE: browser.archives.classes.unlisted %@ %@ -->
+
+#### Over the list of collections in Browse
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.collectionsLens | lines: 598–599 | key: browser.archives.collections.ceiling %@ | shared: iOS+macOS (single edit point) -->
+
+About %@%% of FRUS’s source notes name a collection, and their documents are counted here. Most of the rest cite the Department of State’s central files by number. Look for those under Classes.
+
+<!-- END SOURCE: browser.archives.collections.ceiling %@ -->
+
+#### A class’s page — over its volumes
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.spec | lines: 341–344 | keys: browser.archives.class.caption.one, browser.archives.class.caption.many | shared: iOS+macOS (single edit point) -->
+
+**One:** Under %2$@, %1$@ volume cites this class in its source notes. The percentage is the share of the volume’s source notes that cite the class.
+
+**More:** Under %2$@, %1$@ volumes cite this class in their source notes. The volume with the most documents comes first. Each percentage is the share of a volume’s source notes that cite the class.
+
+<!-- END SOURCE: browser.archives.class.caption.one/.many -->
+
+#### Archives Unavailable — its one line
+
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.typesList | lines: 583–584 | key: browser.archives.unavailable.detail | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t read its data on FRUS’s source notes. Quit the app and open it again. If this page still doesn’t load, check for an update to the app.
+
+<!-- END SOURCE: browser.archives.unavailable.detail -->
+
+#### Collection Unavailable — its one line
+
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | BrowseArchivalCollectionLevel.body | lines: 674–675 | key: browser.archives.collection.unavailable.detail | shared: iOS+macOS (single edit point) -->
+
+The app can’t find this collection. Its name may have changed in an update, so look for it under Collections.
+
+<!-- END SOURCE: browser.archives.collection.unavailable.detail -->
+
+#### Administrations Unavailable — its one line
+
+<!-- SOURCE: FRUSExplorer/Browser/AdministrationIndexView.swift | AdministrationIndexView.body | lines: 204–205 | key: browser.administrations.unavailable.detail | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t read its data on presidential administrations. Quit the app and open it again. If this page still doesn’t load, check for an update to the app.
+
+<!-- END SOURCE: browser.administrations.unavailable.detail -->
+
+#### Clusters — the data didn’t load
+
+<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | ClustersIndexView.unavailableText | lines: 107–108 | key: browser.clusters.missing | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t read its data on semantic clusters. Quit the app and open it again. If this page still doesn’t load, check for an update to the app.
+
+<!-- END SOURCE: browser.clusters.missing -->
 
 #### The cluster data and the semantic vectors come from…
 <!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | ClustersIndexView.unavailableText | lines: 104–105 | key: browser.clusters.mismatch -->
@@ -4084,12 +4173,20 @@ One catalog of every volume: search it, or arrange it by title, publication year
 
 <!-- END SOURCE: browser.corpus.tile.catalogue.help -->
 
-#### Tooltip — Volumes filed by the kind of file their documents came…
+#### Tooltip — the Archives tile
 <!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 511–512 | key: browser.corpus.tile.archives.help -->
 
-Volumes filed by the kind of file their documents came from, and the archival collections FRUS drew on
+Volumes filed by the type of source their documents cite, and the archival collections and central-file classes that FRUS drew on
 
 <!-- END SOURCE: browser.corpus.tile.archives.help -->
+
+#### Tooltip — a type in the list of types
+
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.typesList | lines: 565–566 | key: browser.archives.door.help | shared: iOS+macOS (single edit point) -->
+
+Show the volumes whose source notes cite this type of source
+
+<!-- END SOURCE: browser.archives.door.help -->
 
 #### Tooltip — Documents grouped by the language they share, computed from…
 <!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 528–529 | key: browser.corpus.tile.clusters.help -->
@@ -4168,19 +4265,28 @@ Filter volumes by research topic — select one or more tags to narrow the list 
 
 <!-- END SOURCE: browser.catalogue.coverage.one/.many -->
 
-#### Tooltip — No documents in your indexed volumes cite this collection…
-<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | VolumeSourcesView.sourceNodeRow | lines: 443–444 | key: browser.sources.archivalNeighbors.zero.help -->
+#### Tooltip — Archival Neighbors beside a source, where the count is 0
+<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | VolumeSourcesView.sourceNodeRow | lines: 441–442 | key: browser.sources.archivalNeighbors.zero.help -->
 
-No documents in your indexed volumes cite this collection — indexing more volumes may surface some
+No document in your indexed volumes cites this source as it’s listed here. The list also tries any other names the app knows for it.
 
 <!-- END SOURCE: browser.sources.archivalNeighbors.zero.help -->
 
-#### Archival Neighbors — no documents in your indexed volumes…
-<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | VolumeSourcesView.neighborsAccessibilityLabel | lines: 548–549 | key: browser.sources.archivalNeighbors.zero.accessibility -->
+#### Listed in 131 volumes — what VoiceOver adds to the button
 
-Archival Neighbors — no documents in your indexed volumes cite this collection; indexing more volumes may surface some
+<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | VolumeSourcesView.sourceNodeRow | lines: 515–516 | key: browser.sources.crossVolume.hint | shared: iOS+macOS (single edit point) -->
 
-<!-- END SOURCE: browser.sources.archivalNeighbors.zero.accessibility -->
+Shows the volumes whose Sources have this heading
+
+<!-- END SOURCE: browser.sources.crossVolume.hint -->
+
+#### The Mac’s window of volumes with one heading — with no heading chosen
+
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FRUSExplorerApp | lines: 1498–1499 | key: browser.sources.crossVolume.window.empty.detail | shared: iOS+macOS (single edit point) -->
+
+To list volumes here, open a volume’s Sources. Under a heading, choose the button that says how many volumes list it.
+
+<!-- END SOURCE: browser.sources.crossVolume.window.empty.detail -->
 
 #### No subjects for this volume yet. The Office of the Historian’s…
 <!-- SOURCE: FRUSExplorer/Browser/VolumeSubjectsView.swift | VolumeSubjectsChips.body | lines: 81–82 | key: browser.volume.subjects.none -->
@@ -4231,7 +4337,7 @@ Shows this subject’s reach across the whole series, and finds the documents on
 <!-- END SOURCE: browser.editors.coverage -->
 
 #### This volume’s editors did not publish a list of persons.…
-<!-- SOURCE: FRUSExplorer/Browser/FrontMatterPersonsView.swift | FrontMatterPersonsView.body | lines: 99–100 | key: browser.persons.empty.noEditorList -->
+<!-- SOURCE: FRUSExplorer/Browser/FrontMatterPersonsView.swift | FrontMatterPersonsView.body | lines: 95–96 | key: browser.persons.empty.noEditorList -->
 
 This volume’s editors did not publish a list of persons. Roughly half the corpus has none — they are most common from 1940 onward.
 
@@ -4922,7 +5028,7 @@ Editors’ Annotations Unavailable
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxisViews.swift | key: browser.annotations.unavailable.detail -->
 
-The bundled annotation data could not be loaded. Reinstalling the app restores it.
+The app couldn’t read its data on the editors’ annotations. Quit the app and open it again. If this page still doesn’t load, check for an update to the app.
 
 <!-- END SOURCE: browser.annotations.unavailable.detail -->
 

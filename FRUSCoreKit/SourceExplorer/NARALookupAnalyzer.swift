@@ -51,6 +51,10 @@ public struct NARALookupCandidate: Identifiable, Sendable, Equatable {
     /// answer for since #372 should show that answer immediately, with no API key and no network,
     /// rather than sending the reader to a search field to find what the bundle already holds.
     public let resolution: ArchivalResolution?
+
+    /// The page of the NARA Catalog that shows the record, for a candidate that the bundled indexes resolve: a link beside it needs
+    /// neither a key nor a search. `nil` for one they don't.
+    public var catalogURL: URL? { resolution?.url }
 }
 
 // MARK: - NARALookupAnalyzer
@@ -88,6 +92,7 @@ public struct NARALookupCandidate: Identifiable, Sendable, Equatable {
 ///          indexes it was defaulted to, and the app's two-argument overload passes its stores
 ///          (`NARALookupAnalyzer+App.swift`)
 ///   1.2 — 2026-12-22 (L171, the owner's answer 797): a lot is searched for under the record group its passage prints
+///   1.3 — 2026-12-23 (row L175, the owner's answer 821): `NARALookupCandidate.catalogURL`, for a link to the record found
 public enum NARALookupAnalyzer {
 
     /// How far around the selection the caller should widen, in UTF-16 units.

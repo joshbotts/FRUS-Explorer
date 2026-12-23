@@ -114,6 +114,7 @@ private func plan(inquiry: String? = nil, tiers: [ArchiveVisitTier] = [],
 /// Version history:
 ///   1.0 — 2026-11-24: FRUS Explorer Light's S30b — the derivation moved into FRUSCoreKit over records
 ///   1.1 — 2026-12-22: L171, index version 81 — what a row stored on 1.1's key of a file with a mark answers for
+///   1.2 — 2026-12-23 (row L175): a plan's documents by volume and number
 @Suite("Archive Visit derivation — over the plan's records")
 @MainActor
 struct ArchiveVisitRecordDerivationTests {
@@ -141,6 +142,23 @@ struct ArchiveVisitRecordDerivationTests {
                 == ["dB", "dC"], "the pointed-at channel holds exactly the includeExternalRefs documents")
         #expect(derived.model.referenceCoverage.documentsScanned == 2,
                 "refs are scanned over the refs list only — dA was never scanned")
+    }
+
+    /// Until row L175 a plan went by the letters of the ids, so its targets, its packet and its own list read 1, 10, 100, 2.
+    @Test("A plan lists its documents by volume, and in a volume by number (row L175)")
+    func documentsAreInTheirVolumesOrder() async {
+        let given = ["v2/d3", "v1/d10", "v1/d2", "v1/d373a", "v1/d100", "v1/d1", "v1/d373", "v1/d9", "v10/d1", "v1/ch18"]
+        let listed = ["v1/ch18", "v1/d1", "v1/d2", "v1/d9", "v1/d10", "v1/d100", "v1/d373", "v1/d373a", "v10/d1", "v2/d3"]
+        #expect(DocumentPlace.sorted(given, byKey: \.self) == listed)
+
+        let tuples = given.compactMap(ArchiveVisitDerivation.documentTuple(fromKey:))
+        let stub = RecordDerivationStub(
+            sources: tuples.map { lotRecord($0.volumeId, $0.documentId, lot: "60 D 1") },
+            citations: Dictionary(uniqueKeysWithValues: given.map { ($0, [lotCitation(lot: "60 D 2", norm: "60D2")]) }))
+        let derived = await derive(plan(documents: given.map { seed($0) }), indexed: ["v1", "v2", "v10"], stub: stub)
+        #expect(derived.model.targets.first { $0.key == "lot|60D1" }?.drawnFrom.map(\.id) == listed, "the documents from a file")
+        #expect(derived.model.targets.first { $0.key == "lot|60D2" }?.pointedAt.map { "\($0.volumeId)/\($0.documentId)" } == listed,
+                "the documents whose footnotes cite one")
     }
 
     @Test("The overlay joins stored state, and a key nothing derives is an orphan, kept with its state")

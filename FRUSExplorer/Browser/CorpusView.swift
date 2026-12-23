@@ -509,7 +509,7 @@ struct CorpusView: View {
                         #endif
                     }
                     .help(String(localized: "browser.corpus.tile.archives.help",
-                                 defaultValue: "Volumes filed by the kind of file their documents came from, and the archival collections FRUS drew on"))
+                                 defaultValue: "Volumes filed by the type of source their documents cite, and the archival collections and central-file classes that FRUS drew on"))
 
                     BrowseAxisGridTile(
                         title: String(localized: "browser.corpus.tile.clusters",

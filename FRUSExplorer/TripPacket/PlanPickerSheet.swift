@@ -101,30 +101,9 @@ struct PlanPickerSheet: View {
         String(localized: "archiveVisit.picker.title", defaultValue: "Add to Archives Visit")
     }
 
-    /// The banner: what is being added, under which claims, from where.
-    ///
-    /// The count goes through `CountCopy` (#1374): one document read "Adding 1 documents".
+    /// The banner: what is being added, under which claims, from where (`ArchiveVisitCopy.adding`).
     private var bannerText: String {
-        let count = CountCopy.documents(documents.count)
-        let contribution: String
-        switch (includeSource, includeExternalRefs) {
-        case (true, true):
-            contribution = String(format: String(
-                localized: "archiveVisit.picker.adding.both %@",
-                defaultValue: "Adding %@: archival sources + unprinted references"),
-                count)
-        case (true, false):
-            contribution = String(format: String(
-                localized: "archiveVisit.picker.adding.source %@",
-                defaultValue: "Adding %@: archival sources"),
-                count)
-        default:
-            contribution = String(format: String(
-                localized: "archiveVisit.picker.adding.refs %@",
-                defaultValue: "Adding %@: unprinted references"),
-                count)
-        }
-        return "\(contribution) — \(basis)"
+        ArchiveVisitCopy.adding(documents.count, includeSource: includeSource, includeReferences: includeExternalRefs, basis: basis)
     }
 
     var body: some View {

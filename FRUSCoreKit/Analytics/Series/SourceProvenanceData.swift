@@ -199,7 +199,7 @@ public enum SourceProvenanceCategory: String, CaseIterable, Sendable, Hashable {
                           defaultValue: "Lot Files")
         case .presidentialLibrary:
             return String(localized: "series.provenance.cat.presidentialLibrary",
-                          defaultValue: "Presidential Libraries")
+                          defaultValue: "Presidential and Other Libraries")
         case .naraCollection:
             return String(localized: "series.provenance.cat.naraCollection",
                           defaultValue: "Other NARA Collections")
@@ -217,7 +217,7 @@ public enum SourceProvenanceCategory: String, CaseIterable, Sendable, Hashable {
                           defaultValue: "Previously Published")
         case .unrecognized:
             return String(localized: "series.provenance.cat.unrecognized",
-                          defaultValue: "Other / Unclassified")
+                          defaultValue: "Other Sources")
         }
     }
 
@@ -257,21 +257,13 @@ public enum SourceProvenanceCategory: String, CaseIterable, Sendable, Hashable {
         }
     }
 
-    /// A short label for cramped legends (falls back to `displayName`).
+    /// The name where there is little room for the whole one: the semantic map's color key, a row of Search's facet at the largest
+    /// text sizes, and under a bar on About the Series (row L175, the owner's answer 820). One category has a short name, since
+    /// one doesn't fit there. VoiceOver says ``displayName`` everywhere.
     public var shortName: String {
-        switch self {
-        case .centralDecimalFile:
-            return String(localized: "series.provenance.short.centralDecimalFile",
-                          defaultValue: "Decimal File")
-        case .centralForeignPolicyFile:
-            return String(localized: "series.provenance.short.centralForeignPolicyFile",
-                          defaultValue: "CFPF")
-        case .naraCollection:
-            return String(localized: "series.provenance.short.naraCollection",
-                          defaultValue: "NARA Collections")
-        default:
-            return displayName
-        }
+        self == .presidentialLibrary
+            ? String(localized: "series.provenance.short.presidentialLibrary", defaultValue: "Libraries")
+            : displayName
     }
 }
 

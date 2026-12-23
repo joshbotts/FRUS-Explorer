@@ -138,19 +138,19 @@ struct SeriesAnalyticsExportTests {
     }
 
     /// **Condition 2.** Hiding a category re-bases every share, and the natural aesthetic choice —
-    /// the one-tap "Hide Other / Unclassified" — is exactly the one that silently changes every
+    /// the one-tap "Hide Other Sources" — is exactly the one that silently changes every
     /// number. The disclosure must reach the IMAGE, not only the CSV.
     @Test("A hidden category is disclosed on the plate, not only in the CSV")
     func hiddenCategoryReachesThePlate() {
         let plain = plateA()
-        let filtered = plateA(hidden: ["Other / Unclassified"])
+        let filtered = plateA(hidden: ["Other Sources"])
         let onPlate = filtered.plateLines.filter { $0.role == .caveat }.map(\.text)
-        #expect(onPlate.contains { $0.contains("Re-based") && $0.contains("Other / Unclassified") })
+        #expect(onPlate.contains { $0.contains("Re-based") && $0.contains("Other Sources") })
         #expect(!plain.plateLines.map(\.text).joined().contains("Re-based"),
                 "an unfiltered plate must not claim a re-basing that did not happen")
     }
 
-    /// **Condition 3.** Under 1900 the plate is a solid "Other / Unclassified" wall, which reads as
+    /// **Condition 3.** Under 1900 the plate is a solid "Other Sources" wall, which reads as
     /// *the editors did not say where these came from* when it means *the parser did not classify
     /// these*. That sentence was CSV-only until the figure canvas began printing every caveat.
     @Test("The parser-not-editors sentence reaches the plate")
@@ -255,14 +255,14 @@ struct SeriesAnalyticsExportTests {
         let filtered = SeriesAnalyticsExport.provenance(
             figureTitle: "T", axisLabel: "A", scopeLabel: nil, yearRange: nil,
             counted: Self.provenanceCount, noteCount: 268_757,
-            hiddenCategories: ["Other / Unclassified", "Foreign Archives"])
+            hiddenCategories: ["Other Sources", "Foreign Archives"])
         let text = filtered.extraCaveats.joined(separator: " ")
         #expect(text.contains("Re-based"), """
             Hiding a category re-bases every share over what is left (#236). A table exported \
             under a filter is not a table of shares of all source notes, and only the preamble \
             can say so.
             """)
-        #expect(text.contains("Other / Unclassified"), "the hidden categories must be named")
+        #expect(text.contains("Other Sources"), "the hidden categories must be named")
 
         let unfiltered = SeriesAnalyticsExport.provenance(
             figureTitle: "T", axisLabel: "A", scopeLabel: nil, yearRange: nil,
@@ -275,7 +275,7 @@ struct SeriesAnalyticsExportTests {
     /// none passed, as the app calls it, the list is the reader's own, as `.formatted(.list(type: .and))` joined it before.
     @Test("The hidden categories are listed in the locale passed, and in the reader's own with none passed (#1973)")
     func hiddenCategoriesAreListedInTheLocalePassed() {
-        let hidden = ["Presidential Libraries", "Lot Files", "Intelligence Records"]
+        let hidden = ["Presidential and Other Libraries", "Lot Files", "Intelligence Records"]
         func reBased(_ locale: Locale?, hiding categories: [String] = hidden) -> [String] {
             let statement = locale.map {
                 SeriesAnalyticsExport.provenance(figureTitle: "T", axisLabel: "A", scopeLabel: nil, yearRange: nil,
@@ -287,10 +287,10 @@ struct SeriesAnalyticsExportTests {
             return statement.extraCaveats.filter { $0.hasPrefix("Re-based") }
         }
         #expect(reBased(Locale(identifier: "en_US")).first?
-            .hasPrefix("Re-based: Intelligence Records, Lot Files, and Presidential Libraries are hidden, and every share") == true,
+            .hasPrefix("Re-based: Intelligence Records, Lot Files, and Presidential and Other Libraries are hidden, and every share") == true,
                 "\(reBased(Locale(identifier: "en_US")))")
         #expect(reBased(Locale(identifier: "de_DE")).first?
-            .hasPrefix("Re-based: Intelligence Records, Lot Files und Presidential Libraries are hidden, and every share") == true,
+            .hasPrefix("Re-based: Intelligence Records, Lot Files und Presidential and Other Libraries are hidden, and every share") == true,
                 "\(reBased(Locale(identifier: "de_DE")))")
         #expect(reBased(nil) == reBased(.autoupdatingCurrent))
         #expect(reBased(nil).first?.contains(hidden.sorted().formatted(.list(type: .and))) == true,

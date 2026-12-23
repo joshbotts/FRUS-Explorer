@@ -133,7 +133,8 @@ public enum ArchivalCounts {
     /// `fractionLength` has a *minimum* of zero, so a plain percent style renders the class
     /// lens's 1977–1992 share — 3 documents in 12,697 notes — as "0%", which states that the
     /// rows below account for none of the era while three bars sit under it. Anything below a
-    /// percent says so in words instead. Flows' card says a flow's share the same way (row L176).
+    /// percent says so in words instead. Flows' card says a flow's share the same way (row L176), and Browse ▸
+    /// Archives' volume lists a volume's (row L175).
     ///
     /// - Parameters:
     ///   - share: The share, from 0 to 1.

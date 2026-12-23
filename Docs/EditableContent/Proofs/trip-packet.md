@@ -16,7 +16,7 @@ Every repository, with every deliverable.
 
 ### The packet
 
-> # Archive visit packet: Berlin, 1948
+> # Archives Visit packet: Berlin, 1948
 
 ¶1 · no key: values only
 
@@ -83,7 +83,7 @@ Every repository, with every deliverable.
 ¶11 · no key: values only
 
 > 30 documents published from this file
-> FRUS Explorer gives no box numbers here, because NARA's citation guidance asks that central-file citations carry none. Staff at the pull desk look up the boxes in NARA's own finding aids.
+> FRUS Explorer gives no box numbers here, because NARA's citation guidance asks that central-file citations carry none. You will need them to request records. Look them up in NARA's finding aids in the research room, where staff can help.
 
 ¶12 · no key: values only
 
@@ -114,7 +114,7 @@ Every repository, with every deliverable.
 ¶14 · no key: values only
 
 > 8 documents published from this file · cited in 2 footnotes
-> RG 59 · Entry A1 558 · Records of the Policy Planning Staff, 1947-1953 · NAID 555 · 1947-1953
+> RG 59 · Entry A1 558 · Records of the Policy Planning Staff, 1947-1953 · NAID 555
 > https://catalog.archives.gov/id/555
 > Access: Restricted - Partly. That is the status of Records of the Policy Planning Staff, 1947-1953, one of the 2 series that claim this lot. NARA records no access status for 1 of them.
 
@@ -146,7 +146,7 @@ Every repository, with every deliverable.
 >     https://history.state.gov/historicaldocuments/frus1948v02/d40
 >   - FRUS 1948 II, Document 41, footnote 2.
 >     Cited as: Ibid., CF 2, not printed.
->     (This footnote cites the file as "Ibid.," which refers to the citation in the footnote before it.)
+>     (This footnote cites the file as "Ibid.," which refers to the source cited before it.)
 >     https://history.state.gov/historicaldocuments/frus1948v02/d41
 
 ¶17 · `archiveVisit.seeding.footnote.printed %@ %@`
@@ -230,7 +230,7 @@ Every repository, with every deliverable.
 > Records of interest:
 >   - Central Decimal File 762.00 (30 documents published from this file)
 >   - Lot 64 D 199 (8 documents published from this file · cited in 2 footnotes)
->     RG 59 · Entry A1 558 · Records of the Policy Planning Staff, 1947-1953 · NAID 555 · 1947-1953
+>     RG 59 · Entry A1 558 · Records of the Policy Planning Staff, 1947-1953 · NAID 555
 >     https://catalog.archives.gov/id/555
 >   - Lot 71 D 483 (3 documents published from this file)
 >   - Lot 99 Z 999 (cited in 1 footnote)
@@ -276,26 +276,27 @@ Every repository, with every deliverable.
 > Of the 57 documents this plan is built from, 55 are indexed on this device. Targets from the other 2 may be missing.
 > This plan has 6 research targets. FRUS Explorer found a NARA series for 1 of these targets. It could not place 1 target at any repository. That target is listed under "Confirm before you travel."
 
-¶39 · `archiveVisit.section.unplaced`
+¶39 · `archiveVisit.editor.coverage.some.many` · `archiveVisit.editor.coverage.missing.many` · `archiveVisit.section.unplaced`
 
 > FRUS Explorer read the footnotes of 53 documents. Of those documents, 2 cite a lot file, a library collection, or a central-file class.
 > Only a small minority of FRUS documents cite these kinds of records, so a short list is expected.
 
 ¶40 · no key: values only
 
-> NARA's research-visit guidance requires you to use a digitized or filmed copy where one exists: "Researchers must use microfilm and online resources when those options are available." FRUS Explorer marks each document this applies to under its target above.
+> NARA's research-visit guidance requires you to use a digitized or filmed copy where one exists: "Researchers must use microfilm and online resources when those options are available." FRUS Explorer marks each listed document this applies to, under its target above.
 > FRUS Explorer checked 30 documents that cite a file number. Of those documents, 1 cites a file in a digitized range or on a filmed roll. Another 2 cite files that NARA has partly digitized, but not the parts they name. FRUS Explorer checks only two kinds of copy: NARA's scans of decimal-file ranges, and the M862 microfilm rolls of the 1906–1910 Numerical File. A record it does not mark may still have been filmed or scanned, so confirm with staff.
 > When you cite a digitized or filmed record, NARA's guidance asks for the microfilm publication number. For a record you read online, it asks for a full citation, not just the URL.
 
 ¶41 · no key: values only
 
-> The one series this packet cites is restricted or has no recorded access status.
+> The one series that FRUS Explorer matched to this plan's source notes is restricted or has no recorded access status.
 > That count leaves out 1 lot file that NARA divides across several series.
 > NARA's catalog records an access status for 1 of the 2 series that claim it.
 > In that lot, at least one series that claims it is restricted or has no recorded access status.
 > The row of each affected target gives its access status. Staff cannot pull records from a closed series, so ask about these series in your inquiry, before you arrive.
 > A series with no recorded access status is one that NARA has not ruled on, not one that is open.
-> 4 documents cite no series that FRUS Explorer could match, so their access is unknown.
+> This plan also cites the Department of State's central files, which NARA's catalog lists as partly restricted.
+> FRUS Explorer found no source note for 4 of this plan's documents, so their access is unknown.
 
 ¶42 · no key: values only
 
@@ -361,7 +362,7 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 
 ### The packet
 
-> # Archive visit packet: Berlin, 1948
+> # Archives Visit packet: Berlin, 1948
 
 ¶1 · no key: values only
 
@@ -448,26 +449,27 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 > This plan has 6 research targets. FRUS Explorer found a NARA series for 1 of these targets. It could not place 1 target at any repository. That target is listed under "Confirm before you travel" in the export of the whole plan.
 > This export leaves out 4 targets at other repositories.
 
-¶16 · `archiveVisit.section.unplaced`
+¶16 · `archiveVisit.editor.coverage.some.many` · `archiveVisit.editor.coverage.missing.many` · `archiveVisit.section.unplaced`
 
 > FRUS Explorer read the footnotes of 53 documents. Of those documents, 2 cite a lot file, a library collection, or a central-file class.
 > Only a small minority of FRUS documents cite these kinds of records, so a short list is expected.
 
 ¶17 · no key: values only
 
-> NARA's research-visit guidance requires you to use a digitized or filmed copy where one exists: "Researchers must use microfilm and online resources when those options are available." FRUS Explorer marks each document this applies to under its target above.
+> NARA's research-visit guidance requires you to use a digitized or filmed copy where one exists: "Researchers must use microfilm and online resources when those options are available." FRUS Explorer marks each listed document this applies to, under its target above.
 > FRUS Explorer checked 30 documents that cite a file number. Of those documents, 1 cites a file in a digitized range or on a filmed roll. Another 2 cite files that NARA has partly digitized, but not the parts they name. FRUS Explorer checks only two kinds of copy: NARA's scans of decimal-file ranges, and the M862 microfilm rolls of the 1906–1910 Numerical File. A record it does not mark may still have been filmed or scanned, so confirm with staff.
 > When you cite a digitized or filmed record, NARA's guidance asks for the microfilm publication number. For a record you read online, it asks for a full citation, not just the URL.
 
 ¶18 · no key: values only
 
-> The one series this packet cites is restricted or has no recorded access status.
+> The one series that FRUS Explorer matched to this plan's source notes is restricted or has no recorded access status.
 > That count leaves out 1 lot file that NARA divides across several series.
 > NARA's catalog records an access status for 1 of the 2 series that claim it.
 > In that lot, at least one series that claims it is restricted or has no recorded access status.
 > The row of each affected target gives its access status. Staff cannot pull records from a closed series, so ask about these series in your inquiry, before you arrive.
 > A series with no recorded access status is one that NARA has not ruled on, not one that is open.
-> 4 documents cite no series that FRUS Explorer could match, so their access is unknown.
+> This plan also cites the Department of State's central files, which NARA's catalog lists as partly restricted.
+> FRUS Explorer found no source note for 4 of this plan's documents, so their access is unknown.
 
 ¶19 · no key: values only
 

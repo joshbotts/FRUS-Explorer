@@ -2668,7 +2668,7 @@ struct EdgeContextView: View {
 extension DisplayNode {
     /// The SF Symbol drawn inside this node's circle.
     ///
-    /// The archive glyph — the same one "View in National Archives Catalog" uses — goes on BOTH
+    /// The archive glyph — the same one "View in NARA Catalog" uses — goes on BOTH
     /// archival kinds, a unit and a central-file class, through ``terminatesWalk``. Until
     /// 2026-09-30 it read ``isUnit``, which is false for a class, so a class node was teal but drew
     /// `doc.text`, the glyph of a downloaded document, and the graph help's "Teal nodes with the

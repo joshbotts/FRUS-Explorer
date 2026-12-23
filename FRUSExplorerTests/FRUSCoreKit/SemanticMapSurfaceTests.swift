@@ -957,10 +957,23 @@ struct SemanticMapSurfaceTests {
         #expect(named[3] == SemanticMapColouring.hsb(hue: 0.52, saturation: 0.55, brightness: 0.95, alpha: 0.75))
         // The new one: a third blue, one step from the decimal file's on the other side.
         #expect(named[2] == SemanticMapColouring.hsb(hue: 0.64, saturation: 0.55, brightness: 0.95, alpha: 0.75))
-        // "Other / Unclassified" stays last and stays the dim one.
+        // "Other Sources" stays last and stays the dim one.
         #expect(named[11] == SemanticMapColouring.hsb(hue: 0.10, saturation: 0.12, brightness: 0.62, alpha: 0.75))
         // Nothing past the legend is a category colour: the filler is the absence slot's.
         #expect(palette[12...].allSatisfy { $0 == palette[0] })
+    }
+
+    /// The key draws a short name for the one type of source whose whole name is wider than its column, and every other entry as the
+    /// legend has it, which is what VoiceOver says (row L175, the owner's answer 820).
+    @Test("The map's key shortens one name")
+    @MainActor
+    func keyShortensOneName() {
+        for lens in SemanticMapLens.allCases {
+            let changed = zip(lens.keyNames, lens.legend).filter { $0 != $1 }
+            #expect(lens.keyNames.count == lens.legend.count)
+            #expect(changed.map(\.0) == (lens == .provenance ? ["Libraries"] : []), "\(lens.displayName): \(changed)")
+            #expect(changed.map(\.1) == (lens == .provenance ? ["Presidential and Other Libraries"] : []))
+        }
     }
 
     /// The caption under the provenance lens states two measured figures: how many volumes the

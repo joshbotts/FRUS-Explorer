@@ -2535,7 +2535,37 @@ struct W17RouteArmsTests {
             let ids = Set(result.documents.map(\.documentId))
             #expect(ids.contains("d2"), "same P-reel segment (P820123) must cohort")
             #expect(!ids.contains("d3"), "a different film segment is not a neighbor")
-            #expect(result.basis == "CFPF film P820123")
+            #expect(result.basis == "Central Foreign Policy File, film P820123")
+        }
+    }
+
+    /// Why an anchored list is empty is read from the stored note, by Source Explorer's rule (row L175): a document with no note
+    /// and one whose note names nothing the app matches have nothing to match on, and a document alone in its class, whose query
+    /// names no basis, was looked for. All three gave the list an empty result with no basis.
+    @Test("An empty neighbors list knows whether the document could be matched")
+    func anEmptyListKnowsWhy() async throws {
+        try await withTempDir { dir in
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            let volDir = dir.appendingPathComponent("volumes")
+            try writeTEIVolume(
+                to: volDir.appendingPathComponent("frus1961-63v25.xml"),
+                volumeId: "frus1961-63v25",
+                documents: [
+                    ("d1", "<head>1. Editorial Note</head><p>No source note.</p>"),
+                    ("d2", "<head>2. Memo</head><note type=\"source\">Source: see footnote 3.</note><p>Second.</p>"),
+                    ("d3", "<head>3. Memo</head><note type=\"source\">Source: National Archives, RG 59, Central Files, 511.00/9–2861. Confidential.</note><p>Third.</p>"),
+                    ("d4", "<head>4. Memo</head><note type=\"source\">Source: Department of State, S/S–NSC Files: Lot 63 D 351, NSC 5429 Series. Top Secret.</note><p>Fourth.</p>"),
+                ]
+            )
+            try await pipeline.indexVolume("frus1961-63v25")
+            for (id, expected) in [("d1", SourceExplorerPanels.RelatedEmptyState.noSourceNote), ("d2", .unmatched),
+                                   ("d3", .noNeighbors), ("d4", .noNeighbors)] {
+                let found = try await pipeline.archivalNeighbors(forVolumeId: "frus1961-63v25", documentId: id)
+                #expect(found.documents.isEmpty, "\(id) has a neighbor, so the test asks nothing of it")
+                #expect(try await pipeline.archivalNeighborsEmptyState(forVolumeId: "frus1961-63v25", documentId: id) == expected, "\(id)")
+            }
+            // A document the index doesn't hold has no note to read.
+            #expect(try await pipeline.archivalNeighborsEmptyState(forVolumeId: "frus1961-63v25", documentId: "d99") == .noSourceNote)
         }
     }
 
@@ -2564,7 +2594,7 @@ struct W17RouteArmsTests {
 
             let onTheNReel = try await pipeline.archivalNeighbors(forVolumeId: "frus1981-88v04", documentId: "d1")
             #expect(onTheNReel.documents.map(\.documentId) == ["d2"])
-            #expect(onTheNReel.basis == "CFPF film N850001")
+            #expect(onTheNReel.basis == "Central Foreign Policy File, film N850001")
             let onThePReel = try await pipeline.archivalNeighbors(forVolumeId: "frus1981-88v04", documentId: "d4")
             #expect(onThePReel.documents.map(\.documentId) == ["d3"], "d6's remark cites that film, and its own citation gives none")
 
@@ -3926,6 +3956,26 @@ struct VolumeSourceMatcherTests {
         let rgTarget = VolumeSourcesView.makeNeighborsTarget(for: rgSeries, volumeId: "frus1969-76v01")
         #expect(rgTarget?.recordGroup == "84" && rgTarget?.series == "Moscow Embassy Files")
         #expect(rgTarget?.repository == nil)
+
+        // A bureau's file is matched by its own words, not by the bureau's name, which the parser gives it for a series: it showed
+        // the documents of the bureau's other files (row L175). The bureau's own entry, and a series that a bureau is part of, keep
+        // theirs, and so does a file with a lot number, which is matched on that.
+        let india = "India political files for 1970, maintained by the Office of India, Nepal, and Sri Lanka Affairs, Bureau of Near "
+            + "Eastern and South Asian Affairs"
+        for (series, text, lot, expected) in [
+            ("Bureau of Near Eastern and South Asian Affairs", india, nil, india),
+            ("Department of State", "Files of the Office of Public Opinion Studies, Bureau of Public Affairs, Department of State", nil,
+             "Files of the Office of Public Opinion Studies, Bureau of Public Affairs, Department of State"),
+            ("Bureau of Intelligence and Research", "Bureau of Intelligence and Research, INR/IL Historical Files", nil,
+             "Bureau of Intelligence and Research"),
+            ("Records of the Bureau of Intelligence and Research", "Entry 5339, Records of the Bureau of Intelligence and Research", nil,
+             "Records of the Bureau of Intelligence and Research"),
+            ("Bureau of Near Eastern and South Asian Affairs", india, "74 D 17", "Bureau of Near Eastern and South Asian Affairs"),
+        ] as [(String, String, String?, String)] {
+            let entry = VolumeSourceEntry(kind: .item, depth: 2, repository: "Department of State", recordGroup: "59", lotFile: lot,
+                                          seriesName: series, rawText: text)
+            #expect(VolumeSourcesView.makeNeighborsTarget(for: entry, volumeId: "frus1969-76v11")?.series == expected, "\(text)")
+        }
 
         // No key on any path → no affordance.
         let keyless = VolumeSourceEntry(kind: .item, rawText: "Miscellaneous records")
@@ -8891,6 +8941,52 @@ struct BatchedNeighborCountTests {
         }
     }
 
+    /// A volume's list prints a mark after a source's name, and the index stores what a note names without it (row L175, the
+    /// owner's answer 820). The number beside the source and the list its button opens look again without the mark, where the name
+    /// as printed finds nothing.
+    @Test("A source whose name the list prints with a mark after it finds its documents")
+    func lastMarkIsTakenOffWhereTheNameFindsNothing() async throws {
+        try await withTempDir { dir in
+            let pipeline = try await indexAllFamiliesFixture(dir: dir)
+            for (series, repository, recordGroup, expected, basis) in [
+                ("National Security File:", "Johnson Library", nil, 2, "Johnson Library: National Security File"),
+                ("Moscow Embassy Files.", nil, "84", 2, "RG 84: Moscow Embassy Files"),
+                ("Moscow Embassy Files,", nil, "84", 2, "RG 84: Moscow Embassy Files"),
+                ("Moscow Embassy Files;", nil, "84", 2, "RG 84: Moscow Embassy Files"),
+                // No mark, or one that is not the last: as before.
+                ("Moscow Embassy Files", nil, "84", 2, "RG 84: Moscow Embassy Files"),
+                ("Files: Moscow", nil, "84", 0, "RG 84: Files: Moscow"),
+                ("Warnke Papers,", "Johnson Library", nil, 0, "Johnson Library: Warnke Papers,"),
+            ] as [(String, String?, String?, Int, String)] {
+                let key = try #require(IndexingPipeline.neighborCountKey(
+                    forLotFile: nil, recordGroup: recordGroup, series: series, repository: repository))
+                let counts = try await pipeline.archivalNeighborCounts(forKeys: [key])
+                #expect(counts == [key: expected], "\(series)")
+                let list = try await pipeline.archivalNeighbors(forLotFile: nil, recordGroup: recordGroup, series: series,
+                                                                repository: repository)
+                #expect(list.totalCount == expected && list.basis == basis, "\(series): \(list.totalCount), \(list.basis ?? "nil")")
+            }
+        }
+    }
+
+    /// The name as printed comes first: a document whose note names a series with the mark is found by it, and the series without
+    /// it isn't counted in.
+    @Test("A name that finds documents as it is printed is left as it is")
+    func lastMarkStaysWhereTheNameFindsSomething() async throws {
+        try await withTempDir { dir in
+            let pipeline = try await indexAllFamiliesFixture(dir: dir)
+            var db: OpaquePointer?
+            try #require(sqlite3_open(dir.appendingPathComponent("test.sqlite").path, &db) == SQLITE_OK)
+            defer { sqlite3_close_v2(db) }
+            try #require(sqlite3_exec(db, "UPDATE document_sources SET series_name = 'Moscow Embassy Files.' WHERE document_id = 'd7'",
+                                      nil, nil, nil) == SQLITE_OK && sqlite3_changes(db) == 1)
+            let key = try #require(IndexingPipeline.neighborCountKey(forLotFile: nil, recordGroup: "84", series: "Moscow Embassy Files."))
+            #expect(try await pipeline.archivalNeighborCounts(forKeys: [key]) == [key: 1])
+            let list = try await pipeline.archivalNeighbors(forLotFile: nil, recordGroup: "84", series: "Moscow Embassy Files.")
+            #expect(list.documents.map(\.documentId) == ["d7"])
+        }
+    }
+
     @Test("neighborCountKey mirrors the matcher's most-specific-first path selection")
     func keySelectionOrder() {
         // Lot outranks everything.
@@ -9518,6 +9614,68 @@ struct UnfinishedStoreTests {
             #expect(await pipeline.finishIndexing(of: waiting) == ["frusagain"])
             #expect(try pipeline.isStoreUnfinished("frusagain") == false)
             #expect(try await pipeline.cachedVolumeStructure(forVolumeId: "frusagain") != nil)
+        }
+    }
+
+    /// What a page of the volume's front matter would be told from inside a pass.
+    private struct Told: Equatable, Sendable { var isIndexed, persons, sources: Bool }
+
+    /// Keeps what the hook saw after each batch.
+    private actor Seen {
+        private(set) var told: [Told] = []
+        func keep(_ one: Told) { told.append(one) }
+    }
+
+    /// A volume reads as indexed from its first stored documents on, and a pass stores its lists of persons and of sources at its
+    /// end. A page that drew them by `isVolumeIndexed(_:)` said in between that the editors had published none (row L175).
+    @Test("A volume's lists of persons and of sources can be shown once they are there, and not from its first documents on (row L175)")
+    func frontMatterListsWaitForTheirOwnRows() async throws {
+        try await withTempDir { dir in
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            let volDir = dir.appendingPathComponent("volumes")
+            func write(_ volumeId: String, front: String) throws {
+                let documents = (1...3).map { "<div type=\"document\" xml:id=\"d\($0)\"><head>Paper \($0)</head><p>Text.</p></div>" }
+                try """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <TEI xmlns="http://www.tei-c.org/ns/1.0" xml:id="\(volumeId)">
+                      <teiHeader><fileDesc><titleStmt><title>\(volumeId)</title></titleStmt></fileDesc></teiHeader>
+                      <text><front>\(front)</front><body>\(documents.joined())</body></text>
+                    </TEI>
+                    """.write(to: volDir.appendingPathComponent("\(volumeId).xml"), atomically: true, encoding: .utf8)
+            }
+            try write("fruslists", front: """
+                <div type="section" subtype="sources" xml:id="sources"><head>Sources</head>
+                  <list type="sources"><item><hi rend="strong">Department of State</hi>
+                    <list><item>Conference Files: Lot 66 D 110</item></list></item></list></div>
+                <div type="section" subtype="persons" xml:id="persons"><head>Persons</head>
+                  <list type="names"><item><hi rend="strong"><persName xml:id="p_RD1">Rusk, Dean</persName>,</hi> Secretary of State</item></list></div>
+                """)
+            try write("frusnolists", front: "")
+
+            let seen = Seen()
+            await pipeline.setTestBatchSize(2)
+            await pipeline.setDocumentBatchStoredTestHook { [unowned pipeline] volumeId, _ in
+                await seen.keep(Told(isIndexed: (try? pipeline.isVolumeIndexed(volumeId)) == true,
+                                     persons: (try? pipeline.canShow(.persons, of: volumeId)) == true,
+                                     sources: (try? pipeline.canShow(.sources, of: volumeId)) == true))
+            }
+            #expect(try !pipeline.canShow(.persons, of: "fruslists") && !pipeline.canShow(.sources, of: "fruslists"), "before any pass")
+
+            try await pipeline.indexVolume("fruslists")
+            #expect(await seen.told == [Told](repeating: Told(isIndexed: true, persons: false, sources: false), count: 2),
+                    "the volume reads as indexed after each batch of its documents, and neither list is there yet")
+            #expect(try pipeline.canShow(.persons, of: "fruslists") && pipeline.canShow(.sources, of: "fruslists"))
+            #expect(try await pipeline.volumeSources(forVolumeId: "fruslists").isEmpty == false, "the fixture prints a list the index reads")
+
+            // Indexed again: its lists stand until the new ones take their place, though its pass isn't finished.
+            try await pipeline.indexVolume("fruslists")
+            #expect(await Array(seen.told.suffix(2)) == [Told](repeating: Told(isIndexed: true, persons: true, sources: true), count: 2))
+
+            // A volume that prints neither: once its pass has finished there is nothing to wait for.
+            try await pipeline.indexVolume("frusnolists")
+            #expect(await Array(seen.told.suffix(2)) == [Told](repeating: Told(isIndexed: true, persons: false, sources: false), count: 2))
+            #expect(try pipeline.canShow(.persons, of: "frusnolists") && pipeline.canShow(.sources, of: "frusnolists"))
+            await pipeline.setDocumentBatchStoredTestHook(nil)
         }
     }
 
@@ -11171,6 +11329,14 @@ struct ArchivalNeighbourOrderTests {
 
         // Ids that differ only in their zeros, or not at all in their numbers, still have one order.
         #expect(try sorted(["d7", "d007", "D7"]) == ["D7", "d007", "d7"])
+
+        // The rule in Swift, for the lists that are sorted there, is the same rule (row L175).
+        func bySwift(_ ids: [String]) -> [String] {
+            DocumentPlace.sorted(ids) { "frus1969-76v01/\($0)" }
+        }
+        #expect(bySwift(inOrder.sorted()) == inOrder)
+        #expect(bySwift(inOrder.reversed()) == inOrder)
+        #expect(bySwift(["d7", "d007", "D7"]) == ["D7", "d007", "d7"])
     }
 }
 

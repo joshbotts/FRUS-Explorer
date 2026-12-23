@@ -67,6 +67,9 @@ import SourceNoteKit
 ///          spelling answers for it
 ///   2.11 — L167 (the owner's answer 741): a lot is called by the name FRUS prints just before its number, by its
 ///          number alone where its notes print none or don't agree on one, and a CIA job is called a job
+///   2.12 — 2026-12-23 (row L175, the owner's answer 816): a document of the Central Foreign Policy File that the Department
+///          of State still holds is neither at College Park nor unplaced, its file is named in full, and the counts of what was
+///          read leave out a volume this device hasn't indexed
 @Suite("Trip packet builder (#830 T-2)")
 struct TripPacketBuilderTests {
 
@@ -412,6 +415,65 @@ struct TripPacketBuilderTests {
         #expect(target.form == .raw)
     }
 
+    // MARK: - What the Department of State still holds (row L175)
+
+    /// Four documents of the Central Foreign Policy File, as the index stores them: one of 1982, two of 1979 on film shot from
+    /// 1980 on, one of 1979 with no film number, and one of 1977 on that year's film. The first three are the
+    /// Department's, and the packet put all of them at College Park.
+    @MainActor
+    @Test("A document the Department of State still holds is not placed at College Park", arguments: [
+        ("frus1981-88v13", "d80", "1982-04-13", "CFPF",
+         "Source: Department of State, Central Foreign Policy File, [no film number]. Secret; Immediate; Nodis.", true,
+         "Central Foreign Policy File, RG 59, Department of State"),
+        ("frus1977-80v19", "d479", "1979-12-12", "CFPF P800005–0443",
+         "Source: National Archives, RG 59, Central Foreign Policy File, P800005–0443. Confidential.", true,
+         "Central Foreign Policy File, film P800005–0443, RG 59, Department of State"),
+        ("frus1977-80v18", "d12", "1979-01-15", "CFPF P890025–2682",
+         "Source: National Archives, RG 59, Central Foreign Policy File, P890025–2682. Confidential.", true,
+         "Central Foreign Policy File, film P890025–2682, RG 59, Department of State"),
+        ("frus1977-80v09Ed2", "d282", "1979-08-16", "CFPF",
+         "Source: National Archives, RG 59, Central Foreign Policy File, [no film number]. Secret; Cherokee; Immediate; Nodis.", false,
+         "Central Foreign Policy File, RG 59, Department of State"),
+        ("frus1977-80v08", "d35", "1977-05-18", "CFPF D770176–0415",
+         "Source: National Archives, RG 59, Central Foreign Policy File, D770176–0415. Limited Official Use; Immediate.", false,
+         "Central Foreign Policy File, film D770176–0415, RG 59, Department of State"),
+    ] as [(String, String, String, String, String, Bool, String)])
+    func foreignPolicyFileCustody(_ volume: String, _ document: String, _ day: String, _ series: String, _ note: String,
+                                  _ stillAtState: Bool, _ label: String) async throws {
+        let stub = Stub(sources: [record(volume, document, era: "cfpf", repository: "Department of State", series: series, rawText: note)],
+                        dates: ["\(volume)/\(document)": date(day)])
+        let model = await TripPacketBuilder.build(documents: [(volume, document)], researchQuestion: nil, dataSource: stub)
+        let target = try #require(model.targets.first)
+        #expect(target.label == label)
+        #expect(target.key == "r|\(note)", "no stored key moves")
+        #expect(target.isStillAtState == stillAtState, "\(target.facility)")
+        #expect(target.canHeadChapter == !stillAtState, "\(target.facility)")
+        #expect(model.repositoryNames == (stillAtState ? [] : [ResearchFacilityResolver.collegePark]))
+        #expect(model.needingConfirmation.isEmpty, "where the records are is known: \(model.needingConfirmation.map(\.label))")
+    }
+
+    /// A plan syncs to every device, and each has its own volumes. The builder is handed the plan's documents whole, and it
+    /// counted those of a volume this device hasn't indexed as documents with no source note whose footnotes it had read.
+    @MainActor
+    @Test("What was read is counted over the volumes this device has indexed")
+    func countsCoverIndexedVolumesAlone() async {
+        let stub = Stub(sources: [record("v1", "d1", era: "decimal", rawText: "Department of State, Central Files, 762.00/2-148")])
+        let documents = [("v1", "d1"), ("v1", "d2"), ("v2", "d1"), ("v2", "d2"), ("v2", "d3")]
+        func model(indexed: Set<String>?) async -> TripPacketModel {
+            await TripPacketBuilder.build(sourceDocuments: documents, referenceDocuments: documents, researchQuestion: nil,
+                                          dataSource: stub, indexes: .bundled, indexedVolumeIds: indexed)
+        }
+        let one = await model(indexed: ["v1"])
+        #expect(one.triage.unresolvedDocumentCount == 1, "v1's d2 prints no source note; the app can't tell of v2's three")
+        #expect(one.referenceCoverage.documentsScanned == 2)
+        let both = await model(indexed: ["v1", "v2"])
+        #expect(both.triage.unresolvedDocumentCount == 4)
+        #expect(both.referenceCoverage.documentsScanned == 5)
+        let unstated = await model(indexed: nil)
+        #expect(unstated.triage.unresolvedDocumentCount == 4 && unstated.referenceCoverage.documentsScanned == 5,
+                "a caller that names no volumes gives only what it has read")
+    }
+
     // MARK: - The refs channel
 
     /// The pointed-at channel: a class citation is a target of its own, keyed as a source note's
@@ -459,6 +521,21 @@ struct TripPacketBuilderTests {
         // d2's only reference is a class citation, which counts since L63; both were scanned.
         #expect(model.referenceCoverage.documentsWithReferences == 2)
         #expect(model.referenceCoverage.documentsScanned == 2)
+    }
+
+    /// The footnote a citation is in is carried from the index, so two citations in one footnote are counted as one (row L175).
+    @MainActor
+    @Test("The refs channel carries which footnote each citation is in")
+    func refsChannelCarriesTheFootnote() async throws {
+        func cites(_ ordinal: Int, _ words: String) -> ExternalCitation {
+            ExternalCitation(anchor: "lotFile", repository: "Department of State", collection: nil, lotFile: "64 D 199",
+                             lotFileNorm: "64D199", fileId: nil, inherited: false, rawText: words, noteOrdinal: ordinal, noteLabel: "2")
+        }
+        let stub = Stub(citations: ["v1/d1": [cites(1, "Lot 64 D 199, CF 1"), cites(1, "Lot 64 D 199, CF 2"), cites(3, "Lot 64 D 199, CF 3")]])
+        let model = await TripPacketBuilder.build(documents: [("v1", "d1")], researchQuestion: nil, dataSource: stub)
+        let lot = try #require(model.targets.first)
+        #expect(lot.pointedAt.map(\.noteOrdinal) == [1, 1, 3])
+        #expect(lot.footnoteCount == 2)
     }
 
     /// Decision 191 (index version 76) gives the pointed-at table two kinds of row more. A
@@ -1448,7 +1525,7 @@ struct TripPacketBuilderTests {
         #expect(target.form.rawValue == "parisPeaceConference")
         #expect(target.drawnFrom.count == 2)
         #expect(target.resolution?.naId == "638859" && target.resolution?.recordGroup == "256")
-        #expect(target.recordsLine?.contains("General Records") == true, "\(target.recordsLine ?? "no records line")")
+        #expect(target.recordsLine == "RG 256 · General Records · NAID 638859 · 1918–1931")
         #expect(byKey["class|861.00"]?.label == "Central Decimal File 861.00")
         let rows = TripPacketExporter(model: model, projectName: "Paris").targetRows(target).joined(separator: "\n")
         #expect(rows.contains("638858") && rows.contains("M820"), "\(rows)")
@@ -1474,6 +1551,26 @@ struct TripPacketBuilderTests {
         #expect(target.form.rawValue == "numericalFileCase")
         #expect(target.drawnFrom.count == 2)
         #expect(target.resolution?.naId == "654171")
+        // The whole line, which gave the years twice once the series' facts had them (row L175). 2,431 documents of 1907 to 1911
+        // have such a target.
+        #expect(target.recordsLine == "RG 59 · Numerical File, 1906–1910 · NAID 654171")
+        #expect(model.groups.map(\.recordsLine) == [target.recordsLine], "a group's line is the target's")
+    }
+
+    /// The years are left off only where the title ends with them. A host that has no facts for the series gives none, and the title
+    /// still has its own.
+    @MainActor
+    @Test("A records line gives a series' years once")
+    func recordsLineGivesTheYearsOnce() {
+        let numerical = TripPacketBuilder.numericalFileResolution
+        let line = "RG 59 · Numerical File, 1906–1910 · NAID 654171"
+        #expect(TripPacketModel.recordsLine(resolution: numerical, seriesYears: "1906–1910") == line)
+        #expect(TripPacketModel.recordsLine(resolution: numerical, seriesYears: nil) == line)
+        // Years other than the title's are worth saying, and so are those of a title that has none.
+        #expect(TripPacketModel.recordsLine(resolution: numerical, seriesYears: "1906–1912") == line + " · 1906–1912")
+        #expect(TripPacketModel.recordsLine(resolution: ParisPeaceRecords.generalRecordsResolution, seriesYears: "1918–1931")
+                == "RG 256 · General Records · NAID 638859 · 1918–1931")
+        #expect(TripPacketModel.recordsLine(resolution: nil, seriesYears: "1906–1910") == nil)
     }
 
     /// A plan row stored on a class's old spelling answers for the class's one spelling (L72, the owner's answer of

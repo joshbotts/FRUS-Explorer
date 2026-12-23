@@ -346,7 +346,7 @@ Its CSV does not print: `# Year range: 1861–1993`
 
 ¶3 · caveat · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.provenanceTrend.decades` · `series.plate.provenanceTrend.bands`
 
-> FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other / Unclassified” marks a note it could not sort, not a missing one.
+> FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other Sources” marks a note it could not sort, not a missing one.
 
 ¶4 · caveat · `series.plate.provenance.sorted` · `series.plate.provenance.unsorted`
 
@@ -375,7 +375,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Method and caveats
 # Dating: each source note counts in the decade of the middle year its volume covers. A volume’s years are those in its title, narrowed to its documents’ own years where the two overlap. The trend starts in 1900. The volumes for 1906 and earlier print no source notes.
 # Corpus: these figures come from the source notes of the whole published FRUS series, as counted on December 23, 2026: 478 volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
-# Unit: 264,628 source notes that FRUS Explorer read. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” marks a note FRUS Explorer could not sort, not a missing one.
+# Unit: 264,628 source notes that FRUS Explorer read. A source note is the citation naming where a document’s archival original was found. “Other Sources” marks a note FRUS Explorer could not sort, not a missing one.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
@@ -463,7 +463,7 @@ Its plate does not print: “Whole corpus · 1861–1993 · Colored by kind of c
 
 Its plate does not print: “The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 23, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
 
-Its plate does not print: “FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other / Unclassified” marks a note it could not sort, not a missing one.”
+Its plate does not print: “FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other Sources” marks a note it could not sort, not a missing one.”
 
 ```text
 # Figure: The documentary base by decade
@@ -916,7 +916,7 @@ Its CSV does not print: `# Year range: 1961–1963`
 
 ¶3 · caveat · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.provenanceTrend.decades` · `series.plate.provenanceTrend.bands`
 
-> FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other / Unclassified” marks a note it could not sort, not a missing one.
+> FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other Sources” marks a note it could not sort, not a missing one.
 
 ¶4 · caveat · `series.plate.provenance.sorted` · `series.plate.provenance.unsorted`
 
@@ -950,7 +950,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Dating: each source note counts in the decade of the middle year its volume covers. A volume’s years are those in its title, narrowed to its documents’ own years where the two overlap. The trend starts in 1900. The volumes for 1906 and earlier print no source notes.
 # Corpus: these figures come from the source notes of the whole published FRUS series, as counted on December 23, 2026: 478 volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 # Scoped to 1961-63: every figure below is counted again from that subset’s volumes alone, so it cannot be compared with a whole-series export.
-# Unit: 9,715 source notes that FRUS Explorer read. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” marks a note FRUS Explorer could not sort, not a missing one.
+# Unit: 9,715 source notes that FRUS Explorer read. A source note is the citation naming where a document’s archival original was found. “Other Sources” marks a note FRUS Explorer could not sort, not a missing one.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
@@ -1039,7 +1039,7 @@ Its plate does not print: “1961-63 · 1961–1963 · Colored by kind of collec
 
 Its plate does not print: “The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 23, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
 
-Its plate does not print: “FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other / Unclassified” marks a note it could not sort, not a missing one.”
+Its plate does not print: “FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other Sources” marks a note it could not sort, not a missing one.”
 
 ```text
 # Figure: The documentary base by decade
@@ -1498,7 +1498,7 @@ Its CSV does not print: `# Year range: 1861–1993`
 
 ¶3 · caveat · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.provenanceTrend.decades` · `series.plate.provenanceTrend.bands`
 
-> FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other / Unclassified” marks a note it could not sort, not a missing one.
+> FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other Sources” marks a note it could not sort, not a missing one.
 
 ¶4 · caveat · `series.plate.provenance.sorted` · `series.plate.provenance.unsorted`
 
@@ -1532,7 +1532,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Dating: each source note counts in the decade of the middle year its volume covers. A volume’s years are those in its title, narrowed to its documents’ own years where the two overlap. The trend starts in 1900. The volumes for 1906 and earlier print no source notes.
 # Corpus: these figures come from the source notes of the whole published FRUS series, as counted on December 23, 2026: 478 volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 # Scoped to Arms Control and Disarmament · Nuclear Weapons: every figure below is counted again from that subset’s volumes alone, so it cannot be compared with a whole-series export.
-# Unit: 142,876 source notes that FRUS Explorer read. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” marks a note FRUS Explorer could not sort, not a missing one.
+# Unit: 142,876 source notes that FRUS Explorer read. A source note is the citation naming where a document’s archival original was found. “Other Sources” marks a note FRUS Explorer could not sort, not a missing one.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
@@ -1621,7 +1621,7 @@ Its plate does not print: “Arms Control and Disarmament · Nuclear Weapons · 
 
 Its plate does not print: “The figure covers the source notes in the 478 volumes that carry them, as FRUS Explorer counted the series on December 23, 2026. It places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
 
-Its plate does not print: “FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other / Unclassified” marks a note it could not sort, not a missing one.”
+Its plate does not print: “FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other Sources” marks a note it could not sort, not a missing one.”
 
 ```text
 # Figure: The documentary base by decade

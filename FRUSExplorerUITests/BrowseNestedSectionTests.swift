@@ -168,6 +168,7 @@ import notify
 ///   1.9 — 2026-12-22 (L173, answer 799): a compilation open before there is an index says "Preparing
 ///          your index…", where it said "Search Index Unavailable" of that and of an index that would
 ///          not open
+///   1.10 — row L175: a volume's Persons and Sources before it is indexed, two tests; the walk to the volume's page is a step of its own
 //
 // Note: the XCUI APIs are main-actor isolated, so the class is `@MainActor` and overrides the ASYNC
 // `setUp`/`tearDown` (see the note at the head of `UIObstructionTests`).
@@ -231,7 +232,7 @@ final class BrowseNestedSectionTests: XCTestCase {
 
     /// The banner a compilation shows while its volume is not indexed, and the one it shows until the
     /// app has its index.
-    private static let indexRequiredLabel = "Index Required"
+    private static let indexRequiredLabel = "Not Indexed Yet"
     private static let preparingIndexLabel = "Preparing your index…"
 
     /// The title of the live progress a compilation shows while its volume is indexed from it.
@@ -354,6 +355,40 @@ final class BrowseNestedSectionTests: XCTestCase {
     ///     kick exists for (round 4).
     private func navigateToSeededCompilation(requireIndexNow: Bool = false,
                                              tapIndexNow: Bool = true) {
+        navigateToSeededVolume()
+
+        let compilationRow = row(containing: Self.compilationTitle)
+        scrollDownUntil(compilationRow, attempts: 8)
+        XCTAssertTrue(compilationRow.waitForExistence(timeout: 15),
+                      "The seeded volume's compilation row did not appear — `loadVolumeStructure` "
+                          + "parses the XML directly, so this step does not depend on indexing.")
+        compilationRow.tap()
+        Thread.sleep(forTimeInterval: 0.8)
+
+        // Cold run: the seeded volume is on disk but not yet indexed.
+        let indexNow = app.buttons["Index Now"]
+        if requireIndexNow {
+            requireColdVolume(indexNow)
+            if tapIndexNow { indexNow.tap() }
+        } else if indexNow.waitForExistence(timeout: 5), indexNow.isEnabled {
+            indexNow.tap()
+        }
+    }
+
+    /// Requires the open page to offer `indexNow`, which it does only over a volume that isn't indexed.
+    private func requireColdVolume(_ indexNow: XCUIElement) {
+        XCTAssertTrue(indexNow.waitForExistence(timeout: 20),
+                      "This test asked for a COLD volume (FRUS_UI_TEST_COLD_SEEDED_VOLUME) and "
+                          + "the page is not offering 'Index Now' — so the volume is "
+                          + "indexed, the seam did not take, and everything below would pass "
+                          + "without exercising the post-indexing path at all.")
+        XCTAssertTrue(indexNow.isEnabled,
+                      "'Index Now' is disabled, which means the view model has no indexing "
+                          + "pipeline — a different state from an unindexed volume.")
+    }
+
+    /// Walks Browse → subseries → the seeded volume's own page.
+    private func navigateToSeededVolume() {
         guard let destination = TabDestination(rawValue: "Browse") else {
             XCTFail("'Browse' is not one of MainTabView's five tabs")
             return
@@ -379,30 +414,6 @@ final class BrowseNestedSectionTests: XCTestCase {
                       "The seeded volume's row did not appear in the subseries list")
         volumeRow.tap()
         Thread.sleep(forTimeInterval: 0.8)
-
-        let compilationRow = row(containing: Self.compilationTitle)
-        scrollDownUntil(compilationRow, attempts: 8)
-        XCTAssertTrue(compilationRow.waitForExistence(timeout: 15),
-                      "The seeded volume's compilation row did not appear — `loadVolumeStructure` "
-                          + "parses the XML directly, so this step does not depend on indexing.")
-        compilationRow.tap()
-        Thread.sleep(forTimeInterval: 0.8)
-
-        // Cold run: the seeded volume is on disk but not yet indexed.
-        let indexNow = app.buttons["Index Now"]
-        if requireIndexNow {
-            XCTAssertTrue(indexNow.waitForExistence(timeout: 20),
-                          "This test asked for a COLD volume (FRUS_UI_TEST_COLD_SEEDED_VOLUME) and "
-                              + "the compilation is not offering 'Index Now' — so the volume is "
-                              + "indexed, the seam did not take, and everything below would pass "
-                              + "without exercising the post-indexing path at all.")
-            XCTAssertTrue(indexNow.isEnabled,
-                          "'Index Now' is disabled, which means the view model has no indexing "
-                              + "pipeline — a different state from an unindexed volume.")
-            if tapIndexNow { indexNow.tap() }
-        } else if indexNow.waitForExistence(timeout: 5), indexNow.isEnabled {
-            indexNow.tap()
-        }
     }
 
     /// The three assertions, shared by both idioms so the iPhone control exercises exactly the
@@ -804,12 +815,12 @@ final class BrowseNestedSectionTests: XCTestCase {
         XCTAssertTrue(
             row(containing: Self.firstDocumentTitle).waitForExistence(timeout: 120),
             "After indexing from this screen the document rows never arrived, and nothing was "
-                + "navigated away from. 'Index Required' still on screen: "
+                + "navigated away from. 'Not Indexed Yet' still on screen: "
                 + "\(app.staticTexts[Self.indexRequiredLabel].exists); spinner: "
                 + "\(app.staticTexts[Self.loadingLabel].exists)."
         )
         XCTAssertFalse(app.staticTexts[Self.indexRequiredLabel].exists,
-                       "the rows are up and the Index Required banner is still above them")
+                       "the rows are up and the Not Indexed Yet banner is still above them")
     }
 
     /// A pipeline that arrives after the compilation is already on screen fills its document list.
@@ -889,12 +900,51 @@ final class BrowseNestedSectionTests: XCTestCase {
                 + "permanent spinner on the ordinary download → open → browse path: the keyed task "
                 + "declined and will not re-run, Index Now was never tapped, and the pipeline was "
                 + "already there, so `.onChange(of: appState.currentIndexingProgress)` is the only "
-                + "loader. 'Index Required' still on screen: "
+                + "loader. 'Not Indexed Yet' still on screen: "
                 + "\(app.staticTexts[Self.indexRequiredLabel].exists); spinner: "
                 + "\(app.staticTexts[Self.loadingLabel].exists)."
         )
         XCTAssertFalse(app.staticTexts[Self.indexRequiredLabel].exists,
-                       "the rows are up and the Index Required banner is still above them")
+                       "the rows are up and the Not Indexed Yet banner is still above them")
+    }
+
+    // MARK: - A volume's own lists, before it is indexed (row L175)
+
+    /// An unindexed volume's Persons says that the volume has a list of persons, and the list is there once it's indexed.
+    ///
+    /// Until L175 the page said that this volume did not publish one, and went on saying so once it was indexed, until the reader
+    /// left the page and came back.
+    func testAnUnindexedVolumesPersonsSayThatTheyWaitForTheIndex() throws {
+        try requireListWaits(titled: "UI Test List of Persons",
+                             saying: "This volume has a list of persons. Index the volume to see it here.", thenShowing: "Fixture, Frances")
+    }
+
+    /// The same of its Sources, whose page was empty.
+    func testAnUnindexedVolumesSourcesSayThatTheyWaitForTheIndex() throws {
+        try requireListWaits(titled: "UI Test List of Sources",
+                             saying: "This volume lists its sources. Index the volume to see them here.", thenShowing: "UI Test Fixture Files")
+    }
+
+    private func requireListWaits(titled title: String, saying sentence: String, thenShowing entry: String) throws {
+        launch(seams: ["FRUS_UI_TEST_COLD_SEEDED_VOLUME": "1", "FRUS_UI_TEST_SEED_FRONT_LISTS": "1"])
+        navigateToSeededVolume()
+        let list = row(containing: title)
+        scrollDownUntil(list, attempts: 8)
+        XCTAssertTrue(list.waitForExistence(timeout: 15), "the volume's page has no \(title)")
+        list.tap()
+
+        let indexNow = app.buttons["Index Now"]
+        requireColdVolume(indexNow)
+        XCTAssertTrue(app.staticTexts[Self.indexRequiredLabel].exists, "\(title) doesn't say that the volume isn't indexed")
+        XCTAssertTrue(app.staticTexts[sentence].exists, "\(title) doesn't say what it holds: \(sentence)")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "\(title), before the volume is indexed"; shot.lifetime = .keepAlways
+        add(shot)
+
+        indexNow.tap()
+        let shown = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", entry)).firstMatch
+        XCTAssertTrue(shown.waitForExistence(timeout: 120), "the volume was indexed from this page, and its list never came")
+        XCTAssertFalse(app.staticTexts[Self.indexRequiredLabel].exists, "the list is up and still says that the volume isn't indexed")
     }
 
     // MARK: - iPhone: the non-regression control
@@ -935,7 +985,7 @@ final class BrowseNestedSectionTests: XCTestCase {
     private static let eraExpanded = "Expanded"
     private static let eraCollapsed = "Collapsed"
     /// The collection list's search prompt, which no other search field in the app carries.
-    private static let collectionSearchPrompt = "Collection name or alias"
+    private static let collectionSearchPrompt = "Collection name or lot number"
     /// What the walk types into the collection search, and the one collection it lists: a
     /// collection with no sub-series, so its row is a plain button rather than a disclosure, and
     /// with six citing volumes, one more than the detail previews (`CollectionRelations

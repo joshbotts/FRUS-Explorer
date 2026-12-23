@@ -428,7 +428,7 @@ struct CorpusBrowserWindowView: View {
                                     systemImage: "archivebox",
                                     description: Text(String(
                                         localized: "browser.archives.collection.unavailable.detail",
-                                        defaultValue: "This collection is not in the bundled archival authority."))
+                                        defaultValue: "The app can’t find this collection. Its name may have changed in an update, so look for it under Collections."))
                                 )
                             }
                         case .annotationCategory(let id, let fromVolume):
@@ -2174,6 +2174,8 @@ private struct DiscoveredMetadataRow: View {
 ///          reader's own file, that it was removed (the owner's answer 738)
 ///   1.9 — L173 (the owner's answer 799): the page says that the index would not open, where it said the volume was
 ///          not indexed
+///   1.10 — 2026-12-23 (row L175, the owner's answer 820): Persons and Sources wait for the index as a chapter does, and say
+///          that the volume has the list
 private struct CorpusSectionDocumentView: View {
     let volumeId: String
     /// The section as it was when the reader opened it, which is what the window's path keeps.
@@ -2300,8 +2302,12 @@ private struct CorpusSectionDocumentView: View {
         // back, starts it too.
         .task(id: LoadKey(finishedPasses: appState.finishedIndexingPasses[volumeId, default: 0], isGone: isGone)) {
             await findSection()
-            // Skip the document-list fetch for sections handled by dedicated views.
-            if canReadSectionDirectly || isPersonsSection || isSourcesSection {
+            // Skip the document-list fetch for sections handled by dedicated views. The two lists are in the index, which
+            // is asked whether it has this one (row L175, the owner's answer 820).
+            if canReadSectionDirectly {
+                isLoading = false
+            } else if let list = SectionNeedsIndex(section).list {
+                volumeIndexed = (try? appState.indexingPipeline?.canShow(list, of: volumeId)) == true
                 isLoading = false
             } else {
                 await loadDocuments()
@@ -2337,6 +2343,8 @@ private struct CorpusSectionDocumentView: View {
         Group {
             if canReadSectionDirectly {
                 proseSectionView
+            } else if (isPersonsSection || isSourcesSection) && !volumeIndexed {
+                listNeedsIndex
             } else if isPersonsSection {
                 // FrontMatterPersonsView emits Section content and must live inside a List.
                 // Its detail sheet anchors HERE on the List — presentation modifiers inside
@@ -2369,6 +2377,26 @@ private struct CorpusSectionDocumentView: View {
                 structuralList
             }
         }
+    }
+
+    /// What Persons and Sources say until the volume is indexed: that it has the list, and where the button is (row L175, the
+    /// owner's answer 820). Persons said that its editors had published none. The list takes its place when a pass over the
+    /// volume ends, which starts this page's task again.
+    private var listNeedsIndex: some View {
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    Label(String(localized: "browser.compilation.indexRequired", defaultValue: "Not Indexed Yet"),
+                          systemImage: "magnifyingglass.circle")
+                        .font(.headline)
+                    Text(SectionNeedsIndex(section).macDetail)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 2)
+                .givesWayToIndexFailure(in: appState)
+            }
+        }.measuresLastRows()
+        .listStyle(.inset)
     }
 
     /// Prose front-matter section — a single "Read" action that opens it in the main window.
@@ -2481,8 +2509,7 @@ private struct CorpusSectionDocumentView: View {
                             Text(String(localized: "corpus.section.needsIndex",
                                         defaultValue: "This volume isn’t indexed yet."))
                                 .foregroundStyle(.secondary)
-                            Text(String(localized: "corpus.section.needsIndex.detail",
-                                        defaultValue: "Index the volume (from the banner atop its contents) to view and open its documents."))
+                            Text(SectionNeedsIndex.documents.macDetail)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

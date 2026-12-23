@@ -120,6 +120,8 @@ public struct CollectionEraCount: Identifiable, Sendable, Equatable {
 ///   1.2 — 2026-11-14 (FRUS Explorer Light, S22d's follow-up): public, with `RelatedCollection`,
 ///          `CollectionCoverageEra` and `CollectionEraCount`, for a host that draws the collection
 ///          record's Related Collections and Cited Over Time; nothing they answer changes
+///   1.3 — 2026-12-23 (row L175, the owner's answer 807): Cited Over Time's sentence names the chart's first, last and tallest
+///          bars, every tallest one where they stand side by side, where it said that a collection "enters the record" and "fades"
 public enum CollectionRelations {
 
     // MARK: - Related collections
@@ -242,19 +244,23 @@ public enum CollectionRelations {
 
     // MARK: - The generated caption
 
-    /// The chart's prose reading of itself — "enters the record with … peaks across … fades
-    /// after …", generated from the buckets rather than written per collection.
+    /// The chart's prose reading of itself — which bar is the first, which the last, and which the
+    /// tallest — generated from the buckets rather than written per collection.
+    ///
+    /// **It names bars and not what they mean** (row L175, the owner's answer 807). "This collection enters the record with
+    /// the 1941–1947 volumes … and fades after the 1964–1968 volumes" said that a bar's volumes cover the bar's years, which
+    /// a volume put in one bar by the middle of its years needn't, and that citations fell away after the last volumes to
+    /// cite it.
     ///
     /// The clauses are guarded, not decorative — each one is a claim about the chart drawn
     /// directly above it, and a caption that contradicts its own chart is worse than no caption.
     ///
-    /// "Peaks" is claimed only when three things hold: some era carries two or more citing
+    /// A tallest bar is claimed only when three things hold: some era carries two or more citing
     /// volumes (one per era is the noise floor, not a trend); the eras tied at the maximum form
     /// **one unbroken run** (a maximum that recurs after a dip has no single peak — see
     /// ``peakRun(in:at:)``); and that run does not cover the whole width (a collection cited
-    /// evenly throughout peaks nowhere). "Fades" is claimed only when citations continue past
-    /// the peak run at a lower level — which, because the run holds *every* bucket at the
-    /// maximum, is exactly when the chart really does fall away.
+    /// evenly throughout has no tallest bar). Every bar of the run is named, however many: 23 collections have two side by
+    /// side at index version 81, and two will have three once volumes count by the years in their titles.
     ///
     /// The two-volume condition is unreachable for buckets that came from ``citedOverTime``,
     /// whose first and last are non-empty by construction: at a maximum of one, every bucket is
@@ -273,45 +279,69 @@ public enum CollectionRelations {
 
         guard peak >= 2, let run, run.count < buckets.count,
               let runStart = run.first?.era, let runEnd = run.last?.era else {
-            // "Runs through" is a claim of continuity, and 44 shipped collections reach this
-            // branch with an era in the middle where they are not cited at all — `Lot 66 D 199`
-            // is cited once in the 1951–1954 volumes and once in the 1964–1968 volumes, with
-            // three empty eras between. Those get the discontinuous sentence instead.
+            // 38 shipped collections reach this branch with an era in the middle where they are not cited at
+            // all — `Lot 66 D 199` is cited once in the 1951–1954 volumes and once in the 1964–1968 volumes, with
+            // three empty eras between. Those say that some years have no bar.
             if buckets.dropFirst().dropLast().contains(where: { $0.volumeCount == 0 }) {
                 return String(format: String(
                     localized: "collection.detail.timeline.narrative.gapped %@ %@",
-                    defaultValue: "This collection is cited in the %1$@ volumes and again as late as the %2$@ volumes, with eras in between where it does not appear."),
+                    defaultValue: "The first bar is %1$@, and the last is %2$@. Some years between them have no bar."),
                     firstEra.fullLabel, lastEra.fullLabel)
             }
             return String(format: String(
                 localized: "collection.detail.timeline.narrative.flat %@ %@",
-                defaultValue: "This collection enters the record with the %1$@ volumes and runs through the %2$@ volumes."),
+                defaultValue: "The first bar is %1$@, and the last is %2$@."),
                 firstEra.fullLabel, lastEra.fullLabel)
         }
 
-        let peakSpan = runStart == runEnd
-            ? runStart.fullLabel
-            : "\(runStart.startYear)–\(runEnd.endYear)"
-        let entersAtItsPeak = firstEra.index == runStart.index
+        // "1948–1950", or "1948–1950 and 1951–1954" where bars side by side are the tallest.
+        let tallest = joined(run.map(\.era.fullLabel))
+        let howMany = numberWord(run.count)
 
         guard lastEra.index > runEnd.index else {
-            return String(format: String(
-                localized: "collection.detail.timeline.narrative.peak %@ %@",
-                defaultValue: "This collection enters the record with the %1$@ volumes and peaks across the %2$@ volumes."),
-                firstEra.fullLabel, peakSpan)
+            return run.count == 1
+                ? String(format: String(
+                    localized: "collection.detail.timeline.narrative.peak %@ %@",
+                    defaultValue: "The first bar is %1$@. The last, %2$@, is the tallest."),
+                    firstEra.fullLabel, tallest)
+                : String(format: String(
+                    localized: "collection.detail.timeline.narrative.peak.several %@ %@ %@",
+                    defaultValue: "The first bar is %1$@. The last %2$@, %3$@, are the tallest."),
+                    firstEra.fullLabel, howMany, tallest)
         }
-        // Naming the same era as both the entrance and the peak reads as a stutter, so the
-        // sentence says it once — the collection arrived at full strength.
-        if entersAtItsPeak {
-            return String(format: String(
-                localized: "collection.detail.timeline.narrative.entersAtPeak %@ %@",
-                defaultValue: "This collection enters the record at its peak with the %1$@ volumes and fades after the %2$@ volumes."),
-                peakSpan, lastEra.fullLabel)
+        // Naming the same bar as both the first and the tallest reads as a stutter, so the sentence says it once.
+        if firstEra.index == runStart.index {
+            return run.count == 1
+                ? String(format: String(
+                    localized: "collection.detail.timeline.narrative.entersAtPeak %@ %@",
+                    defaultValue: "The first bar, %1$@, is the tallest. The last is %2$@."),
+                    tallest, lastEra.fullLabel)
+                : String(format: String(
+                    localized: "collection.detail.timeline.narrative.entersAtPeak.several %@ %@ %@",
+                    defaultValue: "The first %1$@ bars, %2$@, are the tallest. The last is %3$@."),
+                    howMany, tallest, lastEra.fullLabel)
         }
-        return String(format: String(
-            localized: "collection.detail.timeline.narrative.fade %@ %@ %@",
-            defaultValue: "This collection enters the record with the %1$@ volumes, peaks across the %2$@ volumes, and fades after the %3$@ volumes."),
-            firstEra.fullLabel, peakSpan, lastEra.fullLabel)
+        return run.count == 1
+            ? String(format: String(
+                localized: "collection.detail.timeline.narrative.fade %@ %@ %@",
+                defaultValue: "The first bar is %1$@, and the last is %3$@. The tallest is %2$@."),
+                firstEra.fullLabel, tallest, lastEra.fullLabel)
+            : String(format: String(
+                localized: "collection.detail.timeline.narrative.fade.several %@ %@ %@",
+                defaultValue: "The first bar is %1$@, and the last is %3$@. The tallest are %2$@."),
+                firstEra.fullLabel, tallest, lastEra.fullLabel)
+    }
+
+    /// Labels in a sentence: "A", "A and B", or "A, B, and C".
+    private static func joined(_ labels: [String]) -> String {
+        guard labels.count > 2, let last = labels.last else { return labels.joined(separator: " and ") }
+        return labels.dropLast().joined(separator: ", ") + ", and " + last
+    }
+
+    /// How many bars, in a word: the sentence says "the first two bars". The axis has 19 eras and a run never fills it.
+    private static func numberWord(_ count: Int) -> String {
+        let words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+        return words.indices.contains(count) ? words[count] : count.formatted()
     }
 
     /// The eras tied at `peak` — but only when they form **one unbroken run**, and `nil` otherwise.

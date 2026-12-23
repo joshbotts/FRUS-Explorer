@@ -220,6 +220,30 @@ struct CentralFilesIndexTests {
         #expect(index.numericalFile.rolls(forFileNumber: "697/43").contains { $0.naId == "19174810" })
     }
 
+    /// Seven films were offered for 33 letters from outside the days they hold. NARA's titles misprint one of their dates
+    /// (`Apr. 6---July 16a 1880`), and the list took the year's first or last day for it (row L175, the owner's answer 821). Here is
+    /// one letter for each, with the film it was wrongly offered and the one that holds it.
+    @Test("A film whose title misprints a date is offered for its own days only", arguments: [
+        ("diplomaticDespatches", "mexico", "1861-05-29", "189112633", "189113067"),              // frus1861 d37
+        ("diplomaticDespatches", "china", "1868-01-11", "189032714", "189032217"),               // frus1868p1 d266
+        ("notesFromForeignMissions", "netherlands", "1874-03-11", "188171793", "188171171"),     // frus1874 d507
+        ("diplomaticDespatches", "turkey", "1880-07-19", "188893604", "188894087"),              // frus1880 d618
+        ("diplomaticDespatches", "persia", "1887-01-17", "188505632", "188505132"),              // frus1887 d548
+        ("diplomaticDespatches", "austria", "1902-01-18", "189228858", "189228308"),             // frus1902 d16
+        ("notesFromForeignMissions", "great britain", "1904-10-01", "188098631", "188099179"),   // frus1904 d296
+    ])
+    func filmsWithAMisprintedDate(_ category: String, _ country: String, _ day: String, _ wrong: String, _ right: String) throws {
+        let index = try #require(CentralFilesIndexStore.shared)
+        let series = try #require(index.countrySeries.first { $0.category == category })
+        let offered = series.rolls(geoKey: country, from: day, through: day).map(\.naId)
+        #expect(offered.contains(right), "\(country), \(day): \(offered)")
+        #expect(!offered.contains(wrong), "\(country), \(day): \(offered)")
+        // The control: the film is still there, for the days it holds.
+        let film = try #require(series.rolls.first { $0.naId == wrong })
+        let first = try #require(film.startISO)
+        #expect(series.rolls(geoKey: country, from: first, through: first).contains { $0.naId == wrong })
+    }
+
     // MARK: - #315 HMS/MLR enrichment (contract on the shipped artifact)
     //
     // These assert against the REAL bundled resource, not a fixture: the enrichment is
@@ -507,6 +531,32 @@ struct CentralFilesIndexTests {
         #expect(CountryRoll.plausibleDate("1318-11-01") == nil)
         #expect(CountryRoll.plausibleDate("1887-05-31") == "1887-05-31")
         #expect(CountryRoll.plausibleDate(nil) == nil)
+    }
+
+    /// A roll whose title prints its dates backward was offered to every letter of its country (row L175). One of its two dates is
+    /// right, so the volume lies near one of them: this one is Venezuela's, "June 18, 1882-Dec. 15, 1863", a misprint of 1883, and
+    /// it was on the list of a despatch of 1906.
+    @Test("A roll whose dates run backward is offered within ten years of one of them", arguments: [
+        ("1883-03-01", true), ("1892-12-31", true), ("1893-01-01", false), ("1906-02-01", false),
+        ("1870-05-05", true), ("1853-01-01", true), ("1852-12-31", false),
+    ])
+    func backwardRollIsOfferedNearItsDates(_ day: String, _ offered: Bool) {
+        let roll = CountryRoll(naId: "188947939", title: "June 18, 1882-Dec. 15, 1863", geoKeys: ["venezuela"],
+                               startISO: "1882-06-18", endISO: "1863-12-15", catalogURL: "u")
+        #expect(roll.matches(geoKey: "venezuela", dateISO: day) == offered)
+        #expect(roll.matchesDate(day) == offered, "a run filed by date takes the same test")
+        // The control: the same roll with its misprint corrected is offered to its own letters alone.
+        let right = CountryRoll(naId: "188947939", title: "June 18, 1882-Dec. 15, 1883", geoKeys: ["venezuela"],
+                                startISO: "1882-06-18", endISO: "1883-12-15", catalogURL: "u")
+        #expect(right.matches(geoKey: "venezuela", dateISO: day) == (day == "1883-03-01"))
+    }
+
+    /// A letter that is dated across several years is near the roll when any of its years is.
+    @Test("A letter dated across years is near a backward roll by its nearest year")
+    func backwardRollAndALetterDatedAcrossYears() {
+        let roll = CountryRoll(naId: "1", title: "x", geoKeys: ["venezuela"], startISO: "1882-06-18", endISO: "1863-12-15", catalogURL: "u")
+        #expect(roll.matches(geoKey: "venezuela", from: "1892-01-01", through: "1899-12-31"))
+        #expect(!roll.matches(geoKey: "venezuela", from: "1893-01-01", through: "1899-12-31"))
     }
 }
 

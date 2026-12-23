@@ -362,131 +362,110 @@ struct CollectionRelationsTests {
 
     // MARK: - The generated caption
 
-    @Test("A rise-and-fall shape names all three moments")
-    func narrativeNamesEntersPeaksAndFades() {
-        let buckets = timeline([(1948, 1), (1951, 3), (1955, 8), (1958, 2)])
-        let text = CollectionRelations.timelineNarrative(for: buckets)
-        #expect(text.contains("1948–1950"), "the first era is not named: \(text)")
-        #expect(text.contains("1955–1957"), "the peak era is not named: \(text)")
-        #expect(text.contains("1958–1960"), "the last era is not named: \(text)")
-        #expect(text.contains("peaks"))
-        #expect(text.contains("fades"))
+    /// The sentence for buckets given as `(start year, count)` pairs.
+    private func narrative(_ points: [(Int, Int)]) -> String {
+        CollectionRelations.timelineNarrative(for: timeline(points))
     }
 
-    @Test("A shape still rising at the end does not claim to fade")
-    func narrativeDoesNotInventAFade() {
-        let text = CollectionRelations.timelineNarrative(
-            for: timeline([(1948, 1), (1951, 3), (1955, 9)]))
-        #expect(text.contains("peaks"))
-        #expect(!text.contains("fades"), """
-            The collection's citations peak in the LAST era shown, so there is nothing after \
-            the peak to fade from. Claiming a decline here would describe a chart the reader \
-            can see does not decline: \(text)
-            """)
-        #expect(text.contains("1955–1957"))
+    @Test("A rise-and-fall shape names its first, last and tallest bars")
+    func narrativeNamesFirstLastAndTallest() {
+        #expect(narrative([(1948, 1), (1951, 3), (1955, 8), (1958, 2)])
+                == "The first bar is 1948–1950, and the last is 1958–1960. The tallest is 1955–1957.")
     }
 
-    @Test("One volume per era is not a peak")
-    func narrativeDoesNotInventAPeak() {
-        let text = CollectionRelations.timelineNarrative(
-            for: timeline([(1948, 1), (1951, 1), (1955, 1)]))
-        #expect(!text.contains("peaks"), "a flat 1-1-1 shape has no peak: \(text)")
-        #expect(text.contains("1948–1950"))
-        #expect(text.contains("1955–1957"))
+    @Test("A shape still rising at the end ends on its tallest bar")
+    func narrativeEndsOnItsTallestBar() {
+        #expect(narrative([(1948, 1), (1951, 3), (1955, 9)])
+                == "The first bar is 1948–1950. The last, 1955–1957, is the tallest.")
     }
 
-    @Test("Two isolated single citations are not a peak")
-    func narrativeDoesNotPeakOnIsolatedSingles() {
+    /// A chart, as `(start year, count)` pairs, and the sentence it gets.
+    private struct TallestCase: Sendable {
+        let points: [(Int, Int)]
+        let sentence: String
+        init(_ points: [(Int, Int)], _ sentence: String) { self.points = points; self.sentence = sentence }
+    }
+
+    /// Charts whose tallest bars stand side by side: at the start, in the middle and at the end, two, three and four of them.
+    private static let tallestCases: [TallestCase] = [
+        // At the start: Lot 70 D 467's sentence, as the owner approved it.
+        TallestCase([(1948, 5), (1951, 5), (1955, 5), (1958, 2), (1964, 1), (1969, 1)],
+         "The first three bars, 1948–1950, 1951–1954, and 1955–1957, are the tallest. The last is 1969–1976."),
+        TallestCase([(1955, 4), (1958, 4), (1961, 1), (1964, 1)],
+         "The first two bars, 1955–1957 and 1958–1960, are the tallest. The last is 1964–1968."),
+        // In the middle.
+        TallestCase([(1941, 1), (1948, 6), (1951, 6), (1955, 2), (1969, 1)],
+         "The first bar is 1941–1947, and the last is 1969–1976. The tallest are 1948–1950 and 1951–1954."),
+        TallestCase([(1941, 1), (1948, 6), (1951, 6), (1955, 6), (1969, 1)],
+         "The first bar is 1941–1947, and the last is 1969–1976. The tallest are 1948–1950, 1951–1954, and 1955–1957."),
+        // At the end.
+        TallestCase([(1948, 1), (1951, 3), (1955, 3)],
+         "The first bar is 1948–1950. The last two, 1951–1954 and 1955–1957, are the tallest."),
+        TallestCase([(1948, 1), (1951, 3), (1955, 3), (1958, 3)],
+         "The first bar is 1948–1950. The last three, 1951–1954, 1955–1957, and 1958–1960, are the tallest."),
+        // Four: none in the series today.
+        TallestCase([(1948, 3), (1951, 3), (1955, 3), (1958, 3), (1961, 1)],
+         "The first four bars, 1948–1950, 1951–1954, 1955–1957, and 1958–1960, are the tallest. The last is 1961–1963."),
+    ]
+
+    /// The owner's answer 793: under the rule that counts a volume by the years in its title, two collections have three tallest
+    /// bars side by side, and the sentence names every one, wherever they stand.
+    @Test("Every tallest bar is named where several stand side by side", arguments: tallestCases.indices)
+    func narrativeNamesEveryTallestBar(index: Int) {
+        let shape = Self.tallestCases[index]
+        #expect(narrative(shape.points) == shape.sentence)
+    }
+
+    @Test("One volume in each bar is not a tallest bar")
+    func narrativeDoesNotInventATallestBar() {
+        #expect(narrative([(1948, 1), (1951, 1), (1955, 1)]) == "The first bar is 1948–1950, and the last is 1955–1957.")
+    }
+
+    @Test("Two isolated single citations have no tallest bar, and the gap is said")
+    func narrativeSaysWhereThereIsNoBar() {
         // One volume in 1948–50, none in 1951–54, one in 1955–57. The maximum is 1 and its run is
-        // the first bucket alone — so the "does the peak span everything" guard does NOT fire, and
-        // only the check on the maximum itself stops the sentence claiming a peak. Measured: this
+        // the first bucket alone — so the "does the run span everything" guard does NOT fire, and
+        // only the check on the maximum itself stops the sentence calling the first bar the tallest. Measured: this
         // is the case the mutation sweep found nothing else covering.
-        let text = CollectionRelations.timelineNarrative(for: timeline([(1948, 1), (1955, 1)]))
-        #expect(!text.contains("peaks"), """
-            A collection cited once in each of two eras is not peaking in the earlier one. \
-            Reporting it as a peak reads the noise floor as a trend: \(text)
-            """)
-        #expect(text.contains("1948–1950") && text.contains("1955–1957"))
+        #expect(narrative([(1948, 1), (1955, 1)])
+                == "The first bar is 1948–1950, and the last is 1955–1957. Some years between them have no bar.")
+        // `Lot 66 D 199`'s real shape: once in the 1951–1954 volumes, once in 1964–1968, and in none of the three eras between.
+        #expect(narrative([(1952, 1), (1966, 1)])
+                == "The first bar is 1951–1954, and the last is 1964–1968. Some years between them have no bar.")
+        // An unbroken run says nothing of a gap.
+        #expect(!narrative([(1952, 1), (1956, 1), (1959, 1)]).contains("no bar"))
     }
 
-    @Test("A collection cited evenly throughout has no peak to name")
-    func narrativeDoesNotPeakWhenEverythingTies() {
-        // Every era at 3 clears the "is there enough here to call a peak" bar, but the peak
-        // runs the whole width — naming it would say the chart rises somewhere it is flat.
-        let text = CollectionRelations.timelineNarrative(
-            for: timeline([(1948, 3), (1951, 3), (1955, 3)]))
-        #expect(!text.contains("peaks"), "a level 3-3-3 shape has no peak: \(text)")
-        #expect(!text.contains("fades"), "…and nothing to fade from: \(text)")
-        #expect(text.contains("1948–1950") && text.contains("1955–1957"))
+    @Test("A collection cited evenly throughout has no tallest bar to name")
+    func narrativeDoesNotNameABarWhenEverythingTies() {
+        // Every era at 3 clears the "is there enough here" bar, but the run is the whole width.
+        #expect(narrative([(1948, 3), (1951, 3), (1955, 3)]) == "The first bar is 1948–1950, and the last is 1955–1957.")
     }
 
-    @Test("A plateau is reported as one span, not one arbitrary bar")
-    func narrativeSpansAPlateau() {
-        // 1958–60 and 1961–63 tie at the maximum, then it falls away.
-        let text = CollectionRelations.timelineNarrative(
-            for: timeline([(1948, 1), (1958, 6), (1961, 6), (1964, 2)]))
-        #expect(text.contains("1958–1963"), """
-            Two adjacent eras tie at the peak, so the sentence should span them. Naming just \
-            one would pick a winner the data does not have: \(text)
-            """)
-        #expect(text.contains("fades"))
-    }
-
-    @Test("A maximum that comes back after a dip is not a peak")
+    @Test("A maximum that comes back after a dip is not named")
     func narrativeRefusesANonAdjacentMaximum() {
         // The shipped shape: "Department of the Treasury" is cited by two 1955–1957 volumes and
         // two 1977–1980 volumes and nothing between — counts [2, 0, 0, 0, 0, 2]. Scanning forward
-        // from the first maximum names 1955–1957 as the peak and then claims a fade, with the
-        // last bar drawn exactly as tall as the first. Nine shipped records have this shape.
-        let text = CollectionRelations.timelineNarrative(
-            for: timeline([(1956, 2), (1978, 2)]))
-        #expect(!text.contains("peaks"), """
-            The maximum occurs twice, with a gap between. There is no single peak to name, and \
-            naming the earlier one describes a chart that is not on screen: \(text)
-            """)
-        #expect(!text.contains("fades"), """
-            The last bar is AT the maximum — nothing faded: \(text)
-            """)
+        // from the first maximum names 1955–1957 as the tallest, with the
+        // last bar drawn exactly as tall as the first.
+        let text = narrative([(1956, 2), (1978, 2)])
+        #expect(!text.contains("tallest"), "the maximum occurs twice, with a gap between: \(text)")
         #expect(text.contains("1955–1957") && text.contains("1977–1980"))
+        // The same with a bar between, `Lot 69 D 302`'s kind of shape.
+        #expect(narrative([(1948, 4), (1951, 1), (1955, 4)]) == "The first bar is 1948–1950, and the last is 1955–1957.")
     }
 
-    @Test("A gapped shape is not described as running through the gap")
-    func narrativeDoesNotClaimContinuityAcrossAGap() {
-        // `Lot 66 D 199`'s real shape: cited once in the 1951–1954 volumes, once in 1964–1968,
-        // and in none of the three eras between. 44 shipped records reach this branch with an
-        // interior empty era.
-        let gapped = CollectionRelations.timelineNarrative(
-            for: timeline([(1952, 1), (1966, 1)]))
-        #expect(!gapped.contains("runs through"), """
-            "Runs through" asserts continuity across eras the chart shows as empty: \(gapped)
-            """)
-        #expect(gapped.contains("1951–1954") && gapped.contains("1964–1968"))
-
-        // …while an unbroken run still gets the continuous sentence.
-        let unbroken = CollectionRelations.timelineNarrative(
-            for: timeline([(1952, 1), (1956, 1), (1959, 1)]))
-        #expect(unbroken.contains("runs through"), "an unbroken shape does run through: \(unbroken)")
+    @Test("A collection whose first bar is its tallest names it once")
+    func narrativeDoesNotNameTheSameBarTwice() {
+        #expect(narrative([(1949, 8), (1952, 3), (1956, 2)]) == "The first bar, 1948–1950, is the tallest. The last is 1955–1957.")
     }
 
-    @Test("A collection that enters at its own peak says so once")
-    func narrativeDoesNotNameTheSameEraTwice() {
-        // Peak in the FIRST era, then decline: "enters with X, peaks across X, and fades after Y"
-        // names X twice for no reason.
-        let text = CollectionRelations.timelineNarrative(
-            for: timeline([(1949, 8), (1952, 3), (1956, 2)]))
-        #expect(text.contains("at its peak"), "the entrance-is-the-peak wording is gone: \(text)")
-        #expect(text.contains("fades"))
-        let firstEra = "1948–1950"
-        let occurrences = text.components(separatedBy: firstEra).count - 1
-        #expect(occurrences == 1, "\(firstEra) is named \(occurrences) times: \(text)")
-    }
-
-    @Test("Standing alone, the caption still refuses to call a lone citation a peak")
-    func narrativeRefusesASingleCitationPeakOnHandBuiltBuckets() {
+    @Test("Standing alone, the caption still refuses to call a lone citation the tallest")
+    func narrativeRefusesASingleCitationOnHandBuiltBuckets() {
         // `citedOverTime` never emits a trailing empty bucket, so this shape can only arrive from
         // a direct caller — which is exactly why the two-volume condition is kept: without it,
         // [1, 1, 0] has an unbroken maximum that does not span the width, and the sentence would
-        // announce a peak over two single citations.
+        // name two single citations as the tallest bars.
         let eras = CollectionRelations.coverageEras
         let buckets = [
             CollectionEraCount(era: eras[9], volumeCount: 1),
@@ -494,15 +473,15 @@ struct CollectionRelationsTests {
             CollectionEraCount(era: eras[11], volumeCount: 0),
         ]
         let text = CollectionRelations.timelineNarrative(for: buckets)
-        #expect(!text.contains("peak"), "one volume per era is the noise floor, not a peak: \(text)")
+        #expect(!text.contains("tallest"), "one volume per era is the noise floor: \(text)")
     }
 
     @Test("No shipped collection gets a caption that contradicts its own chart")
     func shippedCaptionsAgreeWithTheirCharts() throws {
-        // The invariants, stated independently of how the caption is computed: a claimed fade
-        // means the last bar is below the maximum, and a claimed peak means the maximum occupies
-        // one unbroken run. Both are properties of the chart, so this cannot drift into mirroring
-        // the implementation.
+        // The invariants, stated independently of how the caption is computed: the bars it names as the
+        // tallest are all the bars at the maximum and no others, they stand side by side, and it says that some years
+        // have no bar only where the chart has an empty one. Each is a property of the chart, so this cannot drift into
+        // mirroring the implementation.
         let index = try #require(CollectionAuthorityStore.shared)
         let manifestURL = try testManifestURL()
         let entries = try JSONDecoder().decode([VolumeManifestEntry].self,
@@ -510,7 +489,7 @@ struct CollectionRelationsTests {
         let byId = Dictionary(uniqueKeysWithValues: entries.map { ($0.volumeId, $0) })
 
         var captioned = 0
-        var claimedPeak = 0
+        var claimedTallest = 0
         for record in index.collections {
             let midpoints = record.volumeIds.compactMap { byId[$0]?.coveredYears?.middle }
             let buckets = CollectionRelations.citedOverTime(volumeMidpoints: midpoints)
@@ -520,34 +499,23 @@ struct CollectionRelationsTests {
             captioned += 1
             let counts = buckets.map(\.volumeCount)
             let peak = counts.max() ?? 0
-
-            if text.contains("fades") {
-                #expect(counts.last ?? 0 < peak, """
-                    \(record.name) claims to fade, but its last era holds \(counts.last ?? 0) \
-                    of a maximum \(peak) — the final bar is at the top of the chart. Counts: \
-                    \(counts)
-                    """)
-            }
-            if text.contains("runs through") {
-                let interior = counts.dropFirst().dropLast()
-                #expect(!interior.contains(0), """
-                    \(record.name) is described as running through its span, but an era in the \
-                    middle holds nothing. Counts: \(counts)
-                    """)
-            }
-            if text.contains("peak") {
-                claimedPeak += 1
-                let atPeak = counts.indices.filter { counts[$0] == peak }
-                let unbroken = atPeak.count == (atPeak.last! - atPeak.first! + 1)
-                #expect(unbroken, """
-                    \(record.name) names a peak, but its maximum recurs after a dip, so no era \
-                    is the peak. Counts: \(counts)
-                    """)
-                #expect(peak >= 2, "\(record.name) calls a single citation a peak: \(counts)")
-            }
+            #expect(text.contains(buckets[0].era.fullLabel) && text.contains(buckets[buckets.count - 1].era.fullLabel),
+                    "\(record.name) leaves out an end of its chart: \(text)")
+            #expect(text.contains("no bar") ? counts.contains(0) : true, "\(record.name): \(counts) \(text)")
+            guard text.contains("tallest") else { continue }
+            claimedTallest += 1
+            let atPeak = counts.indices.filter { counts[$0] == peak }
+            #expect(atPeak.count == (atPeak.last! - atPeak.first! + 1), """
+                \(record.name) names a tallest bar, but its maximum recurs after a dip. Counts: \(counts)
+                """)
+            #expect(peak >= 2, "\(record.name) calls a single citation the tallest bar: \(counts)")
+            let named = buckets.indices.filter { text.contains(buckets[$0].era.fullLabel) }
+            #expect(Set(named) == Set(atPeak + [0, buckets.count - 1]), """
+                \(record.name) names bars \(named), and its tallest are \(atPeak). Counts: \(counts). \(text)
+                """)
         }
         #expect(captioned > 100, "guard is vacuous — only \(captioned) captions generated")
-        #expect(claimedPeak > 10, "guard is vacuous — only \(claimedPeak) captions named a peak")
+        #expect(claimedTallest > 100, "guard is vacuous — only \(claimedTallest) captions named a tallest bar")
     }
 
     @Test("Fewer than two buckets produces no sentence")
