@@ -929,6 +929,22 @@ final class SearchViewModel {
     /// `@Query`, so newly-created tags appear without an app restart.
     var availableUserTags: [UserTag] = []
 
+    /// The ids of every tag in the store, or `nil` while it may not hold them all (`AppState.settledTagIds(_:)`), so that a
+    /// filter by a tag that's gone says so (L174, answer 787). Fed by `SearchView` from its live list of tags.
+    var settledTagIds: Set<UUID>?
+
+    /// The tags this search filters by that have been deleted.
+    var deletedTagFilterIds: Set<UUID> {
+        guard let settledTagIds else { return [] }
+        return selectedUserTagIds.subtracting(settledTagIds)
+    }
+
+    /// Takes the deleted tags out of the filter, for **Search Without It** (L174). The saved search keeps them, since a tag
+    /// just made on another device can arrive after the search does. The caller runs the search again.
+    func clearDeletedTagFilter() {
+        selectedUserTagIds.subtract(deletedTagFilterIds)
+    }
+
     // MARK: - UI State
 
     /// Controls presentation of the `SearchFilterView` sheet.
@@ -2825,7 +2841,9 @@ final class SearchViewModel {
                 : nil
             out.append(ActiveNarrowing(
                 id: "tag",
-                label: onlyName
+                // A deleted tag is said first: until L174 it read "1 tag", over a list with nothing in it.
+                label: DeletedTagCopy.filterLabel(chosen: selectedUserTagIds.count, deleted: deletedTagFilterIds.count)
+                    ?? onlyName
                     ?? (CountCopy.phrase(selectedUserTagIds.count,
                                          one: String(localized: "search.narrowing.tag.one",
                                                      defaultValue: "1 tag"),

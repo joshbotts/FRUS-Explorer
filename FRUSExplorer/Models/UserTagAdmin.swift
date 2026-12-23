@@ -7,6 +7,7 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import Foundation
+import CloudKit
 import SwiftData
 
 // MARK: - UserTagAdmin
@@ -36,6 +37,7 @@ import SwiftData
 ///   1.1 — Session 2026-10-09: #1591 — `deleteCascading` rewrites the index's tag column for the
 ///          documents it touched, and returns them
 ///   1.2 — 2026-10-19: #1689 — `merge` does too, for the documents whose assignment it re-pointed
+///   1.3 — 2026-12-22: L174 (the owner's answer 787) — `merge` re-points the saved searches that filter by the merged tag
 @MainActor
 enum UserTagAdmin {
 
@@ -52,6 +54,10 @@ enum UserTagAdmin {
     /// iPhone and iPad filtered by it. The launch sweep cannot be left to do it either: its floor
     /// refuses to clear when the store holds no assignment at all, which is the state deleting a
     /// reader's only tag leaves. `merge` rewrites the rows it touched too, since #1689.
+    ///
+    /// **A saved search that filters by it keeps the id** (L174, the owner's answer 787). Search then says that the tag
+    /// was deleted, and offers to run without it (``DeletedSearchTags``): with the id gone, the search would quietly find
+    /// more than the reader had asked for.
     ///
     /// - Parameters:
     ///   - tag: The `UserTag` to delete.
@@ -174,7 +180,11 @@ enum UserTagAdmin {
         //    project's focus on the now-deleted source id.
         repointTagInProjectFocus(from: sourceId, to: targetId, in: context)
 
-        // 4. Delete the source last, after every reference has been updated.
+        // 4. Re-point the saved searches that filter by it (L174, answer 787). The index filters by the tag's id, so each
+        //    found nothing once the tag was gone, and so did a smart collection linked to one.
+        SavedSearch.repointTag(from: sourceId, to: targetId, in: context)
+
+        // 5. Delete the source last, after every reference has been updated.
         context.delete(source)
         try? context.save()
 
@@ -183,7 +193,7 @@ enum UserTagAdmin {
               + "\(noteCount) notes, \(assignmentCount) assignments updated")
         #endif
 
-        // 5. After the save, as in `deleteCascading`: the rewrite re-reads each document's
+        // 6. After the save, as in `deleteCascading`: the rewrite re-reads each document's
         //    assignments from the store, in a context of its own, and the re-pointed ones must be
         //    there. A document that carried both tags keeps the surviving one once.
         if let pipeline, !touched.isEmpty {
@@ -218,5 +228,63 @@ enum UserTagAdmin {
             if !ids.contains(targetId) { ids.append(targetId) }
             project.defaultUserTagIds = ids
         }
+    }
+}
+
+// MARK: - DeletedSearchTags
+
+/// Which of the tags a search filters by have been deleted (L174, the owner's answer 787).
+///
+/// A search holds its tags' ids, and one whose tag is gone finds nothing. The test is that **no tag in the store has the
+/// id**, never that the tag isn't among those a filter offers, since a project chooses which it offers.
+///
+/// A tag that another device made and iCloud hasn't delivered looks the same as one that was deleted, so nothing is called
+/// deleted before the store has settled (`AppState.hasSettledUserTags`). A merge made before L174, or on a device still
+/// running an earlier version, left the merged tag's id in the reader's searches: it reads as deleted, with the same way
+/// out.
+///
+/// `OrphanedTagRepair` doesn't count a saved search as a reference to a tag. If it did, a tag deleted on purpose would come
+/// back as "Recovered Tag …".
+///
+/// Version history:
+///   1.0 — L174: initial implementation
+enum DeletedSearchTags {
+
+    /// The deleted tags among `tagIds`.
+    ///
+    /// - Parameters:
+    ///   - tagIds: The ids a search filters by, as it stores them (`SearchParameters.userTagIds`).
+    ///   - stored: The ids of the tags in the store, or `nil` while it may not hold them all.
+    /// - Returns: The ids that no stored tag has; none while `stored` is `nil`.
+    static func ids(in tagIds: [String], stored: Set<UUID>?) -> Set<UUID> {
+        guard let stored else { return [] }
+        return Set(tagIds.compactMap(UUID.init(uuidString:))).subtracting(stored)
+    }
+}
+
+extension AppState {
+
+    /// Whether the store holds every tag it will, so that one it lacks has been deleted.
+    ///
+    /// With iCloud off for the store, or no account to bring anything, it always does. Otherwise not until this launch's
+    /// first import from iCloud has ended, for the reason `OrphanedTagRepair` waits for it.
+    var hasSettledUserTags: Bool {
+        if !cloudKitSyncEnabled || hasInitialProjectSyncSettled { return true }
+        return cloudKitAccountStatus == .noAccount || cloudKitAccountStatus == .restricted
+    }
+
+    /// The ids of `tags`, a live list of every tag in the store, or `nil` while it may not hold them all.
+    func settledTagIds(_ tags: [UserTag]) -> Set<UUID>? {
+        hasSettledUserTags ? Set(tags.map(\.id)) : nil
+    }
+
+    /// Whether `tagIds` holds a tag that has been deleted, asked of the store itself, for a caller with no live list.
+    ///
+    /// - Parameters:
+    ///   - tagIds: The ids a search filters by.
+    ///   - context: The context to read the tags from.
+    func filtersByDeletedTag(_ tagIds: [String], in context: ModelContext) -> Bool {
+        guard !tagIds.isEmpty, let tags = try? context.fetch(FetchDescriptor<UserTag>()) else { return false }
+        return !DeletedSearchTags.ids(in: tagIds, stored: settledTagIds(tags)).isEmpty
     }
 }

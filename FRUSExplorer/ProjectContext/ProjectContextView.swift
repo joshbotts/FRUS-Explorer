@@ -63,8 +63,9 @@ struct MergeProjectSheet: View {
 
                     Divider()
 
-                    Text(String(localized: "project.merge.explanation",
-                                defaultValue: "All notes, collections, summaries, and reading history assigned to “\(sourceProject.name)” will be re-assigned to the selected project. “\(sourceProject.name)” will be deleted."))
+                    Text(SemanticMapPlateScope.insideQuotes(String(
+                                localized: "project.merge.explanation",
+                                defaultValue: "The app moves every note, collection, Archives Visit, summary, and history entry in “\(sourceProject.name)” to the project you choose. Then it deletes “\(sourceProject.name)”, with its research question and focus settings.")))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -111,8 +112,9 @@ struct MergeProjectSheet: View {
                     }
                 }
 
-                Text(String(localized: "project.merge.explanation",
-                            defaultValue: "All notes, collections, summaries, and reading history assigned to “\(sourceProject.name)” will be re-assigned to the selected project. “\(sourceProject.name)” will be deleted."))
+                Text(SemanticMapPlateScope.insideQuotes(String(
+                            localized: "project.merge.explanation",
+                            defaultValue: "The app moves every note, collection, Archives Visit, summary, and history entry in “\(sourceProject.name)” to the project you choose. Then it deletes “\(sourceProject.name)”, with its research question and focus settings.")))
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

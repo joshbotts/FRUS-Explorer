@@ -829,8 +829,9 @@ final class AppState {
     /// Whether the iCloud private zone required for CloudKit sync exists on the server.
     ///
     /// `nil` = not yet verified, or unknowable — the account is not `.available` (a private
-    /// database cannot be listed without one) or the listing itself failed; `true` = zone found
-    /// and sync should work;
+    /// database cannot be listed without one), the listing itself failed, or it found no zone while
+    /// the launch's iCloud setup, which makes one, had not ended (L174); `true` = zone found and
+    /// sync should work;
     /// `false` = zone missing — records cannot be uploaded or downloaded until
     /// NSPersistentCloudKitContainer recreates it (typically on next cold launch).
     ///
@@ -844,6 +845,49 @@ final class AppState {
     /// `nil` = not yet checked. `.available` = signed in and sync enabled.
     /// Any other value means data will not sync (no account or iCloud off for the app, restricted…).
     var cloudKitAccountStatus: CKAccountStatus? = nil
+
+    // MARK: - Fix iCloud Sync, asked for and not yet carried out (L174, the owner's answer 792)
+
+    /// Whether **Fix iCloud Sync** has been asked for since the app started, and waits for it to be reopened.
+    ///
+    /// The observed mirror of `PendingStoreReset`'s stored request, so that Data & Recovery says so in every open window
+    /// and after it has been left and opened again. The launch that carries a request out has cleared it before this
+    /// object is made (`ModelContainer.makeFRUSContainer()`), so it starts `false` on every launch but one whose request
+    /// is still there: a test host's, which carries none out.
+    private(set) var isFixICloudSyncWaiting = PendingStoreReset.isRequested()
+
+    /// Asks for this device's copy of the reader's research to be cleared at the next launch, and says so in the app.
+    ///
+    /// In a UI test nothing is stored: a request that a test left behind would clear the device's stores at its next
+    /// ordinary launch.
+    ///
+    /// - Parameter defaults: Where the request is stored; injectable for tests.
+    func requestFixICloudSync(defaults: UserDefaults = .standard) {
+        if ProcessInfo.processInfo.environment["FRUS_UI_TEST_MODE"] != "1" {
+            PendingStoreReset.request(defaults: defaults)
+        }
+        isFixICloudSyncWaiting = true
+    }
+
+    /// Withdraws a request that hasn't been carried out. Everything is then as it was before it was asked for.
+    ///
+    /// - Parameter defaults: Where the request is stored; injectable for tests.
+    func cancelFixICloudSync(defaults: UserDefaults = .standard) {
+        PendingStoreReset.cancel(defaults: defaults)
+        isFixICloudSyncWaiting = false
+    }
+
+    /// Sends the reader to the welcome at this launch, for a reset carried out before the app's state is made.
+    ///
+    /// `ModelContainer.performRequestedReset` calls it, and ``hasCompletedOnboarding`` reads what it wrote moments later.
+    /// It used to be written as the reader confirmed, which replaced Settings with the welcome at once: the message that
+    /// says to quit never showed on an iPhone or iPad, and a reader who carried on lost what hadn't uploaded.
+    ///
+    /// - Parameter defaults: Where the welcome's two flags are stored.
+    nonisolated static func returnToWelcome(in defaults: UserDefaults) {
+        defaults.set(false, forKey: Keys.hasCompletedOnboarding)
+        defaults.set(false, forKey: Keys.hasFinishedOnboardingWithoutVolumes)
+    }
 
     // MARK: - CloudKit health check
 
@@ -861,11 +905,12 @@ final class AppState {
     /// signed in" to a signed-in user. Every surface now reads the account through
     /// `iCloudStatusSummary`, so the write carried nothing the surfaces lacked. The zone is checked
     /// only when `zoneCheckApplies(afterAccountStatus:)` says the account can answer, and its result
-    /// is read through `zoneVerification(listedZoneNames:)`.
+    /// is read through `zoneVerification(listedZoneNames:setupHasEnded:)`.
     ///
-    /// Safe to call repeatedly — idempotent apart from logging. Call at launch
-    /// (from `FRUSExplorerApp.bootApp()`) and on every foreground transition so
-    /// the status bar/settings reflect fresh state after the user signs in or out.
+    /// Safe to call repeatedly — idempotent apart from logging. Called at launch
+    /// (``beginCloudKitHealthChecks()``), when the launch's iCloud setup has ended, and on
+    /// every foreground transition so the status bar/settings reflect fresh state after the user signs
+    /// in or out.
     ///
     /// - Note: No-op when `cloudKitSyncEnabled == false` (container fell back to local).
     @MainActor
@@ -913,24 +958,30 @@ final class AppState {
                 cloudKitZoneVerified = nil
                 return
             }
+            // L174: read before the listing, so that one taken before setup ended says nothing of a missing zone even
+            // when its answer comes after.
+            let setupHadEnded = hasCloudKitSetupEnded
             do {
                 let zones = try await container.privateCloudDatabase.allRecordZones()
-                cloudKitZoneVerified = Self.zoneVerification(
-                    listedZoneNames: zones.map { $0.zoneID.zoneName })
-                if cloudKitZoneVerified == false {
-                    cloudKitLog.notice("private zone not found — records will not sync until recreated")
-                    Task { await SyncDiagnosticsLog.shared.record(
-                        phase: "zone", startDate: nil, endDate: Date.now, succeeded: false) }
-                } else {
-                    Task { await SyncDiagnosticsLog.shared.record(
-                        phase: "zone", startDate: nil, endDate: Date.now, succeeded: true) }
+                guard let verified = Self.zoneVerification(
+                    listedZoneNames: zones.map { $0.zoneID.zoneName }, setupHasEnded: setupHadEnded) else {
+                    cloudKitLog.notice("no private zone yet, and iCloud setup has not ended; checking again when it has")
+                    return
                 }
+                cloudKitZoneVerified = verified
+                if !verified {
+                    cloudKitLog.notice("private zone not found — records will not sync until recreated")
+                    // L174: a Fix iCloud Sync still waiting would clear, at the next launch, what may be the only copy.
+                    if isFixICloudSyncWaiting { cancelFixICloudSync() }
+                }
+                Task { await SyncDiagnosticsLog.shared.record(
+                    phase: "zone", startDate: nil, endDate: Date.now, succeeded: verified) }
             } catch {
                 // A listing that FAILED says nothing about the zone. This used to record `false`,
                 // so a transient network error at launch read as a deleted zone — a red status row
                 // on both platforms, and, now that the workspace banner announces a missing zone,
-                // a red banner too. The failure still reaches Sync Diagnostics just below.
-                cloudKitZoneVerified = Self.zoneVerification(listedZoneNames: nil)
+                // a red banner too. The failure still reaches the Sync Log just below.
+                cloudKitZoneVerified = Self.zoneVerification(listedZoneNames: nil, setupHasEnded: setupHadEnded)
                 let ns = error as NSError
                 cloudKitLog.error("zone verification failed: \(ns.domain, privacy: .public) code=\(ns.code, privacy: .public)")
                 let inspection = CloudKitErrorInspector.inspect(ns)   // Wave R-6; see above.
@@ -945,6 +996,39 @@ final class AppState {
                     chainTruncated: inspection.chainTruncated) }
             }
         }
+    }
+
+    /// Whether this launch's iCloud setup has ended, in success or failure, or has had its time to (L174).
+    ///
+    /// Setup makes the sync zone on an account that has never held one. A listing taken before it ends finds no zone,
+    /// which says nothing about the reader's research, and a new reader would be told that this device may hold the only
+    /// copy of it. So ``zoneVerification(listedZoneNames:setupHasEnded:)`` reports no missing zone until this is set.
+    @ObservationIgnored
+    private(set) var hasCloudKitSetupEnded = false
+
+    /// Takes in that iCloud setup has ended, in success or failure, and looks for the sync zone again.
+    func noteCloudKitSetupEnded() {
+        hasCloudKitSetupEnded = true
+        checkCloudKitHealth()
+    }
+
+    /// The launch's first look at iCloud, and another once setup has had a minute to end (L174).
+    ///
+    /// The event that ends setup brings the second look, and it comes within seconds. Where none comes at all, a copy
+    /// that really is missing would never be reported: the silent failure the zone check exists for.
+    func beginCloudKitHealthChecks() {
+        checkCloudKitHealth()
+        guard cloudKitSyncEnabled else { return }
+        Task { @MainActor [weak self] in await self?.endCloudKitSetupWait(after: .seconds(60)) }
+    }
+
+    /// Takes setup to have ended once it has had `limit`, unless its own event has said so by then (L174).
+    ///
+    /// - Parameter limit: How long to wait for the event.
+    func endCloudKitSetupWait(after limit: Duration) async {
+        try? await Task.sleep(for: limit)
+        guard !hasCloudKitSetupEnded else { return }
+        noteCloudKitSetupEnded()
     }
 
     /// Whether the private-zone check can say anything, given the account status just read.
@@ -962,12 +1046,14 @@ final class AppState {
     /// What a private-zone listing establishes about the sync zone.
     ///
     /// `nil` when the listing failed (`listedZoneNames == nil`): a failed listing is not evidence
-    /// of absence, and a missing zone is only ever a listing that SUCCEEDED without it. Otherwise
-    /// whether the listing names `com.apple.coredata.cloudkit.zone`. Internal so
+    /// of absence, and a missing zone is only ever a listing that SUCCEEDED without it. `nil` too when
+    /// it succeeded without it before the launch's setup had ended, since setup is what makes the zone
+    /// (L174). Otherwise whether the listing names `com.apple.coredata.cloudkit.zone`. Internal so
     /// `ICloudStatusSummaryTests` can pin it; `checkCloudKitHealth()` calls it on both paths.
-    static func zoneVerification(listedZoneNames: [String]?) -> Bool? {
+    static func zoneVerification(listedZoneNames: [String]?, setupHasEnded: Bool) -> Bool? {
         guard let listedZoneNames else { return nil }
-        return listedZoneNames.contains(ckZoneName)
+        if listedZoneNames.contains(ckZoneName) { return true }
+        return setupHasEnded ? false : nil
     }
 
     /// Human-readable description of a `CKAccountStatus` value for display and logging.
@@ -990,7 +1076,7 @@ final class AppState {
                           defaultValue: "This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explorer.")
         case .restricted:
             return String(localized: "cloudkit.account.restricted",
-                          defaultValue: "iCloud access is restricted on this device (parental controls or MDM policy).")
+                          defaultValue: "Screen Time or a device manager is restricting iCloud on this device.")
         case .couldNotDetermine:
             return String(localized: "cloudkit.account.couldNotDetermine.v2",
                           defaultValue: "The app couldn’t check your iCloud account. Make sure you’re online.")
@@ -1141,19 +1227,28 @@ final class AppState {
     /// contend with the downloads this feature exists to accompany.
     ///
     /// Ignores ``automaticSemanticShardDownloads`` — see its note.
-    func downloadAllSemanticShards(scope: SemanticShardScope = .downloadedVolumesOnly) async {
+    ///
+    /// - Parameters:
+    ///   - scope: Which volumes to look at.
+    ///   - failed: The volumes to fetch in place of `scope`'s: the ones **Try Failed Downloads Again** names
+    ///     (``retrySemanticShardFetches()``).
+    func downloadAllSemanticShards(scope: SemanticShardScope = .downloadedVolumesOnly,
+                                   retrying failed: [String]? = nil) async {
         guard let store = semanticShardStore, let fetcher = semanticShardFetcher else { return }
         // A remembered failure blocks a re-request for the session, which is right for the lazy
-        // path and wrong for someone who just pressed a button.
-        await fetcher.clearFailures()
+        // path and wrong for someone who just pressed a button. A retry forgets each as its turn
+        // comes, so that one stopped early keeps the rest on record (L174).
+        if failed == nil { await fetcher.clearFailures() }
 
-        let awaiting = await semanticShardsAwaitingDownload(scope: scope)
+        let awaiting: [String]
+        if let failed { awaiting = failed } else { awaiting = await semanticShardsAwaitingDownload(scope: scope) }
         guard !awaiting.isEmpty else { return }
         semanticShardDownload = SemanticShardDownloadProgress(
             completed: 0, total: awaiting.count, failed: 0)
 
         for volumeID in awaiting {
             if semanticShardDownload?.isCancelled == true { break }
+            if failed != nil { await fetcher.clearFailure(for: volumeID) }
             do {
                 try await fetcher.fetchShard(for: volumeID, into: store)
             } catch {
@@ -1210,7 +1305,7 @@ final class AppState {
             bytesOnDisk: usage.bytes,
             volumesPublished: published.volumes,
             bytesPublished: published.bytes,
-            failures: failures.mapValues { SemanticStorageReport.describe($0) },
+            failures: failures.compactMapValues { SemanticStorageReport.describe($0) },
             // `compactMapValues`: two refusal cases are ORDINARY STATES, not faults — `noArtifact`
             // means nothing was ever fetched, and `documentNotVectorised` is about one document
             // rather than this volume's storage. `describe` returns nil for both, and listing them
@@ -1218,13 +1313,19 @@ final class AppState {
             refusals: refusals.compactMapValues { SemanticStorageReport.describe($0) })
     }
 
-    /// Clears remembered shard-fetch failures so the next attempt can retry.
+    /// Downloads again every match file whose download failed this session, whichever button, Meaning search or list of
+    /// Related Documents asked for it, and whether or not its volume is here (L174, the owner's answer 802).
     ///
     /// The fetcher deliberately remembers a failure for the session so the lazy path does not retry
     /// on every query; that is right for a query and wrong for a person who has just reconnected
-    /// and pressed the button. This is the button's half.
+    /// and pressed the button. Until L174 the button only forgot the failures: nothing was downloaded, and the line above
+    /// it then said that nothing had gone wrong.
+    ///
+    /// A file on this device that the store refused is not one of these. It is counted missing, so the two Download buttons
+    /// replace it (``semanticShardsAwaitingDownload(scope:)``).
     func retrySemanticShardFetches() async {
-        await semanticShardFetcher?.clearFailures()
+        guard let fetcher = semanticShardFetcher else { return }
+        await downloadAllSemanticShards(retrying: await fetcher.recordedFailures.keys.sorted())
     }
 
     /// Fetches a volume's semantic shard if it is missing, on a detached background task.
@@ -1279,7 +1380,7 @@ final class AppState {
         /// then raises the semantic axis gets an axis that scores nothing, because the generator
         /// needs the anchor's shard to build its query vector at all. The remedy is not silent —
         /// Settings' semantic storage section counts the missing shards, names this switch as the
-        /// cause while it is off, and offers **Download Missing Vectors**, which deliberately
+        /// cause while it is off, and offers **Download Missing Match Files**, which deliberately
         /// ignores the switch because pressing a button is the consent it withholds.
         ///
         /// The enum case is kept rather than collapsed into one reason: the two paths still mean
@@ -1507,6 +1608,7 @@ final class AppState {
             #endif
         }
         semanticModelDownload = nil
+        await noteSemanticModelBytes()
     }
 
     /// Cancels a running model download.
@@ -1517,6 +1619,14 @@ final class AppState {
     /// Removes the stored model file.
     func removeSemanticModel() async {
         await semanticModelStore?.removeModel()
+        await noteSemanticModelBytes()
+    }
+
+    /// Tells Volumes & Storage what the search model takes now. That page measures as it opens, and its Download and Remove
+    /// buttons change the model after that, so its bar would keep the size it opened with (L174).
+    private func noteSemanticModelBytes() async {
+        guard let semanticModelStore else { return }
+        downloadedVolumes.noteModelBytes(await semanticModelStore.bytesOnDisk())
     }
 
     /// One place the model-fetch failure vocabulary lives, so both hubs say the same thing.
@@ -1524,16 +1634,17 @@ final class AppState {
         switch error {
         case .wrongLength(let expected, let found):
             String(format: String(
-                localized: "settings.model.error.length %lld %lld",
-                defaultValue: "The download was incomplete (%lld of %lld bytes). Try again."),
-                Int64(found), Int64(expected))
+                localized: "settings.model.error.length %@ %@",
+                defaultValue: "The download stopped early, at %1$@ of %2$@. Try again."),
+                ByteCountFormatter.string(fromByteCount: Int64(found), countStyle: .file),
+                ByteCountFormatter.string(fromByteCount: Int64(expected), countStyle: .file))
         case .wrongDigest:
             String(localized: "settings.model.error.digest",
                    defaultValue: "The downloaded file failed verification and was discarded.")
         case .httpStatus(let status):
             String(format: String(
                 localized: "settings.model.error.http %lld",
-                defaultValue: "The server refused the download (HTTP %lld)."),
+                defaultValue: "The server refused the download (error %lld)."),
                 Int64(status))
         case .transport:
             String(localized: "settings.model.error.transport",
@@ -1733,6 +1844,10 @@ final class AppState {
     /// The shared corpus analytics service. Created at boot alongside `searchService`;
     /// `nil` if the FTS5 database could not be opened.
     var analyticsService: CorpusAnalyticsService?
+
+    /// Moves on each time Settings clears a list of queries that Corpus Analytics keeps on this device, so that an open one
+    /// reads them again (L174). Set by `clearAnalyticsQueries(_:in:)` alone.
+    var analyticsQueryClears = 0
 
     /// The shared word-frequency service backing word clouds. Created at boot
     /// alongside `searchService`; `nil` if the FTS5 database could not be opened.

@@ -29,6 +29,7 @@ import Testing
 ///          whose page could only ever draw one row — pinning the desynchronisation that made
 ///          "Show More" endless — so the assertion had to be inverted rather than kept. Two new
 ///          cases cover the `#Predicate` behind the fix and the all-undated store
+///   1.2 — L174 (the owner's answer 789): the length a session's row prints, and none for one under a second
 struct ResearchTrailSessionsTests {
 
     // MARK: - Fixtures
@@ -144,6 +145,18 @@ struct ResearchTrailSessionsTests {
         #expect(session.duration == TimeInterval(300))
         // `epoch` is 2023; "now" is years later.
         #expect(session.isOngoing(asOf: .now) == false)
+    }
+
+    /// A session with one event, which is most of them, printed "0s" until L174. The rest print as they did.
+    @Test("A session's row prints how long it lasted, and nothing for one under a second", arguments: [
+        (0, nil), (0.6, nil), (1, "1s"), (12.9, "12s"), (59, "59s"), (60, "1m"), (300, "5m"), (3_600, "1h 0m"), (3_900, "1h 5m"),
+    ] as [(TimeInterval, String?)])
+    func sessionLength(seconds: TimeInterval, printed: String?) {
+        let session = DerivedResearchSession(id: UUID(), startedAt: Self.epoch,
+                                             endedAt: Self.epoch.addingTimeInterval(seconds), activities: [])
+        #expect(SessionLogView.length(of: session, asOf: Self.epoch.addingTimeInterval(86_400)) == printed)
+        // Still open, a session says so whatever its length.
+        #expect(SessionLogView.length(of: session, asOf: session.endedAt.addingTimeInterval(60)) == "Ongoing")
     }
 
     /// And the newest session *is* ongoing while the idle window is still open — the state the

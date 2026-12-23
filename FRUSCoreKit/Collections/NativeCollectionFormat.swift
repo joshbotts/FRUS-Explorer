@@ -407,8 +407,9 @@ public struct FRUSCollectionFile: Codable, Sendable, Equatable {
         public var includeFootnotesOverride: Bool?
         /// Per-entry summary-prompt override (Phase 5 overrides; v2 optional key).
         /// Like `headnoteSummaryId`, prompt ids are meaningful across the author's own
-        /// CloudKit-synced devices; on another user's device the id simply won't
-        /// resolve and the collection-level prompt behavior applies.
+        /// CloudKit-synced devices. On another user's device the id finds no prompt: the
+        /// collection's isn't used in its place, its settings read *Prompt not found*, and
+        /// an export with a summary to write under it says so (`CollectionMissingPrompts`).
         public var summaryPromptIdOverride: UUID?
         /// Per-entry related-documents opt-in (A10; v2 optional key). `nil` = inherit
         /// (ultimately off). NOTE: `selectedHighlightIds` has **no** key here by design

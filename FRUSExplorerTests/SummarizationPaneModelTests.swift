@@ -88,11 +88,10 @@ struct PromptSummaryTallyTests {
 /// must not imply that no run has ever happened.
 struct BatchRunReceiptTests {
 
-    @Test("Idle says no runs *this session*, not that none ever happened")
+    @Test("Idle says no runs since the app opened, not that none ever happened")
     func idleIsScopedToTheSession() {
         let text = BatchRunReceipt.text(for: .idle)
-        #expect(text == "No runs this session")
-        #expect(text.lowercased().contains("session"),
+        #expect(text == "None since you opened the app",
                 "idle must not read as an all-time claim the pane cannot make")
     }
 
@@ -102,8 +101,36 @@ struct BatchRunReceiptTests {
                 == "Completed · 1 document")
         #expect(BatchRunReceipt.text(for: .completed(tally: .init(succeeded: 3, attemptable: 3)))
                 == "Completed · 3 documents")
-        #expect(BatchRunReceipt.text(for: .completed(tally: .init(succeeded: 0, attemptable: 0)))
-                == "Completed · 0 documents")
+    }
+
+    /// A tag used only in volumes this device doesn't hold, for one. The row said "Completed · 0 documents", and the sheet
+    /// the same under a green check (L174, the owner's answer 811).
+    @Test("A run that found no document to read says so, and doesn't say Completed (L174)")
+    func foundNothing() {
+        let tally = BatchRunTally(succeeded: 0, attemptable: 0)
+        #expect(tally.foundNothing)
+        #expect(BatchRunReceipt.text(for: .completed(tally: tally)) == "Nothing to do · no matching documents")
+        // Neither a run whose documents all have summaries nor one that did some work is one that found nothing.
+        #expect(!BatchRunTally(skipped: 9, attemptable: 0).foundNothing)
+        #expect(!BatchRunTally(succeeded: 1, attemptable: 1).foundNothing)
+        #expect(!BatchRunTally(failed: 1, attemptable: 1).foundNothing)
+    }
+
+    /// A long run printed "1204 of 1400" (L174).
+    @Test("Every count of a run has its commas (L174)")
+    func groupedCounts() {
+        let thousand = 1_204.formatted(), more = 1_400.formatted()
+        #expect(thousand != "1204", "this test's region doesn't group thousands, so it shows nothing")
+        let running = BatchRunReceipt.text(
+            for: .running(tally: .init(succeeded: 1_204, attemptable: 1_400), currentDocumentId: nil, step: nil))
+        #expect(running == "Running · \(thousand) of \(more)")
+        #expect(BatchRunReceipt.text(for: .completed(tally: .init(succeeded: 1_204, failed: 1_400, attemptable: 2_604)))
+                == "Finished · \(thousand) summarized, \(more) failed")
+        #expect(BatchRunReceipt.text(for: .cancelled(tally: .init(succeeded: 1_204, attemptable: 1_400)))
+                == "Stopped · \(thousand) summarized")
+        #expect(PromptSummaryTally.headnoteDraftsNote(1_204)
+                == "The count above leaves out \(thousand) collection headnote drafts.")
+        #expect(PromptSummaryTally.headnoteDraftsNote(1) == "The count above leaves out 1 collection headnote draft.")
     }
 
     /// The #560 defect, in the surface where it was least visible: a run that summarized nothing
@@ -139,11 +166,11 @@ struct BatchRunReceiptTests {
     }
 
     /// Before a run knows its size it has no position to report, and "0 of 0" would read as failure.
-    @Test("A run still enumerating says so rather than reporting 0 of 0")
+    @Test("A run still finding its documents says so rather than reporting 0 of 0")
     func enumerating() {
         let text = BatchRunReceipt.text(for: .running(tally: .zero, currentDocumentId: nil, step: nil))
         #expect(!text.contains("0 of 0"))
-        #expect(text.lowercased().contains("enumerating"))
+        #expect(text == "Running · finding the documents")
     }
 
     /// The denominator is what the run will attempt, so a scope that is mostly already done still

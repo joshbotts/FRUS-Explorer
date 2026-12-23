@@ -19,6 +19,8 @@ import SwiftData
 /// Version history:
 ///   1.0 — S-2a: initial implementation
 ///   1.1 — #1516: a Figures segment, the volumes' figure images, beside the XML
+///   1.2 — L174 (the owner's answers 801 and 804): a Search Model segment, which the index's held; *Volumes* and *Match
+///          Files*, where the key read *XML* and *Vectors*
 struct StorageUsageBreakdown: Equatable, Sendable {
 
     /// One labelled slice of the bar.
@@ -56,20 +58,22 @@ struct StorageUsageBreakdown: Equatable, Sendable {
     ///   - summaryBytes: Stored AI summaries.
     ///   - vectorBytes: Semantic-vector files.
     ///   - figureBytes: The volumes' figure images (#1516), drawn after the XML they belong to.
+    ///   - modelBytes: The search model (L174).
     /// - Returns: The breakdown, with zero-byte segments omitted and shares summing to 1 (or all
     ///   zero when nothing is stored).
     static func make(volumeBytes: Int, indexBytes: Int, summaryBytes: Int,
-                     vectorBytes: Int = 0, figureBytes: Int = 0) -> StorageUsageBreakdown {
+                     vectorBytes: Int = 0, figureBytes: Int = 0, modelBytes: Int = 0) -> StorageUsageBreakdown {
         // The vectors segment exists only since the walk stopped double-counting
         // (#926 item 2): #925 deliberately declined to add it while the index figure
         // silently contained the same bytes, because a segment then would have drawn
         // the same storage twice. Count once, draw once.
         let raw: [(id: String, label: String, bytes: Int)] = [
-            ("xml", String(localized: "settings.storage.segment.xml", defaultValue: "XML"), max(0, volumeBytes)),
+            ("xml", String(localized: "settings.storage.segment.xml", defaultValue: "Volumes"), max(0, volumeBytes)),
             ("figures", String(localized: "settings.storage.segment.figures", defaultValue: "Figures"), max(0, figureBytes)),
             ("index", String(localized: "settings.storage.segment.index", defaultValue: "Index"), max(0, indexBytes)),
             ("summaries", String(localized: "settings.storage.segment.summaries", defaultValue: "Summaries"), max(0, summaryBytes)),
-            ("vectors", String(localized: "settings.storage.segment.vectors", defaultValue: "Vectors"), max(0, vectorBytes)),
+            ("vectors", String(localized: "settings.storage.segment.vectors", defaultValue: "Match Files"), max(0, vectorBytes)),
+            ("model", String(localized: "settings.storage.segment.model", defaultValue: "Search Model"), max(0, modelBytes)),
         ]
         let total = raw.reduce(0) { $0 + $1.bytes }
         let segments = raw.filter { $0.bytes > 0 }.map { entry in
@@ -194,6 +198,7 @@ struct SettingsUsageBar: View {
         case "figures":   return .orange
         case "index":     return .teal
         case "summaries": return .purple
+        case "model":     return .pink
         default:          return .secondary
         }
     }
@@ -361,7 +366,7 @@ extension SettingsHeroCard where Visual == EmptyView {
 ///   then each row and the hero's "not yet indexed" follow their own volume's pass, with no measurement
 ///   (`DownloadedVolumesListModel.noteIndexed(_:)`).
 ///
-/// A volume's match file lands after both. The Semantic Vectors section counts those itself, and tells the hero.
+/// A volume's match file lands after both. The Match Files section counts those itself, and tells the hero.
 ///
 /// Version history:
 ///   1.0 — L173: initial implementation
@@ -577,8 +582,12 @@ struct SettingsNewItemRow: View {
 /// The settled list grammar: a row states what it is, what it will do, and its current value. Used
 /// as a `NavigationLink` label on iOS and as a plain row on macOS.
 ///
+/// The value stands at the title's side, and under it at the accessibility text sizes, as in the system's own rows: at its
+/// side there, it left the title half an iPhone's row or less, and the words broke (L174, the owner's answer 854).
+///
 /// Version history:
 ///   1.0 — S-2a: initial implementation
+///   1.1 — L174: the value goes under the title at the accessibility text sizes
 struct SettingsNavRow: View {
 
     /// Row title.
@@ -591,7 +600,25 @@ struct SettingsNavRow: View {
     /// Optional trailing value.
     var value: String? = nil
 
+    /// The reader's text size, which says where the value stands.
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    /// What VoiceOver reads of the row: the title, the detail line and the value, in that order at every text size.
+    var spoken: String { [label, detail, value].compactMap { $0 }.joined(separator: ", ") }
+
     var body: some View {
+        if textSize.isAccessibilitySize, value != nil {
+            columns(valueIsUnderTitle: true)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(spoken)
+        } else {
+            columns(valueIsUnderTitle: false)
+                .accessibilityElement(children: .combine)
+        }
+    }
+
+    /// The row, with its value under the title or at its side.
+    private func columns(valueIsUnderTitle: Bool) -> some View {
         HStack(alignment: .top, spacing: 10) {
             if let systemImage {
                 Image(systemName: systemImage)
@@ -600,6 +627,7 @@ struct SettingsNavRow: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(label)
+                if let value, valueIsUnderTitle { valueText(value) }
                 if let detail {
                     Text(detail)
                         .font(.caption)
@@ -607,14 +635,18 @@ struct SettingsNavRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            if let value {
+            if let value, !valueIsUnderTitle {
                 Spacer(minLength: 8)
-                Text(value)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                valueText(value)
             }
         }
-        .accessibilityElement(children: .combine)
+    }
+
+    /// The value, in the gray and the even digits it has in either place.
+    private func valueText(_ value: String) -> some View {
+        Text(value)
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
     }
 }
 
@@ -866,3 +898,34 @@ struct SettingsReorderButton: View {
     }
 }
 #endif
+
+// MARK: - Touches in a list's row (L174)
+
+extension View {
+
+    /// The buttons in here answer for themselves alone, where they stand in a list's or a form's row on an iPhone or an iPad.
+    ///
+    /// There a button with no style of its own answers for its whole row, and one touch presses every such button in it. In
+    /// Connections a touch on **Cancel** saved the NARA key that was typed, in place of the one that was there, and in Volumes &
+    /// Storage a touch on any word of the storage card ran **Compact Database** (L174, the owner's answer 855). With a style they
+    /// look as they did. A Mac's buttons answer for themselves already, and keep their look.
+    func buttonsAnswerAlone() -> some View {
+        #if os(iOS)
+        buttonStyle(.borderless)
+        #else
+        self
+        #endif
+    }
+
+    /// These words take the touches that land on them and do nothing with them, where they stand right above or under a button
+    /// in such a row: iOS gives a button the touches that land within about 12 points of it, whatever its style (L173).
+    func takesItsOwnTouches() -> some View {
+        #if os(iOS)
+        contentShape(Rectangle())
+            .gesture(TapGesture())
+            .accessibilityRespondsToUserInteraction(false)
+        #else
+        self
+        #endif
+    }
+}

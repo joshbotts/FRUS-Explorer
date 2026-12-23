@@ -1874,16 +1874,14 @@ struct CodingStandardsAuditTests {
     /// its row out as if deleted, and a dialog the row itself carries goes with it: on the Collections list the swipe's
     /// question closed as it opened (R6a, F10), as a collection's entries had (L19, `CollectionRowDeleteTests`). So a
     /// swipe whose row raises its own question is red by `.tint(.red)` with no role. The role stays where the button
-    /// deletes at once, and where the question hangs on the list: Volume Scopes' kept its question and its row, measured
-    /// on the unfixed code (`VolumeScopeSwipeDeleteTests`), and the Archives Visits list and the priority tiers hang
-    /// theirs the same way.
+    /// deletes at once, and where the question hangs on the list: the Archives Visits list and the priority tiers hang
+    /// theirs that way, as Volume Scopes did until L174, whose question and row both stayed (`VolumeScopeSwipeDeleteTests`).
+    /// Settings' lists share one swipe without the role, `swipesToDelete(_:)`, whose rows carry their questions (L174).
     static let destructiveSwipeButtons: [String: Int] = [
         "FRUSExplorer/Browser/ResumeReadingRow.swift": 1,         // Dismiss, at once
         "FRUSExplorer/Browser/WhatsNewRow.swift": 1,              // Dismiss, at once (L133)
         "FRUSExplorer/History/HistoryView.swift": 3,              // a visit, a search, an export, at once
         "FRUSExplorer/ProjectContext/ProjectHomeView.swift": 1,   // a collection out of the project, at once
-        "FRUSExplorer/Settings/SettingsView.swift": 2,            // a tag, a project, at once
-        "FRUSExplorer/Settings/CustomScopesView.swift": 1,        // a scope: asks, from a dialog on the list
         "FRUSExplorer/TripPacket/ArchiveVisitListView.swift": 1,  // a plan: asks, from a dialog on the list
         "FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift": 2 // a document, at once; a tier: asks, from the list
     ]
@@ -1895,9 +1893,10 @@ struct CodingStandardsAuditTests {
     ///
     /// Version history:
     ///   1.0 — R6a (F10): initial implementation
+    ///   1.1 — L174: reads `swipeActions` with no dot before it too, as a `View` extension calls it
     @Test("CodingStandardsAudit: each destructive swipe button deletes at once or asks from its list, not its row (R6a, F10)")
     func everyDestructiveSwipeButtonIsListed() throws {
-        let swipe = Array(".swipeActions".utf8)
+        let swipe = Array("swipeActions".utf8)
         let role = try NSRegularExpression(pattern: #"role:\s*\.destructive"#)
         var found: [String: Int] = [:]
         var blocks = 0
@@ -1919,7 +1918,7 @@ struct CodingStandardsAuditTests {
                 from = end
             }
         }
-        #expect(blocks >= 19, "Read \(blocks) `.swipeActions` blocks; the app had 19 when this was written")
+        #expect(blocks >= 18, "Read \(blocks) `.swipeActions` blocks; the app had 18 when Settings' lists came to share one")
         #expect(found == Self.destructiveSwipeButtons, """
             The swipe buttons with `role: .destructive` are \(found.sorted { $0.key < $1.key }), not \
             `destructiveSwipeButtons`. A swipe button whose row carries the question it raises must be red by \

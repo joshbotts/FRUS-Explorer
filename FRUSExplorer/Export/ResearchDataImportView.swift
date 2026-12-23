@@ -499,7 +499,7 @@ enum ResearchImportCopy {
                           defaultValue: "a collection’s front matter and export settings")
         case .collectionEntryContent:
             return String(localized: "settings.import.field.collectionEntryContent",
-                          defaultValue: "a collection entry’s kind, text and own settings")
+                          defaultValue: "a collection entry’s kind, text, and own settings")
         case .projectFocus:
             return String(localized: "settings.import.field.projectFocus",
                           defaultValue: "a project’s focus tags and Suggested Next weights")
@@ -724,7 +724,7 @@ enum ResearchImportCopy {
         var lines: [String] = []
         if inert {
             lines.append(String(localized: "settings.import.inert.detail",
-                                defaultValue: "An earlier export wrote a heading, a prose block and a section block alike, without saying which, so these come in as entries the collection editor leaves untouched and no export prints."))
+                                defaultValue: "An earlier export wrote a heading, a prose block, and a section block alike, without saying which, so these come in as entries the collection editor leaves untouched and no export prints."))
         }
         if noAuthorship {
             lines.append(String(localized: "settings.import.noAuthorship.detail",

@@ -114,6 +114,37 @@ struct BackgroundSummarizationTests {
         #expect(!resolved.contains("vol3"))
     }
 
+    /// The reader types years. Until L174 a run left out every volume that begins in the last of them, since "1962-01-01"
+    /// sorts after "1962" (the owner's answer 811).
+    @Test("ScopeResolutionTest: a range of years takes the volumes that begin in its last year, and ends where it says", arguments: [
+        ("1962", "1962", ["begins", "through"]), ("1961", "1962", ["begins", "through", "ends"]),
+        ("1963", "1970", ["begins", "through"]), ("1961", "1961", ["through", "ends"]),
+        ("1900", "1960", []), ("1965", "1970", []), ("1962-06-01", "1962-06-30", ["begins", "through"]), ("1962", "", []),
+    ])
+    func scopeResolutionYears(earliest: String, latest: String, expected: [String]) async throws {
+        let service = await makeService(container: try ModelContainer.makeTestContainer())
+        let entries = [
+            makeManifestEntry(volumeId: "begins", earliest: "1962-01-01T00:00:00-05:00", latest: "1963-12-31T23:59:59-05:00"),
+            makeManifestEntry(volumeId: "through", earliest: "1961-01-01T00:00:00-05:00", latest: "1963-12-31T23:59:59-05:00"),
+            makeManifestEntry(volumeId: "ends", earliest: "1961-01-01T00:00:00-05:00", latest: "1961-12-31T23:59:59-05:00"),
+        ]
+        let resolved = await service.resolvedVolumeIds(
+            for: .dateRange(earliest: earliest, latest: latest), in: entries,
+            downloadedVolumeIds: ["begins", "through", "ends"])
+        #expect(Set(resolved) == Set(expected))
+    }
+
+    /// The four volumes of the bundled catalog that begin in 1962, each left out of a run for that year until L174.
+    @Test("ScopeResolutionTest: a run for 1962 takes the four volumes that begin in 1962")
+    func scopeResolution1962() async throws {
+        let service = await makeService(container: try ModelContainer.makeTestContainer())
+        let entries = await ManifestStore().bundledEntries
+        let resolved = await service.resolvedVolumeIds(for: .dateRange(earliest: "1962", latest: "1962"), in: entries,
+                                                       downloadedVolumeIds: Set(entries.map(\.volumeId)))
+        #expect(Set(["frus1961-63v02", "frus1961-63v11", "frus1961-63v15", "frus1961-63v18"]).isSubset(of: resolved))
+        #expect(!resolved.contains("frus1964-68v01") && !resolved.contains("frus1958-60v01"))
+    }
+
     @Test("ScopeResolutionTest: customScope resolves to its member volumes intersected with downloaded")
     func scopeResolutionCustomScope() async throws {
         let container = try ModelContainer.makeTestContainer()

@@ -496,6 +496,16 @@ enum CloudKitSchemaInventory {
     /// Console's history alongside this file.
     static let deployedOn = "2026-11-29"
 
+    /// ``deployedOn`` as a reader reads a date, "November 29, 2026" (L174), for the Settings row and its screen. The sync
+    /// log and the copied report keep the marker's own form.
+    ///
+    /// - Parameter locale: The locale to write it in; the user's own unless a test passes one.
+    /// - Returns: The date, or the marker itself if it's no date.
+    static func deployedDay(locale: Locale = .autoupdatingCurrent) -> String {
+        guard let day = try? Date(deployedOn, strategy: .iso8601.year().month().day()) else { return deployedOn }
+        return day.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: locale, timeZone: .gmt))
+    }
+
     /// How many identifiers **this build mirrors that are attested deployed**. Pinned by the
     /// test against `installedIdentifiers.count - identifiersAwaitingDeploy.count`, so the
     /// baseline cannot drift from the inventory unnoticed.

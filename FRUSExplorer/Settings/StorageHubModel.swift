@@ -28,6 +28,8 @@ import SwiftData
 ///   1.3 — L20 (#1920, HCD-2): Cancel All's button, question and the Mac's queue line
 ///   1.4 — 2026-12-21 (row L169, the owner's answer 728): Cancel All's message ends on a word, not on a name that ends
 ///         in an ellipsis
+///   1.5 — L174 (the owner's answer 801): Needs Attention's footer, and what the rebuild's and a removal's questions say,
+///         one text for all three devices
 enum HubCopy {
 
     /// "1 volume" / "N volumes" — the app-wide phrase, since the hub's own two keys said the same.
@@ -73,6 +75,42 @@ enum HubCopy {
     /// The question's button that keeps them.
     static let cancelAllKeep = String(localized: "settings.hub.active.cancelAll.keep",
                                       defaultValue: "Keep Downloading")
+
+    // MARK: Needs Attention, a rebuild and a removal (L174)
+
+    /// Needs Attention's footer. A volume is listed there when its indexing failed or was cut short, so it says only that it
+    /// didn't finish: one stopped before the app wrote anything can still be searched as before.
+    static func interruptedFooter(_ count: Int) -> String {
+        count == 1
+            ? String(localized: "settings.hub.interrupted.footer.one",
+                     defaultValue: "The app didn’t finish indexing this volume, so a search may miss some of its documents. Re-index it to search all of it.")
+            : String(localized: "settings.hub.interrupted.footer.v2",
+                     defaultValue: "The app didn’t finish indexing these volumes, so a search may miss some of their documents. Re-index them one at a time, or all at once.")
+    }
+
+    /// What Rebuild From Scratch asks, over the volumes it would read again. With none, only an index that wouldn't open
+    /// has anything to rebuild, and a new one starts in its place.
+    static func rebuildMessage(_ count: Int) -> String {
+        guard count > 0 else {
+            return String(localized: "settings.hub.rebuild.message.none",
+                          defaultValue: "The app deletes its search index and starts a new one. Your notes, highlights, summaries, collections, and tags are kept.")
+        }
+        return String(format: String(localized: "settings.hub.rebuild.message.v3 %@",
+                                     defaultValue: "The app deletes its search index and builds it again by rereading the %@ you have. The index holds document text, cross-references, page numbers, dates, and the people named in each document.\n\nYour notes, highlights, summaries, collections, and tags are kept."),
+                      volumes(count))
+    }
+
+    /// What removing a volume takes and keeps, as Markdown.
+    ///
+    /// - Parameter canDownloadAgain: Whether the app's catalog lists the volume. One it doesn't came from the reader's own
+    ///   file, or the Office of the Historian has withdrawn it since; the app's copy may be the only one (#777).
+    static func removeMessage(canDownloadAgain: Bool) -> String {
+        canDownloadAgain
+            ? String(localized: "settings.hub.remove.message.v2",
+                     defaultValue: "The app deletes this volume’s files and its part of the search index. Your notes, highlights, tags, and summaries are kept, and you can download the volume again.")
+            : String(localized: "settings.hub.remove.message.v2.unlisted",
+                     defaultValue: "The app deletes this volume’s files and its part of the search index. Your notes, highlights, tags, and summaries are kept. **The app can’t download this volume again, because its catalog doesn’t list it.** Unless you have the file, you can’t undo this.")
+    }
 }
 
 // MARK: - StorageRemovalPlan
@@ -380,9 +418,10 @@ struct StorageHeroContent: Equatable, Sendable {
 ///          in memory of the word cloud and of Corpus Analytics once each volume's index rows are gone
 ///   1.5 — L173 (the owner's answer 761): ``noteIndexed(_:)``, so "not yet indexed" follows each pass between the
 ///          two measurements a queue of downloads has (`MeasuresAgainAfterDownloads`), and ``noteVectorBytes(_:)``, so the
-///          hero's size and bar follow the match files the Semantic Vectors section counts
+///          hero's size and bar follow the match files the Match Files section counts
 ///   1.6 — L173 (answer 799): ``removeVolumes(_:in:context:remeasure:)`` removes the files when the app has no index,
 ///          and leaves their rows to the index that opens next
+///   1.7 — L174 (the owner's answer 801): ``noteModelBytes(_:)``
 @MainActor
 @Observable
 final class DownloadedVolumesListModel {
@@ -427,6 +466,13 @@ final class DownloadedVolumesListModel {
         case notIndexed
     }
 
+    /// Takes in what the search model takes, once it has been downloaded or removed, so that the hero's size and the model's
+    /// part of its bar follow (L174). Nothing else is measured again.
+    func noteModelBytes(_ bytes: Int) {
+        guard let report, report.totalModelBytes != bytes else { return }
+        self.report = report.countingModel(as: bytes)
+    }
+
     /// Measures storage into this model: a measurement that succeeds replaces ``report`` and clears
     /// ``loadError``; one that fails records its message and KEEPS the last report (#1476).
     ///
@@ -452,10 +498,10 @@ final class DownloadedVolumesListModel {
         indexedVolumeIds.insert(volumeId)
     }
 
-    /// Takes in what the match files take, as the Semantic Vectors section has just measured them, so that the hero's
+    /// Takes in what the match files take, as the Match Files section has just measured them, so that the hero's
     /// size and its bar agree with the section below them (L173). Nothing else is measured again. The report counts the
     /// same files (`DownloadManager.storageReport(indexDirectory:)`), but as the page opened: a volume's match file lands
-    /// after that, and **Remove Downloaded Vectors** left the bar with the files it had removed.
+    /// after that, and **Remove Downloaded Match Files** left the bar with the files it had removed.
     func noteVectorBytes(_ bytes: Int) {
         guard let report, report.totalVectorBytes != bytes else { return }
         self.report = report.countingVectors(as: bytes)
