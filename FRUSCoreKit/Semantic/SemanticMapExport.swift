@@ -738,15 +738,18 @@ public enum SemanticMapExport {
         var lines = [frameSentence(frame, index: index, locale: locale)]
         // Only when the figure carries names at all. A slice's figure has none, and prints no frame line (row Copy-5).
         if frame.labelledRegionCount > 0 {
-            let named = frame.labelledRegionCount.formatted(.number.locale(locale))
             let regions = index.clusters.count
             lines.append(frame.labelledRegionCount >= regions
                 ? String(format: String(localized: "semanticMap.export.caveat.frame.labels.all %@",
-                                        defaultValue: "Region names shown: all %@."), named)
-                : String(format: String(
-                    localized: "semanticMap.export.caveat.frame.labels.v2 %@ %@",
-                    defaultValue: "Region names shown: the %1$@ of %2$@ that fit this figure. FRUS Explorer’s own window may show others."),
-                    named, regions.formatted(.number.locale(locale))))
+                                        defaultValue: "Region names shown: all %@."),
+                         frame.labelledRegionCount.formatted(.number.locale(locale)))
+                : CountCopy.phrase(
+                    frame.labelledRegionCount,
+                    one: String(localized: "semanticMap.export.caveat.frame.labels.some.one",
+                                defaultValue: "Region names shown: the %1$@ of %2$@ that fits this figure. FRUS Explorer’s own window may show others."),
+                    many: String(localized: "semanticMap.export.caveat.frame.labels.some.many",
+                                 defaultValue: "Region names shown: the %1$@ of %2$@ that fit this figure. FRUS Explorer’s own window may show others."),
+                    then: [regions.formatted(.number.locale(locale))], locale: locale))
         }
         return lines
     }

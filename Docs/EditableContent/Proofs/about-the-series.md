@@ -497,9 +497,9 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 
 ¶3 · caveat · `series.plate.covers.documents %@ %@` · `series.plate.admin.bars` · `series.plate.adminDocuments.length` · `series.plate.admin.party`
 
-> A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
+> Documents dated to a span of days, most of them editorial notes, are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
 
-¶4 · caveat · `series.plate.adminDocuments.overlap` · `series.plate.admin.editorial.excluded` · `series.plate.admin.years`
+¶4 · caveat · `series.plate.admin.spans.excluded` · `series.plate.admin.years`
 
 > Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
@@ -527,8 +527,8 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Dating: each document is placed by the date range its editors gave it. The volumes record those dates at five hours behind UTC, so where the document’s own dateline names the same moment, its day is taken from the dateline; otherwise the day at five hours behind UTC stands. There is no fallback to the volume’s start year. An undated document is attributed to no administration and drops out.
 # Corpus: these figures come from the documents of the whole published FRUS series, 553 volumes, as counted on December 22, 2026. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 # Year range: this selects which administrations appear, by whether the president’s term overlaps the range. It does not re-count documents. An administration shown here carries its full count even when only part of its term falls inside the range.
-# Attribution: a document counts toward every administration its date range overlaps. The counts therefore overlap each other and add up to more than the whole series. A document dated on the day the presidency changed counts once, for the president in office when it was written. If the document does not show when that was, it counts for the president who held office for most of that working day. These counts measure whose foreign policy the documents cover, not when the volumes were published.
-# Editorial notes: excluded. Editorial-note documents carry a span of dates rather than a single date; excluding them also withholds a volume whose only tie to an administration is such a note.
+# Attribution: each document counts once, for the administration in office on its date. A document dated on the day the presidency changed counts once, for the president in office when it was written. If the document does not show when that was, it counts for the president who held office for most of that working day. These counts measure whose foreign policy the documents cover, not when the volumes were published.
+# Documents dated to a span: excluded. Most of them are editorial notes. A volume whose only tie to an administration is such a document is left out too.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
@@ -547,41 +547,41 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 11 | `series.export.dating.administration.v2` |
 | 12 | `series.export.caveat.corpus.documents %@ %@` |
 | 13 | `series.export.caveat.adminYears` |
-| 14 | `series.export.caveat.adminOverlap` |
-| 15 | `series.export.caveat.adminNotes.v2 %@` |
+| 14 | `series.export.caveat.adminOnce` · `series.export.caveat.adminHandover` · `series.export.caveat.adminCoverage` |
+| 15 | `series.export.caveat.adminSpans.excluded` |
 | 16 | `provenance.method.frusText` |
 | 18 | `analytics.export.attribution` |
 
-### Administrations: Volumes per administration-year
+### Administrations: Volumes per Year in Office
 
 Everything else is as above. What differs:
 
-> Volumes per administration-year
+> Volumes per Year in Office
 
-¶1 on its plate · `series.admin.perYear.title`
+¶1 on its plate · `series.admin.perYear.title = series.admin.perYear.y`
 
 > The figure covers the 553 volumes FRUS Explorer counted in the series on December 22, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of volumes that cover the administration, divided by the years of its term. Its color marks the president’s party, as the legend shows.
 
 ¶3 on its plate · `series.plate.covers.volumes %@ %@` · `series.plate.admin.bars` · `series.plate.adminPerYear.length` · `series.plate.admin.party`
 
-> A volume that covers two terms counts in both. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
+> A volume that covers two terms counts in both. Documents dated to a span of days, most of them editorial notes, are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
 
-¶4 on its plate · `series.plate.adminPerYear.overlap` · `series.plate.admin.editorial.excluded` · `series.plate.admin.years`
+¶4 on its plate · `series.plate.adminPerYear.overlap` · `series.plate.admin.spans.excluded` · `series.plate.admin.years`
 
 Its plate does not print: “Documents per administration”
 
 Its plate does not print: “The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 22, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.”
 
-Its plate does not print: “A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.”
+Its plate does not print: “Documents dated to a span of days, most of them editorial notes, are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.”
 
 ```text
-# Figure: Volumes per administration-year
+# Figure: Volumes per Year in Office
 ```
 
-Line 3 of its CSV · `analytics.export.field.figure` · `series.admin.perYear.title`
+Line 3 of its CSV · `analytics.export.field.figure` · `series.admin.perYear.title = series.admin.perYear.y`
 
 ```text
-# Grouped by: By administration, volumes per term-year
+# Grouped by: By administration, volumes per year in office
 ```
 
 Line 4 of its CSV · `analytics.export.field.groupedBy` · `series.export.axis.adminPerYear`
@@ -1073,9 +1073,9 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 
 ¶3 · caveat · `series.plate.covers.documents %@ %@` · `series.plate.admin.bars` · `series.plate.adminDocuments.length` · `series.plate.admin.party`
 
-> A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
+> Documents dated to a span of days, most of them editorial notes, are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
 
-¶4 · caveat · `series.plate.adminDocuments.overlap` · `series.plate.admin.editorial.excluded` · `series.plate.admin.years`
+¶4 · caveat · `series.plate.admin.spans.excluded` · `series.plate.admin.years`
 
 > This figure only counts the volumes in “1961-63.”
 
@@ -1108,8 +1108,8 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Corpus: these figures come from the documents of the whole published FRUS series, 553 volumes, as counted on December 22, 2026. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 # Scoped to 1961-63: every figure below is counted again from that subset’s volumes alone, so it cannot be compared with a whole-series export.
 # Year range: this selects which administrations appear, by whether the president’s term overlaps the range. It does not re-count documents. An administration shown here carries its full count even when only part of its term falls inside the range.
-# Attribution: a document counts toward every administration its date range overlaps. The counts therefore overlap each other and add up to more than the whole series. A document dated on the day the presidency changed counts once, for the president in office when it was written. If the document does not show when that was, it counts for the president who held office for most of that working day. These counts measure whose foreign policy the documents cover, not when the volumes were published.
-# Editorial notes: excluded. Editorial-note documents carry a span of dates rather than a single date; excluding them also withholds a volume whose only tie to an administration is such a note.
+# Attribution: each document counts once, for the administration in office on its date. A document dated on the day the presidency changed counts once, for the president in office when it was written. If the document does not show when that was, it counts for the president who held office for most of that working day. These counts measure whose foreign policy the documents cover, not when the volumes were published.
+# Documents dated to a span: excluded. Most of them are editorial notes. A volume whose only tie to an administration is such a document is left out too.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
@@ -1129,41 +1129,41 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 12 | `series.export.caveat.corpus.documents %@ %@` |
 | 13 | `series.export.caveat.scope %@` |
 | 14 | `series.export.caveat.adminYears` |
-| 15 | `series.export.caveat.adminOverlap` |
-| 16 | `series.export.caveat.adminNotes.v2 %@` |
+| 15 | `series.export.caveat.adminOnce` · `series.export.caveat.adminHandover` · `series.export.caveat.adminCoverage` |
+| 16 | `series.export.caveat.adminSpans.excluded` |
 | 17 | `provenance.method.frusText` |
 | 19 | `analytics.export.attribution` |
 
-### Administrations: Volumes per administration-year
+### Administrations: Volumes per Year in Office
 
 Everything else is as above. What differs:
 
-> Volumes per administration-year
+> Volumes per Year in Office
 
-¶1 on its plate · `series.admin.perYear.title`
+¶1 on its plate · `series.admin.perYear.title = series.admin.perYear.y`
 
 > The figure covers the 553 volumes FRUS Explorer counted in the series on December 22, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of volumes that cover the administration, divided by the years of its term. Its color marks the president’s party, as the legend shows.
 
 ¶3 on its plate · `series.plate.covers.volumes %@ %@` · `series.plate.admin.bars` · `series.plate.adminPerYear.length` · `series.plate.admin.party`
 
-> A volume that covers two terms counts in both. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
+> A volume that covers two terms counts in both. Documents dated to a span of days, most of them editorial notes, are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
 
-¶4 on its plate · `series.plate.adminPerYear.overlap` · `series.plate.admin.editorial.excluded` · `series.plate.admin.years`
+¶4 on its plate · `series.plate.adminPerYear.overlap` · `series.plate.admin.spans.excluded` · `series.plate.admin.years`
 
 Its plate does not print: “Documents per administration”
 
 Its plate does not print: “The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 22, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.”
 
-Its plate does not print: “A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.”
+Its plate does not print: “Documents dated to a span of days, most of them editorial notes, are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.”
 
 ```text
-# Figure: Volumes per administration-year
+# Figure: Volumes per Year in Office
 ```
 
-Line 3 of its CSV · `analytics.export.field.figure` · `series.admin.perYear.title`
+Line 3 of its CSV · `analytics.export.field.figure` · `series.admin.perYear.title = series.admin.perYear.y`
 
 ```text
-# Grouped by: By administration, volumes per term-year
+# Grouped by: By administration, volumes per year in office
 ```
 
 Line 4 of its CSV · `analytics.export.field.groupedBy` · `series.export.axis.adminPerYear`
@@ -1655,9 +1655,9 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 
 ¶3 · caveat · `series.plate.covers.documents %@ %@` · `series.plate.admin.bars` · `series.plate.adminDocuments.length` · `series.plate.admin.party`
 
-> A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
+> Documents dated to a span of days, most of them editorial notes, are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
 
-¶4 · caveat · `series.plate.adminDocuments.overlap` · `series.plate.admin.editorial.excluded` · `series.plate.admin.years`
+¶4 · caveat · `series.plate.admin.spans.excluded` · `series.plate.admin.years`
 
 > This figure only counts the volumes in “Arms Control and Disarmament · Nuclear Weapons.”
 
@@ -1690,8 +1690,8 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Corpus: these figures come from the documents of the whole published FRUS series, 553 volumes, as counted on December 22, 2026. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 # Scoped to Arms Control and Disarmament · Nuclear Weapons: every figure below is counted again from that subset’s volumes alone, so it cannot be compared with a whole-series export.
 # Year range: this selects which administrations appear, by whether the president’s term overlaps the range. It does not re-count documents. An administration shown here carries its full count even when only part of its term falls inside the range.
-# Attribution: a document counts toward every administration its date range overlaps. The counts therefore overlap each other and add up to more than the whole series. A document dated on the day the presidency changed counts once, for the president in office when it was written. If the document does not show when that was, it counts for the president who held office for most of that working day. These counts measure whose foreign policy the documents cover, not when the volumes were published.
-# Editorial notes: excluded. Editorial-note documents carry a span of dates rather than a single date; excluding them also withholds a volume whose only tie to an administration is such a note.
+# Attribution: each document counts once, for the administration in office on its date. A document dated on the day the presidency changed counts once, for the president in office when it was written. If the document does not show when that was, it counts for the president who held office for most of that working day. These counts measure whose foreign policy the documents cover, not when the volumes were published.
+# Documents dated to a span: excluded. Most of them are editorial notes. A volume whose only tie to an administration is such a document is left out too.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
@@ -1711,41 +1711,41 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 12 | `series.export.caveat.corpus.documents %@ %@` |
 | 13 | `series.export.caveat.scope %@` |
 | 14 | `series.export.caveat.adminYears` |
-| 15 | `series.export.caveat.adminOverlap` |
-| 16 | `series.export.caveat.adminNotes.v2 %@` |
+| 15 | `series.export.caveat.adminOnce` · `series.export.caveat.adminHandover` · `series.export.caveat.adminCoverage` |
+| 16 | `series.export.caveat.adminSpans.excluded` |
 | 17 | `provenance.method.frusText` |
 | 19 | `analytics.export.attribution` |
 
-### Administrations: Volumes per administration-year
+### Administrations: Volumes per Year in Office
 
 Everything else is as above. What differs:
 
-> Volumes per administration-year
+> Volumes per Year in Office
 
-¶1 on its plate · `series.admin.perYear.title`
+¶1 on its plate · `series.admin.perYear.title = series.admin.perYear.y`
 
 > The figure covers the 553 volumes FRUS Explorer counted in the series on December 22, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of volumes that cover the administration, divided by the years of its term. Its color marks the president’s party, as the legend shows.
 
 ¶3 on its plate · `series.plate.covers.volumes %@ %@` · `series.plate.admin.bars` · `series.plate.adminPerYear.length` · `series.plate.admin.party`
 
-> A volume that covers two terms counts in both. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
+> A volume that covers two terms counts in both. Documents dated to a span of days, most of them editorial notes, are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.
 
-¶4 on its plate · `series.plate.adminPerYear.overlap` · `series.plate.admin.editorial.excluded` · `series.plate.admin.years`
+¶4 on its plate · `series.plate.adminPerYear.overlap` · `series.plate.admin.spans.excluded` · `series.plate.admin.years`
 
 Its plate does not print: “Documents per administration”
 
 Its plate does not print: “The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 22, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.”
 
-Its plate does not print: “A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.”
+Its plate does not print: “Documents dated to a span of days, most of them editorial notes, are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.”
 
 ```text
-# Figure: Volumes per administration-year
+# Figure: Volumes per Year in Office
 ```
 
-Line 3 of its CSV · `analytics.export.field.figure` · `series.admin.perYear.title`
+Line 3 of its CSV · `analytics.export.field.figure` · `series.admin.perYear.title = series.admin.perYear.y`
 
 ```text
-# Grouped by: By administration, volumes per term-year
+# Grouped by: By administration, volumes per year in office
 ```
 
 Line 4 of its CSV · `analytics.export.field.groupedBy` · `series.export.axis.adminPerYear`

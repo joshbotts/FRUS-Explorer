@@ -302,7 +302,7 @@ struct AnalyticsProvenanceTests {
         }
         // By year, and where the years chosen are whole decades, nothing is outside them.
         for statement in [corpus(.byYear), corpus(.byDecade, cut: false)] {
-            #expect(csv(statement).contains("Year range: 1953–1961\n"))
+            #expect(csv(statement).contains("Year range: 1953–1961\"\n"))
             #expect(statement.plate?.paragraphs.joined().contains("whole decades") == false)
         }
 
@@ -314,7 +314,7 @@ struct AnalyticsProvenanceTests {
         }
         #expect(csv(people(cut: true)).contains("Year range: 1953–1961, counted in whole decades (1950–1969)"))
         #expect(people(cut: true).plate?.paragraphs.first?.hasSuffix(sentence) == true)
-        #expect(csv(people(cut: false)).contains("Year range: 1953–1961\n"))
+        #expect(csv(people(cut: false)).contains("Year range: 1953–1961\"\n"))
         #expect(people(cut: false).plate?.paragraphs.joined().contains("whole decades") == false)
     }
 
@@ -787,7 +787,7 @@ struct ExportedCSVTests {
         let table = AnalyticsChartTables.wordCloudKeynessTable(title: "Berlin Crisis", ranking: Self.distinctive(scores))
         let cells = try StrictCSV.records(table.csv).dropFirst().map { Array($0.suffix(2)) }
         #expect(cells == [["5102", "28411"], ["64", ""]])
-        #expect(table.columns.last == "Occurrences in reference corpus", "the note says that the last column is empty")
+        #expect(table.columns.last == "Occurrences in the series", "the note says that the last column is empty")
         // A reference that leaves no word out has counted a word it lacks: none.
         let whole = AnalyticsChartTables.wordCloudKeynessTable(title: "T", ranking: Self.distinctive(scores, cutoff: 1))
         #expect(try StrictCSV.records(whole.csv).last?.last == "0")

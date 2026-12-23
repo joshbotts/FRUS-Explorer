@@ -30,9 +30,9 @@ No scope: the map as it opens, colored by region.
 
 ¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `seriesMaps.graph.plate.covers %@ %@` · `seriesMaps.graph.plate.links`
 
-> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Text labels identify the 10 documents most cited across the series.
+> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Text labels identify the 10 documents most cited across the series. The colors come from similarity clusters measured by an AI model.
 
-¶4 · caveat · `seriesMaps.graph.plate.position` · `seriesMaps.graph.plate.labels.whole %@`
+¶4 · caveat · `seriesMaps.graph.plate.position` · `seriesMaps.graph.plate.labels.whole %@` · `semanticMap.lens.cluster.plateSentence`
 
 > Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
@@ -59,10 +59,10 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 #
 # Method and caveats
 # Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded.
-# 146,699 links between 122,545 documents; 139,285 of the links stand in footnotes.
+# The graph draws 146,699 links between 122,545 documents. Of these links, 139,285 are in footnotes.
 # These references reflect the editors’ annotations, which capture different kinds of relationships between the documents. See each footnote for the specific substantive, operational, or archival connection that was described.
 # How to read position: documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Each citation pulls two documents together like a spring, while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is 18610810, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out.
-# Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.
+# Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it. A citation printed without a link in the published volume is not drawn.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
@@ -81,10 +81,10 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
 | 10 | `seriesMaps.export.corpus.counted %@ %@` |
-| 11 | `seriesMaps.graph.summary.whole %@ %@ %@` |
+| 11 | `seriesMaps.graph.summary.whole %@ %@` · `seriesMaps.graph.summary.footnotes.many` |
 | 12 | `seriesMaps.graph.export.footnotes.v2` |
 | 13 | `seriesMaps.graph.export.layout.v2 %@` |
-| 14 | `seriesMaps.graph.export.links` |
+| 14 | `seriesMaps.graph.export.links` · `seriesMaps.graph.export.links.unlinked` |
 | 15 | `seriesMaps.export.lens %@` |
 | 16 | `seriesMaps.export.artifact.v2 %@` |
 | 17 | `provenance.method.frusText.amongOthers` |
@@ -99,9 +99,9 @@ The metadata's method also holds these lines, which no table's does.
 
 A line of the figure's method · `seriesMaps.graph.export.frame.whole`
 
-> Labels name the 10 documents in the scope most cited from anywhere in the series using their short form volume and id.
+> Labels name the 10 documents most cited in the series, using their short form volume and id.
 
-A line of the figure's method · `seriesMaps.graph.export.labels %@`
+A line of the figure's method · `seriesMaps.graph.export.labels.whole %@`
 
 > A label sits above its document, or beside it if it would cover another label or document, joined to it by a line. Documents drawn on top of one another share a label, with their entries ordered by most cited.
 
@@ -127,9 +127,9 @@ The map scoped to a working corpus named “Berlin and the Soviet Union, 1961–
 
 ¶3 · caveat · `seriesMaps.graph.plate.covers.part %@ %@ %@` · `seriesMaps.graph.plate.lines` · `seriesMaps.graph.plate.links`
 
-> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together.
+> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. The colors come from similarity clusters measured by an AI model.
 
-¶4 · caveat · `seriesMaps.graph.plate.position`
+¶4 · caveat · `seriesMaps.graph.plate.position` · `semanticMap.lens.cluster.plateSentence`
 
 > This figure only colors and labels the 963 documents in the working corpus “Berlin and the Soviet Union, 1961–1963.” Text labels identify the most cited of these documents whose labels fit: those ranked 1, 2, and 5. Their citations are counted from the whole series, not only from these documents.
 
@@ -158,10 +158,10 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 #
 # Method and caveats
 # Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. This table lists the most cited documents in the current scope. Their citations are counted from the whole series, not only from these documents. In scope: the working corpus’s 963 documents on the map, in 3 volumes.
-# In scope: 569 links between its documents, 508 in footnotes. 157 links leave the scope and 131 enter it, drawn dimmer.
+# In scope: 569 links between its documents, 508 of them in footnotes. The dimmer lines are 157 links that leave the scope and 131 that enter it.
 # These references reflect the editors’ annotations, which capture different kinds of relationships between the documents. See each footnote for the specific substantive, operational, or archival connection that was described.
 # How to read position: documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Each citation pulls two documents together like a spring, while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is 18610810, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out.
-# Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.
+# Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it. A citation printed without a link in the published volume is not drawn.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
@@ -180,10 +180,10 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
 | 10 | `seriesMaps.export.corpus.counted %@ %@` · `seriesMaps.graph.export.scoped.table.described` · `semanticMap.scope.set.workingCorpus %@ %@` |
-| 11 | `seriesMaps.graph.summary.scoped %@ %@` · `seriesMaps.graph.summary.crossing %@ %@` |
+| 11 | `seriesMaps.graph.summary.scoped.many` · `seriesMaps.graph.summary.crossing %@ %@` |
 | 12 | `seriesMaps.graph.export.footnotes.v2` |
 | 13 | `seriesMaps.graph.export.layout.v2 %@` |
-| 14 | `seriesMaps.graph.export.links` |
+| 14 | `seriesMaps.graph.export.links` · `seriesMaps.graph.export.links.unlinked` |
 | 15 | `seriesMaps.export.lens %@` |
 | 16 | `seriesMaps.export.artifact.v2 %@` |
 | 17 | `provenance.method.frusText.amongOthers` |
@@ -230,9 +230,9 @@ The map scoped to John F. Kennedy's term, from the bundled administration profil
 
 ¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `seriesMaps.graph.plate.covers %@ %@` · `seriesMaps.graph.plate.links`
 
-> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together.
+> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. The colors come from similarity clusters measured by an AI model.
 
-¶4 · caveat · `seriesMaps.graph.plate.position`
+¶4 · caveat · `seriesMaps.graph.plate.position` · `semanticMap.lens.cluster.plateSentence`
 
 > This figure only colors and labels the 10,376 documents dated in the Kennedy administration, from January 20, 1961, to November 22, 1963, the day Johnson took office. Text labels identify the 10 most cited of these documents. Their citations are counted from the whole series, not only from these documents.
 
@@ -261,10 +261,10 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 #
 # Method and caveats
 # Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. This table lists the most cited documents in the current scope. Their citations are counted from the whole series, not only from these documents. In scope: the 10,376 documents on the map dated in the term, January 20, 1961, to November 22, 1963, in 31 volumes. Of them, 945 are dated to a span rather than a day, and are in scope because the span overlaps the term.
-# In scope: 6,046 links between its documents, 5,611 in footnotes. 181 links leave the scope and 402 enter it, drawn dimmer.
+# In scope: 6,046 links between its documents, 5,611 of them in footnotes. The dimmer lines are 181 links that leave the scope and 402 that enter it.
 # These references reflect the editors’ annotations, which capture different kinds of relationships between the documents. See each footnote for the specific substantive, operational, or archival connection that was described.
 # How to read position: documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Each citation pulls two documents together like a spring, while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is 18610810, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out.
-# Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.
+# Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it. A citation printed without a link in the published volume is not drawn.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
@@ -283,10 +283,10 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
 | 10 | `seriesMaps.export.corpus.counted %@ %@` · `seriesMaps.graph.export.scoped.table.described` · `semanticMap.scope.term %@ %@ %@ %@` · `semanticMap.scope.term.spans.many %@` |
-| 11 | `seriesMaps.graph.summary.scoped %@ %@` · `seriesMaps.graph.summary.crossing %@ %@` |
+| 11 | `seriesMaps.graph.summary.scoped.many` · `seriesMaps.graph.summary.crossing %@ %@` |
 | 12 | `seriesMaps.graph.export.footnotes.v2` |
 | 13 | `seriesMaps.graph.export.layout.v2 %@` |
-| 14 | `seriesMaps.graph.export.links` |
+| 14 | `seriesMaps.graph.export.links` · `seriesMaps.graph.export.links.unlinked` |
 | 15 | `seriesMaps.export.lens %@` |
 | 16 | `seriesMaps.export.artifact.v2 %@` |
 | 17 | `provenance.method.frusText.amongOthers` |
@@ -305,7 +305,7 @@ A line of the figure's method · `seriesMaps.export.corpus.counted %@ %@` · `se
 
 A line of the figure's method · `seriesMaps.graph.export.frame.whole`
 
-> Labels name the 10 documents in the scope most cited from anywhere in the series using their short form volume and id.
+> Labels name the 10 documents in the scope most cited from anywhere in the series, using their short form volume and id.
 
 A line of the figure's method · `seriesMaps.graph.export.labels %@`
 
@@ -333,9 +333,9 @@ The map scoped to a collection named “Reading list”, which holds the first 2
 
 ¶3 · caveat · `seriesMaps.graph.plate.covers.part %@ %@ %@` · `seriesMaps.graph.plate.lines` · `seriesMaps.graph.plate.links`
 
-> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together.
+> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. The colors come from similarity clusters measured by an AI model.
 
-¶4 · caveat · `seriesMaps.graph.plate.position`
+¶4 · caveat · `seriesMaps.graph.plate.position` · `semanticMap.lens.cluster.plateSentence`
 
 > This figure only colors and labels the 24 documents in the collection “Reading list.” Text labels identify the 3 most cited of these documents. Their citations are counted from the whole series, not only from these documents. These documents are drawn as ringed markers, enlarged only so that they can be seen.
 
@@ -364,10 +364,10 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 #
 # Method and caveats
 # Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. This table lists the most cited documents in the current scope. Their citations are counted from the whole series, not only from these documents. In scope: the collection’s 24 documents on the map, in 1 volume.
-# In scope: 8 links between its documents, 8 in footnotes. 7 links leave the scope and 4 enter it, drawn dimmer.
+# In scope: 8 links between its documents, 8 of them in footnotes. The dimmer lines are 7 links that leave the scope and 4 that enter it.
 # These references reflect the editors’ annotations, which capture different kinds of relationships between the documents. See each footnote for the specific substantive, operational, or archival connection that was described.
 # How to read position: documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Each citation pulls two documents together like a spring, while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is 18610810, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out.
-# Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.
+# Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it. A citation printed without a link in the published volume is not drawn.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
@@ -386,10 +386,10 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
 | 10 | `seriesMaps.export.corpus.counted %@ %@` · `seriesMaps.graph.export.scoped.table.described` · `semanticMap.scope.set.collection %@ %@` |
-| 11 | `seriesMaps.graph.summary.scoped %@ %@` · `seriesMaps.graph.summary.crossing %@ %@` |
+| 11 | `seriesMaps.graph.summary.scoped.many` · `seriesMaps.graph.summary.crossing %@ %@` |
 | 12 | `seriesMaps.graph.export.footnotes.v2` |
 | 13 | `seriesMaps.graph.export.layout.v2 %@` |
-| 14 | `seriesMaps.graph.export.links` |
+| 14 | `seriesMaps.graph.export.links` · `seriesMaps.graph.export.links.unlinked` |
 | 15 | `seriesMaps.export.lens %@` |
 | 16 | `seriesMaps.export.artifact.v2 %@` |
 | 17 | `provenance.method.frusText.amongOthers` |
@@ -408,7 +408,7 @@ A line of the figure's method · `seriesMaps.export.corpus.counted %@ %@` · `se
 
 A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
 
-> Labels name the 3 documents in the scope most cited from anywhere in the series using their short form volume and id.
+> Labels name the 3 documents in the scope most cited from anywhere in the series, using their short form volume and id.
 
 A line of the figure's method · `seriesMaps.graph.export.labels %@`
 
@@ -440,9 +440,9 @@ The graph zoomed in, so that most documents fall outside the figure: with no sco
 
 ¶3 · caveat · `seriesMaps.graph.plate.covers.part %@ %@ %@` · `seriesMaps.graph.plate.lines` · `seriesMaps.graph.plate.links`
 
-> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Text labels identify the most cited documents that fit, ranked 2, 3, and 7 by citations across the series.
+> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Text labels identify the most cited documents that fit, ranked 2, 3, and 7 by citations across the series. The colors come from similarity clusters measured by an AI model.
 
-¶4 · caveat · `seriesMaps.graph.plate.position` · `seriesMaps.graph.plate.labels.whole.ranks %@`
+¶4 · caveat · `seriesMaps.graph.plate.position` · `seriesMaps.graph.plate.labels.whole.ranks %@` · `semanticMap.lens.cluster.plateSentence`
 
 > Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
@@ -462,9 +462,9 @@ The metadata's method also holds these lines, which no table's does.
 
 A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
 
-> Labels name 3 of the scope’s documents: those ranked 2, 3, and 7 among them by their citations from anywhere in the series. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document using its short form volume and id.
+> Labels name 3 of the 10 documents most cited in the series: those ranked 2, 3, and 7. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document using its short form volume and id.
 
-A line of the figure's method · `seriesMaps.graph.export.labels.ranks %@ %@`
+A line of the figure's method · `seriesMaps.graph.export.labels.whole.ranks %@ %@ %@`
 
 > A label sits above its document, or beside it if it would cover another label or document, joined to it by a line. Documents drawn on top of one another share a label, with their entries ordered by most cited.
 
@@ -486,9 +486,9 @@ A line of the figure's method · `seriesMaps.graph.export.labels.placed`
 
 ¶3 · caveat · `seriesMaps.graph.plate.covers.part %@ %@ %@` · `seriesMaps.graph.plate.lines` · `seriesMaps.graph.plate.links`
 
-> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together.
+> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. The colors come from similarity clusters measured by an AI model.
 
-¶4 · caveat · `seriesMaps.graph.plate.position`
+¶4 · caveat · `seriesMaps.graph.plate.position` · `semanticMap.lens.cluster.plateSentence`
 
 > This figure only colors and labels the 963 documents in the working corpus “Berlin and the Soviet Union, 1961–1963,” and shows 342 of them. Text labels identify the 2 most cited of these documents. Their citations are counted from the whole series, not only from these documents.
 
@@ -516,7 +516,7 @@ A line of the figure's method · `seriesMaps.export.corpus.counted %@ %@` · `se
 
 A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
 
-> Labels name the 2 documents in the scope most cited from anywhere in the series using their short form volume and id.
+> Labels name the 2 documents in the scope most cited from anywhere in the series, using their short form volume and id.
 
 A line of the figure's method · `seriesMaps.graph.export.labels %@`
 
@@ -540,9 +540,9 @@ A line of the figure's method · `seriesMaps.graph.export.labels.placed`
 
 ¶3 · caveat · `seriesMaps.graph.plate.covers.part %@ %@ %@` · `seriesMaps.graph.plate.lines` · `seriesMaps.graph.plate.links`
 
-> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together.
+> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. The colors come from similarity clusters measured by an AI model.
 
-¶4 · caveat · `seriesMaps.graph.plate.position`
+¶4 · caveat · `seriesMaps.graph.plate.position` · `semanticMap.lens.cluster.plateSentence`
 
 > This figure does not show the 24 documents in the collection “Reading list,” so it colors and labels none.
 
@@ -590,9 +590,9 @@ The map scoped By Subseries to 1961-63: all 27 of its volumes, whether or not th
 
 ¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `seriesMaps.graph.plate.covers %@ %@` · `seriesMaps.graph.plate.links`
 
-> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together.
+> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. The colors come from similarity clusters measured by an AI model.
 
-¶4 · caveat · `seriesMaps.graph.plate.position`
+¶4 · caveat · `seriesMaps.graph.plate.position` · `semanticMap.lens.cluster.plateSentence`
 
 > This figure only colors and labels the 10,476 documents in the 27 volumes of “1961-63.” Text labels identify the 10 most cited of these documents. Their citations are counted from the whole series, not only from these documents.
 
@@ -621,10 +621,10 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 #
 # Method and caveats
 # Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. The current scope covers 10,476 of them, and this table lists the most cited of those. Their citations are counted from the whole series, not only from these documents.
-# In scope: 6,029 links between its documents, 5,573 in footnotes. 83 links leave the scope and 500 enter it, drawn dimmer.
+# In scope: 6,029 links between its documents, 5,573 of them in footnotes. The dimmer lines are 83 links that leave the scope and 500 that enter it.
 # These references reflect the editors’ annotations, which capture different kinds of relationships between the documents. See each footnote for the specific substantive, operational, or archival connection that was described.
 # How to read position: documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Each citation pulls two documents together like a spring, while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is 18610810, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out.
-# Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.
+# Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it. A citation printed without a link in the published volume is not drawn.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
@@ -643,10 +643,10 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
 | 10 | `seriesMaps.export.corpus.counted %@ %@` · `seriesMaps.graph.export.scoped.table %@` |
-| 11 | `seriesMaps.graph.summary.scoped %@ %@` · `seriesMaps.graph.summary.crossing %@ %@` |
+| 11 | `seriesMaps.graph.summary.scoped.many` · `seriesMaps.graph.summary.crossing %@ %@` |
 | 12 | `seriesMaps.graph.export.footnotes.v2` |
 | 13 | `seriesMaps.graph.export.layout.v2 %@` |
-| 14 | `seriesMaps.graph.export.links` |
+| 14 | `seriesMaps.graph.export.links` · `seriesMaps.graph.export.links.unlinked` |
 | 15 | `seriesMaps.export.lens %@` |
 | 16 | `seriesMaps.export.artifact.v2 %@` |
 | 17 | `provenance.method.frusText.amongOthers` |
@@ -665,7 +665,7 @@ A line of the figure's method · `seriesMaps.export.corpus.counted %@ %@` · `se
 
 A line of the figure's method · `seriesMaps.graph.export.frame.whole`
 
-> Labels name the 10 documents in the scope most cited from anywhere in the series using their short form volume and id.
+> Labels name the 10 documents in the scope most cited from anywhere in the series, using their short form volume and id.
 
 A line of the figure's method · `seriesMaps.graph.export.labels %@`
 

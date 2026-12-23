@@ -18,9 +18,9 @@ Every export here was taken under one fixed host: FRUS Explorer 1.1, in English 
 
 #### The figure's plate
 
-> "Berlin" — By Year
+> “Berlin” — by Year
 
-¶1 · title · no key: values only
+¶1 · title · `analytics.chart.year.heading %@`
 
 > All indexed volumes · 1861–1992 · Raw count · Colored by volume · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
@@ -51,7 +51,7 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 ```text
 # FRUS Explorer — analytics export
 #
-# Figure: "Berlin" — By Year
+# Figure: “Berlin” — by Year
 # Term(s): Berlin
 # Grouped by: By Year
 # Scope: All indexed volumes
@@ -63,7 +63,7 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 # Method and caveats
 # Dating: each document sits at the editor-annotated date; where that date is a range, at the range’s first day (about 5% of the series’ documents and pages). Every stored date is a full day, so nothing is dropped for want of a month or a day. A page with no stored date, most often a chapter’s opening page or front matter, counts in the first year its volume covers on the By Year and By Decade charts, in both the counts and the % denominator; the By Month and By Day charts leave it out.
 # Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
-# Values: Raw count. A share is that period’s matching documents divided by all indexed documents in the same period, so a growing corpus does not read as a rising term.
+# Values: Raw count. A share is the period’s matching documents divided by all of its documents in the volumes counted, so a term does not seem to rise only because there are more documents.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
@@ -72,7 +72,7 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 | Line | Keys |
 | --- | --- |
 | 1 | `analytics.export.preamble.header` |
-| 3 | `analytics.export.field.figure` |
+| 3 | `analytics.export.field.figure` · `analytics.chart.year.heading %@` |
 | 4 | `analytics.export.field.terms` |
 | 5 | `analytics.export.field.groupedBy` · `analytics.axis.byYear` |
 | 6 | `analytics.export.field.scope` · `analytics.export.scope.indexed` |
@@ -100,14 +100,14 @@ Everything else is as above. What differs:
 Its plate does not print: “The figure counts the documents that contain “Berlin” in the 3 volumes this device has indexed. A term counts in every form FRUS Explorer’s search matches, such as a plural. Each bar’s height is the number of those documents dated in its year. Its colors show the volumes those documents come from, as the legend names them. A gray curve joins the bars’ tops.”
 
 ```text
-# Counting: Occurrences (stems)
+# Counting: Occurrences (every form)
 ```
 
-Line 8 of its CSV · `analytics.export.field.counting` · `analytics.axis.occurrences`
+Line 8 of its CSV · `analytics.export.field.counting` · `analytics.axis.occurrences = analytics.export.column.occurrences`
 
 Its CSV does not print: `# Counting: Documents`
 
-Its CSV does not print: `# Values: Raw count. A share is that period’s matching documents divided by all indexed documents in the same period, so a growing corpus does not read as a rising term.`
+Its CSV does not print: `# Values: Raw count. A share is the period’s matching documents divided by all of its documents in the volumes counted, so a term does not seem to rise only because there are more documents.`
 
 ## 2. Two terms compared, by decade
 
@@ -117,9 +117,9 @@ Its CSV does not print: `# Values: Raw count. A share is that period’s matchin
 
 #### The figure's plate
 
-> "Berlin", "Khrushchev" — By Decade
+> “Berlin” and “Khrushchev” — by Decade
 
-¶1 · title · no key: values only
+¶1 · title · `analytics.chart.decade.heading %@`
 
 > All indexed volumes · 1861–1992 · % of documents · Colored by term · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
@@ -148,7 +148,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 ```text
 # FRUS Explorer — analytics export
 #
-# Figure: "Berlin", "Khrushchev" — By Decade
+# Figure: “Berlin” and “Khrushchev” — by Decade
 # Term(s): Berlin, Khrushchev
 # Grouped by: By Decade
 # Scope: All indexed volumes
@@ -160,7 +160,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Method and caveats
 # Dating: each document sits at the editor-annotated date; where that date is a range, at the range’s first day (about 5% of the series’ documents and pages). Every stored date is a full day, so nothing is dropped for want of a month or a day. A page with no stored date, most often a chapter’s opening page or front matter, counts in the first year its volume covers on the By Year and By Decade charts, in both the counts and the % denominator; the By Month and By Day charts leave it out.
 # Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
-# Values: % of documents. A share is that period’s matching documents divided by all indexed documents in the same period, so a growing corpus does not read as a rising term.
+# Values: % of documents. A share is the period’s matching documents divided by all of its documents in the volumes counted, so a term does not seem to rise only because there are more documents.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
@@ -169,7 +169,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | Line | Keys |
 | --- | --- |
 | 1 | `analytics.export.preamble.header` |
-| 3 | `analytics.export.field.figure` |
+| 3 | `analytics.export.field.figure` · `analytics.chart.decade.heading %@` |
 | 4 | `analytics.export.field.terms` |
 | 5 | `analytics.export.field.groupedBy` · `analytics.axis.byDecade` |
 | 6 | `analytics.export.field.scope` · `analytics.export.scope.indexed` |
@@ -192,9 +192,9 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 
 #### The figure's plate
 
-> "Berlin" — By Month
+> “Berlin” — by Month
 
-¶1 · title · no key: values only
+¶1 · title · `analytics.chart.month.heading %@`
 
 > Berlin and the Soviet Union, 1961–1963 · 1861–1992 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
@@ -227,7 +227,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 ```text
 # FRUS Explorer — analytics export
 #
-# Figure: "Berlin" — By Month
+# Figure: “Berlin” — by Month
 # Term(s): Berlin
 # Grouped by: By Month
 # Scope: Berlin and the Soviet Union, 1961–1963
@@ -246,7 +246,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | Line | Keys |
 | --- | --- |
 | 1 | `analytics.export.preamble.header` |
-| 3 | `analytics.export.field.figure` |
+| 3 | `analytics.export.field.figure` · `analytics.chart.month.heading %@` |
 | 4 | `analytics.export.field.terms` |
 | 5 | `analytics.export.field.groupedBy` · `analytics.axis.byMonth` |
 | 6 | `analytics.export.field.scope` |
@@ -270,7 +270,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 ```text
 # FRUS Explorer — analytics export
 #
-# Figure: "Berlin" — By Volume
+# Figure: “Berlin” — by Volume
 # Term(s): Berlin
 # Grouped by: By Volume
 # Scope: Berlin and the Soviet Union, 1961–1963
@@ -289,7 +289,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | Line | Keys |
 | --- | --- |
 | 1 | `analytics.export.preamble.header` |
-| 3 | `analytics.export.field.figure` |
+| 3 | `analytics.export.field.figure` · `analytics.chart.volume.heading %@` |
 | 4 | `analytics.export.field.terms` |
 | 5 | `analytics.export.field.groupedBy` · `analytics.axis.byVolume` |
 | 6 | `analytics.export.field.scope` |

@@ -2051,6 +2051,7 @@ struct SemanticMapExportTests {
         }
         // 3 regions in the fixture index.
         #expect(caveats(labelled: 2).contains("Region names shown: the 2 of 3 that fit this figure. FRUS Explorer’s own window may show others."))
+        #expect(caveats(labelled: 1).contains("Region names shown: the 1 of 3 that fits this figure."))
         #expect(caveats(labelled: 3).contains("Region names shown: all 3."))
         // A slice draws no labels at all; `sliceDescription` explains that, and a "0 of 3" line
         // would contradict it by implying names were selected and none fitted.

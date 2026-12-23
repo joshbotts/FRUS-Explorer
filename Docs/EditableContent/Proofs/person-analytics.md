@@ -126,7 +126,7 @@ Line 4 of its CSV · `analytics.export.field.groupedBy` · `analytics.axis.year`
 Line 7 of its CSV · `analytics.export.field.values` · `analytics.normalize.raw = personAnalytics.normalize.raw`
 
 ```text
-# Values: Raw count. A share is that period’s matching documents divided by all indexed documents in the same period, so a growing corpus does not read as a rising term.
+# Values: Raw count. A share is the period’s matching documents divided by all of its documents in the volumes counted, so a term does not seem to rise only because there are more documents.
 ```
 
 Line 12 of its CSV · `analytics.export.caveat.values %@`
@@ -203,7 +203,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 #
 # Method and caveats
 # Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
-# Values: % of documents. A share is that period’s matching documents divided by all indexed documents in the same period, so a growing corpus does not read as a rising term.
+# Values: % of documents. A share is the period’s matching documents divided by all of its documents in the volumes counted, so a term does not seem to rise only because there are more documents.
 # Population: each count is of the dated documents that name the person. Corpus Analytics counts a document with no date in the first year its volume covers, and these charts leave it out. So counts from the two cannot be compared directly.
 # Identity: FRUS Explorer groups mentions by its list of people, so the spellings and forms of one person’s name count as one person. The person id column gives each person one number.
 # FRUS editors tagged people in few volumes for the years before 1952, so people from those years are missing from these counts, or undercounted.
