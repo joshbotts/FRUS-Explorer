@@ -154,13 +154,13 @@ Using bundled series-wide cross-reference data, the app displays documents that 
 
 *What the graph shows under its title, **Graph Error**, when it can't read this device's index, in the document's graph and in its volume's: the store's error in a reader's words (row Copy-6m; L114's finding, the owner's answer 255). Until then it showed the store's own message, such as “CrossReferenceStore: query failed — database is locked”, which a debug build still prints to the console. The first sentence is for a read that failed, the second for an index that couldn't be opened.*
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceStore.swift | CrossReferenceError.errorDescription | lines: 1737–1738 | key: crossReference.error.read | shared: iOS+macOS -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceStore.swift | CrossReferenceError.errorDescription | lines: 1759–1760 | key: crossReference.error.read | shared: iOS+macOS -->
 
 The app couldn’t read the cross-references from this device’s index. Try again in a moment, or index the volume again if this keeps happening.
 
 <!-- END SOURCE: crossReference.error.read -->
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceStore.swift | CrossReferenceError.errorDescription | lines: 1734–1735 | key: crossReference.error.open | shared: iOS+macOS -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceStore.swift | CrossReferenceError.errorDescription | lines: 1756–1757 | key: crossReference.error.open | shared: iOS+macOS -->
 
 The app couldn’t open this device’s index to read the cross-references. Try again in a moment, or index the volume again if this keeps happening.
 
@@ -1201,11 +1201,33 @@ Landmark documents are ranked by PageRank, computed on this device over the cita
 ### Cross-Reference Analytics — Captions
 
 #### Scope-of-figures caveat
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.resolvedCaption | lines: 839–840 | key: crossRefAnalytics.resolvedCaption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.resolvedCaption | lines: 883–884 | key: crossRefAnalytics.resolvedCaption | shared: iOS+macOS (single edit point) -->
 
-The most-referenced, degree, and PageRank charts count same-volume references, including resolved page references, toward the document’s own volume. Set a year range or scope and they count citations made by documents in that era or scope. The heat matrix counts only connections between different volumes, so it leaves same-volume citations out.
+Most-Referenced Documents, References per Document, and Landmark Documents count references from one document to another, in the same volume or a different one.
 
 <!-- END SOURCE: crossRefAnalytics.resolvedCaption -->
+
+#### The references no chart of documents counts
+
+*(After the sentence above, where there are any. New with L176; your answer 838.)*
+
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.documentsCaption | lines: 887–890 | keys: crossRefAnalytics.unmatchedCaption.one, crossRefAnalytics.unmatchedCaption.many | shared: iOS+macOS (single edit point) -->
+
+**One:** They leave out %@ that points to a page, a chapter, or a whole volume, which the app can’t match to one document.
+
+**More:** They leave out %@ that point to a page, a chapter, or a whole volume, which the app can’t match to one document.
+
+<!-- END SOURCE: crossRefAnalytics.unmatchedCaption.one/.many -->
+
+#### The heat matrix, and the years and the scope
+
+*(The end of the same paragraph. New with L176; your answer 838.)*
+
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.documentsCaption | lines: 891–892 | key: crossRefAnalytics.resolvedCaption.matrix | shared: iOS+macOS (single edit point) -->
+
+The heat matrix counts every reference from one volume to another. If you choose years or a scope, each chart counts only the references made by documents in those years and volumes.
+
+<!-- END SOURCE: crossRefAnalytics.resolvedCaption.matrix -->
 
 #### Excluded unresolvable references — one (shown only when the count is non-zero)
 
@@ -1213,22 +1235,22 @@ The most-referenced, degree, and PageRank charts count same-volume references, i
 
 <!-- Placeholder note: `%@` is the count, already grouped for the reader's region. Keep it intact in both forms. -->
 
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.resolvedCaption | lines: 848–849 | key: crossRefAnalytics.excludedBrokenCaption.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.resolvedCaption | lines: 869–870 | key: crossRefAnalytics.excludedBrokenCaption.one | shared: iOS+macOS (single edit point) -->
 
-%@ unresolvable reference is excluded from this analysis — a cross-reference in the printed volumes that points to a document, page, or volume not present in the corpus.
+The app also leaves out %@ reference that points to a document, page, or volume it doesn’t have.
 
 <!-- END SOURCE: crossRefAnalytics.excludedBrokenCaption.one -->
 
 #### Excluded unresolvable references — several
 
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.resolvedCaption | lines: 850–851 | key: crossRefAnalytics.excludedBrokenCaption.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.resolvedCaption | lines: 871–872 | key: crossRefAnalytics.excludedBrokenCaption.many | shared: iOS+macOS (single edit point) -->
 
-%@ unresolvable references are excluded from this analysis — cross-references in the printed volumes that point to a document, page, or volume not present in the corpus.
+The app also leaves out %@ references that point to a document, page, or volume it doesn’t have.
 
 <!-- END SOURCE: crossRefAnalytics.excludedBrokenCaption.many -->
 
 #### Landmark Documents (Influence) — PageRank hedge subtitle
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.landmarkSection | lines: 1261–1262 | key: crossRefAnalytics.landmarks.subtitle | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.landmarkSection | lines: 1315–1316 | key: crossRefAnalytics.landmarks.subtitle | shared: iOS+macOS (single edit point) -->
 
 Ranked by a PageRank score computed on this device over the citations the app resolved. These are the documents a reader who follows citations would keep returning to. The score measures position in the citation network, not historical importance. Select one to open it.
 
@@ -1240,7 +1262,7 @@ Ranked by a PageRank score computed on this device over the citations the app re
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | lines: 1007–1010 | keys: crossRefAnalytics.matrix.subtitle.one, crossRefAnalytics.matrix.subtitle.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | lines: 1059–1062 | keys: crossRefAnalytics.matrix.subtitle.one, crossRefAnalytics.matrix.subtitle.many -->
 
 **One:** Citations between the %@ volume with the most references in and out. Rows cite columns. Darker cells mean more references. Select a volume label to open it.
 
@@ -1258,7 +1280,7 @@ Ranked by a PageRank score computed on this device over the citations the app re
 
 #### Corpus attribution — closes every export
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusAttribution | lines: 600–601 | key: analytics.export.attribution | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusAttribution | lines: 607–608 | key: analytics.export.attribution | shared: iOS+macOS (single edit point) -->
 
 Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 
@@ -1266,7 +1288,7 @@ Source: Foreign Relations of the United States, Office of the Historian, U.S. De
 
 #### Dating rule
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.datingCaveat | lines: 640–641 | key: analytics.export.caveat.dating.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.datingCaveat | lines: 647–648 | key: analytics.export.caveat.dating.v2 | shared: iOS+macOS (single edit point) -->
 
 Dating: each document sits at the editor-annotated date; where that date is a range, at the range’s first day (about 5% of the series’ documents and pages). Every stored date is a full day, so nothing is dropped for want of a month or a day. A page with no stored date, most often a chapter’s opening page or front matter, counts in the first year its volume covers on the By Year and By Decade charts, in both the counts and the % denominator; the By Month and By Day charts leave it out.
 
@@ -1276,7 +1298,7 @@ Note: replaces `analytics.export.caveat.dating` (#1306) — the first time this 
 
 #### Corpus-coverage caveat
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 680–681 | key: analytics.export.caveat.corpus %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 687–688 | key: analytics.export.caveat.corpus %@ | shared: iOS+macOS (single edit point) -->
 
 Corpus: counts cover only the %@ indexed on this device, not the entire FRUS series. *(Interpolated with the indexed volumes as a count and its noun — “12 volumes”, “1 volume” (#1374 review, round 1, where it read “1 volume(s)”).)*
 
@@ -1288,7 +1310,7 @@ Since row L118 (your answers 237 and 263, 2026-12-06) this sentence is the fallb
 
 *Printed in place of the sentence above when FRUS Explorer has read the online listing of published volumes since it was launched (it reads it at launch when online, and again when you open Volumes & Storage or check for corrections) and every volume the listing names is indexed on this device (row L118, your answer 263). The day is your own calendar day of the last read, with no time. The read is kept in memory only, so after a launch while offline an export names the volumes this version offers instead (the last two sentences below). A file in the listing under 20,000 bytes is a placeholder for a volume not yet published and is not counted. The count is grouped for the reader's locale. The listing names 553 published volumes, so the app prints the form for several; this one is the count rule's.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 663–664 | key: analytics.export.caveat.corpus.checked.one %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 670–671 | key: analytics.export.caveat.corpus.checked.one %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Corpus: counts cover the whole FRUS series as checked online on %2$@. Its %1$@ published volume is indexed on this device. *(Interpolated with the published volumes as a count, “1”, and the day of the check, “December 6, 2026”.)*
 
@@ -1296,7 +1318,7 @@ Corpus: counts cover the whole FRUS series as checked online on %2$@. Its %1$@ p
 
 #### Corpus-coverage caveat — every published volume indexed, as checked online (several)
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 665–666 | key: analytics.export.caveat.corpus.checked.many %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 672–673 | key: analytics.export.caveat.corpus.checked.many %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Corpus: counts cover the whole FRUS series as checked online on %2$@. All %1$@ published volumes are indexed on this device. *(Interpolated with the published volumes as a count, grouped, “553”, and the day of the check, “December 6, 2026”.)*
 
@@ -1308,7 +1330,7 @@ Note: these two blocks replace `analytics.export.caveat.corpus.wholeSeries.one` 
 
 *Printed in place of the sentence above when FRUS Explorer has not read the online listing since it was launched, and every volume this version of FRUS Explorer offers is indexed on this device (row L118, your answer 263). It claims no whole series, since volumes may have been published since this version. The bundled catalog offers 553 volumes, so the app prints the form for several; this one is the count rule's.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 672–673 | key: analytics.export.caveat.corpus.offered.one %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 679–680 | key: analytics.export.caveat.corpus.offered.one %@ | shared: iOS+macOS (single edit point) -->
 
 Corpus: counts cover the %@ volume this version of FRUS Explorer offers, and it is indexed on this device. FRUS Explorer could not check online for volumes published since this version. *(Interpolated with the volumes offered as a count, “1”.)*
 
@@ -1316,7 +1338,7 @@ Corpus: counts cover the %@ volume this version of FRUS Explorer offers, and it 
 
 #### Corpus-coverage caveat — every volume this version offers indexed, not checked online (several)
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 674–675 | key: analytics.export.caveat.corpus.offered.many %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 681–682 | key: analytics.export.caveat.corpus.offered.many %@ | shared: iOS+macOS (single edit point) -->
 
 Corpus: counts cover all %@ volumes this version of FRUS Explorer offers, and every one is indexed on this device. FRUS Explorer could not check online for volumes published since this version. *(Interpolated with the volumes offered as a count, grouped, “553”.)*
 
@@ -1325,35 +1347,35 @@ Corpus: counts cover all %@ volumes this version of FRUS Explorer offers, and ev
 On a server (#2197): the web edition keeps its volumes on its server, not on the reader's device, so its exports print the next five sentences where the app prints the five above, chosen by the same rules. The app never prints them.
 
 #### Corpus-coverage caveat — on a server
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.serverCorpusCaveat | lines: 708–709 | key: analytics.export.caveat.corpus.server %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.serverCorpusCaveat | lines: 715–716 | key: analytics.export.caveat.corpus.server %@ -->
 
 Corpus: counts cover only the %@ indexed on this server, not the entire FRUS series. *(Interpolated as the fallback above, with the volumes indexed on the server.)*
 
 <!-- END SOURCE: analytics.export.caveat.corpus.server %@ -->
 
 #### Corpus-coverage caveat — on a server, every published volume indexed, as checked online (one)
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.serverCorpusCaveat | lines: 693–694 | key: analytics.export.caveat.corpus.checked.one.server %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.serverCorpusCaveat | lines: 700–701 | key: analytics.export.caveat.corpus.checked.one.server %@ %@ -->
 
 Corpus: counts cover the whole FRUS series as checked online on %2$@. Its %1$@ published volume is indexed on this server. *(Interpolated as its form for a device above.)*
 
 <!-- END SOURCE: analytics.export.caveat.corpus.checked.one.server %@ %@ -->
 
 #### Corpus-coverage caveat — on a server, every published volume indexed, as checked online (several)
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.serverCorpusCaveat | lines: 695–696 | key: analytics.export.caveat.corpus.checked.many.server %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.serverCorpusCaveat | lines: 702–703 | key: analytics.export.caveat.corpus.checked.many.server %@ %@ -->
 
 Corpus: counts cover the whole FRUS series as checked online on %2$@. All %1$@ published volumes are indexed on this server. *(Interpolated as its form for a device above.)*
 
 <!-- END SOURCE: analytics.export.caveat.corpus.checked.many.server %@ %@ -->
 
 #### Corpus-coverage caveat — on a server, every volume this version offers indexed, not checked online (one)
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.serverCorpusCaveat | lines: 702–703 | key: analytics.export.caveat.corpus.offered.one.server %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.serverCorpusCaveat | lines: 709–710 | key: analytics.export.caveat.corpus.offered.one.server %@ -->
 
 Corpus: counts cover the %@ volume this version of FRUS Explorer offers, and it is indexed on this server. FRUS Explorer could not check online for volumes published since this version. *(Interpolated as its form for a device above.)*
 
 <!-- END SOURCE: analytics.export.caveat.corpus.offered.one.server %@ -->
 
 #### Corpus-coverage caveat — on a server, every volume this version offers indexed, not checked online (several)
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.serverCorpusCaveat | lines: 704–705 | key: analytics.export.caveat.corpus.offered.many.server %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.serverCorpusCaveat | lines: 711–712 | key: analytics.export.caveat.corpus.offered.many.server %@ -->
 
 Corpus: counts cover all %@ volumes this version of FRUS Explorer offers, and every one is indexed on this server. FRUS Explorer could not check online for volumes published since this version. *(Interpolated as its form for a device above.)*
 
@@ -1361,7 +1383,7 @@ Corpus: counts cover all %@ volumes this version of FRUS Explorer offers, and ev
 
 #### Value-mode caveat
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.valueModeCaveat | lines: 717–718 | key: analytics.export.caveat.values %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.valueModeCaveat | lines: 724–725 | key: analytics.export.caveat.values %@ | shared: iOS+macOS (single edit point) -->
 
 Values: %@. A share is that period’s matching documents divided by all indexed documents in the same period, so a growing corpus does not read as a rising term.
 
@@ -1369,7 +1391,7 @@ Values: %@. A share is that period’s matching documents divided by all indexed
 
 #### Year range — when the chart ignores it
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.yearRangeDescription | lines: 622–623 | key: analytics.export.range.notApplied | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.yearRangeDescription | lines: 629–630 | key: analytics.export.range.notApplied | shared: iOS+macOS (single edit point) -->
 
 not applied, since this breakdown covers every year
 
@@ -1382,7 +1404,7 @@ Printed on every exported figure. It used to read "Full method, caveats, and the
 not merely omit the caveats, it asserted they had travelled with the image. It now says where the
 numbers can be got, which is true however the figure is published.
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateDataPointer | lines: 568–569 | key: analytics.export.figure.seeData | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateDataPointer | lines: 575–576 | key: analytics.export.figure.seeData | shared: iOS+macOS (single edit point) -->
 
 The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
 
@@ -1395,7 +1417,7 @@ The credit an exported figure carries **on the image**. Before this existed a pl
 application for the U.S. government's documentary edition. This is the one-line form; the full
 sentence in the CSV preamble is `analytics.export.attribution`, and the two should agree.
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateAttribution | lines: 557–558 | key: analytics.export.plateAttribution | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateAttribution | lines: 564–565 | key: analytics.export.plateAttribution | shared: iOS+macOS (single edit point) -->
 
 Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
 
@@ -1405,7 +1427,7 @@ Foreign Relations of the United States, published by the Office of the Historian
 
 Printed last on a figure’s short plate (your answer 284, D1), in place of the CSV pointer above. The method is in the CSV and in the metadata of the PNG or PDF FRUS Explorer wrote; “the original file” keeps it true of a plate that is printed, or re-saved by a site that drops an image’s metadata.
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateMethodPointer | lines: 578–579 | key: analytics.export.figure.seeMethod | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateMethodPointer | lines: 585–586 | key: analytics.export.figure.seeMethod | shared: iOS+macOS (single edit point) -->
 
 The full method is in the CSV export and the exported image’s metadata.
 
@@ -1438,6 +1460,14 @@ Identity: FRUS Explorer groups mentions by its list of people, so the spellings 
 FRUS editors tagged people in few volumes for the years before 1952, so people from those years are missing from these counts, or undercounted.
 
 <!-- END SOURCE: personAnalytics.export.sparseTagging -->
+
+#### The column of counts, in both tables of people
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsChartTables.swift | AnalyticsChartTables.personRankingTable, personTrajectoryTable | lines: 203–203 | key: analytics.export.column.mentions -->
+
+Dated documents that name the person
+
+<!-- END SOURCE: analytics.export.column.mentions -->
 
 #### Person Analytics — a figure's short plate (row Copy-5)
 
@@ -1515,7 +1545,7 @@ This figure only counts the documents in “%@”. *(A paragraph of its own unde
 
 *The count is grouped and the sentence agrees with it (#1374 review, round 1, where one sentence said “%lld cross-reference(s) are” and printed a large count ungrouped).*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.provenance | lines: 84–85 | key: crossRefAnalytics.export.caveat.excluded.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.provenance | lines: 100–101 | key: crossRefAnalytics.export.caveat.excluded.one | shared: iOS+macOS (single edit point) -->
 
 Unresolvable references: %@ cross-reference in the printed volumes is left out, because it points to a document, page, or volume these volumes do not hold.
 
@@ -1523,23 +1553,55 @@ Unresolvable references: %@ cross-reference in the printed volumes is left out, 
 
 #### Unresolvable references — several
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.provenance | lines: 86–87 | key: crossRefAnalytics.export.caveat.excluded.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.provenance | lines: 102–103 | key: crossRefAnalytics.export.caveat.excluded.many | shared: iOS+macOS (single edit point) -->
 
 Unresolvable references: %@ cross-references in the printed volumes are left out, because they point to a document, page, or volume these volumes do not hold.
 
 <!-- END SOURCE: crossRefAnalytics.export.caveat.excluded.many -->
 
-#### Same-volume attribution
+#### What a table of documents counts
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.provenance | lines: 90–91 | key: crossRefAnalytics.export.caveat.sameVolume | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.provenance | lines: 137–138 | key: crossRefAnalytics.export.caveat.population.documents | shared: iOS+macOS (single edit point) -->
 
-Attribution: the document-level figures count same-volume references, including resolved page references, toward the document’s own volume. The volume heat matrix counts only citations between different volumes, so it leaves same-volume references out.
+Population: this table counts references from one document to another, in the same volume or a different one.
 
-<!-- END SOURCE: crossRefAnalytics.export.caveat.sameVolume -->
+<!-- END SOURCE: crossRefAnalytics.export.caveat.population.documents -->
+
+#### What it leaves out
+
+*(After the sentence above, where there are any. New with L176; your answer 838.)*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.populationCaveat(_:locale:) | lines: 142–145 | keys: crossRefAnalytics.export.caveat.unmatched.one, crossRefAnalytics.export.caveat.unmatched.many -->
+
+**One:** It leaves out %@ that points to a page, a chapter, or a whole volume, which FRUS Explorer could not match to one document.
+
+**More:** It leaves out %@ that point to a page, a chapter, or a whole volume, which FRUS Explorer could not match to one document.
+
+<!-- END SOURCE: crossRefAnalytics.export.caveat.unmatched.one/.many -->
+
+#### What the heat matrix’s table counts
+
+*(New with L176; your answer 838.)*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.populationCaveat(_:locale:) | lines: 134–135 | key: crossRefAnalytics.export.caveat.population.volumes -->
+
+Population: this table counts every reference from one volume to another, and leaves out references within a volume.
+
+<!-- END SOURCE: crossRefAnalytics.export.caveat.population.volumes -->
+
+#### The year line, until the years are narrowed
+
+*(After “Year range: ”. New with L176; your answer 838.)*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.provenance | lines: 124–125 | key: crossRefAnalytics.export.range.every -->
+
+every year, and documents with no date
+
+<!-- END SOURCE: crossRefAnalytics.export.range.every -->
 
 #### Heat matrix — which volumes it covers
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.matrixCaveats | lines: 192–195 | keys: crossRefAnalytics.export.caveat.matrixLimit.one, crossRefAnalytics.export.caveat.matrixLimit.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.matrixCaveats | lines: 256–259 | keys: crossRefAnalytics.export.caveat.matrixLimit.one, crossRefAnalytics.export.caveat.matrixLimit.many | shared: iOS+macOS (single edit point) -->
 
 **One:** Selection: the matrix covers the %@ volume with the most references in and out. The CSV lists only pairs with at least one reference between them. The figure draws the whole grid and leaves the rest of the cells blank.
 
@@ -1549,7 +1611,7 @@ Attribution: the document-level figures count same-volume references, including 
 
 #### Heat matrix — axes and labels
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.matrixCaveats | lines: 196–197 | key: crossRefAnalytics.export.caveat.matrixAxes | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.matrixCaveats | lines: 260–261 | key: crossRefAnalytics.export.caveat.matrixAxes | shared: iOS+macOS (single edit point) -->
 
 Axes: rows cite columns. In the figure the column headings are abbreviated volume codes and the row labels are shortened descriptive labels; both volumes’ full titles appear in this CSV.
 
@@ -1557,7 +1619,7 @@ Axes: rows cite columns. In the figure the column headings are abbreviated volum
 
 #### Landmark Documents — what the score is
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.pageRankCaveat | lines: 203–204 | key: crossRefAnalytics.export.caveat.pageRank | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.pageRankCaveat | lines: 267–268 | key: crossRefAnalytics.export.caveat.pageRank | shared: iOS+macOS (single edit point) -->
 
 Score: PageRank over the citations FRUS Explorer could match, a structural measure of how often a document is cited by other well-cited documents. It is a measure of editorial handling, not a claim of historical importance.
 
@@ -1567,79 +1629,103 @@ Score: PageRank over the citations FRUS Explorer could match, a structural measu
 
 The ranking's, the distribution's and the matrix's figures print these in place of the method block, which stays in the CSV (D1). The first paragraph joins the figure's first sentence, which ends in one of the three volume phrases shared with Corpus and Person Analytics, with the sentences on its bars or its cells. The second joins “A reference counts when…” with the count of references left out, when there is one. The landmarks' export is a CSV alone and prints none of them. `Proofs/cross-reference-analytics.md` shows them joined.
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 125–126 | key: crossRefAnalytics.plate.ranking %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 165–166 | key: crossRefAnalytics.plate.ranking %@ -->
 
 The figure ranks the documents that the editors’ cross-references point to most often, counting the references %@. *(The first sentence of the ranking figure's plate; its %@ is one of the three volume phrases, “in the 3 volumes this device has indexed” and the rest.)*
 
 <!-- END SOURCE: crossRefAnalytics.plate.ranking %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 128–129 | key: crossRefAnalytics.plate.ranking.bars -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 168–169 | key: crossRefAnalytics.plate.ranking.bars -->
 
 Each bar’s length is the number of those references that point to the document.
 
 <!-- END SOURCE: crossRefAnalytics.plate.ranking.bars -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 133–134 | key: crossRefAnalytics.plate.distribution %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 173–174 | key: crossRefAnalytics.plate.distribution %@ -->
 
 The figure groups documents by how many of the editors’ cross-references point to them, counting the references %@.
 
 <!-- END SOURCE: crossRefAnalytics.plate.distribution %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 136–137 | key: crossRefAnalytics.plate.distribution.bars -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 176–177 | key: crossRefAnalytics.plate.distribution.bars -->
 
 Each bar is one such group. Its height is the number of documents in the group.
 
 <!-- END SOURCE: crossRefAnalytics.plate.distribution.bars -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 140–141 | key: crossRefAnalytics.plate.distribution.outbound -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 180–181 | key: crossRefAnalytics.plate.distribution.outbound -->
 
 A second bar in each group counts documents by the references they make, as the legend shows. *(Said only when the screen shows the outbound bars.)*
 
 <!-- END SOURCE: crossRefAnalytics.plate.distribution.outbound -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 145–146 | key: crossRefAnalytics.plate.matrix %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 185–186 | key: crossRefAnalytics.plate.matrix %@ %@ -->
 
 The figure counts the cross-references from one volume to another %1$@, for the %2$@ with the most references in and out. *(The first sentence of the matrix figure's plate: a volume phrase, then the count of volumes the matrix shows.)*
 
 <!-- END SOURCE: crossRefAnalytics.plate.matrix %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 148–149 | key: crossRefAnalytics.plate.matrix.grid -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 188–189 | key: crossRefAnalytics.plate.matrix.grid -->
 
 Rows are the citing volumes, and columns the volumes they cite.
 
 <!-- END SOURCE: crossRefAnalytics.plate.matrix.grid -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 150–151 | key: crossRefAnalytics.plate.matrix.cells -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 190–191 | key: crossRefAnalytics.plate.matrix.cells -->
 
 A cell’s number counts the row volume’s references to the column volume. Darker cells hold more.
 
 <!-- END SOURCE: crossRefAnalytics.plate.matrix.cells -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 152–153 | key: crossRefAnalytics.plate.matrix.diagonal -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 192–193 | key: crossRefAnalytics.plate.matrix.diagonal -->
 
 Same-volume references are left out, so the diagonal is gray.
 
 <!-- END SOURCE: crossRefAnalytics.plate.matrix.diagonal -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 159–160 | key: crossRefAnalytics.plate.dated -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 200–201 | key: crossRefAnalytics.plate.dated -->
 
 A reference counts when the document that makes it is dated within the years shown. *(Opens the second paragraph of all three plates. The year is the citing document's.)*
 
 <!-- END SOURCE: crossRefAnalytics.plate.dated -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 164–165 | key: crossRefAnalytics.plate.excluded.one -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 205–206 | key: crossRefAnalytics.plate.excluded.one -->
 
 The figure leaves out %@ reference that points to a document, page, or volume these volumes do not hold. *(Follows it when references were left out: the count of references FRUS Explorer could not match to a document.)*
 
 <!-- END SOURCE: crossRefAnalytics.plate.excluded.one -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 166–167 | key: crossRefAnalytics.plate.excluded.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 207–208 | key: crossRefAnalytics.plate.excluded.many -->
 
 The figure leaves out %@ references that point to a document, page, or volume these volumes do not hold.
 
 <!-- END SOURCE: crossRefAnalytics.plate.excluded.many -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 173–174 | key: crossRefAnalytics.plate.scope %@ -->
+#### A figure’s plate — the references that name no one document
+
+*(Under a figure of documents, after the sentence above. New with L176; your answer 838.)*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.unmatchedSentence | lines: 231–234 | keys: crossRefAnalytics.plate.unmatched.also.one, crossRefAnalytics.plate.unmatched.also.many -->
+
+**One:** It also leaves out %@ that points to a page, a chapter, or a whole volume, not to one document.
+
+**More:** It also leaves out %@ that point to a page, a chapter, or a whole volume, not to one document.
+
+<!-- END SOURCE: crossRefAnalytics.plate.unmatched.also.one/.many -->
+
+#### The same, where no reference points outside these volumes
+
+*(In place of “It also leaves out …”, which needs the sentence before it. New with L176.)*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.unmatchedSentence | lines: 237–240 | keys: crossRefAnalytics.plate.unmatched.one, crossRefAnalytics.plate.unmatched.many -->
+
+**One:** The figure leaves out %@ reference that points to a page, a chapter, or a whole volume, not to one document.
+
+**More:** The figure leaves out %@ references that point to a page, a chapter, or a whole volume, not to one document.
+
+<!-- END SOURCE: crossRefAnalytics.plate.unmatched.one/.many -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 214–215 | key: crossRefAnalytics.plate.scope %@ -->
 
 This figure only counts the references in “%@”. *(A paragraph of its own under a scope: the scope's name as the screen shows it. The app moves the period inside the closing quotation mark, and adds none after a name that ends in one (row L169, your answer 738).)*
 
@@ -1876,7 +1962,7 @@ counted and compared as printed on this device; another device may count and com
 
 #### An export with no scope chosen (row Copy-5, Copy-2a's finding)
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.scopeDescription | lines: 614–614 | key: analytics.export.scope.indexed -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.scopeDescription | lines: 621–621 | key: analytics.export.scope.indexed -->
 
 All indexed volumes *(The Scope line and the plate's facts line of an export of Corpus, Person or Cross-Reference Analytics with no scope chosen, as their scope bar reads. A surface that states the series' corpus keeps “Whole corpus”, `analytics.export.scope.wholeCorpus`.)*
 
@@ -1910,25 +1996,25 @@ day
 
 <!-- END SOURCE: analytics.plate.corpus.period.day -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateVolumes | lines: 455–456 | key: analytics.plate.volumes.series %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateVolumes | lines: 462–463 | key: analytics.plate.volumes.series %@ %@ -->
 
 in the whole series, all %1$@ published when FRUS Explorer checked online on %2$@ *(Ends the first sentence of a short plate counted from the device's index (Corpus and Person Analytics) when every published volume is indexed and FRUS Explorer has checked the series online: the count of volumes, then the reader's day of the check.)*
 
 <!-- END SOURCE: analytics.plate.volumes.series %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateVolumes | lines: 459–460 | key: analytics.plate.volumes.offered %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateVolumes | lines: 466–467 | key: analytics.plate.volumes.offered %@ -->
 
 in all %@ this version of FRUS Explorer offers *(Ends that sentence when every volume this version offers is indexed and FRUS Explorer has not checked online.)*
 
 <!-- END SOURCE: analytics.plate.volumes.offered %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateVolumes | lines: 467–468 | key: analytics.plate.volumes.device %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateVolumes | lines: 474–475 | key: analytics.plate.volumes.device %@ -->
 
 in the %@ this device has indexed *(Ends that sentence otherwise: the count of volumes indexed on the device.)*
 
 <!-- END SOURCE: analytics.plate.volumes.device %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateVolumes | lines: 463–464 | key: analytics.plate.volumes.server %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateVolumes | lines: 470–471 | key: analytics.plate.volumes.server %@ -->
 
 in the %@ this server has indexed *(Ends that sentence in place of the phrase above where the host keeps its volumes on a server, as the web edition does (#2197): the count of volumes indexed on the server. The app never prints it.)*
 
@@ -4359,30 +4445,40 @@ Plot raw matching-document counts, or each period’s matches as a share of the 
 <!-- END SOURCE: analytics.normalize.help -->
 
 #### Tooltip — Overlay the out-degree distribution (how many citations…
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.distributionControls | lines: 827–828 | key: crossRefAnalytics.outDegree.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.distributionControls | lines: 849–850 | key: crossRefAnalytics.outDegree.help -->
 
-Overlay the out-degree distribution (how many citations documents make) on the in-degree histogram.
+Show how many references documents make, beside how many they receive.
 
 <!-- END SOURCE: crossRefAnalytics.outDegree.help -->
 
-#### No resolved cross-references are indexed yet. Index more…
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.rankingSection | lines: 870–871 | key: crossRefAnalytics.ranking.empty -->
+#### A chart of documents with nothing to show
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.rankingSection | lines: 905–906 | key: crossRefAnalytics.empty.documents -->
 
-No resolved cross-references are indexed yet. Index more volumes to build the citation network.
+The app found no references from one document to another for these years and volumes. Choose other years or another scope.
 
-<!-- END SOURCE: crossRefAnalytics.ranking.empty -->
+<!-- END SOURCE: crossRefAnalytics.empty.documents -->
+
+#### A chart whose read of the index failed
+
+*(New with L176, in the words you approved for Corpus Analytics.)*
+
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.failedReadText | lines: 899–900 | key: crossRefAnalytics.failed | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t count these references, because the search index didn’t answer. Close Cross-Reference Analytics and open it again.
+
+<!-- END SOURCE: crossRefAnalytics.failed -->
 
 #### How many documents have each inbound-citation count — a few…
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.distributionSection | lines: 932–933 | key: crossRefAnalytics.distribution.subtitle -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.distributionSection | lines: 983–984 | key: crossRefAnalytics.distribution.subtitle -->
 
-How many documents have each inbound-citation count — a few landmark documents and a long tail. Toggle the out-degree overlay to compare how many citations documents make.
+Each bar counts the documents that receive that many references. Documents that receive none aren’t shown. Turn on References made to compare how many references documents make.
 
 <!-- END SOURCE: crossRefAnalytics.distribution.subtitle -->
 
 #### Not enough cross-volume references are indexed to build a…
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.matrixSection | lines: 1015–1016 | key: crossRefAnalytics.matrix.empty -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.matrixSection | lines: 1069–1070 | key: crossRefAnalytics.matrix.empty -->
 
-Not enough cross-volume references are indexed to build a heat matrix. Index more volumes.
+The app found too few references between volumes to draw this. Choose other years or another scope.
 
 <!-- END SOURCE: crossRefAnalytics.matrix.empty -->
 

@@ -319,7 +319,7 @@ public enum AnalyticsChartTables {
             String(localized: "analytics.export.column.document", defaultValue: "Document"),
             String(localized: "analytics.export.column.volumeId", defaultValue: "Volume id"),
             String(localized: "analytics.export.column.documentId", defaultValue: "Document id"),
-            String(localized: "analytics.export.column.inDegree", defaultValue: "Inbound references"),
+            String(localized: "analytics.export.column.inDegree", defaultValue: "References received"),
         ]
         let cells = rows.enumerated().map { index, row in
             ["\(index + 1)", row.label, row.volumeId, row.documentId, "\(row.inDegree)"]
@@ -349,11 +349,11 @@ public enum AnalyticsChartTables {
     ) -> ChartInspectorData {
         var columns = [
             String(localized: "analytics.export.column.degreeBucket", defaultValue: "References received"),
-            String(localized: "analytics.export.column.docsInBucket", defaultValue: "Documents (inbound)"),
+            String(localized: "analytics.export.column.docsInBucket", defaultValue: "Documents that receive this many"),
         ]
         let hasOut = rows.contains { $0.outDegreeDocuments != nil }
         if hasOut {
-            columns.append(String(localized: "analytics.export.column.docsOutBucket", defaultValue: "Documents (outbound)"))
+            columns.append(String(localized: "analytics.export.column.docsOutBucket", defaultValue: "Documents that make this many"))
         }
         let cells = rows.map { row -> [String] in
             var cells = [row.bucket, "\(row.inDegreeDocuments)"]

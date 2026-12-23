@@ -206,7 +206,7 @@ struct AXChartDescriptorShapeTests {
     @Test("Blank optional cells skip when asked, refuse otherwise")
     func distributionBlankOutboundCells() {
         let table = AnalyticsChartTables.crossRefDistributionTable(
-            title: "Citation Degree Distribution",
+            title: "References per Document",
             rows: [(bucket: "1", inDegreeDocuments: 900, outDegreeDocuments: 700),
                    (bucket: "2\u{2013}5", inDegreeDocuments: 400, outDegreeDocuments: nil)])
         #expect(AXChartDescriptorBuilder.points(from: table, labelColumn: 0, valueColumn: 2) == nil,

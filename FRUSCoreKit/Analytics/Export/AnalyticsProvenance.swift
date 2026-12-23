@@ -93,6 +93,8 @@ import Foundation
 ///          `exportDate` is the time the file is made, which a host that made the statement earlier sets
 ///   2.3 — 2026-12-19 (#2197): where the host's volumes are (``Host/place``, ``IndexedVolumes/place``): on a server, as
 ///          the web edition's are, the corpus caveat and a short plate's volumes say "indexed on this server"
+///   2.4 — 2026-12-23 (row L176): ``everyYear``, what the CSV's year line says of a chart whose years could be narrowed
+///          and haven't been
 public struct AnalyticsProvenance: Sendable, Equatable {
 
     /// The figure's own title, e.g. `"sovereignty", "independence" — by Year`.
@@ -114,8 +116,13 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     /// device. ``IndexedVolumes`` decides which, by comparing sets (``SeriesCatalog/coverage(of:)``). A surface that
     /// states its own corpus (``corpusStatement``) leaves it `nil`.
     public var seriesCoverage: SeriesCoverage? = nil
-    /// The applied year range, or `nil` when the chart ignores it (the categorical breakdowns).
+    /// The applied year range, or `nil` when the chart ignores it (the categorical breakdowns) or counts every year
+    /// (``everyYear``).
     public var yearRange: ClosedRange<Int>?
+    /// What a CSV's year line says of a chart that can be narrowed to some years and hasn't been, or `nil` for a chart
+    /// with no years to choose. Cross-Reference Analytics counts references from documents with no date until its years
+    /// are narrowed, so its line can't name the years on the screen (row L176, the owner's answer 838).
+    public var everyYear: String? = nil
     /// Whether this artifact places documents on a timeline at all.
     ///
     /// `true` for every chart in the three analytics dashboards, which is why the dating rule and the
@@ -619,8 +626,8 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     /// The year-range line, phrased explicitly when the axis ignores the range.
     public var yearRangeDescription: String {
         guard let yearRange else {
-            return String(localized: "analytics.export.range.notApplied",
-                          defaultValue: "not applied, since this breakdown covers every year")
+            return everyYear ?? String(localized: "analytics.export.range.notApplied",
+                                       defaultValue: "not applied, since this breakdown covers every year")
         }
         return String(format: String(localized: "analytics.export.range %lld %lld",
                                      defaultValue: "%lld–%lld"),
@@ -860,7 +867,7 @@ public struct AnalyticsProvenance: Sendable, Equatable {
         // — three of the four About-the-Series dashboards do exactly that — and suppressing the
         // line there would drop the one field a reader most needs. Strictly additive: a surface
         // with no range and no dating still prints nothing.
-        if appliesDocumentDating || yearRange != nil {
+        if appliesDocumentDating || yearRange != nil || everyYear != nil {
             lines.append("\(String(localized: "analytics.export.field.yearRange", defaultValue: "Year range")): \(yearRangeDescription)")
         }
         if let countingUnit {

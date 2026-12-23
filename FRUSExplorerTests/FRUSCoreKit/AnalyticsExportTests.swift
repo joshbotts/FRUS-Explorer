@@ -312,7 +312,8 @@ struct AnalyticsProvenanceTests {
                 PersonAnalyticsExport.provenance(figureTitle: "F", periodGrain: nil, valueMode: nil, scopeLabel: name,
                                                  indexedVolumes: device, yearRange: years, figure: .ranking,
                                                  locale: english, timeZone: .gmt).plate,
-                CrossReferenceAnalyticsExport.provenance(figureTitle: "F", axisLabel: "A", excludedCount: 0, scopeLabel: name,
+                CrossReferenceAnalyticsExport.provenance(figureTitle: "F", axisLabel: "A", counting: .documents(unmatched: 0),
+                                                         excludedCount: 0, scopeLabel: name,
                                                          indexedVolumes: device, yearRange: years, locale: english,
                                                          figure: .ranking, timeZone: .gmt).plate,
                 ArchivalAnalyticsExport.ranking(band: ArchivalEraBand.all[2], lens: .namedCollections, weight: .volumes,
@@ -352,22 +353,64 @@ struct AnalyticsProvenanceTests {
     }
 
     /// Cross-Reference Analytics' three figures printed the whole method block until row Copy-5. Each now prints a
-    /// short plate, which says the year is the citing document's and gives the count left out only when there is one.
-    @Test("Cross-Reference Analytics' figures print a short plate, with the count left out only when there is one")
+    /// short plate, which gives each count left out only when there is one, and names the years, which are the citing
+    /// document's, only once they are narrowed (row L176).
+    @Test("Cross-Reference Analytics' figures print a short plate, with each count left out only when there is one")
     func crossReferenceFiguresPrintTheShortPlate() throws {
-        func statement(_ figure: CrossReferenceAnalyticsExport.Figure?, excluded: Int) -> AnalyticsProvenance {
-            CrossReferenceAnalyticsExport.provenance(figureTitle: "F", axisLabel: "A", excludedCount: excluded,
-                                                     scopeLabel: nil, indexedVolumes: .device(indexed: 3, of: 553),
-                                                     yearRange: 1861...1992, locale: Locale(identifier: "en_US"),
-                                                     figure: figure, timeZone: .gmt)
+        func plate(_ figure: CrossReferenceAnalyticsExport.Figure, excluded: Int, unmatched: Int?,
+                   years: ClosedRange<Int>?) throws -> [String] {
+            try #require(CrossReferenceAnalyticsExport.provenance(
+                figureTitle: "F", axisLabel: "A", counting: unmatched.map { .documents(unmatched: $0) } ?? .volumes,
+                excludedCount: excluded, scopeLabel: nil, indexedVolumes: .device(indexed: 3, of: 553), yearRange: years,
+                locale: Locale(identifier: "en_US"), figure: figure, timeZone: .gmt).plate).paragraphs
         }
-        let ranking = try #require(statement(.ranking, excluded: 1_214).plate)
-        #expect(ranking.paragraphs.first?.hasSuffix("counting the references in the 3 volumes this device has indexed. Each bar’s length is the number of those references that point to the document.") == true)
-        #expect(ranking.paragraphs.last == "A reference counts when the document that makes it is dated within the years shown. The figure leaves out 1,214 references that point to a document, page, or volume these volumes do not hold.")
-        let none = try #require(statement(.matrix(volumes: 15), excluded: 0).plate)
-        #expect(none.paragraphs.last == "A reference counts when the document that makes it is dated within the years shown.")
-        #expect(none.paragraphs.first?.contains("for the 15 volumes with the most references in and out") == true)
-        #expect(statement(nil, excluded: 1).plate == nil)
+        let dated = "A reference counts when the document that makes it is dated within the years shown."
+        let ranking = try plate(.ranking, excluded: 1_214, unmatched: 27_053, years: 1961...1963)
+        #expect(ranking.first?.hasSuffix("counting the references in the 3 volumes this device has indexed. Each bar’s length is the number of those references that point to the document.") == true)
+        #expect(ranking.last == dated + " The figure leaves out 1,214 references that point to a document, page, or volume these volumes do not hold. It also leaves out 27,053 that point to a page, a chapter, or a whole volume, not to one document.")
+        #expect(try plate(.ranking, excluded: 1, unmatched: 1, years: nil).last
+                == "The figure leaves out 1 reference that points to a document, page, or volume these volumes do not hold. It also leaves out 1 that points to a page, a chapter, or a whole volume, not to one document.")
+        // "It also" needs a sentence before it.
+        #expect(try plate(.distribution(showsOutbound: false), excluded: 0, unmatched: 27_053, years: nil).last
+                == "The figure leaves out 27,053 references that point to a page, a chapter, or a whole volume, not to one document.")
+        // The matrix counts a reference to a page or a whole volume, and says so of none.
+        let matrix = try plate(.matrix(volumes: 15), excluded: 0, unmatched: nil, years: 1861...1992)
+        #expect(matrix.last == dated)
+        #expect(matrix.first?.contains("for the 15 volumes with the most references in and out") == true)
+        #expect(try plate(.matrix(volumes: 15), excluded: 0, unmatched: nil, years: nil).count == 1,
+                "with nothing to say of what it leaves out, a figure prints no empty paragraph")
+    }
+
+    /// Until the years are narrowed, Cross-Reference Analytics reads no date, so a reference from a document with no date
+    /// counts: 3,249 of the series' 166,075. A figure and a table saved as the page opens said "1861–1992" all the same
+    /// (row L176, the owner's answer 838).
+    @Test("A cross-reference export names the years only once they are narrowed, and says what its own chart counts")
+    func crossReferenceYearsAndPopulation() {
+        func statement(_ population: CrossReferenceAnalyticsExport.Population,
+                       years: ClosedRange<Int>?) -> AnalyticsProvenance {
+            CrossReferenceAnalyticsExport.provenance(
+                figureTitle: "F", axisLabel: "A", counting: population, excludedCount: 0, scopeLabel: nil,
+                indexedVolumes: .device(indexed: 3, of: 553), yearRange: years, locale: Locale(identifier: "en_US"),
+                figure: .ranking, timeZone: .gmt)
+        }
+        let host = AnalyticsProvenance.Host(appVersion: "1.1", locale: Locale(identifier: "en_US"), timeZone: .gmt)
+        let open = statement(.documents(unmatched: 27_053), years: nil)
+        #expect(open.csvPreambleLines(for: host).contains("Year range: every year, and documents with no date"))
+        #expect(!open.captionLines(for: host).joined().contains("every year"))
+        let narrowed = statement(.documents(unmatched: 27_053), years: 1961...1963)
+        #expect(narrowed.csvPreambleLines(for: host).contains("Year range: 1961–1963"))
+        #expect(narrowed.captionLines(for: host).joined().contains("1961–1963"))
+
+        let documents = "Population: this table counts references from one document to another, in the same volume or a "
+            + "different one."
+        #expect(open.extraCaveats.contains(documents + " It leaves out 27,053 that point to a page, a chapter, or a whole "
+                                           + "volume, which FRUS Explorer could not match to one document."))
+        #expect(statement(.documents(unmatched: 0), years: nil).extraCaveats.contains(documents))
+        #expect(statement(.volumes, years: nil).extraCaveats.contains(
+            "Population: this table counts every reference from one volume to another, and leaves out references within a volume."))
+        // A chart with no years to choose keeps its own line.
+        #expect(AnalyticsProvenance(figureTitle: "F", axisLabel: "A", indexedVolumeCount: 1).yearRangeDescription
+                == "not applied, since this breakdown covers every year")
     }
 
     /// Archival Analytics' ranking prints a short plate (row Copy-5; D1): the open first era said "or earlier", the

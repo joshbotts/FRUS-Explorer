@@ -197,6 +197,7 @@ struct ExportCorpusStatementTests {
                                              indexedVolumes: indexedVolumes, yearRange: 1861...1992,
                                              isNormalized: false, normalizationMode: .raw, unit: .documents),
             CrossReferenceAnalyticsExport.provenance(figureTitle: "Most-cited documents", axisLabel: "Axis",
+                                                     counting: .documents(unmatched: 27_053),
                                                      excludedCount: 1_214, scopeLabel: nil,
                                                      indexedVolumes: indexedVolumes, yearRange: 1861...1992),
             PersonAnalyticsExport.provenance(figureTitle: "Most-mentioned people", periodGrain: nil, valueMode: nil,
@@ -1579,15 +1580,15 @@ struct ExportProofTests {
             intro: [
                 "What a reader gets from Cross-Reference Analytics: the ranking's figure and CSV written in full, then what the distribution's, the matrix's and the landmarks' differ by. The landmarks draw no figure.",
                 "Cross-Reference Analytics builds its statement in the kit (`CrossReferenceAnalyticsExport.provenance`), and this proof calls that builder as the view does.",
-                "Taken as given: the device's three indexed volumes, and the count of unresolvable references its index answers, here 1,214, and 1 to show the singular.",
+                "Taken as given: the device's three indexed volumes, and the two counts its index answers of the references left out: 34 that point to what these volumes don't hold, and 27,053 that name no one document, and 1 of each to show the singular.",
             ],
             strings: ExportProofStrings.kit(in: Self.crossReferenceFiles)
                 + ExportProofAppStrings.strings(in: [ExportProofAppStrings.crossReferenceView]))
-        let situations: [(title: String, description: String, excluded: Int, years: ClosedRange<Int>,
+        let situations: [(title: String, description: String, excluded: Int, unmatched: Int, years: ClosedRange<Int>?,
                           scope: String?)] = [
-            ("1. As it opens", "No scope, over 1861–1992.", 1_214, Self.analyticsYears, nil),
+            ("1. As it opens", "No scope, and the years as they open, which the counts don't read.", 34, 27_053, nil, nil),
             ("2. A working corpus and its years", "Scoped to the working corpus “\(ExportProofSituations.workingCorpusName)”, over 1961–1963.",
-             1, 1961...1963, ExportProofSituations.workingCorpusName),
+             1, 1, 1961...1963, ExportProofSituations.workingCorpusName),
         ]
         // The heat matrix's volumes (`CrossReferenceAnalyticsView.matrixVolumeLimit`, which Xcode's run checks).
         let matrixCaveats = CrossReferenceAnalyticsExport.matrixCaveats(volumeLimit: 15)
@@ -1595,27 +1596,29 @@ struct ExportProofTests {
             document.situation(situation.title, [situation.description])
             // As `CrossReferenceAnalyticsView.crossRefProvenance` calls the kit's builder.
             let statement = { (title: String, axis: String, extra: [String],
-                               figure: CrossReferenceAnalyticsExport.Figure?) in
+                               figure: CrossReferenceAnalyticsExport.Figure?,
+                               population: CrossReferenceAnalyticsExport.Population?) in
                 CrossReferenceAnalyticsExport.provenance(
-                    figureTitle: app(title), axisLabel: app(axis), excludedCount: situation.excluded,
+                    figureTitle: app(title), axisLabel: app(axis),
+                    counting: population ?? .documents(unmatched: situation.unmatched), excludedCount: situation.excluded,
                     scopeLabel: situation.scope, indexedVolumes: Self.indexedVolumes,
                     yearRange: situation.years, extra: extra, locale: ExportProof.locale, figure: figure,
                     timeZone: ExportProof.timeZone)
             }
             let ranking = statement("crossRefAnalytics.ranking.heading", "crossRefAnalytics.export.axis.inDegree", [],
-                                    .ranking)
+                                    .ranking, nil)
             document.export(app("crossRefAnalytics.ranking.heading"))
             let rankingPlate = document.plate(ranking)
             document.csv(ranking, plate: rankingPlate)
             document.variant(app("crossRefAnalytics.distribution.heading"),
                              statement("crossRefAnalytics.distribution.heading", "crossRefAnalytics.export.axis.degree",
-                                       [], .distribution(showsOutbound: true)), of: ranking)
+                                       [], .distribution(showsOutbound: true), nil), of: ranking)
             document.variant(app("crossRefAnalytics.matrix.heading"),
                              statement("crossRefAnalytics.matrix.heading", "crossRefAnalytics.export.axis.matrix",
-                                       matrixCaveats, .matrix(volumes: 15)), of: ranking)
+                                       matrixCaveats, .matrix(volumes: 15), .volumes), of: ranking)
             document.variant(app("crossRefAnalytics.landmarks.heading"),
                              statement("crossRefAnalytics.landmarks.heading", "crossRefAnalytics.export.axis.pageRank",
-                                       [CrossReferenceAnalyticsExport.pageRankCaveat], nil),
+                                       [CrossReferenceAnalyticsExport.pageRankCaveat], nil, nil),
                              of: ranking, hasFigure: false)
         }
         ExportProof.check(document.text, file: "cross-reference-analytics.md")
