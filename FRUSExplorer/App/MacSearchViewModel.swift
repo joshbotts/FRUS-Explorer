@@ -2120,7 +2120,7 @@ final class MacSearchViewModel {
         async let expressionTask = try? service.matchExpressions(for: frozenParams).corpus
         do {
             let fetched = try await service.fetchList(parameters: frozenParams, limit: fetchLimit, firstPage: firstPageSize,
-                                                      holding: SearchViewModel.listHold) { [weak self] in
+                                                      beforeTheRest: SearchViewModel.listHold) { [weak self] in
                 self?.showFirstPage($0, of: run)
             }
             // Words found in a held Meaning list (#1577 lane 5): the rows of it that hold them, in its order with its scores.

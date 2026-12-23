@@ -238,7 +238,8 @@ struct SearchRowsTests {
 ///
 /// ## How the rest is held
 /// The pipeline's statement hook runs as each statement is prepared. A test counts them, and holds the third one, the whole
-/// list's, after the page's and the count's, until the first page has been shown or five seconds have gone.
+/// list's, after the page's and the count's, until the first page has been shown. It gives up after a minute, which passes only
+/// where no page is shown: the package runs its suites side by side, and a busy Mac can take seconds to show one.
 ///
 /// Version history:
 ///   1.0 — 2026-12-23 (row L178): initial implementation
@@ -259,7 +260,7 @@ struct SearchListFetchTests {
         func prepared(holdingTheRest: Bool) {
             let number = lock.withLock { statementsPrepared += 1; return statementsPrepared }
             guard holdingTheRest, number == 3 else { return }
-            let deadline = Date().addingTimeInterval(5)
+            let deadline = Date().addingTimeInterval(60)
             while pages.isEmpty, Date() < deadline { usleep(1_000) }
         }
     }
@@ -289,17 +290,13 @@ struct SearchListFetchTests {
     func aTagAddedMeanwhileIsOnTheRow() async throws {
         try await SearchRowsTests.withService { service, pipeline in
             let berlin = SearchRowsTests.worded[0]
-            let seen = Seen()
-            // The page is shown at once, and the rest read half a second later: time to tag the page's first document.
-            async let reading = service.fetchList(parameters: berlin, limit: 100, firstPage: 10, wait: .zero,
-                                                  holding: .milliseconds(500)) { seen.show($0) }
-            let deadline = Date().addingTimeInterval(5)
-            while seen.pages.isEmpty, Date() < deadline { try await Task.sleep(for: .milliseconds(2)) }
-            let row = try #require(seen.pages.first?.rows.first)
+            let row = try #require(try await service.search(parameters: berlin, limit: 10).first)
             try #require(row.userTagIds.isEmpty, "precondition: a document with no tag")
-            try await pipeline.updateUserTagIds(volumeId: row.volumeId, documentId: row.documentId,
-                                                userTagIds: SearchStatementTextTests.tagA)
-            let list = try await reading
+            // The page is in, and the rest isn't asked for yet: the reader tags the page's first document.
+            let list = try await service.fetchList(parameters: berlin, limit: 100, firstPage: 10, beforeTheRest: {
+                try await pipeline.updateUserTagIds(volumeId: row.volumeId, documentId: row.documentId,
+                                                    userTagIds: SearchStatementTextTests.tagA)
+            })
             let now = try #require(list.rows.first)
             #expect(now.id == row.id && now.userTagIds == [SearchStatementTextTests.tagA])
             #expect(now.snippet == row.snippet && !now.awaitsSnippet)

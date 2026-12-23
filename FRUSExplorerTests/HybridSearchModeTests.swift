@@ -1917,10 +1917,11 @@ struct ReplacedSearchStopTests {
     /// The pipeline's test hook holds the first run's first statement, once prepared, until its task is cancelled, with
     /// a bound so that a run nothing cancels fails here rather than hanging. The second search is sent while it is
     /// held: its start cancels the first run's fetch, the hook sees the cancellation and lets the statement go, and the
-    /// second search lands with no error. The hook's moments say what the kit did: three statements are prepared (the
-    /// held one and the second search's two; the first run's other one is refused before it is prepared) and only the
-    /// second search's two run to their end, so the held one was stopped. Before #1680 nothing cancelled the first
-    /// run, and its statement ran to its end before the second could start.
+    /// second search lands with no error. The hook's moments say what the kit did: four statements are prepared (the
+    /// held one, which is the first run's first page, and the second search's three: its first page, its count and its whole
+    /// list, since row L178) and only the second search's three run to their end, so the held one was stopped, and the first
+    /// run asked for nothing more. Before #1680 nothing cancelled the first run, and its statement ran to its end before the
+    /// second could start.
     @Test("A search that replaces one under way cancels it, and the replaced search's statement stops (#1680)")
     func aReplacingSearchStopsTheOneUnderWay() async throws {
         let (dir, vm) = try await makeViewModel()
@@ -1949,8 +1950,8 @@ struct ReplacedSearchStopTests {
             The replacing search did not cancel the run under way: its statement was let go by the hook's deadline, \
             not by its task's cancellation (#1680).
             """)
-        #expect(held.preparedCount == 3, "statements prepared: \(held.preparedCount)")
-        #expect(held.ranToItsEndCount == 2, """
+        #expect(held.preparedCount == 4, "statements prepared: \(held.preparedCount)")
+        #expect(held.ranToItsEndCount == 3, """
             \(held.ranToItsEndCount) statements ran to their end: the replaced run's held statement was not stopped \
             by the kit after its task was cancelled (#1680).
             """)

@@ -1252,10 +1252,15 @@ struct SemanticSetRecordAndCopyTests {
                     rows: fetched.rowsTime, total: fetched.totalTime))
             }
             """)))
-        // The total's time is taken as the count comes back, for both.
-        #expect(Self.squeezed(try Self.source("FRUSCoreKit/Search/SearchListFetch.swift")).contains(Self.squeezed("""
-            let total = await counted
-            return SearchListFetch(rows: rows, total: total, rowsTime: rowsTime, totalTime: clock.now - sent)
+        // The total's time is taken as the count comes back, for both: beside the rows, and where there's a first page
+        // before the rest of them.
+        let fetch = Self.squeezed(try Self.source("FRUSCoreKit/Search/SearchListFetch.swift"))
+        #expect(fetch.contains(Self.squeezed("""
+            return SearchListFetch(rows: rows, total: await counted, rowsTime: rowsTime, totalTime: clock.now - sent)
+            """)))
+        #expect(fetch.contains(Self.squeezed("""
+            let page = SearchFirstPage(rows: first, total: await total(of: parameters))
+            let totalTime = clock.now - sent
             """)))
         for source in [iOS, mac] {
             #expect(source.components(separatedBy: "SearchTimingLog.record(").count == 2,

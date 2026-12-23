@@ -144,7 +144,7 @@ import Observation
 ///   2.25 — 2026-12-23 (row L170, the owner's answer 849): the date chip names its days in words, and one day once
 ///   2.26 — 2026-12-23 (row L178, the owner's answer 862): a search lists 15,000 results, with words or without
 ///          (`searchHardLimit`; `filterOnlyHardLimit` is gone, and `keywordFetchCeiling` is `listCeiling`). Its rows come
-///          without their documents' text (`SearchService.fetchList(parameters:limit:firstPage:wait:holding:show:)`), a page's
+///          without their documents' text (`SearchService.fetchList(parameters:limit:firstPage:wait:beforeTheRest:show:)`), a page's
 ///          lines are cut when it's shown (`cutLines()`), and a long list's first page is shown while the rest is read
 ///          (`firstPage`). `displayedResults` is kept rather than sorted at each read
 @Observable
@@ -1075,11 +1075,11 @@ final class SearchViewModel {
         #endif
     }
 
-    /// How long a UI test asks for the rest of a list to be held back, so that it can look at a first page
-    /// (`UITestListHold`, row L178). DEBUG builds only read the request; a release build has none.
-    nonisolated static var listHold: Duration? {
+    /// Holds back the rest of a list as long as a UI test asks, so that it can look at a first page (`UITestListHold`, row
+    /// L178). DEBUG builds only read the request; a release build has none.
+    nonisolated static var listHold: (@Sendable () async throws -> Void)? {
         #if DEBUG
-        UITestListHold.requested
+        UITestListHold.requested.map { pause in { try await Task.sleep(for: pause) } }
         #else
         nil
         #endif
@@ -1730,7 +1730,7 @@ final class SearchViewModel {
             // this one then runs at once instead of after them. See `startRun()`.
             let fetch = Task { [searchService, weak self] in
                 try await searchService.fetchList(parameters: params, limit: fetchLimit, firstPage: firstPageSize,
-                                                  holding: Self.listHold) { [weak self] in
+                                                  beforeTheRest: Self.listHold) { [weak self] in
                     self?.showFirstPage($0, of: run)
                 }
             }
