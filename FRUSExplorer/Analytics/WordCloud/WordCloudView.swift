@@ -209,7 +209,7 @@ enum WordCloudDisplayState: Equatable {
     static func comparedAsPrintedNote(_ ranking: KeynessCloud.Ranking?) -> String? {
         guard comparedAsPrinted(ranking) else { return nil }
         return String(localized: "wordcloud.keyness.comparedAsPrinted",
-                      defaultValue: "Counted and compared as printed: this device isn’t reducing words to their dictionary forms right now, so “negotiate” and “negotiated” are two words, here and in the corpus reference. A device that does reduce them (a Mac, or another iPhone or iPad) can rank these words differently.")
+                      defaultValue: "Counted and compared as printed: this device isn’t reducing words to their dictionary forms right now, so “negotiate” and “negotiated” are two words, here and in the series’ word counts. A device that does reduce them (a Mac, or another iPhone or iPad) can rank these words differently.")
     }
 
     /// The one line the header prints about printed forms: the ranking's when Distinctive compared

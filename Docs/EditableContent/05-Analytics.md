@@ -3076,7 +3076,7 @@ Counted as printed: this device isn’t reducing words to their dictionary forms
 
 <!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | WordCloudDisplayState.comparedAsPrintedNote | lines: 211–212 | key: wordcloud.keyness.comparedAsPrinted -->
 
-Counted and compared as printed: this device isn’t reducing words to their dictionary forms right now, so “negotiate” and “negotiated” are two words, here and in the corpus reference. A device that does reduce them (a Mac, or another iPhone or iPad) can rank these words differently.
+Counted and compared as printed: this device isn’t reducing words to their dictionary forms right now, so “negotiate” and “negotiated” are two words, here and in the series’ word counts. A device that does reduce them (a Mac, or another iPhone or iPad) can rank these words differently.
 
 <!-- END SOURCE: wordcloud.keyness.comparedAsPrinted -->
 
