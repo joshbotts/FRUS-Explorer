@@ -2044,6 +2044,7 @@ struct ExportProofTests {
         // 6. The Chronology across presidents (L54), its documents the fixture's.
         var chronology = ThreeBlocksBlockSource()
         chronology.terms = try ThreeBlocksTests.administrations()
+        chronology.handovers = try PresidentialHandoversTests.bundled()
         chronology.dates = [
             "v1/d1": ThreeBlocksTests.day("1860-12-01"),
             "v1/d2": DocumentDateMetadata(dateISO: "1881-03-01", dateISOMax: "1881-09-30", precision: .month, certainty: nil),

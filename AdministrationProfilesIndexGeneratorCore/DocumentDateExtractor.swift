@@ -7,6 +7,7 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import Foundation
+import struct FRUSCoreKit.PrintedDate
 
 /// A single FRUS document's extracted date, classified for administration attribution.
 ///
@@ -24,6 +25,37 @@ public enum DocumentDate: Equatable, Sendable {
     case range(start: String, end: String)
     /// No resolvable date. Counted but attributed to no administration.
     case undated
+}
+
+/// One FRUS document with its date, and what the `<date>` that gives it prints, which decides the few documents dated on
+/// a day two presidents share (row L168).
+public struct DatedDocument: Sendable, Equatable {
+    /// The document's `xml:id`, or an empty string for one with none, which no list can name.
+    public let id: String
+    /// Its date.
+    public let date: DocumentDate
+    /// The `<date>`'s `@when` or else its `@from`, or `nil` where only a bound dates the document or nothing does.
+    let printedValue: String?
+    /// The same `<date>`'s `@notBefore` and `@notAfter`.
+    let printedBounds: [String?]
+    /// What that `<date>` prints.
+    let printedText: String
+
+    /// Creates a dated document; one made from its date alone prints nothing.
+    init(id: String, date: DocumentDate, printedValue: String? = nil, printedBounds: [String?] = [],
+         printedText: String = "") {
+        self.id = id
+        self.date = date
+        self.printedValue = printedValue
+        self.printedBounds = printedBounds
+        self.printedText = printedText
+    }
+
+    /// The hour the document prints and its writer's clock, as the kit reads them from a parsed document
+    /// (`IndexingPipeline.printedDate(from:)`).
+    public var printed: PrintedDate {
+        PrintedDate(value: printedValue, bounds: printedBounds, text: printedText)
+    }
 }
 
 /// Extracts one `DocumentDate` per FRUS document (`<div type="document">`) from a
@@ -54,6 +86,8 @@ public enum DocumentDate: Equatable, Sendable {
 ///   1.3 — 2026-12-19 (#2257, plan of record row L144): where the `<date>` attribute that wins a side names no time,
 ///          that `<date>`'s own bound on the side gives the day when it names the corpus's instant, as
 ///          `extractDateRange` reads it at index version 79; each dateline `<date>`'s attributes are kept whole
+///   1.4 — 2026-12-22 (plan of record row L168): `extractDocuments(fromXML:)`, each document's id and what its `<date>`
+///          prints with its date, for a document dated on a day two presidents share
 public final class DocumentDateExtractor: NSObject, XMLParserDelegate, @unchecked Sendable {
 
     /// Extracts one `DocumentDate` per document div, in document order.
@@ -61,27 +95,45 @@ public final class DocumentDateExtractor: NSObject, XMLParserDelegate, @unchecke
     /// - Parameter data: The raw TEI XML bytes.
     /// - Returns: One `DocumentDate` per `<div type="document">`.
     public static func extract(fromXML data: Data) -> [DocumentDate] {
+        extractDocuments(fromXML: data).map(\.date)
+    }
+
+    /// Extracts each document div with its date, in document order.
+    ///
+    /// - Parameter data: The raw TEI XML bytes.
+    /// - Returns: One `DatedDocument` per `<div type="document">`.
+    public static func extractDocuments(fromXML data: Data) -> [DatedDocument] {
         let delegate = DocumentDateExtractor()
         let parser = XMLParser(data: data)
         parser.delegate = delegate
         parser.parse()
-        return delegate.dates
+        return delegate.documents
     }
 
-    private var dates: [DocumentDate] = []
+    private var documents: [DatedDocument] = []
 
-    /// The open document's raw attributes, held until its dateline has been seen (#1326).
+    /// A `<date>` of the open document: its date attributes, kept whole so that a winner's own bounds can be read with it
+    /// (#2257, version 1.3), and the text it prints (version 1.4).
+    private struct DateElement {
+        let attributes: [String: String]
+        var text = ""
+    }
+
+    /// The open document's id and raw attributes, held until its dateline has been seen (#1326).
+    private var pendingID: String?
     private var pendingMin: String?
     private var pendingMax: String?
     /// Whether a document div is open at all — a `<dateline>` outside one is not its.
     private var inDocument = false
     /// Depth inside the open document's `<dateline>`, so a `<date>` elsewhere is ignored.
     private var datelineDepth = 0
-    /// The date attributes of each `<date>` in the open document's dateline, in document order, each kept whole
-    /// so that the winner's own bounds can be read with it (#2257, version 1.3).
-    private var datelineDates: [[String: String]] = []
-    /// The date attributes of the open document's first `<date>` with `@when`, wherever it stands.
-    private var firstWhenDate: [String: String]?
+    /// Each `<date>` in the open document's dateline, in document order.
+    private var datelineDates: [DateElement] = []
+    /// The open document's first `<date>` with `@when`, wherever it stands.
+    private var firstWhenDate: DateElement?
+    /// The `<date>`s open now, outermost first: where each stands in `datelineDates`, if it does, and whether it is
+    /// `firstWhenDate`, so that its text reaches both.
+    private var openDates: [(dateline: Int?, isFirstWhen: Bool)] = []
 
     /// The five attributes the date rule reads.
     private static let dateAttributes: Set<String> = ["when", "from", "to", "notBefore", "notAfter"]
@@ -99,6 +151,7 @@ public final class DocumentDateExtractor: NSObject, XMLParserDelegate, @unchecke
         if name == "div", attributeDict["type"] == "document" {
             flushPendingDocument()
             inDocument = true
+            pendingID = attributeDict["xml:id"]
             pendingMin = attributeDict["frus:doc-dateTime-min"]
             pendingMax = attributeDict["frus:doc-dateTime-max"]
             return
@@ -107,19 +160,36 @@ public final class DocumentDateExtractor: NSObject, XMLParserDelegate, @unchecke
         guard inDocument else { return }
         if name == "dateline" { datelineDepth += 1; return }
         guard name == "date" else { return }
-        let attributes = attributeDict.filter { Self.dateAttributes.contains($0.key) }
-        if datelineDepth > 0 { datelineDates.append(attributes) }
-        if firstWhenDate == nil, attributes["when"] != nil { firstWhenDate = attributes }
+        let element = DateElement(attributes: attributeDict.filter { Self.dateAttributes.contains($0.key) })
+        var open: (dateline: Int?, isFirstWhen: Bool) = (nil, false)
+        if datelineDepth > 0 {
+            open.dateline = datelineDates.count
+            datelineDates.append(element)
+        }
+        if firstWhenDate == nil, element.attributes["when"] != nil {
+            firstWhenDate = element
+            open.isFirstWhen = true
+        }
+        openDates.append(open)
+    }
+
+    public func parser(_ parser: XMLParser, foundCharacters string: String) {
+        for open in openDates {
+            if let place = open.dateline { datelineDates[place].text += string }
+            if open.isFirstWhen { firstWhenDate?.text += string }
+        }
     }
 
     public func parser(_ parser: XMLParser,
                        didEndElement elementName: String,
                        namespaceURI: String?,
                        qualifiedName qName: String?) {
-        guard inDocument, localName(elementName, qName) == "dateline", datelineDepth > 0 else {
-            return
+        guard inDocument else { return }
+        switch localName(elementName, qName) {
+        case "dateline" where datelineDepth > 0: datelineDepth -= 1
+        case "date" where !openDates.isEmpty: openDates.removeLast()
+        default: break
         }
-        datelineDepth -= 1
     }
 
     public func parserDidEndDocument(_ parser: XMLParser) {
@@ -139,15 +209,21 @@ public final class DocumentDateExtractor: NSObject, XMLParserDelegate, @unchecke
                                     keys: ["when", "from", "notBefore"])
         let maxWinner = Self.winner(dateline: datelineDates, firstWhen: firstWhenDate,
                                     keys: ["to", "notAfter", "when"])
-        dates.append(Self.classify(
-            min: pendingMin, max: pendingMax,
-            minAttribute: minWinner?.raw, maxAttribute: maxWinner?.raw,
-            minBounds: [minWinner?.date["notBefore"], minWinner?.date["from"]],
-            maxBounds: [maxWinner?.date["notAfter"], maxWinner?.date["to"]]))
+        let start = minWinner?.date.attributes ?? [:], end = maxWinner?.date.attributes ?? [:]
+        documents.append(DatedDocument(
+            id: pendingID ?? "",
+            date: Self.classify(
+                min: pendingMin, max: pendingMax,
+                minAttribute: minWinner?.raw, maxAttribute: maxWinner?.raw,
+                minBounds: [start["notBefore"], start["from"]],
+                maxBounds: [end["notAfter"], end["to"]]),
+            printedValue: start["when"] ?? start["from"],
+            printedBounds: [start["notBefore"], start["notAfter"]],
+            printedText: minWinner?.date.text ?? ""))
         inDocument = false
-        pendingMin = nil; pendingMax = nil
+        pendingID = nil; pendingMin = nil; pendingMax = nil
         datelineDepth = 0
-        datelineDates = []; firstWhenDate = nil
+        datelineDates = []; firstWhenDate = nil; openDates = []
     }
 
     /// The attribute that wins one side of a document's date, and the `<date>` it stands on: the dateline's first
@@ -155,16 +231,18 @@ public final class DocumentDateExtractor: NSObject, XMLParserDelegate, @unchecke
     /// `IndexingPipeline.winningMinDateAttribute` and `winningMaxDateNode` choose.
     ///
     /// - Parameters:
-    ///   - dateline: The attributes of each `<date>` in the dateline, in document order.
-    ///   - firstWhen: The attributes of the document's first `<date>` with `@when`.
+    ///   - dateline: Each `<date>` in the dateline, in document order.
+    ///   - firstWhen: The document's first `<date>` with `@when`.
     ///   - keys: The dateline's attributes in the order they win.
-    /// - Returns: The winning value and its `<date>`'s attributes, or `nil`.
-    static func winner(dateline: [[String: String]], firstWhen: [String: String]?,
-                       keys: [String]) -> (raw: String, date: [String: String])? {
+    /// - Returns: The winning value and its `<date>`, or `nil`.
+    private static func winner(dateline: [DateElement], firstWhen: DateElement?,
+                               keys: [String]) -> (raw: String, date: DateElement)? {
         for key in keys {
-            if let date = dateline.first(where: { $0[key] != nil }), let raw = date[key] { return (raw, date) }
+            for date in dateline {
+                if let raw = date.attributes[key] { return (raw, date) }
+            }
         }
-        if let date = firstWhen, let raw = date["when"] { return (raw, date) }
+        if let date = firstWhen, let raw = date.attributes["when"] { return (raw, date) }
         return nil
     }
 
@@ -189,9 +267,9 @@ public final class DocumentDateExtractor: NSObject, XMLParserDelegate, @unchecke
         // #1326: `frus:doc-dateTime-*` is an INSTANT the corpus normalises to −05:00, so its
         // first ten characters are not the day the document is dated. Where the editors' own
         // `<date>` names the SAME INSTANT, its local rendering is the day they meant. This is the
-        // rule `IndexingPipeline.sameInstantDay` applies, mirrored rather than shared because the
-        // app target is not linkable from this package — the app's own tests pin the app side, and
-        // `DocumentDateExtractorTests` pins this one against the same fixtures.
+        // rule `IndexingPipeline.sameInstantDay` applies, mirrored rather than shared: it was written
+        // before this target could link the kit, which it does since L168 for the hour a date prints.
+        // The app's own tests pin the app side, and this package's pin this one against the same fixtures.
         // #2257 (index version 79): where the attribute that won names no time, that `<date>`'s own bound on the same
         // side, when it names the corpus's instant (`IndexingPipeline.sameInstantBoundDay`).
         let minDay = Self.sameInstantDay(instant: min, attribute: minAttribute)

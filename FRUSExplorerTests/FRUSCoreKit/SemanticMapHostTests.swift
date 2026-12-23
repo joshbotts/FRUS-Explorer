@@ -259,7 +259,7 @@ struct SemanticMapHostTests {
                             firstDay: SeriesMapArtifacts.day(year: 1961, month: 1, day: 20),
                             endDay: SeriesMapArtifacts.day(year: 1963, month: 11, day: 22)),
             successor: "Lyndon B. Johnson")
-        #expect(line(kennedy) == from + "dated in the Kennedy administration, from January 20, 1961, to November 21, 1963, the day before Johnson took office")
+        #expect(line(kennedy) == from + "dated in the Kennedy administration, from January 20, 1961, to November 22, 1963, the day Johnson took office")
         #expect(line(kennedy) == from + kennedy.phrase(locale: Locale(identifier: "en_US")))
 
         // Where the series' dates can't be read, a president's scope is the volumes of the administration.
@@ -448,7 +448,9 @@ struct SemanticMapScopeRegionsTests {
         return [
             ("1946", try #require(volumes)),
             ("Truman", SemanticMapColouring.scopeMask(term: term, dates: maps.dates, map: loaded.map,
-                                                      index: loaded.index, eraForVolume: eraForVolume)),
+                                                      index: loaded.index,
+                                                      handovers: try PresidentialHandoversTests.bundled(),
+                                                      eraForVolume: eraForVolume)),
         ]
     }
 
@@ -1006,13 +1008,14 @@ struct SemanticMapReaderSetTests {
         #expect(try scope(12, .volumes(name: "1961–1963", volumeCount: 27)).first
             == "This figure only colors the 12 documents in the 27 volumes of “1961–1963.”")
         #expect(try scope(12, .set(.tag, name: "Cuba")).first == "This figure only colors the 12 documents tagged “Cuba.”")
-        // A term, by L97's days: it ends the day before its successor took office, named by surname.
+        // A term, by L168's days: it ends on the day its successor took office, named by surname. Until L168 it ended the
+        // day before.
         let kennedy = SemanticMapTerm(administrationID: "kennedy", president: "John F. Kennedy",
                                       firstDay: SeriesMapArtifacts.day(year: 1961, month: 1, day: 20),
                                       endDay: SeriesMapArtifacts.day(year: 1963, month: 11, day: 22))
-        #expect(try scope(10_374, .term(kennedy, successor: "Lyndon B. Johnson")).first
-            == "This figure only colors the 10,374 documents dated in the Kennedy administration, from January 20, 1961, "
-            + "to November 21, 1963, the day before Johnson took office.")
+        #expect(try scope(10_376, .term(kennedy, successor: "Lyndon B. Johnson")).first
+            == "This figure only colors the 10,376 documents dated in the Kennedy administration, from January 20, 1961, "
+            + "to November 22, 1963, the day Johnson took office.")
         #expect(SemanticMapPlateScope.surname("Joseph R. Biden Jr.") == "Biden")
         #expect(SemanticMapPlateScope.surname("George H. W. Bush") == "Bush")
         // Row Copy-5 (decision 632): a slice prints a plate of its own. Until then it printed the method block, since
@@ -1164,7 +1167,7 @@ struct SemanticMapReaderSetTests {
         #expect(try scope(2, Self.frame(halfExtent: 2_000, inScope: [0, 3]),
                           .term(kennedy, successor: "Lyndon B. Johnson"))
             == ["This figure only colors the 2 documents dated in the Kennedy administration, from January 20, 1961, to "
-                + "November 21, 1963, the day before Johnson took office, and shows 1 of them."])
+                + "November 22, 1963, the day Johnson took office, and shows 1 of them."])
         // A scope large enough to name regions: the second sentence only where the figure names one.
         let colors = "This figure only colors the 963 documents in the working corpus “Berlin,” and shows 1 of them."
         #expect(try scope(963, Self.frame(halfExtent: 2_000, regions: 2, inScope: [0, 3]))
