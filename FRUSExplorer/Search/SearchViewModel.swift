@@ -141,6 +141,7 @@ import Observation
 ///   2.24 — 2026-12-22 (row L170, the owner's answers 789, 832 and 833): `hasActiveFilters(in:)` counts the fields a search
 ///          looks in for a Keywords search alone; a document type's chip has its name in Filters; and a Meaning run is
 ///          recorded by the filters it was sent with
+///   2.25 — 2026-12-23 (row L170, the owner's answer 849): the date chip names its days in words, and one day once
 @Observable
 @MainActor
 final class SearchViewModel {
@@ -2779,8 +2780,8 @@ final class SearchViewModel {
         if dateRangeEnabled {
             out.append(ActiveNarrowing(
                 id: "date",
-                label: String(localized: "search.narrowing.date",
-                              defaultValue: "\(dateRangeStartDay) to \(dateRangeEndDay)")))
+                // In words, one day once, as the Mac's filter has it (the owner's answer 849).
+                label: WordCloudScope.dateRangeTitle(startISO: dateRangeStartDay, endISO: dateRangeEndDay)))
         }
         if let years = facetYearKeys {
             out.append(ActiveNarrowing(

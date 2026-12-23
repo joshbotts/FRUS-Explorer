@@ -1244,9 +1244,12 @@ final class MacSearchViewModel {
 
     // MARK: - Computed Labels
 
+    /// The Date filter's value: its days in words, one day once, as the chip on iPhone and iPad has it (the owner's
+    /// answer 849). A search's range always holds both of its days.
     var dateRangeLabel: String? {
-        guard let range = parameters.dateRange else { return nil }
-        return [range.earliest, range.latest].compactMap { $0 }.joined(separator: " – ")
+        guard let range = parameters.dateRange, let first = range.earliest ?? range.latest,
+              let last = range.latest ?? range.earliest else { return nil }
+        return WordCloudScope.dateRangeTitle(startISO: first, endISO: last)
     }
 
     var volumeFilterLabel: String? {
