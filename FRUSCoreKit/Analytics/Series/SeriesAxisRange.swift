@@ -111,6 +111,9 @@ public func effectiveDomain(
 /// 1933–1945 drew the 1940s alone, and 1961–1963 drew nothing. Every decade that the years touch is drawn now, and whole, as
 /// in Corpus and Person Analytics (``WholeDecades``).
 ///
+/// **One decade is drawn as a bar.** An area is as wide as the distance between its first point and its last, so a chart of
+/// one decade was blank: an axis and a legend, under 97 of the 107 subseries in the chart of regions.
+///
 /// Version history:
 ///   1.0 — 2026-12-23: row L176 (the owner's answer 866)
 public struct SeriesDecades: Equatable, Sendable {
@@ -128,11 +131,18 @@ public struct SeriesDecades: Equatable, Sendable {
         self.drawn = Set(drawn).sorted()
     }
 
-    /// The x-axis: the years chosen, begun early enough for the first decade's mark.
+    /// Whether the chart has one decade alone, which it draws as a bar.
+    public var isOne: Bool { drawn.count == 1 }
+
+    /// The x-axis of an area: the years chosen, begun early enough for the first decade's mark. For the one bar, the decade
+    /// with half of one on each side of its first year, where the bar stands.
     public var axis: ClosedRange<Int> {
         guard let first = drawn.first, let last = drawn.last else { return years }
-        return min(years.lowerBound, first)...max(years.upperBound, last)
+        return isOne ? WholeDecades.axis(for: first...first) : min(years.lowerBound, first)...max(years.upperBound, last)
     }
+
+    /// The x-axis of a chart whose every decade is a bar, with room for half of one at each end.
+    public var barAxis: ClosedRange<Int> { isOne ? axis : WholeDecades.axis(for: axis) }
 
     /// Whether a decade drawn holds years outside those chosen, of the years that the series covers. The 1860s hold 1860, and
     /// the 1990s 1994 to 1999, and no volume covers those.

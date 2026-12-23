@@ -764,10 +764,18 @@ struct SourceProvenanceDataTests {
     @MainActor
     private func scanOfTheDrawnStack(hiding hidden: Set<SourceProvenanceCategory>) throws -> StackScan {
         let data = SourceProvenanceData(index: try bundledIndex())
-        let domain = effectiveDomain(userStart: SeriesChartKind.floorYear,
-                                     userEnd: SeriesChartKind.coverageCeilingYear, kind: .coverage)
-        let chart = SourceProvenanceDashboard.provenanceMixChart(
-            data.shareByDecade(in: domain, excluding: hidden), domain: domain)
+        return try scan(SourceProvenanceDashboard.provenanceMixChart(
+            data.shareByDecade(in: openingYears, excluding: hidden), domain: openingYears))
+    }
+
+    /// The years both pages open on.
+    private var openingYears: ClosedRange<Int> {
+        effectiveDomain(userStart: SeriesChartKind.floorYear, userEnd: SeriesChartKind.coverageCeilingYear, kind: .coverage)
+    }
+
+    /// The scan ``scanOfTheDrawnStack(hiding:)`` describes, of any chart whose bands sum to 100%.
+    @MainActor
+    private func scan(_ chart: some View) throws -> StackScan {
         let image = try RenderedText.image(of: chart, width: 700, scale: 2)
         let pixels = try RenderedText.pixels(of: image)
         let width = image.width, height = image.height
@@ -834,6 +842,45 @@ struct SourceProvenanceDataTests {
             """)
     }
 
+    /// Row L176. The chart of regions drew no band past the last decade its region has, so one volume on Europe alone, the
+    /// 1990s', left a white hole beside its wedge; and South and Central Asia left one before the 1910s.
+    @Test("Drawn over the bundled volumes, the chart of regions has no hole in it")
+    @MainActor func theDrawnRegionsHaveNoHole() throws {
+        let data = try Self.regions(of: nil)
+        let scan = try scan(SeriesGeographyDashboard.regionalEmphasisChart(
+            data.regionShareByDecade(in: openingYears), domain: openingYears))
+        #expect(scan.worstHole <= 2, "\(scan)")
+        #expect(scan.columns > 1_000, "\(scan)")
+    }
+
+    /// Row L176, the owner's answer 866. An area needs two decades, so under most subseries both charts were blank: here the
+    /// scan would stop at a plot of no height.
+    @Test("Under a subseries with one decade, each chart draws one bar across most of its width", arguments: ["1870", "1952-54"])
+    @MainActor func oneDecadeIsABar(_ subseries: String) throws {
+        let volumes = Set(try testManifestEntries().filter { $0.subseries == subseries }.map(\.volumeId))
+        let shares = try Self.regions(of: volumes).regionShareByDecade(in: openingYears)
+        #expect(Set(shares.map(\.decade)).count == 1 && shares.count > 1, "\(subseries): \(shares)")
+        var charts = [try scan(SeriesGeographyDashboard.regionalEmphasisChart(shares, domain: openingYears))]
+        let notes = SourceProvenanceData(index: try bundledIndex(), scopeVolumeIds: volumes).shareByDecade(in: openingYears)
+        // The volume for 1870 prints no source notes, and its page says so.
+        #expect(notes.isEmpty == (subseries == "1870"))
+        if !notes.isEmpty { charts.append(try scan(SourceProvenanceDashboard.provenanceMixChart(notes, domain: openingYears))) }
+        for scan in charts {
+            // Eight tenths of the plot, which the axis's numbers leave some 1,250 of the 1,400 pixels.
+            #expect((800...1_150).contains(scan.columns) && scan.worstHole <= 2, "\(subseries): \(scan)")
+        }
+    }
+
+    /// The bundled volumes' regions, or some of the volumes'.
+    private static func regions(of volumes: Set<String>?) throws -> SeriesGeographyData {
+        let tags = try JSONDecoder().decode([TagTaxonomyEntry].self, from: Data(contentsOf: try #require(
+            appBundledURL(forResource: "volume-tag-taxonomy", withExtension: "json"))))
+        return SeriesGeographyData(
+            entries: try testManifestEntries().filter { volumes?.contains($0.volumeId) ?? true },
+            placeRegions: Dictionary(tags.filter { $0.category == "places" }
+                .map { ($0.slug, GeographicRegion.from(subcategory: $0.subcategory)) }, uniquingKeysWith: { first, _ in first }))
+    }
+
     /// What the tests above cannot reach, read from the dashboard's source: the card draws the
     /// chart they draw, over the rows it hands the table, and the zero rows are hidden from
     /// VoiceOver, which would otherwise gain a "Subject-Numeric File, 1950s, 0%" for each. A
@@ -849,8 +896,9 @@ struct SourceProvenanceDataTests {
         #expect(Self.calls(in: source, opening: "data.shareByDecade(") == ["in:domain,excluding:hiddenCategories"])
         #expect(Self.calls(in: source, opening: "Self.provenanceMixChart(") == ["shares,domain:domain"])
         #expect(Self.calls(in: source, opening: "ChartInspectorAdapters.provenanceMixTable(") == ["shares"])
-        // The file's one area chart is the static one.
-        #expect(source.components(separatedBy: "AreaMark(").count - 1 == 1)
+        // The file's one chart of shares is the static one.
+        #expect(source.components(separatedBy: "SeriesDecadeChart.share(").count - 1 == 1)
+        #expect(!source.contains("AreaMark("))
         #expect(source.components(separatedBy: "static func provenanceMixChart(").count - 1 == 1)
         // The rows a table lists are the rows VoiceOver is given.
         #expect(Self.calls(in: source, opening: "let listed = Set(") == ["SourceProvenanceData.listed(shares).map(\\.id)"])

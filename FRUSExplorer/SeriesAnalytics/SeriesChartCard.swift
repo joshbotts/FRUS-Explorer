@@ -6,6 +6,7 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+import Charts
 import SwiftUI
 #if canImport(Accessibility)
 import Accessibility
@@ -34,7 +35,8 @@ import Accessibility
 ///   1.3 — 2026-10-11: #1616 — the Corpus Analytics series and the mention trajectories state
 ///          their graphs too, so the modifier reads no cell of theirs
 ///   1.4 — 2026-12-23 (row L176, the owner's answer 865): optional lines under the chart (`notes`); and a chart's height
-///          grows with the reader's text (`seriesChartHeight(_:)`), so that its legend no longer covers what follows it
+///          grows with the reader's text (`seriesChartHeight(_:)`), so that its legend no longer covers what follows it; and
+///          the marks of the charts by decade (``SeriesDecadeChart``), a bar where there's one decade (answer 866)
 struct SeriesChartCard<Controls: View, Content: View>: View {
 
     /// The chart's title, shown in the header and exposed as a VoiceOver heading.
@@ -138,6 +140,66 @@ extension View {
     /// text is larger (``SeriesChartHeight``).
     func seriesChartHeight(_ height: CGFloat) -> some View {
         modifier(SeriesChartHeight(height: height))
+    }
+}
+
+// MARK: - SeriesDecadeChart
+
+/// The marks and the x-axis that the charts by decade share (`SeriesDecades`).
+@MainActor
+enum SeriesDecadeChart {
+
+    /// A decade's share: a point of its band, or its part of the one bar that a chart draws for one decade. Swift Charts stacks
+    /// either in the order the shares come.
+    ///
+    /// - Parameters:
+    ///   - share: The share, from 0 to 1.
+    ///   - decade: The decade's first year.
+    ///   - x: The x-axis's name.
+    ///   - y: The y-axis's name.
+    ///   - decades: The decades the chart draws.
+    @ChartContentBuilder
+    static func share(_ share: Double, of decade: Int, x: String, y: String, in decades: SeriesDecades) -> some ChartContent {
+        if decades.isOne {
+            BarMark(x: .value(x, WholeDecades.bar(decade)), y: .value(y, share))
+        } else {
+            AreaMark(x: .value(x, decade), y: .value(y, share))
+        }
+    }
+
+    /// A decade's count, a bar on its first year, and as wide as the bar of shares where it's the only one.
+    ///
+    /// - Parameters:
+    ///   - count: The count.
+    ///   - decade: The decade's first year.
+    ///   - x: The x-axis's name.
+    ///   - y: The y-axis's name.
+    ///   - decades: The decades the chart draws.
+    @ChartContentBuilder
+    static func count(_ count: Int, of decade: Int, x: String, y: String, in decades: SeriesDecades) -> some ChartContent {
+        if decades.isOne {
+            BarMark(x: .value(x, WholeDecades.bar(decade)), y: .value(y, count))
+        } else {
+            BarMark(x: .value(x, decade), y: .value(y, count))
+        }
+    }
+
+    /// The x-axis's lines and labels: where Swift Charts puts them, or at the one decade's first year, under its bar.
+    @AxisContentBuilder
+    static func axis(_ decades: SeriesDecades) -> some AxisContent {
+        if decades.isOne {
+            AxisMarks(values: decades.drawn) { _ in
+                AxisGridLine()
+                AxisTick()
+                AxisValueLabel(format: SeriesChartKind.yearAxisFormat)
+            }
+        } else {
+            AxisMarks { _ in
+                AxisGridLine()
+                AxisTick()
+                AxisValueLabel(format: SeriesChartKind.yearAxisFormat)
+            }
+        }
     }
 }
 

@@ -243,6 +243,29 @@ struct SeriesDecadesTests {
         #expect(SeriesDecades([Int](), for: 1861...1993).axis == 1861...1993)
     }
 
+    @Test("One decade is a bar, on an axis of its own, and a chart of bars has room for half of one at each end")
+    func oneDecade() {
+        let one = SeriesDecades([1950, 1950], for: 1861...1993), two = SeriesDecades([1950, 1960], for: 1861...1993)
+        #expect(one.isOne && one.axis == 1945...1955 && one.barAxis == 1945...1955)
+        #expect(!two.isOne && two.axis == 1861...1993 && two.barAxis == 1855...1995)
+        #expect(!SeriesDecades([Int](), for: 1861...1993).isOne)
+    }
+
+    /// An area of one decade is blank, and so was the chart of regions under all but two of the subseries.
+    @Test("bundled volumes: under every subseries, a chart by decade has a decade to draw, and for most of them it's one")
+    func everySubseriesDraws() throws {
+        let entries = Dictionary(grouping: try testManifestEntries(), by: \.subseries)
+        let (geography, _) = try shippedSeriesByDecade()
+        var ones = 0
+        for (name, volumes) in entries {
+            let drawn = Set(volumes.compactMap(SeriesGeographyData.coverageDecade(for:)))
+            let decades = SeriesDecades(drawn.filter { WholeDecades.covering(1861...1993).contains($0) }, for: 1861...1993)
+            #expect(!decades.drawn.isEmpty && Set(decades.drawn).isSubset(of: geography.volumesByDecade.keys), "\(name)")
+            ones += decades.isOne ? 1 : 0
+        }
+        #expect(ones > entries.count / 2, "\(ones) of \(entries.count)")
+    }
+
     @Test("A stray decade before 1861 is still left out")
     func aStrayDecade() {
         #expect(!WholeDecades.covering(SeriesChartKind.floorYear...SeriesChartKind.coverageCeilingYear).contains(1740))

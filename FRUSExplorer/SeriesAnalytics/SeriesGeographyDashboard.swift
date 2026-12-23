@@ -58,7 +58,8 @@ import Charts
 ///          (`SeriesGeographyData.stacked(_:)`), where its band ended and left a white hole. And a line under it, and in its
 ///          files, says how many volumes the last decade has until it has five (`LastDecade`, the owner's answer 865)
 ///   1.11 — 2026-12-23 (row L176, the owner's answer 866): the chart by decade draws every decade that the years chosen
-///          touch, the 1860s among them, and says so where the reader's own years cut one (`SeriesDecades`)
+///          touch, the 1860s among them, and says so where the reader's own years cut one (`SeriesDecades`); and where it
+///          has one decade it draws a bar, where it was blank
 struct SeriesGeographyDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead
@@ -215,8 +216,6 @@ struct SeriesGeographyDashboard: View {
         let domain = effectiveDomain(userStart: yearStart, userEnd: yearEnd, kind: .coverage)
         let data = self.data
         let shares = data.regionShareByDecade(in: domain)
-        // Every region in every decade, a zero where it has no volume, so that the stack has no hole in it (row L176).
-        let bands = SeriesGeographyData.stacked(shares)
         let lastDecade = data.lastDecade(in: domain), decades = SeriesDecades(shares.map(\.decade), for: domain)
         return chartCard(
             title: String(localized: "series.geography.trend.title",
@@ -236,47 +235,50 @@ struct SeriesGeographyDashboard: View {
                 decadesAreCut: decades.holdYearsOutside),
             figureHeight: 280
         ) {
-            Chart {
-                ForEach(bands) { point in
-                    AreaMark(
-                        x: .value(
-                            String(localized: "series.geography.trend.x", defaultValue: "Coverage decade"),
-                            point.decade
-                        ),
-                        y: .value(
-                            String(localized: "series.geography.trend.y", defaultValue: "Share of volumes"),
-                            point.share
-                        )
-                    )
-                    .foregroundStyle(by: .value(
-                        String(localized: "series.geography.region.legend", defaultValue: "Region"),
-                        point.region.displayName
-                    ))
-                    .accessibilityLabel(Text(String(
-                        localized: "series.geography.trend.a11y.label",
-                        defaultValue: "\(point.region.displayName), \(String(point.decade))s"
-                    )))
-                    .accessibilityValue(Text(point.share, format: FloatingPointFormatStyle<Double>.Percent.percent.precision(.fractionLength(0))))
-                    .accessibilityHidden(point.share == 0)
-                }
-            }
-            .chartForegroundStyleScale(domain: GeographicRegion.ordered.map(\.displayName))
-            .chartXScale(domain: decades.axis)
-            .chartYScale(domain: 0...1)
-            .chartXAxis {
-                AxisMarks { value in
-                    AxisGridLine()
-                    AxisTick()
-                    AxisValueLabel(format: SeriesChartKind.yearAxisFormat)
-                }
-            }
-            .chartYAxis {
-                AxisMarks(format: FloatingPointFormatStyle<Double>.Percent.percent.precision(.fractionLength(0)))
-            }
-            .chartXAxisLabel(String(localized: "series.geography.trend.x", defaultValue: "Coverage decade"))
-            .chartYAxisLabel(String(localized: "series.geography.trend.y", defaultValue: "Share of volumes"))
-            .seriesChartHeight(280)
+            Self.regionalEmphasisChart(shares, domain: domain)
         }
+    }
+
+    /// The trend chart itself: one band for each region over the decades, or one bar of the regions' shares where there's one
+    /// decade (`SeriesDecades.isOne`). Static and internal so a test draws the chart the card shows.
+    ///
+    /// Every region has a row in every decade, a zero where it has no volume, so that the stack has no hole in it
+    /// (`SeriesGeographyData.stacked(_:)`). VoiceOver is given the rows that the table lists.
+    ///
+    /// - Parameters:
+    ///   - shares: `SeriesGeographyData.regionShareByDecade(in:)`'s rows.
+    ///   - domain: The years chosen.
+    static func regionalEmphasisChart(_ shares: [SeriesGeographyData.RegionDecadeShare],
+                                      domain: ClosedRange<Int>) -> some View {
+        let decades = SeriesDecades(shares.map(\.decade), for: domain)
+        return Chart {
+            ForEach(SeriesGeographyData.stacked(shares)) { point in
+                SeriesDecadeChart.share(
+                    point.share, of: point.decade,
+                    x: String(localized: "series.geography.trend.x", defaultValue: "Coverage decade"),
+                    y: String(localized: "series.geography.trend.y", defaultValue: "Share of volumes"), in: decades)
+                .foregroundStyle(by: .value(
+                    String(localized: "series.geography.region.legend", defaultValue: "Region"),
+                    point.region.displayName
+                ))
+                .accessibilityLabel(Text(String(
+                    localized: "series.geography.trend.a11y.label",
+                    defaultValue: "\(point.region.displayName), \(String(point.decade))s"
+                )))
+                .accessibilityValue(Text(point.share, format: FloatingPointFormatStyle<Double>.Percent.percent.precision(.fractionLength(0))))
+                .accessibilityHidden(point.share == 0)
+            }
+        }
+        .chartForegroundStyleScale(domain: GeographicRegion.ordered.map(\.displayName))
+        .chartXScale(domain: decades.axis)
+        .chartYScale(domain: 0...1)
+        .chartXAxis { SeriesDecadeChart.axis(decades) }
+        .chartYAxis {
+            AxisMarks(format: FloatingPointFormatStyle<Double>.Percent.percent.precision(.fractionLength(0)))
+        }
+        .chartXAxisLabel(String(localized: "series.geography.trend.x", defaultValue: "Coverage decade"))
+        .chartYAxisLabel(String(localized: "series.geography.trend.y", defaultValue: "Share of volumes"))
+        .seriesChartHeight(280)
     }
 
     // MARK: - Chart 2: Overall regional emphasis

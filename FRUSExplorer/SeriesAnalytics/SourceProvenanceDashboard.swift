@@ -79,7 +79,8 @@ import Charts
 ///         its menu, where the page said that its data was unavailable and took the menu away. And a line under the chart by
 ///         decade, and in its files, says how many volumes the last decade has until it has five (`LastDecade`, answer 865)
 ///   1.15 — 2026-12-23 (row L176, the owner's answer 866): both charts by decade draw every decade that the years chosen
-///         touch, and say so where the reader's own years cut one (`SeriesDecades`)
+///         touch, and say so where the reader's own years cut one (`SeriesDecades`); and where there's one decade the
+///         first draws a bar, where it was blank
 struct SourceProvenanceDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead of
@@ -442,8 +443,9 @@ struct SourceProvenanceDashboard: View {
         }
     }
 
-    /// The trend chart itself: one stacked band per category over the coverage decades. Static and
-    /// internal so a test draws the chart the card shows.
+    /// The trend chart itself: one stacked band per category over the coverage decades, or one stacked
+    /// bar where there's one decade (`SeriesDecades.isOne`). Static and internal so a test draws the
+    /// chart the card shows.
     ///
     /// `shares` holds a row for every shown category in every decade, zero where the category has
     /// no notes, which is what closes the stack: a band with no point in the decade before its
@@ -461,16 +463,10 @@ struct SourceProvenanceDashboard: View {
         let decades = SeriesDecades(shares.map(\.decade), for: domain)
         return Chart {
             ForEach(shares) { point in
-                AreaMark(
-                    x: .value(
-                        String(localized: "series.provenance.trend.x", defaultValue: "Coverage decade"),
-                        point.decade
-                    ),
-                    y: .value(
-                        String(localized: "series.provenance.trend.y", defaultValue: "Share of source notes"),
-                        point.share
-                    )
-                )
+                SeriesDecadeChart.share(
+                    point.share, of: point.decade,
+                    x: String(localized: "series.provenance.trend.x", defaultValue: "Coverage decade"),
+                    y: String(localized: "series.provenance.trend.y", defaultValue: "Share of source notes"), in: decades)
                 .foregroundStyle(by: .value(
                     String(localized: "series.provenance.category.legend", defaultValue: "Provenance"),
                     point.category.displayName
@@ -486,13 +482,7 @@ struct SourceProvenanceDashboard: View {
         .provenanceCategoryColorScale()
         .chartXScale(domain: decades.axis)
         .chartYScale(domain: 0...1)
-        .chartXAxis {
-            AxisMarks { value in
-                AxisGridLine()
-                AxisTick()
-                AxisValueLabel(format: SeriesChartKind.yearAxisFormat)
-            }
-        }
+        .chartXAxis { SeriesDecadeChart.axis(decades) }
         .chartYAxis {
             AxisMarks(format: FloatingPointFormatStyle<Double>.Percent.percent.precision(.fractionLength(0)))
         }
@@ -581,16 +571,10 @@ struct SourceProvenanceDashboard: View {
         ) {
             Chart {
                 ForEach(density) { item in
-                    BarMark(
-                        x: .value(
-                            String(localized: "series.provenance.density.x", defaultValue: "Coverage decade"),
-                            item.decade
-                        ),
-                        y: .value(
-                            String(localized: "series.provenance.density.y", defaultValue: "Source notes"),
-                            item.totalNotes
-                        )
-                    )
+                    SeriesDecadeChart.count(
+                        item.totalNotes, of: item.decade,
+                        x: String(localized: "series.provenance.density.x", defaultValue: "Coverage decade"),
+                        y: String(localized: "series.provenance.density.y", defaultValue: "Source notes"), in: decades)
                     .foregroundStyle(Color.accentColor)
                     .accessibilityLabel(Text(String(
                         localized: "series.provenance.density.a11y.label",
@@ -599,14 +583,8 @@ struct SourceProvenanceDashboard: View {
                     .accessibilityValue(Text(item.totalNotes, format: .number))
                 }
             }
-            .chartXScale(domain: WholeDecades.axis(for: decades.axis))
-            .chartXAxis {
-                AxisMarks { value in
-                    AxisGridLine()
-                    AxisTick()
-                    AxisValueLabel(format: SeriesChartKind.yearAxisFormat)
-                }
-            }
+            .chartXScale(domain: decades.barAxis)
+            .chartXAxis { SeriesDecadeChart.axis(decades) }
             .chartXAxisLabel(String(localized: "series.provenance.density.x", defaultValue: "Coverage decade"))
             .chartYAxisLabel(String(localized: "series.provenance.density.y", defaultValue: "Source notes"))
             .seriesChartHeight(240)

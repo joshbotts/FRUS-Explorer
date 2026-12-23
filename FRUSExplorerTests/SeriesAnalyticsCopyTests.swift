@@ -69,8 +69,8 @@ struct SeriesAnalyticsCopyTests {
     @Test("The chart of regions draws a row for every region in every decade, and its table and VoiceOver leave the zeros out")
     func regionsChart() throws {
         let page = try Self.source("FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift")
-        #expect(page.contains("let bands = SeriesGeographyData.stacked(shares)"))
-        #expect(page.contains("ForEach(bands) { point in"))
+        #expect(page.contains("Self.regionalEmphasisChart(shares, domain: domain)"))
+        #expect(page.contains("ForEach(SeriesGeographyData.stacked(shares)) { point in"))
         #expect(page.contains(".accessibilityHidden(point.share == 0)"))
         #expect(page.contains("inspector: ChartInspectorAdapters.regionTrendTable(shares),"))
     }
