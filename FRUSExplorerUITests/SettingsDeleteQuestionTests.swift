@@ -22,8 +22,8 @@ import XCTest
 /// ## Where a question points
 /// On these devices a confirmation is a popover whose arrow points at the view that carries it. Eleven of Settings'
 /// questions hung on the whole page, so their arrows pointed at whatever stood in its middle. A question about a row must
-/// have its facing edge at that row's (``rowAnchorFailure(_:row:)``), and one is asked from two rows far apart where a
-/// screen has two. A working corpus's question is an alert, which points at nothing.
+/// stand where the system puts one that points at it (``anchorFailure(_:row:asked:screen:)``), and one is asked from two
+/// rows far apart where a screen has two. A working corpus's question is an alert, which points at nothing.
 ///
 /// ## Fix iCloud Sync
 /// The message that says to quit never showed on an iPhone or iPad: the welcome replaced Settings as the reader confirmed.
@@ -314,7 +314,7 @@ final class SettingsDeleteQuestionTests: XCTestCase {
         return false
     }
 
-    /// Requires the open question to hang from the list row that holds `element`.
+    /// Requires the open question to point at `element`, or at the list row that holds it.
     private func requireItPoints(at element: XCUIElement, named name: String) {
         let popover = app.popovers.firstMatch
         guard popover.exists else {
@@ -330,27 +330,34 @@ final class SettingsDeleteQuestionTests: XCTestCase {
             if now == frame { break }
             frame = now
         }
-        let middle = CGPoint(x: element.frame.midX, y: element.frame.midY)
-        let cell = app.cells.allElementsBoundByIndex.map(\.frame).first { $0.contains(middle) } ?? element.frame
-        print("[L174] \(name): popover \(frame), row \(cell)")
+        let asked = element.frame
+        let middle = CGPoint(x: asked.midX, y: asked.midY)
+        let cell = app.cells.allElementsBoundByIndex.map(\.frame).first { $0.contains(middle) } ?? asked
+        print("[L174] \(name): popover \(frame), row \(cell), asked \(asked)")
         keepScreenshot(named: "Where \(name)'s question points")
-        if let failure = rowAnchorFailure(frame, row: cell) {
-            XCTFail("\(name)'s question doesn't point at it: \(failure). Popover \(frame), row \(cell)")
+        if let failure = anchorFailure(frame, row: cell, asked: asked, screen: app.frame) {
+            XCTFail("\(name)'s question doesn't point at it: \(failure). Popover \(frame), row \(cell), asked \(asked)")
         }
     }
 
-    /// Why `popover` does not hang from the list row framed by `row`, or `nil` when it does: `VolumeRemovalTests`' rule,
-    /// whose doc has its measurements. It stands on one side of the row, clear of the row's middle, with its facing edge at
-    /// the row's.
-    private func rowAnchorFailure(_ popover: CGRect, row: CGRect) -> String? {
-        let above = popover.midY < row.midY
-        guard above ? popover.maxY <= row.midY : popover.minY >= row.midY else { return "it covers the middle of the row" }
-        let gap = above ? row.minY - popover.maxY : popover.minY - row.maxY
-        guard abs(gap) <= Self.adjacency else {
-            return "its \(above ? "bottom" : "top") edge is \(Int(abs(gap))) pt from the row's \(above ? "top" : "bottom") edge"
-        }
-        guard popover.minX <= row.maxX, popover.maxX >= row.minX else { return "it stands beside the row" }
-        return nil
+    /// Why `popover` doesn't point at what asked, or `nil` when it does. An arrow has no frame to read, so this knows a
+    /// question by the three places the system puts one (iOS 27.0, L174):
+    /// - **above or below the row,** clear of its middle, with the facing edge at the row's (`VolumeRemovalTests`' rule);
+    /// - **beside what was tapped,** across from its middle, with the facing side at its own: a short name leaves an iPhone
+    ///   the room, and the arrow points left at the name;
+    /// - **over the row, from the row's own edge,** where the question is taller than the room above the row and below it,
+    ///   as Fix iCloud Sync's is on an iPhone.
+    private func anchorFailure(_ popover: CGRect, row: CGRect, asked: CGRect, screen: CGRect) -> String? {
+        func meet(_ a: CGFloat, _ b: CGFloat) -> Bool { abs(a - b) <= Self.adjacency }
+        let isAcross = popover.minX <= row.maxX && popover.maxX >= row.minX
+        if isAcross, popover.maxY <= row.midY, meet(popover.maxY, row.minY) { return nil }
+        if isAcross, popover.minY >= row.midY, meet(popover.minY, row.maxY) { return nil }
+        if popover.minY <= asked.midY, popover.maxY >= asked.midY,
+           meet(popover.minX, asked.maxX) || meet(popover.maxX, asked.minX) { return nil }
+        let room = max(row.minY - screen.minY, screen.maxY - row.maxY)
+        if isAcross, popover.height > room, meet(popover.minY, row.minY) || meet(popover.maxY, row.maxY) { return nil }
+        let gap = popover.midY < row.midY ? row.minY - popover.maxY : popover.minY - row.maxY
+        return gap > 0 ? "it's \(Int(gap)) pt from the row" : "it stands over the row, and not from the row's edge"
     }
 
     // MARK: - Queries
