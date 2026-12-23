@@ -3809,7 +3809,7 @@ struct SemanticMapSpikeView: View {
             pixelSize: CGSize(width: mapPoints.width * scale, height: mapPoints.height * scale),
             supersample: 2) else {
             exportBox.error = String(localized: "analytics.export.error.render",
-                                     defaultValue: "The figure could not be rendered.")
+                                     defaultValue: "The app couldn’t draw the figure. Try again.")
             return
         }
         let labels = model.slice == nil
@@ -3930,7 +3930,7 @@ struct SemanticMapSpikeView: View {
             pixelSize: CGSize(width: plateSize.width * scale, height: plateSize.height * scale),
             supersample: 2) else {
             exportBox.error = String(localized: "analytics.export.error.render",
-                                     defaultValue: "The figure could not be rendered.")
+                                     defaultValue: "The app couldn’t draw the figure. Try again.")
             return
         }
         let labels = SeriesGraphLabels.labels(model: seriesModel, size: plateSize, volumeLabel: volumeLabel)

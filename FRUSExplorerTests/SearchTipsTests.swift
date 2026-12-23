@@ -659,15 +659,37 @@ struct CorpusAnalyticsSyntaxRowsTests {
     /// The other claim #1299 carried over. Analytics runs a bare `frus_documents MATCH`; Search
     /// unions `user_content` (summaries and notes, both on by default) and ANDs every active
     /// filter, so the two counts agree only by coincidence.
-    @Test("Phrases: the row no longer promises the counts match Search")
-    func phraseRowDoesNotPromiseSearchParity() throws {
-        let text = try detail(titled: "Phrases")
-        #expect(!text.contains("match what Search returns"), """
-            The row promises a parity that does not hold: \(text)
-            """)
-        #expect(text.contains("notes") && text.contains("summaries"), """
-            The row no longer says why the counts can differ — Search reads the reader's own notes and \
-            summaries by default and Analytics does not.
-            """)
+    /// The reasons have a row of their own since row L176 (the owner's answer 836), which adds the dates: until then
+    /// only the Mac said, to a pointer, that Search counts by a document's whole range.
+    @Test("Why Search's count can differ: the dates, the reader's notes and summaries, and the filters")
+    func searchCountRow() throws {
+        #expect(!(try detail(titled: "Phrases")).contains("match what Search returns"))
+        let text = try detail(titled: "Why Search’s count can differ")
+        for reason in ["every document whose dates overlap them", "leaves out a page with no date",
+                       "your notes and summaries", "your filters", "opens Search with notes and summaries off"] {
+            #expect(text.contains(reason), "the row no longer gives a reason: \(reason)")
+        }
+        // What the row says of the link is what the link does.
+        let opened = AnalyticsSearchHandoff.parameters(term: "Berlin", axis: .byYear, startYear: 1953, endYear: 1961,
+                                                       yearsNarrowed: true, scopeVolumeIds: nil)
+        #expect(!opened.includeNotes && !opened.includeSummaries)
+        #expect(opened.dateRange?.earliest == "1953-01-01" && opened.dateRange?.latest == "1961-12-31")
+    }
+
+    /// The row says which controls a comparison dims, on every platform; it was said nowhere.
+    @Test("Controls that are dimmed: the row names what the view dims while terms are compared")
+    func dimmedRow() throws {
+        let text = try detail(titled: "Controls that are dimmed")
+        for control in ["Measure", "Values", "the table", "the curve", "the chart’s colors", "By Subseries", "By Volume"] {
+            #expect(text.contains(control), "the row no longer names \(control)")
+        }
+        let view = try String(contentsOf: NaturalLanguageReadinessScanTests.repoRoot
+            .appending(path: "FRUSExplorer/Analytics/AnalyticsView.swift"), encoding: .utf8)
+        #expect(view.contains("isDisabled: committedTerm.isEmpty || isComparing)"), "the table is no longer dimmed")
+        #expect(view.components(separatedBy: "|| viewMode != .chart || isComparing)").count - 1 == 2,
+                "the curve or the colors are no longer dimmed")
+        #expect(view.contains(".disabled(isComparing)"), "By Subseries and By Volume are no longer dimmed")
+        #expect(view.components(separatedBy: ".disabled(chartAxis.isCategorical)").count - 1 == 2,
+                "the years, or an administration's, are no longer dimmed on By Subseries and By Volume")
     }
 }

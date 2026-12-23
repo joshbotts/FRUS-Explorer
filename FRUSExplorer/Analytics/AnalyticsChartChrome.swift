@@ -41,6 +41,9 @@ import SwiftData
 ///          title still truncates ("Year ra…") at AX-XXXL on iPhone, as it did before: letting it
 ///          wrap was tried and measured, and the popover, which sizes from the title's one-line
 ///          ideal, then cut the stacked End field off its bottom.
+///   1.4 — 2026-12-23: row L176 (the owner's answer 836) — *Reset*'s help says what it shows again, the
+///          volumes too where the page's reset clears its scope (`resetsVolumes`); it named the current
+///          year, and the span ends with the series
 struct AnalyticsYearRangeBar: View {
 
     /// Start year of the range. Clamped on write to `1776...end`.
@@ -59,6 +62,9 @@ struct AnalyticsYearRangeBar: View {
     /// Resets the range to its default span (`1861...corpusMaxYear`). Owned by the
     /// parent so the default constants live in one place.
     let onReset: () -> Void
+    /// Whether ``onReset`` clears the page's volume scope as well, as it does on three of the About the Series pages:
+    /// *Reset*'s help then says so.
+    var resetsVolumes = false
 
     /// How the control presents: `.bar` (default) keeps the full-width HStack+padding wrapper the six
     /// existing callers rely on; `.chip` renders just the 44pt `rangeChip` for the Corpus consolidated
@@ -203,10 +209,11 @@ struct AnalyticsYearRangeBar: View {
                 }
                 .buttonStyle(.borderless)
                 .foregroundStyle(Color.accentColor)
-                .help(String(
-                    localized: "analytics.yearRange.reset.help",
-                    defaultValue: "Reset the year range to 1861 – current year (the full FRUS corpus span)"
-                ))
+                .help(resetsVolumes
+                      ? String(localized: "analytics.yearRange.reset.help.volumes",
+                               defaultValue: "Show every year and every volume again.")
+                      : String(localized: "analytics.yearRange.reset.help",
+                               defaultValue: "Show every year again."))
             }
         }
         .padding()
@@ -413,7 +420,7 @@ struct AnalyticsViewModePicker: View {
         .disabled(isDisabled)
         .help(String(
             localized: "analytics.viewMode.picker.help",
-            defaultValue: "Switch between chart visualization and a tabular list of the same data"
+            defaultValue: "Show a chart or a table of the same numbers."
         ))
     }
 }
@@ -436,6 +443,8 @@ struct AnalyticsViewModePicker: View {
 ///   1.3 — 2026-12-06: row Copy-2a (the owner's answer 266) — the host names what its whole scope
 ///          counts (`wholeScope`): "All indexed volumes" over the device's index, where every host
 ///          read "Whole corpus", which stands over the series' bundled data
+///   1.4 — 2026-12-23: row L176 (the owner's answer 836) — the menu's help names all it offers, subjects and
+///          the reader's volume scopes among them, in one text for every host
 struct AnalyticsScopeBar: View {
 
     /// What the scope with nothing narrowed counts, which differs by host (row Copy-2a, the owner's
@@ -473,19 +482,12 @@ struct AnalyticsScopeBar: View {
         }
     }
 
-    /// The menu's help, which names the scope with nothing narrowed.
-    ///
-    /// - Parameter whole: What the host counts.
-    /// - Returns: The help.
-    static func menuHelp(_ whole: WholeScope) -> String {
-        switch whole {
-        case .indexed:
-            String(localized: "analytics.scope.menu.help.indexed",
-                   defaultValue: "Restrict the analysis to a subseries or a single volume, or chart all the volumes you’ve indexed.")
-        case .series:
-            String(localized: "analytics.scope.menu.help",
-                   defaultValue: "Restrict the analysis to a subseries or a single volume, or chart the whole corpus.")
-        }
+    /// The menu's help: what it offers. One text for every host since row L176; there were two, each naming its own
+    /// whole scope and leaving out subjects and the reader's volume scopes, which the menu has offered since #258 and
+    /// #1040.
+    static var menuHelp: String {
+        String(localized: "analytics.scope.menu.help",
+               defaultValue: "Count only the volumes you choose: a subseries, a volume, a subject, or one of your volume scopes.")
     }
 
     /// Shared app state — for the Topic-index door (#1040). `@Environment` is safe here for the
@@ -805,7 +807,7 @@ struct AnalyticsScopeBar: View {
             }
             .controlHelp(
                 String(localized: "analytics.scope.menu.a11y", defaultValue: "Analysis scope"),
-                detail: Self.menuHelp(wholeScope),
+                detail: Self.menuHelp,
                 systemImage: "scope"
             )
             Spacer()
@@ -846,7 +848,7 @@ struct AnalyticsScopeBar: View {
         .controlSize(.small)
         .controlHelp(
             String(localized: "analytics.scope.menu.a11y", defaultValue: "Analysis scope"),
-            detail: Self.menuHelp(wholeScope),
+            detail: Self.menuHelp,
             systemImage: "scope"
         )
     }

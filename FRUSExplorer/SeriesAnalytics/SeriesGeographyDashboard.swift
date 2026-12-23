@@ -197,7 +197,8 @@ struct SeriesGeographyDashboard: View {
                 yearStart = SeriesChartKind.floorYear
                 yearEnd = Self.defaultEnd
                 scope = .whole
-            }
+            },
+            resetsVolumes: true
         )
     }
 

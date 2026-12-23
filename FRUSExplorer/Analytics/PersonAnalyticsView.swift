@@ -400,7 +400,7 @@ struct PersonAnalyticsView: View {
         let canvas = AnalyticsFigureCanvas(provenance: provenance, chartHeight: chartHeight, content: chart)
         guard let data = AnalyticsFigureExporter.render(canvas, format: format) else {
             exportError = String(localized: "analytics.export.error.render",
-                                 defaultValue: "The figure could not be rendered.")
+                                 defaultValue: "The app couldn’t draw the figure. Try again.")
             return
         }
         let filename = AnalyticsExportDelivery.filenameStem(title: provenance.figureTitle, date: provenance.exportDate)

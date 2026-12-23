@@ -1813,9 +1813,9 @@ Every search the app recorded, in a Markdown table and a CSV. Each row lists the
 
 *Source: `FRUSCoreKit/Analytics/OccurrenceAvailability.swift, FRUSExplorer/Analytics/AnalyticsView.swift`*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 2958–2959 | key: analytics.measure.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 2876–2877 | key: analytics.measure.help -->
 
-Count matching documents, or every occurrence of the word. A term mentioned fifty times in one document is one document and fifty occurrences — the two can move in opposite directions.
+Count matching documents, or every occurrence of the word. A term mentioned fifty times in one document is one document and fifty occurrences, so the two can move in opposite directions.
 
 <!-- END SOURCE: analytics.measure.help -->
 
@@ -1827,19 +1827,27 @@ Occurrence counts aren’t available for exact-word searches: the index stores w
 
 <!-- SOURCE: FRUSCoreKit/Analytics/OccurrenceAvailability.swift | key: analytics.occurrences.unavailable.multiTerm -->
 
-Occurrence counts aren’t available for phrases, wildcards or proximity searches — those match several index terms, which have no single occurrence count.
+The app can’t count the occurrences of a phrase, a wildcard, or a proximity search, so this chart counts documents.
 
 <!-- END SOURCE: analytics.occurrences.unavailable.multiTerm -->
 
 <!-- SOURCE: FRUSCoreKit/Analytics/OccurrenceAvailability.swift | key: analytics.occurrences.unavailable.composite -->
 
-Occurrence counts aren’t available for queries with more than one term: adding up occurrences of each would count two different things as one.
+The app counts occurrences for one word at a time, so this chart counts documents.
 
 <!-- END SOURCE: analytics.occurrences.unavailable.composite -->
 
+*(New with L176: while you compare terms, each on a line of its own.)*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/OccurrenceAvailability.swift | key: analytics.occurrences.unavailable.comparison -->
+
+A comparison counts documents, not occurrences.
+
+<!-- END SOURCE: analytics.occurrences.unavailable.comparison -->
+
 <!-- SOURCE: FRUSCoreKit/Analytics/OccurrenceAvailability.swift | key: analytics.occurrences.unavailable.notSingleToken -->
 
-This term indexes as several separate words, so it has no single occurrence count.
+The index splits this term into several words, so the app can’t count its occurrences. This chart counts documents.
 
 <!-- END SOURCE: analytics.occurrences.unavailable.notSingleToken -->
 

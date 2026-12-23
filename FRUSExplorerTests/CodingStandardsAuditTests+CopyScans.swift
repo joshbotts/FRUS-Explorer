@@ -68,7 +68,7 @@ import Foundation
 /// - An interpolation followed by another interpolation is not read as a count with a runtime noun:
 ///   all four such literals in the tree are prose — a prefix and a question, a concordance line, a
 ///   byte size — and none is a count.
-/// - A count followed by a word that is not a noun — "%lld more", "%lld total in full corpus",
+/// - A count followed by a word that is not a noun — "%lld more", "%@ in all years",
 ///   "%lld in scope" — reads right at one, so only its grouping can be wrong, and a noun list cannot
 ///   find it. The ones #1374 and #1422 name have emitter tests instead (`CountCopySiteTests`).
 /// - A noun missing from `countNouns`. The list is a heuristic; `countScanRules` pins what it
@@ -2429,7 +2429,7 @@ extension CodingStandardsAuditTests {
         SettledKey(key: "source.explorer.unrecognized.explanation",
                    text: "The source note format was not recognized. Its raw text is shown under Source Note. Automated NARA Catalog resolution is unavailable for this entry.",
                    declarations: 2),
-        SettledKey(key: "analytics.export.column.occurrences", text: "Occurrences (index stems)", declarations: 1),
+        SettledKey(key: "analytics.export.column.occurrences", text: "Occurrences (every form)", declarations: 1),
         SettledKey(key: "analytics.export.column.wordcloud.occurrences", text: "Occurrences", declarations: 1),
         SettledKey(key: "archiveVisit.picker.new", text: "New Archives Visit", declarations: 2),
         SettledKey(key: "browser.volume.partial", text: "Partial", declarations: 1),
@@ -3045,8 +3045,10 @@ extension CodingStandardsAuditTests {
                         text: "All Indexed Volumes", declarations: 3),
         DeviceCountLine(row: 6, retired: nil, key: "analytics.scope.indexed",
                         text: "All indexed volumes", declarations: 1),
-        DeviceCountLine(row: 7, retired: nil, key: "analytics.scope.menu.help.indexed",
-                        text: "Restrict the analysis to a subseries or a single volume, or chart all the volumes you’ve indexed.",
+        // One text for every host since row L176: what the menu offers, on a page of the device's counts and on one of
+        // the series'. The menu's first item names the whole of what the page counts, which is row 6's rule.
+        DeviceCountLine(row: 7, retired: "analytics.scope.menu.help.indexed", key: "analytics.scope.menu.help",
+                        text: "Count only the volumes you choose: a subseries, a volume, a subject, or one of your volume scopes.",
                         declarations: 1),
         DeviceCountLine(row: 8, retired: "wordcloud.info.tap.detail", key: "wordcloud.info.tap.detail.v2",
                         text: "Charts how often that term appears across all the volumes you’ve indexed, in Corpus Analytics; the word’s menu also offers a scoped chart and a direct Search.",
@@ -3722,7 +3724,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 455
+    static let coverageBaselineCeiling = 443
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3738,24 +3740,12 @@ extension CodingStandardsAuditTests {
         #"analytics.adminPreset.a11y"#,
         #"analytics.adminPreset.help"#,
         #"analytics.colors.help.v2"#,
-        #"analytics.day.empty.detail"#,
         #"analytics.drillIn.hint"#,
         #"analytics.empty.detail.compare"#,
         #"analytics.export.error.encode"#,
-        #"analytics.export.error.render"#,
-        #"analytics.export.menu.help"#,
-        #"analytics.export.section.help"#,
-        #"analytics.fitLine.help"#,
         #"analytics.landscapeHint"#,
-        #"analytics.month.empty.detail"#,
         #"analytics.occurrences.unavailable.noPositive"#,
-        #"analytics.options.help"#,
         #"analytics.saved.menu.help"#,
-        #"analytics.saved.star.help"#,
-        #"analytics.scope.menu.help"#,
-        #"analytics.viewMode.picker.help"#,
-        #"analytics.yearRange.categoricalNote"#,
-        #"analytics.yearRange.reset.help"#,
         #"archival.network.sector.hint"#,
         #"archivalNeighbors.window.empty.detail"#,
         #"archiveVisit.editor.noMatches"#,

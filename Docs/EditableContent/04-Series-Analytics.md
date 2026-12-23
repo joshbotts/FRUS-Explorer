@@ -192,7 +192,7 @@ How long does the official record lag events? These charts trace the timeliness 
 
 #### Chart 1 caption — Publication lag over time
 
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesProductionDashboard.swift | var lagChart (caption) | lines: 193–194 | key: series.chart.lag.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesProductionDashboard.swift | var lagChart (caption) | lines: 195–196 | key: series.chart.lag.caption | shared: iOS+macOS (single edit point) -->
 
 Each point is a volume. The horizontal axis is its publication year. The vertical axis is the lag: the years from the last year it covers to its publication. The dashed step line is the timeliness target in force when the volume appeared. That target was 15 years from the 1961 directive, 20 years from 1972, and 30 years from 1985, codified by the 1991 statute.
 
@@ -200,7 +200,7 @@ Each point is a volume. The horizontal axis is its publication year. The vertica
 
 #### Chart 2 caption — Volumes published per year
 
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesProductionDashboard.swift | var perYearChart (caption) | lines: 283–284 | key: series.chart.peryear.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesProductionDashboard.swift | var perYearChart (caption) | lines: 285–286 | key: series.chart.peryear.caption | shared: iOS+macOS (single edit point) -->
 
 How many volumes reached print in each year, colored by era. Output has never been steady — it reflects staffing, declassification throughput, and the shift to digital publication.
 

@@ -5045,7 +5045,7 @@ struct CaveatGrayAuditTests {
         Caveat("FRUSExplorer/Search/SearchFilterView.swift", "if let source = corpus.sourceDescription, !source.isEmpty {"),
         Caveat("FRUSExplorer/Settings/VolumesStorageHubView.swift", #""settings.storage.compact.caveat""#),
         // The iPhone, outside a list: panels, cards and popovers.
-        Caveat("FRUSExplorer/Analytics/AnalyticsView.swift", #""analytics.normalize.caption""#),
+        Caveat("FRUSExplorer/Analytics/AnalyticsView.swift", "Text(CorpusAnalyticsCopy.shareCaption(byDecade:"),
         Caveat("FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift", #""crossRefAnalytics.row.notDownloaded""#,
                count: 2),
         Caveat("FRUSExplorer/CrossReference/CrossReferenceGraphView.swift", #""graph.node.downloadQueued.detail""#),

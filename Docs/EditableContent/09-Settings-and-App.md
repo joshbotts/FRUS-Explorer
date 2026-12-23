@@ -3679,7 +3679,7 @@ Summarizing FRUS documents
 
 <!-- SOURCE: FRUSCoreKit/Analytics/AnalyticsValueUnit.swift | key: analytics.export.column.occurrences | ships at: AnalyticsValueUnit.swift:91 -->
 
-Occurrences (index stems)
+Occurrences (every form)
 
 <!-- END SOURCE: analytics.export.column.occurrences -->
 

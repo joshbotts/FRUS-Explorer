@@ -47,7 +47,7 @@ public enum ProvenanceTier: Int, Comparable, CaseIterable, Sendable {
 /// The eight things a value's provenance can be, and the words for each.
 ///
 /// **Eight labels rather than three tiers, by owner decision.** "Tier 2" forces a reader to look
-/// something up; "FRUS + NARA catalog" *is* the answer to what they must cite. The cost is a
+/// something up; "FRUS + NARA Catalog" *is* the answer to what they must cite. The cost is a
 /// vocabulary to learn, and it is paid once.
 ///
 /// **Three collapses are deliberate.** POCOM folds into the people data, `volume-tag-taxonomy` folds
@@ -66,7 +66,8 @@ public enum ProvenanceTier: Int, Comparable, CaseIterable, Sendable {
 ///   1.5 — 2026-12-22 (row L171, the owner's answer 829): `parseResidualDisclosure` counts the notes the index keeps, one a
 ///          document, with the day; it quoted a count of every tagged note, the marks before 1907 among them
 ///   1.6 — 2026-12-23 (row L176, the owner's answer 836): what a match leaves unmatched is counted with the rest, where the
-///          sentence said that it was left out; and ``frusTextAmongOthers``, for a statement with more than one source
+///          sentence said that it was left out; and ``frusTextAmongOthers``, for a statement with more than one source.
+///          The labels say "NARA Catalog", as the rest of the screen does (answer 806), with curly apostrophes
 public enum ProvenanceSource: String, CaseIterable, Sendable {
 
     /// The volumes themselves: their text, their apparatus, and anything read from them alone.
@@ -114,7 +115,7 @@ public enum ProvenanceSource: String, CaseIterable, Sendable {
         case .frusText:
             return String(localized: "provenance.source.frusText", defaultValue: "FRUS text")
         case .naraCatalog:
-            return String(localized: "provenance.source.nara", defaultValue: "FRUS + NARA catalog")
+            return String(localized: "provenance.source.nara", defaultValue: "FRUS + NARA Catalog")
         case .ohPeopleRegister:
             return String(localized: "provenance.source.ohPeople",
                           defaultValue: "FRUS + OH people data")
@@ -126,9 +127,9 @@ public enum ProvenanceSource: String, CaseIterable, Sendable {
                           defaultValue: "FRUS + State Dept. schedule")
         case .appWordLists:
             return String(localized: "provenance.source.wordLists",
-                          defaultValue: "FRUS + this app's word lists")
+                          defaultValue: "FRUS + this app’s word lists")
         case .appModel:
-            return String(localized: "provenance.source.model", defaultValue: "This app's model")
+            return String(localized: "provenance.source.model", defaultValue: "This app’s model")
         case .yourReading:
             return String(localized: "provenance.source.yourReading", defaultValue: "Your reading")
         }

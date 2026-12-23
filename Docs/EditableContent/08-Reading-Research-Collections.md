@@ -5000,16 +5000,16 @@ travel into a PDF somebody else opens. Each names a source the exported material
 prints only the ones that apply to its own contents.
 
 #### provenance.source.frusText
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 115–115 | key: provenance.source.frusText | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 116–116 | key: provenance.source.frusText | shared: iOS+macOS (single edit point) -->
 
 FRUS text
 
 <!-- END SOURCE: provenance.source.frusText -->
 
 #### provenance.source.nara
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 117–117 | key: provenance.source.nara | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 118–118 | key: provenance.source.nara | shared: iOS+macOS (single edit point) -->
 
-FRUS + NARA catalog
+FRUS + NARA Catalog
 
 <!-- END SOURCE: provenance.source.nara -->
 
@@ -5037,19 +5037,19 @@ FRUS + State Dept. schedule
 #### provenance.source.wordLists
 <!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 128–129 | key: provenance.source.wordLists | shared: iOS+macOS (single edit point) -->
 
-FRUS + this app's word lists
+FRUS + this app’s word lists
 
 <!-- END SOURCE: provenance.source.wordLists -->
 
 #### provenance.source.model
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 131–131 | key: provenance.source.model | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 132–132 | key: provenance.source.model | shared: iOS+macOS (single edit point) -->
 
-This app's model
+This app’s model
 
 <!-- END SOURCE: provenance.source.model -->
 
 #### provenance.source.yourReading
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 133–133 | key: provenance.source.yourReading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 134–134 | key: provenance.source.yourReading | shared: iOS+macOS (single edit point) -->
 
 Your reading
 

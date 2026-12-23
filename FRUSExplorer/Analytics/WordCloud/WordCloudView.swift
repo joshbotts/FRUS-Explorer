@@ -1268,7 +1268,7 @@ struct WordCloudView: View {
             sentimentColors: lens.colorsBySentiment, sentimentMarks: useSentimentMarks
         ) else {
             exportError = String(localized: "analytics.export.error.render",
-                                 defaultValue: "The figure could not be rendered.")
+                                 defaultValue: "The app couldn’t draw the figure. Try again.")
             return
         }
         let filename = AnalyticsExportDelivery.filenameStem(title: title, prefix: Self.filenamePrefix,

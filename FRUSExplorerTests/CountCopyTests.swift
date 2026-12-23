@@ -111,7 +111,7 @@ struct CountCopyTests {
 /// have no callable emitter and are held by `CodingStandardsAuditTests.countsGoThroughCountCopy`.
 ///
 /// **The sites the count scan cannot see are here above all** (#1374 review, round 1): a count
-/// followed by a word that is not a noun — "+%lld more", "%lld total in full corpus", "%lld in
+/// followed by a word that is not a noun — "+%lld more", "%@ in all years", "%lld in
 /// scope", the drawn-term figure — can only be wrong in its grouping, and the scan looks for a
 /// noun. Each was lifted off its view onto a nonisolated type so it could be driven here, and
 /// `CountCopyWiringTests` pins that the view still calls it.
@@ -436,11 +436,12 @@ struct CountCopySiteTests {
         #expect(GlossaryLookupCopy.otherDefinitions(29) == "29 other definitions")
     }
 
-    /// Corpus Analytics' full-corpus total, named by #1374 ("16227 total in full corpus"). No
-    /// noun follows the count, so no scan can see it; this is its guard.
-    @Test("Corpus Analytics' full-corpus total is grouped")
-    func analyticsFullCorpusTotal() {
-        #expect(AnalyticsValueUnit.fullCorpusTotal(16_227) == "\(16_227.formatted()) total in full corpus")
+    /// Corpus Analytics' count of every year, named by #1374 ("16227 total in full corpus"), which says
+    /// "in all years" since row L176 (answer 836). No noun follows the count, so no scan can see it; this
+    /// is its guard.
+    @Test("Corpus Analytics' count of every year is grouped")
+    func analyticsAllYearsTotal() {
+        #expect(AnalyticsValueUnit.allYearsTotal(16_273) == "\(16_273.formatted()) in all years")
     }
 
     /// Chronology's magnifier overflow, one of #1422's six counts. No noun follows it either.
@@ -746,7 +747,7 @@ struct CountCopyWiringTests {
     static let sites: [Site] = [
         Site(path: "FRUSExplorer/Analytics/AnalyticsView.swift",
              declaration: "private func totalsFootnote(filtered: Int, total: Int) -> some View",
-             needle: "Text(AnalyticsValueUnit.fullCorpusTotal(total))"),
+             needle: "Text(AnalyticsValueUnit.allYearsTotal(total))"),
         Site(path: "FRUSExplorer/Chronology/ChronologyView.swift",
              declaration: "private func magnifierCard(title: String, total: Int, bars: [ChronologyMagnifierBar]) -> some View",
              needle: "Text(ChronologyMagnifierText.more(bars.count - shown.count))"),

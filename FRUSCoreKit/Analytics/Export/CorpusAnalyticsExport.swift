@@ -41,6 +41,9 @@ import Foundation
 ///          quotation marks, and its scope line gives a name that ends in a period no second one
 ///   1.5 — 2026-12-22 (row L172, the owner's answer 836): under Occurrences the statement leaves out what a share is,
 ///          since the table has none
+///   1.6 — 2026-12-23 (row L176, the owner's answer 836): the terms in a heading stand in curly marks and join as a list,
+///          “Berlin” and “Moscow”, where they stood in straight ones with commas; and ``figureTitle(terms:axis:locale:)``
+///          is the heading over the chart as well, so a file's title ends "by Year" as the screen's does
 public enum CorpusAnalyticsExport {
 
     /// Whether the share-of-documents mode applies to `axis`: the date-based By Year and By Decade axes, which have a
@@ -81,23 +84,39 @@ public enum CorpusAnalyticsExport {
         normalizationApplies(to: axis) && showsChart && unit == .documents && mode == .percentOfDocuments
     }
 
-    /// The chart heading's quoted terms: `"term"` for one, `"a", "b"` for a comparison. A term that is one phrase is
-    /// quoted once, without its own marks (`PinnedResultBase.quotable(_:)`, #1761).
+    /// A heading's terms: “Berlin” for one, “Berlin” and “Moscow” for a comparison, and “Berlin,” “Moscow,” and
+    /// “Warsaw” for three, each comma inside its marks (answer 738). A term that is one phrase is quoted once, without
+    /// its own marks (`PinnedResultBase.quotable(_:)`, #1761).
     ///
-    /// - Parameter terms: The committed terms, in the order of their chips.
+    /// - Parameters:
+    ///   - terms: The committed terms, in the order of their chips.
+    ///   - locale: The locale that joins them.
     /// - Returns: The terms, quoted and joined.
-    public static func headingTerms(_ terms: [String]) -> String {
-        terms.map { "\"\(PinnedResultBase.quotable($0))\"" }.joined(separator: ", ")
+    public static func headingTerms(_ terms: [String], locale: Locale = .autoupdatingCurrent) -> String {
+        SemanticMapPlateScope.quotedList(terms.map { "“\(PinnedResultBase.quotable($0))”" }, locale: locale)
     }
 
-    /// The export's figure title: the quoted terms and the grouping, as the heading above the chart reads.
+    /// The heading over the chart, and the title of the figure and the table it saves: the terms and the grouping.
+    ///
+    /// One function since row L176: each section wrote its own heading, and the file took the grouping's name from its
+    /// menu, so a chart headed "by Year" was saved as "By Year".
     ///
     /// - Parameters:
     ///   - terms: The committed terms.
     ///   - axis: The chart's axis.
-    /// - Returns: The title.
-    public static func figureTitle(terms: [String], axis: AnalyticsChartAxis) -> String {
-        "\(headingTerms(terms)) — \(axis.pickerLabel)"
+    ///   - locale: The locale that joins the terms.
+    /// - Returns: The heading: “Berlin” — by Year.
+    public static func figureTitle(terms: [String], axis: AnalyticsChartAxis,
+                                   locale: Locale = .autoupdatingCurrent) -> String {
+        let format: String = switch axis {
+        case .byYear: String(localized: "analytics.chart.year.heading %@", defaultValue: "%@ — by Year")
+        case .byDecade: String(localized: "analytics.chart.decade.heading %@", defaultValue: "%@ — by Decade")
+        case .byMonth: String(localized: "analytics.chart.month.heading %@", defaultValue: "%@ — by Month")
+        case .byDay: String(localized: "analytics.chart.day.heading %@", defaultValue: "%@ — by Day")
+        case .bySubseries: String(localized: "analytics.chart.subseries.heading %@", defaultValue: "%@ — by Subseries")
+        case .byVolume: String(localized: "analytics.chart.volume.heading %@", defaultValue: "%@ — by Volume")
+        }
+        return String(format: format, headingTerms(terms, locale: locale))
     }
 
     /// The methods statement stamped onto a chart's export: what was counted, over which corpus, with which value
@@ -130,7 +149,7 @@ public enum CorpusAnalyticsExport {
                                   locale: Locale = .autoupdatingCurrent,
                                   timeZone: TimeZone = .autoupdatingCurrent) -> AnalyticsProvenance {
         AnalyticsProvenance(
-            figureTitle: figureTitle(terms: terms, axis: axis),
+            figureTitle: figureTitle(terms: terms, axis: axis, locale: locale),
             terms: terms,
             axisLabel: axis.pickerLabel,
             scopeLabel: scopeLabel,
@@ -177,10 +196,9 @@ public enum CorpusAnalyticsExport {
         case .bySubseries, .byVolume: return nil
         }
         let volumes = AnalyticsProvenance.plateVolumes(indexedVolumes, locale: locale, timeZone: timeZone)
-        let quoted = terms.map { "“\(PinnedResultBase.quotable($0))”" }
-        let comparing = quoted.count > 1
+        let comparing = terms.count > 1
         // A comma goes inside a term's quotation marks, in the list and after it (the owner's answer 738).
-        let named = SemanticMapPlateScope.quotedList(quoted, locale: locale)
+        let named = headingTerms(terms, locale: locale)
         let counts: String = switch (unit, comparing) {
         case (.occurrences, false):
             String(format: String(localized: "analytics.plate.corpus.counts.occurrences %@ %@",

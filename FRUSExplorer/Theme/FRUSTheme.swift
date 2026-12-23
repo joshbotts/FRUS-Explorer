@@ -274,7 +274,9 @@ extension FeatureInfoButton where Footer == EmptyView {
     /// did not cover; #1305 settled it from the other side by making Occurrences count mentions.
     /// The Phrases row was then reworded IN PLACE on `.v3`, still unshipped, once #1306’s follow-up
     /// made the "View N documents" link open Search with notes and summaries off — the row had
-    /// described a journey the app no longer sends the reader on.
+    /// described a journey the app no longer sends the reader on. Its two sentences on that link are a row
+    /// of their own since row L176 (the owner's answer 836), with the dates, which only the Mac's help gave;
+    /// and a last row says why a control is dimmed.
     static var corpusAnalytics: FeatureInfoButton {
         FeatureInfoButton(
             heading: String(localized: "analytics.info.heading", defaultValue: "About these results"),
@@ -292,7 +294,7 @@ extension FeatureInfoButton where Footer == EmptyView {
                 FeatureInfoItem(
                     title: String(localized: "analytics.info.phrase.title", defaultValue: "Phrases"),
                     detail: String(localized: "analytics.info.phrase.body.v3",
-                                   defaultValue: "Wrap words in quotation marks, straight or curly, for an ordered phrase. “missile crisis” matches only documents where those two words appear together, in that order. A phrase cannot contain quotation marks of its own. Analytics and Search read a query the same way, so a query means the same thing in both. The counts can still differ, because Analytics counts document text only while Search also reads your own notes and summaries and applies whatever filters you have set. The View documents link opens Search with notes and summaries off for that reason.")),
+                                   defaultValue: "Wrap words in quotation marks, straight or curly, for an ordered phrase. “missile crisis” matches only documents where those two words appear together, in that order. A phrase cannot contain quotation marks of its own. Analytics and Search read a query the same way, so a query means the same thing in both.")),
                 FeatureInfoItem(
                     title: String(localized: "analytics.info.stemming.title", defaultValue: "Stemming"),
                     detail: String(localized: "analytics.info.stemming.body",
@@ -301,6 +303,15 @@ extension FeatureInfoButton where Footer == EmptyView {
                     title: String(localized: "analytics.info.dating.title", defaultValue: "How dates are determined"),
                     detail: String(localized: "analytics.info.dating.body.v3",
                                    defaultValue: "Each document sits at its editor-annotated date. Where the editors date it to a range, it sits at the range’s first day. That’s about 5% of the series’ documents and pages, and some of those ranges run for years. A page with no date, most often a chapter’s opening page or front matter, sits at the first year its volume covers on By Year and By Decade and is left out of By Month and By Day.")),
+                FeatureInfoItem(
+                    title: String(localized: "analytics.info.searchCount.title",
+                                  defaultValue: "Why Search’s count can differ"),
+                    detail: String(localized: "analytics.info.searchCount.body",
+                                   defaultValue: "When you’ve narrowed the years, Search counts every document whose dates overlap them. So it includes a document that starts earlier, and it leaves out a page with no date. Search can also read your notes and summaries and use your filters. The chart counts document text only, so View documents opens Search with notes and summaries off.")),
+                FeatureInfoItem(
+                    title: String(localized: "analytics.info.dimmed.title", defaultValue: "Controls that are dimmed"),
+                    detail: String(localized: "analytics.info.dimmed.body",
+                                   defaultValue: "Measure works for one word at a time. Values works only in a chart that counts documents. While you compare terms, you can’t use the table, the curve, the chart’s colors, By Subseries, or By Volume. By Subseries and By Volume count every year, so the years are dimmed there.")),
             ]
         )
     }

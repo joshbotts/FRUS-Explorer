@@ -96,10 +96,11 @@ import Foundation
 ///   2.4 — 2026-12-22 (row L172, the owner's answer 836): `explainsShares`, `false` for a file with no share in it, whose
 ///          method then doesn't say what one is
 ///   2.5 — 2026-12-23 (row L176): ``everyYear``, what the CSV's year line says of a chart whose years could be narrowed
-///          and haven't been
+///          and haven't been; and ``valueModeCaveat`` says that a share is of the documents in the volumes counted, which
+///          in a scope are the scope's
 public struct AnalyticsProvenance: Sendable, Equatable {
 
-    /// The figure's own title, e.g. `"sovereignty", "independence" — by Year`.
+    /// The figure's own title, e.g. `“sovereignty” and “independence” — by Year`.
     public var figureTitle: String
     /// The searched term(s), in chip order. Empty for charts that are not term-driven
     /// (the Person and Cross-Reference rankings).
@@ -725,11 +726,11 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     }
 
     /// The value-mode caveat, spelled out for both modes rather than only for shares; `nil` for a file with no share in
-    /// it (``explainsShares``).
+    /// it (``explainsShares``). "In the volumes counted", since a scope narrows both sides of a share (row L176).
     public var valueModeCaveat: String? {
         guard let valueMode, explainsShares else { return nil }
         return String(format: String(localized: "analytics.export.caveat.values %@",
-                                     defaultValue: "Values: %@. A share is that period’s matching documents divided by all indexed documents in the same period, so a growing corpus does not read as a rising term."),
+                                     defaultValue: "Values: %@. A share is the period’s matching documents divided by all of its documents in the volumes counted, so a term does not seem to rise only because there are more documents."),
                       valueMode)
     }
 

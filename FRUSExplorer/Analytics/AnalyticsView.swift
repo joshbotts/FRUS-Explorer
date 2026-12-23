@@ -198,6 +198,10 @@ struct SavedAnalyticsQuery: Codable, Identifiable, Equatable {
 ///          open, and no longer asks for a volume to be indexed
 ///   1.22 — 2026-12-22 (row L172, the owner's answer 836): the exported figure's bars are the screen's (`termSegments`),
 ///         so a figure saved under Occurrences draws occurrences, where it drew documents
+///   1.23 — 2026-12-23 (row L176, the owner's answer 836): its sentences with a term, a year or a count are
+///         `CorpusAnalyticsCopy`'s; an empty chart by month or day says what isn't there, not that dates lack a month or
+///         a day; occurrences are called that in the legend, in the table and by VoiceOver; the heading is the saved
+///         file's title; the line on volumes is out of the scope's; and a failed index gets a sentence, not its error
 struct AnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -270,7 +274,8 @@ struct AnalyticsView: View {
     /// A human-readable export failure, surfaced in an alert (the word-cloud exporter swallows these).
     @State private var exportError: String?
     @State private var isLoading = false
-    @State private var errorMessage: String? = nil
+    /// Whether the last load threw: the index didn't answer (`CorpusAnalyticsCopy.indexDidNotAnswer(comparing:)`).
+    @State private var loadFailed = false
     /// What the chart/table control holds. Gates read ``viewMode``, the mode on screen (#1583).
     @State private var selectedViewMode: AnalyticsViewMode = .chart
     @State private var chartAxis: AnalyticsChartAxis = .byYear
@@ -563,16 +568,6 @@ struct AnalyticsView: View {
         (committedTerms, committedTerms.indices.map { ChartSeriesPalette.color(at: $0) })
     }
 
-    /// The chart heading's quoted term(s): `"term"` for one, `"a", "b"` for a comparison. A term that is one phrase
-    /// is quoted once, without its own marks (`CorpusAnalyticsExport.headingTerms(_:)`, #1761, row Copy-1b).
-    private var chartHeadingTerms: String {
-        CorpusAnalyticsExport.headingTerms(committedTerms)
-    }
-
-    /// The single committed term as a sentence quotes it: a phrase without its own marks, so the By Subseries and By
-    /// Volume headings and the empty state read “long telegram”, not “"long telegram"” (#1761, the rule of #1726).
-    private var quotedTerm: String { PinnedResultBase.quotable(committedTerm) }
-
     /// One committed term's By-Year data, filtered to the active year range.
     private func filteredYearData(for term: String) -> [YearFrequency] {
         yearSeries(for: term).filter { $0.year >= yearRangeStart && $0.year <= yearRangeEnd }
@@ -716,11 +711,21 @@ struct AnalyticsView: View {
             showsFitLine: showFitLine)
     }
 
-    /// The export's figure title — the quoted term(s) and the active grouping, matching the heading
-    /// shown above the chart (`CorpusAnalyticsExport.figureTitle(terms:axis:)`).
+    /// The heading over the chart, and the title of what it saves: the quoted term(s) and the active grouping
+    /// (`CorpusAnalyticsExport.figureTitle(terms:axis:locale:)`), which is the rule for a phrase's own marks too (#1761).
     private var exportFigureTitle: String {
         CorpusAnalyticsExport.figureTitle(terms: committedTerms, axis: chartAxis)
     }
+
+    /// The heading over the chart, which every section draws.
+    private var chartHeading: some View {
+        Text(exportFigureTitle)
+            .font(.headline)
+            .padding(.horizontal)
+    }
+
+    /// Whether a scope narrows the volumes this screen counts.
+    private var isScoped: Bool { scopeVolumeIds != nil }
 
     /// The data table behind the active chart (D3), or `nil` when nothing is committed.
     ///
@@ -889,7 +894,7 @@ struct AnalyticsView: View {
         let canvas = AnalyticsFigureCanvas(provenance: provenance) { exportFigureChart }
         guard let data = AnalyticsFigureExporter.render(canvas, format: format) else {
             exportError = String(localized: "analytics.export.error.render",
-                                 defaultValue: "The figure could not be rendered.")
+                                 defaultValue: "The app couldn’t draw the figure. Try again.")
             return
         }
         let filename = AnalyticsExportDelivery.filenameStem(title: provenance.figureTitle, date: provenance.exportDate)
@@ -1313,9 +1318,11 @@ struct AnalyticsView: View {
                 }
             }
             .buttonStyle(.borderless)
+            // The reasons are in the ⓘ since row L176, on every platform; they were in this help, which only a
+            // pointer finds.
             .help(String(
                 localized: "analytics.handoff.help.v3",
-                defaultValue: "Switch to Search with this term — and, if you narrowed the years of a date-based view, those years — to see the matching documents. The count is Search’s: it takes in a document whose dates overlap the years, even one the chart places before them, and leaves out an undated one, which the chart places in its volume’s first year. Search opens over document text only, with your own notes and summaries left out."
+                defaultValue: "Open these documents in Search. Search’s count can differ from the chart’s, and the ⓘ says why."
             ))
 
             // Dispersion belongs here, beside the link's count, and NOT under a chart's totals
@@ -1541,7 +1548,7 @@ struct AnalyticsView: View {
     /// Footnote under the filter row on the categorical axes, explaining the dimmed year chip.
     private var categoricalYearNote: some View {
         Text(String(localized: "analytics.yearRange.categoricalNote",
-                    defaultValue: "The year range applies to the time views; the breakdowns show the whole span."))
+                    defaultValue: "By Subseries and By Volume count every year, whatever years you’ve chosen."))
             .font(.caption2)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1637,12 +1644,10 @@ struct AnalyticsView: View {
         if isLoading {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if let err = errorMessage {
-            ContentUnavailableView(
-                String(localized: "analytics.error.title", defaultValue: "Error"),
-                systemImage: "exclamationmark.triangle",
-                description: Text(err)
-            )
+        } else if loadFailed {
+            let message = CorpusAnalyticsCopy.indexDidNotAnswer(comparing: isComparing)
+            ContentUnavailableView(message.title, systemImage: "exclamationmark.triangle",
+                                   description: Text(message.detail))
         } else if committedTerm.isEmpty {
             ContentUnavailableView(
                 String(localized: "analytics.prompt.title", defaultValue: "Enter a Term"),
@@ -1662,16 +1667,8 @@ struct AnalyticsView: View {
                 )
             )
         } else if isAllResultDataEmpty {
-            ContentUnavailableView(
-                String(localized: "analytics.empty.title", defaultValue: "No Results"),
-                systemImage: "chart.bar",
-                description: Text(isComparing
-                    ? String(localized: "analytics.empty.detail.compare",
-                             defaultValue: "None of these terms match any indexed documents.")
-                    : SemanticMapPlateScope.insideQuotes(String(
-                        localized: "analytics.empty.detail",
-                        defaultValue: "No indexed documents match “\(quotedTerm)”.")))
-            )
+            let message = CorpusAnalyticsCopy.noResults(terms: committedTerms, scoped: isScoped)
+            ContentUnavailableView(message.title, systemImage: "chart.bar", description: Text(message.detail))
         } else {
             // A comparison is chart-only, since the table shows a single term (D1 review fix), and
             // the view-mode toggle is disabled while comparing: `viewMode` is `.chart` then (#1583).
@@ -1781,18 +1778,14 @@ struct AnalyticsView: View {
                         .lineLimit(1)
                     // Same unit-less raw total as the exported figure's legend — labelled here too,
                     // so the screen and the figure agree.
-                    Text(segmentLegendLabel(total: s.total))
+                    Text(CorpusAnalyticsCopy.legendCount(s.total, unit: valueUnit))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.tertiary)
                     Spacer(minLength: 0)
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel(Text(CountCopy.phrase(s.total,
-                                                          one: String(localized: "analytics.chart.source.legend.a11y.one",
-                                                                      defaultValue: "%2$@, %1$@ document"),
-                                                          many: String(localized: "analytics.chart.source.legend.a11y.many",
-                                                                       defaultValue: "%2$@, %1$@ documents"),
-                                                          then: [sourceTitle(s.key)])))
+                .accessibilityLabel(Text(CorpusAnalyticsCopy.legendAccessibilityLabel(
+                    volume: sourceTitle(s.key), total: s.total, unit: valueUnit)))
             }
         }
         .padding(.horizontal)
@@ -1892,13 +1885,12 @@ struct AnalyticsView: View {
     }
 
     /// Caption disclosing the active normalization mode beneath the By-Year / By-Decade
-    /// charts. Only shown when `% of documents` is active; names the denominator and
-    /// repeats the standing selective-corpus caveat (only indexed volumes are counted).
+    /// charts. Only shown when `% of documents` is active; says what is divided by what, over the
+    /// volumes counted (`CorpusAnalyticsCopy.shareCaption(byDecade:scoped:)`).
     @ViewBuilder
     private var normalizationCaption: some View {
         if isNormalized {
-            Text(String(localized: "analytics.normalize.caption",
-                        defaultValue: "Share of indexed documents per period. Only downloaded, indexed volumes are counted, so this is a share of your local corpus, not the entire FRUS series."))
+            Text(CorpusAnalyticsCopy.shareCaption(byDecade: chartAxis == .byDecade, scoped: isScoped))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -2044,7 +2036,7 @@ struct AnalyticsView: View {
                     // the image: they read the legend as the plotted quantity and mis-scale every
                     // claim about which volume drives the trend. Naming the unit is enough; the
                     // number itself is the right one to show (a share per source would not sum).
-                    Text(segmentLegendLabel(total: s.total))
+                    Text(CorpusAnalyticsCopy.legendCount(s.total, unit: valueUnit))
                         .font(.system(size: 10).monospacedDigit())
                         .foregroundStyle(Color.black.opacity(0.45))
                     Spacer(minLength: 0)
@@ -2136,25 +2128,6 @@ struct AnalyticsView: View {
 
     // MARK: - Year Chart
 
-    /// A legend entry's total, in the unit the segments are actually counted in (#1305).
-    ///
-    /// The string was a hardcoded "N docs" in both the on-screen legend and the exported figure.
-    /// Under Occurrences that labelled occurrence counts as documents — in the one place a reader
-    /// looks to learn what the colours mean.
-    private func segmentLegendLabel(total: Int) -> String {
-        valueUnit == .occurrences
-            ? CountCopy.phrase(total,
-                               one: String(localized: "analytics.figure.legend.occurrences.one",
-                                           defaultValue: "%@ mention"),
-                               many: String(localized: "analytics.figure.legend.occurrences.many",
-                                            defaultValue: "%@ mentions"))
-            : CountCopy.phrase(total,
-                               one: String(localized: "analytics.figure.legend.docs.one",
-                                           defaultValue: "%@ doc"),
-                               many: String(localized: "analytics.figure.legend.docs.many",
-                                            defaultValue: "%@ docs"))
-    }
-
     private var yearChartSection: some View {
         let data = filteredYearData
         let totalAllYears = yearData.reduce(0) { $0 + $1.count }
@@ -2162,12 +2135,7 @@ struct AnalyticsView: View {
         let coloring = termSegments
         let scale = sourceScale(coloring.series)
         return VStack(alignment: .leading, spacing: 8) {
-            Text(
-                String(localized: "analytics.chart.year.heading",
-                       defaultValue: "\(chartHeadingTerms) \u{2014} by Year")
-            )
-            .font(.headline)
-            .padding(.horizontal)
+            chartHeading
 
             if isComparing {
                 compareIntChart(
@@ -2227,12 +2195,7 @@ struct AnalyticsView: View {
         let coloring = termSegments
         let scale = sourceScale(coloring.series)
         return VStack(alignment: .leading, spacing: 8) {
-            Text(
-                String(localized: "analytics.chart.decade.heading",
-                       defaultValue: "\(chartHeadingTerms) \u{2014} by Decade")
-            )
-            .font(.headline)
-            .padding(.horizontal)
+            chartHeading
 
             if isComparing {
                 compareIntChart(
@@ -2292,19 +2255,15 @@ struct AnalyticsView: View {
         let startDate = cal.date(from: DateComponents(year: yearRangeStart, month: 1, day: 1)) ?? .distantPast
         let endDate   = cal.date(from: DateComponents(year: yearRangeEnd,  month: 12, day: 31)) ?? .distantFuture
         return VStack(alignment: .leading, spacing: 8) {
-            Text(
-                String(localized: "analytics.chart.month.heading",
-                       defaultValue: "\(chartHeadingTerms) \u{2014} by Month")
-            )
-            .font(.headline)
-            .padding(.horizontal)
+            chartHeading
 
             if isComparing {
                 let series = committedTerms.map { term in
                     (term: term, points: filteredMonthData(for: term).map { (date: $0.date, count: $0.count) })
                 }
                 if series.allSatisfy({ $0.points.isEmpty }) {
-                    noMonthDataNotice.padding(.horizontal)
+                    nothingInYearsNotice(anyDated: committedTerms.contains { !(monthDataByTerm[$0] ?? []).isEmpty })
+                        .padding(.horizontal)
                 } else {
                     compareDateChart(seriesByTerm: series,
                                      xLabel: String(localized: "analytics.axis.month", defaultValue: "Month"),
@@ -2315,7 +2274,7 @@ struct AnalyticsView: View {
                 }
             } else {
             if data.isEmpty {
-                noMonthDataNotice
+                nothingInYearsNotice(anyDated: totalAll > 0)
                     .padding(.horizontal)
             } else {
                 Chart {
@@ -2364,8 +2323,12 @@ struct AnalyticsView: View {
                 .padding(.horizontal)
             }
 
-            totalsFootnote(filtered: totalFiltered, total: totalAll)
-                .padding(.horizontal)
+            // Where no document that matches has a date, this would say "0 documents matched" under a
+            // sentence about the ones that do.
+            if totalAll > 0 {
+                totalsFootnote(filtered: totalFiltered, total: totalAll)
+                    .padding(.horizontal)
+            }
             }
         }
         .padding(.vertical)
@@ -2381,19 +2344,15 @@ struct AnalyticsView: View {
         let startDate = cal.date(from: DateComponents(year: yearRangeStart, month: 1, day: 1)) ?? .distantPast
         let endDate   = cal.date(from: DateComponents(year: yearRangeEnd,  month: 12, day: 31)) ?? .distantFuture
         return VStack(alignment: .leading, spacing: 8) {
-            Text(
-                String(localized: "analytics.chart.day.heading",
-                       defaultValue: "\(chartHeadingTerms) \u{2014} by Day")
-            )
-            .font(.headline)
-            .padding(.horizontal)
+            chartHeading
 
             if isComparing {
                 let series = committedTerms.map { term in
                     (term: term, points: filteredDayData(for: term).map { (date: $0.date, count: $0.count) })
                 }
                 if series.allSatisfy({ $0.points.isEmpty }) {
-                    noDayDataNotice.padding(.horizontal)
+                    nothingInYearsNotice(anyDated: committedTerms.contains { !(dayDataByTerm[$0] ?? []).isEmpty })
+                        .padding(.horizontal)
                 } else {
                     compareDateChart(seriesByTerm: series,
                                      xLabel: String(localized: "analytics.axis.date", defaultValue: "Date"),
@@ -2404,7 +2363,7 @@ struct AnalyticsView: View {
                 }
             } else {
             if data.isEmpty {
-                noDayDataNotice
+                nothingInYearsNotice(anyDated: totalAll > 0)
                     .padding(.horizontal)
             } else {
                 Chart {
@@ -2453,8 +2412,12 @@ struct AnalyticsView: View {
                 .padding(.horizontal)
             }
 
-            totalsFootnote(filtered: totalFiltered, total: totalAll)
-                .padding(.horizontal)
+            // Where no document that matches has a date, this would say "0 documents matched" under a
+            // sentence about the ones that do.
+            if totalAll > 0 {
+                totalsFootnote(filtered: totalFiltered, total: totalAll)
+                    .padding(.horizontal)
+            }
             }
         }
         .padding(.vertical)
@@ -2517,7 +2480,8 @@ struct AnalyticsView: View {
     ///    first year as the year charts do; with them at their default, the keys are every match.
     ///    A "spans N years" figure from `yearData` would inherit that fabrication, which is why there
     ///    isn't one.
-    /// 3. **The denominator is volumes indexed on this device**, not the manifest's 553. A share of
+    /// 3. **The denominator is volumes indexed on this device**, not the manifest's 553, and in a scope the
+    ///    scope's among them (row L176), which are all the search looks in. A share of
     ///    the published series would be a claim about data the device does not have.
     ///
     /// Returns `nil` while comparing (the sentence would need a subject) and until Search has counted
@@ -2527,8 +2491,8 @@ struct AnalyticsView: View {
     /// boundaries — a share gate buried in a view body is a rule nothing can check.
     private var volumeDispersion: CorpusDispersion? {
         guard !isComparing, !committedTerm.isEmpty, let match = currentHandoffMatch else { return nil }
-        return CorpusDispersion.make(volumeCounts: match.volumeCounts,
-                                     indexedVolumeCount: appState.indexedVolumeIds.count)
+        let searched = scopeVolumeIds.map { appState.indexedVolumeIds.intersection($0) } ?? appState.indexedVolumeIds
+        return CorpusDispersion.make(volumeCounts: match.volumeCounts, indexedVolumeCount: searched.count)
     }
 
     /// The dispersion footnote: how many volumes hold the match, and — only when it is genuinely a
@@ -2545,29 +2509,11 @@ struct AnalyticsView: View {
     /// it followed a narrowed range (#1756).
     @ViewBuilder
     private var dispersionFootnote: some View {
-        if let d = volumeDispersion {
-            Text(Self.dispersionLine(d))
+        if let d = volumeDispersion, let line = CorpusAnalyticsCopy.volumesLine(d, scoped: isScoped) {
+            Text(line)
                 .font(.caption)
                 .foregroundStyle(.tertiary)
         }
-    }
-
-    /// The dispersion footnote's words: the volume count, and the concentration after a `·` when it
-    /// is shown.
-    ///
-    /// - Parameter d: The dispersion to describe.
-    /// - Returns: The line.
-    private static func dispersionLine(_ d: CorpusDispersion) -> String {
-        let volumes = CountCopy.phrase(d.indexedVolumeCount,
-                                       one: String(localized: "analytics.dispersion.volumes.one",
-                                                   defaultValue: "Spread across %2$@ of %1$@ indexed volume"),
-                                       many: String(localized: "analytics.dispersion.volumes.many",
-                                                    defaultValue: "Spread across %2$@ of %1$@ indexed volumes"),
-                                       then: [d.volumes.formatted()])
-        guard d.showsConcentration else { return volumes }
-        let concentration = String(localized: "analytics.dispersion.concentration",
-                                   defaultValue: "top 3 hold \(d.topThreePercent)%")
-        return volumes + " · " + concentration
     }
 
     // MARK: - Footnote Helpers
@@ -2580,7 +2526,7 @@ struct AnalyticsView: View {
 
     /// Renders the count footnote shown under each chart. When the user has
     /// narrowed the range away from defaults, displays both the in-range count
-    /// and the full-corpus total alongside.
+    /// and the count of every year alongside.
     @ViewBuilder
     private func totalsFootnote(filtered: Int, total: Int) -> some View {
         HStack(spacing: 4) {
@@ -2590,50 +2536,28 @@ struct AnalyticsView: View {
                     .foregroundStyle(.tertiary)
                     .font(.caption)
                 // Grouped (#1374): it read "16227 total in full corpus" beside a grouped footnote.
-                Text(AnalyticsValueUnit.fullCorpusTotal(total))
+                Text(AnalyticsValueUnit.allYearsTotal(total))
                 .font(.caption)
                 .foregroundStyle(.tertiary)
             }
         }
     }
 
-    /// Shown for the by-month chart when no document in the corpus has a date
-    /// with month-level precision (only `yyyy` was indexed).
-    private var noMonthDataNotice: some View {
-        ContentUnavailableView(
-            String(localized: "analytics.month.empty.title",
-                   defaultValue: "No documents with month-level dates"),
-            systemImage: "calendar.badge.exclamationmark",
-            description: Text(
-                String(localized: "analytics.month.empty.detail",
-                       defaultValue: "Matching documents are indexed with year-only dates. Switch to By Year or By Decade.")
-            )
-        )
-        .frame(height: 220)
-    }
-
-    /// Shown for the by-day chart when no document has day-level precision.
-    private var noDayDataNotice: some View {
-        ContentUnavailableView(
-            String(localized: "analytics.day.empty.title",
-                   defaultValue: "No documents with day-level dates"),
-            systemImage: "calendar.badge.exclamationmark",
-            description: Text(
-                String(localized: "analytics.day.empty.detail",
-                       defaultValue: "Matching documents are indexed without full yyyy-MM-dd dates. Try By Month or By Year.")
-            )
-        )
-        .frame(height: 220)
+    /// In place of a chart by month or by day with nothing in the years chosen
+    /// (`CorpusAnalyticsCopy.nothingInYears(terms:years:anyDated:)`).
+    ///
+    /// - Parameter anyDated: Whether any document that matches has a date, in those years or outside them.
+    private func nothingInYearsNotice(anyDated: Bool) -> some View {
+        let message = CorpusAnalyticsCopy.nothingInYears(terms: committedTerms, years: yearRangeStart...yearRangeEnd,
+                                                         anyDated: anyDated)
+        return ContentUnavailableView(message.title, systemImage: "calendar.badge.exclamationmark",
+                                      description: Text(message.detail))
+            .frame(height: 220)
     }
 
     private var subseriesChartSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(
-                String(localized: "analytics.chart.subseries.heading",
-                       defaultValue: "“\(quotedTerm)” \u{2014} by Subseries")
-            )
-            .font(.headline)
-            .padding(.horizontal)
+            chartHeading
 
             // Horizontal bar chart so subseries labels remain legible.
             Chart {
@@ -2681,12 +2605,7 @@ struct AnalyticsView: View {
 
     private var volumeChartSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(
-                String(localized: "analytics.chart.volume.heading",
-                       defaultValue: "“\(quotedTerm)” \u{2014} by Volume")
-            )
-            .font(.headline)
-            .padding(.horizontal)
+            chartHeading
 
             // Horizontal bar chart so volume titles remain legible. The bar's
             // category is the resolved title; the tap handler maps it back to its
@@ -2868,8 +2787,7 @@ struct AnalyticsView: View {
                 HStack {
                     Text(chartAxis.pickerLabel)
                     Spacer()
-                    Text(String(localized: "analytics.table.header.documents",
-                                defaultValue: "Documents"))
+                    Text(CorpusAnalyticsCopy.tableHeading(valueUnit))
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -2934,7 +2852,7 @@ struct AnalyticsView: View {
                     }
                     .disabled(committedTerm.isEmpty)
                     .help(String(localized: "analytics.options.help",
-                                 defaultValue: "Values, fit line, and chart colors."))
+                                 defaultValue: "Choose what the chart counts and how it looks, or export it."))
                 }
             }
         } else {
@@ -2956,7 +2874,7 @@ struct AnalyticsView: View {
                     .disabled(committedTerm.isEmpty || !occurrenceAvailability.isAvailable)
                     .help(String(
                         localized: "analytics.measure.help",
-                        defaultValue: "Count matching documents, or every occurrence of the word. A term mentioned fifty times in one document is one document and fifty occurrences — the two can move in opposite directions."
+                        defaultValue: "Count matching documents, or every occurrence of the word. A term mentioned fifty times in one document is one document and fifty occurrences, so the two can move in opposite directions."
                     ))
                 }
             }
@@ -2995,16 +2913,13 @@ struct AnalyticsView: View {
                 } label: {
                     Label(
                         showFitLine
-                            ? String(localized: "analytics.fitLine.hide", defaultValue: "Hide fit line")
-                            : String(localized: "analytics.fitLine.show", defaultValue: "Show fit line"),
+                            ? String(localized: "analytics.fitLine.hide", defaultValue: "Hide curve")
+                            : String(localized: "analytics.fitLine.show", defaultValue: "Show curve"),
                         systemImage: showFitLine ? "chart.line.uptrend.xyaxis" : "chart.bar"
                     )
                 }
                 .disabled(committedTerm.isEmpty || !chartAxis.isDateBased || viewMode != .chart || isComparing)
-                .help(
-                    String(localized: "analytics.fitLine.help",
-                           defaultValue: "Toggle the smoothed trend line overlay on the chart.")
-                )
+                .help(CorpusAnalyticsCopy.curveHelp(chartAxis))
             }
 
             // Colored-volume count — how many source volumes get a distinct color on the
@@ -3058,7 +2973,7 @@ struct AnalyticsView: View {
                 }
                 .disabled(!canExport)
                 .help(String(localized: "analytics.export.menu.help",
-                             defaultValue: "Export this chart’s data with its method and caveats"))
+                             defaultValue: "Save this chart or its numbers, with how they were counted."))
             }
         }
 
@@ -3121,7 +3036,7 @@ struct AnalyticsView: View {
         }
         .disabled(committedTerms.isEmpty)
         .help(String(localized: "analytics.saved.star.help",
-                     defaultValue: "Save this query (terms, axis, year range, and scope) to revisit later"))
+                     defaultValue: "Save these terms with their grouping, years, and scope, so you can chart them again."))
     }
 
     /// The saved / recent queries menu (D1 Phase 3). Each entry restores the whole query — terms,
@@ -3201,7 +3116,7 @@ struct AnalyticsView: View {
         if chartAxis.isDateBased && viewMode == .chart && !isComparing {
             Divider()
             Toggle(isOn: $showFitLine) {
-                Label(String(localized: "analytics.fitLine.toggle", defaultValue: "Fit line"),
+                Label(String(localized: "analytics.fitLine.toggle", defaultValue: "Curve"),
                       systemImage: "chart.line.uptrend.xyaxis")
             }
             Picker(selection: $seriesCount) {
@@ -3246,13 +3161,13 @@ struct AnalyticsView: View {
             documentTotalsByYear = [:]; documentTotalsByDecade = [:]
             occurrenceYearDataByTerm = [:]
             occurrenceAvailability = .unavailable(reason: .noPositiveTerm)
-            errorMessage = nil   // clear a stale error so removing the last term shows the empty state
+            loadFailed = false   // clear a stale failure so removing the last term shows the empty state
             isLoading = false
             return
         }
         recordRecentQuery()   // D1 Phase 3: remember this committed query
         isLoading = true
-        errorMessage = nil
+        loadFailed = false
         yearDataByTerm = [:]; decadeDataByTerm = [:]; monthDataByTerm = [:]
         dayDataByTerm = [:]; subseriesDataByTerm = [:]; volumeDataByTerm = [:]
         yearVolumeData = []
@@ -3287,14 +3202,14 @@ struct AnalyticsView: View {
                 var subseries: [String: [SubseriesFrequency]] = [:]
                 var volumes:   [String: [VolumeFrequency]]    = [:]
                 // Occurrences (PR-D): only for a single committed term, and only when the shape has
-                // an honest count. Compare mode is excluded deliberately — the availability notice
-                // names ONE reason, and a mixed set where some chips are countable and others are not
+                // an honest count. Compare mode is excluded deliberately, with a reason of its own
+                // (`.comparison`): a mixed set where some chips are countable and others are not
                 // would need per-chip suppression the chart cannot express without inventing a
                 // legend for absence.
                 var occurrenceYears: [String: [YearFrequency]] = [:]
                 let availability = singleTerm
                     ? await service.occurrenceAvailability(for: terms[0])
-                    : OccurrenceAvailability.unavailable(reason: .compositeQuery)
+                    : OccurrenceAvailability.unavailable(reason: .comparison)
                 // Fetched only when the researcher is actually looking at occurrences. It was
                 // unconditional, which made toggling the Measure picker instant — at the price of
                 // every single-word search paying for a measure most sessions never use. Measured on
@@ -3344,7 +3259,10 @@ struct AnalyticsView: View {
                 occurrenceAvailability = availability
             } catch {
                 guard token == fetchToken else { return }
-                errorMessage = error.localizedDescription
+                loadFailed = true
+                #if DEBUG
+                print("[AnalyticsView] The chart's counts were not read — \(error)")
+                #endif
             }
             if token == fetchToken { isLoading = false }
         }
