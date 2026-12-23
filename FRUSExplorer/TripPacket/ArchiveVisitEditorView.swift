@@ -1019,7 +1019,7 @@ struct ArchiveVisitEditorView: View {
             if let row {
                 ForEach(row.links.filter(\.isPrintable), id: \.url) { link in
                     if let url = URL(string: link.url) {
-                        Link(link.label, destination: url)
+                        Link(destination: url) { Text(link.label).multilineTextAlignment(.leading) }
                             .font(.caption)
                             .textCase(nil)
                     }
@@ -1177,7 +1177,7 @@ struct ArchiveVisitEditorView: View {
     /// The button under a target's first eight. Borderless, since a button in a list's row with no style of its own answers a touch
     /// anywhere on the row, on an iPhone and an iPad (row L173).
     private func showAllButton(_ label: String, _ kind: SeedingLists.Kind, target: String) -> some View {
-        Button(label) { seedingLists.showAll(kind, target: target) }
+        Button { seedingLists.showAll(kind, target: target) } label: { Text(label).multilineTextAlignment(.leading) }
             .font(.caption)
             .buttonStyle(.borderless)
             .accessibilityIdentifier("archiveVisit.seedings.showAll.\(kind.rawValue)")

@@ -3040,7 +3040,9 @@ xcrun xcresulttool export attachments --path <a scratch folder>/iphone.xcresult 
 
 Each test launches the app, so the first index of the volume is part of each one's time.
 
-**Not measured yet.** It was written away from a simulator, and its counts and times, with those of the code before it, go here at its first run.
+**Measured on 2026-12-23.** On an iPhone 17 under iOS 27.0, 7 tests, 7 passed, in 227 s. On an iPad Pro 13-inch (M5) under iOS 27.2, 7 of 7 as well, in about 270 s over two runs: the first passed six, and the seventh failed on the suite's own step (below), after which the three tests that use the step passed on both devices. With the four questions put back on the page, as they were before L175, their four tests fail on the iPhone, each at where the arrow points: the question about a plan stood 95 points under its row, the one about a stored target 84 points over its own, and the plan's **Delete** 212 points under its menu.
+
+On the iPad the plan is in a sheet, and its last target stands at the sheet's foot. What that target holds opens under the edge, where a list has no row until it's scrolled there, so the step that opens a target scrolls to its first heading.
 
 ```bash
 # one build, then the iPhone under 27.0 and the iPad under 27.2

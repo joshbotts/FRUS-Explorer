@@ -489,7 +489,7 @@ struct NARACatalogLookupView: View {
                        defaultValue: "View in NARA Catalog"),
                 systemImage: "arrow.up.right.square"
             )
-            .font(.callout)
+            .font(.callout).multilineTextAlignment(.leading)
         }
     }
 
