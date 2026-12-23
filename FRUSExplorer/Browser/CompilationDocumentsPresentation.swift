@@ -341,7 +341,7 @@ public enum CompilationRowKind: Hashable, Sendable {
     /// The live indexing progress bar.
     case indexingProgress
 
-    /// The "Index Required" banner, or what stands there with no index: that the app is starting, or that its index
+    /// The "Not Indexed Yet" banner, or what stands there with no index: that the app is starting, or that its index
     /// would not open.
     case indexRequired
 

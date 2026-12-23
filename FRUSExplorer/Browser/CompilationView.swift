@@ -686,7 +686,7 @@ struct CompilationView: View {
         return "\(base) (\(count))"
     }
 
-    // MARK: - Index Required Placeholder
+    // MARK: - Not Indexed Yet Placeholder
 
     /// `true` when the view model has no `IndexingPipeline`, so `vm.isIndexed(_:)` cannot
     /// answer the question this section is named for.

@@ -666,7 +666,7 @@ struct CompilationDocumentLoadingTests {
             """)
     }
 
-    @Test("An unindexed volume draws Index Required, whatever its load state")
+    @Test("An unindexed volume draws Not Indexed Yet, whatever its load state")
     func indexRequiredWinsOverEveryLoadState() {
         // This is the pin for the ONE early return `CompilationView`'s task still takes. It
         // declines for an unindexed volume, and it must: `document_cache` answers an unindexed

@@ -535,7 +535,7 @@ public final class BrowserViewModel {
     ///
     /// This is deliberately a `var` and not a `let`, which also makes it observable: a view
     /// body that reads it (via ``isIndexed(_:)``, say) re-evaluates when the pipeline attaches,
-    /// so `CompilationView` leaves its "Index Required" state on its own.
+    /// so `CompilationView` leaves its "Not Indexed Yet" state on its own.
     public private(set) var indexingPipeline: IndexingPipeline?
     let parser: FRUSDocumentParser
 
