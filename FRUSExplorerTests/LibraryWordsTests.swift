@@ -104,16 +104,17 @@ struct IndexHealthRowTests {
     /// drawn, from the top.
     private func row(in width: CGFloat, at size: DynamicTypeSize = .large, of appState: AppState = AppState()) async throws
         -> (height: CGFloat, drawn: [CGFloat]) {
+        let (picture, frame) = try await drawn(IndexHealthView().environment(appState), in: width, at: size)
+        return (frame.height, try frame.minX < 0 ? [] : picture.bands(in: frame, on: 0xFFFFFF).map { $0.upperBound - $0.lowerBound })
+    }
+
+    /// A form `width` points wide with `row` in it, drawn, and the row's frame.
+    private func drawn(_ row: some View, in width: CGFloat, at size: DynamicTypeSize) async throws -> (picture: DrawnView, frame: CGRect) {
         let frames = SampleFrames()
-        let form = Form {
-            Section {
-                IndexHealthView().onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.frames["row"] = $0 }
-            }
-        }
-        .frame(width: width).environment(appState).dynamicTypeSize(size)
+        let form = Form { Section { row.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.frames["row"] = $0 } } }
+            .frame(width: width).dynamicTypeSize(size)
         let picture = try await DrawnView(form, in: .init(style: .light, contrast: .normal))
-        let frame = try #require(frames.frames["row"], "the form drew no row")
-        return (frame.height, try frame.minX < 0 ? [] : picture.heights(in: frame, on: 0xFFFFFF))
+        return (picture, try #require(frames.frames["row"], "the form drew no row"))
     }
 
     /// 402 points is an iPhone 17's screen.
@@ -145,24 +146,46 @@ struct IndexHealthRowTests {
         #expect(try await row(in: 1_032, at: .accessibility5).height > 200, "an iPad at the largest text size")
     }
 
-    /// Against the same three views in a stack of the system's own. A button's words wrap here, and the row's layout placed each
-    /// button in the width it had answered with, at first, which clipped the "k" of "Check".
+    /// The word at the end of a button's first line against the same word alone, by its ink. A letter that is cut off is narrower
+    /// than it is whole: "Check" lost about a third of its "k" in a list's own `Label`, at the two largest sizes.
+    @Test("At the largest text sizes on an iPhone no letter of a button is cut off",
+          arguments: [.accessibility4, .accessibility5] as [DynamicTypeSize], [(place: 1, word: "Check"), (place: 2, word: "Copy")])
+    func noLetterIsCutOff(_ size: DynamicTypeSize, _ button: (place: Int, word: String)) async throws {
+        let (alone, itsFrame) = try await drawn(Text(button.word).font(.callout), in: 402, at: size)
+        let letters = try alone.inkRuns(along: .horizontal, in: itsFrame, on: 0xFFFFFF)
+        let whole = try #require(letters.last).upperBound - #require(letters.first).lowerBound
+
+        let (picture, frame) = try await drawn(IndexHealthView().environment(AppState()), in: 402, at: size)
+        let bands = try picture.bands(in: frame, on: 0xFFFFFF)
+        try #require(bands.count == 3, "precondition: three things, one below the other: \(bands)")
+        let band = bands[button.place], height = band.upperBound - band.lowerBound
+        let capsule = CGRect(x: frame.minX, y: band.lowerBound, width: frame.width, height: height)
+        let fill = try picture.color(at: CGPoint(x: frame.minX + 8, y: band.lowerBound + height / 2))
+        let line = try #require(picture.inkRuns(along: .vertical, in: capsule, on: fill).first)
+        let runs = try picture.inkRuns(along: .horizontal, in: CGRect(x: capsule.minX, y: line.lowerBound, width: capsule.width,
+                                                                      height: line.upperBound - line.lowerBound), on: fill)
+        // The icon stands a space before the word, which is more than there is between any two of its letters.
+        let gaps = zip(runs, runs.dropFirst()).map { (after: $1.lowerBound, width: $1.lowerBound - $0.upperBound) }
+        let start = try #require(gaps.max { $0.width < $1.width }).after, end = try #require(runs.last).upperBound
+        #expect(abs(end - start - whole) <= 1, "\(button.word) takes \(end - start) points in its button and \(whole) alone")
+    }
+
+    /// Against the same three views in a stack of the system's own.
     @Test("At the largest text size on an iPhone the row is drawn as a stack of the three would be")
-    func nothingIsClipped() async throws {
-        func drawn(_ row: some View) async throws -> DrawnView {
-            try await DrawnView(Form { Section { row } }.environment(AppState()).dynamicTypeSize(.accessibility5),
-                                in: .init(style: .light, contrast: .normal))
-        }
+    func asAStackWouldBe() async throws {
         let byHand = VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Image(systemName: "checkmark.seal").foregroundStyle(.green)
                 Text("Index up to date").font(.callout)
             }
             // With no index open there's nothing to check, and the button is dimmed.
-            Button { } label: { Label("Check Integrity", systemImage: "stethoscope").font(.callout) }.buttonStyle(.bordered).disabled(true)
-            Button { } label: { Label("Copy Research-State Record", systemImage: "doc.on.clipboard").font(.callout) }.buttonStyle(.bordered)
+            Button { } label: { Text("\(Image(systemName: "stethoscope")) Check Integrity").font(.callout) }
+                .buttonStyle(.bordered).disabled(true)
+            Button { } label: { Text("\(Image(systemName: "doc.on.clipboard")) Copy Research-State Record").font(.callout) }
+                .buttonStyle(.bordered)
         }
-        #expect(try await drawn(IndexHealthView()).isSame(as: drawn(byHand)))
+        let row = try await drawn(IndexHealthView().environment(AppState()), in: 402, at: .accessibility5).picture
+        #expect(try await row.isSame(as: drawn(byHand, in: 402, at: .accessibility5).picture))
     }
 
     /// An index that an earlier version built has a sentence under its status, longer than the row's other words together.

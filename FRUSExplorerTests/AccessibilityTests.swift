@@ -428,7 +428,7 @@ struct HostedView {
 /// Version history:
 ///   1.0 — L164 (#2317): initial implementation
 ///   1.1 — L164: `inks(in:on:)`, the color of each line of real text, and so a picture at the screen's own scale
-///   1.2 — L174: `heights(in:on:)`, how tall each thing is, and `isSame(as:)`
+///   1.2 — L174: `bands(in:on:)`, where each thing stands, `inkRuns(along:in:on:)`, where its ink is, and `isSame(as:)`
 @MainActor
 struct DrawnView {
 
@@ -543,20 +543,34 @@ struct DrawnView {
     /// Whether `other` is the same picture, pixel for pixel.
     func isSame(as other: DrawnView) -> Bool { width == other.width && height == other.height && bytes == other.bytes }
 
-    /// How tall each thing in `rect` is, from the top, in points: each run of pixel rows that hold anything but `ground`. Things
-    /// that stand side by side are one run, as tall as the tallest.
-    func heights(in rect: CGRect, on ground: UInt32) throws -> [CGFloat] {
+    /// Where each thing in `rect` stands, from the top, in the window's points: each run of pixel rows that hold anything but
+    /// `ground`. Things that stand side by side are one run, as tall as the tallest.
+    func bands(in rect: CGRect, on ground: UInt32) throws -> [ClosedRange<CGFloat>] {
+        try runs(along: .vertical, in: rect) { !Self.same($0, ground) }
+    }
+
+    /// Where there's ink in `rect`, in the window's points: runs of pixel rows along the vertical axis, or of pixel columns along
+    /// the horizontal. Ink is darker than `ground` by 12 levels or more in one channel at least, so a lighter color isn't ink,
+    /// as a card is around a button's fill.
+    func inkRuns(along axis: Axis, in rect: CGRect, on ground: UInt32) throws -> [ClosedRange<CGFloat>] {
+        try runs(along: axis, in: rect) { color in
+            [16, 8, 0].contains { Int((ground >> $0) & 0xFF) - Int((color >> $0) & 0xFF) >= 12 }
+        }
+    }
+
+    /// The runs of pixel rows or columns in `rect` with a pixel in them that `isDrawn` accepts, in the window's points.
+    private func runs(along axis: Axis, in rect: CGRect, where isDrawn: (UInt32) -> Bool) throws -> [ClosedRange<CGFloat>] {
         let columns = Int(rect.minX * scale)..<Int(rect.maxX * scale)
         let rows = Int(rect.minY * scale)..<Int(rect.maxY * scale)
         try #require(columns.lowerBound >= 0 && columns.upperBound <= width && rows.lowerBound >= 0 && rows.upperBound <= height,
                      "\(rect) runs outside the picture")
-        var found: [Int] = [], isInOne = false
-        for y in rows {
-            let isDrawn = columns.contains { !Self.same(pixel($0, y), ground) }
-            if isDrawn, isInOne { found[found.count - 1] += 1 } else if isDrawn { found.append(1) }
-            isInOne = isDrawn
+        var found: [ClosedRange<CGFloat>] = [], start: Int?
+        for step in axis == .vertical ? rows : columns {
+            let isIn = axis == .vertical ? columns.contains { isDrawn(pixel($0, step)) } : rows.contains { isDrawn(pixel(step, $0)) }
+            if isIn { start = start ?? step } else if let first = start { found.append(CGFloat(first) / scale...CGFloat(step) / scale); start = nil }
         }
-        return found.map { CGFloat($0) / scale }
+        if let first = start { found.append(CGFloat(first) / scale...CGFloat(axis == .vertical ? rows.upperBound : columns.upperBound) / scale) }
+        return found
     }
 
     /// The color of one pixel of the picture.

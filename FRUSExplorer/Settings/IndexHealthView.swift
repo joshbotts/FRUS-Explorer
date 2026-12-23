@@ -180,15 +180,15 @@ struct IndexHealthView: View {
         } label: {
             // The button keeps its width while it says Copied, so that the row, which goes by room, can't move under a finger.
             ZStack {
-                Label(
+                ButtonWords(
                     String(localized: "indexHealth.researchState.button",
                            defaultValue: "Copy Research-State Record"),
                     systemImage: "doc.on.clipboard"
                 )
                 .opacity(copiedRecord ? 0 : 1)
                 if copiedRecord {
-                    Label(String(localized: "indexHealth.researchState.copied", defaultValue: "Copied"),
-                          systemImage: "checkmark")
+                    ButtonWords(String(localized: "indexHealth.researchState.copied", defaultValue: "Copied"),
+                                systemImage: "checkmark")
                 }
             }
             .font(.callout)
@@ -226,7 +226,7 @@ struct IndexHealthView: View {
         } label: {
             // It keeps its width while it checks, as the other does while it says Copied.
             ZStack {
-                Label(
+                ButtonWords(
                     String(localized: "indexHealth.integrity.button",
                            defaultValue: "Check Integrity"),
                     systemImage: "stethoscope"
@@ -295,6 +295,39 @@ struct IndexHealthView: View {
             integrityCheckResult = [error.localizedDescription]
         }
         integrityCheckRunning = false
+    }
+}
+
+// MARK: - ButtonWords (L174)
+
+/// The words of one of the index's buttons, behind its icon.
+///
+/// At the accessibility text sizes the icon is part of the text. A list draws a `Label`'s icon into its first line by itself at
+/// those sizes, and where the words wrap it leaves that line too little room: "Check" lost the end of its "k" on an iPhone.
+///
+/// Version history:
+///   1.0 — L174: initial implementation
+private struct ButtonWords: View {
+
+    /// What the button says.
+    let title: String
+    /// The icon's SF Symbol.
+    let systemImage: String
+
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    /// The words `title` behind the symbol `systemImage`, as a `Label` takes them.
+    init(_ title: String, systemImage: String) {
+        self.title = title
+        self.systemImage = systemImage
+    }
+
+    var body: some View {
+        if textSize.isAccessibilitySize {
+            Text("\(Image(systemName: systemImage)) \(title)")
+        } else {
+            Label(title, systemImage: systemImage)
+        }
     }
 }
 
