@@ -31,7 +31,8 @@ import FTS5Store
 public enum DocumentTypeFilter: String, Codable, Sendable, Equatable {
     /// Return all documents regardless of type (default).
     case all
-    /// Exclude editorial notes — return only primary-source documents.
+    /// Leave out editorial notes, and the front matter that a volume's editors wrote, such as its preface. A historical text
+    /// that a volume prints in front stays.
     case documentsOnly
     /// Return only editorial notes.
     case editorialNotesOnly
