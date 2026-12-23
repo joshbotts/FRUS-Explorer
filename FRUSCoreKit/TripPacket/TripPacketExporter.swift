@@ -1150,12 +1150,13 @@ public struct TripPacketExporter {
     /// ``isSubjectNumericDesignation(_:)``.
     public var cribExamples: [CribExample] {
         var out: [CribExample] = []
-        // ALL the plan's targets, not just the placeable ones: a target the packet cannot
-        // place still yields records the researcher will cite. A facility scope narrows it,
-        // like every other section.
+        // Every target in the export, not just the placeable ones: a target the packet cannot
+        // place still yields records the researcher will cite. One that the reader excluded
+        // yields none, and it could be the only example (row L175, the owner's answer 821). A
+        // facility scope narrows the list, like every other section.
         let targets = facilityScope == nil
-            ? model.targets
-            : model.targets.filter { $0.facility.chapterHeading == facilityScope }
+            ? includedTargets
+            : includedTargets.filter { $0.facility.chapterHeading == facilityScope }
         let centralTargets = targets.filter(Self.isCentralFileTarget)
         // Interpolated mid-sentence below, so each must be the file number alone: the builder
         // cuts the note's following sentences off (`TripPacketBuilder.centralFileDesignation`),

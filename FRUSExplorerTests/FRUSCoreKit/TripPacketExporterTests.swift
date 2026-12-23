@@ -1483,6 +1483,28 @@ struct TripPacketExporterTests {
         #expect(prefill[0].contains("file POL 17-3 JORDAN,"), "the Subject-Numeric example: \(prefill[0])")
     }
 
+    /// The example came from the plan's first target of its kind, whether or not the reader had excluded it, so a packet could show
+    /// how to cite a record that it leaves out (row L175, the owner's answer 821).
+    @Test("The citation examples come from the targets in the packet, not from those you excluded")
+    func cribLeavesOutExcludedTargets() {
+        // Two lots, 60 D 0 and 60 D 1, each with a series of its own, and a file of the central files.
+        let model = Self.accessPlan(series: 2, restricted: 0)
+        func crib(excluding keys: Set<String>) -> String {
+            var exporter = TripPacketExporter(model: model, projectName: "P")
+            exporter.overlay = ArchiveVisitOverlay(excludedKeys: keys)
+            return exporter.citationCrib
+        }
+        let whole = crib(excluding: [])
+        #expect(whole.contains("### Central Decimal File") && whole.contains("For Lot 60 D 0: "), "fixture guard: \(whole)")
+        let withoutTheFile = crib(excluding: ["class|794.00"])
+        #expect(!withoutTheFile.contains("### Central Decimal File"), "\(withoutTheFile)")
+        #expect(withoutTheFile.contains("For Lot 60 D 0: "))
+        let withoutTheFirstLot = crib(excluding: ["lot|60D0"])
+        #expect(withoutTheFirstLot.contains("For Lot 60 D 1: ") && !withoutTheFirstLot.contains("Lot 60 D 0"), "\(withoutTheFirstLot)")
+        #expect(crib(excluding: Set(model.targets.map(\.key))).contains("NARA's guidance gives no worked example for the kinds of series in "
+                                                                       + "this packet."))
+    }
+
     /// A one-target plan holding a Subject-Numeric block cited through the National Archives —
     /// the target #1543 keeps on its v2 key, `coll|National Archives|Central Files 1970–73`.
     private static func blockPlan(designation: String?,
@@ -1728,7 +1750,8 @@ struct TripPacketExporterTests {
         }
         if centralFile {
             groups.append((key: "class|794.00", label: "Central Decimal File 794.00", category: .centralDecimalFile, repository: nil,
-                           lotAsPrinted: nil, resolution: nil, documents: refs(2, volume: "frus1958-60v16")))
+                           lotAsPrinted: nil, resolution: nil,
+                           documents: refs(2, volume: "frus1958-60v16", designation: { "794.00/\($0)–158" })))
         }
         func status(_ value: String) -> SeriesFactsIndex.Facts {
             .init(accessStatus: value, accessRestrictions: [], useStatus: nil, useRestrictions: [], extent: nil,
