@@ -67,7 +67,8 @@ start (after Scripts/build_website_pages.py), Docs/Website/home.html or Docs/Web
 The home page and the tour are copies of record in Docs/Website/ since 2026-11-29 (the plan of
 record's decision 308); until then they were drafts in this folder, site-src/home.html and
 tour/tour.html. The tour's screens were copied with them. The blocks on the site have loaded the
-copies since 2026-12-13, when 1.1's went up, so this folder's tour/img/ can go in a later change.
+copies since 2026-12-13, when 1.1's went up, and this folder's tour/img/ was deleted on 2026-12-22
+(the owner's answer 825).
 """
 
 import hashlib

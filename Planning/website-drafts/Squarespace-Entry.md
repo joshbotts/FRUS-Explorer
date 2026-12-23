@@ -66,7 +66,8 @@ from the live page by 22:27 UTC. What each block held before, and what it holds 
 The footer (`6a78a398`) and the tour's closing (`5fa9945b`) stayed as they were. The quick starts'
 notices and Support's example name 1.1 (1865), the build that shipped, written with R11's bump
 (answer 513); the pages were read against 1864. The tour's images load from
-`Docs/Website/tour/img/` now, so `Planning/website-drafts/tour/img/` can go in a later change.
+`Docs/Website/tour/img/` now, and `Planning/website-drafts/tour/img/` was deleted on 22 December, on
+your word (answer 825).
 
 ## Home and the tour, copies of record since 29 November (superseded on 3 December)
 
