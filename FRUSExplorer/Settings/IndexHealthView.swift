@@ -306,6 +306,10 @@ struct IndexHealthView: View {
 /// It goes by room, not by device. An iPhone has none for all three, and broke the buttons' words every two or three letters
 /// until L174; a narrow iPad window and a large text size have none either.
 ///
+/// **It isn't `ViewThatFits`,** which asks each view for its ideal width. In a form's row a button's `Label` answers with its
+/// narrowest, 40 points for Check Integrity where its words take 150 (iOS 27.0 and 27.2), so the one line always seemed to
+/// fit, and the words were crushed. Asked in endless room, as here, the button answers with its words' own width.
+///
 /// Version history:
 ///   1.0 — L174: initial implementation
 private struct StatusAndButtons: Layout {
