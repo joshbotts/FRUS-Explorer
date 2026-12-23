@@ -83,8 +83,8 @@ import SwiftData
 ///   1.15 — 2026-12-22 (row L170, the owner's answers 822 and 832): *Document Type* says what *Documents only* leaves out
 ///   1.16 — 2026-12-23 (row L170, the owner's answer 857): the help under the two days says what they find. It said that a
 ///         month or a year is treated as January 1, which the index hasn't done since its version 5
-///   1.17 — 2026-12-23 (row L170, the owner's answer 860): *Document Type* is a menu on an iPhone and in a narrow iPad window,
-///         where three segments cut *Editorial notes only* short
+///   1.17 — 2026-12-23 (row L170, the owner's answers 860 and 865): *Document Type* is a menu on an iPhone and in a narrow iPad window,
+///         where three segments cut *Editorial notes only* short, and a list of its three names there at the largest text sizes
 struct SearchFilterView: View {
 
     @Bindable var vm: SearchViewModel
@@ -121,6 +121,8 @@ struct SearchFilterView: View {
     var tagCountVersion: Int = 0
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
+    /// The reader's text size, which decides whether *Document Type* can be a menu (``documentTypeSection``).
+    @Environment(\.dynamicTypeSize) private var textSize
     /// Where a saved search keeps the person the reader chose for it.
     @Environment(\.modelContext) private var modelContext
 
@@ -502,11 +504,18 @@ struct SearchFilterView: View {
     ///
     /// They're segments where the window is wide, and a menu where it's narrow. *Editorial notes only* needs 119 points, and a
     /// third of the row on an iPhone 17 is 113, so as a segment it read "Editorial notes…".
+    ///
+    /// At the accessibility text sizes a narrow window has each name on a row of its own, with a checkmark at the one chosen. The
+    /// name wraps there, and a form's row has no room for a menu whose choice does (iOS 27.0): in its own style the choice is cut
+    /// in the middle, "Editoria…tes only", and in the menu style the row is a line too short, so the letters lose their edges.
     private var documentTypeSection: some View {
         Section {
-            if windowIsCompact {
-                // Its own name and choice are what VoiceOver reads. A label added here, as the segments have, takes the place of both.
-                documentTypePicker.pickerStyle(.menu)
+            if windowIsCompact, textSize.isAccessibilitySize {
+                documentTypePicker.pickerStyle(.inline).labelsHidden()
+            } else if windowIsCompact {
+                // A menu, as *Preview length* is below it, in the style a form gives a picker. Its own name and choice are what
+                // VoiceOver reads. A label added here, as the segments have, takes the place of both.
+                documentTypePicker.pickerStyle(.automatic)
             } else {
                 documentTypePicker
                     .pickerStyle(.segmented)
