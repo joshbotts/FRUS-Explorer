@@ -783,7 +783,8 @@ your submitted query runs through. In Meaning mode:
 - Recorded searches from Meaning mode carry a **route marker** instead of a keyword scope, and
   the method appendix states their counts are ranked lists — a semantic zero never prints as
   "the term is absent." A Meaning search that ran inside a set records the set, and the appendix
-  says so: *ranked inside a set of 212 documents, not across the whole series*.
+  says so: *ranked inside a set of 212 documents, not across the whole series*. It also names each
+  filter you had set, and says when the filters were applied only to the closest matches.
 - Saved Searches always run as keyword searches, whatever the picker shows — they archive
   keyword parameters and their freshness badges compare keyword counts.
 

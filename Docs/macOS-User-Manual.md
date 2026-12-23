@@ -565,7 +565,8 @@ instead. An edition pair (*1951–1954, Iran* and its second edition) is listed 
 where a search of the whole series folds the pair into one. A date range, a volume scope and the
 other filters still narrow the ranked list afterwards: they keep those of the closest 100 that
 pass, and do not go looking for the closest 100 that would. In the method appendix such a search
-reads *ranked inside a set of 212 documents, not across the whole series*.
+reads *ranked inside a set of 212 documents, not across the whole series*. It also names each
+filter you had set, and says when the filters were applied only to the closest matches.
 
 **A close match this Mac cannot list is counted.** In a search of the whole series and inside a
 set alike, the match data comes with the app and a volume is the copy you downloaded, so the two
