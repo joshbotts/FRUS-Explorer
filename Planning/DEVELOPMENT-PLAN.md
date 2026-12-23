@@ -10221,3 +10221,25 @@ Row L176 of the plan of record from 2026-12-12, built from `v2` at `aeb513d7` (#
 **Records.** The plan: the row's record, decisions 1435 to 1472, the first of them the owner's on the five rows before L170 (answer 870), and L170's Merged line. EditableContent: 161 blocks with new words, 207 added, 84 gone, and the ranges its log counts. Thirteen proofs. Both manuals. The kit's runbook, the UI runbook, and `CLAUDE.md`'s line on `TEIHeaderKit`. The screenshots' README: 27 frames marked stale.
 
 **Left as they are, and not run:** the record.
+
+## Session 2026-12-23 — L178, a search lists 15,000 results on every device, and a working corpus holds 15,000 documents (the owner's answers 756, 851, 856, 859 and 862 to 864)
+
+Row L178 of the plan of record from 2026-12-12, built from `v2` at `e4c9bd8d` (#2333) on `claude/l178-higher-limits-940e98`, in a session of its own and an existing worktree. Shared code. No index version, no stored property, no CloudKit change.
+
+**Why.** A search listed 1,000 results on iPhone and iPad and 7,500 on the Mac, and a working corpus held 7,500 documents. The owner asked for higher limits (851), chose 15,000 for all three from measured figures (862), and approved the words and the way a long list loads (864).
+
+**What it found first.** The old limits were there for the text of the documents. Each row of a list brought its document's whole text, to cut the few lines under it, though a page shows 25 rows. For 7,500 results of *treaty* on the Mac that was 90 of 111 MB and 0.79 of 0.96 seconds.
+
+**What it built:**
+- **A list's rows come without their documents' text,** and the lines under a page's rows are cut when the page is shown. After the first time, 15,000 rows cost about what 1,000 did, in time and in memory.
+- **A search for a common word shows its first page while the rest is read,** if the rest takes more than a tenth of a second. Until the list is whole the header says *Searching…*, what acts on a list is dimmed, and nothing says what isn't so yet.
+- **A list that holds every match is whole,** though it's as long as its limit. In 1.0 and 1.1 the length alone decided, and such a list was said to be cut short.
+- **Documents go by number in the last places that ordered them by the text of their ids:** a search with filters and no words (landed with L170), one day in Chronology, and one day on a corpus's or a cluster's page.
+
+**What went wrong on the way.** The first version of the first page moved its rows when the rest arrived, if the list was cut: the advice under the count, or the Mac's banner, pushed them down. No test could see it, since the fixture is thirty documents and never cut. Reading the header's code beside the approved page found it. The count is asked for before the rest now, so that the screen can keep the advice's place, and a UI test compares each row's position with a list that is cut.
+
+**How it was checked.** Old and wrong behaviors were put back in copies of the tree, one at a time, and 18 tests fail on them. A new UI suite holds a list back and looks at its first page, on an iPhone and an iPad. The Mac app and the iPhone app were looked at over the whole series' index. The landing set passed whole at `6be18974`: 6,654 package tests, and 10,556 in the unit target, of which 17 skip. A first one had stopped on a test whose cluster of 9,000 documents was no longer cut.
+
+**Found.** **A test that reads a limit by name hides from a search for its number:** one with a list sized between the old limit and the new failed in the landing set, and nothing in it said 7,500. **A wait can be hidden by order alone:** the same three questions of the index, the page, the count and the rest, asked in that order, let the screen settle once. And **a test that waits for a time races every other test on the Mac;** one that runs at a step doesn't.
+
+**Records.** The plan: the row's record, decisions 1473 to 1484, and L176's Merged line. The kit's runbook. `SearchFirstPageScreenTests`' row and entry. Both manuals. EditableContent: one text, ten notes and the ranges its log counts. The search screen's proof. The draft of a server's interface. The web edition's note, on the pull request.
