@@ -202,6 +202,19 @@ struct SourceExplorerCopyTests {
         #expect(client.filingManualURL(year: year, fileIdentifier: id)?.lastPathComponent == manual)
     }
 
+    /// The rule behind the digitized rolls, the page, its label and its manual. The Department opened the decimal file in the middle of
+    /// 1910, so both files hold that year's documents, and the number tells which.
+    @Test("Which documents are in the Numerical File", arguments: [
+        (1907, "4478/1", true), (1909, "10044/128", true),
+        (1910, "11302/123A", true), (1910, "893.77/800", false), (1910, "File No. 811.0412/6", false),
+        (1911, "4478/1", false),
+        // Dated before the file began, and filed in it later: *FRUS*, 1907.
+        (1905, "2160", true),
+    ] as [(Int, String, Bool)])
+    func numericalFileRule(_ year: Int, _ number: String, _ expected: Bool) {
+        #expect(NARACatalogClient(keyProvider: NoKey()).isNumericalFile(year: year, fileIdentifier: number) == expected, "\(year), \(number)")
+    }
+
     /// The link and the sentence come from one rule, so they can't be about different pages.
     @Test("The period's link opens the page its sentence is about")
     func pageAndLinkAgree() {

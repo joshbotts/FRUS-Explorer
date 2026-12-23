@@ -450,6 +450,21 @@ struct SourceExplorerReloadWiringAuditTests {
         #expect(swept == 2)
     }
 
+    /// Each view draws the Numerical File's rolls behind the kit's rule for that file and nothing else (row L175, the owner's answer
+    /// 853). It also asked whether the year was one of 1906 to 1910, which took in 326 decimal files of 1910.
+    @Test("The Numerical File's rolls are offered by the file's own rule, in both views")
+    func numericalFileRollsFollowTheRule() throws {
+        let calls = ["FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift": "numericalFileBox(fileIdentifier: fileId)",
+                     "FRUSExplorer/SourceExplorer/SourceExplorerView.swift": "numericalFileSection(fileIdentifier: fileIdentifier)"]
+        for (path, call) in calls {
+            let text = try Self.code(path).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            let name = try #require(call.split(separator: " ").last?.dropLast())
+            #expect(text.contains("let year = effectiveYear, client.isNumericalFile(year: year, fileIdentifier: \(name)) { \(call)"),
+                    "\(path) offers the rolls behind another condition")
+            #expect(!text.contains("(1906...1910).contains(year)"), "\(path) still asks the year")
+        }
+    }
+
     /// "Couldn't be predicted from its dateline and FRUS chapter" is true only when the check ran and
     /// found nothing. It used to print while loading, for every refusal, and for 1906-and-later
     /// documents where nothing ran at all.

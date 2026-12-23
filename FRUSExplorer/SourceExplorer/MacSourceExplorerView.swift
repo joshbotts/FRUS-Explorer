@@ -1174,11 +1174,12 @@ struct MacSourceExplorerView: View {
             } else {
                 // Period-based routing replaces the old resolveRG59CentralFiles catalog-search
                 // URL, which returned empty results for decimal file numbers. For 1906–1910
-                // documents, the bundled index resolves the exact digitized roll first.
+                // documents, the bundled index resolves the exact digitized roll first. The number's form tells in 1910,
+                // whose decimal files were offered these rolls too (row L175, the owner's answer 853).
                 GroupBox(header) {
                     VStack(alignment: .leading, spacing: 10) {
                         if let fileId, let year = effectiveYear,
-                           (1906...1910).contains(year) || client.isNumericalFile(year: year, fileIdentifier: fileId) {
+                           client.isNumericalFile(year: year, fileIdentifier: fileId) {
                             numericalFileBox(fileIdentifier: fileId)
                             Divider()
                         }

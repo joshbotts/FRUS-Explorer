@@ -348,6 +348,10 @@ public actor NARACatalogClient {
     /// that reads a case for its rolls (`NumericalFileCitation.caseNumber(fromFileNumber:)`). All 332 documents of 1910 that
     /// cite a case were given the decimal file's period, page and manual (row L175, the owner's answer 821). A document dated
     /// before 1906 that cites a case was filed later: *FRUS*, 1907, Part 1 has two.
+    ///
+    /// Both Source Explorer views ask it alone before they offer the file's digitized rolls. They asked the year as well until the
+    /// owner's answer 853, so 326 documents of 1910 that cite the decimal file were told to look their number up in the Numerical
+    /// File's card index.
     public nonisolated func isNumericalFile(year: Int, fileIdentifier: String?) -> Bool {
         switch year {
         case 1906...1909: return true
