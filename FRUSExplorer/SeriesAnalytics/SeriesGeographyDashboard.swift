@@ -59,7 +59,8 @@ import Charts
 ///          files, says how many volumes the last decade has until it has five (`LastDecade`, the owner's answer 865)
 ///   1.11 — 2026-12-23 (row L176, the owner's answer 866): the chart by decade draws every decade that the years chosen
 ///          touch, the 1860s among them, and says so where the reader's own years cut one (`SeriesDecades`); and where it
-///          has one decade it draws a bar, where it was blank
+///          has one decade it draws a bar, where it was blank. The caption over the regions' bars no longer says "across the
+///          whole series", which it said under any scope
 struct SeriesGeographyDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead
@@ -290,7 +291,7 @@ struct SeriesGeographyDashboard: View {
             title: String(localized: "series.geography.totals.title",
                           defaultValue: "Overall regional emphasis"),
             caption: String(localized: "series.geography.totals.caption",
-                            defaultValue: "How many volumes touch each region across the whole series. A volume that covers several regions counts once in each, so these totals overlap."),
+                            defaultValue: "How many volumes touch each region. A volume that covers several regions counts once in each, so these totals overlap."),
             inspector: ChartInspectorAdapters.regionTotalsTable(data.regionTotals),
             provenance: SeriesAnalyticsExport.geography(
                 figureTitle: String(localized: "series.geography.totals.title",

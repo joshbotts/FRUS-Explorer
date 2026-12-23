@@ -80,7 +80,8 @@ import Charts
 ///         decade, and in its files, says how many volumes the last decade has until it has five (`LastDecade`, answer 865)
 ///   1.15 — 2026-12-23 (row L176, the owner's answer 866): both charts by decade draw every decade that the years chosen
 ///         touch, and say so where the reader's own years cut one (`SeriesDecades`); and where there's one decade the
-///         first draws a bar, where it was blank
+///         first draws a bar, where it was blank. The caption over the kinds of collection says "the whole series" of the
+///         Central Decimal File's lead alone, where it said it of the count under any scope
 struct SourceProvenanceDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead of
@@ -501,7 +502,7 @@ struct SourceProvenanceDashboard: View {
             title: String(localized: "series.provenance.composition.title",
                           defaultValue: "Overall provenance composition"),
             caption: String(localized: "series.provenance.composition.caption",
-                            defaultValue: "How many source notes across the whole series, from 1900 on, cite each kind of archival collection. The Central Decimal File dwarfs the rest. Most published FRUS documents came from the State Department’s various central filing systems, but recent volumes draw from presidential records and other kinds of federal record collections."),
+                            defaultValue: "How many source notes, from 1900 on, cite each kind of archival collection. In the whole series, the Central Decimal File dwarfs the rest. Most published FRUS documents came from the State Department’s various central filing systems, but recent volumes draw from presidential records and other kinds of federal record collections."),
             inspector: ChartInspectorAdapters.compositionTable(composition),
             provenance: provenanceStatement(
                 figureTitle: String(localized: "series.provenance.composition.title",

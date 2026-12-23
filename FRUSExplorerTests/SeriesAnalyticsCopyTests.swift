@@ -105,6 +105,32 @@ struct SeriesAnalyticsCopyTests {
         }
     }
 
+    /// Row L176, the owner's answer 866. Both charts count a scope's volumes, over a note that says so, and both captions said
+    /// "across the whole series" all the same.
+    @Test("The captions of the two charts that a scope narrows don't say that they count the whole series")
+    func captionsUnderAScope() throws {
+        let regions = try Self.source("FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift")
+        #expect(regions.contains("\"How many volumes touch each region. A volume that covers several regions counts once in each, so these totals overlap.\""))
+        let notes = try Self.source("FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift")
+        #expect(notes.contains("\"How many source notes, from 1900 on, cite each kind of archival collection. In the whole series, the Central Decimal File dwarfs the rest. "))
+        for page in [regions, notes] { #expect(!page.contains("each region across the whole series") && !page.contains("source notes across the whole series,")) }
+    }
+
+    /// What the second caption says of the whole series is read from the file that ships.
+    @Test("bundled source notes: in the whole series the Central Decimal File dwarfs the rest, and in the volumes for 1969-76 it doesn't")
+    func theDecimalFilesLead() throws {
+        let index = try SourceProvenanceIndex(contentsOf: try #require(
+            appBundledURL(forResource: "source-provenance-index", withExtension: "json")))
+        func lead(_ data: SourceProvenanceData) -> Double {
+            let shares = Dictionary(uniqueKeysWithValues: data.overallComposition.map { ($0.category, $0.share) })
+            let others = shares.filter { $0.key != .centralDecimalFile }.values.max() ?? 0
+            return (shares[.centralDecimalFile] ?? 0) / max(others, 0.000_1)
+        }
+        #expect(lead(SourceProvenanceData(index: index)) > 3)
+        let nixon = Set(try testManifestEntries().filter { $0.subseries == "1969-76" }.map(\.volumeId))
+        #expect(lead(SourceProvenanceData(index: index, scopeVolumeIds: nixon)) < 1)
+    }
+
     // MARK: - Larger text
 
     /// The axis's labels and the legend are text inside the chart's height. At the largest size they took all of it, and the
