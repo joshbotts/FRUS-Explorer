@@ -41,8 +41,8 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 # Population: these counts cover the 314,616 documents in this scope. The share column divides by 94,682,065, which is every word counted under the “All terms” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared.
 # Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is also removed; classification markings, months, and weekdays (secret, confidential, january…) are also removed.
 # Tuning: words shorter than 3 characters are left out, and plurals are counted with their singulars.
-# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -59,7 +59,7 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 | 10 | `wordcloud.export.caveat.population %@ %@ %@` |
 | 11 | `wordcloud.export.caveat.stopwords %@ %@` |
 | 12 | `wordcloud.export.caveat.tuning.folded %@` |
-| 13 | `provenance.method.frusText` |
+| 13 | `provenance.method.frusText.amongOthers` |
 | 14 | `provenance.method.computed` |
 | 16 | `analytics.export.attribution` |
 
@@ -127,8 +127,8 @@ The Word Cloud of the working corpus “Berlin and the Soviet Union, 1961–1963
 # Coverage: 963 of 963 documents indexed on this device.
 # Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is also removed; classification markings, months, and weekdays (secret, confidential, january…) are also removed.
 # Tuning: words shorter than 3 characters are left out, and plurals are counted with their singulars.
-# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -146,7 +146,7 @@ The Word Cloud of the working corpus “Berlin and the Soviet Union, 1961–1963
 | 11 | `wordcloud.export.caveat.coverage %@` · `workingCorpus.coverage.many %@ %@` |
 | 12 | `wordcloud.export.caveat.stopwords %@ %@` |
 | 13 | `wordcloud.export.caveat.tuning.folded %@` |
-| 14 | `provenance.method.frusText` |
+| 14 | `provenance.method.frusText.amongOthers` |
 | 15 | `provenance.method.computed` |
 | 17 | `analytics.export.attribution` |
 
@@ -159,7 +159,7 @@ Everything else is as above. What differs:
 Its image's caption · `count.documents.many` · `workingCorpus.coverage.many %@ %@` · `wordcloud.export.caption.terms %@ %@` · `wordcloud.export.caption.terms.many` · `wordcloud.export.caption.keyness` · `analytics.export.credit %@`
 
 ```text
-# Grouped by: Ranked by keyness (log-likelihood) against the bundled FRUS corpus reference
+# Grouped by: Ranked by keyness (log-likelihood): how clearly each word stands out here against the whole FRUS series.
 ```
 
 Line 4 of its CSV · `analytics.export.field.groupedBy` · `wordcloud.export.axis.keyness`

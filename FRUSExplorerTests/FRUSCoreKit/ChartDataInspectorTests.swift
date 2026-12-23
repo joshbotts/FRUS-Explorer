@@ -191,20 +191,22 @@ struct ChartDataInspectorTests {
 
     /// The trend chart's rows give every category a point in every decade, zero where it has no
     /// notes (#1543, landing round 3). The table and its CSV are built from the same rows and
-    /// must go on listing only the categories with notes: over the bundled index, 61 lines, and no
+    /// must go on listing only the categories with notes: over the bundled index, 67 lines, and no
     /// "Subject-Numeric File, 1950, 0.0%". They had 65 until index version 81 (row L171): the 1970s and
     /// the 1980s each had five notes under the Central Decimal File and twenty under a foreign archive,
-    /// and none of them belongs there (the owner's answers 796 and 797).
+    /// and none of them belongs there (the owner's answers 796 and 797). They had 61 until row L176 (answer
+    /// 793): a volume counts under the middle year of the ones in its title, which for `frus1989-92v31` is
+    /// 1990, and its 240 notes are of six kinds.
     @Test("Provenance mix table: a category with no notes in a decade has no line")
     func provenanceMixListsOnlyCategoriesWithNotes() throws {
         let url = try #require(appBundledURL(forResource: "source-provenance-index", withExtension: "json"))
         let index = try JSONDecoder().decode(SourceProvenanceIndex.self, from: Data(contentsOf: url))
         let data = SourceProvenanceData(index: index)
         let rows = data.shareByDecade(in: 1861...1993, excluding: [])
-        #expect(rows.count == 99, "the chart's rows: 9 decades of 11 categories")
+        #expect(rows.count == 110, "the chart's rows: 10 decades of 11 categories")
 
         let table = ChartInspectorAdapters.provenanceMixTable(rows)
-        #expect(table.rows.count == 61)
+        #expect(table.rows.count == 67)
         var read = 0
         for row in table.rows {
             read += 1
@@ -212,9 +214,10 @@ struct ChartDataInspectorTests {
             let category = try #require(SourceProvenanceCategory.ordered.first { $0.displayName == row.cells[1] })
             #expect(decade.count(for: category) > 0, "\(row.cells) is a line for a category with no notes")
         }
-        #expect(read == 61)
+        #expect(read == 67)
         #expect(table.rows.filter { $0.cells[1] == "Subject-Numeric File" }.map { $0.cells[0] } == ["1960", "1970"])
-        #expect(table.rows.filter { $0.cells[1] == "Central Foreign Policy File" }.map { $0.cells[0] } == ["1970", "1980"])
+        #expect(table.rows.filter { $0.cells[1] == "Central Foreign Policy File" }.map { $0.cells[0] }
+                == ["1970", "1980", "1990"])
 
         // Under the category filter, a decade left with no shown notes keeps its 0.0% lines, as it
         // has since the filter shipped: hiding the decimal file empties no real decade, so the

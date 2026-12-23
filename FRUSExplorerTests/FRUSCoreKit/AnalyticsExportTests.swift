@@ -395,10 +395,11 @@ struct AnalyticsProvenanceTests {
         }
         let host = AnalyticsProvenance.Host(appVersion: "1.1", locale: Locale(identifier: "en_US"), timeZone: .gmt)
         let open = statement(.documents(unmatched: 27_053), years: nil)
-        #expect(open.csvPreambleLines(for: host).contains("Year range: every year, and documents with no date"))
+        #expect(open.csvPreambleLines(for: host).joined(separator: "\n")
+            .contains("Year range: every year, and documents with no date"))
         #expect(!open.captionLines(for: host).joined().contains("every year"))
         let narrowed = statement(.documents(unmatched: 27_053), years: 1961...1963)
-        #expect(narrowed.csvPreambleLines(for: host).contains("Year range: 1961–1963"))
+        #expect(narrowed.csvPreambleLines(for: host).joined(separator: "\n").contains("Year range: 1961–1963"))
         #expect(narrowed.captionLines(for: host).joined().contains("1961–1963"))
 
         let documents = "Population: this table counts references from one document to another, in the same volume or a "

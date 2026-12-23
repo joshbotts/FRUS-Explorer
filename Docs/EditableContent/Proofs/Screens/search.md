@@ -98,51 +98,63 @@ The reader searches on a device that holds no volume, and then on one whose firs
 
 ¶12 · the note under Collocates, where one document held more occurrences than the scan reads in one · `search.collocation.caveat.measured.complete %@` · `search.collocation.caveat.occurrences.many` · `search.collocation.caveat.counted %@ %@` · `search.collocation.caveat.omitted.many`
 
+> Measured over every result this search loaded, which is every matching document: 57 occurrences of your terms, in 18 documents that had indexed text. Each of your words counts wherever it stands in those documents, not only in the phrase.
+
+¶13 · the note under Collocates, for a phrase · `search.collocation.caveat.measured.complete %@` · `search.collocation.caveat.occurrences.many` · `search.collocation.caveat.counted %@ %@` · `search.collocation.caveat.eachWord.phrase`
+
+> Measured over every result this search loaded, which is every matching document: 57 occurrences of your terms, in 18 documents that had indexed text. Each of your words counts wherever it stands in those documents, not only near the others.
+
+¶14 · the note under Collocates, for a proximity search · `search.collocation.caveat.measured.complete %@` · `search.collocation.caveat.occurrences.many` · `search.collocation.caveat.counted %@ %@` · `search.collocation.caveat.eachWord.near`
+
+> The score on the right, log-likelihood (G²), measures how strong the evidence is that a word is used more near your matches than across the series.
+
+¶15 · the note's last sentence, while the list ranks by Evidence · `search.collocation.caveat.score`
+
 > Unpriced: a word used fewer than 110 times in the whole series has no series-wide count, so it scores as if the series never used it.
 
-¶13 · the row just above the first word Collocates marks unpriced, in the order shown, where the series' counts leave out rare words · `search.collocation.caveat.unpriced %@`
+¶16 · the row just above the first word Collocates marks unpriced, in the order shown, where the series' counts leave out rare words · `search.collocation.caveat.unpriced %@`
 
 > The app left out 1 more occurrence, so that no single document dominates the ranking.
 
-¶14 · the note's last sentence, for one occurrence · `search.collocation.caveat.omitted.one`
+¶17 · the note's sentence on one long document, for one occurrence · `search.collocation.caveat.omitted.one`
 
 > 3.4× more often here · 12 nearby · 3,438 series-wide
 
-¶15 · a Collocates row's numbers · `search.collocation.row.counts %@ %@ %@`
+¶18 · a Collocates row's numbers · `search.collocation.row.counts %@ %@ %@`
 
 > 8.0× more often here · 6 nearby · fewer than 110 series-wide (unpriced)
 
-¶16 · a Collocates row's numbers, for a word with no series-wide count · `search.collocation.row.unpriced %@ %@ %@`
+¶19 · a Collocates row's numbers, for a word with no series-wide count · `search.collocation.row.unpriced %@ %@ %@`
 
 > Scoped to Foreign Relations of the United States, 1961–1963, Volume XIV, Berlin Crisis, 1961–1962
 
-¶17 · the chip over the results, scoped to one volume, on iPhone and iPad · `search.volumeScope.single %@` = `search.volumeScope.multiple %@`
+¶20 · the chip over the results, scoped to one volume, on iPhone and iPad · `search.volumeScope.single %@` = `search.volumeScope.multiple %@`
 
 > Scoped to 3 volumes
 
-¶18 · the chip over the results, scoped to three volumes, on iPhone and iPad · `count.volumes.many` = `appendix.scope.volumes.many` · `search.volumeScope.single %@` = `search.volumeScope.multiple %@`
+¶21 · the chip over the results, scoped to three volumes, on iPhone and iPad · `count.volumes.many` = `appendix.scope.volumes.many` · `search.volumeScope.single %@` = `search.volumeScope.multiple %@`
 
 Saved as a working corpus, the search warns of nothing: it holds every match. The corpus keeps a record of where its documents came from:
 
 > Search results
 
-¶19 · a working corpus's record of its source · `corpus.save.source.search`
+¶22 · a working corpus's record of its source · `corpus.save.source.search`
 
 > Search results (years 1961; within 1 volume)
 
-¶20 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `appendix.scope.years %@` · `corpus.save.narrowing.volumes.one`
+¶23 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `appendix.scope.years %@` · `corpus.save.narrowing.volumes.one`
 
 > Search results (within 12 volumes)
 
-¶21 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `corpus.save.narrowing.volumes %@`
+¶24 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `corpus.save.narrowing.volumes %@`
 
 > Search results (within a set of 312 documents)
 
-¶22 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `corpus.save.narrowing.documents %@`
+¶25 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `corpus.save.narrowing.documents %@`
 
 > Search results (within a set of 1 document)
 
-¶23 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `corpus.save.narrowing.documents.one`
+¶26 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `corpus.save.narrowing.documents.one`
 
 ## 3. Facets, over the same search
 

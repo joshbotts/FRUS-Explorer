@@ -94,7 +94,7 @@ The tag picker opens over 12 documents chosen in Search, and then over one. Each
 
 ## 5. The cross-reference graph, when it can't read the index
 
-The graph of the document's cross-references, or of its volume's, opens while the index can't be read: SQLite reports the file locked, or the index can't be opened. Its title is the view's own, *Graph Error*.
+The graph of the document's cross-references, or of its volume's, opens while the index can't be read: SQLite reports the file locked, or the index can't be opened. Its title is the view's own, *The Graph Didn’t Load*. The network of people has the same title.
 
 > The app couldn’t read the cross-references from this device’s index. Try again in a moment, or index the volume again if this keeps happening.
 
@@ -103,3 +103,7 @@ The graph of the document's cross-references, or of its volume's, opens while th
 > The app couldn’t open this device’s index to read the cross-references. Try again in a moment, or index the volume again if this keeps happening.
 
 ¶2 · under the title, when the index can't be opened · `crossReference.error.open`
+
+> The app couldn’t read the people in this device’s index. Try again in a moment, or index the volumes again if this keeps happening.
+
+¶3 · under the title of the network of people · `personMention.error.read`

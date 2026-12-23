@@ -78,9 +78,10 @@ struct ScreenProofTests {
                                      "FRUSCoreKit/Models/WorkingCorpusResolver.swift",
                                      "FRUSCoreKit/Search/SearchScopeSignature.swift"]
     /// The reader's files.
-    /// The files whose strings the reader's proof shows beside its own: the counts' nouns, and the cross-reference
-    /// store's errors, whose other strings, the graph's labels, are no sentence of the reader's.
-    static let readerCarriedFiles = ["FRUSCoreKit/Models/CountCopy.swift", "FRUSCoreKit/CrossReference/CrossReferenceStore.swift"]
+    /// The files whose strings the reader's proof shows beside its own: the counts' nouns, and the errors of the
+    /// cross-reference store and of the people's (row L176), whose other strings are no sentence of the reader's.
+    static let readerCarriedFiles = ["FRUSCoreKit/Models/CountCopy.swift", "FRUSCoreKit/CrossReference/CrossReferenceStore.swift",
+                                     "FRUSCoreKit/Models/PersonMentionStore.swift"]
     static let readerFiles = ["FRUSCoreKit/DocumentView/ReaderCopy.swift",
                               "FRUSCoreKit/DocumentView/UserTagPickerCopy.swift"]
     /// Collections' files.
