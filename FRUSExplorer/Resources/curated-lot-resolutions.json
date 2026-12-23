@@ -10,7 +10,7 @@
       "hmsMlrEntryNumbers": ["A1 3051B"],
       "dateRange": "1949–1972",
       "recordGroup": "RG-59",
-      "rationale": "Matched by collection name, not by control number. NARA's Conference Files series carries nine other lot numbers from this run of accessions but not this one, and its 1949–1972 span covers the citation."
+      "rationale": "The app matched this series by the collection’s name. NARA’s record lists nine similar lots, but not this one."
     }
   },
   "lots": [
@@ -21,7 +21,7 @@
       "recordGroup": "RG-59",
       "creatorName": "President (1945-1953 : Truman). Office of the Special Envoy to China.",
       "creatorNaId": "10481258",
-      "rationale": "NARA did not accession this lot as one series. It arranged the Marshall Mission's records under the mission's own creator record, as ten series split by record type. Any of them may hold the cited document.",
+      "rationale": "NARA arranged the Marshall Mission’s records in ten series, by type of record. Any of them may hold this document.",
       "seeAllURL": "https://catalog.archives.gov/search?maskedQ=record.creators.naId:10481258",
       "candidates": [
         {
@@ -102,8 +102,8 @@
       "displayName": "CFM Files",
       "recordGroup": "RG-43",
       "seriesNames": ["CFM Files", "Council of Foreign Ministers Files"],
-      "rationale": "FRUS cites the Council of Foreign Ministers records as one flat lot. NARA arranged them by conference session and document type instead — about 170 series across 1945–1954, with titles such as \"Numbered Documents\" and \"Minutes of Meetings\" recurring once per session.",
-      "guidance": "No mechanical lot-to-series mapping exists. Matching a citation means knowing which session and which date it belongs to. Contact the National Archives reference staff for Record Group 43 with the conference, the date, and the document number from the citation; they will identify the entry number to request.",
+      "rationale": "FRUS cites the Council of Foreign Ministers’ records as one lot. NARA arranged them in about 170 series, by conference session and type of document, covering 1945–1954. Titles such as “Numbered Documents” and “Minutes of Meetings” recur for each session.",
+      "guidance": "Ask the National Archives’ reference staff for Record Group 43. Give them the conference, the date, and the document number from the citation, and they can tell you which entry number to request.",
       "seriesCount": 170,
       "entryNumberRange": "A1 310 – A1 675",
       "browseURL": "https://catalog.archives.gov/search?creators=council%20foreign%20ministers&levelOfDescription=series&page=1&recordGroupNumber=43"
@@ -131,7 +131,7 @@
       "kind": "possible",
       "seriesRef": "conferenceFiles",
       "displayName": "Conference Files",
-      "rationale": "Matched by collection name, not by control number. The citation reads \"Lot 6s D 366\", an OCR corruption of Conference Files lot 65 D 366, which falls inside NARA's 1949–1972 Conference Files series."
+      "rationale": "The volume’s digital text gives this lot as “6s D 366,” which is most likely a scanning error for 65 D 366. The app matched this series by the collection’s name."
     }
   ]
 }

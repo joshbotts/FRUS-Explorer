@@ -42,6 +42,8 @@ import SwiftUI
 ///          Archives axis does so the iPad two-pane's Back returns it; `nil` keeps it here
 ///   1.5 — L125 (#2234): the `title` seam — the Mac's Source Explorer window gives its own title, so
 ///          that it reads the same on all three of its segments; `nil` keeps *Archival Collections*
+///   1.6 — 2026-12-23 (row L175, the owner's answer 807): a lot reads "Lot 66 D 95", as FRUS prints it, and the search field says
+///          that it finds one
 struct CollectionBrowserView: View {
 
     /// Which host this is, and so where its choices are stored.
@@ -203,7 +205,7 @@ struct CollectionBrowserView: View {
                            defaultValue: "No Matching Collections"),
                     systemImage: "archivebox",
                     description: Text(String(localized: "collection.browser.empty.detail",
-                        defaultValue: "No archival collection name or alias matches the search."))
+                        defaultValue: "No collection’s name, other spellings, or lot number matches your search."))
                 )
             } else {
                 ProgressView()
@@ -217,7 +219,7 @@ struct CollectionBrowserView: View {
         #endif
         .searchable(text: searchBinding,
                     prompt: String(localized: "collection.browser.search",
-                                   defaultValue: "Collection name or alias"))
+                                   defaultValue: "Collection name or lot number"))
         .sheet(item: $detailRecord) { record in
             CollectionDetailSheet(record: record)
         }
@@ -304,7 +306,7 @@ struct CollectionBrowserView: View {
                     Text(record.name)
                         .font(.callout)
                         .multilineTextAlignment(.leading)
-                    if let lot = record.lotFileNorm {
+                    if let lot = record.lotNumber {
                         Text(String(format: String(localized: "collection.browser.lot %@",
                                                    defaultValue: "Lot %@"), lot))
                             .font(.caption2)
@@ -320,7 +322,7 @@ struct CollectionBrowserView: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint(String(localized: "collection.browser.row.hint",
-                                  defaultValue: "Opens the collection’s detail"))
+                                  defaultValue: "Opens this collection’s page"))
     }
 
     /// The row's trailing count.

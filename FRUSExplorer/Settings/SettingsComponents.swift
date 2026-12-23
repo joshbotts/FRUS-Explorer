@@ -908,10 +908,11 @@ extension View {
     /// There a button with no style of its own answers for its whole row, and one touch presses every such button in it. In
     /// Connections a touch on **Cancel** saved the NARA key that was typed, in place of the one that was there, and in Volumes &
     /// Storage a touch on any word of the storage card ran **Compact Database** (L174, the owner's answer 855). With a style they
-    /// look as they did. A Mac's buttons answer for themselves already, and keep their look.
+    /// look as they did, since `AnswersAloneButtonStyle` keeps a long label's lines at the left. A Mac's buttons answer for
+    /// themselves already, and keep their look.
     func buttonsAnswerAlone() -> some View {
         #if os(iOS)
-        buttonStyle(.borderless)
+        buttonStyle(AnswersAloneButtonStyle())
         #else
         self
         #endif
@@ -929,3 +930,24 @@ extension View {
         #endif
     }
 }
+
+#if os(iOS)
+/// iOS's borderless button, whose label starts each of its lines at the left, as it does in a row with no style.
+///
+/// `.borderless` alone centers them. It sets that inside the button, so an alignment set around the button does nothing, and the label
+/// has to say it. A letter's films in Source Explorer have long titles, one of ten lines on an iPhone, and every line was centered
+/// beside their icon (seen on iOS 27.0, row L175).
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L175): initial implementation, for `buttonsAnswerAlone()`
+struct AnswersAloneButtonStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button(role: configuration.role) {
+            configuration.trigger()
+        } label: {
+            configuration.label.multilineTextAlignment(.leading)
+        }
+        .buttonStyle(.borderless)
+    }
+}
+#endif

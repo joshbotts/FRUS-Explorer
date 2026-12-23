@@ -55,7 +55,8 @@ struct ArchiveVisitListView: View {
 
     @State private var renaming: ArchiveVisitPlan?
     @State private var draftName = ""
-    @State private var deleting: ArchiveVisitPlan?
+    /// The plan being asked about, by its id: once it's deleted, nothing reads the record again.
+    @State private var deleting = RowDeleteQuestion()
     @State private var opened: ArchiveVisitPlan?
     /// Per-plan derived summary ("23 targets · 3 repositories"), filled asynchronously and cached
     /// under ``SummaryKey``, so a change to anything the derivation reads invalidates the line.
@@ -97,7 +98,7 @@ struct ArchiveVisitListView: View {
                         systemImage: "building.columns",
                         description: Text(String(
                             localized: "archiveVisit.empty.detail",
-                            defaultValue: "An Archives Visit uses information drawn from documents’ source notes to generate a draft research-trip plan. Seed one from Source Explorer, Archival Neighbors, a collection, or a project — or start empty below.")))
+                            defaultValue: "An Archives Visit uses information drawn from documents’ source notes and footnotes to generate a draft research-trip plan. Seed one from Source Explorer, Archival Neighbors, a collection, or a project — or start empty below.")))
                 }
             } else {
                 WrappingFooterSection {
@@ -126,6 +127,7 @@ struct ArchiveVisitListView: View {
                 }
             }
         }.measuresLastRows()
+        .drawnAnewForVoiceOver()
         .navigationTitle(String(localized: "archiveVisit.list.title",
                                 defaultValue: "Archives Visits"))
         #if os(iOS)
@@ -144,24 +146,6 @@ struct ArchiveVisitListView: View {
                 renaming = nil
             }
             Button(String(localized: "common.save", defaultValue: "Save")) { commitRename() }
-        }
-        .confirmationDialog(
-            String(localized: "archiveVisit.delete.title",
-                   defaultValue: "Delete this Archives Visit?"),
-            isPresented: Binding(get: { deleting != nil },
-                                 set: { if !$0 { deleting = nil } }),
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "common.delete", defaultValue: "Delete"),
-                   role: .destructive) { commitDelete() }
-            Button(String(localized: "common.cancel", defaultValue: "Cancel"), role: .cancel) {
-                deleting = nil
-            }
-        } message: {
-            // The confirmation names what goes (§4a) — the plan AND its stored state, from
-            // every device. Documents and volumes are untouched.
-            Text(String(localized: "archiveVisit.delete.message",
-                        defaultValue: "This deletes the plan, its priority tiers, and its per-target notes — from your other devices too, after sync. Documents and volumes are untouched."))
         }
     }
 
@@ -201,14 +185,7 @@ struct ArchiveVisitListView: View {
         }
         .buttonStyle(.plain)
         .task(id: key) { await loadSummary(plan, cachingUnder: key) }
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button(role: .destructive) {
-                deleting = plan
-            } label: {
-                Label(String(localized: "common.delete", defaultValue: "Delete"),
-                      systemImage: "trash")
-            }
-        }
+        .swipesToDelete { deleting.ask(.archivesVisit, of: plan.id) }
         .contextMenu {
             Button {
                 draftName = plan.name
@@ -226,12 +203,14 @@ struct ArchiveVisitListView: View {
                       systemImage: "plus.square.on.square")
             }
             Button(role: .destructive) {
-                deleting = plan
+                deleting.ask(.archivesVisit, of: plan.id)
             } label: {
                 Label(String(localized: "common.delete", defaultValue: "Delete"),
                       systemImage: "trash")
             }
         }
+        // On the row, which the question points at on an iPhone and an iPad (the owner's answer 794).
+        .asksToDelete(row: plan.id, $deleting) { delete(plan) }
     }
 
     /// The row's summary — the derived "N targets · M repositories" once known under `key`, the
@@ -294,12 +273,27 @@ struct ArchiveVisitListView: View {
         renaming = nil
     }
 
-    private func commitDelete() {
-        guard let plan = deleting else { return }
+    private func delete(_ plan: ArchiveVisitPlan) {
         // Through the explicit cascade — the `.nullify` relationships would orphan every
         // child row under a bare delete (§4a).
         plan.deleteWithChildren(in: modelContext)
         try? modelContext.save()
-        deleting = nil
+    }
+}
+
+// MARK: - The question before a plan is deleted
+
+extension DeleteQuestion {
+
+    /// An Archives Visit, asked from its row in the list and from the plan's own menu: the plan and its stored state go, from
+    /// every device, and its documents and their volumes stay.
+    ///
+    /// Each place hangs it on what asked. Both hung on the whole page until row L175, so on an iPhone and an iPad the arrow pointed
+    /// at whatever stood in its middle (the owner's answer 794).
+    static var archivesVisit: DeleteQuestion {
+        DeleteQuestion(
+            title: String(localized: "archiveVisit.delete.title", defaultValue: "Delete this Archives Visit?"),
+            message: String(localized: "archiveVisit.delete.message",
+                            defaultValue: "This deletes the plan, its priority tiers, and its per-target notes — from your other devices too, after sync. Documents and volumes are untouched."))
     }
 }

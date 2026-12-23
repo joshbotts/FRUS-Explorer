@@ -55,6 +55,10 @@ public struct DateRangeISO: Sendable, Equatable {
 ///   earliest of them to the latest (`compoundRange(_:)`)
 /// - since L163, a start whose year has a mark for its last digit (`Apr. 2, 189&-Aug. 11, 1906`), which opens in its
 ///   decade's first year and says so (`DateRangeISO.startDecade`)
+/// - since L175, the marks that left 11 rolls with the first or the last day of a year: a month broken in two (`Ma r. 29`,
+///   `J"uly 24`), a day run into its month or parted from it (`March7, 1879`, `July ,1, 1887`, `June- 15, 1874`), a
+///   letter after the day or in it (`July 16a 1880`, `May 1S, 1861`), and a day that can't be read (`Feb. B, 1902`), which
+///   leaves its month
 ///
 /// Separators include the dash family plus the Unicode replacement character and underscore (corrupted en-dashes
 /// seen in the Numerical File harvest) and U+0096 (a Windows-1252 en dash read as Latin-1).
@@ -71,6 +75,8 @@ public struct DateRangeISO: Sendable, Equatable {
 ///         moved across the New Year, a title naming three dates or more, and `monthDayCount(in:)`
 ///   1.3 — 2026-12-22 (L163, the owner's answer 732): a start whose year's last digit can't be read keeps its decade,
 ///         where it had borrowed the end's year: Venezuela's last roll of notes, of 1896 to 1906, was one of 1906 alone
+///   1.4 — 2026-12-23 (L175, the owner's answer 821): eleven titles more. Seven of the rolls were on the lists of 33 letters
+///         from outside the dates they cover, each beside the right one
 public enum HistoricalDateParser {
 
     /// Plausible year band for pre-1910 Central Files titles. Years outside flag a typo.
@@ -159,7 +165,10 @@ public enum HistoricalDateParser {
     private static let misreadMonths: [(NSRegularExpression?, String)] = [
         (try? NSRegularExpression(pattern: #"\]an\b"#), "Jan"),
         (try? NSRegularExpression(pattern: #"\b1uly\b"#), "July"),
-        (try? NSRegularExpression(pattern: #"\bJ uly\b"#), "July"),
+        (try? NSRegularExpression(pattern: #"\bJ uly\b|\bJ"uly\b"#), "July"),
+        (try? NSRegularExpression(pattern: #"\bJ une\b"#), "June"),
+        (try? NSRegularExpression(pattern: #"\bMa r\b"#), "Mar"),
+        (try? NSRegularExpression(pattern: #"\bMa y\b"#), "May"),
         (try? NSRegularExpression(pattern: #"\b0ct\b"#), "Oct"),
         (try? NSRegularExpression(pattern: #"\bNovem ber\b"#), "November"),
         (try? NSRegularExpression(pattern: #"\b0ec\b"#), "Dec"),
@@ -177,12 +186,24 @@ public enum HistoricalDateParser {
         // Each a June: the next volume begins on 17 June 1861, 24 June 1899 and 7 June 1902.
         (try? NSRegularExpression(pattern: #"\bJw1e\b|\bJtme\b|\bJillle\b"#), "June"),
     ]
-    /// A space before a month's full stop, `Mar . 19, 1874`, which keeps the day from the month.
-    private static let spacedStop = try? NSRegularExpression(pattern: #"(?<=[A-Za-z]) \.(?=\s*\d)"#)
+    /// A space before a month's full stop, `Mar . 19, 1874`, or before a comma where the stop was, `July ,1, 1887`, which keeps
+    /// the day from the month.
+    private static let spacedStop = try? NSRegularExpression(pattern: #"(?<=[A-Za-z]) [.,](?=\s*\d)"#)
     /// A day printed with a letter for its 1 after a word, `Sept. l, 1888` or `Aug. l4, 1902`: read again only
     /// where the word is a month and a year follows.
     private static let misreadDayToken =
         try? NSRegularExpression(pattern: #"\b([A-Za-z]{3,9})(?:[.,]\s*|\s+)([lI]|[lI]\d|\d[lI])(?=\s*[,.]\s*\d{4})"#)
+    /// The other marks the OCR left between a month, its day and the year, and how each is written again. Each is read only where
+    /// the word, the first group, is a month.
+    private static let marksAroundADay: [(NSRegularExpression?, String)] = [
+        // Nothing between the month and its day, or a dash: `March7, 1879`, `June- 15, 1874`.
+        (try? NSRegularExpression(pattern: #"\b([A-Za-z]{3,9})(?:-\s+)?(\d{1,2})(?=\s*[,.]\s*\d{4})"#), "$1 $2"),
+        // A letter where the comma was: `July 16a 1880`.
+        (try? NSRegularExpression(pattern: #"\b([A-Za-z]{3,9})([.,]?\s+\d{1,2})[a-z](?=\s+\d{4}\b)"#), "$1$2,"),
+        // An S for the last digit of the day a title ends on: `May 1S, 1861`. An S is a 5 or an 8, and the later one is read, so
+        // that the roll's span is never too short.
+        (try? NSRegularExpression(pattern: #"\b([A-Za-z]{3,9})([.,]?\s+\d)S(?=\s*[,.]\s*\d{4}\s*$)"#), #"$1$2\8"#),
+    ]
 
     /// `text` with the years, months and days the catalogue's OCR misread as they were printed, and without a space
     /// before a month's full stop. A year token is read again only when it holds at least two digits and reads as a
@@ -223,7 +244,20 @@ public enum HistoricalDateParser {
             }
             text = corrected as String
         }
+        for (regex, template) in marksAroundADay { text = replacingAfterAMonth(regex, in: text, with: template) }
         return text
+    }
+
+    /// `text` with every match of `regex` whose first group is a month replaced by `template`.
+    private static func replacingAfterAMonth(_ regex: NSRegularExpression?, in text: String, with template: String) -> String {
+        guard let regex else { return text }
+        let corrected = NSMutableString(string: text)
+        let matches = regex.matches(in: text, range: NSRange(location: 0, length: corrected.length))
+        for match in matches.reversed() where monthNumber(corrected.substring(with: match.range(at: 1))) != nil {
+            corrected.replaceCharacters(in: match.range,
+                                        with: regex.replacementString(for: match, in: text, offset: 0, template: template))
+        }
+        return corrected as String
     }
 
     /// `text` with every match of `regex` replaced by `template`.
@@ -361,6 +395,10 @@ public enum HistoricalDateParser {
     /// with no mark aren't read so, since the lost one may be another: `February 28, 181` is 1881's.
     private static let monthDayDecade =
         try? NSRegularExpression(pattern: #"([A-Za-z]+)(?:[.,]\s*|\s+)(\d{1,2})\s*[,.]\s*(1[789]\d)[^\s\d.,;:/]"#)
+    /// A month, a mark or two where its day was, and a year: `Feb. B, 1902`. It is read as the month alone, whose first day a start
+    /// opens on and whose last an end closes on.
+    private static let monthLostDayYear =
+        try? NSRegularExpression(pattern: #"([A-Za-z]+)[.,]?\s+[^\s\d.,;:/]{1,2}\s*[,.]\s*(\d{4})"#)
     private static let monthDay     = try? NSRegularExpression(pattern: #"([A-Za-z]+)(?:[.,]\s*|\s+)(\d{1,2})\b"#)
     /// A day and a year with no month: the end of `Dec. 6-31, 1864`.
     private static let dayYear      = try? NSRegularExpression(pattern: #"^\s*(\d{1,2})(?:\s*[,.]\s*|\s+)(\d{4})\b"#)
@@ -396,6 +434,9 @@ public enum HistoricalDateParser {
         }
         if let hit = firstNamingAMonth(monthDayDecade) {
             return DateComponents(month: hit.month, day: number(hit.match, 2), year: nil, decade: number(hit.match, 3))
+        }
+        if let hit = firstNamingAMonth(monthLostDayYear) {
+            return DateComponents(month: hit.month, day: nil, year: correctYear(number(hit.match, 2)))
         }
         if let hit = firstNamingAMonth(monthDay) {
             return DateComponents(month: hit.month, day: number(hit.match, 2), year: nil)

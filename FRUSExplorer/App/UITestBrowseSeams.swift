@@ -217,7 +217,7 @@ enum UITestBrowseSeams {
     // MARK: - 2. A genuinely cold seeded volume
 
     /// Launch key for the cold seam: set to `1` to leave the seeded fixture **unindexed**, so the
-    /// compilation opens on "Index Required" and the reader must tap **Index Now**.
+    /// compilation opens on "Not Indexed Yet" and the reader must tap **Index Now**.
     static let coldVolumeKey = "FRUS_UI_TEST_COLD_SEEDED_VOLUME"
 
     /// Whether the cold seam is armed.
@@ -380,7 +380,7 @@ enum UITestBrowseSeams {
     /// ``Signal/finishSeededDownload``, as though its download had just finished (#1301 round 4).
     ///
     /// Armed with the cold seam, this is the ordinary download → open → browse path: the fixture is
-    /// on disk and unindexed, the reader opens its compilation and sees "Index Required", and then —
+    /// on disk and unindexed, the reader opens its compilation and sees "Not Indexed Yet", and then —
     /// with nothing touched — the automatic post-download index runs and finishes. Kick 1 cannot
     /// answer that (`vm.isIndexing` is set only by Index Now), kick 3 cannot (the pipeline already
     /// exists), and the keyed task's key has not changed, so the progress kick is the only thing

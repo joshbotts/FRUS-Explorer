@@ -36,6 +36,8 @@ import SwiftUI
 ///         "N docs · P%" both drills show, singular at one
 ///   1.2 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///         verb or pronoun a count governs agrees with it (the owner's answer 668)
+///   1.3 — 2026-12-23 (row L175, the owner's answer 820): the caption says how many of the notes cite the central files, and no
+///         longer that 51 volumes "print no notes"; a type's page says what its percentages are; and a share under 1% says so
 enum ArchivesAxis {
 
     /// One provenance-type door: a category and its series-wide reach.
@@ -78,24 +80,45 @@ enum ArchivesAxis {
         }
     }
 
-    /// The axis's top caption: the population, its reach, and the collection-lens
-    /// ceiling — every figure from the live coverage block.
+    /// The axis's top caption: the population, its reach, and how much of it the first three doors hold, which is what a
+    /// reader of this list needs first — every figure from the artifact.
     ///
-    /// - Parameter coverage: The artifact's coverage block.
+    /// - Parameter usage: The bundled usage index.
     /// - Returns: The caption.
-    static func indexCaption(coverage: CollectionUsageIndex.Coverage) -> String {
-        let percent = collectionSharePercent(coverage: coverage)
+    static func indexCaption(usage: CollectionUsageIndex) -> String {
+        let coverage = usage.coverage
         let noteless = coverage.volumesScanned - coverage.volumesWithNotes
-        return CountCopy.phrase(coverage.noteCount,
-                                one: String(localized: "browser.archives.coverage.one",
-                                            defaultValue: "FRUS’s editors printed a source note under %1$@ document across %2$@ of %3$@ — the archival record this axis browses. About %4$@%% of those notes name an archival collection; most of the rest cite a State Department central-file number. %5$@"),
-                                many: String(localized: "browser.archives.coverage.many",
-                                             defaultValue: "FRUS’s editors printed a source note under %1$@ documents across %2$@ of %3$@ — the archival record this axis browses. About %4$@%% of those notes name an archival collection; most of the rest cite a State Department central-file number. %5$@"),
-                                then: [coverage.volumesWithNotes.formatted(), CountCopy.volumes(coverage.volumesScanned), percent.formatted(), CountCopy.phrase(noteless,
-                                                        one: String(localized: "browser.archives.coverage.noteless.one",
-                                                                    defaultValue: "%@ volume, mostly the pre-1906 annuals, prints no notes and cannot appear here."),
-                                                        many: String(localized: "browser.archives.coverage.noteless.many",
-                                                                     defaultValue: "%@ volumes, mostly the pre-1906 annuals, print no notes and cannot appear here."))])
+        let caption = CountCopy.phrase(
+            coverage.noteCount,
+            one: String(localized: "browser.archives.coverage.one",
+                        defaultValue: "FRUS’s editors printed a source note with %1$@ document, in %2$@ of the series’ %3$@ volumes. About %4$@%% of those notes cite the Department of State’s central files, which are the first three types below."),
+            many: String(localized: "browser.archives.coverage.many",
+                         defaultValue: "FRUS’s editors printed a source note with %1$@ documents, in %2$@ of the series’ %3$@ volumes. About %4$@%% of those notes cite the Department of State’s central files, which are the first three types below."),
+            then: [coverage.volumesWithNotes.formatted(), coverage.volumesScanned.formatted(),
+                   centralFilesSharePercent(usage: usage).formatted()])
+        guard noteless > 0 else { return caption }
+        return caption + " " + CountCopy.phrase(
+            noteless,
+            one: String(localized: "browser.archives.coverage.noteless.one",
+                        defaultValue: "The other volume has no source notes, so nothing here comes from it."),
+            many: String(localized: "browser.archives.coverage.noteless.many",
+                         defaultValue: "The other %@ volumes have no source notes, so nothing here comes from them. They include every volume from 1906 or earlier."))
+    }
+
+    /// The three categories the central files make, which the artifact lists first, in the order the filing systems replaced one
+    /// another.
+    static let centralFileCategories: [SourceProvenanceCategory] = [.centralDecimalFile, .subjectNumericFile, .centralForeignPolicyFile]
+
+    /// The share of the notes that cite the central files, as a whole percent.
+    ///
+    /// - Parameter usage: The bundled usage index.
+    /// - Returns: 0–100.
+    static func centralFilesSharePercent(usage: CollectionUsageIndex) -> Int {
+        guard usage.coverage.noteCount > 0 else { return 0 }
+        let documents = centralFileCategories.reduce(0) {
+            $0 + usage.documentsByVolume(forCategory: $1.rawValue).values.reduce(0, +)
+        }
+        return Int((Double(documents) / Double(usage.coverage.noteCount) * 100).rounded())
     }
 
     /// The share of notes that resolve to a named collection, as a whole percent.
@@ -117,6 +140,9 @@ enum ArchivesAxis {
     /// such document read "1 docs · 3%". The count now comes from `CountCopy.docs`, and both
     /// drills ask here.
     ///
+    /// A share under 1% is given in words, as Archival Analytics gives it. Rounded, it read "1 doc · 0%" on 61% of the classes'
+    /// rows, for volumes that do cite the class (row L175, the owner's answer 820).
+    ///
     /// - Parameters:
     ///   - documents: The volume's documents drawn from the door or citing the class.
     ///   - sourcedDocuments: The volume's sourced-document count, or `nil` when the usage index
@@ -127,10 +153,14 @@ enum ArchivesAxis {
                                 locale: Locale = .autoupdatingCurrent) -> String {
         let count = CountCopy.docs(documents, locale: locale)
         guard let sourcedDocuments, sourcedDocuments > 0 else { return count }
-        let share = Int((Double(documents) / Double(sourcedDocuments) * 100).rounded())
+        let share = Double(documents) / Double(sourcedDocuments)
+        guard share >= 0.01 else {
+            return String(format: String(localized: "browser.archives.door.counts %@ %@", defaultValue: "%1$@ · %2$@"),
+                          count, ArchivalAnalyticsView.shareText(share))
+        }
         return String(format: String(localized: "browser.archives.accessory.share %@ %@",
                                      defaultValue: "%1$@ · %2$@%%"),
-                      count, share.formatted(.number.locale(locale)))
+                      count, Int((share * 100).rounded()).formatted(.number.locale(locale)))
     }
 
     /// The R-1 drill spec for one provenance-type door: volumes largest-count first, a
@@ -159,10 +189,9 @@ enum ArchivesAxis {
             volumeIds: ordered.map(\.key),
             caption: CountCopy.phrase(byVolume.count,
                                       one: String(localized: "browser.archives.drill.caption.one",
-                                                  defaultValue: "%1$@ volume with documents drawn from %2$@, largest count first. Percentages are each volume’s share of its own sourced documents — the notes printed under documents, not every document in the volume."),
+                                                  defaultValue: "Source notes in %@ volume cite this type of source. The percentage is the share of the volume’s source notes that cite this type."),
                                       many: String(localized: "browser.archives.drill.caption.many",
-                                                   defaultValue: "%1$@ volumes with documents drawn from %2$@, largest count first. Percentages are each volume’s share of its own sourced documents — the notes printed under documents, not every document in the volume."),
-                                      then: [name]),
+                                                   defaultValue: "Source notes in %@ volumes cite this type of source. The volume with the most documents comes first. Each percentage is the share of a volume’s source notes that cite this type.")),
             accessories: accessories
         )
     }
@@ -184,6 +213,8 @@ enum ArchivesAxis {
 ///          ``ReaderState``, which a host may keep (Browse keeps it in its per-level memory, so the
 ///          iPad two-pane's Back returns to it); a lens switch still empties the collection search
 ///   1.2 — 2026-10-12: #1643 — a class row's count is `CountCopy.docs`, singular at one
+///   1.3 — 2026-12-23 (row L175, the owner's answer 820): the class list says how many documents no section lists, and
+///         VoiceOver hears a type's documents as well as its volumes
 struct ArchivesIndexView: View {
 
     /// The volume universe, for the class lens's era buckets.
@@ -275,6 +306,8 @@ struct ArchivesIndexView: View {
     /// The sort `classSections` is currently in, so a task that re-runs for another reason — a lens
     /// switch, a re-appearance — does not re-sort 9,908 rows into the order they are already in.
     @State private var classSectionsSort: ArchivesArrangement.Sort? = nil
+    /// The documents that cite a class and that no section lists, counted with the sections.
+    @State private var unlistedClasses = ArchivesClassAxis.Unlisted()
 
     // The class sort, device-local and persistent — the catalogue's rule: browse state lives in
     // UserDefaults, never on a synced model. The collection list stores its own choices, under
@@ -297,7 +330,7 @@ struct ArchivesIndexView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker(String(localized: "browser.archives.lens.picker", defaultValue: "Lens"),
+            Picker(String(localized: "browser.archives.lens.picker", defaultValue: "Browse By"),
                    selection: lensSelection) {
                 ForEach(Lens.allCases) { lens in
                     Text(lens.label).tag(lens)
@@ -352,6 +385,7 @@ struct ArchivesIndexView: View {
         if classSections.isEmpty {
             guard lens == .classes, let usage = CollectionUsageIndexStore.shared else { return }
             let coverage = ArchivalVolumeCoverage.map(from: entries)
+            unlistedClasses = ArchivesClassAxis.unlisted(usage: usage, coverage: coverage)
             classSections = ArchivesClassAxis.eras().map { era in
                 (era: era, rows: ArchivesArrangement.sortedClassRows(
                     ArchivesClassAxis.rows(inEra: era, usage: usage, coverage: coverage), by: sort))
@@ -415,17 +449,11 @@ struct ArchivesIndexView: View {
                 Section { classControls }
             }
             Section {
-                Text(String(localized: "browser.archives.classes.caption",
-                            defaultValue: """
-                                Central-file classes, grouped by the filing schedule in force. \
-                                A volume is counted in the era its coverage falls inside; one \
-                                spanning two schedules is counted in neither, because the same \
-                                number means different things on either side. Readings come from \
-                                the Department’s own filing manuals. Each era lists every class \
-                                its volumes’ source notes cite; by class number, it follows its \
-                                own file — decimal numbers digit by digit, so 711.11 comes before \
-                                711.2, and subject-numeric designators by their numbers.
-                                """))
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(ArchivesClassAxis.caption(unlisted: unlistedClasses), id: \.self) { paragraph in
+                        Text(paragraph).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
@@ -497,7 +525,7 @@ struct ArchivesIndexView: View {
         if let usage = CollectionUsageIndexStore.shared {
             List {
                 Section {
-                    Text(ArchivesAxis.indexCaption(coverage: usage.coverage))
+                    Text(ArchivesAxis.indexCaption(usage: usage))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -531,11 +559,11 @@ struct ArchivesIndexView: View {
                         // #1374 review, round 1: VoiceOver's twin of the counts beside it,
                         // singular at one like the Editors row's.
                         .accessibilityLabel(
-                            String(localized: "browser.archives.door.a11y.v2",
-                                   defaultValue: "\(door.name), \(CountCopy.volumes(door.volumeCount))")
+                            String(localized: "browser.archives.door.a11y.v3",
+                                   defaultValue: "\(door.name), \(CountCopy.volumes(door.volumeCount)), \(CountCopy.documents(door.docCount))")
                         )
                         .help(String(localized: "browser.archives.door.help",
-                                     defaultValue: "Browse the volumes with documents drawn from this kind of file"))
+                                     defaultValue: "Show the volumes whose source notes cite this type of source"))
                     }
                 }
             }.measuresLastRows()
@@ -553,7 +581,7 @@ struct ArchivesIndexView: View {
                 systemImage: "archivebox",
                 description: Text(String(
                     localized: "browser.archives.unavailable.detail",
-                    defaultValue: "The bundled archival-usage data could not be loaded. Reinstalling the app restores it."))
+                    defaultValue: "The app couldn’t read its data on FRUS’s source notes. Quit the app and open it again. If this page still doesn’t load, check for an update to the app."))
             )
         }
     }
@@ -562,13 +590,14 @@ struct ArchivesIndexView: View {
 
     private var collectionsLens: some View {
         // The lens's ceiling, handed to the list so it sits under the list's own controls: most
-        // sourced documents cite a central-file number, not a named collection — the types lens
-        // holds them.
+        // sourced documents cite a central-file number, not a named collection — the Classes lens
+        // lists them by it.
         CollectionBrowserView(
             host: .browseArchives,
             leadingCaption: CollectionUsageIndexStore.shared.map { usage in
-                String(localized: "browser.archives.collections.ceiling",
-                       defaultValue: "About \(ArchivesAxis.collectionSharePercent(coverage: usage.coverage))% of sourced documents name an archival collection; the rest — mostly central-file citations — are under Provenance Types.")
+                String(format: String(localized: "browser.archives.collections.ceiling %@",
+                                      defaultValue: "About %@%% of FRUS’s source notes name a collection, and their documents are counted here. Most of the rest cite the Department of State’s central files by number. Look for those under Classes."),
+                       ArchivesAxis.collectionSharePercent(coverage: usage.coverage).formatted())
             },
             collapsed: state.collapsedCollectionGroups,
             search: state.collectionSearch,
@@ -643,7 +672,7 @@ struct BrowseArchivalCollectionLevel: View {
                 systemImage: "archivebox",
                 description: Text(String(
                     localized: "browser.archives.collection.unavailable.detail",
-                    defaultValue: "This collection is not in the bundled archival authority."))
+                    defaultValue: "The app can’t find this collection. Its name may have changed in an update, so look for it under Collections."))
             )
         }
     }

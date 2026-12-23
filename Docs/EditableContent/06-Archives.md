@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §9, §11, §15, §18.3, §18.9, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 300 blocks · no ⚑ wording issues
+**In this file:** 367 blocks · no ⚑ wording issues
 
 ---
 
@@ -18,7 +18,7 @@ Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md`
 
 *Shown under the Mode control on both platforms.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 405–406 | key: archival.mode.help.v2 -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 406–407 | key: archival.mode.help.v2 -->
 
 Switch between the era rankings, the co-citation network, the reference hand-off diagram, and the archival profile of your own indexed volumes.
 
@@ -28,7 +28,7 @@ Switch between the era rankings, the co-citation network, the reference hand-off
 
 #### Network mode is unavailable
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 476–477 | key: archival.network.unavailable -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 477–478 | key: archival.network.unavailable -->
 
 The bundled collection authority is unavailable in this build, so the network cannot be drawn.
 
@@ -38,7 +38,7 @@ The bundled collection authority is unavailable in this build, so the network ca
 
 #### Flows mode is unavailable
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 499–500 | key: archival.flows.unavailable -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 500–501 | key: archival.flows.unavailable -->
 
 The bundled reference-flow index is unavailable in this build, so hand-offs cannot be shown. This is not the same as the series having none.
 
@@ -48,7 +48,7 @@ The bundled reference-flow index is unavailable in this build, so hand-offs cann
 
 #### Document counts are unavailable, so only the volume weight is offered
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1331–1332 | key: archival.caveats.noUsageIndex -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1332–1333 | key: archival.caveats.noUsageIndex -->
 
 Document counts are unavailable in this build — the bundled usage index did not load — so only the volume weight is offered.
 
@@ -75,7 +75,7 @@ Most central-file citations name the file the citing document itself came from �
 
 #### While the archival authority loads
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 533–534 | key: archival.collections.loading -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 534–535 | key: archival.collections.loading -->
 
 Reading the archival authority…
 
@@ -99,19 +99,19 @@ Volumes covering %1$@ — %2$@ of them — draw on %3$@. Bars are colored by who
 
 *Wherever the chart has a bar. The button opens every unit as a list, each row opening what its bar opens. Until row L169 (your answer 738) the line sent a reader to a “list below” that this screen doesn’t have, and the button appeared only when the chart was cut at twelve bars.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.drillInHint | lines: 920–921 | key: archival.ranking.drillIn.collections -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.drillInHint | lines: 921–922 | key: archival.ranking.drillIn.collections -->
 
 Select a bar, or a row in the full list, to open that collection’s record.
 
 <!-- END SOURCE: archival.ranking.drillIn.collections -->
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.drillInHint | lines: 922–923 | key: archival.ranking.drillIn.classes -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.drillInHint | lines: 923–924 | key: archival.ranking.drillIn.classes -->
 
 Select a bar, or a row in the full list, to see that file number’s documents. *(When the chart ranks file numbers.)*
 
 <!-- END SOURCE: archival.ranking.drillIn.classes -->
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.showAllUnitsButton | lines: 955–958 | keys: archival.allUnits.button.one, archival.allUnits.button.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.showAllUnitsButton | lines: 956–959 | keys: archival.allUnits.button.one, archival.allUnits.button.many -->
 
 **One:** Show the %@ unit in this era *(A scope of one volume can name a single unit.)*
 
@@ -123,7 +123,7 @@ Select a bar, or a row in the full list, to see that file number’s documents. 
 
 #### Nothing to rank in this era
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1130–1131 | key: archival.ranking.empty -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1131–1132 | key: archival.ranking.empty -->
 
 No archival units resolved in this era under the current unit and weight.
 
@@ -133,7 +133,7 @@ No archival units resolved in this era under the current unit and weight.
 
 #### The caveat block — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1665–1665 | key: archival.caveats.measured -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1666–1666 | key: archival.caveats.measured -->
 
 Measured here
 
@@ -788,7 +788,7 @@ Footnotes naming unprinted material in this collection
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1394–1402 | keys: archival.library.intro.one, archival.library.intro.many, archival.library.intro.volumes.one, archival.library.intro.volumes.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1395–1403 | keys: archival.library.intro.one, archival.library.intro.many, archival.library.intro.volumes.one, archival.library.intro.volumes.many -->
 
 **One:** The archival profile of **your** library — computed from the %1$@ source note across the 1 indexed volume that carries it, not from the bundled corpus-wide aggregates.
 
@@ -802,7 +802,7 @@ Footnotes naming unprinted material in this collection
 
 #### While your source notes are counted
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1386–1387 | key: archival.library.loading -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1387–1388 | key: archival.library.loading -->
 
 Counting your indexed source notes…
 
@@ -812,7 +812,7 @@ Counting your indexed source notes…
 
 #### Composition card — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1416–1417 | key: archival.library.composition.title | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1411–1412 | key: archival.library.composition.title | shared: iOS+macOS (the same key in both views — edit both) -->
 
 Where your documents come from
 
@@ -822,7 +822,7 @@ Where your documents come from
 
 #### Composition card — caption
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1418–1419 | key: archival.library.composition.caption -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1419–1420 | key: archival.library.composition.caption -->
 
 Every source note in your index, divided among the kinds of archival collection they cite.
 
@@ -832,7 +832,7 @@ Every source note in your index, divided among the kinds of archival collection 
 
 #### Citation-forms card — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1489–1490 | key: archival.library.bands.title | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1484–1485 | key: archival.library.bands.title | shared: iOS+macOS (the same key in both views — edit both) -->
 
 Citation forms across your volumes
 
@@ -842,7 +842,7 @@ Citation forms across your volumes
 
 #### Citation-forms card — caption
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1491–1492 | key: archival.library.bands.caption -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1492–1493 | key: archival.library.bands.caption -->
 
 The same composition, split by the era your volumes cover. Read left to right it is the shift from the State Department’s decimal file, through the postwar bureau lot files, to the presidential libraries.
 
@@ -852,7 +852,7 @@ The same composition, split by the era your volumes cover. Read left to right it
 
 #### Your collections card — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1580–1581 | key: archival.library.collections.title | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1575–1576 | key: archival.library.collections.title | shared: iOS+macOS (the same key in both views — edit both) -->
 
 Your most-cited collections
 
@@ -864,7 +864,7 @@ Your most-cited collections
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1583–1591| keys: archival.library.collections.caption.v2.one, archival.library.collections.caption.v2.many, archival.library.collections.caption.unrecognized.one, archival.library.collections.caption.unrecognized.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1584–1592| keys: archival.library.collections.caption.v2.one, archival.library.collections.caption.v2.many, archival.library.collections.caption.unrecognized.one, archival.library.collections.caption.unrecognized.many -->
 
 **One:** Matched from your own source notes against the archival authority list in the app. %1$@ note cites the central files, which are filing systems rather than collections. %2$@ Neither group is listed here.
 
@@ -878,7 +878,7 @@ Your most-cited collections
 
 #### Your collections card — nothing resolved
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1599–1600 | key: archival.library.collections.empty -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1600–1601 | key: archival.library.collections.empty -->
 
 None of your volumes’ source notes name a collection the bundled authority recognizes.
 
@@ -888,7 +888,7 @@ None of your volumes’ source notes name a collection the bundled authority rec
 
 #### Your collections card — row hint
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1634–1635 | key: archival.library.collections.hint -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1635–1636 | key: archival.library.collections.hint -->
 
 Shows the documents in your index drawn from this collection
 
@@ -900,7 +900,7 @@ Shows the documents in your index drawn from this collection
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1669–1677 | keys: archival.library.footer.one, archival.library.footer.many, archival.library.footer.more.one, archival.library.footer.more.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1670–1678 | keys: archival.library.footer.one, archival.library.footer.many, archival.library.footer.more.one, archival.library.footer.more.many -->
 
 **One:** Counted from the %1$@ volume you have indexed. %2$@
 
@@ -918,7 +918,7 @@ Shows the documents in your index drawn from this collection
 
 <!-- #838(2) moved the "a source note is not a document" explanation off the page into the ⓘ
      (archival.info.library.detail); the footer keeps only the two measured counts. -->
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1682–1690 | keys: archival.library.footer.detail.one, archival.library.footer.detail.many, archival.library.footer.detail.unrecognized.one, archival.library.footer.detail.unrecognized.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1683–1691 | keys: archival.library.footer.detail.one, archival.library.footer.detail.many, archival.library.footer.detail.unrecognized.one, archival.library.footer.detail.unrecognized.many -->
 
 **One:** %1$@ note cites the central files, counted in the composition above. %2$@
 
@@ -932,7 +932,7 @@ Shows the documents in your index drawn from this collection
 
 #### Nothing indexed yet — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1700–1700 | key: archival.library.empty.title -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1701–1701 | key: archival.library.empty.title -->
 
 No Source Notes Yet
 
@@ -942,7 +942,7 @@ No Source Notes Yet
 
 #### Nothing indexed yet — detail
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1702–1703 | key: archival.library.empty.detail -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | lines: 1703–1704 | key: archival.library.empty.detail -->
 
 Download and index a volume and this page will show where its documents came from. The Collections mode works without any downloads.
 
@@ -1095,11 +1095,35 @@ A named collection is a body of records with a custodian. A central-file class i
 
 *Shown while the pre-1906 check runs, when it found no roll, and when it resolved. When the check did not run, or does not apply, the left column shows one of the two blocks below instead.*
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1874–1875 | key: source.explorer.noNote.body -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1900–1901 | key: source.explorer.noNote.body -->
 
-This document has no archival source note. Its likely filing is predicted from its dateline and FRUS chapter — see the resolution on the right.
+This document has no archival source note. The app looks for its likely filing from the dateline and the FRUS chapter, and shows what it finds on the right.
 
 <!-- END SOURCE: source.explorer.noNote.body -->
+
+#### The Mac’s Export button — help
+
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | MacSourceExplorerView.explorerToolbar | lines: 307–308 | key: source.explorer.toolbar.export.tooltip | shared: macOS only -->
+
+Save the first catalog record as a text file
+
+<!-- END SOURCE: source.explorer.toolbar.export.tooltip -->
+
+#### The Mac’s Add to Archives Visit button — help
+
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | MacSourceExplorerView.explorerToolbar | lines: 366–367 | key: source.explorer.addVisit.help | shared: macOS only -->
+
+Add this document’s archival source, its unprinted references, or both, to an Archives Visit
+
+<!-- END SOURCE: source.explorer.addVisit.help -->
+
+#### The Mac’s Refresh button — help
+
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | MacSourceExplorerView.explorerToolbar | lines: 283–284 | key: source.explorer.toolbar.refresh.tooltip | shared: macOS only -->
+
+Look this document up again, and clear your own search
+
+<!-- END SOURCE: source.explorer.toolbar.refresh.tooltip -->
 
 ---
 
@@ -1107,9 +1131,9 @@ This document has no archival source note. Its likely filing is predicted from i
 
 *Shown only in that one state. While the check runs, when it could not run, and for a document from 1906 on, the section shows the sentences in the blocks that follow instead — each of which would make this one false.*
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1843–1844 | key: source.explorer.noNote.detail | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1869–1870 | key: source.explorer.noNote.detail | shared: iOS+macOS (the same key in both views — edit both) -->
 
-This document carries no archival source note, and its exact filing couldn’t be predicted from its dateline and FRUS chapter.
+This document has no archival source note, and its exact filing couldn’t be predicted from its dateline and FRUS chapter.
 
 <!-- END SOURCE: source.explorer.noNote.detail -->
 
@@ -1117,7 +1141,7 @@ This document carries no archival source note, and its exact filing couldn’t b
 
 #### No source note — the left column, when the check did not run (macOS)
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1868–1869 | key: source.explorer.noNote.body.notChecked -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1894–1895 | key: source.explorer.noNote.body.notChecked -->
 
 This document has no archival source note, and its likely filing has not been checked — the right column says why.
 
@@ -1127,9 +1151,9 @@ This document has no archival source note, and its likely filing has not been ch
 
 #### No source note — the left column, for a document from 1906 on (macOS)
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1871–1872 | key: source.explorer.noNote.body.notApplicable -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1897–1898 | key: source.explorer.noNote.body.notApplicable -->
 
-This document has no archival source note. Roll suggestions cover only documents from before 1906.
+This document has no archival source note. Without one, the app can suggest digitized rolls only for older documents.
 
 <!-- END SOURCE: source.explorer.noNote.body.notApplicable -->
 
@@ -1137,9 +1161,9 @@ This document has no archival source note. Roll suggestions cover only documents
 
 #### Pre-1906 check — while it runs
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1369–1370 | key: source.explorer.countrySeries.state.loading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1371–1372 | key: source.explorer.countrySeries.state.loading | shared: iOS+macOS (single edit point) -->
 
-Checking the digitized pre-1906 records for this document…
+Checking the digitized records for this document…
 
 <!-- END SOURCE: source.explorer.countrySeries.state.loading -->
 
@@ -1147,9 +1171,9 @@ Checking the digitized pre-1906 records for this document…
 
 #### Pre-1906 check — a document from 1906 on, where it does not apply
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1375–1376 | key: source.explorer.countrySeries.state.notApplicable | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1377–1378 | key: source.explorer.countrySeries.state.notApplicable | shared: iOS+macOS (single edit point) -->
 
-This document carries no archival source note. Roll suggestions cover documents from before 1906, when the Department filed its correspondence by country, so none is offered for a later document.
+This document has no archival source note. Without one, the app can suggest digitized rolls only for documents from before August 15, 1906, when the Department of State changed how it filed its correspondence.
 
 <!-- END SOURCE: source.explorer.countrySeries.state.notApplicable -->
 
@@ -1157,7 +1181,7 @@ This document carries no archival source note. Roll suggestions cover documents 
 
 #### Pre-1906 check not run — the search index is still starting
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1320–1321 | key: source.explorer.countrySeries.state.notChecked.indexStarting | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1322–1323 | key: source.explorer.countrySeries.state.notChecked.indexStarting | shared: iOS+macOS (single edit point) -->
 
 Not checked yet — the search index is still starting. This section fills in when it is ready.
 
@@ -1167,7 +1191,7 @@ Not checked yet — the search index is still starting. This section fills in wh
 
 #### Pre-1906 check not run — no document to look up
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1323–1324 | key: source.explorer.countrySeries.state.notChecked.noDocumentIdentity | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1325–1326 | key: source.explorer.countrySeries.state.notChecked.noDocumentIdentity | shared: iOS+macOS (single edit point) -->
 
 Not checked — Source Explorer was opened without a document to look up, so there is no dateline or FRUS chapter to read.
 
@@ -1177,7 +1201,7 @@ Not checked — Source Explorer was opened without a document to look up, so the
 
 #### Pre-1906 check not run — the search index could not be read
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1326–1327 | key: source.explorer.countrySeries.state.notChecked.indexReadFailed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1328–1329 | key: source.explorer.countrySeries.state.notChecked.indexReadFailed | shared: iOS+macOS (single edit point) -->
 
 Not checked — the search index could not be read. Close Source Explorer and open it again.
 
@@ -1187,7 +1211,7 @@ Not checked — the search index could not be read. Close Source Explorer and op
 
 #### Pre-1906 check not run — the document is not indexed
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1329–1330 | key: source.explorer.countrySeries.state.notChecked.documentNotIndexed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1331–1332 | key: source.explorer.countrySeries.state.notChecked.documentNotIndexed | shared: iOS+macOS (single edit point) -->
 
 Not checked — this document is not in the search index on this device, so its dateline and FRUS chapter could not be read.
 
@@ -1197,9 +1221,9 @@ Not checked — this document is not in the search index on this device, so its 
 
 #### Pre-1906 check not run — no dateline
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1332–1333 | key: source.explorer.countrySeries.state.notChecked.noDateline | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1334–1335 | key: source.explorer.countrySeries.state.notChecked.noDateline | shared: iOS+macOS (single edit point) -->
 
-Not checked — this document prints no dateline, and the dateline is what places a pre-1906 document in a series.
+Not checked — this document prints no dateline, and the app needs one to place the document in a series.
 
 <!-- END SOURCE: source.explorer.countrySeries.state.notChecked.noDateline -->
 
@@ -1207,7 +1231,7 @@ Not checked — this document prints no dateline, and the dateline is what place
 
 #### Pre-1906 check not run — no year
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1335–1336 | key: source.explorer.countrySeries.state.notChecked.noYear | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1337–1338 | key: source.explorer.countrySeries.state.notChecked.noYear | shared: iOS+macOS (single edit point) -->
 
 Not checked — this document’s dateline gives no year, so no roll’s dates can be compared.
 
@@ -1217,7 +1241,7 @@ Not checked — this document’s dateline gives no year, so no roll’s dates c
 
 #### Pre-1906 check not run — the roll list did not load
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1338–1339 | key: source.explorer.countrySeries.state.notChecked.centralFilesIndexMissing | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1340–1341 | key: source.explorer.countrySeries.state.notChecked.centralFilesIndexMissing | shared: iOS+macOS (single edit point) -->
 
 Not checked — the app’s list of digitized rolls could not be loaded.
 
@@ -1227,7 +1251,7 @@ Not checked — the app’s list of digitized rolls could not be loaded.
 
 #### Pre-1906 check not run — no chapter structure
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1341–1342 | key: source.explorer.countrySeries.state.notChecked.noVolumeStructure | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1343–1344 | key: source.explorer.countrySeries.state.notChecked.noVolumeStructure | shared: iOS+macOS (single edit point) -->
 
 Not checked — this volume’s chapters are not in the search index on this device, and the chapter is what names the country.
 
@@ -1237,7 +1261,7 @@ Not checked — this volume’s chapters are not in the search index on this dev
 
 #### Pre-1906 check not run — the document is not in its volume's chapters
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1344–1345 | key: source.explorer.countrySeries.state.notChecked.documentNotInStructure | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1346–1347 | key: source.explorer.countrySeries.state.notChecked.documentNotInStructure | shared: iOS+macOS (single edit point) -->
 
 Not checked — this document was not found among its volume’s chapters, so no chapter names its country.
 
@@ -1247,9 +1271,9 @@ Not checked — this document was not found among its volume’s chapters, so no
 
 #### No source note — the diplomatic series
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1885–1886 | key: source.explorer.noNote.series.diplomatic | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.likelyFiling | lines: 230–231 | key: source.explorer.noNote.series.diplomatic | shared: iOS+macOS (single edit point) -->
 
-Documents of this era are held in the country-arranged diplomatic series (Despatches and Instructions) at the National Archives, Record Group 59.
+Until August 1906, the Department of State filed its diplomatic correspondence by country. Those records are at the National Archives, in Record Group 59.
 
 <!-- END SOURCE: source.explorer.noNote.series.diplomatic -->
 
@@ -1257,35 +1281,27 @@ Documents of this era are held in the country-arranged diplomatic series (Despat
 
 #### No source note — the numerical file
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1888–1889 | key: source.explorer.noNote.series.numerical | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.likelyFiling | lines: 233–234 | key: source.explorer.noNote.series.numerical | shared: iOS+macOS (single edit point) -->
 
-Documents of this era are filed in the 1906–1910 Numerical File at the National Archives, Record Group 59, arranged by case number rather than by country or date.
+Until August 1906, the Department of State filed its diplomatic correspondence by country. From then to 1910, its main file was the Numerical File, arranged by case number. Both are at the National Archives, in Record Group 59.
 
 <!-- END SOURCE: source.explorer.noNote.series.numerical -->
 
 ---
 
-#### The note parsed, but carries no lookup key
-
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1654–1655 | key: source.explorer.noKey.explanation.mac | shared: macOS (a key of its own since #1483; the iOS text is the next block) -->
-
-A free NARA Catalog API key is needed to search for lot file and Presidential Library records. Add your key in Settings ▸ Connections.
-
-<!-- END SOURCE: source.explorer.noKey.explanation.mac -->
-
 #### The iPhone and iPad text (`SourceExplorerView.swift`, key `source.explorer.noKey.explanation`)
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/SourceExplorerView.swift | key: source.explorer.noKey.explanation | shared: iOS (the Mac text is in the block above) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.keyNeeded | lines: 293–294 | key: source.explorer.noKey.explanation | shared: iOS+macOS (single edit point) -->
 
-A free NARA Catalog API key is required to search for lot file and Presidential Library records. Add your key in Settings → Connections.
+A free API key is required to search the NARA Catalog. Add your key in Settings → Connections.
 
-<!-- END SOURCE: source.explorer.noKey.explanation (iOS) -->
+<!-- END SOURCE: source.explorer.noKey.explanation -->
 
 ---
 
 #### The citation form was not recognized
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1244–1245 | key: source.explorer.unrecognized.explanation | shared: iOS+macOS (one text in both views since #1483; SourceExplorerView.swift declares it too — the raw note sits under the Source Note heading in each) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1271–1272 | key: source.explorer.unrecognized.explanation | shared: iOS+macOS (one text in both views since #1483; SourceExplorerView.swift declares it too — the raw note sits under the Source Note heading in each) -->
 
 The source note format was not recognized. Its raw text is shown under Source Note. Automated NARA Catalog resolution is unavailable for this entry.
 
@@ -1309,24 +1325,56 @@ Open a document with a source note, then click Sources in its Research rail. Or 
 
 #### Requesting a decimal-file record from NARA
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 772–773 | key: source.explorer.centralFiles.cite.note | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.centralFilesRequest | lines: 102–103 | key: source.explorer.centralFiles.cite.note | shared: iOS+macOS (single edit point) -->
 
-To request the original record from NARA, give them the decimal file number above. Add any telegram serial number, the from/to information, and the document’s date from the source note. Archivists use these details to find the record within the file.
+To request the original record from NARA, give them the file number above. Add any telegram serial number, the from/to information, and the document’s date. Archivists use these details to find the record within the file.
 
 <!-- END SOURCE: source.explorer.centralFiles.cite.note -->
+
+#### A central file — what to give NARA, where the app found no number
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.centralFilesRequest | lines: 99–100 | key: source.explorer.centralFiles.cite.noNumber | shared: iOS+macOS (single edit point) -->
+
+The app found no file number in this source note. To request the original record from NARA, give them the whole note, the from/to information, and the document’s date.
+
+<!-- END SOURCE: source.explorer.centralFiles.cite.noNumber -->
 
 ---
 
 #### Which filing period a decimal number belongs to
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 2179–2180 | key: source.explorer.decimalPeriod.hint | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.findingAidsNote | lines: 211–212 | key: source.explorer.decimalPeriod.hint | shared: iOS+macOS (single edit point) -->
 
-Purport indexes and the filing manual for this period are available on the linked NARA page. Box lists are available on-site at the National Archives at College Park.
+The filing manual for this period is available on the linked NARA page, which also describes the purport indexes. Box lists are available on-site at the National Archives at College Park.
 
 <!-- END SOURCE: source.explorer.decimalPeriod.hint -->
 
+#### NARA Finding Aids by Period — under the link, for 1789–1906 and 1906–1910
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.findingAidsNote | lines: 208–209 | key: source.explorer.decimalPeriod.hint.early | shared: iOS+macOS (single edit point) -->
+
+The linked NARA page describes the finding aids for this period.
+
+<!-- END SOURCE: source.explorer.decimalPeriod.hint.early -->
+
+#### NARA Finding Aids by Period — under the link, for 1963–1973
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.findingAidsNote | lines: 214–215 | key: source.explorer.decimalPeriod.hint.subjectNumeric | shared: iOS+macOS (single edit point) -->
+
+The filing manuals for this period are available on the linked NARA page. Box lists are available on-site at the National Archives at College Park.
+
+<!-- END SOURCE: source.explorer.decimalPeriod.hint.subjectNumeric -->
+
+#### NARA Finding Aids by Period — under the link, for 1973–1979
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.findingAidsNote | lines: 217–218 | key: source.explorer.decimalPeriod.hint.foreignPolicy | shared: iOS+macOS (single edit point) -->
+
+The linked NARA page covers the central files of 1973 to 1979, and says that the Department of State still holds later ones.
+
+<!-- END SOURCE: source.explorer.decimalPeriod.hint.foreignPolicy -->
+
 #### A collection — the volumes that cite it
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 521–524 | keys: source.explorer.collection.cited.one, source.explorer.collection.cited.many | shared: iOS+macOS (the same key in both views; SourceExplorerView.swift declares it too) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 519–522 | keys: source.explorer.collection.cited.one, source.explorer.collection.cited.many | shared: iOS+macOS (the same key in both views; SourceExplorerView.swift declares it too) -->
 
 **One:** Cited in %@ volume across the series
 
@@ -1340,9 +1388,9 @@ Purport indexes and the filing manual for this period are available on the linke
 
 *#1543: a Subject-Numeric citation (February 1963–1973) has its own panel in every wording, through the Department or through the National Archives. Its rows are short labels with no block: “State Dept. Subject-Numeric File (February 1963–1973)”, “File Designation”, “File Years” and, for the Filing Period row, “February 1963–1973 (Subject-Numeric File)”.*
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 692–693 | key: source.explorer.subjectNumeric.cite.note | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.subjectNumericRequest | lines: 112–113 | key: source.explorer.subjectNumeric.cite.note | shared: iOS+macOS (single edit point) -->
 
-To request the original record from NARA, you will need the file designation above and the block of years it was filed in (1963, 1964–66, 1967–69 or 1970–73). Add any telegram or airgram number, the from/to information, and the document’s date from the source note. NARA asks that a central-file citation name the file designation, not a folder or a box.
+To request the original record from NARA, you will need the file designation above and the block of years it was filed in (1963, 1964–66, 1967–69 or 1970–73). Add any telegram or airgram number, the from/to information, and the document’s date. NARA asks that a central-file citation name the file designation, not a folder or a box.
 
 <!-- END SOURCE: source.explorer.subjectNumeric.cite.note -->
 
@@ -1362,37 +1410,117 @@ The filing handbooks are on the linked NARA page: the 1963 handbook for 1963 and
 
 #### The Central Foreign Policy File
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1219–1220 | key: source.explorer.cfpf.note | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 150–151 | key: source.explorer.cfpf.note | shared: iOS+macOS (single edit point) -->
 
-CFPF records are available on microfilm (P-Reels, D-Reels, N-Reels) printouts at NARA and as P-Reel index descriptions and electronic telegrams in the AAD database. No API key is required for either resource.
+CFPF records are available as printouts from microfilm (P-Reels and N-Reels) at NARA and as P-Reel index descriptions and electronic telegrams in the AAD database. No API key is required for either resource.
 
 <!-- END SOURCE: source.explorer.cfpf.note -->
+
+#### The Central Foreign Policy File — under its resources, for a document from 1980 on
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 162–163 | key: source.explorer.cfpf.note.from1980 | shared: iOS+macOS (single edit point) -->
+
+NARA’s frequently asked questions say which parts of this file it holds, and where to send a request for the rest.
+
+<!-- END SOURCE: source.explorer.cfpf.note.from1980 -->
+
+#### The Central Foreign Policy File — under its resources, for an earlier document filmed from 1980 on
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 174–175 | key: source.explorer.cfpf.note.filmed1980 | shared: iOS+macOS (single edit point) -->
+
+The AAD database has index entries for documents dated through 1979, so it may list this one. No API key is required for either resource.
+
+<!-- END SOURCE: source.explorer.cfpf.note.filmed1980 -->
 
 ---
 
 #### Requesting a CFPF record from NARA
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 934–935 | key: source.explorer.cfpf.cite.note | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 146–147 | key: source.explorer.cfpf.cite.note | shared: iOS+macOS (single edit point) -->
 
-To request the original record from NARA, give them the file identifier above. Add any telegram channel and serial numbers, the from/to information, and the document’s date from the source note.
+To request the original record from NARA, give them the file identifier above. Add any telegram channel and serial numbers, the from/to information, and the document’s date.
 
 <!-- END SOURCE: source.explorer.cfpf.cite.note -->
 
+#### The Central Foreign Policy File — what to give NARA, where the app found no film number
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 148–149 | key: source.explorer.cfpf.cite.noNumber | shared: iOS+macOS (single edit point) -->
+
+The app found no film number in this source note. To request the original record from NARA, give them the whole note, any telegram number, the from/to information, and the document’s date.
+
+<!-- END SOURCE: source.explorer.cfpf.cite.noNumber -->
+
+#### The Central Foreign Policy File — the type
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 139–140 | key: source.explorer.cfpf.typeValue | shared: iOS+macOS (single edit point) -->
+
+State Dept. Central Foreign Policy File (1973–1979)
+
+<!-- END SOURCE: source.explorer.cfpf.typeValue -->
+
+#### The Central Foreign Policy File — the type, for a document from 1980 on
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 155–156 | key: source.explorer.cfpf.typeValue.from1980 | shared: iOS+macOS (single edit point) -->
+
+State Dept. Central Foreign Policy File (from 1980 on)
+
+<!-- END SOURCE: source.explorer.cfpf.typeValue.from1980 -->
+
+#### The Central Foreign Policy File — a document from 1980 on, which the Department of State still holds
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 158–159 | key: source.explorer.cfpf.cite.from1980 | shared: iOS+macOS (single edit point) -->
+
+NARA says that the Department of State still holds its central files from 1980 on. To see the original record, send the Department a request under the Freedom of Information Act. Give the file identifier above, any telegram number, the from/to information, and the document’s date.
+
+<!-- END SOURCE: source.explorer.cfpf.cite.from1980 -->
+
+#### The Central Foreign Policy File — the same, where the app found no film number
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 160–161 | key: source.explorer.cfpf.cite.from1980.noNumber | shared: iOS+macOS (single edit point) -->
+
+NARA says that the Department of State still holds its central files from 1980 on. To see the original record, send the Department a request under the Freedom of Information Act. Give the whole note, any telegram number, the from/to information, and the document’s date.
+
+<!-- END SOURCE: source.explorer.cfpf.cite.from1980.noNumber -->
+
+#### The Central Foreign Policy File — an earlier document, filmed from 1980 on
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 169–170 | key: source.explorer.cfpf.cite.filmed1980 | shared: iOS+macOS (single edit point) -->
+
+NARA sends requests for film numbers from P80 on to the Department of State. To see the original record, send the Department a request under the Freedom of Information Act. Give the file identifier above, any telegram number, the from/to information, and the document’s date.
+
+<!-- END SOURCE: source.explorer.cfpf.cite.filmed1980 -->
+
+#### The Central Foreign Policy File — the same, where the film number is misprinted
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 172–173 | key: source.explorer.cfpf.cite.filmed1980.noNumber | shared: iOS+macOS (single edit point) -->
+
+NARA sends requests for film numbers from P80 on to the Department of State. To see the original record, send the Department a request under the Freedom of Information Act. Give the whole note, any telegram number, the from/to information, and the document’s date.
+
+<!-- END SOURCE: source.explorer.cfpf.cite.filmed1980.noNumber -->
+
 ---
 
-#### The 1906–1910 Numerical File — roll found
+#### The Numerical File — over the one roll that holds the file
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 2114–2115 | key: source.explorer.numericalFile.found | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.numericalFileRolls | lines: 255–256 | key: source.explorer.numericalFile.found.one | shared: iOS+macOS (single edit point) -->
 
-These digitized rolls hold File No. \(fileIdentifier). Open one and review the images page by page — documents are filed in numeric order by case.
+This digitized roll holds File No. \(fileIdentifier). Its documents are filed in numeric order by case, so page through the images to find it.
 
-<!-- END SOURCE: source.explorer.numericalFile.found -->
+<!-- END SOURCE: source.explorer.numericalFile.found.one -->
+
+#### The Numerical File — over several rolls
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.numericalFileRolls | lines: 257–258 | key: source.explorer.numericalFile.found.many | shared: iOS+macOS (single edit point) -->
+
+File No. \(fileIdentifier) is on one of these digitized rolls. Their documents are filed in numeric order by case, so page through the images to find it.
+
+<!-- END SOURCE: source.explorer.numericalFile.found.many -->
 
 ---
 
 #### The 1906–1910 Numerical File — no roll covers it
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 2093–2094 | key: source.explorer.numericalFile.gap | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 2104–2105 | key: source.explorer.numericalFile.gap | shared: iOS+macOS (the same key in both views — edit both) -->
 
 No digitized roll directly covers this file number. Use the Card Index to confirm the case number, then browse the Numerical File series.
 
@@ -1404,9 +1532,9 @@ No digitized roll directly covers this file number. Use the Card Index to confir
 
 #### Requesting a lot file from NARA
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1454–1455 | key: source.explorer.lotFile.cite.note | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.entryNumberNote | lines: 398–399 | key: source.explorer.lotFile.cite.note | shared: iOS+macOS (single edit point) -->
 
-When requesting the original records from NARA, cite the HMS/MLR entry number together with the lot number — it is the identifier archives staff use to locate the series.
+When you ask NARA for the original records, give the HMS/MLR entry number with the lot number. NARA’s staff use it to find the series.
 
 <!-- END SOURCE: source.explorer.lotFile.cite.note -->
 
@@ -1414,17 +1542,25 @@ When requesting the original records from NARA, cite the HMS/MLR entry number to
 
 #### Resolved from the bundled lot index
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1459–1460 | key: source.explorer.lotFile.bundled.note | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.lotSeriesNote | lines: 404–405 | key: source.explorer.lotFile.bundled.note | shared: iOS+macOS (single edit point) -->
 
-Resolved from the bundled index — no API key required. Records may be described at the series level rather than digitized page-by-page.
+The app found this series by its lot number. NARA’s record describes the series as a whole, and may have no scans of its pages.
 
 <!-- END SOURCE: source.explorer.lotFile.bundled.note -->
+
+#### Archival Collection — under the match
+
+<!-- SOURCE: FRUSExplorer/SourceExplorer/SourceExplorerView.swift | SourceExplorerView.archivalCollectionSection | lines: 396–397 | key: source.explorer.collection.footer | shared: iOS only (iPhone and iPad) -->
+
+The app matched this source note to its own list of the collections FRUS cites.
+
+<!-- END SOURCE: source.explorer.collection.footer -->
 
 ---
 
 #### HMS / MLR entry numbers
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1440–1441 | key: source.explorer.lotFile.hmsMlr.series.note | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1467–1468 | key: source.explorer.lotFile.hmsMlr.series.note | shared: iOS+macOS (the same key in both views — edit both) -->
 
 These entry numbers identify the enclosing file series, not this specific file unit.
 
@@ -1434,9 +1570,9 @@ These entry numbers identify the enclosing file series, not this specific file u
 
 #### A possible match, not a confirmed one
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1535–1536 | key: source.explorer.curatedLot.possible.note | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.possibleSeriesNote | lines: 390–391 | key: source.explorer.curatedLot.possible.note | shared: iOS+macOS (single edit point) -->
 
-This match was made by collection name, not by a catalog control number. Confirm the lot number against the series before citing it.
+Confirm the lot number with NARA before you cite this series.
 
 <!-- END SOURCE: source.explorer.curatedLot.possible.note -->
 
@@ -1444,7 +1580,7 @@ This match was made by collection name, not by a catalog control number. Confirm
 
 #### Several candidate lots
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1587–1588 | key: source.explorer.curatedLot.candidates.note | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1613–1614 | key: source.explorer.curatedLot.candidates.note | shared: iOS+macOS (the same key in both views — edit both) -->
 
 NARA did not accession this lot as a single series, so no one record is the answer. Review the candidates against the document’s date and type and consult with NARA archivist staff.
 
@@ -1468,11 +1604,11 @@ NARA divided this lot file across %lld series. Each series lists the lot among i
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | lines: 325–326 | key: browser.sources.lotFile.divided %lld -->
+<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | lines: 323–324 | key: browser.sources.lotFile.divided %@ -->
 
-NARA divides this lot across %lld series — open Collection to see them.
+NARA divided this lot file across %@ series. Choose Collection below to see them.
 
-<!-- END SOURCE: browser.sources.lotFile.divided %lld -->
+<!-- END SOURCE: browser.sources.lotFile.divided %@ -->
 
 This line replaces the catalogue link and the `HMS/MLR Entry` caption on a Sources row whose lot NARA divided. The app withholds those rather than naming one of several claiming series (#1205); the claimants themselves are listed in the Collection sheet the row's own button opens.
 
@@ -1482,21 +1618,29 @@ This line replaces the catalogue link and the `HMS/MLR Entry` caption on a Sourc
 
 #### Presidential library — provenance
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/PresidentialLibraryOutcome.swift | lines: 218–222 | key: source.explorer.presLib.offline.provenance -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/PresidentialLibraryOutcome.swift | lines: 224–228 | key: source.explorer.presLib.offline.provenance -->
 
-Matched against the National Archives’ own description of this library, from the bundled catalog — no API key or network required.
+The app matched this to the National Archives’ own description of the library’s collections, which comes with the app.
 
 <!-- END SOURCE: source.explorer.presLib.offline.provenance -->
 
 ---
 
-#### Presidential library — collection only
+#### A library’s collection — the app couldn’t match the citation to one of its series
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/PresidentialLibraryOutcome.swift | lines: 188–193 | key: source.explorer.presLib.offline.collectionOnly -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/PresidentialLibraryOutcome.swift | PresidentialLibraryOutcome.caveat | lines: 198–199 | key: source.explorer.presLib.offline.collectionOnly.many | shared: iOS+macOS (single edit point) -->
 
-The collection is identified, but the citation does not name one of its \(c.series.count) series unambiguously. Open the collection record to find the series cited.
+The app found this collection in the NARA Catalog, but couldn’t match the citation to one of the collection’s %@ series. Open the collection’s record to look for it.
 
-<!-- END SOURCE: source.explorer.presLib.offline.collectionOnly -->
+<!-- END SOURCE: source.explorer.presLib.offline.collectionOnly.many -->
+
+#### A library’s collection — the same, where it has one series
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/PresidentialLibraryOutcome.swift | PresidentialLibraryOutcome.caveat | lines: 196–197 | key: source.explorer.presLib.offline.collectionOnly.one | shared: iOS+macOS (single edit point) -->
+
+The app found this collection in the NARA Catalog, but couldn’t match the citation to the collection’s one series. Open the collection’s record to check it.
+
+<!-- END SOURCE: source.explorer.presLib.offline.collectionOnly.one -->
 
 ---
 
@@ -1504,7 +1648,7 @@ The collection is identified, but the citation does not name one of its \(c.seri
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/PresidentialLibraryOutcome.swift | lines: 196–202 | key: source.explorer.presLib.offline.candidates -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/PresidentialLibraryOutcome.swift | lines: 202–208 | key: source.explorer.presLib.offline.candidates -->
 
 The collection is identified. The series named in the citation matches \(candidates.count) of its records, and \(shown) of those are listed below. No single record is the answer on its own, so check the titles and dates and consider consulting archivist staff at the library before citing.
 
@@ -1516,7 +1660,7 @@ The collection is identified. The series named in the citation matches \(candida
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 878–885 | key: source.explorer.nara.outsideCustody | shared: macOS (SourceExplorerView.swift declares the same key and wording with its own placeholder — its iOS block follows) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 885–892 | key: source.explorer.nara.outsideCustody | shared: macOS (SourceExplorerView.swift declares the same key and wording with its own placeholder — its iOS block follows) -->
 
 \(library) is not a National Archives repository, so the NARA Catalog has no record of this collection. A search on the collection name alone can return results that look authoritative but are not. None are shown here.
 
@@ -1536,7 +1680,7 @@ The collection is identified. The series named in the citation matches \(candida
 
 #### A foreign archive
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1186–1187 | key: source.explorer.foreignArchive.note | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1213–1214 | key: source.explorer.foreignArchive.note | shared: iOS+macOS (the same key in both views — edit both) -->
 
 Foreign government archives are not indexed in the NARA Catalog. Consult the archive directly for access.
 
@@ -1614,9 +1758,9 @@ Public Papers of the Presidents
 
 #### Intelligence records
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/SourceExplorerView.swift | lines: 838–839 | key: source.explorer.cia.note -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.ciaNote | lines: 190–191 | key: source.explorer.cia.note | shared: iOS+macOS (single edit point) -->
 
-CIA records are not in the NARA Catalog. The CREST database (cia.gov/readingroom) holds declassified CIA documents, including released operational files and historical collections.
+The app doesn’t search the NARA Catalog for CIA records. The CREST database (cia.gov/readingroom) holds declassified CIA documents, including released operational files and historical collections.
 
 <!-- END SOURCE: source.explorer.cia.note -->
 
@@ -1626,7 +1770,7 @@ CIA records are not in the NARA Catalog. The CREST database (cia.gov/readingroom
 
 *Mac. Since build 49 this wording and the next block's both live in `NamedFileSeriesRouting.swift`, shared by the two Source Explorer views; the next block shows instead when the series' name opens with the agency holding it.*
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/NamedFileSeriesRouting.swift | lines: 329–330 | key: source.explorer.namedSeries.note -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/NamedFileSeriesRouting.swift | lines: 346–347 | key: source.explorer.namedSeries.note -->
 
 A named file series cited without a lot number. The citation does not state the holding repository, so no automated NARA Catalog query is available.
 
@@ -1638,7 +1782,7 @@ A named file series cited without a lot number. The citation does not state the 
 
 *Mac. New in build 49 (#1514): a Department of State series that is not the central files (the INR/IL, INR–NIE, Bundy and USUN files) and another agency's own series (`National Security Council, Carter Intelligence Files`) name their holder, so "does not state the holding repository" was false for them. Interpolated with the agency — the Department of State, the National Security Council, the Department of Defense. Keep the `\(holder)` placeholder; the sentence supplies "the" before it. Beside this note the provenance column no longer offers the link "Department of State records at the National Archives" (review round 1): the citation places the Department's own series it names with the Department and does not say whether any was accessioned since, and another agency's are not State records.*
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/NamedFileSeriesRouting.swift | lines: 326–327 | key: source.explorer.namedSeries.note.held -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/NamedFileSeriesRouting.swift | lines: 343–344 | key: source.explorer.namedSeries.note.held -->
 
 A file series the citation attributes generally to the \(holder), cited without a lot number, so no automated NARA Catalog query is available.
 
@@ -1650,7 +1794,7 @@ A file series the citation attributes generally to the \(holder), cited without 
 
 *iPhone and iPad.*
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/NamedFileSeriesRouting.swift | lines: 319–320 | key: source.explorer.namedSeries.explainer -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/NamedFileSeriesRouting.swift | lines: 336–337 | key: source.explorer.namedSeries.explainer -->
 
 A named file series cited without a lot number. The repository is not stated in the citation.
 
@@ -1662,7 +1806,7 @@ A named file series cited without a lot number. The repository is not stated in 
 
 *iPhone and iPad. New in build 49 (#1514), the twin of the Mac block above. Keep the `\(holder)` placeholder. Under it the panel no longer offers the link "Department of State records at the National Archives" (review round 1), as on the Mac.*
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/NamedFileSeriesRouting.swift | lines: 316–317 | key: source.explorer.namedSeries.explainer.held -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/NamedFileSeriesRouting.swift | lines: 333–334 | key: source.explorer.namedSeries.explainer.held -->
 
 A file series the citation attributes generally to the \(holder), cited without a lot number.
 
@@ -1672,17 +1816,25 @@ A file series the citation attributes generally to the \(holder), cited without 
 
 #### A country series
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1724–1725 | key: source.explorer.countrySeries.intro | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.countrySeriesIntro | lines: 242–243 | key: source.explorer.countrySeries.intro | shared: iOS+macOS (single edit point) -->
 
-This document predates the 1906 Numerical File. Based on its dateline and FRUS chapter, it was likely filed in the digitized series below — open a roll and review the images for the document’s date.
+This document is older than the Department’s Numerical File, which began in August 1906. The app matched its dateline and FRUS chapter to the digitized series below, and says how likely each one is. Open a roll and look for the document’s date.
 
 <!-- END SOURCE: source.explorer.countrySeries.intro -->
+
+#### The heading over the rolls
+
+<!-- SOURCE: FRUSExplorer/SourceExplorer/SourceExplorerView.swift | SourceExplorerView.countrySeriesSection | lines: 1211–1212 | key: source.explorer.countrySeries.header.v2 | shared: iOS+macOS (the same key and text in MacSourceExplorerView.swift) -->
+
+Digitized Department of State Records (to August 1906)
+
+<!-- END SOURCE: source.explorer.countrySeries.header.v2 -->
 
 ---
 
 #### A country series — the serial, on a despatch
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1262–1263 | key: source.explorer.countrySeries.serial %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1264–1265 | key: source.explorer.countrySeries.serial %@ | shared: iOS+macOS (single edit point) -->
 
 Despatch No. %@
 
@@ -1694,9 +1846,9 @@ Despatch No. %@
 
 #### A country series — the serial's caption, on a despatch
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1277–1278 | key: source.explorer.countrySeries.serial.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1279–1280 | key: source.explorer.countrySeries.serial.caption | shared: iOS+macOS (single edit point) -->
 
-FRUS prints this number above the document — the post’s own serial for it. The rolls below are browsed by eye, so look for it on the images alongside the date. It is not a NARA identifier and does not resolve to a catalog record.
+FRUS prints this number above the document. It’s the post’s own number for its despatch, not the National Archives’, so look for it on the images, beside the date.
 
 <!-- END SOURCE: source.explorer.countrySeries.serial.caption -->
 
@@ -1704,7 +1856,7 @@ FRUS prints this number above the document — the post’s own serial for it. T
 
 #### A country series — the serial, on an instruction
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1259–1260 | key: source.explorer.countrySeries.serial.instruction %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1261–1262 | key: source.explorer.countrySeries.serial.instruction %@ | shared: iOS+macOS (single edit point) -->
 
 Instruction No. %@
 
@@ -1714,9 +1866,9 @@ Instruction No. %@
 
 #### A country series — the serial's caption, on an instruction
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1274–1275 | key: source.explorer.countrySeries.serial.instruction.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1276–1277 | key: source.explorer.countrySeries.serial.instruction.caption | shared: iOS+macOS (single edit point) -->
 
-FRUS prints this number above the document — the Department’s own number for its instruction to the post. The rolls below are browsed by eye, so look for it on the images alongside the date. It is not a NARA identifier and does not resolve to a catalog record.
+FRUS prints this number above the document. It’s the Department’s own number for its instruction, not the National Archives’, so look for it on the images, beside the date.
 
 <!-- END SOURCE: source.explorer.countrySeries.serial.instruction.caption -->
 
@@ -1724,7 +1876,7 @@ FRUS prints this number above the document — the Department’s own number for
 
 #### A country series — the serial, on a note or letter
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1265–1266 | key: source.explorer.countrySeries.serial.neutral %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1267–1268 | key: source.explorer.countrySeries.serial.neutral %@ | shared: iOS+macOS (single edit point) -->
 
 No. %@
 
@@ -1734,9 +1886,9 @@ No. %@
 
 #### A country series — the serial's caption, on a note or letter
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1280–1281 | key: source.explorer.countrySeries.serial.neutral.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1282–1283 | key: source.explorer.countrySeries.serial.neutral.caption | shared: iOS+macOS (single edit point) -->
 
-FRUS prints this number above the document — its sender’s own serial for it. The rolls below are browsed by eye, so look for it on the images alongside the date. It is not a NARA identifier and does not resolve to a catalog record.
+FRUS prints this number above the document. It’s the sender’s own number, not the National Archives’, so look for it on the images, beside the date.
 
 <!-- END SOURCE: source.explorer.countrySeries.serial.neutral.caption -->
 
@@ -1744,7 +1896,7 @@ FRUS prints this number above the document — its sender’s own serial for it.
 
 #### A country series — why an instruction is Likely
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1718–1719 | key: centralFiles.rationale.instructionToChiefOfMission %@ %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1750–1751 | key: centralFiles.rationale.instructionToChiefOfMission %@ %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 From the Department of State to %1$@, U.S. %2$@ to %3$@ (%4$@): an instruction.
 
@@ -1756,7 +1908,7 @@ From the Department of State to %1$@, U.S. %2$@ to %3$@ (%4$@): an instruction.
 
 #### A country series — why a minister’s letter is a despatch
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1678–1679 | key: centralFiles.rationale.despatchFromChiefOfMission %@ %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1710–1711 | key: centralFiles.rationale.despatchFromChiefOfMission %@ %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 From %1$@, U.S. %2$@ to %3$@ (%4$@), to the Department of State: a despatch.
 
@@ -1768,7 +1920,7 @@ From %1$@, U.S. %2$@ to %3$@ (%4$@), to the Department of State: a despatch.
 
 #### A country series — the U.S. legation to Mexico, writing from the United States
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1685–1686 | key: centralFiles.rationale.legationToMexico | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1717–1718 | key: centralFiles.rationale.legationToMexico | shared: iOS+macOS (single edit point) -->
 
 The U.S. legation to Mexico was in the United States when this was written, so this is likely its despatch.
 
@@ -1800,23 +1952,23 @@ Microfilm publication M820 reproduces the series. Most of its 538 file units are
 
 ### 11.6 Digitized scans
 
-#### Only the class is known — iOS
+#### Digitized Scans — part of the class is scanned, and not this file
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/SourceExplorerView.swift | lines: 1008–1013 | key: source.explorer.scans.classOnly -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.classOnlyPartlyScanned | lines: 283–284 | key: source.explorer.scans.classOnly.many | shared: iOS+macOS (single edit point) -->
 
-NARA has scanned \(count) file ranges in decimal class \(cls), but none of them covers \(fileIdentifier). The scans for this file are partial.
+NARA has scanned %1$@ file ranges in decimal class %2$@, but none covers %3$@. This class is only partly scanned.
 
-<!-- END SOURCE: source.explorer.scans.classOnly -->
+<!-- END SOURCE: source.explorer.scans.classOnly.many -->
+
+#### Digitized Scans — the same, where one range of the class is scanned
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.classOnlyPartlyScanned | lines: 281–282 | key: source.explorer.scans.classOnly.one | shared: iOS+macOS (single edit point) -->
+
+NARA has scanned %1$@ file range in decimal class %2$@, but it doesn’t cover %3$@. This class is only partly scanned.
+
+<!-- END SOURCE: source.explorer.scans.classOnly.one -->
 
 ---
-
-#### Only the class is known — macOS
-
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 2325–2330 | key: source.explorer.scans.classOnlyMac -->
-
-NARA has scanned \(count) file ranges in this decimal class, but none of them covers \(fileIdentifier). The scans for this file are partial.
-
-<!-- END SOURCE: source.explorer.scans.classOnlyMac -->
 
 ---
 
@@ -1824,9 +1976,9 @@ NARA has scanned \(count) file ranges in this decimal class, but none of them co
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 2313–2319 | key: source.explorer.scans.multiple | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.overlappingScans | lines: 268–269 | key: source.explorer.scans.multiple | shared: iOS+macOS (single edit point) -->
 
-\(ranges.count) scanned file ranges contain \(fileIdentifier). They are listed narrowest first. NARA digitized this file in overlapping sets, so the widest range is not wrong. The narrowest is simply the most specific.
+NARA’s scans overlap here, and \(ranges) of its scanned file ranges cover \(fileIdentifier). The narrowest comes first, because it’s the most specific.
 
 <!-- END SOURCE: source.explorer.scans.multiple -->
 
@@ -1834,7 +1986,7 @@ NARA has scanned \(count) file ranges in this decimal class, but none of them co
 
 #### What a scan range does and does not tell you
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerPanels.swift | lines: 33–37 | key: source.explorer.scans.caveat -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerPanels.swift | lines: 35–39 | key: source.explorer.scans.caveat -->
 
 This is the scan of the file range the citation falls in, not of this document. The document is somewhere inside it.
 
@@ -1846,7 +1998,7 @@ This is the scan of the file range the citation falls in, not of this document. 
 
 #### Matched on the record group alone
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CatalogQueryEvidence.swift | lines: 162–167 | key: source.explorer.nara.candidates.recordGroupOnly -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CatalogQueryEvidence.swift | lines: 183–188 | key: source.explorer.nara.candidates.recordGroupOnly -->
 
 Matched by keyword within record group \(recordGroup). The record group is the one cited; nothing here ties these records to the series cited. Check the series title and dates before citing.
 
@@ -1856,9 +2008,9 @@ Matched by keyword within record group \(recordGroup). The record group is the o
 
 #### Matched on the collection name alone
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CatalogQueryEvidence.swift | lines: 169–174 | key: source.explorer.nara.candidates.collectionNameOnly -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CatalogQueryEvidence.swift | lines: 190–195 | key: source.explorer.nara.candidates.collectionNameOnly -->
 
-Searched on the repository and collection names only — no catalog identifier constrains these results to the collection cited. Treat them as leads, and prefer the finding aid above.
+The app searched by the names of the library and the collection alone, so these records may not belong to the collection cited. Treat them as leads.
 
 <!-- END SOURCE: source.explorer.nara.candidates.collectionNameOnly -->
 
@@ -1866,7 +2018,7 @@ Searched on the repository and collection names only — no catalog identifier c
 
 #### An unverified manual search
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1328–1329 | key: source.explorer.manualSearch.unverified.detail -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1355–1356 | key: source.explorer.manualSearch.unverified.detail -->
 
 From a manual search. Not checked against the cited lot number or record group.
 
@@ -1876,7 +2028,7 @@ From a manual search. Not checked against the cited lot number or record group.
 
 #### What an export says about a manual search
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CatalogQueryEvidence.swift | lines: 135–139 | key: source.explorer.manualSearch.exportCaveat -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CatalogQueryEvidence.swift | lines: 156–160 | key: source.explorer.manualSearch.exportCaveat -->
 
 NOTE: Result of a manual free-text search. It has not been checked against the cited lot number or record group.
 
@@ -1888,19 +2040,27 @@ NOTE: Result of a manual free-text search. It has not been checked against the c
 
 #### Why these collections are listed together
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | lines: 714–715 | key: collection.detail.related.footer -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | lines: 718–719 | key: collection.detail.related.footer -->
 
-These collections appear alongside this one in the same volumes’ source lists. Ranking uses the overlap coefficient, so a broad umbrella record does not dominate. The link is at volume level: both collections fed the same compilation. It does not mean the same documents cite both.
+These collections are cited in the same volumes as this one, in a list of sources or in a document’s source note. Each bar shows what share of the less-cited collection’s volumes cite both, and the largest share comes first. The same volume doesn’t mean the same documents.
 
 <!-- END SOURCE: collection.detail.related.footer -->
+
+#### Archival Collections — nothing matches the search
+
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionBrowserView.swift | CollectionBrowserView | lines: 207–208 | key: collection.browser.empty.detail | shared: iOS+macOS (single edit point) -->
+
+No collection’s name, other spellings, or lot number matches your search.
+
+<!-- END SOURCE: collection.browser.empty.detail -->
 
 ---
 
 #### No related collections
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 2572–2573 | key: source.explorer.related.empty.noNeighbors | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 322–323 | key: source.explorer.related.empty.noNeighbors | shared: iOS+macOS (single edit point) -->
 
-No other indexed documents cite this archival source. Index more volumes to surface related documents.
+No other document in your indexed volumes cites this archival source. You can index more volumes and look again.
 
 <!-- END SOURCE: source.explorer.related.empty.noNeighbors -->
 
@@ -1908,11 +2068,43 @@ No other indexed documents cite this archival source. Index more volumes to surf
 
 #### This citation matched no collection
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 2581–2582 | key: source.explorer.related.empty.unmatched | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 311–312 | key: source.explorer.related.empty.unmatched | shared: iOS+macOS (single edit point) -->
 
-This source note doesn’t cite a recognized lot file, central file, or presidential library, so related documents can’t be matched.
+The app can’t match this source note to other documents. It matches a lot number, a central-files number, a film number, a CIA job number, a series in a record group, or a library’s collection.
 
 <!-- END SOURCE: source.explorer.related.empty.unmatched -->
+
+#### Archival Neighbors in Source Explorer — a document with no source note
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 314–315 | key: source.explorer.related.empty.noSourceNote | shared: iOS+macOS (single edit point) -->
+
+This document has no source note, so the app can’t match it to other documents.
+
+<!-- END SOURCE: source.explorer.related.empty.noSourceNote -->
+
+#### Archival Neighbors in Source Explorer — the search index didn’t answer
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.neighborsUnavailable | lines: 329–330 | key: source.explorer.related.empty.failed | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t look for archival neighbors, because the search index didn’t answer. Close Source Explorer and open it again.
+
+<!-- END SOURCE: source.explorer.related.empty.failed -->
+
+#### Archival Neighbors — under a list that leaves out one
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.neighborsNotShown | lines: 380–381 | key: source.explorer.related.overflow.one | shared: iOS+macOS (single edit point) -->
+
+Not shown: %@ more document that shares this source.
+
+<!-- END SOURCE: source.explorer.related.overflow.one -->
+
+#### Archival Neighbors — under a list that leaves out several
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.neighborsNotShown | lines: 382–383 | key: source.explorer.related.overflow.many | shared: iOS+macOS (single edit point) -->
+
+Not shown: %@ more documents that share this source.
+
+<!-- END SOURCE: source.explorer.related.overflow.many -->
 
 ---
 
@@ -1920,9 +2112,9 @@ This source note doesn’t cite a recognized lot file, central file, or presiden
 
 *Shown under the Subject-Numeric File panel when the Archival Neighbors list is empty and the citation's file (`POL 27 VIET S`) was searched for: a note worded through the Department whose designation the app stored, or one worded through the National Archives whose designation the app reads as a class.*
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 2575–2576 | key: source.explorer.related.empty.subjectNumeric | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 305–306 | key: source.explorer.related.empty.subjectNumeric | shared: iOS+macOS (single edit point) -->
 
-This source note cites the Subject-Numeric File. No other indexed document was matched to the same file. Index more volumes to surface related documents.
+This source note cites the Subject-Numeric File, and no other document in your indexed volumes cites the same file. You can index more volumes and look again.
 
 <!-- END SOURCE: source.explorer.related.empty.subjectNumeric -->
 
@@ -1932,9 +2124,9 @@ This source note cites the Subject-Numeric File. No other indexed document was m
 
 *Shown under the same panel when there was nothing to search for: a designation the app does not read as a class (`POL FR-US`, `ORG 4–COMM`, `AID (US) S VIET`), a citation that gives only its block of years, or a note whose first sentence the app reads another way. Indexing more volumes does not change it.*
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 2578–2579 | key: source.explorer.related.empty.subjectNumeric.unkeyed | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 308–309 | key: source.explorer.related.empty.subjectNumeric.unkeyed | shared: iOS+macOS (single edit point) -->
 
-This source note cites the Subject-Numeric File, but not in a form the app can match on, so documents from the same file can’t be matched.
+This source note cites the Subject-Numeric File, but not in a form the app can match to other documents.
 
 <!-- END SOURCE: source.explorer.related.empty.subjectNumeric.unkeyed -->
 
@@ -2016,33 +2208,106 @@ Some of these citations come from an “Ibid.” — the editor wrote the archiv
 
 *Build 44's flagship (#1086–#1097): an Archives Visit turns documents' source notes and their
 footnotes' citations to unprinted material into a prioritized plan for a research trip. The prose
-below is the feature's entire editorial voice — the two-claims vocabulary (**drawn from** = the
-document's own source note; **pointed at** = a footnote citing something unprinted) and the rule
+below is the feature's entire editorial voice — the names of its two counts, which the packet prints
+too since row L175, your answer 818 (**published from this file** = the document's own source note;
+**cited in footnotes** = a footnote citing something unprinted), and the rule
 that the two counts are NEVER added are stated in the info popover and echoed by every footer.
-Edits must keep that vocabulary consistent across all the blocks in this section, and must keep
-the sparsity disclosure honest: pointed-at references exist on only ~11% of documents corpus-wide,
-so a thin list is expected — sparse data, not a failed scan. The trip-packet sheet (15.6) predates
+Edits must keep those names consistent across all the blocks in this section, and must keep
+the sparsity disclosure honest: such footnotes are on about 13% of the series' documents, most of them
+from 1946 or later, so a plan of earlier documents may show few. The trip-packet sheet (15.6) predates
 the feature but was rescoped by Phase 0 (#1088) and its empty states rewritten.*
 
 ### 15.1 The plan list, and the Mac manager window
 
 #### Empty state — title
 <!-- Shared: the same key is used by ArchiveVisitListView (iOS) and MacArchiveVisitManagerView. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitListView.swift | lines: 95–96 | key: archiveVisit.empty.title -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitListView.swift | lines: 96–97 | key: archiveVisit.empty.title -->
 
 No Archives Visits
 
 <!-- END SOURCE: archiveVisit.empty.title -->
 
 #### Empty state — detail
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitListView.swift | lines: 99–100 | key: archiveVisit.empty.detail -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitListView.swift | lines: 100–101 | key: archiveVisit.empty.detail -->
 
-An Archives Visit uses information drawn from documents’ source notes to generate a draft research-trip plan. Seed one from Source Explorer, Archival Neighbors, a collection, or a project — or start empty below.
+An Archives Visit uses information drawn from documents’ source notes and footnotes to generate a draft research-trip plan. Seed one from Source Explorer, Archival Neighbors, a collection, or a project — or start empty below.
 
 <!-- END SOURCE: archiveVisit.empty.detail -->
 
+#### Add to Archives Visit — its top line, for source notes and references
+
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 152–153 | key: archiveVisit.picker.adding.both.many | shared: iOS+macOS (single edit point) -->
+
+Adding %1$@ documents: their archival sources and unprinted references, %2$@
+
+<!-- END SOURCE: archiveVisit.picker.adding.both.many -->
+
+#### The same, with one document
+
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 150–151 | key: archiveVisit.picker.adding.both.one | shared: iOS+macOS (single edit point) -->
+
+Adding %1$@ document: its archival source and unprinted references, %2$@
+
+<!-- END SOURCE: archiveVisit.picker.adding.both.one -->
+
+#### Add to Archives Visit — its top line, for source notes alone
+
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 160–161 | key: archiveVisit.picker.adding.source.many | shared: iOS+macOS (single edit point) -->
+
+Adding %1$@ documents: their archival sources, %2$@
+
+<!-- END SOURCE: archiveVisit.picker.adding.source.many -->
+
+#### The same, with one document
+
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 158–159 | key: archiveVisit.picker.adding.source.one | shared: iOS+macOS (single edit point) -->
+
+Adding %1$@ document: its archival source, %2$@
+
+<!-- END SOURCE: archiveVisit.picker.adding.source.one -->
+
+#### Add to Archives Visit — its top line, for references alone
+
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 168–169 | key: archiveVisit.picker.adding.refs.many | shared: iOS+macOS (single edit point) -->
+
+Adding %1$@ documents: their unprinted references, %2$@
+
+<!-- END SOURCE: archiveVisit.picker.adding.refs.many -->
+
+#### The same, with one document
+
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 166–167 | key: archiveVisit.picker.adding.refs.one | shared: iOS+macOS (single edit point) -->
+
+Adding %1$@ document: its unprinted references, %2$@
+
+<!-- END SOURCE: archiveVisit.picker.adding.refs.one -->
+
+#### After it, from a collection’s page
+
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.fetchCitingDocumentsForPlan | lines: 656–657 | key: archiveVisit.basis.unit %@ | shared: iOS+macOS (single edit point) -->
+
+from the documents that cite “%@”
+
+<!-- END SOURCE: archiveVisit.basis.unit %@ -->
+
+#### After it, from a collection’s page, where the app read only some of its documents
+
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.fetchCitingDocumentsForPlan | lines: 651–652 | key: archiveVisit.basis.unit.partial.many | shared: iOS+macOS (single edit point) -->
+
+from the first %2$@ of %1$@ documents that cite “%3$@”
+
+<!-- END SOURCE: archiveVisit.basis.unit.partial.many -->
+
+#### The same, with one document
+
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.fetchCitingDocumentsForPlan | lines: 649–650 | key: archiveVisit.basis.unit.partial.one | shared: iOS+macOS (single edit point) -->
+
+from the first %2$@ of %1$@ document that cites “%3$@”
+
+<!-- END SOURCE: archiveVisit.basis.unit.partial.one -->
+
 #### List footer — what a plan is
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitListView.swift | lines: 106–107 | key: archiveVisit.list.footer -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitListView.swift | lines: 107–108 | key: archiveVisit.list.footer -->
 
 An Archives Visit is an initial draft of a plan for consulting the records behind these documents — what to see, in what order, at which repository. The whole plan syncs to your other devices.
 
@@ -2050,7 +2315,7 @@ An Archives Visit is an initial draft of a plan for consulting the records behin
 
 #### Per-plan coverage line
 <!-- Placeholder note: keep `\(indexed.formatted())` and `\(CountCopy.documents(seeds.count))` intact. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitListView.swift | lines: 193–194 | key: archiveVisit.coverage.v3 -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitListView.swift | lines: 177–178 | key: archiveVisit.coverage.v3 -->
 
 \(indexed.formatted()) of \(CountCopy.documents(seeds.count)) indexed on this device
 
@@ -2067,7 +2332,7 @@ No Archives Visit Selected
 
 <!-- SOURCE: FRUSExplorer/TripPacket/MacArchiveVisitManagerView.swift | lines: 178–179 | key: archiveVisit.mac.noSelection.detail -->
 
-Choose a plan from the picker in the toolbar, or create a new one. Plans can also be seeded from Source Explorer, Archival Neighbors, a collection, or a project.
+Create a plan, or choose one from the picker in the toolbar. Plans can also be seeded from Source Explorer, Archival Neighbors, a collection, or a project.
 
 <!-- END SOURCE: archiveVisit.mac.noSelection.detail -->
 
@@ -2076,7 +2341,7 @@ Choose a plan from the picker in the toolbar, or create a new one. Plans can als
      sites, one string each — a change to the defaultValue must be made in all three). The message
      draws the sync boundary: the plan's own data goes, from every device; documents and volumes
      are untouched. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 363–364 | key: archiveVisit.delete.message -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitListView.swift | lines: 296–297 | key: archiveVisit.delete.message -->
 
 This deletes the plan, its priority tiers, and its per-target notes — from your other devices too, after sync. Documents and volumes are untouched.
 
@@ -2086,7 +2351,7 @@ This deletes the plan, its priority tiers, and its per-target notes — from you
 
 #### The summary line
 <!-- Placeholder note: keep `\(ArchiveVisitCounts.targets(targets))` and `\(ArchiveVisitCounts.repositories(repositories))` intact. -->
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | lines: 105–106 | key: archiveVisit.editor.summary.v3 -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | lines: 130–131 | key: archiveVisit.editor.summary.v3 -->
 
 \(ArchiveVisitCounts.targets(targets)) across \(ArchiveVisitCounts.repositories(repositories)).
 
@@ -2094,49 +2359,128 @@ This deletes the plan, its priority tiers, and its per-target notes — from you
 
 <!-- END SOURCE: archiveVisit.editor.summary.v3 -->
 
-#### The coverage caveat
-<!-- Phase 4's honesty line: targets derive from the search index, so unindexed seeding documents
-     can silently contribute nothing. Placeholder note: keep `\(derived.indexedDocumentCount.formatted())`
-     and `\(seeding)` intact. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 793–794 | key: archiveVisit.editor.coverage.v3 -->
+#### The plan’s first line — none of its targets is at a repository
 
-\(derived.indexedDocumentCount.formatted()) of \(seeding) indexed on this device — targets from unindexed documents may be missing below.
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | ArchiveVisitCounts.editorSummary | lines: 127–128 | key: archiveVisit.editor.summary.noRepository.many | shared: iOS+macOS (single edit point) -->
 
-*`\(seeding)` is the seeding documents as a count and its noun — “1 seeding document”, “12 seeding documents” (#1374 review, round 1, where a one-document plan read “0 of 1 seeding documents”).*
+None of the %@ targets is placed at a repository.
 
-<!-- END SOURCE: archiveVisit.editor.coverage.v3 -->
+<!-- END SOURCE: archiveVisit.editor.summary.noRepository.many -->
+
+#### The same, with two targets
+
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | ArchiveVisitCounts.editorSummary | lines: 125–126 | key: archiveVisit.editor.summary.noRepository.two | shared: iOS+macOS (single edit point) -->
+
+Neither of the 2 targets is placed at a repository.
+
+<!-- END SOURCE: archiveVisit.editor.summary.noRepository.two -->
+
+#### The same, with one target
+
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | ArchiveVisitCounts.editorSummary | lines: 122–123 | key: archiveVisit.editor.summary.noRepository.one | shared: iOS+macOS (single edit point) -->
+
+The one target isn’t placed at a repository.
+
+<!-- END SOURCE: archiveVisit.editor.summary.noRepository.one -->
+
+#### The Targets list — the group for records the Department of State still holds
+
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | ArchiveVisitCounts.stateDepartmentSectionHeading | lines: 71–71 | key: archiveVisit.section.stateDepartment | shared: iOS+macOS (single edit point) -->
+
+Still at the Department of State
+
+<!-- END SOURCE: archiveVisit.section.stateDepartment -->
+
+#### Under that heading
+
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | ArchiveVisitCounts.stateDepartmentSectionNote | lines: 76–77 | key: archiveVisit.section.stateDepartment.note | shared: iOS+macOS (single edit point) -->
+
+NARA says that the Department of State still holds its central files from 1980 on, and NARA sends requests for film numbers from P80 on there too. To see these records, send the Department a request under the Freedom of Information Act.
+
+<!-- END SOURCE: archiveVisit.section.stateDepartment.note -->
+
+#### How much of a plan is indexed here — some of it
+<!-- Phase 4's honesty line: targets derive from the search index, so a document that isn't indexed here
+     can silently contribute nothing. In the packet's words since row L175 (your answer 816), with one
+     of the two sentences below after it. Placeholder note: keep %2$@, the plan's documents, and %1$@,
+     the ones indexed here. -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.coverage | lines: 51–52 | key: archiveVisit.editor.coverage.some.many | shared: iOS+macOS (single edit point) -->
+
+Of the %2$@ documents this plan is built from, %1$@ are indexed on this device.
+
+<!-- END SOURCE: archiveVisit.editor.coverage.some.many -->
+
+#### How much of a plan is indexed here — one of its documents
+
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.coverage | lines: 49–50 | key: archiveVisit.editor.coverage.some.one | shared: iOS+macOS (single edit point) -->
+
+Of the %2$@ documents this plan is built from, %1$@ is indexed on this device.
+
+<!-- END SOURCE: archiveVisit.editor.coverage.some.one -->
+
+#### After it, where several documents aren’t indexed
+
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.coverage | lines: 58–59 | key: archiveVisit.editor.coverage.missing.many | shared: iOS+macOS (single edit point) -->
+
+Targets from the other %@ may be missing.
+
+<!-- END SOURCE: archiveVisit.editor.coverage.missing.many -->
+
+#### After it, where one document isn’t indexed
+
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.coverage | lines: 56–57 | key: archiveVisit.editor.coverage.missing.one | shared: iOS+macOS (single edit point) -->
+
+Targets from the other document may be missing.
+
+<!-- END SOURCE: archiveVisit.editor.coverage.missing.one -->
+
+#### How much of a plan is indexed here — none of it
+
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.coverage | lines: 44–45 | key: archiveVisit.editor.coverage.none.many | shared: iOS+macOS (single edit point) -->
+
+None of the %@ documents this plan is built from are indexed on this device, so their targets may be missing.
+
+<!-- END SOURCE: archiveVisit.editor.coverage.none.many -->
+
+#### How much of a plan is indexed here — its one document isn’t
+
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.coverage | lines: 42–43 | key: archiveVisit.editor.coverage.none.one | shared: iOS+macOS (single edit point) -->
+
+The one document this plan is built from isn’t indexed on this device, so its targets may be missing.
+
+<!-- END SOURCE: archiveVisit.editor.coverage.none.one -->
 
 #### Deriving
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 420–421 | key: archiveVisit.editor.deriving -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 472–473 | key: archiveVisit.editor.deriving -->
 
 Deriving research targets from the plan’s documents…
 
 <!-- END SOURCE: archiveVisit.editor.deriving -->
 
 #### No documents seeded
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 755–756 | key: archiveVisit.editor.noSeeds.title -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 810–811 | key: archiveVisit.editor.noSeeds.title -->
 
 No documents seeded
 
 <!-- END SOURCE: archiveVisit.editor.noSeeds.title -->
 
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 759–760 | key: archiveVisit.editor.noSeeds.detail -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 814–815 | key: archiveVisit.editor.noSeeds.detail -->
 
-Seed this plan from Source Explorer, Archival Neighbors, a collection, or a project — each surface offers Add to Archives Visit.
+Seed this plan from Source Explorer, Archival Neighbors, or a collection. Each can add its documents to an Archives Visit. If the plan belongs to a project, choose Re-seed from Project in its menu.
 
 <!-- END SOURCE: archiveVisit.editor.noSeeds.detail -->
 
 #### Documents seeded, no targets derived
 <!-- Two different empty states, and the difference is the diagnosis: `noTargets` means derivation
-     ran and found nothing placeable; `allOff` means the reader switched every contribution off.
+     ran and found no target; `allOff` means the reader switched every contribution off.
      Neither may be blurred into a generic "nothing here". -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1313–1314 | key: archiveVisit.editor.noTargets -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1387–1388 | key: archiveVisit.editor.noTargets -->
 
-No targets derive from these documents on this device — their volumes may not be indexed yet, or their source notes name nothing the app can place.
+The app finds no targets for these documents. Their volumes may not be indexed on this device, or what’s switched on for them may name no records. Look under Documents to see what each one offers.
 
 <!-- END SOURCE: archiveVisit.editor.noTargets -->
 
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1310–1311 | key: archiveVisit.editor.allOff -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1384–1385 | key: archiveVisit.editor.allOff -->
 
 Every document’s contributions are switched off — turn a document’s archival source or unprinted references back on under Documents.
 
@@ -2146,10 +2490,10 @@ Every document’s contributions are switched off — turn a document’s archiv
 <!-- On the Mac the plan editor's toolbar draws Filter, Export packet, About research targets and
      the ⋯ menu as icons alone, so each one's tooltip is where it says what it does (#1378 and its
      review). This one names what the Filter menu narrows; keep it in step with the menu's four
-     controls (Repository, Tier, Claim, Included only). -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.filterToolbarMenu | lines: 670–671 | key: archiveVisit.filter.menu.help | shared: macOS only -->
+     controls (Repository, Tier, Named In, Included only). -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.filterToolbarMenu | lines: 726–727 | key: archiveVisit.filter.menu.help | shared: macOS only -->
 
-Narrow the Targets list by repository, tier or claim, or hide the targets excluded from the packet
+Narrow the Targets list by repository, by tier, or by where a target is named, or hide the targets excluded from the packet
 
 <!-- END SOURCE: archiveVisit.filter.menu.help -->
 
@@ -2159,18 +2503,18 @@ Narrow the Targets list by repository, tier or claim, or hide the targets exclud
      is shared with the iPhone menu's item and the Mac ⋯ menu's, and the macOS manual names it —
      keep all three one wording. SwiftUI draws a tooltip on the Mac alone: where iOS shows this
      button, it is VoiceOver's hint and nothing a sighted reader sees. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.exportToolbarItem | lines: 495–496 | key: archiveVisit.editor.export.help | shared: iOS+macOS (single edit point — the Mac's tooltip; VoiceOver's hint alone at regular width, on iPad and on a large iPhone in landscape) -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.exportToolbarItem | lines: 548–549 | key: archiveVisit.editor.export.help | shared: iOS+macOS (single edit point — the Mac's tooltip; VoiceOver's hint alone at regular width, on iPad and on a large iPhone in landscape) -->
 
-Open this plan’s packet — its research targets, repository visit-planning links and inquiry email drafts — to share as plain text or as a PDF
+Open this plan’s packet, with its research targets, repository visit-planning links, and inquiry email drafts, to share as plain text or as a PDF
 
 <!-- END SOURCE: archiveVisit.editor.export.help -->
 
 #### Toolbar tooltip — About research targets
 <!-- It names what the §15.3 popover explains; keep it in step with that popover. As with Export
      packet, iOS reads it as VoiceOver's hint and draws nothing. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.infoToolbarItem | lines: 526–527 | key: archiveVisit.editor.about.help | shared: iOS+macOS (single edit point — the Mac's tooltip; VoiceOver's hint alone at regular width, on iPad and on a large iPhone in landscape) -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.infoToolbarItem | lines: 579–580 | key: archiveVisit.editor.about.help | shared: iOS+macOS (single edit point — the Mac's tooltip; VoiceOver's hint alone at regular width, on iPad and on a large iPhone in landscape) -->
 
-What a research target is, what Drawn from and Pointed at mean, and why their counts are never added
+What a research target is, what its two counts mean, and why they are never added
 
 <!-- END SOURCE: archiveVisit.editor.about.help -->
 
@@ -2178,40 +2522,41 @@ What a research target is, what Drawn from and Pointed at mean, and why their co
 <!-- It lists the Mac ⋯ menu's items, Export packet first, because the menu is where the packet is
      when the window is too narrow to show its button. Mac only: iPad's ⋯ menu holds neither Export
      packet nor Rename. Re-seed from Project appears only for a plan that belongs to a project. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.moreToolbarItem | lines: 544–545 | key: archiveVisit.editor.more.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.moreToolbarItem | lines: 600–601 | key: archiveVisit.editor.more.help | shared: macOS only -->
 
-Export packet, Rename, Priority Tiers, Duplicate and Delete, and Re-seed from Project for a plan that belongs to a project
+Export packet, Rename, Priority Tiers, Duplicate, and Delete. A plan that belongs to a project also has Re-seed from Project.
 
 <!-- END SOURCE: archiveVisit.editor.more.help -->
 
 ### 15.3 The info popover ("About research targets")
 
 #### Title
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 685–686 | key: archiveVisit.info.title -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 741–742 | key: archiveVisit.info.title -->
 
 About research targets
 
 <!-- END SOURCE: archiveVisit.info.title -->
 
 #### Body — the two claims, and the never-summed rule
-<!-- The feature's defining paragraph. "The two counts are never added because they answer
-     different questions" is owner decision 1b's rule stated to the reader; the last sentence
-     explains why a plan stays correct as volumes index (stored rows are only the reader's own
-     tiers/notes/exclusions — everything else re-derives). Both must survive editing. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 688–689 | key: archiveVisit.info.body -->
+<!-- The feature's defining paragraph. “The two counts are never added, because they answer different
+     questions” is owner decision 1b's rule stated to the reader; the last sentence explains why a plan
+     stays correct as volumes index (stored rows are only the reader's own tiers/notes/exclusions —
+     everything else re-derives). Both must survive editing. The two names in it are the ones a target's
+     row prints, and the packet (row L175, your answer 818). -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 744–745 | key: archiveVisit.info.body -->
 
-A target is one archival unit under one claim. Drawn from: the document was published from this file — its own source note. Pointed at: the document’s footnotes cite this, unprinted. One document can seed several targets, each prioritized on its own; the two counts are never added because they answer different questions. A row is stored only once you give it a tier, a note, or an exclusion — the rest derives from the document seeds each time, so it always reflects the current app index.
+A target is one archival unit, such as a lot file or a central-file class. “Published from this file” counts the documents whose own source notes name it. “Cited in footnotes” counts the footnotes that cite something there that FRUS doesn’t print. A target can have either or both, and the two counts are never added, because they answer different questions. One document can seed several targets, each prioritized on its own. A row is stored only once you give it a tier, a note, or an exclusion — the rest derives from the document seeds each time, so it always reflects the current app index.
 
 <!-- END SOURCE: archiveVisit.info.body -->
 
 #### The corpus sparsity disclosure
-<!-- The corpus-wide number is literal in the string (35,749 of 321,749, measured over a full
-     index at version 76 for L63, which took a footnote's central-file class into the count; it read
-     13,750 of 316,839 before) — if the index is ever rebuilt over a different corpus it must be
-     re-measured, not assumed. "Sparse data, not a failed scan" is the sentence doing the work. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 691–692 | key: archiveVisit.info.sparsity -->
+<!-- “One in eight” is 41,603 of the series' 321,749 documents, and 88% of those are from 1946 or later,
+     measured over a full index at version 81 (row L175, your answer 816). If the index is ever rebuilt
+     over a different corpus, measure both again. The footer under Documents (15.5) and both manuals
+     give the same share, as 13%. -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 747–748 | key: archiveVisit.info.sparsity -->
 
-Footnote references to unprinted material exist on only about 11% of documents corpus-wide (measured over the full index: 35,749 of 321,749), so a thin pointed-at list is expected — sparse data, not a failed scan.
+About one FRUS document in eight has a footnote that cites unprinted records the app can list as targets. Most of those documents are from 1946 or later, so a plan of earlier documents may show few.
 
 <!-- END SOURCE: archiveVisit.info.sparsity -->
 
@@ -2219,7 +2564,7 @@ Footnote references to unprinted material exist on only about 11% of documents c
 <!-- Phase 4's device-local companion: beside the corpus claim, never replacing it — the two
      describe different populations. Placeholder note: keep both `\(sparsity.…formatted())`
      interpolations intact. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1358–1361 | keys: archiveVisit.info.sparsity.measured.v2.one, archiveVisit.info.sparsity.measured.v2.many -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1432–1435 | keys: archiveVisit.info.sparsity.measured.v2.one, archiveVisit.info.sparsity.measured.v2.many -->
 
 **One:** On this device: %1$@ of %2$@ carries such references.
 
@@ -2230,14 +2575,14 @@ Footnote references to unprinted material exist on only about 11% of documents c
 ### 15.4 Targets — tiers, orphans, substitution
 
 #### Tiers footer
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1755–1756 | key: archiveVisit.tiers.footer -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1809–1810 | key: archiveVisit.tiers.footer -->
 
 Targets without a tier stay in Unprioritized, always listed last. An unlabeled tier reads “Priority 1.”
 
 <!-- END SOURCE: archiveVisit.tiers.footer -->
 
 #### Delete Tier — the alert’s message
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitTierSheet.tierDeleteMessage(targets:) | lines: 1857–1864 | keys: archiveVisit.tiers.delete.message.none, archiveVisit.tiers.delete.message.one, archiveVisit.tiers.delete.message.many -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitTierSheet.tierDeleteMessage(targets:) | lines: 1899–1906 | keys: archiveVisit.tiers.delete.message.none, archiveVisit.tiers.delete.message.one, archiveVisit.tiers.delete.message.many -->
 
 **None:** It has no targets. Nothing is removed from the plan.
 
@@ -2248,11 +2593,12 @@ Targets without a tier stay in Unprioritized, always listed last. An unlabeled t
 <!-- END SOURCE: archiveVisit.tiers.delete.message -->
 
 #### An orphaned stored target
-<!-- A stored row whose target no longer derives from the current seeds. "It never deletes itself"
-     is the promise: the reader's tier and note survive reseeding until they remove them. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1249–1250 | key: archiveVisit.orphan.caption -->
+<!-- A stored row whose target nothing in the plan leads to on this device. The app can't tell why, so
+     the text gives both reasons. “The app keeps your tier, note, or exclusion until you remove it” is
+     the promise: they survive reseeding. -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1313–1314 | key: archiveVisit.orphan.caption -->
 
-Stored target — no longer derives from this plan’s current seeds. Kept with your tier and notes; it never deletes itself.
+None of this plan’s documents leads to this target on this device. A volume may not be indexed here, or you may have removed or switched off the document it came from. The app keeps your tier, note, or exclusion until you remove it.
 
 <!-- END SOURCE: archiveVisit.orphan.caption -->
 
@@ -2262,65 +2608,109 @@ Stored target — no longer derives from this plan’s current seeds. Kept with 
      subject number joins its file's target. The target shows its own row's tier, note and exclusion,
      or else the first created; this one is listed under Stored targets. %@ is the target's title, and
      the app moves the comma after it inside the closing quotation mark (row L169, your answer 728). -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1257–1258 | key: archiveVisit.superseded.caption %@ -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1321–1322 | key: archiveVisit.superseded.caption %@ -->
 
-Stored target — now part of “%@”, which shows another stored row’s tier, note and exclusion. Kept with your tier and notes; it never deletes itself.
+This target is now part of “%@”, which shows its own tier, note, or exclusion. The app keeps the ones you gave this target until you remove it.
 
 <!-- END SOURCE: archiveVisit.superseded.caption %@ -->
 
 #### …when it had excluded its own target
 <!-- Under the caption above, when the listed row had excluded the target it was. Its exclusion is
      kept with it and does not apply to the target it is now part of. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1262–1263 | key: archiveVisit.superseded.excluded -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1325–1326 | key: archiveVisit.superseded.excluded -->
 
-Excluded from the packet when it was a target of its own.
+You excluded it from the packet when it was a target of its own.
 
 <!-- END SOURCE: archiveVisit.superseded.excluded -->
 
 #### Removing an orphan
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 299–300 | key: archiveVisit.orphan.remove.message -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.removeStoredMessage | lines: 127–128 | key: archiveVisit.orphan.remove.message | shared: iOS+macOS (single edit point) -->
 
-Its tier and note are deleted — from your other devices too, after sync. Nothing else in the plan changes.
+This deletes its tier, note, or exclusion, from your other devices too, after sync. If the plan still leads to this target on another device, it stays there without them.
 
 <!-- END SOURCE: archiveVisit.orphan.remove.message -->
 
-#### The digitized-substitute hint
-<!-- Shown when part of the target's record group is digitized or microfilmed: read it that way
-     instead of pulling boxes. Keep the leading ⇄ glyph — it is the row's badge. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1002–1003 | key: archiveVisit.target.substitute -->
+#### Remove this stored target? — a target that became part of another
 
-⇄ Part of this record is digitized or filmed — read it that way instead of pulling.
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.removeStoredMessage | lines: 130–131 | key: archiveVisit.superseded.remove.message %@ | shared: iOS+macOS (single edit point) -->
+
+This deletes its tier, note, or exclusion, from your other devices too, after sync. “%@” keeps its own.
+
+<!-- END SOURCE: archiveVisit.superseded.remove.message %@ -->
+
+#### The digitized-substitute hint
+<!-- Shown when some of the target's records are digitized or microfilmed. The rule is NARA's own, from
+     its research-visit guidance. Keep the leading ⇄ glyph: it is the row's badge, and the packet's
+     summary names it. -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1056–1057 | key: archiveVisit.target.substitute -->
+
+⇄ Some of these records are digitized or on microfilm. NARA requires you to read those copies instead of the originals.
 
 <!-- END SOURCE: archiveVisit.target.substitute -->
+
+#### A document with a digitized copy
+
+*The line under each document in an opened target whose own file NARA has digitized or filmed. VoiceOver reads the words and leaves out the ⇄, here and in the line above.*
+
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.digitized | lines: 85–85 | key: archiveVisit.seeding.digitized | shared: iOS+macOS (single edit point) -->
+
+⇄ Digitized or on microfilm
+
+<!-- END SOURCE: archiveVisit.seeding.digitized -->
 
 #### A lot stated apart inside a target
 <!-- A target the National Archives holds under one series whose documents cite several lots, or a lot
      not every document cites (#1692): each lot heads its own records line and access line in the
      target's row. %1$@ is the lot as the first document citing it prints it; %2$@ is the count,
      “1 document” or “3 documents”. The lines under it are the packet's English sentences, with no key. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1021–1022 | key: archiveVisit.target.lot %@ %@ -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1077–1078 | key: archiveVisit.target.lot %@ %@ -->
 
 Lot %1$@ — %2$@
 
 <!-- END SOURCE: archiveVisit.target.lot %@ %@ -->
 
 #### An inherited (Ibid.) seeding
-<!-- The W-1b rule surfacing in the seeding detail: the citation was inherited from the preceding
-     footnote's citation, and the row says so rather than presenting the reading as a quotation. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1105–1106 | key: archiveVisit.seeding.inherited -->
+<!-- The W-1b rule surfacing in the seeding detail: the citation names no file of its own, and the row
+     says so rather than presenting the reading as a quotation. The source cited before it can be in the
+     footnote before, earlier in the same footnote, or the document's own source note. -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1164–1165 | key: archiveVisit.seeding.inherited -->
 
-Cited as “Ibid.” — inherited from the preceding footnote’s citation.
+This footnote cites the file as “Ibid.,” which refers to the source cited before it.
 
 <!-- END SOURCE: archiveVisit.seeding.inherited -->
 
 ### 15.5 The Documents tab
 
 #### Footer — the two switches
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1335–1336 | key: archiveVisit.documents.footer -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1409–1410 | key: archiveVisit.documents.footer -->
 
-Each document contributes through two kinds of annotation: its own source note (drawn from) and its footnotes’ citations to unprinted material (pointed at). References beyond FRUS exist on only about 11% of documents, and the control discloses when only one annotation type can provide Archives Visits research targets.
+Each document contributes through two kinds of annotation: its own source note and its footnotes’ citations to unprinted material. References beyond FRUS exist on only about 13% of documents, and the control discloses when only one annotation type can provide Archives Visits research targets.
 
 <!-- END SOURCE: archiveVisit.documents.footer -->
+
+#### A document whose volume isn’t indexed on this device
+
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.SeedFacts | lines: 168–169 | key: archiveVisit.document.notIndexed | shared: iOS+macOS (single edit point) -->
+
+This volume isn’t indexed on this device, so the app can’t read this document’s notes
+
+<!-- END SOURCE: archiveVisit.document.notIndexed -->
+
+#### A document with no source note
+
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.SeedFacts | lines: 151–152 | key: archiveVisit.document.noSource | shared: iOS+macOS (single edit point) -->
+
+This document carries no source note
+
+<!-- END SOURCE: archiveVisit.document.noSource -->
+
+#### A document whose footnotes add no targets
+
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.SeedFacts | lines: 159–160 | key: archiveVisit.document.noRefs | shared: iOS+macOS (single edit point) -->
+
+This document’s footnotes cite no unprinted records that the app can list as targets
+
+<!-- END SOURCE: archiveVisit.document.noRefs -->
 
 ### 15.6 The trip-packet sheet
 
@@ -2334,7 +2724,7 @@ that path and its two strings.*
 #### Empty — no documents to plan over
 <!-- SOURCE: FRUSExplorer/TripPacket/TripPacketSheet.swift | lines: 274–275 | key: packet.empty.noDocuments.message -->
 
-There are no documents here to plan over. Add documents to a collection, write a note on one, or apply a focus tag — the packet is built from the documents you have engaged with.
+This plan has no documents. Add some, and the packet will list the records behind them.
 
 <!-- END SOURCE: packet.empty.noDocuments.message -->
 
@@ -2384,7 +2774,7 @@ The inquiry drafts include what you write here.
      a research question ends in "?", and a sentence that went on after the quotation printed a
      full stop after it (#1366 review, round 2) — keep each closing ” at the end of its paragraph.
      Placeholder note: keep `\(pending.question)` and `\(pending.current)` intact. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 337–338 | key: archiveVisit.reseed.topic.message -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 385–386 | key: archiveVisit.reseed.topic.message -->
 
 The project’s research question now reads:
 
@@ -2400,13 +2790,13 @@ Replace the topic with the question?
 
 <!-- The question's cancel button. It read "Keep My Topic" until the #1366 review: the topic it
      keeps may be the project's old question, which the reader never wrote. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 330–331 | key: archiveVisit.reseed.topic.keep -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 378–379 | key: archiveVisit.reseed.topic.keep -->
 
 Keep Current Topic
 
 <!-- END SOURCE: archiveVisit.reseed.topic.keep -->
 
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1550–1551 | key: archiveVisit.reseed.topic.filled -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1622–1623 | key: archiveVisit.reseed.topic.filled -->
 
 The inquiry topic now reads the project’s research question.
 
@@ -2439,28 +2829,28 @@ The Central Files umbrella record is withheld here too, so this list and the cha
 <!-- END SOURCE: archival.allUnits.footer.umbrella -->
 
 #### Most of this era’s sourcing names a central-file number…
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.denominatorPointer | lines: 897–898 | key: archival.denominator.tryClasses -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.denominatorPointer | lines: 898–899 | key: archival.denominator.tryClasses -->
 
 Most of this era’s sourcing names a central-file number rather than a named collection — switch the unit to File numbers to rank those.
 
 <!-- END SOURCE: archival.denominator.tryClasses -->
 
 #### Most of this era’s sourcing names a collection rather than…
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.denominatorPointer | lines: 900–901 | key: archival.denominator.tryCollections -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.denominatorPointer | lines: 901–902 | key: archival.denominator.tryCollections -->
 
 Most of this era’s sourcing names a collection rather than a central-file number — switch the unit to Collections to rank those.
 
 <!-- END SOURCE: archival.denominator.tryCollections -->
 
 #### Related file numbers are ranked together. Open one for the…
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.familiesCaption | lines: 1015–1016 | key: archival.families.caption.documents -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.familiesCaption | lines: 1016–1017 | key: archival.families.caption.documents -->
 
 Related file numbers are ranked together. Open one for the exact designator a pull slip needs; its parts add up to the bar above.
 
 <!-- END SOURCE: archival.families.caption.documents -->
 
 #### Related file numbers are ranked together. Open one for the…
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.familiesCaption | lines: 1017–1018 | key: archival.families.caption.volumes -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.familiesCaption | lines: 1018–1019 | key: archival.families.caption.volumes -->
 
 Related file numbers are ranked together. Open one for the exact designator a pull slip needs. Each line counts the volumes citing that designator, so they overlap and do not add up to the bar: a volume citing two of them counts once for the group.
 
@@ -2483,21 +2873,21 @@ Footnotes in the volumes covering %1$@ — %2$@ of them — point at unprinted m
 <!-- END SOURCE: archival.ranking.caption.pointers %@ %@ %@ -->
 
 #### When one collection entered the published record, and how…
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.perCollectionTimingPointer | lines: 1300–1301 | key: archival.collections.timingPointer -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.perCollectionTimingPointer | lines: 1301–1302 | key: archival.collections.timingPointer -->
 
 When one collection entered the published record, and how long the editors kept returning to it, is on that collection’s own record, under Cited Over Time.
 
 <!-- END SOURCE: archival.collections.timingPointer -->
 
 #### Unprinted pointers are unavailable in this build — the…
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.collectionsConditionalCaveats | lines: 1349–1350 | key: archival.caveats.noExternalIndex -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.collectionsConditionalCaveats | lines: 1350–1351 | key: archival.caveats.noExternalIndex -->
 
 Unprinted pointers are unavailable in this build — the bundled external-citation index did not load.
 
 <!-- END SOURCE: archival.caveats.noExternalIndex -->
 
 #### Where these figures come from, what each count measures…
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.methodPointer | lines: 1361–1362 | key: archival.caveats.pointer -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.methodPointer | lines: 1362–1363 | key: archival.caveats.pointer -->
 
 Where these figures come from, what each count measures, and how coverage changes by era — in About These Figures, above.
 
@@ -2606,19 +2996,59 @@ jointly supplied documents not counted
 
 *Central-file routing rationales (the sentence that says why a document went to the series it did), the NARA lookup's strategy hints and key warnings, and the collection record's timeline narratives and footers. §11 carries the panel prose already mirrored.*
 
-#### No documents in your indexed volumes cite this archival…
-<!-- SOURCE: FRUSExplorer/SourceExplorer/ArchivalNeighborsSheet.swift | ArchivalNeighborsContent.emptyDetail | lines: 423–424 | key: archivalNeighbors.empty.detail -->
+#### No document in your indexed volumes cites this archival…
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 369–370 | key: archivalNeighbors.empty.detail | shared: iOS+macOS (single edit point) -->
 
-No documents in your indexed volumes cite this archival source — indexing more volumes may surface some.
+No document in your indexed volumes cites this archival source. You can index more volumes and look again.
 
 <!-- END SOURCE: archivalNeighbors.empty.detail -->
 
-#### No documents in this scope cite this archival source…
-<!-- SOURCE: FRUSExplorer/SourceExplorer/ArchivalNeighborsSheet.swift | ArchivalNeighborsContent.emptyDetail | lines: 426–427 | key: archivalNeighbors.empty.detail.scoped -->
+#### No document in this scope cites this archival source.…
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 366–367 | key: archivalNeighbors.empty.detail.scoped | shared: iOS+macOS (single edit point) -->
 
-No documents in this scope cite this archival source — switch to All volumes to search the whole index.
+No document in this scope cites this archival source. Choose All volumes to search everything you’ve indexed.
 
 <!-- END SOURCE: archivalNeighbors.empty.detail.scoped -->
+
+#### An empty Archival Neighbors list — opened from a document, in one volume or subseries
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 361–362 | key: archivalNeighbors.empty.scoped.document | shared: iOS+macOS (single edit point) -->
+
+No other document in this scope cites this archival source. Choose All volumes to search everything you’ve indexed.
+
+<!-- END SOURCE: archivalNeighbors.empty.scoped.document -->
+
+#### An empty Archival Neighbors list — the document gives nothing to match on
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 355–356 | key: archivalNeighbors.empty.unmatched | shared: iOS+macOS (single edit point) -->
+
+The app can’t match this document to others. For that, it needs a source note with a lot number, a central-files number, a film number, a CIA job number, a series in a record group, or a library’s collection.
+
+<!-- END SOURCE: archivalNeighbors.empty.unmatched -->
+
+#### An empty Archival Neighbors list — the search index didn’t answer
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 358–359 | key: archivalNeighbors.empty.failed | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t look for archival neighbors, because the search index didn’t answer. Close this list and open it again.
+
+<!-- END SOURCE: archivalNeighbors.empty.failed -->
+
+#### Archival Neighbors — the last button
+
+<!-- SOURCE: FRUSExplorer/SourceExplorer/ArchivalNeighborsSheet.swift | ArchivalNeighborsContent | lines: 431–432 | key: archivalNeighbors.addToVisit.many | shared: iOS+macOS (single edit point) -->
+
+Add the %@ documents shown to an Archives Visit…
+
+<!-- END SOURCE: archivalNeighbors.addToVisit.many -->
+
+#### Archival Neighbors — the last button, with one document
+
+<!-- SOURCE: FRUSExplorer/SourceExplorer/ArchivalNeighborsSheet.swift | ArchivalNeighborsContent | lines: 429–430 | key: archivalNeighbors.addToVisit.one | shared: iOS+macOS (single edit point) -->
+
+Add the %@ document shown to an Archives Visit…
+
+<!-- END SOURCE: archivalNeighbors.addToVisit.one -->
 
 #### An enclosure was often filmed in its own series rather than…
 <!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesDocumentPart.enclosureNote | lines: 93–94 | key: centralFiles.part.enclosureNote.v2 -->
@@ -2628,130 +3058,152 @@ An enclosure was often filmed in its own series rather than with the document th
 <!-- END SOURCE: centralFiles.part.enclosureNote.v2 -->
 
 #### This document’s dateline prints no date, so its rolls below…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CountrySeriesRollDates.indexedNote | lines: 1466–1467 | key: centralFiles.rolls.indexedNote -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CountrySeriesRollDates.indexedNote | lines: 1468–1469 | key: centralFiles.rolls.indexedNote -->
 
 This document’s dateline prints no date, so its rolls below are those that cover the date the Office of the Historian’s editors gave it.
 
 <!-- END SOURCE: centralFiles.rolls.indexedNote -->
 
 #### This document’s dateline misprints its date, so its rolls below…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CountrySeriesRollDates.correctedNote | lines: 1473–1474 | key: centralFiles.rolls.correctedNote -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CountrySeriesRollDates.correctedNote | lines: 1475–1476 | key: centralFiles.rolls.correctedNote -->
 
 This document’s dateline misprints its date, so its rolls below are those that cover the date the Office of the Historian’s editors gave it.
 
 <!-- END SOURCE: centralFiles.rolls.correctedNote -->
 
-#### Department of State outbound to a special agent — an…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 282–283 | key: centralFiles.rationale.specialAgentInstruction -->
+#### From the Department of State to a special agent: an…
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 284–285 | key: centralFiles.rationale.specialAgentInstruction -->
 
-Department of State outbound to a special agent — an instruction in the Special Missions volumes. Matched by the document’s date.
+From the Department of State to a special agent: an instruction, in the Special Missions volumes. The app chose the roll by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.specialAgentInstruction -->
 
-#### From a special agent of the Department — filed with the…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 287–288 | key: centralFiles.rationale.specialAgentDespatch -->
+#### From a special agent to the Department of State: a…
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 289–290 | key: centralFiles.rationale.specialAgentDespatch -->
 
-From a special agent of the Department — filed with the agent’s mission in Despatches from Special Agents. Matched by the document’s date.
+From a special agent to the Department of State: a despatch, filed with the agent’s mission in Despatches from Special Agents. The app chose the roll by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.specialAgentDespatch -->
 
-#### Dateline is another executive department — a letter…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 300–301 | key: centralFiles.rationale.letterReceived -->
+#### The dateline names another executive department, so this…
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 302–303 | key: centralFiles.rationale.letterReceived -->
 
-Dateline is another executive department — a letter received by the Department of State, filed chronologically. Matched by the document’s date.
+The dateline names another executive department, so this is a letter to the Department of State. Letters Received is filed by date, and the app chose the roll by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.letterReceived -->
 
-#### Dateline is a foreign consulate in the United States — a…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 311–312 | key: centralFiles.rationale.noteFromConsul -->
+#### The dateline names a foreign consulate in the United…
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 313–314 | key: centralFiles.rationale.noteFromConsul -->
 
-Dateline is a foreign consulate in the United States — a note from the foreign consul to the Department. The series is a single chronological run, matched by the document’s date.
+The dateline names a foreign consulate in the United States, so this is a note from its consul to the Department of State. That series is filed by date, and the app chose the roll by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.noteFromConsul -->
 
-#### Department of State outbound, printed in FRUS’s…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 369–370 | key: centralFiles.rationale.legationNoteTo -->
+#### Why this series — a consular despatch
 
-Department of State outbound, printed in FRUS’s correspondence with the foreign legation in Washington — a note to the legation.
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 324–325 | key: centralFiles.rationale.consular | shared: iOS+macOS (single edit point) -->
+
+The dateline names a U.S. consulate abroad, so this is a consular despatch to the Department of State.
+
+<!-- END SOURCE: centralFiles.rationale.consular -->
+
+#### Why this series — a despatch
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 356–357 | key: centralFiles.rationale.despatch | shared: iOS+macOS (single edit point) -->
+
+The dateline names a U.S. mission abroad, so this is a despatch to the Department of State.
+
+<!-- END SOURCE: centralFiles.rationale.despatch -->
+
+#### From the Department of State, in FRUS’s correspondence…
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 371–372 | key: centralFiles.rationale.legationNoteTo -->
+
+From the Department of State, in FRUS’s correspondence with the foreign legation in Washington: a note to the legation.
 
 <!-- END SOURCE: centralFiles.rationale.legationNoteTo -->
 
-#### Department of State outbound; if the addressee is the U.S.…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 374–375 | key: centralFiles.rationale.instruction -->
+#### From the Department of State. If it went to the U.S.…
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 376–377 | key: centralFiles.rationale.instruction -->
 
-Department of State outbound; if the addressee is the U.S. minister abroad, it is an instruction.
+From the Department of State. If it went to the U.S. minister abroad, it’s an instruction.
 
 <!-- END SOURCE: centralFiles.rationale.instruction -->
 
-#### Department of State outbound; if the addressee is the…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 378–379 | key: centralFiles.rationale.noteTo -->
+#### From the Department of State. If it went to the foreign…
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 380–381 | key: centralFiles.rationale.noteTo -->
 
-Department of State outbound; if the addressee is the foreign minister in Washington, it is a note to the legation.
+From the Department of State. If it went to the foreign minister in Washington, it’s a note to the legation.
 
 <!-- END SOURCE: centralFiles.rationale.noteTo -->
 
-#### Department of State outbound to a consul; if the addressee…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 384–385 | key: centralFiles.rationale.consularInstruction -->
+#### From the Department of State to a consul. If that’s a U.S.…
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 386–387 | key: centralFiles.rationale.consularInstruction -->
 
-Department of State outbound to a consul; if the addressee is a U.S. consul abroad, it is a consular instruction. Matched by the document’s date.
+From the Department of State to a consul. If that’s a U.S. consul abroad, it’s a consular instruction. The app chose the roll by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.consularInstruction -->
 
-#### Department of State outbound to a consul; if the addressee…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 388–389 | key: centralFiles.rationale.noteToConsul -->
+#### From the Department of State to a consul. If that’s a…
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 390–391 | key: centralFiles.rationale.noteToConsul -->
 
-Department of State outbound to a consul; if the addressee is a foreign consul in the United States, it is a note to the consul. Matched by the document’s date.
+From the Department of State to a consul. If that’s a foreign consul in the United States, it’s a note to the consul. The app chose the roll by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.noteToConsul -->
 
-#### Department of State outbound to a domestic official — filed…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 398–399 | key: centralFiles.rationale.domesticLetter -->
+#### From the Department of State to a U.S. official at home: a…
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 400–401 | key: centralFiles.rationale.domesticLetter -->
 
-Department of State outbound to a domestic official — filed chronologically in Domestic Letters. Matched by the document’s date.
+From the Department of State to a U.S. official at home: a letter in Domestic Letters, which is filed by date. The app chose the roll by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.domesticLetter -->
 
-#### Printed in FRUS’s correspondence with the foreign legation…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 438–439 | key: centralFiles.rationale.legationNoteFrom -->
+#### Why this series — a note from a foreign mission
 
-Printed in FRUS’s correspondence with the foreign legation in Washington, and not from the Department — a note from the legation.
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 412–413 | key: centralFiles.rationale.noteFrom | shared: iOS+macOS (single edit point) -->
+
+The dateline names a foreign legation in Washington, so this is a note from that mission.
+
+<!-- END SOURCE: centralFiles.rationale.noteFrom -->
+
+#### FRUS prints this in its correspondence with the foreign…
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 440–441 | key: centralFiles.rationale.legationNoteFrom -->
+
+FRUS prints this in its correspondence with the foreign legation in Washington, and the Department of State didn’t write it, so it’s a note from the legation.
 
 <!-- END SOURCE: centralFiles.rationale.legationNoteFrom -->
 
 #### The dateline names a foreign legation or embassy, so this…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 421–422 | key: centralFiles.rationale.noteFromNamedLegation -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 423–424 | key: centralFiles.rationale.noteFromNamedLegation -->
 
 The dateline names a foreign legation or embassy, so this is a note from that mission.
 
 <!-- END SOURCE: centralFiles.rationale.noteFromNamedLegation -->
 
-#### Datelined abroad — likely a despatch from the U.S. mission…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 450–451 | key: centralFiles.rationale.despatchAbroad -->
+#### The dateline is abroad, so this is likely a despatch from…
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 452–453 | key: centralFiles.rationale.despatchAbroad -->
 
-Datelined abroad — likely a despatch from the U.S. mission (or an enclosure filed with it).
+The dateline is abroad, so this is likely a despatch from the U.S. mission, or an enclosure filed with one.
 
 <!-- END SOURCE: centralFiles.rationale.despatchAbroad -->
 
-#### Nothing in your index cites this collection yet. Index more…
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.localSection | lines: 594–595 | key: collection.detail.local.empty -->
+#### No document in your indexed volumes cites this collection. The…
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.localSection | lines: 598–599 | key: collection.detail.local.empty -->
 
-Nothing in your index cites this collection yet. Index more of its citing volumes to surface documents.
+No document in your indexed volumes cites this collection. The volumes that cite it, or list it as a source, are below, under Cited Across the Series.
 
 <!-- END SOURCE: collection.detail.local.empty -->
 
 #### On your device — the documents that cite this collection
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | lines: 546–549 | keys: collection.detail.local.counts.one, collection.detail.local.counts.many -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | lines: 550–553 | keys: collection.detail.local.counts.one, collection.detail.local.counts.many -->
 
 *Interpolated with the citing documents, which choose the form, and the volumes they are in.*
 
-**One:** %1$@ document in %2$@ of your indexed volumes cites this collection.
-
-**More:** %1$@ documents in %2$@ of your indexed volumes cite this collection.
+In your indexed volumes, %1$@ documents in %2$@ cite this collection.
 
 <!-- END SOURCE: collection.detail.local.counts.one/.many -->
 
 #### On your device — the button that adds them to a visit
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | lines: 586–589 | keys: collection.detail.addToVisit.one, collection.detail.addToVisit.many -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | lines: 590–593 | keys: collection.detail.addToVisit.one, collection.detail.addToVisit.many -->
 
 **One:** Add the %@ citing document to an Archives Visit…
 
@@ -2759,93 +3211,135 @@ Nothing in your index cites this collection yet. Index more of its citing volume
 
 <!-- END SOURCE: collection.detail.addToVisit.one/.many -->
 
-#### Footer — Counted from your own indexed volumes — the series-wide…
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.localSection | lines: 612–613 | key: collection.detail.local.footer -->
+#### Footer — This counts only the volumes you’ve indexed. Cited Across…
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.localSection | lines: 616–617 | key: collection.detail.local.footer -->
 
-Counted from your own indexed volumes — the series-wide list below is independent of what you have downloaded.
+This counts only the volumes you’ve indexed. Cited Across the Series, below, covers every volume, downloaded or not.
 
 <!-- END SOURCE: collection.detail.local.footer -->
 
 #### The NARA Catalog link above points to one of them; the…
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.dividedAtNARASection | lines: 926–927 | key: collection.detail.divided.oneOfThem -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.dividedAtNARASection | lines: 930–931 | key: collection.detail.divided.oneOfThem -->
 
 The NARA Catalog link above points to one of them; the citation alone does not say which holds a given document.
 
 <!-- END SOURCE: collection.detail.divided.oneOfThem -->
 
-#### Footer — From the bundled lot-claimants index — %lld lots…
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.dividedAtNARASection | lines: 966–969 | keys: collection.detail.divided.footer.one, collection.detail.divided.footer.many -->
+#### Footer — FRUS cites \(…) lots that NARA divided among more than one…
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.dividedAtNARASection | lines: 970–973 | keys: collection.detail.divided.footer.one, collection.detail.divided.footer.many -->
 
-**One:** From the bundled lot-claimants index — %@ lot series-wide is claimed by more than one NARA series. Offline; no API key required.
-
-**More:** From the bundled lot-claimants index — %@ lots series-wide are claimed by more than one NARA series. Offline; no API key required.
+FRUS cites %@ lots that NARA divided among more than one series.
 
 <!-- END SOURCE: collection.detail.divided.footer.one/.many -->
 
-#### Footer — Counted from editors’ footnotes naming material FRUS did…
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.unprintedPointersSection | lines: 1064–1065 | key: collection.detail.unprinted.footer -->
+#### Divided at NARA — its first line
 
-Counted from editors’ footnotes naming material FRUS did not print. A separate body of evidence from the counts above, which record where printed documents were drawn from — the two are never added together.
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.dividedAtNARASection | lines: 925–926 | key: collection.detail.divided.intro %@ | shared: iOS+macOS (single edit point) -->
+
+NARA divided this lot file across %@ series.
+
+<!-- END SOURCE: collection.detail.divided.intro %@ -->
+
+#### Footer — These are records the editors cite but don’t print. The…
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.unprintedPointersSection | lines: 1068–1069 | key: collection.detail.unprinted.footer -->
+
+These are records the editors cite but don’t print. The counts above are of documents the volumes print, so the two are never added together.
 
 <!-- END SOURCE: collection.detail.unprinted.footer -->
 
 #### Unprinted material — how often the editors point here
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | lines: 1010–1013 | keys: collection.detail.unprinted.counts.one, collection.detail.unprinted.counts.many -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | lines: 1014–1017 | keys: collection.detail.unprinted.counts.one, collection.detail.unprinted.counts.many -->
 
 *Interpolated with the footnotes, which choose the form, and the volumes they are in, with their noun.*
 
-**One:** FRUS editors point at unprinted material here %1$@ time, across %2$@.
-
-**More:** FRUS editors point at unprinted material here %1$@ times, across %2$@.
+In %2$@, the editors’ footnotes cite unprinted records in this collection %1$@ times.
 
 <!-- END SOURCE: collection.detail.unprinted.counts.one/.many -->
 
-#### This collection is cited in the %1$@ volumes and again as…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CollectionRelations.swift | CollectionRelations.timelineNarrative | lines: 293–294 | key: collection.detail.timeline.narrative.gapped %@ %@ -->
+#### The first bar is \(…), and the last is \(…). Some years…
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CollectionRelations.swift | CollectionRelations.timelineNarrative | lines: 298–299 | key: collection.detail.timeline.narrative.gapped %@ %@ -->
 
-This collection is cited in the %1$@ volumes and again as late as the %2$@ volumes, with eras in between where it does not appear.
+The first bar is %1$@, and the last is %2$@. Some years between them have no bar.
 
 <!-- END SOURCE: collection.detail.timeline.narrative.gapped %@ %@ -->
 
-#### This collection enters the record with the %1$@ volumes and…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CollectionRelations.swift | CollectionRelations.timelineNarrative | lines: 298–299 | key: collection.detail.timeline.narrative.flat %@ %@ -->
+#### Cited Over Time — the caption, before one of the sentences here
 
-This collection enters the record with the %1$@ volumes and runs through the %2$@ volumes.
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.citedOverTimeSection | lines: 818–819 | key: collection.detail.timeline.caption %@ | shared: iOS+macOS (single edit point) -->
+
+Each bar counts the volumes that cite this collection, and each volume is in one bar. %@
+
+<!-- END SOURCE: collection.detail.timeline.caption %@ -->
+
+#### The first bar is \(…), and the last is \(…).
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CollectionRelations.swift | CollectionRelations.timelineNarrative | lines: 303–304 | key: collection.detail.timeline.narrative.flat %@ %@ -->
+
+The first bar is %1$@, and the last is %2$@.
 
 <!-- END SOURCE: collection.detail.timeline.narrative.flat %@ %@ -->
 
-#### This collection enters the record with the %1$@ volumes and…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CollectionRelations.swift | CollectionRelations.timelineNarrative | lines: 310–311 | key: collection.detail.timeline.narrative.peak %@ %@ -->
+#### The first bar is \(…). The last, \(…), is the tallest.
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CollectionRelations.swift | CollectionRelations.timelineNarrative | lines: 315–316 | key: collection.detail.timeline.narrative.peak %@ %@ -->
 
-This collection enters the record with the %1$@ volumes and peaks across the %2$@ volumes.
+The first bar is %1$@. The last, %2$@, is the tallest.
 
 <!-- END SOURCE: collection.detail.timeline.narrative.peak %@ %@ -->
 
-#### This collection enters the record at its peak with the %1$@…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CollectionRelations.swift | CollectionRelations.timelineNarrative | lines: 318–319 | key: collection.detail.timeline.narrative.entersAtPeak %@ %@ -->
+#### Cited Over Time — several bars side by side are the tallest, to the last
 
-This collection enters the record at its peak with the %1$@ volumes and fades after the %2$@ volumes.
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CollectionRelations.swift | CollectionRelations.timelineNarrative | lines: 319–320 | key: collection.detail.timeline.narrative.peak.several %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+
+The first bar is %1$@. The last %2$@, %3$@, are the tallest.
+
+<!-- END SOURCE: collection.detail.timeline.narrative.peak.several %@ %@ %@ -->
+
+#### The first bar, \(…), is the tallest. The last is \(…).
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CollectionRelations.swift | CollectionRelations.timelineNarrative | lines: 327–328 | key: collection.detail.timeline.narrative.entersAtPeak %@ %@ -->
+
+The first bar, %1$@, is the tallest. The last is %2$@.
 
 <!-- END SOURCE: collection.detail.timeline.narrative.entersAtPeak %@ %@ -->
 
-#### This collection enters the record with the %1$@ volumes…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CollectionRelations.swift | CollectionRelations.timelineNarrative | lines: 323–324 | key: collection.detail.timeline.narrative.fade %@ %@ %@ -->
+#### Cited Over Time — several bars side by side are the tallest, from the first
 
-This collection enters the record with the %1$@ volumes, peaks across the %2$@ volumes, and fades after the %3$@ volumes.
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CollectionRelations.swift | CollectionRelations.timelineNarrative | lines: 331–332 | key: collection.detail.timeline.narrative.entersAtPeak.several %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+
+The first %1$@ bars, %2$@, are the tallest. The last is %3$@.
+
+<!-- END SOURCE: collection.detail.timeline.narrative.entersAtPeak.several %@ %@ %@ -->
+
+#### The first bar is \(…), and the last is \(…). The tallest…
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CollectionRelations.swift | CollectionRelations.timelineNarrative | lines: 337–338 | key: collection.detail.timeline.narrative.fade %@ %@ %@ -->
+
+The first bar is %1$@, and the last is %3$@. The tallest is %2$@.
 
 <!-- END SOURCE: collection.detail.timeline.narrative.fade %@ %@ %@ -->
 
-#### Archival units this document’s footnotes cite for material FRUS…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | SourceExplorerResolution.UnprintedPointer.sectionFooter | lines: 621–622 | key: source.explorer.unprinted.footer.v2 | shared: iOS+macOS (declared once; both Source Explorer twins draw it) -->
+#### Cited Over Time — several bars side by side are the tallest
 
-Archival units this document’s footnotes cite for material FRUS did not print. Each is a separate claim from the source note above, which records where this document itself was drawn from, even when the two name the same unit.
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CollectionRelations.swift | CollectionRelations.timelineNarrative | lines: 341–342 | key: collection.detail.timeline.narrative.fade.several %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
-*The Unprinted Material section's footer, on iPhone, iPad and the Mac. Re-keyed for #1390: the old sentence ("Separate from the source note above…") said the section was separate from the source note while its rows could name the source note's own lot — in `frus1952-54v02p1` d41, three of five. What is separate is the claim, not the unit; keep that distinction if you reword it.*
+The first bar is %1$@, and the last is %3$@. The tallest are %2$@.
 
-<!-- END SOURCE: source.explorer.unprinted.footer.v2 -->
+<!-- END SOURCE: collection.detail.timeline.narrative.fade.several %@ %@ %@ -->
+
+#### These are records that this document’s footnotes cite and…
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | UnprintedPointer.sectionFooter | lines: 633–634 | key: source.explorer.unprinted.footer.v3 | shared: iOS+macOS (single edit point) -->
+
+These are records that this document’s footnotes cite and FRUS doesn’t print. The source note says where the document itself came from, which is a separate claim even when both name the same records.
+
+<!-- END SOURCE: source.explorer.unprinted.footer.v3 -->
+
+#### Unprinted Material — under the list, for a document with no source note
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | UnprintedPointer.sectionFooter | lines: 635–636 | key: source.explorer.unprinted.footer.noSourceNote | shared: iOS+macOS (single edit point) -->
+
+These are records that this document’s footnotes cite and FRUS doesn’t print.
+
+<!-- END SOURCE: source.explorer.unprinted.footer.noSourceNote -->
 
 #### fn %1$@ · %2$@
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | SourceExplorerResolution.UnprintedPointer.rowText | lines: 548–549 | key: source.explorer.unprinted.row.title %@ %@ | shared: iOS+macOS (declared once; both Source Explorer twins draw it) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | SourceExplorerResolution.UnprintedPointer.rowText | lines: 555–556 | key: source.explorer.unprinted.row.title %@ %@ | shared: iOS+macOS (declared once; both Source Explorer twins draw it) -->
 
 fn %1$@ · %2$@
 
@@ -2854,7 +3348,7 @@ fn %1$@ · %2$@
 <!-- END SOURCE: source.explorer.unprinted.row.title %@ %@ -->
 
 #### Footnote %1$@, %2$@
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | SourceExplorerResolution.UnprintedPointer.rowText | lines: 551–552 | key: source.explorer.unprinted.row.spokenTitle %@ %@ | shared: iOS+macOS (declared once; both Source Explorer twins draw it) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | SourceExplorerResolution.UnprintedPointer.rowText | lines: 558–559 | key: source.explorer.unprinted.row.spokenTitle %@ %@ | shared: iOS+macOS (declared once; both Source Explorer twins draw it) -->
 
 Footnote %1$@, %2$@
 
@@ -2863,7 +3357,7 @@ Footnote %1$@, %2$@
 <!-- END SOURCE: source.explorer.unprinted.row.spokenTitle %@ %@ -->
 
 #### Same lot as the source note
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | SourceExplorerResolution.UnprintedPointer.rowText | lines: 561–562 | key: source.explorer.unprinted.row.sameLot | shared: iOS+macOS (declared once; both Source Explorer twins draw it) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | SourceExplorerResolution.UnprintedPointer.rowText | lines: 568–569 | key: source.explorer.unprinted.row.sameLot | shared: iOS+macOS (declared once; both Source Explorer twins draw it) -->
 
 Same lot as the source note
 
@@ -2872,7 +3366,7 @@ Same lot as the source note
 <!-- END SOURCE: source.explorer.unprinted.row.sameLot -->
 
 #### %1$lld of %2$lld citations worded alike
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | SourceExplorerResolution.UnprintedPointer.rowText | lines: 569–572 | keys: source.explorer.unprinted.row.repeat.one, source.explorer.unprinted.row.repeat.many | shared: iOS+macOS (declared once; both Source Explorer twins draw it) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | SourceExplorerResolution.UnprintedPointer.rowText | lines: 575–578 | keys: source.explorer.unprinted.row.repeat.one, source.explorer.unprinted.row.repeat.many | shared: iOS+macOS (declared once; both Source Explorer twins draw it) -->
 
 **One:** %2$@ of %1$@ citation worded alike
 
@@ -2882,22 +3376,47 @@ Same lot as the source note
 
 <!-- END SOURCE: source.explorer.unprinted.row.repeat.one/.many -->
 
-#### Error message — A NARA Catalog API key is required to search for lot files…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/NARACatalogClient.swift | NARACatalogError.errorDescription | lines: 84–85 | key: nara.error.missingKey -->
+#### You’ve reached the NARA Catalog’s limit on requests for…
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/NARACatalogClient.swift | NARACatalogError.errorDescription | lines: 89–90 | key: nara.error.rateLimited -->
 
-A NARA Catalog API key is required to search for lot files and Presidential Library records. Add your key in Settings → Connections.
-
-<!-- END SOURCE: nara.error.missingKey -->
-
-#### NARA Catalog API rate limit reached. Try again later, or…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/NARACatalogClient.swift | NARACatalogError.errorDescription | lines: 90–91 | key: nara.error.rateLimited -->
-
-NARA Catalog API rate limit reached. Try again later, or use the manual search link below.
+You’ve reached the NARA Catalog’s limit on requests for now. Try again later.
 
 <!-- END SOURCE: nara.error.rateLimited -->
 
+#### A NARA Catalog search — no answer
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/NARACatalogClient.swift | NARACatalogError.errorDescription | lines: 86–87 | key: nara.error.network | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t reach the NARA Catalog. Check your connection and try again.
+
+<!-- END SOURCE: nara.error.network -->
+
+#### A NARA Catalog search — a key that doesn’t work
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/NARACatalogClient.swift | NARACatalogError.errorDescription | lines: 92–93 | key: nara.error.keyRejected | shared: iOS+macOS (single edit point) -->
+
+The NARA Catalog didn’t accept your API key. Check it in Settings → Connections.
+
+<!-- END SOURCE: nara.error.keyRejected -->
+
+#### A NARA Catalog search — an error
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/NARACatalogClient.swift | NARACatalogError.errorDescription | lines: 95–96 | key: nara.error.response | shared: iOS+macOS (single edit point) -->
+
+The NARA Catalog answered with an error. Try again later.
+
+<!-- END SOURCE: nara.error.response -->
+
+#### A NARA Catalog search — an answer the app can’t read
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/NARACatalogClient.swift | NARACatalogError.errorDescription | lines: 98–99 | key: nara.error.decoding | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t read the NARA Catalog’s answer. Try again later.
+
+<!-- END SOURCE: nara.error.decoding -->
+
 #### Archival citations found in the selected text and around it —…
-<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.candidateCitationsSection | lines: 276–277 | key: nara.lookup.detected.hint.v2 -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.candidateCitationsSection | lines: 278–279 | key: nara.lookup.detected.hint.v2 -->
 
 *Added by #1380, which changed “tap one” to “select one” (the Mac shows this too) and so took the sentence from 89 characters to 92, past this section's prose rule.*
 
@@ -2906,18 +3425,34 @@ Archival citations found in the selected text and around it — select one to fi
 <!-- END SOURCE: nara.lookup.detected.hint.v2 -->
 
 #### A NARA Catalog API key is required for this strategy. Add…
-<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.strategySection | lines: 376–377 | key: nara.lookup.noKey.warning -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.strategySection | lines: 386–387 | key: nara.lookup.noKey.warning -->
 
 A NARA Catalog API key is required for this strategy. Add your key in Settings → Connections. The “Central files identifier” strategy does not require a key.
 
 <!-- END SOURCE: nara.lookup.noKey.warning -->
 
-#### Select the filing period that matches the document date.…
-<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.periodLinksSection | lines: 394–395 | key: nara.lookup.periodLinks.intro -->
+#### Select the filing period that matches the document’s date.…
+<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.periodLinksSection | lines: 404–405 | key: nara.lookup.periodLinks.intro -->
 
-Select the filing period that matches the document date. Each link goes directly to the NARA research page for that period — no API key required.
+Select the filing period that matches the document’s date. Each link opens NARA’s page for that period or one of its filing manuals.
 
 <!-- END SOURCE: nara.lookup.periodLinks.intro -->
+
+#### Look Up in NARA — under the search text
+
+<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView | lines: 260–261 | key: nara.lookup.queryField.hint | shared: iOS+macOS (single edit point) -->
+
+You can edit this text before you search.
+
+<!-- END SOURCE: nara.lookup.queryField.hint -->
+
+#### Look Up in NARA — on a record the app already knows
+
+<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.candidateLabel | lines: 327–328 | key: nara.lookup.detected.resolved %@ | shared: iOS+macOS (single edit point) -->
+
+NAID %@, from the records that come with the app
+
+<!-- END SOURCE: nara.lookup.detected.resolved %@ -->
 
 #### Use for D-designator lot numbers (e.g. “63D135” or “68 D…
 <!-- SOURCE: FRUSCoreKit/SourceExplorer/LookupStrategy.swift | LookupStrategy.hint | lines: 88–89 | key: nara.lookup.strategy.lotFileRG59.hint -->
@@ -2947,16 +3482,16 @@ Use for series names or collection descriptions. Restricts results to RG 84 (Sta
 
 <!-- END SOURCE: nara.lookup.strategy.keywordRG84.hint -->
 
-#### Use for decimal file identifiers (e.g. “862S.01/10-1646”)…
+#### Use for a number such as 862S.01/10-1646 from the central…
 <!-- SOURCE: FRUSCoreKit/SourceExplorer/LookupStrategy.swift | LookupStrategy.hint | lines: 100–101 | key: nara.lookup.strategy.centralURL.hint -->
 
-Use for decimal file identifiers (e.g. “862S.01/10-1646”) or central file keywords. Opens a pre-filtered NARA Catalog search — no API key required.
+Use for a number such as 862S.01/10-1646 from the central files. The app doesn’t search the catalog for these numbers. It lists NARA’s finding aids by filing period instead, and you don’t need an API key.
 
 <!-- END SOURCE: nara.lookup.strategy.centralURL.hint -->
 
-#### General free-text search across all record groups in the…
+#### Searches the whole NARA Catalog and shows the best match.…
 <!-- SOURCE: FRUSCoreKit/SourceExplorer/LookupStrategy.swift | LookupStrategy.hint | lines: 103–104 | key: nara.lookup.strategy.keyword.hint -->
 
-General free-text search across all record groups in the NARA Catalog. Useful when the collection type is unclear.
+Searches the whole NARA Catalog and shows the best match. Useful when you don’t know which kind of collection it is.
 
 <!-- END SOURCE: nara.lookup.strategy.keyword.hint -->

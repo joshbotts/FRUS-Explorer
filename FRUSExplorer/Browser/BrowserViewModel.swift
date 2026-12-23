@@ -108,6 +108,8 @@ import Observation
 ///          The owner's answer 732: a volume's contents and its sections' documents are read again once an indexing
 ///          pass over it has ended, so that an update shows without a relaunch, and `section(openedAs:in:)` gives a
 ///          section's page the section as the update left it
+///   1.19 — 2026-12-23 (row L175, the owner's answer 820): `isIndexed(_:of:)`, whether the index can show a section, since a pass
+///          stores a volume's lists of persons and of sources last
 @Observable
 @MainActor
 public final class BrowserViewModel {
@@ -535,7 +537,7 @@ public final class BrowserViewModel {
     ///
     /// This is deliberately a `var` and not a `let`, which also makes it observable: a view
     /// body that reads it (via ``isIndexed(_:)``, say) re-evaluates when the pipeline attaches,
-    /// so `CompilationView` leaves its "Index Required" state on its own.
+    /// so `CompilationView` leaves its "Not Indexed Yet" state on its own.
     public private(set) var indexingPipeline: IndexingPipeline?
     let parser: FRUSDocumentParser
 
@@ -1000,6 +1002,16 @@ public final class BrowserViewModel {
         guard let pipeline = indexingPipeline else { return false }
         _ = appIsVolumeIndexed?(volumeId)
         return (try? pipeline.isVolumeIndexed(volumeId)) ?? false
+    }
+
+    /// Whether the index can show `section` of the volume: a chapter from the volume's first documents on, and its list of persons or
+    /// of sources once that list is there, which a pass stores last (row L175).
+    ///
+    /// ``isIndexed(_:)`` is asked for a list too: a page that draws the answer hears that one change, as a pass ends.
+    public func isIndexed(_ section: VolumeSection, of volumeId: String) -> Bool {
+        let hasDocuments = isIndexed(volumeId)
+        guard let list = SectionNeedsIndex(section).list else { return hasDocuments }
+        return (try? indexingPipeline?.canShow(list, of: volumeId)) == true
     }
 
     /// Whether nothing of the volume is on the device, neither its file nor its documents in the index, as after a

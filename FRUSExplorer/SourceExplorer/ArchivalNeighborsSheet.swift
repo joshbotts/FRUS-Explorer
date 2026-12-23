@@ -10,14 +10,70 @@ import SwiftUI
 
 // MARK: - ArchivalNeighborsResult
 
-/// The payload an Archival Neighbors loader returns: the matched neighbor
-/// documents, the total match count (which may exceed the returned slice), and a
-/// human-readable archival basis (e.g. "Lot 64 D 199") or `nil` when none applies.
-typealias ArchivalNeighborsResult = (
-    documents: [IndexingPipeline.RelatedDocument],
-    totalCount: Int,
-    basis: String?
-)
+/// The result of an Archival Neighbors query: the matched neighbor
+/// documents, the total match count (which may exceed the returned slice), a
+/// human-readable archival basis (e.g. "Lot 64 D 199") or `nil` when none applies, and,
+/// where there are none, why.
+///
+/// It was a tuple that every caller filled with `?? ([], 0, nil)` when the query threw, so a
+/// search index that didn't answer read as a source that no document cites (row L175).
+struct ArchivalNeighborsResult: Sendable {
+
+    /// The neighbors to list, at most a page of them.
+    var documents: [IndexingPipeline.RelatedDocument] = []
+    /// How many there are.
+    var totalCount = 0
+    /// What they share, in the words the list's title shows under it.
+    var basis: String?
+    /// Why there are none, where `documents` is empty.
+    var whyEmpty: SourceExplorerCopy.EmptyNeighborsList = .source
+
+    /// What the pipeline's neighbor queries answer with.
+    typealias Found = (documents: [IndexingPipeline.RelatedDocument], totalCount: Int, basis: String?)
+
+    /// The answer of a query that starts from a source: a collection, a file class, or a row of a volume's Sources.
+    ///
+    /// - Parameters:
+    ///   - pipeline: The index, or `nil` where there is none to ask.
+    ///   - query: The query.
+    static func ofSource(in pipeline: IndexingPipeline?,
+                         _ query: @Sendable (IndexingPipeline) async throws -> Found) async -> ArchivalNeighborsResult {
+        guard let pipeline else { return ArchivalNeighborsResult(whyEmpty: .failed) }
+        do {
+            let found = try await query(pipeline)
+            return ArchivalNeighborsResult(documents: found.documents, totalCount: found.totalCount, basis: found.basis)
+        } catch {
+            return ArchivalNeighborsResult(whyEmpty: .failed)
+        }
+    }
+
+    /// The answer for a document: its neighbors, or whether it has none or gives nothing to match on.
+    ///
+    /// - Parameters:
+    ///   - key: The document.
+    ///   - pipeline: The index, or `nil` where there is none to ask.
+    ///   - scopeVolumeIds: The volumes to look in, or `nil` for every indexed one.
+    static func ofDocument(_ key: ArchivalNeighborsDocKey, in pipeline: IndexingPipeline?,
+                           scopeVolumeIds: Set<String>?) async -> ArchivalNeighborsResult {
+        guard let pipeline else { return ArchivalNeighborsResult(whyEmpty: .failed) }
+        do {
+            let found = try await pipeline.archivalNeighbors(
+                forVolumeId: key.volumeId, documentId: key.documentId, documentYear: key.documentYear,
+                scopeVolumeIds: scopeVolumeIds)
+            var result = ArchivalNeighborsResult(documents: found.documents, totalCount: found.totalCount, basis: found.basis,
+                                                 whyEmpty: .document)
+            if found.documents.isEmpty {
+                switch try await pipeline.archivalNeighborsEmptyState(forVolumeId: key.volumeId, documentId: key.documentId) {
+                case .noNeighbors, .subjectNumericNoNeighbors: break
+                case .unmatched, .subjectNumericUnkeyed, .noSourceNote: result.whyEmpty = .documentUnmatched
+                }
+            }
+            return result
+        } catch {
+            return ArchivalNeighborsResult(whyEmpty: .failed)
+        }
+    }
+}
 
 // MARK: - ArchivalNeighborsDocKey
 
@@ -174,41 +230,42 @@ enum ArchivalNeighborsRequest: Codable, Hashable, Sendable {
     /// macOS window scene reconstruct the fetch from the restored value.
     @MainActor
     func load(appState: AppState, scopeVolumeIds: Set<String>? = nil) async -> ArchivalNeighborsResult {
-        guard let pipeline = appState.indexingPipeline else { return ([], 0, nil) }
+        let pipeline = appState.indexingPipeline
         switch self {
         case .document(let volumeId, let documentId, let documentYear):
-            return (try? await pipeline.archivalNeighbors(
-                forVolumeId:  volumeId,
-                documentId:   documentId,
-                documentYear: documentYear,
-                scopeVolumeIds: scopeVolumeIds
-            )) ?? ([], 0, nil)
+            return await .ofDocument(
+                ArchivalNeighborsDocKey(volumeId: volumeId, documentId: documentId, documentYear: documentYear),
+                in: pipeline, scopeVolumeIds: scopeVolumeIds)
         case .volumeSource(let lotFile, let recordGroup, let series,
                            let repository, let decimalClass, _, _, _, let jobNumber):
-            return (try? await pipeline.archivalNeighbors(
-                forLotFile:    lotFile,
-                recordGroup:   recordGroup,
-                series:        series,
-                repository:    repository,
-                decimalClass:  decimalClass,
-                jobNumber:     jobNumber,
-                aliasFallback: reconstructedAliasFallback,
-                scopeVolumeIds: scopeVolumeIds
-            )) ?? ([], 0, nil)
+            let aliasFallback = reconstructedAliasFallback
+            return await .ofSource(in: pipeline) {
+                try await $0.archivalNeighbors(
+                    forLotFile:    lotFile,
+                    recordGroup:   recordGroup,
+                    series:        series,
+                    repository:    repository,
+                    decimalClass:  decimalClass,
+                    jobNumber:     jobNumber,
+                    aliasFallback: aliasFallback,
+                    scopeVolumeIds: scopeVolumeIds)
+            }
         case .collection(let lotFileNorm, let repository, let recordGroup, let names):
-            return (try? await pipeline.collectionNeighbors(
-                lotFileNorm: lotFileNorm,
-                repository:  repository,
-                recordGroup: recordGroup,
-                names:       names,
-                scopeVolumeIds: scopeVolumeIds
-            )) ?? ([], 0, nil)
+            return await .ofSource(in: pipeline) {
+                try await $0.collectionNeighbors(
+                    lotFileNorm: lotFileNorm,
+                    repository:  repository,
+                    recordGroup: recordGroup,
+                    names:       names,
+                    scopeVolumeIds: scopeVolumeIds)
+            }
         case .decimalClass(let cls):
-            return (try? await pipeline.archivalNeighbors(
-                forLotFile: nil, recordGroup: nil, series: nil,
-                repository: nil, decimalClass: cls,
-                scopeVolumeIds: scopeVolumeIds
-            )) ?? ([], 0, nil)
+            return await .ofSource(in: pipeline) {
+                try await $0.archivalNeighbors(
+                    forLotFile: nil, recordGroup: nil, series: nil,
+                    repository: nil, decimalClass: cls,
+                    scopeVolumeIds: scopeVolumeIds)
+            }
         }
     }
 }
@@ -273,6 +330,8 @@ struct ArchivalNeighborsContent: View {
 
     @State private var docs: [IndexingPipeline.RelatedDocument] = []
     @State private var totalCount = 0
+    /// Why `docs` is empty, once a query has run.
+    @State private var whyEmpty: SourceExplorerCopy.EmptyNeighborsList = .source
     @State private var isLoading = true
     /// The currently selected scope, seeded from `defaultScope`.
     @State private var scope: NeighborScope
@@ -346,11 +405,7 @@ struct ArchivalNeighborsContent: View {
                                 .buttonStyle(.plain)
                         }
                         if totalCount > docs.count {
-                            Text(String(
-                                format: String(localized: "archivalNeighbors.overflow %lld",
-                                               defaultValue: "%lld more share this source — open Source Explorer to see them all."),
-                                Int64(totalCount - docs.count)
-                            ))
+                            Text(SourceExplorerCopy.neighborsNotShown(totalCount - docs.count))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         }
@@ -366,14 +421,15 @@ struct ArchivalNeighborsContent: View {
                                 includeSource: true, includeExternalRefs: false,
                                 basis: CountCopy.phrase(docs.count,
                                                         one: String(localized: "archiveVisit.basis.neighbors.one",
-                                                                    defaultValue: "the %@ neighbor shown"),
+                                                                    defaultValue: "from the %@ neighbor shown"),
                                                         many: String(localized: "archiveVisit.basis.neighbors.many",
-                                                                     defaultValue: "the %@ neighbors shown")))
+                                                                     defaultValue: "from the %@ neighbors shown")))
                         } label: {
-                            Label(String(format: String(
-                                localized: "archivalNeighbors.addToVisit %lld",
-                                defaultValue: "Add the %lld shown to an Archives Visit…"),
-                                Int64(docs.count)),
+                            Label(CountCopy.phrase(docs.count,
+                                                   one: String(localized: "archivalNeighbors.addToVisit.one",
+                                                               defaultValue: "Add the %@ document shown to an Archives Visit…"),
+                                                   many: String(localized: "archivalNeighbors.addToVisit.many",
+                                                                defaultValue: "Add the %@ documents shown to an Archives Visit…")),
                                   systemImage: "building.columns")
                                 .font(.callout)
                                 .foregroundStyle(Color.accentColor)
@@ -398,6 +454,7 @@ struct ArchivalNeighborsContent: View {
             let result = await load(resolvedScopeVolumeIds(scope))
             docs       = result.documents
             totalCount = result.totalCount
+            whyEmpty   = result.whyEmpty
             isLoading  = false
             onLoaded?(result)
         }
@@ -416,16 +473,10 @@ struct ArchivalNeighborsContent: View {
     }
 
     /// The empty-state detail, scope-aware so "nothing in this volume" doesn't read as
-    /// "nothing anywhere" (#217) — a scoped empty invites widening to all volumes.
+    /// "nothing anywhere" (#217) — a scoped empty invites widening to all volumes. It says as well when the document gives
+    /// nothing to match on, and when the search index didn't answer (`SourceExplorerCopy.emptyNeighborsList`, row L175).
     private var emptyDetail: String {
-        switch scope {
-        case .allIndexed:
-            return String(localized: "archivalNeighbors.empty.detail",
-                defaultValue: "No documents in your indexed volumes cite this archival source — indexing more volumes may surface some.")
-        case .volume, .subseries:
-            return String(localized: "archivalNeighbors.empty.detail.scoped",
-                defaultValue: "No documents in this scope cite this archival source — switch to All volumes to search the whole index.")
-        }
+        SourceExplorerCopy.emptyNeighborsList(whyEmpty, isScoped: scope != .allIndexed)
     }
 
     // MARK: Scope (#217)
@@ -585,6 +636,9 @@ struct ArchivalNeighborsContent: View {
 ///          documented Group gotcha every query ran twice.
 ///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.5 — L173 (the owner's answer 799): an index that would not open is said, where the list prepared one for good
+///   1.6 — 2026-12-23 (row L175, the owner's answer 807): an empty list says why: no other document cites the source, the
+///          document gives nothing to match on, or the search index didn't answer. All three said that indexing more volumes
+///          may surface some. And the line past the thirtieth no longer sends the reader to Source Explorer, which stops there too
 struct ArchivalNeighborsSheet: View {
 
     /// Shared app state, used to navigate to a tapped neighbor.
@@ -621,13 +675,7 @@ struct ArchivalNeighborsSheet: View {
         self.defaultScope = .allIndexed
         self.anchorVolumeId = docKey.volumeId
         self.load = { scopeVolumeIds in
-            guard let pipeline = appState.indexingPipeline else { return ([], 0, nil) }
-            return (try? await pipeline.archivalNeighbors(
-                forVolumeId:  docKey.volumeId,
-                documentId:   docKey.documentId,
-                documentYear: docKey.documentYear,
-                scopeVolumeIds: scopeVolumeIds
-            )) ?? ([], 0, nil)
+            await .ofDocument(docKey, in: appState.indexingPipeline, scopeVolumeIds: scopeVolumeIds)
         }
     }
 

@@ -24,6 +24,7 @@ import SwiftUI
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-03: extracted from the two Source Explorer views for #375 (N-3)
+///   1.1 — 2026-12-23 (row L175, the owner's answer 821): stands in a `ChipHeading` with the title it qualifies
 struct ConfidenceChip: View {
 
     /// How confident the resolution is.
@@ -40,5 +41,77 @@ struct ConfidenceChip: View {
             .accessibilityLabel(String(format: String(
                 localized: "confidence.chip.accessibility %@",
                 defaultValue: "Confidence: %@"), confidence.label))
+    }
+}
+
+// MARK: - ChipHeading
+
+/// A title with the chips that qualify it, each with the room its words need.
+///
+/// They shared one line whatever the text size (found by row L163), and a line's width goes to every view in it. So at the third
+/// accessibility size, on an iPhone 17, the series heading of a letter from before 1906 read "Dipl / oma / tic / Des / patc / hes"
+/// beside three chips of one to three letters a line. About 34,700 documents have that heading.
+///
+/// - At an accessibility text size the title has a line of its own, and so has each chip under it, as `WhyRelatedChips` does (L165).
+/// - At any other size they share a line, and the title wraps beside its chip.
+/// - Where the title is a short name with several chips (`chipsWrap`), a chip that doesn't fit goes on the next line, whatever the size.
+/// - It's as tall as its words need, however little height it's offered. A stack offers each of its views an equal share, so in a scan's
+///   row at the largest size, whose links are tall, "763.72/3101-3300" was cut at "763.72/3101…" with room to spare under it.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L175, the owner's answer 821): initial implementation, for the six such headings of each Source Explorer
+struct ChipHeading<Title: View, Chips: View>: View {
+
+    /// Whether a chip that doesn't fit beside the title goes on the next line. Only for a title that fits on one line itself:
+    /// `FlowLayout` gives each view the width of its words on one line.
+    private let chipsWrap: Bool
+    private let title: Title
+    private let chips: Chips
+
+    /// The reader's text size.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Creates a heading.
+    ///
+    /// - Parameters:
+    ///   - chipsWrap: Whether the title is a short name whose chips may go on the next line.
+    ///   - title: The title, with its own font.
+    ///   - chips: The chips, in the order they're read. None is drawn as a title alone.
+    init(chipsWrap: Bool = false, @ViewBuilder title: () -> Title, @ViewBuilder chips: () -> Chips) {
+        self.chipsWrap = chipsWrap
+        self.title = title()
+        self.chips = chips()
+    }
+
+    /// How a heading is laid out.
+    enum Arrangement: Equatable {
+        /// The title and its chips on one line.
+        case beside
+        /// On one line while they fit, and then on the next.
+        case flowing
+        /// Each on a line of its own.
+        case stacked
+    }
+
+    /// The arrangement for a text size.
+    ///
+    /// - Parameters:
+    ///   - size: The reader's text size.
+    ///   - chipsWrap: Whether the title is a short name whose chips may go on the next line.
+    static func arrangement(at size: DynamicTypeSize, chipsWrap: Bool) -> Arrangement {
+        size.isAccessibilitySize ? .stacked : chipsWrap ? .flowing : .beside
+    }
+
+    var body: some View {
+        let layout = switch Self.arrangement(at: dynamicTypeSize, chipsWrap: chipsWrap) {
+        case .beside: AnyLayout(HStackLayout(spacing: 6))
+        case .flowing: AnyLayout(FlowLayout(spacing: 6))
+        case .stacked: AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+        }
+        layout {
+            title
+            chips
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 }

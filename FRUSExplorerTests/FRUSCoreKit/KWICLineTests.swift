@@ -198,6 +198,16 @@ struct KWICSortTests {
                 "v01/d1@10, v01/d1@90, v01/d2, then v02 — volume, then document, then position")
     }
 
+    /// The corpus's order is by number. Until row L175 the lines went by the letters of the ids, so a volume read 1, 10, 100, 2.
+    @Test("Volume sort puts document 2 before document 10 (row L175)")
+    func volumeSortGoesByNumber() {
+        let ids = ["d1", "d2", "d9", "d10", "d100", "d373", "d373a"]
+        let lines = ids.sorted().map { line($0, "treaty", "", volume: "frus1914Supp", document: $0) }
+        #expect(lines.map(\.left) != ids, "the fixture's text order is its number order: it tests nothing")
+        #expect(KWICSort.volume.apply(to: lines).map(\.left) == ids)
+        #expect(KWICSort.volume.apply(to: lines.reversed()).map(\.left) == ids)
+    }
+
     @Test("Every sort is TOTAL, so the order cannot change between renders")
     func everySortIsTotal() {
         // Three lines identical in every sort dimension except identity. Without the id fallback the

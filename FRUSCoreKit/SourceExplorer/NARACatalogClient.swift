@@ -81,25 +81,41 @@ public enum NARACatalogError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .missingAPIKey:
-            return String(localized: "nara.error.missingKey",
-                          defaultValue: "A NARA Catalog API key is required to search for lot files and Presidential Library records. Add your key in Settings → Connections.")
+            return SourceExplorerCopy.keyNeeded
         case .networkError:
             return String(localized: "nara.error.network",
-                          defaultValue: "Network unavailable. Connect to look up this source in the NARA Catalog.")
+                          defaultValue: "The app couldn’t reach the NARA Catalog. Check your connection and try again.")
         case .rateLimited:
             return String(localized: "nara.error.rateLimited",
-                          defaultValue: "NARA Catalog API rate limit reached. Try again later, or use the manual search link below.")
+                          defaultValue: "You’ve reached the NARA Catalog’s limit on requests for now. Try again later.")
         case .apiKeyRejected:
             return String(localized: "nara.error.keyRejected",
-                          defaultValue: "NARA Catalog API key was rejected (HTTP 403). Check the key in Settings → Connections.")
-        case .unexpectedResponse(let code):
+                          defaultValue: "The NARA Catalog didn’t accept your API key. Check it in Settings → Connections.")
+        case .unexpectedResponse:
             return String(localized: "nara.error.response",
-                          defaultValue: "Unexpected response from NARA Catalog (HTTP \(code)).")
+                          defaultValue: "The NARA Catalog answered with an error. Try again later.")
         case .decodingError:
             return String(localized: "nara.error.decoding",
-                          defaultValue: "Could not interpret the NARA Catalog response.")
+                          defaultValue: "The app couldn’t read the NARA Catalog’s answer. Try again later.")
         }
     }
+}
+
+// MARK: - CentralFilesPage
+
+/// NARA's five pages on the Department of State's central files, one for each filing system. The raw value is the page's own
+/// place under `archives.gov/research/foreign-policy/state-dept/rg-59-central-files/`.
+public enum CentralFilesPage: String, Sendable, CaseIterable {
+    /// Until August 1906: diplomatic correspondence by country.
+    case countrySeries = "1789-1906"
+    /// August 1906 to 1910: the Numerical File, by case. FRUS's file numbers are cases until August 1910, and decimal after.
+    case numericalFile = "1906-1910"
+    /// 1910 to January 1963: the Central Decimal File.
+    case decimalFile = "1910-1963"
+    /// February 1963 to 1973: the Subject-Numeric File.
+    case subjectNumericFile = "1963-1973"
+    /// 1973 to 1979: the Central Foreign Policy File.
+    case foreignPolicyFile = "1973-1979"
 }
 
 // MARK: - NARACatalogKeyProvider
@@ -185,6 +201,10 @@ extension NARACatalogKeyProvider {
 ///   1.9 — 2026-11-26 (#1970, plan of record row L31): `buildResult(from:)` reads a v2 record's own
 ///          `scopeAndContentNote` first, where NARA puts it, before the two older shapes, so a live lookup
 ///          shows a series' scope note; an empty note reads as none
+///   1.10 — 2026-12-23 (row L175, the owner's answer 807): `centralFilesPage(year:fileIdentifier:)`, the rule behind
+///          `decimalFilePeriodURL`, so that the sentence under the link fits the page it opens; and the errors say what
+///          happened and what to do, with no status code. `manualSearchURL(query:recordGroup:groups:)`: the manual search looks
+///          in the note's own record group (the owner's answer 842)
 public actor NARACatalogClient {
 
     // MARK: - Dependencies
@@ -226,9 +246,33 @@ public actor NARACatalogClient {
     /// hits). The older `search?q=…&f.parentDescriptionNaId=<naId>` form is inert — today's catalog
     /// ignores that facet and returns the same unscoped result set for any value — so it is not used.
     public nonisolated func resolveRG59CentralFiles(fileIdentifier: String) -> URL {
-        var components = URLComponents(string: "\(Self.catalogBase)/search-within/\(Self.rg59NaId)")!
-        components.queryItems = [URLQueryItem(name: "q", value: fileIdentifier)]
-        return components.url ?? URL(string: "\(Self.catalogBase)/search-within/\(Self.rg59NaId)?q=\(fileIdentifier)")!
+        manualSearchURL(query: fileIdentifier, recordGroupNaId: Self.rg59NaId)
+    }
+
+    /// The NARA Catalog's own search page for what a note cites, within the record group that the note gives.
+    ///
+    /// Until row L175 the link under a search that found nothing went to Record Group 59 whatever the note's group. 2,628 of the 10,173
+    /// National Archives notes at index version 81 give another one, 1,228 of them Record Group 330, the Office of the Secretary of
+    /// Defense's. A lot in Record Group 84 went to a search of the whole catalog, which ignores the record-group number that its
+    /// address carried (seen on 2026-12-23: draft cards of Record Group 147).
+    ///
+    /// - Parameters:
+    ///   - query: What to search for: a series' name, or a lot's number.
+    ///   - recordGroup: The group, as a note gives it (`330`) or as the parser writes it (`RG-330`).
+    ///   - groups: The bundled list of record groups with their NAIDs. It has all but 5 of the 32 that National Archives notes
+    ///     give, and those 5 are on 8 notes. For one that it hasn't, the search is of the whole catalog.
+    public nonisolated func manualSearchURL(query: String, recordGroup: String?, groups: VolumeSourcesIndex?) -> URL {
+        let group = CollectionKeying.bareRG(recordGroup)
+        return manualSearchURL(query: query, recordGroupNaId: groups?.resolution(recordGroup: group, lotFile: nil)?.naId
+                               ?? (group == "59" ? Self.rg59NaId : nil))
+    }
+
+    /// The NARA Catalog's search page for `query`, within the record that `recordGroupNaId` names, or of the whole catalog.
+    private nonisolated func manualSearchURL(query: String, recordGroupNaId: String?) -> URL {
+        let page = Self.catalogBase + (recordGroupNaId.map { "/search-within/\($0)" } ?? "/search")
+        var components = URLComponents(string: page)!
+        components.queryItems = [URLQueryItem(name: "q", value: query)]
+        return components.url ?? URL(string: page)!
     }
 
     // MARK: - Decimal File Period Routing (static URLs — no API call)
@@ -249,8 +293,11 @@ public actor NARACatalogClient {
     /// | 1973–1979 | Central Foreign Policy File | `rg-59-central-files/1973-1979` |
     ///
     /// ## The mid-year boundaries
-    /// Two eras split *inside* a calendar year, so `year` alone is ambiguous — but the file-number
+    /// Three eras split *inside* a calendar year, so `year` alone is ambiguous — but the file-number
     /// **form** resolves it, because the filing system is fixed by the number, not the document date:
+    /// - **1910**: the Numerical File runs to that August, when the decimal file replaces it. A case number (`11302/123A`)
+    ///   is numerical (1906–1910), and a dotted one (`893.77/800`) decimal; with none, the decimal page is used
+    ///   (``isNumericalFile(year:fileIdentifier:)``, row L175).
     /// - **1963**: the decimal file runs through *January* 1963; the subject-numeric file starts
     ///   *February* 1963. A dotted decimal number (`611.61/…`) is decimal (1910–1963); a
     ///   subject-numeric number (`POL 27 …`) is subject-numeric (1963–1973). `fileIdentifier`
@@ -265,7 +312,17 @@ public actor NARACatalogClient {
     ///   - fileIdentifier: The parsed central-file number, used to resolve the mid-year boundaries.
     /// - Returns: URL to the appropriate NARA research page.
     public nonisolated func decimalFilePeriodURL(year: Int, fileIdentifier: String? = nil) -> URL {
-        let base = "https://www.archives.gov/research/foreign-policy/state-dept/rg-59-central-files"
+        let page = centralFilesPage(year: year, fileIdentifier: fileIdentifier)
+        // NARA consolidated all seven decimal-file sub-period pages onto one parent page. The individual
+        // sub-period URLs (/1910-1963/1910-1929 etc.) all return HTTP 404 (verified 2026-06-04).
+        return URL(string: "https://www.archives.gov/research/foreign-policy/state-dept/rg-59-central-files/\(page.rawValue)")!
+    }
+
+    /// Which of NARA's five pages on the central files covers a file number: the rule behind
+    /// ``decimalFilePeriodURL(year:fileIdentifier:)``, under a name of its own so that the sentence under the link can
+    /// say what that page has (`SourceExplorerCopy.findingAidsNote(for:)`, row L175).
+    public nonisolated func centralFilesPage(year: Int, fileIdentifier: String? = nil) -> CentralFilesPage {
+        if isNumericalFile(year: year, fileIdentifier: fileIdentifier) { return .numericalFile }
         // A decimal file number is 1910–January 1963 *by definition*; when the year says 1963 or
         // later it is a mis-dated or retrospective decimal citation, so the number form (not the
         // year) picks its home. The `year >= 1910` gate ignores the form below the decimal era,
@@ -273,30 +330,44 @@ public actor NARACatalogClient {
         let isDecimal = (fileIdentifier.map(Self.isDecimalFileNumber) ?? false) && year >= 1910
         switch year {
         case ..<1906:
-            return URL(string: "\(base)/1789-1906")!
-        case 1906...1909:
-            return URL(string: "\(base)/1906-1910")!
-        case 1910...1962:
-            // NARA consolidated all seven decimal-file sub-period pages onto one
-            // parent page. The individual sub-period URLs (/1910-1963/1910-1929 etc.)
-            // all return HTTP 404 (verified 2026-06-04). Use the parent page.
-            return URL(string: "\(base)/1910-1963")!
+            return .countrySeries
+        case 1906...1962:   // to 1909 is the Numerical File's, above
+            return .decimalFile
         case 1963...1973:
             // Decimal (through January 1963) vs subject-numeric (February 1963 on), by number form.
-            return URL(string: "\(base)/\(isDecimal ? "1910-1963" : "1963-1973")")!
+            return isDecimal ? .decimalFile : .subjectNumericFile
         default:   // 1974+ — both central-file systems have ended
-            return URL(string: "\(base)/\(isDecimal ? "1910-1963" : "1973-1979")")!
+            return isDecimal ? .decimalFile : .foreignPolicyFile
+        }
+    }
+
+    /// Whether a document's file is the Numerical File, which the Department of State kept from August 1906 to August 1910, when
+    /// the decimal file replaced it.
+    ///
+    /// The form of the number tells in 1910, as it tells the decimal file from the subject-numeric one in 1963, and by the rule
+    /// that reads a case for its rolls (`NumericalFileCitation.caseNumber(fromFileNumber:)`). All 332 documents of 1910 that
+    /// cite a case were given the decimal file's period, page and manual (row L175, the owner's answer 821). A document dated
+    /// before 1906 that cites a case was filed later: *FRUS*, 1907, Part 1 has two.
+    ///
+    /// Both Source Explorer views ask it alone before they offer the file's digitized rolls. They asked the year as well until the
+    /// owner's answer 853, so 326 documents of 1910 that cite the decimal file were told to look their number up in the Numerical
+    /// File's card index.
+    public nonisolated func isNumericalFile(year: Int, fileIdentifier: String?) -> Bool {
+        switch year {
+        case 1906...1909: return true
+        case ...1910: return fileIdentifier.flatMap(NumericalFileCitation.caseNumber(fromFileNumber:)) != nil
+        default: return false
         }
     }
 
     /// Human-readable label for the central-file period covering `year` (and, at the mid-year
     /// boundaries, the file-number `fileIdentifier` — see ``decimalFilePeriodURL(year:fileIdentifier:)``).
     public nonisolated func decimalFilePeriodLabel(year: Int, fileIdentifier: String? = nil) -> String {
+        if isNumericalFile(year: year, fileIdentifier: fileIdentifier) { return "1906–1910" }
         let isDecimal = (fileIdentifier.map(Self.isDecimalFileNumber) ?? false) && year >= 1910
         switch year {
         case ..<1906:     return "1789–1906"
-        case 1906...1909: return "1906–1910"
-        case 1910...1929: return "1910–1929"
+        case 1906...1929: return "1910–1929"   // to 1909 is the Numerical File's, above
         case 1930...1939: return "1930–1939"
         case 1940...1944: return "1940–1944"
         case 1945...1949: return "1945–1949"
@@ -330,6 +401,7 @@ public actor NARACatalogClient {
         // broken six working manual links while the audit reported an improvement. The test for a
         // prefix is whether the things built from it resolve, never whether the prefix itself does.
         let base = "https://www.archives.gov/files/research/foreign-policy/state-dept/finding-aids"
+        if isNumericalFile(year: year, fileIdentifier: fileIdentifier) { return nil }
         let decimalManual = URL(string: "\(base)/manual-1960-63.pdf")   // the last decimal manual
         let isDecimal = (fileIdentifier.map(Self.isDecimalFileNumber) ?? false) && year >= 1910
         switch year {
@@ -478,17 +550,11 @@ public actor NARACatalogClient {
         URL(string: "https://aad.archives.gov/aad/series-list.jsp?cat=WR43")!
     }
 
-    /// Returns a NARA Catalog search URL pre-scoped to RG 84 for a given lot number.
+    /// Returns a NARA Catalog search URL within RG 84 (NAID 413), the diplomatic posts' records, for a given lot number.
     ///
-    /// Used as the fallback URL for F-designator lot files (RG 84 diplomatic
-    /// post records) when the `variantControlNumber_is` query returns zero results.
+    /// The app's views ask ``manualSearchURL(query:recordGroup:groups:)``, which gives the same page for such a lot.
     public nonisolated func resolveRG84LotFile(lotNumber: String) -> URL {
-        var components = URLComponents(string: "\(Self.catalogBase)/search")!
-        components.queryItems = [
-            URLQueryItem(name: "q",                              value: "Lot \(lotNumber)"),
-            URLQueryItem(name: "description.recordGroupNumber",  value: "84"),
-        ]
-        return components.url ?? URL(string: "\(Self.catalogBase)/search")!
+        manualSearchURL(query: "Lot \(lotNumber)", recordGroupNaId: "413")
     }
 
     // MARK: - CIA Research URL (static — no API call)

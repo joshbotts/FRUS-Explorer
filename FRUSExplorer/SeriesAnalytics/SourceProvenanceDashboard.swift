@@ -279,8 +279,8 @@ struct SourceProvenanceDashboard: View {
     // MARK: - Category filter
 
     /// A compact menu to hide provenance categories (the only narrowing the
-    /// decade × category aggregate supports). Offers a one-tap "Hide Other /
-    /// Unclassified" — the most common narrowing — plus a per-category checklist.
+    /// decade × category aggregate supports). Offers a one-tap "Hide Other
+    /// Sources" — the most common narrowing — plus a per-category checklist.
     /// At least one category must stay shown, so the charts never blank.
     private var categoryFilterBar: some View {
         HStack(spacing: 8) {
@@ -292,8 +292,8 @@ struct SourceProvenanceDashboard: View {
                     toggleCategory(.unrecognized)
                 } label: {
                     Label(hiddenCategories.contains(.unrecognized)
-                          ? String(localized: "series.provenance.filter.showOther", defaultValue: "Show Other / Unclassified")
-                          : String(localized: "series.provenance.filter.hideOther", defaultValue: "Hide Other / Unclassified"),
+                          ? String(localized: "series.provenance.filter.showOther", defaultValue: "Show Other Sources")
+                          : String(localized: "series.provenance.filter.hideOther", defaultValue: "Hide Other Sources"),
                           systemImage: hiddenCategories.contains(.unrecognized) ? "eye" : "eye.slash")
                 }
                 .disabled(isLastShownCategory(.unrecognized))
@@ -495,9 +495,10 @@ struct SourceProvenanceDashboard: View {
             Chart {
                 ForEach(composition) { item in
                     BarMark(
+                        // The name under the bar, upright in a chart 300 points tall: the short one where there is one.
                         x: .value(
                             String(localized: "series.provenance.composition.x", defaultValue: "Provenance"),
-                            item.category.displayName
+                            item.category.shortName
                         ),
                         y: .value(
                             String(localized: "series.provenance.composition.y", defaultValue: "Source notes"),
@@ -663,9 +664,9 @@ struct SourceProvenanceDashboard: View {
             // the old text said covered the 1963–1973 file never held it.
             Text(CountCopy.phrase(entries.count,
                                   one: String(localized: "series.provenance.caveats.body.v3.one",
-                                              defaultValue: "These figures come from parsing each document’s source note, the citation naming where its archival original was found. They are not drawn from a catalog of the archives. “Other / Unclassified” means a citation the parser could not classify, not a missing source note. Coverage spans %2$@ of the %1$@ cataloged volume. Pre-1900 volumes are largely published diplomatic correspondence with no archival source notes, so the trend begins around 1900. The categories follow State Department filing practice. Between 1906 and 1910, the Department used a case-based Numerical File. After 1910, it adopted a classification-based Central Decimal File that persisted (with incremental revisions) until January 1963. The Subject-Numeric File replaced the decimal file in February 1963 and ran through 1973, and the Central Foreign Policy File followed from July 1973. A citation to the central files is placed by what it gives: a decimal file number, a Subject-Numeric file designation or its block of years, or the Central Foreign Policy File’s name or a film number. Lot files were kept by individual bureaus, offices, and posts. Presidential libraries hold the White House records that dominate modern volumes. Remember that these counts show where FRUS editors found the documents they selected for publication. That is an editorial and archival signal, not a full census of the underlying archives."),
+                                              defaultValue: "These figures come from parsing each document’s source note, the citation naming where its archival original was found. They are not drawn from a catalog of the archives. “Other Sources” means a citation the parser could not classify, not a missing source note. Coverage spans %2$@ of the %1$@ cataloged volume. Pre-1900 volumes are largely published diplomatic correspondence with no archival source notes, so the trend begins around 1900. The categories follow State Department filing practice. Between 1906 and 1910, the Department used a case-based Numerical File. After 1910, it adopted a classification-based Central Decimal File that persisted (with incremental revisions) until January 1963. The Subject-Numeric File replaced the decimal file in February 1963 and ran through 1973, and the Central Foreign Policy File followed from July 1973. A citation to the central files is placed by what it gives: a decimal file number, a Subject-Numeric file designation or its block of years, or the Central Foreign Policy File’s name or a film number. Lot files were kept by individual bureaus, offices, and posts. Presidential libraries hold the White House records that dominate modern volumes. Remember that these counts show where FRUS editors found the documents they selected for publication. That is an editorial and archival signal, not a full census of the underlying archives."),
                                   many: String(localized: "series.provenance.caveats.body.v3.many",
-                                               defaultValue: "These figures come from parsing each document’s source note, the citation naming where its archival original was found. They are not drawn from a catalog of the archives. “Other / Unclassified” means a citation the parser could not classify, not a missing source note. Coverage spans %2$@ of the %1$@ cataloged volumes. Pre-1900 volumes are largely published diplomatic correspondence with no archival source notes, so the trend begins around 1900. The categories follow State Department filing practice. Between 1906 and 1910, the Department used a case-based Numerical File. After 1910, it adopted a classification-based Central Decimal File that persisted (with incremental revisions) until January 1963. The Subject-Numeric File replaced the decimal file in February 1963 and ran through 1973, and the Central Foreign Policy File followed from July 1973. A citation to the central files is placed by what it gives: a decimal file number, a Subject-Numeric file designation or its block of years, or the Central Foreign Policy File’s name or a film number. Lot files were kept by individual bureaus, offices, and posts. Presidential libraries hold the White House records that dominate modern volumes. Remember that these counts show where FRUS editors found the documents they selected for publication. That is an editorial and archival signal, not a full census of the underlying archives."),
+                                               defaultValue: "These figures come from parsing each document’s source note, the citation naming where its archival original was found. They are not drawn from a catalog of the archives. “Other Sources” means a citation the parser could not classify, not a missing source note. Coverage spans %2$@ of the %1$@ cataloged volumes. Pre-1900 volumes are largely published diplomatic correspondence with no archival source notes, so the trend begins around 1900. The categories follow State Department filing practice. Between 1906 and 1910, the Department used a case-based Numerical File. After 1910, it adopted a classification-based Central Decimal File that persisted (with incremental revisions) until January 1963. The Subject-Numeric File replaced the decimal file in February 1963 and ran through 1973, and the Central Foreign Policy File followed from July 1973. A citation to the central files is placed by what it gives: a decimal file number, a Subject-Numeric file designation or its block of years, or the Central Foreign Policy File’s name or a film number. Lot files were kept by individual bureaus, offices, and posts. Presidential libraries hold the White House records that dominate modern volumes. Remember that these counts show where FRUS editors found the documents they selected for publication. That is an editorial and archival signal, not a full census of the underlying archives."),
                                   then: [data.volumesCovered.formatted()]))
                 .font(.footnote)
                 .foregroundStyle(.secondary)

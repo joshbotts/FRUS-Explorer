@@ -185,6 +185,17 @@ struct FacetPanelControllerTests {
         #expect(Set(labels).count == entries.count, "two volumes' rows read alike")
     }
 
+    /// Archival provenance's one long name has a short form, for the narrowest iPhone at the largest text sizes (row L175). No other
+    /// row has one: a volume or a person named "Libraries" is not shortened.
+    @Test("One type of source has a short name in the panel")
+    func oneRowHasAShortName() {
+        for category in SourceProvenanceCategory.allCases {
+            let bucket = FacetBucket(key: category.rawValue, label: category.displayName, count: 1)
+            #expect(FacetPanelView.shortLabel(for: bucket, in: .provenance) == (category == .presidentialLibrary ? "Libraries" : nil))
+            #expect(FacetPanelView.shortLabel(for: bucket, in: .people) == nil)
+        }
+    }
+
     @Test("Re-loading a computed section is a no-op")
     func reloadingIsANoOp() async throws {
         let (dir, service) = try await makeFixture()

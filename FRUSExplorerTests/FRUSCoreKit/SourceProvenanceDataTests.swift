@@ -103,6 +103,12 @@ struct SourceProvenanceDataTests {
         // is the display order (#1543).
         #expect(SourceProvenanceCategory.allCases == SourceProvenanceCategory.ordered)
         #expect(SourceProvenanceCategory.subjectNumericFile.displayName == "Subject-Numeric File")
+        // Row L175 (the owner's answer 820): about 1,550 of the documents under the first are from the Library of Congress and other
+        // places, and in FRUS "Unclassified" is a security marking. One name has a short form, for where it doesn't fit.
+        #expect(SourceProvenanceCategory.presidentialLibrary.displayName == "Presidential and Other Libraries")
+        #expect(SourceProvenanceCategory.unrecognized.displayName == "Other Sources")
+        #expect(SourceProvenanceCategory.presidentialLibrary.shortName == "Libraries")
+        #expect(SourceProvenanceCategory.allCases.filter { $0.shortName != $0.displayName } == [.presidentialLibrary])
     }
 
     @Test("SourceProvenanceCategory: an unknown raw value is nil, not a crash")

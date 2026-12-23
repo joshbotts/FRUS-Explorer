@@ -82,21 +82,29 @@ public enum ResearchFacility: Equatable, Sendable {
     /// A records centre: staff must confirm where the records now are.
     case confirmBeforeTravelling(named: String)
 
+    /// The Department of State still holds the records: its Central Foreign Policy File from 1980 on
+    /// (`ForeignPolicyFileCustody`, row L175). A reader asks for them under the Freedom of Information Act, so this heads no
+    /// chapter, and the email to the National Archives leaves them out. Until then, all 1,654 such documents were listed at
+    /// College Park, and the email asked for them there.
+    case stateDepartment
+
     /// The app cannot name a facility. Not a failure to render — a fact about the citation.
     case unknown
 
     /// The heading a packet chapter may use, or `nil` when there is no visitable place to head it
     /// with.
     ///
-    /// `nil` for both ``unknown`` and ``confirmBeforeTravelling``, and the second is the one worth
+    /// `nil` for ``unknown``, ``confirmBeforeTravelling`` and ``stateDepartment``, and the last two are the ones worth
     /// stating: a records centre is a real institution, and heading a chapter with it would still
-    /// send a researcher somewhere the records may no longer be.
+    /// send a researcher somewhere the records may no longer be; and the Department has the records but no reading room for
+    /// them.
     public var chapterHeading: String? {
         switch self {
         case .derived(let facility):        return facility
         case .servedAt(let facility, _):    return facility
         case .curated(let repository):      return repository
         case .confirmBeforeTravelling:      return nil
+        case .stateDepartment:              return nil
         case .unknown:                      return nil
         }
     }

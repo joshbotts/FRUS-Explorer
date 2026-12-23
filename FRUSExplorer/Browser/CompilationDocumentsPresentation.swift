@@ -191,6 +191,7 @@ public enum BrowserDocumentLoadFailure: Equatable, Sendable {
 ///          names no test has (`IndexRequiredWinsOverNotStarted`,
 ///          `LoadingIsProducedOnlyByAnInFlightLoad` — the functions are lower-cased and the
 ///          first is `indexRequiredWinsOverEveryLoadState`)
+///   1.4 — 2026-12-23 (row L175, the owner's answer 820): the persons and sources lists wait for the index, as the documents do
 ///   1.3 — FRUSCoreKit, part 1: text only. `VolumeStructure.swift` moved to `FRUSCoreKit/Browser/`
 ///          and lost four lines, so the vacuous-scan measurement is cited at line 196
 public enum CompilationDocumentsPresentation: Equatable {
@@ -230,7 +231,8 @@ public enum CompilationDocumentsPresentation: Equatable {
     ///   - canReadDirectly: `VolumeSection.canReadDirectly`.
     ///   - isPersonsList: `VolumeSection.isPersonsList`.
     ///   - isSourcesList: `VolumeSection.isSourcesList`.
-    ///   - isIndexing: `BrowserViewModel.isIndexing`.
+    ///   - isIndexing: `BrowserViewModel.isIndexing`; for the persons and sources lists, whether it is this volume that is being
+    ///     indexed, so that another volume's indexing doesn't stand in front of a list that is ready.
     ///   - isIndexed: `BrowserViewModel.isIndexed(_:)` for this volume.
     ///   - loadState: `BrowserViewModel.documentLoadState(forKey:)` for this section's cache key.
     /// - Returns: The branch to render.
@@ -243,13 +245,15 @@ public enum CompilationDocumentsPresentation: Equatable {
         loadState: BrowserDocumentLoadState
     ) -> CompilationDocumentsPresentation {
         if canReadDirectly { return .readDirectly }
-        if isPersonsList { return .personsList }
-        if isSourcesList { return .sourcesList }
         // Indexing takes priority over the index check: mid-run `isIndexed` flips partway and the
         // reader should watch the progress bar rather than the banner it is about to replace.
         if isIndexing { return .indexingProgress }
         // Before the load state, deliberately — see "The order of the branches is the contract".
         if !isIndexed { return .indexRequired }
+        // After both, since the index is what holds the two lists. Until row L175 they came first: an unindexed volume's
+        // Persons said that its editors published none, and neither list appeared when indexing ended.
+        if isPersonsList { return .personsList }
+        if isSourcesList { return .sourcesList }
         switch loadState {
         case .notStarted: return .awaitingLoad
         case .loading:    return .loading
@@ -337,7 +341,7 @@ public enum CompilationRowKind: Hashable, Sendable {
     /// The live indexing progress bar.
     case indexingProgress
 
-    /// The "Index Required" banner, or what stands there with no index: that the app is starting, or that its index
+    /// The "Not Indexed Yet" banner, or what stands there with no index: that the app is starting, or that its index
     /// would not open.
     case indexRequired
 
@@ -350,4 +354,67 @@ public enum CompilationRowKind: Hashable, Sendable {
     /// The document list, which renders "No documents in this section." for an empty array when the
     /// section lists no subsections, and nothing under the subsections when it does (#1690).
     case documentRows
+}
+
+// MARK: - SectionNeedsIndex
+
+/// What a section says until its volume is indexed: what the section holds, and what to do (row L175, the owner's answer 820).
+///
+/// Every Persons section of the series has a list, and so does every Sources section, so the two say that the volume has one. A
+/// chapter says that its documents wait for the index.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L175): initial implementation
+public enum SectionNeedsIndex: Equatable, CaseIterable {
+    /// A chapter or a compilation: a list of documents.
+    case documents
+    /// The volume's list of persons.
+    case persons
+    /// The volume's list of sources.
+    case sources
+
+    /// What `section` holds.
+    public init(_ section: VolumeSection) {
+        self = section.isPersonsList ? .persons : section.isSourcesList ? .sources : .documents
+    }
+
+    /// The list of the index's that the section waits for, which a pass stores last (`IndexingPipeline.canShow(_:of:)`), or `nil` for
+    /// a chapter, which can be shown from the volume's first documents on.
+    public var list: IndexingPipeline.FrontMatterList? {
+        switch self {
+        case .documents: nil
+        case .persons: .persons
+        case .sources: .sources
+        }
+    }
+
+    /// The sentence on an iPhone and an iPad, over **Index Now**.
+    public var detail: String {
+        switch self {
+        case .documents:
+            String(localized: "browser.compilation.indexRequired.detail",
+                   defaultValue: "This volume must be indexed before its documents can be browsed.")
+        case .persons:
+            String(localized: "browser.compilation.indexRequired.persons",
+                   defaultValue: "This volume has a list of persons. Index the volume to see it here.")
+        case .sources:
+            String(localized: "browser.compilation.indexRequired.sources",
+                   defaultValue: "This volume lists its sources. Index the volume to see them here.")
+        }
+    }
+
+    /// The sentence on the Mac, whose button is at the top of the volume's own page.
+    public var macDetail: String {
+        switch self {
+        case .documents:
+            String(localized: "corpus.section.needsIndex.detail",
+                   defaultValue: "Index the volume (from the banner atop its contents) to view and open its documents.")
+        case .persons:
+            String(localized: "corpus.section.needsIndex.persons",
+                   defaultValue: "This volume has a list of persons. Index the volume from its page to see it here.")
+        case .sources:
+            String(localized: "corpus.section.needsIndex.sources",
+                   defaultValue: "This volume lists its sources. Index the volume from its page to see them here.")
+        }
+    }
 }

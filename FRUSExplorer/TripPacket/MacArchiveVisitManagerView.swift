@@ -176,7 +176,7 @@ struct MacArchiveVisitManagerView: View {
                           systemImage: "building.columns")
                 } description: {
                     Text(String(localized: "archiveVisit.mac.noSelection.detail",
-                                defaultValue: "Choose a plan from the picker in the toolbar, or create a new one. Plans can also be seeded from Source Explorer, Archival Neighbors, a collection, or a project."))
+                                defaultValue: "Create a plan, or choose one from the picker in the toolbar. Plans can also be seeded from Source Explorer, Archival Neighbors, a collection, or a project."))
                 } actions: {
                     Button(String(localized: "archiveVisit.new",
                                   defaultValue: "New Archives Visit")) {

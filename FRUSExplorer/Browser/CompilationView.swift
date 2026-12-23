@@ -14,7 +14,7 @@ import SwiftUI
 /// Browser level showing the document list for a single compilation or chapter.
 ///
 /// Documents are loaded lazily via `BrowserViewModel.loadDocuments(for:volumeId:)` on
-/// appear. If the volume has not been indexed, an "Index Required" prompt is shown with
+/// appear. If the volume has not been indexed, a "Not Indexed Yet" prompt is shown with
 /// an "Index Now" action that triggers `BrowserViewModel.indexVolume(_:)`.
 ///
 /// ## Front Matter Support
@@ -114,6 +114,8 @@ import SwiftUI
 ///          and the sections it had been opened with
 ///   2.11 — L173 (the owner's answer 799): a section with no index says that the app is starting or that the index
 ///          would not open, where both read "Search Index Unavailable"
+///   2.12 — 2026-12-23 (row L175, the owner's answer 820): Persons and Sources ask for the index as a chapter does, with what
+///          each holds, and their lists appear when indexing ends. The heading is "Not Indexed Yet", as on the Mac
 struct CompilationView: View {
 
     let vm: BrowserViewModel
@@ -508,15 +510,16 @@ struct CompilationView: View {
             canReadDirectly: section.canReadDirectly,
             isPersonsList: section.isPersonsList,
             isSourcesList: section.isSourcesList,
-            isIndexing: vm.isIndexing,
-            isIndexed: vm.isIndexed(volumeId),
+            // A list that is ready is drawn whatever else is being indexed.
+            isIndexing: section.isPersonsList || section.isSourcesList ? vm.indexingVolumeId == volumeId : vm.isIndexing,
+            isIndexed: vm.isIndexed(section, of: volumeId),
             loadState: loadState
         ).rowKind {
         case .readDirectly:
             // Prose-only section (front matter, or a chapter of prose alone, #1535): open directly.
             readSectionDirectlySection
         case .personsList:
-            // Persons list — rendered by FrontMatterPersonsView without requiring indexing.
+            // Persons list — rendered by FrontMatterPersonsView from the indexed table.
             FrontMatterPersonsView(volumeId: volumeId, selectedPerson: $selectedPerson)
         case .sourcesList:
             // Archival sources list — rendered by VolumeSourcesView from the indexed table.
@@ -683,7 +686,7 @@ struct CompilationView: View {
         return "\(base) (\(count))"
     }
 
-    // MARK: - Index Required Placeholder
+    // MARK: - Not Indexed Yet Placeholder
 
     /// `true` when the view model has no `IndexingPipeline`, so `vm.isIndexed(_:)` cannot
     /// answer the question this section is named for.
@@ -701,10 +704,9 @@ struct CompilationView: View {
     /// or the app is still starting. Until L173 both of those read "Search Index Unavailable".
     private var indexState: (title: String, symbol: String, detail: String?) {
         if !pipelineUnavailable {
-            (String(localized: "browser.compilation.indexRequired", defaultValue: "Index Required"),
+            (String(localized: "browser.compilation.indexRequired", defaultValue: "Not Indexed Yet"),
              "magnifyingglass.circle",
-             String(localized: "browser.compilation.indexRequired.detail",
-                    defaultValue: "This volume must be indexed before its documents can be browsed."))
+             SectionNeedsIndex(section).detail)
         } else if appState.searchIndexFailure != nil {
             (SearchIndexFailureCopy.title, "exclamationmark.triangle", SearchIndexFailureCopy.detail)
         } else {
@@ -742,7 +744,9 @@ struct CompilationView: View {
                 // nil pipeline all along. A disabled control states its unavailability before the
                 // tap; the guard inside `indexVolume` still records an error, so the two are belt
                 // and braces rather than alternatives (R-9).
-                .disabled(pipelineUnavailable)
+                // And while another volume is being indexed, which only a persons or sources list can stand beside: a chapter
+                // shows that volume's progress here.
+                .disabled(pipelineUnavailable || vm.isIndexing)
                 if let err = vm.indexingError, !pipelineUnavailable {
                     Text(err.localizedDescription)
                         .font(.caption)
@@ -912,16 +916,16 @@ extension CompilationView {
     /// over an empty sheet, in both scopes, after a relaunch too (R6, PH18).
     static func sourceNeighbors(for target: VolumeSourceNeighborsTarget, pipeline: IndexingPipeline?,
                                 scopeVolumeIds: Set<String>?) async -> ArchivalNeighborsResult {
-        guard let pipeline else { return ([], 0, nil) }
-        return (try? await pipeline.archivalNeighbors(
-            forLotFile:   target.lotFile,
-            recordGroup:  target.recordGroup,
-            series:       target.series,
-            repository:   target.repository,
-            decimalClass: target.decimalClass,
-            jobNumber:    target.jobNumber,
-            aliasFallback: target.aliasFallback,
-            scopeVolumeIds: scopeVolumeIds
-        )) ?? ([], 0, nil)
+        await .ofSource(in: pipeline) {
+            try await $0.archivalNeighbors(
+                forLotFile:   target.lotFile,
+                recordGroup:  target.recordGroup,
+                series:       target.series,
+                repository:   target.repository,
+                decimalClass: target.decimalClass,
+                jobNumber:    target.jobNumber,
+                aliasFallback: target.aliasFallback,
+                scopeVolumeIds: scopeVolumeIds)
+        }
     }
 }

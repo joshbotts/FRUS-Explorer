@@ -40,6 +40,7 @@ import Foundation
 ///   1.1 — 2026-11-11 (FRUS Explorer Light, S22c): moved into FRUSCoreKit's suites with the analyzer; the
 ///          resolver-agreement test, which reads the app's one-argument resolver, is Xcode's alone
 ///   1.2 — 2026-12-22 (L171, the owner's answer 797): a lot is routed by the record group its passage prints
+///   1.3 — 2026-12-23 (row L175, the owner's answer 821): a record found has its page
 @Suite("NARA lookup — candidate analysis")
 struct NARALookupAnalyzerTests {
 
@@ -64,6 +65,16 @@ struct NARALookupAnalyzerTests {
         #expect(top.strategy == .lotFileRG59)
         #expect(top.origin == .selection)
         #expect(top.resolution?.title.isEmpty == false, "the row must be able to name the series")
+    }
+
+    /// Choosing a candidate only fills in a search, and the search needs a key, so a reader without one couldn't open a record that
+    /// the app had named (row L175, the owner's answer 821).
+    @Test("A record the app found can be opened, and a citation it didn't resolve has no page")
+    func foundRecordHasItsPage() throws {
+        #expect(try #require(candidates(lotNote).first).catalogURL == URL(string: "https://catalog.archives.gov/id/592873"))
+        #expect(try #require(candidates(supplementedNote).first).catalogURL == URL(string: "https://catalog.archives.gov/id/236748619"))
+        let decimal = candidates("Department of State, Central Files, 763.72/1476")
+        #expect(!decimal.isEmpty && decimal.allSatisfy { $0.resolution == nil && $0.catalogURL == nil })
     }
 
     /// The supplement's lots are reachable too — otherwise #372 item 1b's 87 rows would be
