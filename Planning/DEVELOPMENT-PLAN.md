@@ -10149,3 +10149,39 @@ Row L175 of the plan of record from 2026-12-12, built from `v2` at `8283167c` (#
 **Found.** Two rules came out of it. **When two views each write a sentence, they drift,** and most of what was wrong here was right on one of the two; a sentence that follows the data belongs in one place, over values, where a test can ask for every form. And **"not found" and "couldn't look" need different types,** not two strings: every caller that wrote `try?` had turned the second into the first.
 
 **Records.** The plan: the row's record, decisions 1377 to 1404, and L172's Merged line. The kit's runbook, the generators' runbook, the UI suite's row and entry. EditableContent: 91 blocks added, 89 with new words, 12 retired, and the ranges its log counts. Two proofs, the packet's and About the Series'. Both manuals, and ten captures marked stale. The web edition's note, on the pull request.
+
+## Session 2026-12-22 — L170, an exact phrase stops at the end of a document's heading; Documents only leaves out the front matter that editors wrote; and the search log names every filter a search used (#2321)
+
+Row L170 of the plan of record from 2026-12-12 (decision 1142), built from `v2` at `6bddc19dc` (#2330) on `claude/l170-phrase-across-heading`, in its own session and worktree. No index version, no stored property, no setting and no format version. It reads the mark that L171 gave the index's front matter.
+
+**Why.** The index numbers a document's words straight through its source note, heading, dateline and text, so a phrase could begin at the end of a heading and finish in the text. `"long telegram"` found 136 documents, and 13 of them were telegrams headed *The Secretary of State to Minister Long*. `"state secret"` found 7,969, nearly all by a heading's last word and a text's first. The rest of the row is what the owner answered about the same filters and the same log.
+
+**What changed.** The record has the table.
+- **An exact phrase** counts where its words are printed together, before the heading, in it or after it. Search, Corpus Analytics, the facets and a minus sign follow one rule.
+- **Documents only** leaves out editorial notes and the 978 pages of front matter that the volumes' editors wrote, and keeps the 125 historical texts. Facets counts such pages on a line under its rows.
+- **The search log** names each filter of a Meaning search and the subject of a subject's search, and says when the filters were applied only to the closest matches.
+- **Filters** has no *Search Scope* section in a Meaning search, which reads none of those fields.
+- **Search's date filter** shows its dates in words, one day once.
+- **On the Mac,** the *Type* and *Front matter* filters show what they're set to, and a held list whose subject has been cleared is searched for again.
+- **A search with filters and no words** lists documents by volume and number, 2 before 10, where it went by the letters of their ids (row L178's commit, on this branch since both change one pin).
+- **Five small layouts.** On an iPhone, Filters' *Document Type*, All Notes' two filters and the buttons under a headnote show whole words at every text size, and the ✕ on a filter's chip grows with its words. The Mac's Sync Log has the margins of the pages beside it.
+
+**How a phrase is stopped.** A function of the app's own inside FTS5 reads where each match of a phrase stands, and finds the documents that hold it only across an end of the heading. The search then leaves the phrase out of what those documents are asked, and not the documents, so one whose note holds the phrase is still found.
+
+**The defects, shown first** (decision 183): the record's *Shows*.
+
+**Found out on the way.**
+- A UI test finds a control by its words, so a changed text breaks it where no compiler or scan can see. The date filter's change had left three checks of `ChronologyRangeHandOffTests` looking for the old form. A search of the UI tests for every text the row had changed found them.
+- FTS5 tells a function where every match stands, so a rule about places in a document needed no new index.
+- A footnote can be printed before its heading's last word. The first run of the slow comparison found one, and the rule was mended for it.
+- On the Mac, a borderless menu draws the first text of its label and leaves out the rest, while VoiceOver says them all. So only a picture shows the fault. An item in a Mac menu shows no help at all.
+- A row of the search log was made from the filters as they stood when the answer came. A filter changed while a question was being answered would have been named as used.
+- A picker in the menu style is a UIKit button on an iPhone, and it drops every setting of the text it's given. All Notes' first mend passed at 375 points and failed at 402, by the luck of a pixel, and only the test asked at both.
+- A failed expectation prints each of its values whole, and twice over. A test that compared two pictures wrote a gigabyte to the log and nearly four to the result bundle, and only the run against the old behavior showed it. The tests' picture now prints as its size.
+- The app compiles as one plain library, so its unit suites, and a copy of the Mac app to look at, can run in a sandbox with no turn at the lock. That found four faults of the row's own while another row was building.
+
+**Checks:** the record's. In the landing set, `swift test` ran 6,559 tests and the unit target 10,396, 17 of them skipped as before, and none failed.
+
+**Records.** The plan: the row's record, decisions 1405 to 1434, and L175's Merged line. EditableContent: 6 blocks added, 3 under new keys and 145 ranges moved, with the Amendment-Log's bullet. Two proofs. Both manuals and the analysis guide. The kit's runbook. The UI suites' index, where `FilterDateRangeHandOffTests` leaves the app installed on an iPad too, and four entries of their runbook, measured again. The web edition's note, on the pull request.
+
+**Found, and left:** the record.
