@@ -495,6 +495,22 @@ enum CollectionOwnSettings {
         }
     }
 
+    /// What a prompt that's gone goes by, wherever a collection's settings name the prompt they were given (L174, the
+    /// owner's answer 813): it read "None", as if none had been chosen.
+    static var promptNotFound: String {
+        String(localized: "collection.setting.prompt.notFound", defaultValue: "Prompt not found")
+    }
+
+    /// Whether anything in `outline` prints a summary, by the collection's Body depth or by a section's or a document's
+    /// own, so that the collection's Summary prompt has something to say (L174): it showed only where the collection's own
+    /// Body depth was Summary only.
+    static func printsASummary(_ collection: Collection, outline: [CollectionEntry]) -> Bool {
+        let summary = CollectionBodyDepth.summaryOnly.rawValue
+        return collection.defaultBodyDepth == summary || outline.contains {
+            ($0.entryKind == .heading || $0.entryKind == .document) && $0.bodyDepthOverride == summary
+        }
+    }
+
     /// Returns `entries` to following for `setting`: each one's own value is cleared.
     static func clear(_ setting: CollectionSetting, of entries: [CollectionEntry]) {
         for entry in entries {

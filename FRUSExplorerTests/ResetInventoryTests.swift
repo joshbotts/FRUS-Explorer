@@ -38,6 +38,8 @@ import SwiftData
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-08: #746
+///   1.1 — L174 (the owner's answer 815): Corpus Analytics' queries, which no `@Model` holds, and what the screen says
+///          while the app can't use iCloud
 @MainActor
 @Suite("Reset inventory")
 struct ResetInventoryTests {
@@ -189,7 +191,46 @@ struct ResetInventoryTests {
                 "no SyncedPreferences was inserted; this asserts the fetch itself still works")
     }
 
+    // MARK: - What it says it takes (L174, the owner's answer 815)
+
+    /// While the app can't use iCloud an erase can't reach it, and the screen says so in its three places. In every other
+    /// state it says that the erase goes everywhere, as it does.
+    @Test("Erase Everything promises iCloud and the other devices only where it can reach them")
+    func eraseSaysWhatItReaches() {
+        let reached: [ICloudStatusSummary] = [.zoneMissing, .failed(message: "x"), .syncing, .succeeded(.now), .idle]
+        let unreached: [ICloudStatusSummary] = [.localOnly(diagnostic: nil), .accountUnavailable(.noAccount),
+                                                .accountUnavailable(.restricted), .accountUnavailable(.couldNotDetermine),
+                                                .accountUnavailable(.temporarilyUnavailable)]
+        for status in reached { #expect(EraseEverythingView.reachesICloud(status), "\(status)") }
+        for status in unreached { #expect(!EraseEverythingView.reachesICloud(status), "\(status)") }
+
+        let everywhere = EraseEverythingView.inventory(reachesICloud: true)
+        #expect(everywhere.contains("collection you exported. Erasing your data here will erase it from your other devices too. Your app preferences are kept, and so are your NARA and Zotero keys. This cannot be undone."))
+        let here = EraseEverythingView.inventory(reachesICloud: false)
+        #expect(here.contains("collection you exported. The app can’t use iCloud on this device, so what’s in iCloud and on your other devices stays for now. It can come back here once the app can use iCloud again. Your app preferences are kept"))
+        #expect(!here.contains("will erase it from"))
+        #expect(!everywhere.contains("%") && !here.contains("%"))
+        #expect(EraseEverythingView.firstQuestion(reachesICloud: true).contains("from iCloud"))
+        #expect(EraseEverythingView.firstQuestion(reachesICloud: false).hasSuffix("stays for now."))
+        #expect(DataRecoveryView.eraseRowDetail(reachesICloud: true).hasSuffix("on every device"))
+        #expect(DataRecoveryView.eraseRowDetail(reachesICloud: false).hasSuffix("in the app now"))
+    }
+
     // MARK: - performReset actually uses the inventory
+
+    /// The queries kept in Corpus Analytics are in this device's settings, not in the store, so the inventory can't reach
+    /// them: until L174 an erase left them all. Reset This Device, which keeps the reader's research, leaves them.
+    @Test("Erase Everything clears Corpus Analytics' queries, and Reset This Device doesn't")
+    func eraseClearsTheAnalyticsQueries() throws {
+        func code(_ path: String) throws -> String {
+            String(decoding: CodingStandardsAuditTests.maskedCode(try DebugStoreSeparationTests.appSource(path)), as: UTF8.self)
+        }
+        let settings = try code("FRUSExplorer/Settings/SettingsView.swift")
+        let start = try #require(settings.range(of: "private func performReset()")).upperBound
+        #expect(settings[start...].contains("appState.clearAnalyticsQueries(AnalyticsQueryLists.List.allCases)"))
+        #expect(!(try code("FRUSExplorer/Settings/ResetService.swift")).contains("AnalyticsQuer"))
+        #expect(EraseEverythingView.inventory(reachesICloud: true).contains("saved Corpus Analytics queries"))
+    }
 
     /// The wiring guard, in the style of `CodingStandardsAuditTests`: read the source.
     ///

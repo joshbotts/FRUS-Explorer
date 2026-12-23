@@ -1018,6 +1018,10 @@ struct SearchView: View {
         .onChange(of: orderedUserTags.map { "\($0.id.uuidString)|\($0.name)" }) { _, _ in
             vm.availableUserTags = orderedUserTags
         }
+        // Which tags there are, once the store holds them all, so that a filter by one that was deleted says so (L174).
+        .onChange(of: appState.settledTagIds(liveUserTags), initial: true) { _, ids in
+            vm.settledTagIds = ids
+        }
         // And its volume list current: the set changes while this tab is on screen, the first time
         // at launch, when the boot's read of the index lands (`reloadAvailableVolumes`).
         .onChange(of: appState.indexedVolumeIds) { _, _ in
@@ -1165,6 +1169,11 @@ struct SearchView: View {
     /// stays as it is: run, the search failed with "Enter a keyword, phrase, or prefix to search."
     private func removeNarrowing(_ id: String) {
         vm.clearNarrowing(id)
+        runWhatIsLeft()
+    }
+
+    /// Runs the search a filter has just been taken from, or takes it off the screen where nothing is left of it.
+    private func runWhatIsLeft() {
         // Inside a held list an empty field shows the list's own rows (`SearchViewModel.search()`).
         if vm.pinnedBase != nil || vm.hasRunnableQuery(in: vm.searchMode) {
             Task { await runSearch() }
@@ -2152,6 +2161,14 @@ struct SearchView: View {
             // HCD-4: before both zero-states below. With no volume indexed the library is why nothing was found,
             // and the keyword state blamed a term ("Berlin matches no document in your current scope").
             EmptyLibraryNotice(reason: reason, context: .search, onDownloadVolumes: downloadVolumesAction)
+        } else if vm.hasSearched, vm.results.isEmpty, vm.beyondLibraryHits.isEmpty, !vm.semanticNeedsModel,
+                  !vm.deletedTagFilterIds.isEmpty {
+            // L174: before both zero-states below, in either mode. The deleted tag is why nothing was found, and they
+            // blamed the reader's words, their filters or the series.
+            DeletedTagZeroResultView(deleted: vm.deletedTagFilterIds.count) {
+                vm.clearDeletedTagFilter()
+                runWhatIsLeft()
+            }
         } else if vm.searchMode == .meaning && vm.hasSearched && vm.results.isEmpty {
             // The Meaning mode's empty surface: the keyword zero-state below diagnoses which
             // TERM is absent, which is the wrong claim twice over here — and a meaning search
@@ -3142,10 +3159,10 @@ struct SnippetLengthOverridePicker: View {
     @Binding var override: Int
 
     var body: some View {
-        Picker(String(localized: "search.snippet.override.label", defaultValue: "Snippet length"),
+        Picker(String(localized: "search.snippet.override.label", defaultValue: "Preview length"),
                selection: $override) {
             Text(String(localized: "search.snippet.override.followGlobal",
-                        defaultValue: "Follow global")).tag(0)
+                        defaultValue: "Same as Settings")).tag(0)
             ForEach(1...10, id: \.self) { n in
                 Text(SearchDefaults.snippetLinesLabel(n)).tag(n)
             }

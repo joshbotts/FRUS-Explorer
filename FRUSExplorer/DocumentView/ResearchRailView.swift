@@ -1286,6 +1286,38 @@ enum RailTileCopy {
     }
 }
 
+// MARK: - ClassificationQuestion
+
+/// What the rail asks before it corrects a document's classification, or restores FRUS's.
+///
+/// Until L174 (the owner's answer 800) both asked in one text, whose last sentence offered to restore FRUS's classification to
+/// a reader who was restoring it.
+enum ClassificationQuestion {
+
+    /// The message over the two buttons.
+    ///
+    /// - Parameters:
+    ///   - restores: Whether the reader is restoring FRUS's classification, and not correcting it.
+    ///   - hasOtherWindows: Whether the app can have another window open, which shows the change only when it's opened again.
+    /// - Returns: The message.
+    static func message(restores: Bool, hasOtherWindows: Bool) -> String {
+        switch (restores, hasOtherWindows) {
+        case (false, true):
+            String(localized: "classification.override.warning.v3",
+                   defaultValue: "The document’s styling and badges, Search’s filters, counts, and exports will follow your correction, on your other devices too once they sync. The charts in the FRUS Research Guide won’t. Other open windows show the change when you reopen them. You can restore FRUS’s classification at any time, here or in Settings → Reading & Search → Search.")
+        case (false, false):
+            String(localized: "classification.override.warning.phone",
+                   defaultValue: "The document’s styling and badges, Search’s filters, counts, and exports will follow your correction, on your other devices too once they sync. The charts in the FRUS Research Guide won’t. You can restore FRUS’s classification at any time, here or in Settings → Reading & Search → Search.")
+        case (true, true):
+            String(localized: "classification.restore.warning",
+                   defaultValue: "The document’s styling and badges, Search’s filters, counts, and exports will follow FRUS’s classification again, on your other devices too once they sync. Other open windows show the change when you reopen them.")
+        case (true, false):
+            String(localized: "classification.restore.warning.phone",
+                   defaultValue: "The document’s styling and badges, Search’s filters, counts, and exports will follow FRUS’s classification again, on your other devices too once they sync.")
+        }
+    }
+}
+
 // MARK: - ClassificationInfoSection
 
 /// The classification override control (#279 / W-4), rendered as the FOOTER of the rail's
@@ -1321,6 +1353,15 @@ private struct ClassificationInfoSection: View {
     let onConfirm: () async -> Void
 
     @State private var showConfirm = false
+
+    /// Whether the app can have another window open. On an iPhone it never does (`AuxWindowGate`).
+    private var hasOtherWindows: Bool {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom != .phone
+        #else
+        true
+        #endif
+    }
 
     var body: some View {
         if let effective = effectiveIsEditorialNote {
@@ -1382,10 +1423,7 @@ private struct ClassificationInfoSection: View {
                        role: .cancel) {}
             } message: {
                 // The anomaly warning #279 requires: what follows the override, what cannot.
-                // `.v2`: the predecessor said "from this panel" when the control was a rail
-                // section — minted anew per the standing no-catalog rule.
-                Text(String(localized: "classification.override.warning.v2",
-                            defaultValue: "The document’s body styling, badges, search filters, counts, and exports will follow the new classification on all your devices. Bundled series-analytics dashboards are computed from the published corpus and cannot see this change, and other open windows reflect it when reopened. You can restore FRUS’s own classification at any time from here or from Settings ▸ Search."))
+                Text(ClassificationQuestion.message(restores: hasOverride, hasOtherWindows: hasOtherWindows))
             }
         }
     }

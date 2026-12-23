@@ -16,8 +16,49 @@ import Foundation
 /// The bundled index is the compact, de-duplicated form (one row per distinct `(sv, sd, t)` key,
 /// no per-occurrence line/offset/filename), so the exported CSV is the reduced 6-column shape. The
 /// full 9-column, per-occurrence OH-submittable spreadsheet is produced offline by
-/// `CrossRefValidationGenerator`; the export footer says so.
+/// `CrossRefValidationGenerator`.
+///
+/// Version history:
+///   1.1 — L174 (the owner's answer 823): ``writeFiles(from:json:in:)``, which writes each file on its own and says which it
+///          couldn't, where the screen had waited for good on the first failure
 enum BrokenRefsReportExporter {
+
+    /// The report's two files, each `nil` when it couldn't be made.
+    struct Files: Equatable {
+        /// The CSV's temporary file.
+        var csv: URL?
+        /// The JSON's temporary file.
+        var json: URL?
+        /// Whether both are there to share.
+        var isComplete: Bool { csv != nil && json != nil }
+    }
+
+    /// Writes both files for the reader to share. One that fails doesn't stop the other.
+    ///
+    /// - Parameters:
+    ///   - index: The bundled index, or `nil` when it couldn't be read, and then there is no CSV.
+    ///   - json: Returns the bundled index's own bytes.
+    ///   - directory: Where to write them.
+    static func writeFiles(from index: BrokenRefsIndex?,
+                           json: () throws -> Data = jsonData,
+                           in directory: URL = FileManager.default.temporaryDirectory) -> Files {
+        func write(_ name: String, _ data: () throws -> Data) -> URL? {
+            let url = directory.appendingPathComponent(name)
+            do {
+                try data().write(to: url, options: .atomic)
+                return url
+            } catch {
+                #if DEBUG
+                print("[BrokenRefsReportExporter] \(name) was not written — \(error)")
+                #endif
+                return nil
+            }
+        }
+        return Files(csv: index.flatMap { index in
+                         write("frus-broken-cross-references.csv") { Data(csv(from: index).utf8) }
+                     },
+                     json: write("frus-broken-cross-references.json", json))
+    }
 
     /// The reduced CSV columns the bundled index can produce.
     static let csvHeader = [

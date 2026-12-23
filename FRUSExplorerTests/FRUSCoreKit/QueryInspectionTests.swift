@@ -567,6 +567,25 @@ struct QueryInspectionTests {
                 "berlin's count failed, so nothing says it matches")
     }
 
+    /// A search by a tag that has been deleted finds nothing, since tags combine with "and". Until L174 its filter read
+    /// "1 tag", and the sentences above blamed the reader's words (the owner's answers 787 and 811).
+    @Test("A search by a deleted tag is told apart by its filter, its empty result and its button")
+    func deletedTagWords() {
+        let english = Locale(identifier: "en_US")
+        #expect(DeletedTagCopy.filterLabel(chosen: 1, deleted: 0) == nil, "nothing deleted: the tag's own label")
+        #expect(DeletedTagCopy.filterLabel(chosen: 3, deleted: 0) == nil)
+        #expect(DeletedTagCopy.filterLabel(chosen: 1, deleted: 1) == "Deleted tag")
+        #expect(DeletedTagCopy.filterLabel(chosen: 2, deleted: 1, locale: english) == "2 tags, 1 deleted")
+        #expect(DeletedTagCopy.filterLabel(chosen: 2, deleted: 2, locale: english) == "2 deleted tags")
+        #expect(DeletedTagCopy.filterLabel(chosen: 3, deleted: 2, locale: english) == "3 tags, 2 deleted")
+        #expect(DeletedTagCopy.emptyResult(deleted: 1)
+                == "This search filters by a tag that has been deleted, here or on another device, so it finds nothing.")
+        #expect(DeletedTagCopy.emptyResult(deleted: 2, locale: english)
+                == "This search filters by 2 tags that have been deleted, here or on another device, so it finds nothing.")
+        #expect(DeletedTagCopy.searchWithout(deleted: 1) == "Search Without It")
+        #expect(DeletedTagCopy.searchWithout(deleted: 2) == "Search Without Them")
+    }
+
     #if !SWIFT_PACKAGE // QueryInspectorController is the app's
     @Test("An excluded term is never blamed for an empty result")
     func negatedOperandsAreNotBlamed() async throws {

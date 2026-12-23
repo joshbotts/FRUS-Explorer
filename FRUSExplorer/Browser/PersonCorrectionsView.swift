@@ -41,6 +41,9 @@ struct PersonMergePickerSheet: View {
     /// people facet, where "Merge With…" would be wrong. `nil` keeps the merge title, so
     /// the corrections flow is unchanged.
     var title: String? = nil
+    /// What VoiceOver says choosing a person does, where it isn't a merge (L174, the owner's answer 811): the scope editor's
+    /// rows said "Merges this person into the current identity". `nil` keeps the merge's.
+    var rowHint: String? = nil
 
     /// The effective chrome title: the override, or the merge flow's default.
     private var effectiveTitle: String {
@@ -154,7 +157,7 @@ struct PersonMergePickerSheet: View {
                     // same-named people; the action phrasing moves to the hint.
                     .accessibilityLabel([entry.entry.name, entry.entry.roleEraSubtitle]
                         .compactMap { $0 }.joined(separator: ", "))
-                    .accessibilityHint(String(localized: "people.mergePicker.row.hint",
+                    .accessibilityHint(rowHint ?? String(localized: "people.mergePicker.row.hint",
                                               defaultValue: "Merges this person into the current identity"))
                 }.measuresLastRows()
                 #if os(macOS)

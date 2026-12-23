@@ -69,13 +69,13 @@ struct SemanticStorageSection: View {
                 }
                 autoDownloadToggle
                 problemsRow
-                if !report.failures.isEmpty { retryButton }
+                if !report.failures.isEmpty, appState.semanticShardDownload == nil { retryButton }
                 if report.volumesOnDisk > 0 { removeButton }
             } else {
                 unavailableRow
             }
         } header: {
-            Text(String(localized: "settings.vectors.header", defaultValue: "Semantic Vectors"))
+            Text(String(localized: "settings.vectors.header", defaultValue: "Match Files"))
         } footer: {
             // Says WHERE the benefit appears and WHAT ITS STANDING IS. "Experimental" is not
             // hedging, and it matters MORE since 2026-09-10, not less: the axis was raised from
@@ -92,7 +92,7 @@ struct SemanticStorageSection: View {
             // beside did not, because nothing about the evidence moved.)
             Text(String(
                 localized: "settings.vectors.footer.v4",
-                defaultValue: "The app can find documents on the same subject even when they use none of the same words. Matches appear in the Related Documents panel, in a section of their own. Each volume needs a small extra file for this, which downloads with the volume and is removed with it (unless you disabled this). The feature is experimental, and how well it works on nineteenth-century material is not yet established."))
+                defaultValue: "The app can find documents on the same subject even when they use none of the same words. Each volume needs a small extra file for this, its match file, which downloads with the volume and is removed with it (unless you disabled this). Meaning searches need these files, and so do the semantic matches in Related Documents. The feature is experimental, and how well it works on nineteenth-century material is not yet established."))
         }
         .task(id: reloadToken) { await measurement.ask(atOnce: true, reload) }
         // L173: a volume's match file lands after its text, and a removed volume takes its file with it, while the page
@@ -157,7 +157,7 @@ struct SemanticStorageSection: View {
                 // asked to price something the screen described afterwards.
                 Text(String(
                     format: String(localized: "settings.vectors.auto.detail.v3 %@",
-                                   defaultValue: "Helps Related Documents find documents on the same subject even when they use none of the same words. About %@ per volume."),
+                                   defaultValue: "Lets Meaning searches and Related Documents find documents on the same subject, even when they use none of the same words. About %@ per volume."),
                     Self.bytes(report.perVolumeEstimate)))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -172,7 +172,7 @@ struct SemanticStorageSection: View {
         // fetches nothing on its own, for Related or for a search by meaning.
         .accessibilityHint(String(
             localized: "settings.vectors.auto.a11y.v3",
-            defaultValue: "When this is off, the app downloads none of these files on its own — not with a volume, and not when you open Related Documents or search by meaning. You can still download them all with Download Vectors for Every Volume, above."))
+            defaultValue: "When this is off, the app downloads none of these files on its own — not with a volume, and not when you open Related Documents or search by meaning. You can still download them all with Download Match Files for Every Volume, above."))
     }
 
     /// Fetches every shard this device is missing for the volumes it holds.
@@ -185,7 +185,7 @@ struct SemanticStorageSection: View {
         } label: {
             SettingsNavRow(
                 label: String(localized: "settings.vectors.download.label",
-                              defaultValue: "Download Missing Vectors"),
+                              defaultValue: "Download Missing Match Files"),
                 systemImage: "arrow.down.circle",
                 detail: Self.downloadDetail(
                     missing: awaiting.count,
@@ -215,14 +215,14 @@ struct SemanticStorageSection: View {
     private static func downloadDetail(missing: Int, estimate: String) -> String {
         let base = CountCopy.phrase(missing,
                                     one: String(localized: "settings.vectors.download.detail.v3.one",
-                                                defaultValue: "%1$@ volume on this device is missing this file. About %2$@ to download, and Related Documents gets better for that volume."),
+                                                defaultValue: "Meaning searches leave out %1$@ volume on this device until its match file downloads. About %2$@."),
                                     many: String(localized: "settings.vectors.download.detail.v3.many",
-                                                 defaultValue: "%1$@ volumes on this device are missing this file. About %2$@ to download, and Related Documents gets better for those volumes."),
+                                                 defaultValue: "Meaning searches leave out %1$@ volumes on this device until their match files download. About %2$@ in all."),
                                     then: [estimate])
         guard !AppState.automaticSemanticShardDownloads else { return base }
         return base + " " + String(
             localized: "settings.vectors.download.detail.switchOff",
-            defaultValue: "Download With Volumes is off, so these will not arrive on their own.")
+            defaultValue: "Download With Volumes is off, so the app won’t download match files on its own.")
     }
 
     /// Fetches every remaining shard, including for volumes whose text is not on this device.
@@ -248,13 +248,13 @@ struct SemanticStorageSection: View {
         } label: {
             SettingsNavRow(
                 label: String(localized: "settings.vectors.downloadAll.label",
-                              defaultValue: "Download Vectors for Every Volume"),
+                              defaultValue: "Download Match Files for Every Volume"),
                 systemImage: "square.and.arrow.down.on.square",
                 detail: CountCopy.phrase(awaitingCorpusWide.count,
                                          one: String(localized: "settings.vectors.downloadAll.detail.one",
-                                                     defaultValue: "%1$@ volume, about %2$@. Includes volumes you have not downloaded, so the whole series can be searched by meaning at full precision."),
+                                                     defaultValue: "Still to download: %1$@ match file, about %2$@. With it here, a Meaning search covers the whole series, including volumes you haven’t downloaded."),
                                          many: String(localized: "settings.vectors.downloadAll.detail.many",
-                                                      defaultValue: "%1$@ volumes, about %2$@. Includes volumes you have not downloaded, so the whole series can be searched by meaning at full precision."),
+                                                      defaultValue: "Still to download: %1$@ match files, about %2$@. With all of them here, a Meaning search covers the whole series, including volumes you haven’t downloaded."),
                                          then: [Self.bytes(awaitingCorpusWide.count * report.perVolumeEstimate)])
             )
         }
@@ -278,10 +278,7 @@ struct SemanticStorageSection: View {
                     Int64(progress.completed), Int64(progress.total)))
             }
             if progress.failed > 0 {
-                Text(String(
-                    format: String(localized: "settings.vectors.download.failed.v2 %lld",
-                                   defaultValue: "%lld could not be downloaded — see Problems below."),
-                    Int64(progress.failed)))
+                Text(SemanticStorageReport.failedSoFar(progress.failed))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -295,22 +292,20 @@ struct SemanticStorageSection: View {
 
     /// What has gone wrong that the app has actually noticed.
     ///
-    /// The caption comes from `SemanticStorageReport` rather than being written here, because it
-    /// carries a disclosure — the scan behind it is partial — that must not be re-worded into a
-    /// clean bill of health by either platform.
+    /// The words come from `SemanticStorageReport` rather than being written here, because they
+    /// carry a disclosure — the scan behind them is partial — that must not be re-worded into a
+    /// clean bill of health by either platform. Under it, each reason files have, with how many volumes
+    /// it covers (L174).
     private var problemsRow: some View {
         SettingsStatusRow(
             label: String(localized: "settings.vectors.problems.label", defaultValue: "Problems"),
-            detail: report.problemsCaption,
+            detail: report.problemsDetail,
             state: report.problemVolumeIDs.isEmpty ? .ok : .warning
         )
     }
 
-    /// Clears the remembered failures so the next request can try again.
-    ///
-    /// The fetcher deliberately remembers a failure for the session so the lazy path does not retry
-    /// on every query — right for a query, wrong for someone who has just reconnected. This is the
-    /// half that was missing: `clearFailures()` existed and had no caller anywhere in the app.
+    /// Downloads again what failed this session, with the progress and the Stop of the two buttons above
+    /// (`AppState.retrySemanticShardFetches()`; L174, the owner's answer 802). Offline it can't, so it's dimmed.
     private var retryButton: some View {
         Button {
             Task {
@@ -325,18 +320,18 @@ struct SemanticStorageSection: View {
                               defaultValue: "Try Failed Downloads Again"),
                 systemImage: "arrow.clockwise",
                 detail: String(localized: "settings.vectors.retry.detail.v2",
-                               defaultValue: "Lets the app try the downloads that failed earlier. Worth using if you were offline before.")
+                               defaultValue: "Worth using if you were offline when they failed.")
             )
         }
         .buttonStyle(.plain)
-        .disabled(busy)
+        .disabled(busy || !appState.isOnline)
     }
 
     /// Removes every shard on disk.
     ///
-    /// Non-destructive to the library: the volumes and their index are untouched, and semantic
-    /// search degrades to the bundled corpus-wide tier rather than stopping — which is what the
-    /// detail line says, because "remove vectors" otherwise reads as "break search".
+    /// Non-destructive to the library: the volumes and their index are untouched. Meaning searches and semantic matches
+    /// stop until the files are back, since `SemanticQuerySearcher` drops every candidate whose volume has none, and the
+    /// detail line says both. (It said here that they went on with the bundled tier alone, until L174.)
     private var removeButton: some View {
         Button(role: .destructive) {
             Task {
@@ -348,11 +343,11 @@ struct SemanticStorageSection: View {
         } label: {
             SettingsNavRow(
                 label: String(localized: "settings.vectors.remove.label",
-                              defaultValue: "Remove Downloaded Vectors"),
+                              defaultValue: "Remove Downloaded Match Files"),
                 systemImage: "trash",
                 detail: String(
                     format: String(localized: "settings.vectors.remove.detail.v2 %@",
-                                   defaultValue: "Frees %@. Your volumes, notes and search stay exactly as they are. Related Documents keeps working, but semantic matches are unavailable until these files download again."),
+                                   defaultValue: "Frees %@. Your volumes, notes, and keyword searches stay exactly as they are. Related Documents keeps working, but semantic matches and Meaning searches are unavailable until the match files download again."),
                     Self.bytes(report.bytesOnDisk))
             )
             .foregroundStyle(.red)
@@ -372,7 +367,7 @@ struct SemanticStorageSection: View {
             label: String(localized: "settings.vectors.unavailable.label",
                           defaultValue: "Not available"),
             detail: String(localized: "settings.vectors.unavailable.detail.v2",
-                           defaultValue: "This version of the app cannot match documents by subject, so that part of Related Documents is unavailable. Nothing is wrong with your library."),
+                           defaultValue: "This version of the app can’t match documents by subject, so Meaning searches and the semantic matches in Related Documents aren’t available. Nothing is wrong with your library."),
             state: .warning
         )
     }

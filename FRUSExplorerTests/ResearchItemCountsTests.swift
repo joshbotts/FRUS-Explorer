@@ -63,7 +63,7 @@ struct ResearchItemCountsTests {
         let tally = counts.project(projectA)
         #expect(tally.notes == 0)
         #expect(tally.collections == 0)
-        #expect(tally.summary == "Nothing filed yet")
+        #expect(tally.summary == "No notes or collections yet")
     }
 
     @Test("The project summary names only the kinds that are present")

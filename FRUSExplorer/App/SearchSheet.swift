@@ -452,6 +452,12 @@ struct MacSearchWindowView: View {
                     // Fills the results area, as `searchErrorView` does: nothing else in this column grows, so the
                     // window centred its content on the notice, a blank band above the search row (L18's walk).
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if hasZeroResults, searchVM.beyondLibraryHits.isEmpty, !searchVM.semanticNeedsModel,
+                      !searchVM.deletedTagFilterIds.isEmpty {
+                // L174: before both zero-states below, as on iPhone and iPad. The deleted tag is why nothing was found.
+                DeletedTagZeroResultView(deleted: searchVM.deletedTagFilterIds.count) {
+                    searchVM.clearDeletedTagFilter()
+                }
             } else if searchVM.searchMode == .meaning && hasZeroResults {
                 // The Meaning mode's empty surface — the keyword zero-state diagnoses which
                 // TERM is absent, the wrong claim twice over here, and beyond-library-only
@@ -625,6 +631,10 @@ struct MacSearchWindowView: View {
                 // #1577 lane 5: a layer's preamble says what its list is.
                 layerRoute: searchVM.facetLayerRoute)
                 .inspectorColumnWidth(min: 240, ideal: 300, max: 420)
+        }
+        // Which tags there are, once the store holds them all, so that a filter by one that was deleted says so (L174).
+        .onChange(of: appState.settledTagIds(allUserTags), initial: true) { _, ids in
+            searchVM.settledTagIds = ids
         }
         .task(id: searchVM.searchTrigger) {
             searchVM.semanticBackend = makeSemanticBackend()

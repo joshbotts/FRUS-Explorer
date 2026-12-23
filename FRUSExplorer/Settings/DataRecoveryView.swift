@@ -46,6 +46,14 @@ import UniformTypeIdentifiers
 ///          language check logged (``LanguageAnalysisRecordReport``).
 ///   1.7 — #1915 (L24): Import from JSON's file picker and its report (``ResearchImportSheet``),
 ///          opened by the row `DataExportSections` draws beside Export as JSON.
+///   1.8 — L174 (the owner's answer 791): Fix iCloud Sync is off, and says why, where iCloud has nothing to download
+///          (``FixICloudSync``), and the ladder's footer no longer calls it the rung that deletes nothing.
+///   1.9 — L174 (the owner's answer 792): once it's asked for, the reader stays here and sees the message that says to
+///          quit, where an iPhone and an iPad showed the welcome in its place; and until the app has been reopened, the
+///          row says that it waits, with **Cancel Fix iCloud Sync** under it. The welcome comes after the reopening.
+///   1.10 — L174 (the owner's answer 794): Fix iCloud Sync's and Reset This Device's questions hang on their buttons.
+///   1.11 — L174 (the owner's answer 815): Erase Everything's row doesn't say "on every device" while the app can't use
+///          iCloud, and Reset This Device's says what it keeps.
 struct DataRecoveryView: View {
 
     @Environment(AppState.self) private var appState
@@ -123,6 +131,11 @@ struct DataRecoveryView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .task { await loadSyncSummary() }
+        // L174: the question may be open when the app learns that there is nothing to download. It closes, and the row
+        // under it says why it's off.
+        .onChange(of: fixSync) { _, now in
+            if now != .offered { showSyncResetConfirmation = false }
+        }
         // Import from JSON (#1915): the picker and the report hang here, on the one `Form`, never on
         // `DataExportSections`, whose sections would each repeat a presenter.
         .fileImporter(isPresented: $isPickingImportFile, allowedContentTypes: [.json]) { result in
@@ -155,21 +168,6 @@ struct DataRecoveryView: View {
             .frame(minWidth: 520, minHeight: 460)
         }
         #endif
-        .confirmationDialog(
-            String(localized: "settings.dataRecovery.fixSync.title",
-                   defaultValue: "Re-download everything from iCloud?"),
-            isPresented: $showSyncResetConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "settings.dataRecovery.fixSync.confirm",
-                          defaultValue: "Fix iCloud Sync"), role: .destructive) {
-                performSyncReset()
-            }
-            Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
-                   role: .cancel) {}
-        } message: {
-            Text(Self.fixSyncMessage(unrecovered: appState.unrecoveredExport))
-        }
         // The reset is performed at the next launch, before any store is opened — the only moment
         // no connection is holding the files. Without this the button would appear to do nothing.
         .alert(String(localized: "settings.dataRecovery.fixSync.relaunch.title",
@@ -178,24 +176,7 @@ struct DataRecoveryView: View {
             Button(String(localized: "settings.dataRecovery.fixSync.relaunch.ok",
                           defaultValue: "OK"), role: .cancel) {}
         } message: {
-            Text(String(localized: "settings.dataRecovery.fixSync.relaunch.message",
-                        defaultValue: "Your local copy will be cleared and re-downloaded from iCloud the next time FRUS Explorer starts. Nothing has been deleted yet, and nothing in iCloud is affected."))
-        }
-        .confirmationDialog(
-            String(localized: "settings.dataRecovery.resetDevice.title",
-                   defaultValue: "Remove volumes and the index from this device?"),
-            isPresented: $showLocalResetConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "settings.dataRecovery.resetDevice.confirm",
-                          defaultValue: "Reset This Device"), role: .destructive) {
-                performLocalReset()
-            }
-            Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
-                   role: .cancel) {}
-        } message: {
-            Text(String(localized: "settings.dataRecovery.resetDevice.message",
-                        defaultValue: "Downloaded volumes and the search index go; your notes, highlights, tags, collections and projects stay in iCloud and come back on the next launch. You will need to download volumes again."))
+            Text(Self.relaunchMessage(on: .current))
         }
     }
 
@@ -225,7 +206,7 @@ struct DataRecoveryView: View {
                  label: String(localized: "settings.dataRecovery.schema",
                                defaultValue: "iCloud Schema"),
                  detail: String(localized: "settings.dataRecovery.schema.detail.current",
-                                defaultValue: "Published \(CloudKitSchemaInventory.deployedOn) — matches this version of the app"),
+                                defaultValue: "Published \(CloudKitSchemaInventory.deployedDay()), and matches this version of the app"),
                  value: String(localized: "settings.dataRecovery.schema.value.current",
                                defaultValue: "Up to date"))
         } else {
@@ -248,22 +229,41 @@ struct DataRecoveryView: View {
     @ViewBuilder
     private var recoverySection: some View {
         Section {
-            Button {
-                showSyncResetConfirmation = true
-            } label: {
-                SettingsNavRow(
-                    label: String(localized: "settings.dataRecovery.fixSync",
-                                  defaultValue: "Fix iCloud Sync"),
-                    systemImage: "arrow.triangle.2.circlepath.icloud",
-                    // Was "nothing is deleted", which was true only by accident: the action deleted
-                    // nothing at all. It clears this device's copy at the next launch, and the row
-                    // now says which of those two facts it means.
-                    detail: Self.fixSyncRowDetail(unrecovered: appState.unrecoveredExport)
-                )
-                .contentShape(Rectangle())
+            if fixSync == .waiting {
+                // Asked for, and not carried out until the app is reopened (L174, answer 792). A row and not a dimmed
+                // button, since it's the one thing the reader has to do.
+                fixSyncRow
+                Button(String(localized: "settings.dataRecovery.fixSync.cancelRequest",
+                              defaultValue: "Cancel Fix iCloud Sync")) {
+                    appState.cancelFixICloudSync()
+                }
+            } else {
+                Button {
+                    showSyncResetConfirmation = true
+                } label: {
+                    fixSyncRow
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(isResetting || fixSync != .offered)
+                // On the button, as the one below is: on an iPhone and an iPad the question's arrow points at the view that
+                // carries it, and on the page it pointed at whatever stood in the middle (L174, the owner's answer 794).
+                .confirmationDialog(
+                    String(localized: "settings.dataRecovery.fixSync.title",
+                           defaultValue: "Re-download everything from iCloud?"),
+                    isPresented: $showSyncResetConfirmation,
+                    titleVisibility: .visible
+                ) {
+                    Button(String(localized: "settings.dataRecovery.fixSync.confirm",
+                                  defaultValue: "Fix iCloud Sync"), role: .destructive) {
+                        performSyncReset()
+                    }
+                    Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
+                           role: .cancel) {}
+                } message: {
+                    Text(Self.fixSyncMessage(unrecovered: appState.unrecoveredExport))
+                }
             }
-            .buttonStyle(.plain)
-            .disabled(isResetting)
 
             Button {
                 showLocalResetConfirmation = true
@@ -273,26 +273,62 @@ struct DataRecoveryView: View {
                                   defaultValue: "Reset This Device"),
                     systemImage: "internaldrive",
                     detail: String(localized: "settings.dataRecovery.resetDevice.detail",
-                                   defaultValue: "Volumes & index only — iCloud data survives")
+                                   defaultValue: "Removes your volumes and the search index, and keeps your research")
                 )
                 .foregroundStyle(.red)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(isResetting)
+            .confirmationDialog(
+                String(localized: "settings.dataRecovery.resetDevice.title",
+                       defaultValue: "Remove volumes and the index from this device?"),
+                isPresented: $showLocalResetConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button(String(localized: "settings.dataRecovery.resetDevice.confirm",
+                              defaultValue: "Reset This Device"), role: .destructive) {
+                    performLocalReset()
+                }
+                Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
+                       role: .cancel) {}
+            } message: {
+                Text(String(localized: "settings.dataRecovery.resetDevice.message",
+                            defaultValue: "Your notes, highlights, tags, collections, and projects stay on this device. You’ll need to download your volumes again, and to add again any that came from your own files. The app goes back to its welcome."))
+            }
 
             link(.eraseEverything,
                  label: String(localized: "settings.dataRecovery.erase",
                                defaultValue: "Erase Everything…"),
-                 detail: String(localized: "settings.dataRecovery.erase.detail.trail",
-                                defaultValue: "Every note, tag, collection, project and recorded session, on every device"),
+                 detail: Self.eraseRowDetail(
+                    reachesICloud: EraseEverythingView.reachesICloud(appState.iCloudStatusSummary)),
                  destructive: true)
         } header: {
             Text(String(localized: "settings.dataRecovery.recovery.header",
                         defaultValue: "Recovery"))
         } footer: {
-            Text(Self.recoveryFooter(unrecovered: appState.unrecoveredExport))
+            Text(Self.recoveryFooter(fixSync, unrecovered: appState.unrecoveredExport))
         }
+    }
+
+    /// What Fix iCloud Sync can do now, from the one iCloud status and whether it's waiting (L174, answers 791 and 792).
+    /// Read from `AppState` on each pass, so the row turns off and on again as the app's own checks answer, and every
+    /// open window says that it waits.
+    private var fixSync: FixICloudSync {
+        FixICloudSync(status: appState.iCloudStatusSummary, isWaiting: appState.isFixICloudSyncWaiting)
+    }
+
+    /// Fix iCloud Sync's name and line, inside its button or, while it waits, on its own.
+    private var fixSyncRow: some View {
+        SettingsNavRow(
+            label: String(localized: "settings.dataRecovery.fixSync",
+                          defaultValue: "Fix iCloud Sync"),
+            systemImage: "arrow.triangle.2.circlepath.icloud",
+            // Was "nothing is deleted", which was true only by accident: the action deleted
+            // nothing at all. It clears this device's copy at the next launch, and the row
+            // now says which of those two facts it means.
+            detail: Self.fixSyncRowDetail(fixSync, unrecovered: appState.unrecoveredExport)
+        )
     }
 
     // MARK: - Fix iCloud Sync while an upload is unrecovered (#1531)
@@ -304,6 +340,8 @@ struct DataRecoveryView: View {
     // `AppState.unrecoveredExport` directly rather than the status summary, because a failure
     // begun in THIS launch puts the same changes at risk. Warn, not disable: the plan of record's
     // choice, since a reader may have a reason to discard (and the store may be what is broken).
+    // Where iCloud has nothing to download the row is off instead, by answer 791 (L174): nobody has a
+    // reason to clear what may be the only copy, and the row says which of the two it is.
 
     /// The Fix iCloud Sync confirmation: the standing message, after a warning when this device
     /// holds an upload that has not succeeded.
@@ -318,9 +356,53 @@ struct DataRecoveryView: View {
         return "\(warning)\n\n\(message)"
     }
 
-    /// The Fix iCloud Sync row's line: where the data comes from, or — while an upload is
-    /// unrecovered — what the action would cost.
-    static func fixSyncRowDetail(unrecovered: UnrecoveredExport?) -> String {
+    /// The devices whose message after Fix iCloud Sync differs, since each is quit in its own way.
+    enum QuitDevice: CaseIterable {
+        case iPhone, iPad, mac
+
+        /// The one the app is running on.
+        @MainActor static var current: QuitDevice {
+            #if os(macOS)
+            .mac
+            #else
+            UIDevice.current.userInterfaceIdiom == .pad ? .iPad : .iPhone
+            #endif
+        }
+    }
+
+    /// The message after Fix iCloud Sync: what the next launch does, that anything not in iCloud by then is lost, and on
+    /// iPhone and iPad how to quit, since the App Switcher is the only way there (L174, answer 792). An iPad app with
+    /// several windows quits when the last is swiped away.
+    static func relaunchMessage(on device: QuitDevice) -> String {
+        switch device {
+        case .iPhone:
+            return String(localized: "settings.dataRecovery.fixSync.relaunch.message.iPhone",
+                          defaultValue: "Nothing has been deleted yet. The next time the app starts, it clears this device’s copy of your research and downloads iCloud’s. Anything that hasn’t reached iCloud by then is lost. To quit, open the App Switcher and swipe up on the app.")
+        case .iPad:
+            return String(localized: "settings.dataRecovery.fixSync.relaunch.message.iPad",
+                          defaultValue: "Nothing has been deleted yet. The next time the app starts, it clears this device’s copy of your research and downloads iCloud’s. Anything that hasn’t reached iCloud by then is lost. To quit, open the App Switcher and swipe up on each of the app’s windows.")
+        case .mac:
+            return String(localized: "settings.dataRecovery.fixSync.relaunch.message.mac",
+                          defaultValue: "Nothing has been deleted yet. The next time the app starts, it clears this device’s copy of your research and downloads iCloud’s. Anything that hasn’t reached iCloud by then is lost.")
+        }
+    }
+
+    /// The Fix iCloud Sync row's line: that it waits, or why it's off, where either is so (L174); otherwise
+    /// where the data comes from, or — while an upload is unrecovered — what the action would cost.
+    static func fixSyncRowDetail(_ action: FixICloudSync, unrecovered: UnrecoveredExport?) -> String {
+        switch action {
+        case .waiting:
+            return String(localized: "settings.dataRecovery.fixSync.detail.waiting",
+                          defaultValue: "Quit the app and open it again to finish")
+        case .offCopyMissing:
+            return String(localized: "settings.dataRecovery.fixSync.detail.copyMissing",
+                          defaultValue: "Off while the app can’t find your research in iCloud")
+        case .offAccountUnavailable:
+            return String(localized: "settings.dataRecovery.fixSync.detail.accountUnavailable",
+                          defaultValue: "Off while the app can’t use your iCloud account")
+        case .offered:
+            break
+        }
         guard unrecovered != nil else {
             return String(localized: "settings.dataRecovery.fixSync.detail",
                           defaultValue: "Re-download from iCloud at next launch")
@@ -329,15 +411,33 @@ struct DataRecoveryView: View {
                       defaultValue: "Would discard changes not yet in iCloud")
     }
 
-    /// The recovery ladder's footer. Its "the one that deletes nothing" is false of Fix iCloud Sync
-    /// while an upload is unrecovered, so that state has a footer of its own.
-    static func recoveryFooter(unrecovered: UnrecoveredExport?) -> String {
+    /// The recovery ladder's footer: which of the three to try, and what each would take.
+    ///
+    /// It leaves Fix iCloud Sync out while that row is off, since the row says why (L174). While an upload is
+    /// unrecovered it opens with the changes the action would discard. It used to call Fix iCloud Sync "the one that
+    /// deletes nothing", which the question behind that row contradicts.
+    static func recoveryFooter(_ action: FixICloudSync, unrecovered: UnrecoveredExport?) -> String {
+        guard action == .offered || action == .waiting else {
+            return String(localized: "settings.dataRecovery.recovery.footer.nothingToDownload",
+                          defaultValue: "Reset This Device keeps your research. Erase Everything deletes it.")
+        }
         guard unrecovered != nil else {
             return String(localized: "settings.dataRecovery.recovery.footer",
-                          defaultValue: "In order of how much they take away. Try the first one first — it is the one that deletes nothing.")
+                          defaultValue: "If sync is the problem, try Fix iCloud Sync first. It deletes nothing from iCloud, but changes this device hasn’t uploaded are lost. Reset This Device keeps your research. Erase Everything deletes it.")
         }
         return String(localized: "settings.dataRecovery.recovery.footer.unrecovered",
-                      defaultValue: "In order of how much they take away. While this device holds changes that have not reached iCloud, Fix iCloud Sync would discard them too.")
+                      defaultValue: "This device has changes that haven’t reached iCloud, and Fix iCloud Sync would discard them. Reset This Device keeps your research. Erase Everything deletes it.")
+    }
+
+    /// The Erase Everything row's line: what it takes, and from where (L174, the owner's answer 815).
+    ///
+    /// - Parameter reachesICloud: `EraseEverythingView.reachesICloud(_:)`, which says when an erase can't.
+    nonisolated static func eraseRowDetail(reachesICloud: Bool) -> String {
+        reachesICloud
+            ? String(localized: "settings.dataRecovery.erase.detail.trail",
+                     defaultValue: "Every note, tag, collection, project, and recorded session, on every device")
+            : String(localized: "settings.dataRecovery.erase.detail.unreachable",
+                     defaultValue: "Every note, tag, collection, project, and recorded session in the app now")
     }
 
     // MARK: - Navigation
@@ -421,15 +521,15 @@ struct DataRecoveryView: View {
     /// ``ModelContainer/makeFRUSContainer()`` performs it at the next launch, before any store is
     /// opened — with an explicit file list, never a pattern, because `frus.db` (the multi-gigabyte
     /// FTS5 index) and `volumes/` live in the same directory.
+    ///
+    /// It looks again at what iCloud has (L174, answer 791): the app's check may have answered while the question was
+    /// open, and with nothing to download there is nothing to ask for.
+    ///
+    /// It no longer asks for the welcome (answer 792). That replaced this screen, with the message below, in the same
+    /// pass; the launch that carries the request out asks for it (`ModelContainer.performRequestedReset`).
     private func performSyncReset() {
-        isResetting = true
-        PendingStoreReset.request()
-        // Onboarding is where the restore-in-progress state is explained, and the stores really are
-        // about to be empty. Set here rather than at launch so the flag is durable if the user
-        // quits from Settings.
-        appState.hasCompletedOnboarding = false
-        appState.hasFinishedOnboardingWithoutVolumes = false
-        isResetting = false
+        guard fixSync == .offered else { return }
+        appState.requestFixICloudSync()
         showRelaunchNotice = true
     }
 
@@ -493,8 +593,8 @@ struct SchemaDeployStatusView: View {
                     label: String(localized: "settings.dataRecovery.schema.lastPublished",
                                   defaultValue: "Last published"),
                     detail: String(localized: "settings.dataRecovery.schema.lastPublished.detail",
-                                   defaultValue: "App version \(CloudKitSchemaInventory.deployedThroughBuild)"),
-                    value: CloudKitSchemaInventory.deployedOn)
+                                   defaultValue: "Build \(CloudKitSchemaInventory.deployedThroughBuild)"),
+                    value: CloudKitSchemaInventory.deployedDay())
                 SettingsNavRow(
                     label: String(localized: "settings.dataRecovery.schema.recordTypes",
                                   defaultValue: "Kinds of record"),
@@ -634,36 +734,46 @@ struct SchemaDeployStatusView: View {
 ///
 /// Version history:
 ///   1.0 — S-4b: extracted from `ResearchDataExportView`
+///   1.1 — L174 (the owner's answers 815 and 823): it says when it can't make a file, where it said "Preparing export…" for
+///          good; and it says what the CSV's rows are
 struct BrokenReferencesReportView: View {
 
-    @State private var csvURL: URL?
-    @State private var jsonURL: URL?
+    /// The files, once the app has tried to make them.
+    @State private var files: BrokenRefsReportExporter.Files?
 
     var body: some View {
         Form {
             Section {
                 Text(String(localized: "settings.export.brokenRefs.footer",
-                            defaultValue: "Every cross-reference in the printed FRUS volumes that points to a document, page, or volume the corpus does not contain. The list covers the whole corpus. The CSV names each broken target once, not once for every occurrence. A fuller spreadsheet, with one row per occurrence and its source line number, is produced by a separate tool rather than in the app."))
+                            defaultValue: "Every cross-reference in the printed FRUS volumes that points to a document, page, or volume the corpus does not contain. The list covers the whole corpus. The CSV lists a broken target once for each document that cites it, or once for the volume when the reference is outside any document."))
                     .foregroundStyle(.secondary)
             } header: {
                 Text(String(localized: "settings.dataRecovery.reports.about", defaultValue: "About"))
             }
 
             Section {
-                if let csvURL {
-                    ShareLink(item: csvURL) {
-                        Label(String(localized: "settings.export.brokenRefs.csv",
-                                     defaultValue: "Export as CSV"), systemImage: "tablecells")
+                if let files {
+                    if let csvURL = files.csv {
+                        ShareLink(item: csvURL) {
+                            Label(String(localized: "settings.export.brokenRefs.csv",
+                                         defaultValue: "Export as CSV"), systemImage: "tablecells")
+                        }
+                    }
+                    if let jsonURL = files.json {
+                        ShareLink(item: jsonURL) {
+                            Label(String(localized: "settings.export.brokenRefs.json",
+                                         defaultValue: "Export as JSON"), systemImage: "doc.badge.arrow.up")
+                        }
+                    }
+                    if !files.isComplete {
+                        Label(String(localized: "settings.export.brokenRefs.failed",
+                                     defaultValue: "The app couldn’t make these files. Make sure this device has free space, then open Broken Cross-References again."),
+                              systemImage: "exclamationmark.triangle.fill")
+                            .font(.callout)
+                            .foregroundStyle(.red)
                     }
                 } else {
                     preparingRow
-                }
-                if let jsonURL {
-                    ShareLink(item: jsonURL) {
-                        Label(String(localized: "settings.export.brokenRefs.json",
-                                     defaultValue: "Export as JSON"), systemImage: "doc.badge.arrow.up")
-                    }
-                } else {
                     preparingRow
                 }
             } header: {
@@ -678,7 +788,7 @@ struct BrokenReferencesReportView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .task { prepare() }
+        .task { files = BrokenRefsReportExporter.writeFiles(from: BrokenRefsIndexStore.shared) }
     }
 
     @ViewBuilder
@@ -687,27 +797,6 @@ struct BrokenReferencesReportView: View {
             ProgressView()
             Text(String(localized: "settings.export.preparing", defaultValue: "Preparing export…"))
                 .foregroundStyle(.secondary)
-        }
-    }
-
-    /// Writes the bundled broken-refs index to temporary CSV + JSON files for `ShareLink`.
-    private func prepare() {
-        guard let index = BrokenRefsIndexStore.shared else { return }
-        do {
-            let csv = BrokenRefsReportExporter.csv(from: index)
-            let csvPath = FileManager.default.temporaryDirectory
-                .appendingPathComponent("frus-broken-cross-references.csv")
-            try Data(csv.utf8).write(to: csvPath, options: .atomic)
-            csvURL = csvPath
-
-            let jsonPath = FileManager.default.temporaryDirectory
-                .appendingPathComponent("frus-broken-cross-references.json")
-            try BrokenRefsReportExporter.jsonData().write(to: jsonPath, options: .atomic)
-            jsonURL = jsonPath
-        } catch {
-            #if DEBUG
-            print("[BrokenReferencesReportView] export prep failed — \(error)")
-            #endif
         }
     }
 }
@@ -913,13 +1002,13 @@ struct LanguageAnalysisSummary: Equatable {
                 value = String(localized: "settings.dataRecovery.languageAnalysis.value.working",
                                defaultValue: "Working")
                 detail = String(localized: "settings.dataRecovery.languageAnalysis.detail.working",
-                                defaultValue: "Dictionary forms, parts of speech and names all work on this device.")
+                                defaultValue: "Dictionary forms, parts of speech, and names all work on this device.")
             } else {
                 value = String(localized: "settings.dataRecovery.languageAnalysis.value.limited",
                                defaultValue: "Limited")
                 detail = String(format: String(
                     localized: "settings.dataRecovery.languageAnalysis.detail.limited %@",
-                    defaultValue: "Not working right now: %@. FRUS Explorer checks again each time you come back to it."),
+                    defaultValue: "Not working right now: %@. The app checks again each time you come back to it."),
                     missing.formatted(.list(type: .and)))
             }
         }

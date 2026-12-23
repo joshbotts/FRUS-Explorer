@@ -40,6 +40,7 @@ import SwiftUI
 ///   1.3 — 2026-11-29: L66 — corpora chosen several at a time, combined, in common, subtracted or deleted
 ///          (`WorkingCorpusActions.swift`); rename and delete through the same questions as Browse's list
 ///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.5 — L174 (the owner's answer 788): every delete asks first, the row's swipe and its menu included
 struct WorkingCorporaView: View {
 
     @Environment(AppState.self) private var appState
@@ -84,6 +85,7 @@ struct WorkingCorporaView: View {
     private var corpusList: some View {
         #if os(iOS)
         List(selection: isSelecting ? $selection : nil) { listContent }
+            .drawnAnewForVoiceOver()
             // On the List, constant: a row's swipe must not turn choosing on (Collections' rule, #1823).
             .environment(\.editMode, .constant(isSelecting ? .active : .inactive))
         #else
@@ -134,13 +136,16 @@ struct WorkingCorporaView: View {
             }
         } else {
             Section {
-                ForEach(corpora) { corpus in row(corpus).chosenInList(selection.contains(corpus.id)).tag(corpus.id) }
-                    .onDelete(perform: delete)
+                ForEach(corpora) { corpus in
+                    row(corpus).chosenInList(selection.contains(corpus.id)).tag(corpus.id)
+                        // It was `.onDelete`, where one long swipe deleted a corpus with no question and no undo (L174).
+                        .swipesToDelete { request = WorkingCorpusListRequest(action: .delete([corpus])) }
+                }
             }
 
             Section {
                 Text(String(localized: "corpora.footer",
-                            defaultValue: "A working corpus is a fixed set of documents, captured once. The whole set syncs to your other devices. A count taken inside it therefore means the same thing on every device, even where fewer of its volumes are indexed. Combining corpora, or taking one from another, makes a new corpus and leaves each of its seeds as it was."))
+                            defaultValue: "A working corpus is a fixed set of documents, captured once. The whole set syncs to your other devices. A search inside it finds only the documents indexed on this device, so a count can be lower where fewer of its volumes are indexed. Combining corpora, or taking one from another, makes a new corpus and leaves each of its seeds as it was."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -151,31 +156,31 @@ struct WorkingCorporaView: View {
 
     // MARK: - Rows
 
-    @ViewBuilder
     private func row(_ corpus: WorkingCorpus) -> some View {
-        let resolution = WorkingCorpusResolver(
-            indexedVolumeIds: Set(appState.indexedVolumeIds)).resolve(corpus)
+        rowLabel(corpus, WorkingCorpusResolver(indexedVolumeIds: appState.indexedVolumeIds).resolve(corpus))
+        #if os(iOS)
+            // The Mac's menu is the list's, for the corpora selected (`selectionMenu(for:)`).
+            .contextMenu { rowActions(corpus) }
+        #endif
+    }
+
+    /// What a row says: the corpus's name, how much of the corpus is indexed on this device, and where it came from.
+    func rowLabel(_ corpus: WorkingCorpus, _ resolution: WorkingCorpusResolution) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(corpus.name).font(.body)
             Text(resolution.coverageDescription)
                 .font(.caption)
-                .foregroundStyle(resolution.isComplete ? Color.secondary : FRUSTheme.warningText)
+                .foregroundStyle(RowStatusStyle(isWarning: !resolution.isComplete))
             if let provenance = Self.provenanceLine(corpus) {
-                Text(provenance)
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                Text(provenance).font(.caption2).foregroundStyle(.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.vertical, 2)
-        #if os(iOS)
-        // The Mac's menu is the list's, for the corpora selected (`selectionMenu(for:)`).
-        .contextMenu { rowActions(corpus) }
-        #endif
     }
 
     /// A corpus's own actions: its word cloud, of its documents indexed here (L65), disabled while none is; a new
-    /// name; and a delete, at once, as before L66.
+    /// name; and a delete, which asks first, as every delete does since L174 (the owner's answer 788).
     @ViewBuilder
     private func rowActions(_ corpus: WorkingCorpus) -> some View {
         let resolution = WorkingCorpusResolver(
@@ -189,7 +194,7 @@ struct WorkingCorporaView: View {
                   systemImage: "pencil")
         }
         Button(role: .destructive) {
-            request = WorkingCorpusListRequest(action: .delete([corpus], asks: false))
+            request = WorkingCorpusListRequest(action: .delete([corpus]))
         } label: {
             Label(String(localized: "common.delete", defaultValue: "Delete"), systemImage: "trash")
         }
@@ -224,19 +229,10 @@ struct WorkingCorporaView: View {
         if let indexed = corpus.indexedVolumeCountAtCapture {
             parts.append(CountCopy.phrase(indexed,
                                           one: String(localized: "corpora.againstVolumes.one",
-                                                      defaultValue: "against %@ indexed volume"),
+                                                      defaultValue: "with %@ volume indexed"),
                                           many: String(localized: "corpora.againstVolumes.many",
-                                                       defaultValue: "against %@ indexed volumes")))
+                                                       defaultValue: "with %@ volumes indexed")))
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
-    }
-
-    // MARK: - Actions
-
-    private func delete(at offsets: IndexSet) {
-        let doomed = offsets.map { corpora[$0] }
-        selection.subtract(doomed.map(\.id))
-        for corpus in doomed { modelContext.delete(corpus) }
-        try? modelContext.save()
     }
 }

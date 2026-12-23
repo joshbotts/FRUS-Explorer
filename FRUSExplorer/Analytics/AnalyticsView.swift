@@ -258,7 +258,7 @@ struct AnalyticsView: View {
     @State private var handoffMatch: AnalyticsSearchHandoff.Match?
 
     /// Saved and recent analytics queries (D1 Phase 3). Held per window in `@State`, loaded from and
-    /// written back to `UserDefaults` as JSON (see `loadQueries()` / `persistQueries()`).
+    /// written back to `UserDefaults` as JSON (see `loadQueries()` and `AnalyticsQueryLists`).
     @State private var savedQueries: [SavedAnalyticsQuery] = []
     @State private var recentQueries: [SavedAnalyticsQuery] = []
 
@@ -631,10 +631,6 @@ struct AnalyticsView: View {
 
     // MARK: - Saved & recent queries (D1 Phase 3)
 
-    private static let maxRecentQueries = 10
-    private static let savedQueriesKey = "frus.analytics.savedQueries"
-    private static let recentQueriesKey = "frus.analytics.recentQueries"
-
     /// A snapshot of the current committed query (terms · axis · range · scope).
     private func currentQuery() -> SavedAnalyticsQuery {
         SavedAnalyticsQuery(id: UUID(), terms: committedTerms, axis: chartAxis,
@@ -662,31 +658,23 @@ struct AnalyticsView: View {
     private func toggleSaveCurrentQuery() {
         guard !committedTerms.isEmpty else { return }
         let q = currentQuery()
-        var merged = storedQueries(forKey: Self.savedQueriesKey)
+        var merged = AnalyticsQueryLists.queries(in: .saved)
         if let idx = merged.firstIndex(where: { $0.matchesQuery(q) }) {
             merged.remove(at: idx)
         } else {
             merged.insert(q, at: 0)
         }
         savedQueries = merged
-        persist(merged, forKey: Self.savedQueriesKey)
+        AnalyticsQueryLists.store(merged, in: .saved)
     }
 
-    /// Records the current committed query as the most-recent (de-duplicated, capped). Called from
-    /// `reloadData` on each committed search. Re-reads the stored list first (see
-    /// `toggleSaveCurrentQuery`) and writes ONLY the recents key, so recording a recent can never
-    /// clobber another window's saved queries.
+    /// Records the current committed query as the most-recent (de-duplicated, capped), unless Log
+    /// Research Sessions is off (L174, answer 812). Called from `reloadData` on each committed search.
+    /// It writes ONLY the recents key, so recording a recent can never clobber another window's saved
+    /// queries.
     private func recordRecentQuery() {
         guard !committedTerms.isEmpty else { return }
-        let q = currentQuery()
-        var merged = storedQueries(forKey: Self.recentQueriesKey)
-        merged.removeAll { $0.matchesQuery(q) }
-        merged.insert(q, at: 0)
-        if merged.count > Self.maxRecentQueries {
-            merged = Array(merged.prefix(Self.maxRecentQueries))
-        }
-        recentQueries = merged
-        persist(merged, forKey: Self.recentQueriesKey)
+        recentQueries = AnalyticsQueryLists.recordRecent(currentQuery())
     }
 
     /// Restores a saved/recent query — terms, axis, year range, and scope together — then re-runs.
@@ -702,31 +690,13 @@ struct AnalyticsView: View {
         reloadData()
     }
 
-    /// Loads saved + recent queries from `UserDefaults` (JSON). Called once on appearance. A
-    /// concurrent window's later changes are not observed here, but they are never *lost*: both
-    /// mutators re-read the stored list before writing, so this window's list is at worst visually
-    /// stale until it is next mounted.
+    /// Loads saved + recent queries (`AnalyticsQueryLists`). Called once on appearance, and again when
+    /// Settings clears either list. A concurrent window's other changes are not observed here, but they
+    /// are never *lost*: both mutators re-read the stored list before writing, so this window's list is
+    /// at worst visually stale until it is next mounted.
     private func loadQueries() {
-        savedQueries = storedQueries(forKey: Self.savedQueriesKey)
-        recentQueries = storedQueries(forKey: Self.recentQueriesKey)
-    }
-
-    /// The queries currently stored under `key`, or `[]` when absent/undecodable (a decode failure —
-    /// e.g. data written by a future schema — degrades to an empty list rather than throwing).
-    private func storedQueries(forKey key: String) -> [SavedAnalyticsQuery] {
-        guard let data = UserDefaults.standard.data(forKey: key),
-              let queries = try? JSONDecoder().decode([SavedAnalyticsQuery].self, from: data) else {
-            return []
-        }
-        return queries
-    }
-
-    /// Writes one query list back to `UserDefaults` as JSON (plain data, NOT a `RawRepresentable`
-    /// `@AppStorage`, which crashes when `rawValue` re-encodes `self`). Each list is written under
-    /// its own key so one list's update never rewrites the other.
-    private func persist(_ queries: [SavedAnalyticsQuery], forKey key: String) {
-        guard let data = try? JSONEncoder().encode(queries) else { return }
-        UserDefaults.standard.set(data, forKey: key)
+        savedQueries = AnalyticsQueryLists.queries(in: .saved)
+        recentQueries = AnalyticsQueryLists.queries(in: .recent)
     }
 
     // MARK: - Research-grade export (D3)
@@ -1053,6 +1023,8 @@ struct AnalyticsView: View {
             }
             #endif
         }
+        // Delete Recorded Sessions… and Erase Everything clear these lists while this window may be open (L174).
+        .onChange(of: appState.analyticsQueryClears) { loadQueries() }
         // Re-seed when a new handoff arrives while the view is already on screen
         // (macOS `frus.analytics` Window — a long-lived instance reused across
         // openWindow calls). `MainWindowView` opens the window; this clears the

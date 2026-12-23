@@ -139,20 +139,20 @@ struct SemanticSearchFallbackView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Zero scorable hits: name the warm-up, never claim absence.
+    /// Zero scorable hits: name the warm-up, never claim absence. Every hit becomes a row (`resolve(_:)`), so there are none
+    /// only where match files are missing, and L174 took out the sentence for any other reason.
     private func emptyCard(unscoredVolumes: Int, downloadingVolumes: Int) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Label(String(localized: "search.semantic.empty.title",
                          defaultValue: "No semantic matches yet"),
                   systemImage: SemanticGlyph.feature)
                 .font(.headline)
-            Text(unscoredVolumes > 0
-                ? SemanticUnscoredCopy.warming(volumes: unscoredVolumes, downloading: downloadingVolumes)
-                : String(localized: "search.semantic.empty.none",
-                         defaultValue: "Nothing in the scorable corpus reads close to this search."))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            if unscoredVolumes > 0 {
+                Text(SemanticUnscoredCopy.warming(volumes: unscoredVolumes, downloading: downloadingVolumes))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)

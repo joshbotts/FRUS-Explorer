@@ -64,14 +64,14 @@ struct SemanticModelSection: View {
             }
         } header: {
             Text(String(localized: "settings.model.header",
-                        defaultValue: "Natural-Language Search"))
+                        defaultValue: "Meaning Search"))
         } footer: {
             // Names the price, the standing, and whose model it is — the reader deciding whether
             // to spend 310 MB deserves all three in one place. "Experimental" is a finding, not
             // hedging, for the vectors footer's reason.
             Text(String(
                 localized: "settings.model.footer",
-                defaultValue: "Lets the app understand searches phrased as questions, using a language model that runs entirely on this device — Google’s EmbeddingGemma 2, an optional 310 MB download. The feature is experimental."))
+                defaultValue: "Meaning searches rank documents by what an AI model detects your question to mean. The model, Google’s EmbeddingGemma 2, is an optional 310 MB download that runs entirely on this device. The feature is experimental."))
         }
         .task(id: reloadToken) { await reload() }
     }

@@ -715,9 +715,9 @@ public struct ResultSetScope: Equatable, Sendable {
         return CountCopy.phrase(
             capturedHiddenByChecklist,
             one: String(localized: "corpus.save.checklistHiding.one",
-                        defaultValue: "Checklist mode is hiding %@ reviewed document. It won’t be in this corpus."),
+                        defaultValue: "Checklist Mode is hiding %@ reviewed document. It won’t be in this corpus."),
             many: String(localized: "corpus.save.checklistHiding %@",
-                         defaultValue: "Checklist mode is hiding %@ reviewed documents. They won’t be in this corpus."),
+                         defaultValue: "Checklist Mode is hiding %@ reviewed documents. They won’t be in this corpus."),
             locale: locale)
     }
 

@@ -521,10 +521,10 @@ enum SearchTipNote: String, CaseIterable, Identifiable, Sendable {
                           defaultValue: "A date filter keeps documents whose dates overlap the range you set, and leaves out documents with no date.")
         case .scopeIOS:
             return String(localized: "search.tips.note.scope.ios",
-                          defaultValue: "Filters ▸ Search Scope sets what a search reads. Its defaults live in Settings ▸ Reading & Search ▸ Search, and a change made in Filters is not saved as a default.")
+                          defaultValue: "Filters → Search Scope sets what a search reads. Its defaults live in Settings → Reading & Search → Search, and a change made in Filters is not saved as a default.")
         case .scopeMac:
             return String(localized: "search.tips.note.scope.mac",
-                          defaultValue: "The Search in chips set what this window searches. Their defaults live in Settings ▸ Reading & Search ▸ Search, and a change made with the chips is not saved as a default.")
+                          defaultValue: "The Search in chips set what this window searches. Their defaults live in Settings → Reading & Search → Search, and a change made with the chips is not saved as a default.")
         case .meaningMode:
             return String(localized: "search.tips.note.meaningMode",
                           defaultValue: "These tips are for Keywords search. A Meaning search reads your words as a whole, so quotation marks, AND, OR, NOT, a minus sign, parentheses, *, NEAR and = have no special effect.")
@@ -613,7 +613,7 @@ enum SearchQueryRefusal: LocalizedError, Equatable, Sendable {
             return ZeroResultCopy.exclusionsOnly
         case .everyScopeOff:
             return String(localized: "search.error.emptyScope.ios",
-                          defaultValue: "Document text, summaries and research notes are all turned off, so there is nothing to search. Turn one on in Filters ▸ Search Scope.")
+                          defaultValue: "Document text, summaries, and research notes are all turned off, so there is nothing to search. Turn one on in Filters → Search Scope.")
         case .malformedProximity(let text):
             return String(format: String(
                 localized: "search.error.malformedNear %@",

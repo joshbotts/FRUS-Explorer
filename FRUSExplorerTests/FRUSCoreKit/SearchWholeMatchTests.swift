@@ -375,7 +375,7 @@ struct WholeMatchRulesTests {
         // Six pass the filters and none can be ranked, and the list held none of them to list unranked.
         #expect(SearchLayerEmptyState.rankedStatement(
             route: whole(size: 6, notRanked: 6), disclosure: disclosure(set: 6, unscored: 6, volumes: 1))
-                == "The documents you are searching within could not be ranked: match files for 1 volume are not on this device. Download Missing Vectors in Settings fetches the files for volumes you have downloaded.")
+                == "The documents you are searching within could not be ranked: match files for 1 volume are not on this device. Download Missing Match Files in Settings fetches the files for volumes you have downloaded.")
         #expect(SearchLayerEmptyState.rankedStatement(
             route: whole(size: 6, notRanked: 6), disclosure: disclosure(set: 6, withoutVector: 6))
                 == "None of the documents you are searching within can be ranked by meaning: the app has no match data for them. Front matter and chapter headings never have any.")
@@ -706,7 +706,7 @@ struct WholeMatchRankingTests {
             // `SearchLayerEmptyState` is the app's views'.
             #expect(SearchLayerEmptyState.rankedStatement(
                 route: .rankedByMeaning(unranked: 0, wholeMatch: whole.ranking), disclosure: whole.outcome.disclosure)
-                    == "The documents you are searching within could not be ranked: match files for 1 volume are not on this device. Download Missing Vectors in Settings fetches the files for volumes you have downloaded.")
+                    == "The documents you are searching within could not be ranked: match files for 1 volume are not on this device. Download Missing Match Files in Settings fetches the files for volumes you have downloaded.")
             #endif
         }
     }

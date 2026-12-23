@@ -545,8 +545,8 @@ struct SemanticSetBackendTests {
         #expect(outcome.disclosure.filteredOut == 0)
         #expect(!outcome.disclosure.filtersApplied)
         let english = Locale(identifier: "en_US")
-        let statement = SemanticModeStripCopy.emptyStatement(
-            disclosure: outcome.disclosure, locale: english)
+        let statement = try #require(SemanticModeStripCopy.emptyStatement(
+            disclosure: outcome.disclosure, locale: english))
         #expect(statement.contains("is indexed on this device"))
         #expect(!statement.contains("filters"))
         let strip = SemanticModeStripCopy.caption(
@@ -796,11 +796,11 @@ struct SemanticSetRecordAndCopyTests {
     private static func disclosure(
         unscored: Int = 0, volumes: Int = 0, downloading: Int = 0,
         rankedWithin: Int? = nil, withoutVector: Int = 0, filteredOut: Int = 0,
-        notIndexedHere: Int = 0
+        notIndexedHere: Int = 0, filtersApplied: Bool? = nil
     ) -> SemanticSearchBackend.Disclosure {
         SemanticSearchBackend.Disclosure(
             unscoredCandidates: unscored, unscoredVolumes: volumes, downloadingVolumes: downloading,
-            filtersApplied: filteredOut > 0, filteredOut: filteredOut,
+            filtersApplied: filtersApplied ?? (filteredOut > 0), filteredOut: filteredOut,
             beyondUncheckedByFilters: false,
             rankedWithin: rankedWithin, withoutVector: withoutVector,
             notIndexedHere: notIndexedHere)
@@ -884,24 +884,24 @@ struct SemanticSetRecordAndCopyTests {
     }
 
     /// The same counts, worded for the run they describe. Inside a set the files wanted are for the
-    /// reader's own volumes, so the sentence names Download Missing Vectors; across the series it
-    /// keeps the #1527 sentence, which names Download Vectors for Every Volume.
-    @Test("The unranked sentence names Download Missing Vectors inside a set, and only there")
+    /// reader's own volumes, so the sentence names Download Missing Match Files; across the series it
+    /// keeps the #1527 sentence, which names Download Match Files for Every Volume.
+    @Test("The unranked sentence names Download Missing Match Files inside a set, and only there")
     @MainActor
     func unrankedSentenceNamesTheRightControl() {
         let inSet = SemanticModeStripCopy.caption(
             disclosure: Self.disclosure(unscored: 12, volumes: 3, rankedWithin: 40),
             beyondCount: 0, locale: Self.enUS)
         #expect(inSet.contains("The app couldn’t rank 12 documents in 3 volumes"))
-        #expect(inSet.contains("Download Missing Vectors"))
-        #expect(!inSet.contains("Download Vectors for Every Volume"))
+        #expect(inSet.contains("Download Missing Match Files"))
+        #expect(!inSet.contains("Download Match Files for Every Volume"))
         #expect(!inSet.contains("possible match"))
 
         let series = SemanticModeStripCopy.caption(
             disclosure: Self.disclosure(unscored: 12, volumes: 3), beyondCount: 0, locale: Self.enUS)
         #expect(series.contains("12 possible matches in 3 volumes"))
-        #expect(series.contains("Download Vectors for Every Volume"))
-        #expect(!series.contains("Download Missing Vectors"))
+        #expect(series.contains("Download Match Files for Every Volume"))
+        #expect(!series.contains("Download Missing Match Files"))
     }
 
     @Test("Inside a set the strip says downloading only when every unranked volume is")
@@ -949,7 +949,7 @@ struct SemanticSetRecordAndCopyTests {
                   setSize: 40, ranked: 0, volumes: 3, downloading: 3, expected: "still downloading"),
         EmptyCase(name: "match files are missing and not all are downloading",
                   setSize: 40, ranked: 0, filteredOut: 4, volumes: 3, downloading: 2,
-                  expected: "Download Missing Vectors"),
+                  expected: "Download Missing Match Files"),
     ]
 
     @Test("The empty state inside a set names what became of the set", arguments: emptyCases)
@@ -958,44 +958,83 @@ struct SemanticSetRecordAndCopyTests {
             setSize: fixture.setSize, ranked: fixture.ranked, filteredOut: fixture.filteredOut,
             volumes: fixture.volumes, downloading: fixture.downloading, locale: Self.enUS)
         #expect(text.contains(fixture.expected), "\(fixture.name) read: \(text)")
-        #expect(!text.contains("scorable corpus"),
-                "an empty list inside a set never means nothing was close")
         // Each sentence is its branch's own: no other fixture's words appear in it.
         for other in Self.emptyCases where other.expected != fixture.expected {
             #expect(!text.contains(other.expected), "\(fixture.name) also read as \(other.name): \(text)")
         }
     }
 
-    @Test("The empty state reads the set's sentence for a run inside a set, and the old one otherwise")
+    /// Why a search of the whole series listed nothing, and what the page says (L174, the owner's answer 800). Until then it
+    /// blamed the series, "Nothing in the scorable corpus reads close to this search.", for matches the filters removed.
+    struct SeriesCase: Sendable, CustomTestStringConvertible {
+        let name: String
+        let disclosure: SemanticSearchBackend.Disclosure
+        let heading: String
+        let sentence: String?
+        var testDescription: String { name }
+    }
+
+    static let filtered = "None of the matches the app found passes all of your filters. Try changing or removing one."
+    static let notIndexed = "None of the matches the app found is in this device’s index."
+    static let missing = "Match files for 187 volumes are required. Use Download Match Files for Every Volume in Settings to get the data needed to run this search."
+
+    static let seriesCases: [SeriesCase] = [
+        SeriesCase(name: "the filters removed every match", disclosure: disclosure(filteredOut: 14),
+                   heading: "No Results", sentence: filtered),
+        SeriesCase(name: "the filters removed every match the app could rank, and match files are missing for others",
+                   disclosure: disclosure(unscored: 600, volumes: 187, filteredOut: 14),
+                   heading: "No Results", sentence: filtered),
+        // A volume filter drops matches in volumes that aren't on the device, and the run doesn't count those.
+        SeriesCase(name: "a filter removed matches that aren't counted", disclosure: disclosure(filtersApplied: true),
+                   heading: "No Results", sentence: filtered),
+        SeriesCase(name: "nothing could be ranked, and match files are missing",
+                   disclosure: disclosure(unscored: 800, volumes: 187),
+                   heading: "No semantic matches yet", sentence: missing),
+        SeriesCase(name: "nothing could be ranked under a filter that removed nothing, and match files are missing",
+                   disclosure: disclosure(unscored: 800, volumes: 187, filtersApplied: true),
+                   heading: "No semantic matches yet", sentence: missing),
+        SeriesCase(name: "this device's index holds none of the matches", disclosure: disclosure(notIndexedHere: 3),
+                   heading: "No Results", sentence: notIndexed),
+        SeriesCase(name: "the filters removed some, and the index holds none of the rest",
+                   disclosure: disclosure(filteredOut: 2, notIndexedHere: 3), heading: "No Results", sentence: filtered),
+        SeriesCase(name: "the run leaves no reason", disclosure: disclosure(), heading: "No Results", sentence: nil),
+    ]
+
+    @Test("A search of the series that lists nothing says why, and blames the filters where they are why (L174)",
+          arguments: seriesCases)
+    func emptyStateOfTheSeries(_ fixture: SeriesCase) {
+        #expect(SemanticModeStripCopy.emptyTitle(disclosure: fixture.disclosure) == fixture.heading)
+        #expect(SemanticModeStripCopy.emptyStatement(disclosure: fixture.disclosure, locale: Self.enUS) == fixture.sentence)
+    }
+
+    @Test("The empty state reads the set's sentence for a run inside a set, and its heading waits only for match files")
     @MainActor
-    func emptyStateFollowsTheRun() {
-        #expect(SemanticModeStripCopy.emptyStatement(disclosure: nil, locale: Self.enUS)
-                .contains("scorable corpus"))
-        #expect(SemanticModeStripCopy.emptyStatement(
-            disclosure: Self.disclosure(), locale: Self.enUS).contains("scorable corpus"))
-        #expect(SemanticModeStripCopy.emptyStatement(
-            disclosure: Self.disclosure(unscored: 5, volumes: 2), locale: Self.enUS)
-            .contains("Download Vectors for Every Volume"))
+    func emptyStateFollowsTheRun() throws {
+        #expect(SemanticModeStripCopy.emptyStatement(disclosure: nil, locale: Self.enUS) == nil)
+        #expect(SemanticModeStripCopy.emptyTitle(disclosure: nil) == "No Results")
 
         // Forty in the set, thirty with no vector, ten without their file: none ranked, and the
         // files are what can be fetched.
-        let missingFiles = SemanticModeStripCopy.emptyStatement(
-            disclosure: Self.disclosure(unscored: 10, volumes: 2, rankedWithin: 40, withoutVector: 30),
-            locale: Self.enUS)
+        let withoutFiles = Self.disclosure(unscored: 10, volumes: 2, rankedWithin: 40, withoutVector: 30)
+        #expect(SemanticModeStripCopy.emptyTitle(disclosure: withoutFiles) == "No semantic matches yet")
+        let missingFiles = try #require(SemanticModeStripCopy.emptyStatement(disclosure: withoutFiles, locale: Self.enUS))
         #expect(missingFiles.contains("match files for 2 volumes are not on this device"))
 
         // Forty in the set, five with no vector, the rest ranked: the list is empty because the
         // other filters removed the closest of them. Where no filter removed any, the app does
         // not blame one.
-        let filtered = SemanticModeStripCopy.emptyStatement(
-            disclosure: Self.disclosure(rankedWithin: 40, withoutVector: 5, filteredOut: 35),
-            locale: Self.enUS)
+        let filteredRun = Self.disclosure(rankedWithin: 40, withoutVector: 5, filteredOut: 35)
+        #expect(SemanticModeStripCopy.emptyTitle(disclosure: filteredRun) == "No Results")
+        let filtered = try #require(SemanticModeStripCopy.emptyStatement(disclosure: filteredRun, locale: Self.enUS))
         #expect(filtered.contains("passes your other filters"))
-        let unfiltered = SemanticModeStripCopy.emptyStatement(
+        let unfiltered = try #require(SemanticModeStripCopy.emptyStatement(
             disclosure: Self.disclosure(rankedWithin: 40, withoutVector: 5, notIndexedHere: 35),
-            locale: Self.enUS)
+            locale: Self.enUS))
         #expect(!unfiltered.contains("filters"))
         #expect(unfiltered.contains("is indexed on this device"))
+        // Some ranked and some without their file: the list isn't empty for want of files.
+        #expect(SemanticModeStripCopy.emptyTitle(
+            disclosure: Self.disclosure(unscored: 10, volumes: 2, rankedWithin: 40, filteredOut: 30)) == "No Results")
     }
 
     // MARK: The prompt

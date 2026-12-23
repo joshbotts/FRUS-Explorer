@@ -340,8 +340,10 @@ enum DiscoveryTipRegistry {
     /// would at best become a next-launch reset, and at worst do nothing while appearing to work.
     /// This takes effect immediately, mid-session.
     ///
-    /// A tip re-armed here still obeys its display frequency and its `MaxDisplayCount`, so this
-    /// restores eligibility rather than forcing a burst of popovers.
+    /// A tip re-armed here still obeys its display frequency, so this restores eligibility rather
+    /// than forcing a burst of popovers. Its `MaxDisplayCount` starts again: one that had its three
+    /// displays, and read `displayCountExceeded`, comes back for more (measured in a throwaway app
+    /// under iOS 27.0, L174, for the footer that says "This brings them all back.").
     @MainActor
     static func resetAll() async {
         for tip in allTips {

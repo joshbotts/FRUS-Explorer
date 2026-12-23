@@ -44,6 +44,7 @@ import Foundation
 ///   1.0 — V-2b: initial implementation
 ///   1.1 — B4 (#1659): EmbeddingGemma 2's shards, from a folder named for their generation
 ///   1.2 — L128: the shards as they stood at one commit, so a shard replaced later leaves no version without its own
+///   1.3 — L174: `clearFailure(for:)`, for a retry that forgets each failure as its turn comes
 public actor SemanticShardFetcher {
 
     /// Base URL of the vectors repository's raw content, for this build's generation, as it stood at one commit.
@@ -206,8 +207,13 @@ public actor SemanticShardFetcher {
         }
     }
 
-    /// Clears the remembered failures so a later attempt can retry — for a connectivity change.
+    /// Clears the remembered failures so a later attempt can retry: the reader asked for a download.
     public func clearFailures() { failed.removeAll() }
+
+    /// Clears one volume's remembered failure, so that a retry can ask for it again and keep the others on record (L174).
+    ///
+    /// - Parameter volumeID: Manifest `volumeId`.
+    public func clearFailure(for volumeID: String) { failed.removeValue(forKey: volumeID) }
 
     /// Every failure recorded this session, as a snapshot.
     ///
