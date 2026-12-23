@@ -285,6 +285,27 @@ struct SearchListFetchTests {
         }
     }
 
+    @Test("What the reader does to a row of the first page is on it when the list is whole, and it keeps its lines")
+    func aTagAddedMeanwhileIsOnTheRow() async throws {
+        try await SearchRowsTests.withService { service, pipeline in
+            let berlin = SearchRowsTests.worded[0]
+            let seen = Seen()
+            // The page is shown at once, and the rest read half a second later: time to tag the page's first document.
+            async let reading = service.fetchList(parameters: berlin, limit: 100, firstPage: 10, wait: .zero,
+                                                  holding: .milliseconds(500)) { seen.show($0) }
+            let deadline = Date().addingTimeInterval(5)
+            while seen.pages.isEmpty, Date() < deadline { try await Task.sleep(for: .milliseconds(2)) }
+            let row = try #require(seen.pages.first?.rows.first)
+            try #require(row.userTagIds.isEmpty, "precondition: a document with no tag")
+            try await pipeline.updateUserTagIds(volumeId: row.volumeId, documentId: row.documentId,
+                                                userTagIds: SearchStatementTextTests.tagA)
+            let list = try await reading
+            let now = try #require(list.rows.first)
+            #expect(now.id == row.id && now.userTagIds == [SearchStatementTextTests.tagA])
+            #expect(now.snippet == row.snippet && !now.awaitsSnippet)
+        }
+    }
+
     @Test("The count is asked for after the first page and before the rest of the list")
     func theCountComesBeforeTheRest() async throws {
         try await SearchRowsTests.withService { service, pipeline in

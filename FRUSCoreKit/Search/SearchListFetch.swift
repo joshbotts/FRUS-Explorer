@@ -130,9 +130,10 @@ extension SearchService {
         defer { showing.cancel() }
         if let hold { try await Task.sleep(for: hold) }
         var rows = try await searchRows(parameters: parameters, limit: limit)
-        // The first page's rows, which have their lines, in place of the same rows without.
+        // The first page's rows keep their lines. The rest of each is as it was read last, a tag the reader added meanwhile
+        // included.
         for (index, row) in first.enumerated() where index < rows.count && rows[index].id == row.id {
-            rows[index] = row
+            rows[index] = rows[index].replacingSnippet(row.snippet)
         }
         return SearchListFetch(rows: rows, total: page.total, rowsTime: clock.now - sent, totalTime: totalTime)
     }
