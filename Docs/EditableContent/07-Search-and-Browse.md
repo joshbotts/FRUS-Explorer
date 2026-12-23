@@ -3972,21 +3972,21 @@ Merges and separations you make in the People browser appear here, where you can
 <!-- END SOURCE: people.corrections.empty.detail -->
 
 #### \(…)–\(…)
-<!-- SOURCE: FRUSCoreKit/Models/POCOMIndex.swift | PersonLifespan.text | lines: 398–399 | key: people.detail.lifespan -->
+<!-- SOURCE: FRUSCoreKit/Models/POCOMIndex.swift | PersonLifespan.text | lines: 400–401 | key: people.detail.lifespan -->
 
 \(born, format: plain)–\(died, format: plain)
 
 <!-- END SOURCE: people.detail.lifespan -->
 
 #### Born \(…)
-<!-- SOURCE: FRUSCoreKit/Models/POCOMIndex.swift | PersonLifespan.text | lines: 401–402 | key: people.detail.lifespan.born -->
+<!-- SOURCE: FRUSCoreKit/Models/POCOMIndex.swift | PersonLifespan.text | lines: 403–404 | key: people.detail.lifespan.born -->
 
 Born \(born, format: plain)
 
 <!-- END SOURCE: people.detail.lifespan.born -->
 
 #### Died \(…)
-<!-- SOURCE: FRUSCoreKit/Models/POCOMIndex.swift | PersonLifespan.text | lines: 404–405 | key: people.detail.lifespan.died -->
+<!-- SOURCE: FRUSCoreKit/Models/POCOMIndex.swift | PersonLifespan.text | lines: 406–407 | key: people.detail.lifespan.died -->
 
 Died \(died, format: plain)
 
@@ -3996,7 +3996,7 @@ Died \(died, format: plain)
 <!-- A post in the person sheet's Career section, under its title, when the register has the date of
      the appointment and neither a start nor an end. The date is as the register writes it, so
      "Appointed 1959-04-28". A post with a start and no end reads "from 1960-07-18" (pocom.from). -->
-<!-- SOURCE: FRUSCoreKit/Models/POCOMIndex.swift | POCOMAssignment.dateRangeText | lines: 317–317 | key: pocom.appointed -->
+<!-- SOURCE: FRUSCoreKit/Models/POCOMIndex.swift | POCOMAssignment.dateRangeText | lines: 319–319 | key: pocom.appointed -->
 
 Appointed \(from)
 

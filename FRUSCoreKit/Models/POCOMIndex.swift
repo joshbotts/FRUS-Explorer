@@ -306,9 +306,11 @@ public struct POCOMAssignment: Codable, Sendable, Equatable, Identifiable {
     /// that it is one when there is no end either: an appointment alone doesn't say the post was held.
     ///
     /// Dates are rendered as the register writes them rather than reformatted: many are partial
-    /// (`1935` with no month), and a formatter would have to invent the missing precision.
+    /// (`1935` with no month), and a formatter would have to invent the missing precision. A post that
+    /// began and ended on one day has the day once: "1980-05-03 – 1980-05-03" reads as a mistake (L173).
     public var dateRangeText: String? {
         let start = st ?? ap
+        if let start, start == en { return start }
         switch (start, en) {
         case let (.some(from), .some(to)):
             return String(localized: "pocom.range", defaultValue: "\(from) – \(to)")

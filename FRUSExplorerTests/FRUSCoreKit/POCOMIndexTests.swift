@@ -178,6 +178,19 @@ struct POCOMIndexTests {
         #expect(bareYear.dateRangeText == "1882 – 1885")
     }
 
+    /// Two of the register's posts are of one day, Richard Cooper's here and Frank Wisner's of January 20, 1993, both
+    /// *Secretary of State ad interim*. Each read as the same date twice (L173).
+    @Test("A post of one day has its day once", arguments: [("1980-05-03", "1980-05-03"),
+                                                            ("1980-05-04", "1980-05-03 – 1980-05-04")])
+    func aOneDayPostHasItsDayOnce(_ end: String, _ line: String) {
+        let appointed = POCOMAssignment(r: "Secretary of State ad interim", p: nil, ap: "1980-05-03",
+                                        st: nil, en: end, nt: nil)
+        #expect(appointed.dateRangeText == line)
+        let started = POCOMAssignment(r: "Secretary of State ad interim", p: nil, ap: nil,
+                                      st: "1980-05-03", en: end, nt: nil)
+        #expect(started.dateRangeText == line)
+    }
+
     @Test("A post inside the Department shows no place")
     func departmentPostHasNoPlace() {
         let principal = POCOMAssignment(r: "Under Secretary of State", p: nil, ap: nil,
