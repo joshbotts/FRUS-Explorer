@@ -847,7 +847,7 @@ final class FilterSheetDoneTests: XCTestCase {
 ///
 /// Version history:
 ///   1.0 — #2013 (L57): initial implementation
-///   1.1 — row L170 (2026-12-23, the owner's answer 849): the chip names its days in words
+///   1.1 — row L170 (2026-12-23, the owner's answer 849): the chip names its days in words (`SearchDateChip`)
 @MainActor
 final class FilterDateRangeHandOffTests: XCTestCase {
 
@@ -858,8 +858,6 @@ final class FilterDateRangeHandOffTests: XCTestCase {
     private static let firstDay = "1962-10-01"
     /// The last of them, 31 October 1962.
     private static let lastDay = "1962-10-31"
-    /// The two as the *Narrowed by* chip writes them: in words since row L170, and as they are stored before it.
-    private static let daysInWords = "Oct 1, 1962 – Oct 31, 1962"
     /// The zone the app runs in: New York's, west of UTC, where the defect showed.
     private static let zone = "America/New_York"
     /// `UITestBrowseSeams.Signal.search`'s raw value, repeated because a UI suite cannot reference the app's constants.
@@ -920,9 +918,9 @@ final class FilterDateRangeHandOffTests: XCTestCase {
         let picked = try XCTUnwrap(shownDay(of: .from), "From shows no day after the pick. It draws \(drawn(by: .from))")
         XCTAssertNotEqual(picked, before, "Tapping the 5th in From's calendar left From on \(picked)")
         closeFiltersWithDone()
-        let chip = dateChip()
+        let chip = SearchDateChip.shown(in: app)
         XCTAssertTrue(chip.waitForExistence(timeout: Self.patience), "The Narrowed by row has no date chip after the pick")
-        XCTAssertTrue(chip.label.hasPrefix("Remove the \(inWords(picked)) – "), """
+        XCTAssertTrue(chip.label.hasPrefix("Remove the \(SearchDateChip.inWords(picked)) – "), """
             From shows \(picked) after the pick, and the Narrowed by chip, which names the days the search runs on, \
             reads "\(chip.label)"
             """)
@@ -952,7 +950,7 @@ final class FilterDateRangeHandOffTests: XCTestCase {
     private func handOff(file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: Self.patience),
                       "The Search tab shows no search field", file: file, line: line)
-        let chip = app.buttons["Remove the \(Self.daysInWords) filter"]
+        let chip = SearchDateChip.naming(Self.firstDay, to: Self.lastDay, in: app)
         let deadline = Date().addingTimeInterval(4 * Self.patience)
         repeat {
             XCTAssertEqual(notify_post(Self.searchSignal), UInt32(NOTIFY_STATUS_OK),
@@ -961,22 +959,6 @@ final class FilterDateRangeHandOffTests: XCTestCase {
         } while !chip.waitForExistence(timeout: 5) && Date() < deadline
         XCTAssertTrue(chip.exists, "The hand-off of \(Self.firstDay) to \(Self.lastDay) put no date chip on screen",
                       file: file, line: line)
-    }
-
-    /// The *Narrowed by* row's date chip, by its accessibility label, which names the two days.
-    private func dateChip() -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Remove the ", ", 1962 – ")).firstMatch
-    }
-
-    /// A `yyyy-MM-dd` day as the chip writes it ("Oct 5, 1962"), or the string itself when it names no day.
-    private func inWords(_ day: String) -> String {
-        let stored = DateFormatter()
-        stored.locale = Locale(identifier: "en_US_POSIX")
-        stored.dateFormat = "yyyy-MM-dd"
-        let written = DateFormatter()
-        written.locale = Locale(identifier: "en_US")
-        written.setLocalizedDateFormatFromTemplate("MMM d, yyyy")
-        return stored.date(from: day).map(written.string(from:)) ?? day
     }
 
     /// Opens Filters from the actions bar.
