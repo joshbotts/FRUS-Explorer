@@ -16609,10 +16609,10 @@ public struct SearchSQLFilters: Sendable {
     ///
     /// ## Why this is a filter field and not a `documentIds` list
     /// Every other facet narrows through a field that already existed, and this one deliberately
-    /// does not. Resolving a bucket to its documents and passing them as `documentIds` would work
-    /// on paper and has a hard cliff: the largest bucket holds 65,958 documents, `documentIds`
-    /// binds one SQL parameter per id, and SQLite's `SQLITE_MAX_VARIABLE_NUMBER` is 32,766. The
-    /// failure would appear only on broad searches over big buckets — the exact case the facet is
+    /// does not. `documentIds` binds one SQL parameter per id, and the largest bucket holds 65,958
+    /// documents. The app's systems take 500,000 in a statement (`SQLITE_LIMIT_VARIABLE_NUMBER`, asked of
+    /// macOS 27.3 and of iOS 26.3.1 to 27.2), but SQLite's own default, which a server may have, is
+    /// 32,766, and there a broad search over a big bucket would fail — the exact case the facet is
     /// for. As a predicate it is one integer, whatever the bucket's size.
     public var subjectBucket: Int?
 
