@@ -1623,7 +1623,7 @@ struct SourceExplorerEvaluationTests {
         #expect(CentralFilesClassifier.gate(Self.input(routeYear: 1905)) == nil, "1905 is pre-1906")
 
         let cases: [(CountrySeriesGateInput, CountrySeriesOutcome)] = [
-            (Self.input(routeYear: 1906), .notApplicable),
+            (Self.input(routeYear: 1907), .notApplicable),
             (Self.input(volumeId: nil), .notChecked(.noDocumentIdentity)),
             (Self.input(documentId: nil), .notChecked(.noDocumentIdentity)),
             (Self.input(pipeline: false), .notChecked(.indexStarting)),
@@ -1631,7 +1631,7 @@ struct SourceExplorerEvaluationTests {
             (Self.input(facts: .missing), .notChecked(.documentNotIndexed)),
             (Self.input(facts: Self.facts(dateline: nil)), .notChecked(.noDateline)),
             (Self.input(facts: Self.facts(dateline: "Department of State, Washington.")), .notChecked(.noYear)),
-            (Self.input(facts: Self.facts(dateline: "Department of State, Washington, March 1, 1906.")), .notApplicable),
+            (Self.input(facts: Self.facts(dateline: "Department of State, Washington, August 15, 1906.")), .notApplicable),
             (Self.input(index: false), .notChecked(.centralFilesIndexMissing)),
             (Self.input(path: .noStructure), .notChecked(.noVolumeStructure)),
             (Self.input(path: .readFailed), .notChecked(.indexReadFailed)),
@@ -1646,6 +1646,61 @@ struct SourceExplorerEvaluationTests {
         }
         #expect(reasons == Set(CountrySeriesOutcome.NotCheckedReason.allCases.map { "\($0)" }),
                 "the gate reaches \(reasons.count) of the \(CountrySeriesOutcome.NotCheckedReason.allCases.count) reasons")
+    }
+
+    /// The Department of State filed by country until August 14, 1906, the last day in the rolls of one country after another. The gate
+    /// stopped at the year, so *FRUS*, 1906 had no rolls (row L175, the owner's answer 821).
+    @Test("In 1906 the day tells whether a document was filed by country", arguments: [
+        ("Department of State, Washington, January 3, 1906.", nil, nil, true),
+        ("American Embassy, Tokyo, August 14, 1906.", nil, nil, true),
+        ("American Embassy, Tokyo, August 15, 1906.", nil, nil, false),
+        ("American Embassy, Tokyo, December 1, 1906.", nil, nil, false),
+        // The dateline prints no day: the index's, and its last where the editors date the document across several.
+        ("American Embassy, Tokyo.", "1906-06-15", nil, true),
+        ("American Embassy, Tokyo, 1906.", "1906-08-01", "1906-08-31", false),
+        // No day anywhere: the year alone can't tell.
+        ("American Embassy, Tokyo, 1906.", nil, nil, false),
+    ] as [(String, String?, String?, Bool)])
+    func the1906Gate(_ dateline: String, _ day: String?, _ through: String?, _ checked: Bool) {
+        let facts = SourceExplorerFactsLookup.found(.init(header: "Ambassador Wright to the Secretary of State.", dateline: dateline,
+                                                          despatchSerial: nil, dateISO: day, dateISOMax: through))
+        #expect(CentralFilesClassifier.gate(Self.input(facts: facts)) == (checked ? nil : .notApplicable), "\(dateline)")
+        #expect(CentralFilesClassifier.gate(Self.input(facts: facts, routeYear: 1906)) == (checked ? nil : .notApplicable),
+                "the year the host passes can't tell either: \(dateline)")
+        // One that prints a source note was filed where its note says.
+        var noted = Self.input(facts: facts)
+        noted.hasSourceNote = true
+        #expect(CentralFilesClassifier.gate(noted) == .notApplicable, "\(dateline)")
+    }
+
+    /// With no dateline there is nothing to place the document by, and it says that, not that it is a later document.
+    @Test("A document of early 1906 with no dateline says what is missing")
+    func early1906WithNoDateline() {
+        func gate(_ day: String) -> CountrySeriesOutcome? {
+            CentralFilesClassifier.gate(Self.input(facts: .found(.init(header: "x", dateline: nil, despatchSerial: nil, dateISO: day)),
+                                                   routeYear: 1906))
+        }
+        #expect(gate("1906-05-01") == .notChecked(.noDateline))
+        #expect(gate("1906-09-01") == .notApplicable)
+    }
+
+    /// The day is in the index where the dateline prints none. A row that couldn't be read leaves it unknown, and then the section
+    /// doesn't call the document a later one.
+    @Test("A document of 1906 whose row couldn't be read isn't called a later one")
+    func unread1906Document() {
+        #expect(CentralFilesClassifier.gate(Self.input(facts: .failed, routeYear: 1906)) == .notChecked(.indexReadFailed))
+        #expect(CentralFilesClassifier.gate(Self.input(facts: .missing, routeYear: 1906)) == .notChecked(.documentNotIndexed))
+        #expect(CentralFilesClassifier.gate(Self.input(facts: .failed, routeYear: 1907)) == .notApplicable)
+        #expect(CentralFilesClassifier.gate(Self.input(facts: Self.facts(dateline: "Tokyo, 1906."), routeYear: 1906)) == .notApplicable,
+                "the row was read, and it gives no day either")
+    }
+
+    /// A source note changes nothing for a document from before 1906: the few that print one are from the volumes of 1907.
+    @Test("Before 1906 the year is enough")
+    func before1906TheYearIsEnough() {
+        #expect(CentralFilesClassifier.isFiledByCountry(year: 1905, lastDay: nil, hasSourceNote: true))
+        #expect(CentralFilesClassifier.isFiledByCountry(year: 1861, lastDay: "1861-12-31", hasSourceNote: false))
+        #expect(!CentralFilesClassifier.isFiledByCountry(year: 1907, lastDay: "1906-01-01", hasSourceNote: false))
     }
 
     // MARK: evaluate, through a real index

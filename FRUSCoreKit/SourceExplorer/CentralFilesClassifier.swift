@@ -255,6 +255,8 @@ public struct CentralFilesClassification: Sendable, Equatable {
 ///         letter to the Secretary in a foreign legation's chapter may be the legation's from anywhere in the United
 ///         States; and the register of chiefs of mission names the minister who wrote one
 ///         (`ChiefsOfMissionRoster.author(header:dateline:geoKeys:rollDates:)`)
+///   1.12 — 2026-12-23 (row L175, the owner's answer 821): the gate reads the day in 1906, whose documents to August 14 were
+///         filed by country as the earlier ones were (`isFiledByCountry(year:lastDay:hasSourceNote:)`)
 enum CentralFilesClassifier {
 
     /// Returns candidate classifications, best-first, or `[]` when no cue applies (e.g. a
@@ -1353,7 +1355,7 @@ public enum CountrySeriesOutcome: Sendable, Equatable {
     case notChecked(NotCheckedReason)
     /// The check ran and no roll matched.
     case noMatch
-    /// The document is from 1906 or later, where this section's rule does not apply.
+    /// The document is from August 15, 1906, or later, where this section's rule does not apply.
     case notApplicable
     /// The homes found, with the serial label their lead home implies.
     case resolved([CentralFilesResolution], serialLabel: CentralFilesSerialLabel)
@@ -1370,7 +1372,7 @@ public enum CountrySeriesOutcome: Sendable, Equatable {
                defaultValue: "Checking the digitized pre-1906 records for this document…")
     }
 
-    /// The sentence shown for a note-less document from 1906 or later, where nothing ran.
+    /// The sentence shown for a note-less document from August 15, 1906, or later, where nothing ran.
     public static var notApplicableMessage: String {
         String(localized: "source.explorer.countrySeries.state.notApplicable",
                defaultValue: "This document carries no archival source note. Roll suggestions cover documents from before 1906, when the Department filed its correspondence by country, so none is offered for a later document.")
@@ -1533,23 +1535,53 @@ struct CountrySeriesGateInput: Sendable, Equatable {
     var centralFilesIndexAvailable: Bool
     /// The section path, once read.
     var sectionPath: CountrySeriesSectionPathRead
+    /// Whether the document prints a source note, which says where a document of 1906 is.
+    var hasSourceNote = false
 }
 
 extension CentralFilesClassifier {
 
+    /// The first day of the Numerical File, which took the place of the files this section reads. The Department of State filed its
+    /// correspondence by country until then, and its last volumes say so: roll after roll of the bundled list ends on
+    /// August 14, 1906.
+    static let numericalFileOpened = "1906-08-15"
+
+    /// Whether a document is from when the Department filed its correspondence by country.
+    ///
+    /// The year alone tells for every other one. In 1906 the day does, from the days the rolls are looked up by, or from the
+    /// index's where the document prints no dateline. Until row L175 the section stopped at the year, and 882 documents of that
+    /// January to August with no source note, 872 of them in *FRUS*, 1906, were told that no rolls are suggested for a later document.
+    ///
+    /// Twelve more of those months do print one, and it cites a case of the Numerical File: the Department filed them there later, so
+    /// the country's rolls aren't where they are.
+    ///
+    /// - Parameters:
+    ///   - year: The document's year.
+    ///   - lastDay: The last day it may be dated to, `yyyy-MM-dd`, or `nil`.
+    ///   - hasSourceNote: Whether the document prints a source note.
+    static func isFiledByCountry(year: Int, lastDay: String?, hasSourceNote: Bool) -> Bool {
+        year < 1906 || (year == 1906 && !hasSourceNote && lastDay.map { $0.prefix(10) < numericalFileOpened } ?? false)
+    }
+
     /// The outcome when the check cannot or need not run, or `nil` to proceed.
     ///
-    /// In order: a host year of 1906 or later is not applicable; no ids; no pipeline; a hydrated year
-    /// of 1906 or later is not applicable, since the index's own date places a document with no
+    /// In order: a host year after 1906 is not applicable; no ids; no pipeline; a document from the Numerical File's first day
+    /// on is not applicable (``isFiledByCountry(year:lastDay:hasSourceNote:)``), since the index's own date places a document with no
     /// dateline as surely as a dateline would (#1976); no dateline (split by what the index read gave:
     /// it threw, there is no row, or the row has none); no year; no central-files index; no volume
     /// structure (or reading it threw); the document is not in it. `sectionPath == .unread` passes the
     /// last two, so `evaluate` can refuse cheaply before it reads the structure and then ask again.
     static func gate(_ input: CountrySeriesGateInput) -> CountrySeriesOutcome? {
-        if let year = input.routeYear, year >= 1906 { return .notApplicable }
+        if let year = input.routeYear, year > 1906 { return .notApplicable }
         guard input.volumeId != nil, input.documentId != nil else { return .notChecked(.noDocumentIdentity) }
         guard input.pipelineAvailable else { return .notChecked(.indexStarting) }
-        if let year = input.context.year, year >= 1906 { return .notApplicable }
+        let indexed = input.facts.facts
+        let lastDay = input.context.rollDates.span?.through ?? indexed?.dateISOMax ?? indexed?.dateISO
+        if let year = input.context.year, !isFiledByCountry(year: year, lastDay: lastDay, hasSourceNote: input.hasSourceNote) {
+            // In 1906 the day decides. Where the index wasn't read and the dateline prints none, that's what is missing.
+            guard year == 1906, lastDay == nil, !input.hasSourceNote, indexed == nil else { return .notApplicable }
+            return .notChecked(input.facts == .failed ? .indexReadFailed : .documentNotIndexed)
+        }
         if input.context.dateline == nil {
             switch input.facts {
             case .failed: return .notChecked(.indexReadFailed)
@@ -1797,21 +1829,22 @@ extension CentralFilesClassifier {
 
     /// Everything the pre-1906 section shows for a document, for both Source Explorer views.
     ///
-    /// A host year of 1906 or later is answered at once, reading nothing. Otherwise: reads the
+    /// A host year after 1906 is answered at once, reading nothing. Otherwise: reads the
     /// document's row, hydrates what the route left out, gates, reads the volume structure, gates
     /// again, then finds the document's homes (with the addressee rule) and its enclosures'.
     /// Nonisolated: each view's load reads `DocumentASTCache` and the volume URL on the main actor
     /// (`SourceExplorerResolution.Dependencies.app`), and `SourceExplorerResolution.resolved` passes them
     /// in; the view writes the result only if its task was not cancelled.
     ///
+    /// - Parameter hasSourceNote: Whether the document prints a source note, which the gate reads for a document of 1906.
     /// - Parameter roster: The chiefs of mission the addressee rule reads; the app passes its bundled
     ///   register (`ChiefsOfMissionRoster.bundled`). An autoclosure, read here, after both gates,
     ///   rather than by the caller: `.bundled` decodes `pocom-index.json` on first use, and a view
     ///   passing its value would do that on the main actor — for a document the rule never reads, too.
-    static func evaluate(route: CountrySeriesRoute, pipeline: IndexingPipeline?, index: CentralFilesIndex?,
+    static func evaluate(route: CountrySeriesRoute, hasSourceNote: Bool = false, pipeline: IndexingPipeline?, index: CentralFilesIndex?,
                          roster: @autoclosure @Sendable () -> ChiefsOfMissionRoster, astCache: any DocumentASTSource,
                          volumeURL: URL?) async -> (context: SourceExplorerDocumentContext, outcome: CountrySeriesOutcome) {
-        if let year = route.year, year >= 1906 {
+        if let year = route.year, year > 1906 {
             // The gate's first refusal, before the index read: awaiting the pipeline actor, which may be
             // busy indexing, would show "Checking…" for a check that cannot run.
             let context = SourceExplorerDocumentContext.hydrate(
@@ -1837,7 +1870,7 @@ extension CentralFilesClassifier {
         var input = CountrySeriesGateInput(
             routeYear: route.year, volumeId: route.volumeId, documentId: route.documentId,
             pipelineAvailable: pipeline != nil, facts: lookup, context: context,
-            centralFilesIndexAvailable: index != nil, sectionPath: .unread)
+            centralFilesIndexAvailable: index != nil, sectionPath: .unread, hasSourceNote: hasSourceNote)
         if let refused = gate(input) { return (context, refused) }
         // The gate has refused each of these already; the fallback is unreachable.
         guard let pipeline, let volumeId = route.volumeId, let documentId = route.documentId,

@@ -203,7 +203,7 @@ public struct SourceExplorerResolution: Sendable {
         // 3. The pre-1906 country series, with the header, dateline and year a route did not pass, read from
         // the index.
         let evaluated = await CentralFilesClassifier.evaluate(
-            route: route, pipeline: pipeline, index: dependencies.centralFiles(),
+            route: route, hasSourceNote: resolution.hasSourceNote, pipeline: pipeline, index: dependencies.centralFiles(),
             roster: dependencies.chiefsOfMission(), astCache: dependencies.parsedDocuments,
             volumeURL: dependencies.volumeURL)
         resolution.documentContext = evaluated.context

@@ -1218,7 +1218,7 @@ struct SourceExplorerView: View {
 
     /// Shown for a document with no source note whenever the pre-1906 section did not resolve to a
     /// roll: while it checks, when it could not check (saying why), when it checked and nothing
-    /// matched, and for a document from 1906 on, where it does not apply. Only "nothing matched" says
+    /// matched, and for a document from August 15, 1906, on, where it does not apply. Only "nothing matched" says
     /// the filing couldn't be predicted from the dateline and chapter, because it is the one state in
     /// which that was tried. Every state adds the era's likely series when the year is known.
     @ViewBuilder
