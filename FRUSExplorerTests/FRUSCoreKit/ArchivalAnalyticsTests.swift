@@ -903,7 +903,9 @@ struct ArchivalCollectionsDataTests {
             }
             // The keys it replaced are gone, so no call site can still draw an old sentence: the
             // key with no version, and every version below this one (one of the six is at `.v3`, and one at `.v4`
-            // since index version 81).
+            // since index version 81). The library's caption took a new stem in row L176, which starts with no version:
+            // the old stem is looked for after the loop.
+            if site.key.hasPrefix("archival.library.collections.apart.") { continue }
             let version = site.key.firstMatch(of: /\.v(\d+)/).flatMap { Int($0.1) } ?? 1
             #expect(version >= 2, "\(site.key) names no version")
             let unversioned = site.key.replacing(/\.v\d+/, with: "")
@@ -913,6 +915,10 @@ struct ArchivalCollectionsDataTests {
             }
         }
         #expect(seen == sites.count, "only \(seen) of \(sites.count) strings were found")
+        for file in ["Analytics/ArchivalAnalyticsView.swift", "../FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift"] {
+            #expect(try !Self.source(file).contains("\"archival.library.collections.caption"),
+                    "\(file) still declares the library's caption by its old key")
+        }
     }
     #endif
 

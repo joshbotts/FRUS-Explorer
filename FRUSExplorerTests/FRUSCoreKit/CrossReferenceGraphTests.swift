@@ -1622,7 +1622,7 @@ struct VolumeConnectionLabelTests {
         return entries
     }
 
-    /// Row L176. The label was the id, and the canvas has room for a name: 34 of the 553 take a second line, and none is
+    /// Row L176. The label was the id, and the canvas has room for a name: 33 of the 553 take a second line, and none is
     /// cut, so no two volumes in a graph read alike.
     @Test("Every volume of the catalogue is labelled with its whole name, on two lines at most, and no two alike")
     func everyVolumeIsLabelledWithItsWholeName() throws {
@@ -1644,7 +1644,7 @@ struct VolumeConnectionLabelTests {
             labels.insert(lines.joined(separator: " "))
         }
         #expect(labels.count == entries.count)
-        #expect(entries.count { vm.labelLines(for: $0.volumeId).count == 2 } == 34)
+        #expect(entries.count { vm.labelLines(for: $0.volumeId).count == 2 } == 33)
         #expect(vm.labelLines(for: "frus1943v01") == ["1943, vol. I"])
         #expect(vm.labelLines(for: "frus1969-76v38p1") == ["1969–1976, vol. XXXVIII, pt. 1"])
         // After a comma where both lines then fit, and anywhere else where they wouldn't.

@@ -230,8 +230,8 @@ final class VolumeConnectionGraphViewModel {
 
     /// The most characters a line of a node's label may have, the "…" of a cut included.
     ///
-    /// Thirty-four, which draws the name of each of the 553 bundled volumes whole: 519 of them on one line, of 30
-    /// characters at most ("1969–1976, vol. XXXVIII, pt. 1"), and 34 on two (`labelLines(for:)`). What a cut would take is
+    /// Thirty-four, which draws the name of each of the 553 bundled volumes whole: 520 of them on one line, of 30
+    /// characters at most ("1969–1976, vol. XXXVIII, pt. 1"), and 33 on two (`labelLines(for:)`). What a cut would take is
     /// what tells volumes apart: each of the thirteen of the Paris Peace Conference would read "The Paris Peace…". A
     /// longer name, a side-loaded volume's, is cut and marked.
     ///
