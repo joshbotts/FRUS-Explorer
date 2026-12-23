@@ -215,7 +215,8 @@ struct NotesPaneSnapshotTests {
 ///
 /// ## The defect it stops
 /// Each kept half an iPhone's width however large the text was. At the largest size both broke inside their words, "All / proj
-/// / ect / s" beside "All / tag / s". At the usual one *All projects* took two lines, though its half has room for it on one.
+/// / ect / s" beside "All / tag / s". At the usual one *All projects* took two lines, though its half has room for it on one:
+/// the menu was the system's own button, which breaks a name like that in one width of four.
 ///
 /// ## What it measures
 /// A picture of the screen as Research has it: how many lines of text stand over the search field, and how tall each is
@@ -263,8 +264,9 @@ struct AllNotesFiltersTests {
         [view as? UITextField].compactMap(\.self) + view.subviews.flatMap { fields(in: $0) }
     }
 
-    /// 402 points is an iPhone 17's screen, and 375 the narrowest the app runs on.
-    @Test("At the usual text size the two share a line, and each takes one line of it", arguments: [402, 375] as [CGFloat])
+    /// The screens of an iPhone 17, 16, 17e and SE. The system's button breaks *All projects* on the first and the third.
+    @Test("At the usual text size the two share a line, and each takes one line of it",
+          arguments: [402, 393, 390, 375] as [CGFloat])
     func atTheUsualSize(_ width: CGFloat) async throws {
         let (drawn, words) = (try await lines(at: .large, width: width), try await alone(at: .large))
         #expect(drawn.count == 1 && drawn.allSatisfy { $0 < words * 1.3 }, "lines \(drawn), and the words alone are \(words) tall")

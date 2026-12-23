@@ -45,8 +45,8 @@ import SwiftData
 ///   1.4 — R6a (F4): follows the pane's snapshot while open, so another device's notes show without a
 ///          relaunch; its own read is kept only until the pane's next snapshot
 ///   1.5 — L173 (the owner's answer 794): *Delete Note?* points at the note's own row, where it pointed at the page
-///   1.6 — L170 (the owner's answer 860): on iPhone and iPad the two filters stand one under the other where they don't fit
-///          side by side, where each broke its words
+///   1.6 — L170 (the owner's answer 860): on iPhone and iPad each filter keeps its words whole. The two stand one under the
+///          other where they don't fit side by side, and each has a label of the app's own over its menu
 struct AllNotesScreen: View {
 
     /// Where this screen is being shown, which decides only its chrome.
@@ -208,33 +208,57 @@ struct AllNotesScreen: View {
     }
     #endif
 
+    /// The projects to choose from, after the two choices that are no project.
+    private var projectChoices: [(name: String, tag: NotesPaneSnapshot.ProjectFilter)] {
+        [(String(localized: "settings.notes.filter.project.all", defaultValue: "All projects"), .any),
+         (String(localized: "settings.notes.filter.project.unfiled", defaultValue: "Not in a project"), .unfiled)]
+            + current.projects.map { ($0.name, .id($0.id)) }
+    }
+
+    /// The tags to choose from, after the choice that is none.
+    private var tagChoices: [(name: String, tag: UUID?)] {
+        [(String(localized: "settings.notes.filter.tag.all", defaultValue: "All tags"), nil)]
+            + current.tags.map { ($0.name, $0.id) }
+    }
+
     private var projectPicker: some View {
-        Picker(String(localized: "settings.notes.filter.project", defaultValue: "Project"),
-               selection: $projectFilter) {
-            Text(String(localized: "settings.notes.filter.project.all",
-                        defaultValue: "All projects")).tag(NotesPaneSnapshot.ProjectFilter.any)
-            Text(String(localized: "settings.notes.filter.project.unfiled",
-                        defaultValue: "Not in a project")).tag(NotesPaneSnapshot.ProjectFilter.unfiled)
-            ForEach(current.projects, id: \.id) { project in
-                Text(project.name).tag(NotesPaneSnapshot.ProjectFilter.id(project.id))
-            }
-        }
-        #if os(macOS)
-        .frame(maxWidth: 220)
-        #endif
+        filter(String(localized: "settings.notes.filter.project", defaultValue: "Project"),
+               among: projectChoices, chosen: $projectFilter, upTo: 220)
     }
 
     private var tagPicker: some View {
-        Picker(String(localized: "settings.notes.filter.tag", defaultValue: "Tag"),
-               selection: $tagFilter) {
-            Text(String(localized: "settings.notes.filter.tag.all",
-                        defaultValue: "All tags")).tag(UUID?.none)
-            ForEach(current.tags, id: \.id) { tag in
-                Text(tag.name).tag(UUID?.some(tag.id))
-            }
+        filter(String(localized: "settings.notes.filter.tag", defaultValue: "Tag"),
+               among: tagChoices, chosen: $tagFilter, upTo: 200)
+    }
+
+    /// One of the two filters, a menu under the name chosen: a picker `width` points wide at most on the Mac, and on iPhone and
+    /// iPad a menu with a label of the app's own.
+    ///
+    /// A picker in the menu style is a UIKit button there, which keeps the name's letters and none of its settings. In one width
+    /// of four it breaks a name that fits on its line (measured on iOS 27.0): on an iPhone 17 at the usual text size, "All /
+    /// projects", cut at the foot. In this label the name is SwiftUI's own text, with that button's spaces around it.
+    private func filter<Choice: Hashable>(_ label: String, among choices: [(name: String, tag: Choice)],
+                                          chosen: Binding<Choice>, upTo width: CGFloat) -> some View {
+        let picker = Picker(label, selection: chosen) {
+            ForEach(choices, id: \.tag) { choice in Text(choice.name).tag(choice.tag) }
         }
         #if os(macOS)
-        .frame(maxWidth: 200)
+        return picker.frame(maxWidth: width)
+        #else
+        let name = choices.first { $0.tag == chosen.wrappedValue }?.name ?? ""
+        return Menu {
+            picker.pickerStyle(.inline).labelsHidden()
+        } label: {
+            HStack(spacing: 4) {
+                Text(name)
+                Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(label)
+        .accessibilityValue(name)
         #endif
     }
 
