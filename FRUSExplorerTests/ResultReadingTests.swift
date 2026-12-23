@@ -219,7 +219,7 @@ struct ExamineMenuAuditTests {
         let bar = try Self.declaration("private var searchActionsBar: some View {", in: source)
         for (menu, items, gate) in [
             ("private var examineMenu: some View {", "examineMenuItems", "!examineOffered && !showFacetSheet"),
-            ("private var sortMenu: some View {", "sortMenuItems", "vm.results.isEmpty"),
+            ("private var sortMenu: some View {", "sortMenuItems", "!sortOffered"),
         ] {
             let declaration = try Self.declaration(menu, in: source)
             #expect(declaration.contains(".disabled(\(gate))"), "`\(menu)` is no longer off by `\(gate)`")
