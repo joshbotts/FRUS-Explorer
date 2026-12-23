@@ -3060,7 +3060,7 @@ wasn't true in them changed (L174, answer 815). Short chrome not carried: `setti
 `.clear.confirm`, `.clear.confirmAction`, and since #1545 `.email` (**Email Feedback File**).*
 
 #### Window title
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 170–171 | key: settings.semanticFeedback.title -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 164–165 | key: settings.semanticFeedback.title -->
 
 Semantic Match Feedback
 
@@ -3068,28 +3068,28 @@ Semantic Match Feedback
 
 #### The heading over what the axis is
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.body | lines: 71–72 | key: settings.semanticFeedback.about.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.body | lines: 74–75 | key: settings.semanticFeedback.about.header | shared: iOS+macOS (single edit point) -->
 
 About the “Semantically similar” axis
 
 <!-- END SOURCE: settings.semanticFeedback.about.header -->
 
 #### What the axis is
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 53–61 | key: settings.semanticFeedback.what -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 56–64 | key: settings.semanticFeedback.what -->
 
 The “Semantically similar (experimental)” axis in Related Documents finds documents whose language an AI model scores as close in meaning, rather than by citations or archival provenance. It contributes to every Related Documents list unless you lower its weight there to zero. It’s still experimental: no one knows yet how well it works on nineteenth-century material, and that’s what your verdicts below are for.
 
 <!-- END SOURCE: settings.semanticFeedback.what -->
 
 #### What is not known
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 62–69 | key: settings.semanticFeedback.unknown -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 65–72 | key: settings.semanticFeedback.unknown -->
 
 An automatic check can’t answer that question. It relies on the editors’ cross-references, and that citation style was rare before 1900, so the check reaches fewer than 1,000 early documents in the whole series. Nineteenth-century volumes are where the axis should help most, and where it has been measured least.
 
 <!-- END SOURCE: settings.semanticFeedback.unknown -->
 
 #### How to give feedback, on iPhone and iPad
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.howToGive | lines: 216–217 | key: settings.semanticFeedback.how | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.howToGive | lines: 225–226 | key: settings.semanticFeedback.how | shared: iOS only (iPhone and iPad) -->
 
 In Related Documents, long-press a document marked with seven dots in a circle, then choose whether the match was helpful. Verdicts are worth the most when you start from a nineteenth-century document.
 
@@ -3097,24 +3097,24 @@ In Related Documents, long-press a document marked with seven dots in a circle, 
 
 #### How to give feedback, on the Mac
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.howToGive | lines: 213–214 | key: settings.semanticFeedback.how.mac | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.howToGive | lines: 222–223 | key: settings.semanticFeedback.how.mac | shared: macOS only -->
 
 In Related Documents, right-click a document marked with seven dots in a circle, then choose whether the match was helpful. Verdicts are worth the most when you start from a nineteenth-century document.
 
 <!-- END SOURCE: settings.semanticFeedback.how.mac -->
 
 #### The privacy footer
-*Re-keyed from `settings.semanticFeedback.privacy` for #1545 (2026-10-18): it names where the file goes. `\(SemanticFeedbackMail.address)` is feedback@frusexplorer.app, the one constant the draft is addressed from.*
+*Re-keyed from `settings.semanticFeedback.privacy` for #1545 (2026-10-18): it names where the file goes. `\(address)` is feedback@frusexplorer.app, the one constant the draft is addressed from; at the accessibility text sizes the screen gives it an invisible place for the line to break, after "frus" (L174, answer 854).*
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 105–113 | key: settings.semanticFeedback.privacy.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 206–214 | key: settings.semanticFeedback.privacy.v2 -->
 
-Stored on-device and not synced to iCloud. Each verdict records the two documents, your judgment, the match score, which release of the match files it applies to, and when you made it. The app shares none of this on its own: to contribute your verdicts, choose Prepare Feedback File, then send the file to \(SemanticFeedbackMail.address). Where this device can send mail, Email Feedback File drafts that message with the file attached; Share Feedback File lets you share it another way.
+Stored on-device and not synced to iCloud. Each verdict records the two documents, your judgment, the match score, which release of the match files it applies to, and when you made it. The app shares none of this on its own: to contribute your verdicts, choose Prepare Feedback File, then send the file to \(address). Where this device can send mail, Email Feedback File drafts that message with the file attached; Share Feedback File lets you share it another way.
 
 <!-- END SOURCE: settings.semanticFeedback.privacy.v2 -->
 
 #### In the counts by era: verdicts on documents with no date
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.eraLabel | lines: 231–232 | key: settings.semanticFeedback.era.unknown | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.eraLabel | lines: 240–241 | key: settings.semanticFeedback.era.unknown | shared: iOS+macOS (single edit point) -->
 
 Undated documents
 
@@ -3123,7 +3123,7 @@ Undated documents
 #### The mail draft's subject
 *Added for #1545 (2026-10-18). Email Feedback File opens Mail with this subject, the file attached and feedback@frusexplorer.app filled in; the reader sends it, changes it or throws it away.*
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 269–270 | key: settings.semanticFeedback.mail.subject -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 286–287 | key: settings.semanticFeedback.mail.subject -->
 
 FRUS Explorer Semantic Match Feedback
 
@@ -3132,7 +3132,7 @@ FRUS Explorer Semantic Match Feedback
 #### The mail draft's body
 *Added for #1545 (2026-10-18). `\(version)` is the app's version and build, as About writes them: 1.0 (1861).*
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 271–272 | key: settings.semanticFeedback.mail.body -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 288–289 | key: settings.semanticFeedback.mail.body -->
 
 My Semantic Match Feedback verdicts from FRUS Explorer \(version) are attached.
 

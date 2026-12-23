@@ -428,7 +428,7 @@ struct HostedView {
 /// Version history:
 ///   1.0 — L164 (#2317): initial implementation
 ///   1.1 — L164: `inks(in:on:)`, the color of each line of real text, and so a picture at the screen's own scale
-///   1.2 — L174: `heights(in:on:)`, how tall each thing is
+///   1.2 — L174: `heights(in:on:)`, how tall each thing is, and `isSame(as:)`
 @MainActor
 struct DrawnView {
 
@@ -539,6 +539,9 @@ struct DrawnView {
         }
         return found.map(\.ink)
     }
+
+    /// Whether `other` is the same picture, pixel for pixel.
+    func isSame(as other: DrawnView) -> Bool { width == other.width && height == other.height && bytes == other.bytes }
 
     /// How tall each thing in `rect` is, from the top, in points: each run of pixel rows that hold anything but `ground`. Things
     /// that stand side by side are one run, as tall as the tallest.

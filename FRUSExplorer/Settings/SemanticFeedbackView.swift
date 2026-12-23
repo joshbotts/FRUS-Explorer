@@ -32,6 +32,7 @@ import AppKit
 ///   1.0 — V-3 follow-up: initial implementation
 ///   1.1 — 2026-10-18 (#1545, plan of record decision 26): **Email Feedback File** writes a mail draft
 ///         to ``SemanticFeedbackMail/address`` with the file attached, beside Share Feedback File
+///   1.2 — L174: the address breaks across two lines with no hyphen (``SemanticFeedbackMail/shown(at:)``)
 struct SemanticFeedbackView: View {
 
     /// Verdict totals, loaded on appear.
@@ -45,6 +46,8 @@ struct SemanticFeedbackView: View {
     #endif
     /// Whether the clear-confirmation is showing.
     @State private var isConfirmingClear = false
+    /// The reader's text size, which says how the address is shown.
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         Form {
@@ -101,17 +104,8 @@ struct SemanticFeedbackView: View {
                 Text(String(localized: "settings.semanticFeedback.recorded.header",
                             defaultValue: "Recorded on this device"))
             } footer: {
-                Text(String(
-                    localized: "settings.semanticFeedback.privacy.v2",
-                    defaultValue: """
-                        Stored on-device and not synced to iCloud. Each verdict records the two documents, \
-                        your judgment, the match score, which release of the match files it applies to, \
-                        and when you made it. The app shares none of this on its own: to contribute your \
-                        verdicts, choose Prepare Feedback File, then send the file to \
-                        \(SemanticFeedbackMail.address). Where this device can send mail, Email Feedback \
-                        File drafts that message with the file attached; Share Feedback File lets you \
-                        share it another way.
-                        """))
+                Text(Self.whereVerdictsGo(address: SemanticFeedbackMail.shown(at: textSize)))
+                    .accessibilityLabel(Self.whereVerdictsGo(address: SemanticFeedbackMail.address))
             }
 
             Section {
@@ -206,6 +200,21 @@ struct SemanticFeedbackView: View {
         exportURL = url
     }
 
+    /// What a verdict holds, and how to send the file to `address`: ``SemanticFeedbackMail/address``, or as the screen shows it.
+    static func whereVerdictsGo(address: String) -> String {
+        String(
+            localized: "settings.semanticFeedback.privacy.v2",
+            defaultValue: """
+                Stored on-device and not synced to iCloud. Each verdict records the two documents, \
+                your judgment, the match score, which release of the match files it applies to, \
+                and when you made it. The app shares none of this on its own: to contribute your \
+                verdicts, choose Prepare Feedback File, then send the file to \
+                \(address). Where this device can send mail, Email Feedback \
+                File drafts that message with the file attached; Share Feedback File lets you \
+                share it another way.
+                """)
+    }
+
     /// How to give a verdict, in each platform's own words. A semantic match is marked with ``SemanticGlyph``'s feature
     /// mark, seven dots in a circle. It said a magnifier until L174, which marks *Similar wording*, whose rows have no such menu.
     static var howToGive: String {
@@ -247,6 +256,14 @@ struct SemanticFeedbackMail: Equatable, Sendable {
 
     /// Where the verdicts go, the address the owner named on 2026-10-18.
     static let address = "feedback@frusexplorer.app"
+
+    /// ``address`` as the screen shows it at `size`. At the accessibility text sizes it has an invisible place for the line to
+    /// break: at the largest it's longer than an iPhone's line, which broke with a hyphen that read as part of the address
+    /// (L174, the owner's answer 854). At the other sizes it fits on a line, and with no such place it stays whole. Nothing is
+    /// sent to this, and VoiceOver reads ``address``.
+    static func shown(at size: DynamicTypeSize) -> String {
+        size.isAccessibilitySize ? address.replacingOccurrences(of: "frusexplorer", with: "frus\u{200B}explorer") : address
+    }
 
     /// The attachment's name, the one Prepare Feedback File writes.
     static let fileName = "frus-semantic-feedback.json"
