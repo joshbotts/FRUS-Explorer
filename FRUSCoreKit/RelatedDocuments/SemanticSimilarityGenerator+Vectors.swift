@@ -373,6 +373,9 @@ extension SemanticSimilarityGenerator {
             guard let range = index.rows(forVolume: volumeID) else { continue }
             for row in range { eligible[row] = 1 }
         }
+        // Neither held nor beyond the library: the same document, in the other edition of a volume held.
+        for row in await SemanticProjectReach.rowsHeldInAnotherEdition(
+            held: eligibleVolumes, index: index, corpus: corpus, pipeline: host.indexingPipeline) { eligible[row] = 2 }
 
         let onIndex = SemanticRetrievalKernel.hammingCandidates(
             queryRow: anchorRow, in: corpus, limit: max(limit, index.file.retrieval.rerankPool),
@@ -441,10 +444,10 @@ extension SemanticSimilarityGenerator {
     /// **And the limit is applied after both**, so a twin pair inside the top `limit` costs a slot
     /// to the fold and not to the list.
     ///
-    /// **One twin case is deliberately left unhandled**: whether the reader already holds a twin of
-    /// an off-index document *on-index*. That needs a fold key for every on-index row, and the
-    /// volume channel beside this cannot afford that walk at all — so handling it here would make
-    /// the two channels disagree about the same document, which is worse than the residue.
+    /// **A document the reader holds in its volume's other edition never gets here** (row L172). The scan
+    /// leaves it out for both channels at once (``offIndexSection(for:limit:scopeVolumeIds:host:)``), so they
+    /// agree. Until then this said the case was left alone because it needed a walk over every row held;
+    /// only a volume with two editions needs one, and the series has two.
     ///
     /// - Parameters:
     ///   - scored: The candidates, in any order.

@@ -92,9 +92,11 @@ enum KWICBuilder {
     /// Builds concordance lines for every occurrence of `stems` in `body`.
     ///
     /// ## Matching mirrors the highlighter, deliberately
-    /// A word matches when its Porter stem is in `stems`, which is exactly what
-    /// `SearchService.makeContextSnippet` does for highlighting. Two consequences worth stating,
-    /// because both are visible to a researcher:
+    /// A word matches when its Porter stem is in `stems`, which is how
+    /// `SearchService.makeContextSnippet` marks a plain word. A search row also marks a word marked `=`
+    /// or ending in `*`, one the index splits, and one whose accent the reader left out
+    /// (`SearchService.KeywordAnchor`, row L172), and this finds none of those. Two consequences worth
+    /// stating, because both are visible to a researcher:
     ///
     /// 1. The stems come from the app's **Swift** `PorterStemmer`, while the index that decided
     ///    *which documents matched* used SQLite's `porter unicode61`. The two disagree on some words

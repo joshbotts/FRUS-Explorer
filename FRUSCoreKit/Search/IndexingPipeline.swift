@@ -723,7 +723,13 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         from it. No index version
 ///  5.07 — 2026-12-22 (plan of record row L168): `printedDate(from:)`, what a document's own `<date>` says of the hour, for
 ///         a document dated on a day the presidency changed (`PresidentialHandovers`). Nothing stored changes
-///  5.08 — 2026-12-23 (plan of record row L175, the owner's answer 820): `canShow(_:of:)`, whether the index has a volume's
+///  5.08 — 2026-12-22 (plan of record row L172, the owner's answer 747): `datesByDocumentKey(_:)`,
+///         `dateMetadataByDocumentKey(_:)`, `documentSourcesByKey(_:)` and `externalCitationsByKey(_:)` find each
+///         document by its table's key, where they read the whole table for every batch. The rows are the same, but that a
+///         document asked for twice no longer has its citations twice when the two fall in different batches.
+///         `textsFoundAlone(among:userContentMatch:corpusMatch:exactTerms:corpusColumns:)` (the owner's answer 823) says
+///         which results a reader's own note or summary found alone
+///  5.09 — 2026-12-23 (plan of record row L175, the owner's answer 820): `canShow(_:of:)`, whether the index has a volume's
 ///         list of persons or of sources, which a pass stores last. No index version
 public actor IndexingPipeline {
 
@@ -5433,6 +5439,97 @@ public actor IndexingPipeline {
         return (sql, binds)
     }
 
+    // MARK: - The reader's own words (used by SearchService, row L172)
+
+    /// A document's texts of the reader's: its notes, as one text, and its summary.
+    struct OwnTexts: Equatable, Sendable {
+        /// The notes on it, one after another, or `nil`.
+        var note: String?
+        /// Its summary, or `nil`.
+        var summary: String?
+    }
+
+    /// Of `documents`, a page of a search's results, those the search lists for the reader's own words alone, with those
+    /// words: a note or a summary matches, and the document's text, asked by itself, would not have been listed (row L172,
+    /// the owner's answer 823).
+    ///
+    /// Asked of the index, and not read off the text: a document can hold one of two words when only its note holds both.
+    /// Under an `=` mark the document alone must hold the word as it is spelled, as `exactTerms` says.
+    ///
+    /// Three questions, each of few rows, since a reader's notes and summaries are few beside the series: which of them
+    /// match, which of those are on the page, and which of these the documents' half matches too. Over a full index with
+    /// 5,134 synthetic summaries and 135 notes they took 9 to 18 ms at the Mac's 7,500 rows, 90 for *the*, and nothing to
+    /// speak of with no note or summary matched (2026-12-22, in `sqlite3` on the M5 Mac).
+    ///
+    /// - Parameters:
+    ///   - documents: The page's documents.
+    ///   - userContentMatch: The search's MATCH expression for `user_content`.
+    ///   - corpusMatch: Its MATCH expression for `frus_documents`, or `nil` where it looks in no document's text.
+    ///   - exactTerms: The words every result must hold as they are spelled.
+    ///   - corpusColumns: The columns of a document's own text such a word is looked for in.
+    /// - Returns: The texts, by `"volumeId/documentId"`.
+    func textsFoundAlone(
+        among documents: [(volumeId: String, documentId: String)], userContentMatch: String, corpusMatch: String?,
+        exactTerms: [String], corpusColumns: [String]
+    ) throws -> [String: OwnTexts] {
+        var matched = Set<Int64>()
+        let user = try auxPrepare("SELECT rowid FROM user_content WHERE user_content MATCH ?")
+        defer { sqlite3_finalize(user) }
+        sqlite3_bind_text(user, 1, userContentMatch, -1, SQLITE_TRANSIENT_IP)
+        while try auxStep(user) { matched.insert(sqlite3_column_int64(user, 0)) }
+        guard !matched.isEmpty else { return [:] }
+
+        var found: [Int64] = []
+        for chunk in Self.keyChunks(of: documents) {
+            let page = try auxPrepare("SELECT rowid FROM document_cache WHERE \(Self.isOneOf(chunk))")
+            defer { sqlite3_finalize(page) }
+            Self.bindKeys(chunk, to: page)
+            while try auxStep(page) {
+                let row = sqlite3_column_int64(page, 0)
+                if matched.contains(row) { found.append(row) }
+            }
+        }
+
+        // The rowids are the index's own integers, so they are written into the statements.
+        func inBatches(_ body: (String) throws -> Void) throws {
+            for start in stride(from: 0, to: found.count, by: 400) {
+                try body(found[start..<min(start + 400, found.count)].map(String.init).joined(separator: ", "))
+            }
+        }
+        if let corpusMatch {
+            var alone = Set<Int64>()
+            let exact = Self.filterConditions(SearchSQLFilters(exactTerms: exactTerms, exactColumns: corpusColumns))
+            try inBatches { rowids in
+                let sql = """
+                    SELECT frus_documents.rowid FROM frus_documents
+                    \(exact.conditions.isEmpty ? "" : "JOIN document_cache dc ON dc.rowid = frus_documents.rowid")
+                    WHERE frus_documents MATCH ? AND frus_documents.rowid IN (\(rowids))
+                    \(exact.conditions.isEmpty ? "" : "AND \(exact.conditions)")
+                    """
+                let stmt = try auxPrepare(sql)
+                defer { sqlite3_finalize(stmt) }
+                for (offset, bind) in ([corpusMatch] + exact.binds).enumerated() {
+                    sqlite3_bind_text(stmt, Int32(offset + 1), bind, -1, SQLITE_TRANSIENT_IP)
+                }
+                while try auxStep(stmt) { alone.insert(sqlite3_column_int64(stmt, 0)) }
+            }
+            found.removeAll(where: alone.contains)
+        }
+
+        var texts: [String: OwnTexts] = [:]
+        try inBatches { rowids in
+            let stmt = try auxPrepare("""
+                SELECT volume_id || '/' || document_id, note_text, summary_text FROM document_cache WHERE rowid IN (\(rowids))
+                """)
+            defer { sqlite3_finalize(stmt) }
+            while try auxStep(stmt) {
+                guard let key = auxColumnString(stmt, 0) else { continue }
+                texts[key] = OwnTexts(note: auxColumnString(stmt, 1), summary: auxColumnString(stmt, 2))
+            }
+        }
+        return texts
+    }
+
     // MARK: - The Whole Match (used by SearchService, #1577 lane 6)
 
     /// The key of every document the search's words and filters match, `"volumeId/documentId"`, each
@@ -7432,13 +7529,46 @@ public actor IndexingPipeline {
 
     // MARK: - Date Lookup (used by DocumentTimelineView)
 
+    /// The documents a lookup asks for, each once, in batches one statement can bind: 400 pairs, two parameters each, are
+    /// 800 of SQLite's 999.
+    ///
+    /// A document asked for twice is asked for once. The rows of a document that fell in two batches came back twice, which
+    /// doubled its citations in ``externalCitationsByKey(_:)``.
+    private static func keyChunks(
+        of docs: [(volumeId: String, documentId: String)]
+    ) -> [ArraySlice<(volumeId: String, documentId: String)>] {
+        var seen = Set<String>()
+        let distinct = docs.filter { seen.insert("\($0.volumeId)/\($0.documentId)").inserted }
+        return stride(from: 0, to: distinct.count, by: 400).map { distinct[$0..<min($0 + 400, distinct.count)] }
+    }
+
+    /// The test of a row's `volume_id` and `document_id` against the documents of `chunk`, which ``bindKeys(_:to:)`` binds: a
+    /// `WHERE` that finds each by the table's own key (row L172).
+    ///
+    /// Four lookups matched on the two ids joined by a slash (`volume_id || '/' || document_id IN (…)`), which no index
+    /// serves, so each batch of 499 documents read its whole table. On a full index (321,749 pages), 7,500 documents'
+    /// dates took 0.75 s and take 0.05 s, and one document's sources took 0.46 s and take 0.0004 s (SQLite 3.54 on the M5 Mac,
+    /// 2026-12-22). `IN` and not a join, so that a row comes back once however it is asked for.
+    private static func isOneOf(_ chunk: ArraySlice<(volumeId: String, documentId: String)>) -> String {
+        "(volume_id, document_id) IN (VALUES \(repeatElement("(?, ?)", count: chunk.count).joined(separator: ", ")))"
+    }
+
+    /// Binds the documents of `chunk` to a statement whose only parameters are ``isOneOf(_:)``'s.
+    private static func bindKeys(_ chunk: ArraySlice<(volumeId: String, documentId: String)>, to stmt: OpaquePointer?) {
+        for (offset, key) in chunk.enumerated() {
+            sqlite3_bind_text(stmt, Int32(2 * offset + 1), key.volumeId, -1, SQLITE_TRANSIENT_IP)
+            sqlite3_bind_text(stmt, Int32(2 * offset + 2), key.documentId, -1, SQLITE_TRANSIENT_IP)
+        }
+    }
+
     /// Returns ISO date strings keyed by `"volumeId/documentId"` for the given document pairs.
     ///
     /// Only pairs with a parseable `date_iso` value in `document_dates` are included.
     /// Unindexed or genuinely undated documents are absent from the result dictionary.
     ///
-    /// Queries are issued in chunks of 499 to stay within SQLite's 999-variable limit.
-    /// All pairs are queried; none are silently dropped.
+    /// Queries are issued in chunks (``keyChunks(of:)``) to stay within SQLite's 999-variable limit.
+    /// All pairs are queried; none are silently dropped. Each document is found by the table's key
+    /// (``isOneOf(_:)``).
     ///
     /// - Parameter docs: `(volumeId, documentId)` pairs to query.
     /// - Returns: Dictionary mapping composite key → `date_iso` string (e.g. `"1969-02-15"`).
@@ -7446,24 +7576,17 @@ public actor IndexingPipeline {
         _ docs: [(volumeId: String, documentId: String)]
     ) throws -> [String: String] {
         guard !docs.isEmpty else { return [:] }
-        // 499 key strings × 1 param/key = 499 — safely under the SQLite 999-variable cap.
-        let chunkSize = 499
-        let allKeys = docs.map { "\($0.volumeId)/\($0.documentId)" }
         var result: [String: String] = [:]
-        for chunk in stride(from: 0, to: allKeys.count, by: chunkSize)
-                .map({ Array(allKeys[$0..<min($0 + chunkSize, allKeys.count)]) }) {
-            let placeholders = chunk.map { _ in "?" }.joined(separator: ", ")
+        for chunk in Self.keyChunks(of: docs) {
             let sql = """
                 SELECT volume_id || '/' || document_id, date_iso
                 FROM document_dates
-                WHERE volume_id || '/' || document_id IN (\(placeholders))
+                WHERE \(Self.isOneOf(chunk))
                 AND date_iso IS NOT NULL
                 """
             let stmt = try auxPrepare(sql)
             defer { sqlite3_finalize(stmt) }
-            for (i, key) in chunk.enumerated() {
-                sqlite3_bind_text(stmt, Int32(i + 1), key, -1, SQLITE_TRANSIENT_IP)
-            }
+            Self.bindKeys(chunk, to: stmt)
             while sqlite3_step(stmt) == SQLITE_ROW {
                 if let k = auxColumnString(stmt, 0), let d = auxColumnString(stmt, 1) {
                     result[k] = d
@@ -7485,24 +7608,18 @@ public actor IndexingPipeline {
         _ docs: [(volumeId: String, documentId: String)]
     ) throws -> [String: DocumentDateMetadata] {
         guard !docs.isEmpty else { return [:] }
-        let chunkSize = 499
-        let allKeys = docs.map { "\($0.volumeId)/\($0.documentId)" }
         var result: [String: DocumentDateMetadata] = [:]
-        for chunk in stride(from: 0, to: allKeys.count, by: chunkSize)
-                .map({ Array(allKeys[$0..<min($0 + chunkSize, allKeys.count)]) }) {
-            let placeholders = chunk.map { _ in "?" }.joined(separator: ", ")
+        for chunk in Self.keyChunks(of: docs) {
             let sql = """
                 SELECT volume_id || '/' || document_id, date_iso, date_iso_max,
                        date_precision, date_certainty
                 FROM document_dates
-                WHERE volume_id || '/' || document_id IN (\(placeholders))
+                WHERE \(Self.isOneOf(chunk))
                 AND date_iso IS NOT NULL
                 """
             let stmt = try auxPrepare(sql)
             defer { sqlite3_finalize(stmt) }
-            for (i, key) in chunk.enumerated() {
-                sqlite3_bind_text(stmt, Int32(i + 1), key, -1, SQLITE_TRANSIENT_IP)
-            }
+            Self.bindKeys(chunk, to: stmt)
             while sqlite3_step(stmt) == SQLITE_ROW {
                 guard let k = auxColumnString(stmt, 0), let iso = auxColumnString(stmt, 1) else { continue }
                 result[k] = DocumentDateMetadata(
@@ -7521,8 +7638,8 @@ public actor IndexingPipeline {
     /// block). Documents whose source note was never indexed, or that have no source
     /// note, are absent from the result. One row per document (the table's primary key).
     ///
-    /// Queries are issued in chunks of 499 to stay within SQLite's 999-variable limit,
-    /// mirroring `datesByDocumentKey`.
+    /// Queries are issued in chunks to stay within SQLite's 999-variable limit, and by the table's
+    /// key, as `datesByDocumentKey` issues them.
     ///
     /// Since L54 it reads the central file's class each row stores (`decimal_class`, which the store pass writes from
     /// `CollectionKeying.centralFilesClass`), which Sources & Archives groups a central file by. A column is read that
@@ -7534,23 +7651,17 @@ public actor IndexingPipeline {
         _ docs: [(volumeId: String, documentId: String)]
     ) throws -> [String: DocumentArchivalSource] {
         guard !docs.isEmpty else { return [:] }
-        let chunkSize = 499
-        let allKeys = docs.map { "\($0.volumeId)/\($0.documentId)" }
         var result: [String: DocumentArchivalSource] = [:]
-        for chunk in stride(from: 0, to: allKeys.count, by: chunkSize)
-                .map({ Array(allKeys[$0..<min($0 + chunkSize, allKeys.count)]) }) {
-            let placeholders = chunk.map { _ in "?" }.joined(separator: ", ")
+        for chunk in Self.keyChunks(of: docs) {
             let sql = """
                 SELECT volume_id || '/' || document_id, volume_id, document_id,
                        repository, record_group, lot_file, series_name, raw_text, citation_era, decimal_class
                 FROM document_sources
-                WHERE volume_id || '/' || document_id IN (\(placeholders))
+                WHERE \(Self.isOneOf(chunk))
                 """
             let stmt = try auxPrepare(sql)
             defer { sqlite3_finalize(stmt) }
-            for (i, key) in chunk.enumerated() {
-                sqlite3_bind_text(stmt, Int32(i + 1), key, -1, SQLITE_TRANSIENT_IP)
-            }
+            Self.bindKeys(chunk, to: stmt)
             while sqlite3_step(stmt) == SQLITE_ROW {
                 guard let k = auxColumnString(stmt, 0) else { continue }
                 result[k] = DocumentArchivalSource(
@@ -11733,25 +11844,19 @@ public actor IndexingPipeline {
         _ docs: [(volumeId: String, documentId: String)]
     ) throws -> [String: [ExternalCitation]] {
         guard !docs.isEmpty else { return [:] }
-        let chunkSize = 499
-        let allKeys = docs.map { "\($0.volumeId)/\($0.documentId)" }
         var result: [String: [ExternalCitation]] = [:]
-        for chunk in stride(from: 0, to: allKeys.count, by: chunkSize)
-                .map({ Array(allKeys[$0..<min($0 + chunkSize, allKeys.count)]) }) {
-            let placeholders = chunk.map { _ in "?" }.joined(separator: ", ")
+        for chunk in Self.keyChunks(of: docs) {
             let sql = """
                 SELECT volume_id || '/' || document_id,
                        anchor, repository, collection, lot_file, lot_file_norm, file_id,
                        inherited, raw_text, note_ordinal, decimal_class, note_label, citation_index
                 FROM external_citations
-                WHERE volume_id || '/' || document_id IN (\(placeholders))
+                WHERE \(Self.isOneOf(chunk))
                 ORDER BY volume_id, document_id, note_ordinal, citation_index
                 """
             let stmt = try auxPrepare(sql)
             defer { sqlite3_finalize(stmt) }
-            for (i, key) in chunk.enumerated() {
-                sqlite3_bind_text(stmt, Int32(i + 1), key, -1, SQLITE_TRANSIENT_IP)
-            }
+            Self.bindKeys(chunk, to: stmt)
             while sqlite3_step(stmt) == SQLITE_ROW {
                 guard let key = auxColumnString(stmt, 0),
                       let anchor = auxColumnString(stmt, 1),

@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §7, §16, §17, §18.1, §18.7, §18.8, §19, §20, §21, §22, §23. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 692 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 696 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -452,6 +452,38 @@ Describing these results, ranked by your question
 Semantic match %lld percent
 
 <!-- END SOURCE: search.semantic.row.score.a11y %lld -->
+
+<!-- SOURCE: FRUSCoreKit/Search/SearchService.swift | SearchService.ownTextSnippet | key: search.result.inYourNote %@ -->
+
+*A keyword result's passage where only your own note holds the words, and the document's text would not have been found by itself. The passage follows, with its match marked, cut as a document's is. VoiceOver reads the label with it, and Collections' Add Documents sheet draws it too.*
+
+In your note: %@
+
+<!-- END SOURCE: search.result.inYourNote %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Search/SearchService.swift | SearchService.ownTextSnippet | key: search.result.inItsSummary %@ -->
+
+*The same, where no note matches and the document's summary does.*
+
+In its summary: %@
+
+<!-- END SOURCE: search.result.inItsSummary %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticScoreCopy.explanation | key: search.semantic.score.meaning -->
+
+*What the percentage on a Meaning search's matches means: the first row of a Meaning list's first page, on every platform, which scrolls away with the results. Where the strip above the list is one line with an ⓘ (from the largest standard text size up on an iPhone, and at the accessibility sizes on an iPad), the sheet that ⓘ opens says it instead, after the strip's own first sentences, since in the list it would leave no result on the screen. It is also said over the matches when they are all in volumes you haven't downloaded, and in the caption over the semantic matches under a keyword search that found nothing. The next block follows it, after a space, except inside a working corpus, a History scope or a list held on screen, where this sentence stands alone.*
+
+The percentage is how close a match’s meaning is to your question, not a probability.
+
+<!-- END SOURCE: search.semantic.score.meaning -->
+
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticScoreCopy.explanation | key: search.semantic.score.ranges -->
+
+*The sentence after it. The ranges were read from 90 questions asked of the whole series: 59 of the 69 the series covers had a best match from 50% to 70%, and 19 of the 21 it doesn't cover had one from 20% to 40%. Another language model, or another setting of its scale, owes another reading.*
+
+The best match is usually 50% to 70% if the series covers your subject, and 20% to 40% if it doesn’t.
+
+<!-- END SOURCE: search.semantic.score.ranges -->
 
 <!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | key: search.count.one -->
 
@@ -1737,7 +1769,7 @@ Every search the app recorded, in a Markdown table and a CSV. Each row lists the
 
 *Source: `FRUSCoreKit/Analytics/OccurrenceAvailability.swift, FRUSExplorer/Analytics/AnalyticsView.swift`*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 2983–2984 | key: analytics.measure.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 2958–2959 | key: analytics.measure.help -->
 
 Count matching documents, or every occurrence of the word. A term mentioned fifty times in one document is one document and fifty occurrences — the two can move in opposite directions.
 
@@ -1781,7 +1813,7 @@ Apple Intelligence still writes one summary at a time, so a higher number doesn�
 
 #### New Batch Run — how many documents at once, the header
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.concurrencySection | lines: 472–473 | key: bg.summarizer.concurrency.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.concurrencySection | lines: 493–494 | key: bg.summarizer.concurrency.header | shared: iOS+macOS (single edit point) -->
 
 Documents at Once
 
@@ -1789,7 +1821,7 @@ Documents at Once
 
 #### New Batch Run — one at a time
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.concurrencySection | lines: 476–477 | key: bg.summarizer.concurrency.value.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.concurrencySection | lines: 497–498 | key: bg.summarizer.concurrency.value.one | shared: iOS+macOS (single edit point) -->
 
 1 document at a time
 
@@ -1797,7 +1829,7 @@ Documents at Once
 
 #### New Batch Run — several at once
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.concurrencySection | lines: 478–479 | key: bg.summarizer.concurrency.value.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.concurrencySection | lines: 499–500 | key: bg.summarizer.concurrency.value.many | shared: iOS+macOS (single edit point) -->
 
 %@ documents at once
 
@@ -1827,7 +1859,7 @@ Quitting FRUS Explorer stops the run. Summaries already written are kept.
 
 #### New Batch Run — the run has just started
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressLabel | lines: 695–696 | key: bg.summarizer.progress.enumerating | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressLabel | lines: 716–717 | key: bg.summarizer.progress.enumerating | shared: iOS+macOS (single edit point) -->
 
 Finding the documents…
 
@@ -1835,7 +1867,7 @@ Finding the documents…
 
 #### New Batch Run — how far it has got
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressLabel | lines: 698–699 | key: bg.summarizer.progress.count %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressLabel | lines: 719–720 | key: bg.summarizer.progress.count %@ %@ | shared: iOS+macOS (single edit point) -->
 
 %1$@ of %2$@ summarized
 
@@ -1843,7 +1875,7 @@ Finding the documents…
 
 #### New Batch Run — after it, where some failed
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressLabel | lines: 702–703 | key: bg.summarizer.progress.failedSuffix %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressLabel | lines: 723–724 | key: bg.summarizer.progress.failedSuffix %@ | shared: iOS+macOS (single edit point) -->
 
  · %@ failed
 
@@ -1851,7 +1883,7 @@ Finding the documents…
 
 #### New Batch Run — after it, where some had a summary already
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressLabel | lines: 707–708 | key: bg.summarizer.progress.skippedSuffix %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressLabel | lines: 728–729 | key: bg.summarizer.progress.skippedSuffix %@ | shared: iOS+macOS (single edit point) -->
 
  · %@ already had one
 
@@ -1859,7 +1891,7 @@ Finding the documents…
 
 #### New Batch Run — it found no documents
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressContent | lines: 597–598 | key: bg.summarizer.progress.noDocuments | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressContent | lines: 618–619 | key: bg.summarizer.progress.noDocuments | shared: iOS+macOS (single edit point) -->
 
 Nothing to summarize — no matching documents in your downloaded volumes
 
@@ -1949,13 +1981,13 @@ the container is a finding or a filing-cabinet coincidence.*
 
 *The card's Download Search Model button starts the download (B4, 2026-10-15); through build 50 it opened the consent sheet, §1.4c, now retired with the Gemma Terms.*
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModelOfferCopy.offerText(followsKeywordSearch:) | lines: 492–493 | key: search.semantic.offer.body -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModelOfferCopy.offerText(followsKeywordSearch:) | lines: 549–550 | key: search.semantic.offer.body -->
 
 Keyword search found nothing, but the app can also search by what an AI model detects your question to mean — including questions whose words never appear in the documents. The model is a one-time 310 MB download and runs entirely on this device.
 
 <!-- END SOURCE: search.semantic.offer.body -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModelOfferCopy.offerText(followsKeywordSearch:) | lines: 495–496 | key: search.semantic.offer.body.meaning -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModelOfferCopy.offerText(followsKeywordSearch:) | lines: 552–553 | key: search.semantic.offer.body.meaning -->
 
 *The same card in Meaning mode, where no keyword search ran: shown when a Meaning search is submitted and the model is not on the device.*
 
@@ -1963,13 +1995,13 @@ A Meaning search ranks documents by what an AI model detects your question to me
 
 <!-- END SOURCE: search.semantic.offer.body.meaning -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticFallbackCopy.caption | lines: 460–461 | key: search.semantic.results.caption -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticFallbackCopy.caption | lines: 515–516 | key: search.semantic.results.caption -->
 
 Ranked by meaning, not keywords, across the whole series, so your exact words may not appear.
 
 <!-- END SOURCE: search.semantic.results.caption -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticFallbackCopy.caption | lines: 463–464 | key: search.semantic.results.filters -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticFallbackCopy.caption | lines: 520–521 | key: search.semantic.results.filters -->
 
 *After the sentence above, when the keyword search had filters, which results by meaning don't apply (row 1.1's copy pass, the owner's answer 464). It read “Your filters are not applied here.” until then.*
 
@@ -1983,13 +2015,13 @@ Your filters aren’t applied here.
      volume's fetch failed; the second otherwise. Both search surfaces read them from
      SemanticUnscoredCopy. %@ in each is the volume count with its noun ("1 volume", "12 volumes");
      the first was "%lld volumes" until review round 1 (2026-09-30), which read "1 volumes". -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.warming | lines: 308–309 | key: search.semantic.empty.warming.v2 %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.warming | lines: 362–363 | key: search.semantic.empty.warming.v2 %@ -->
 
 Match files for %@ are still downloading in the background. Searching again in a moment may find more.
 
 <!-- END SOURCE: search.semantic.empty.warming.v2 %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.warming | lines: 313–314 | key: search.semantic.empty.notFetching %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.warming | lines: 367–368 | key: search.semantic.empty.notFetching %@ -->
 
 Match files for %@ are required. Use Download Match Files for Every Volume in Settings to get the data needed to run this search.
 
@@ -2000,19 +2032,19 @@ Match files for %@ are required. Use Download Match Files for Every Volume in Se
      (search.empty.title), and stays "No semantic matches yet" over the two sentences above and the last two below. Until
      then it said "Nothing in the scorable corpus reads close to this search." when the reader's filters had removed every
      match, and nothing is ever too far to be listed. -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModeStripCopy.emptyTitle | lines: 174–174 | key: search.semantic.empty.title -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModeStripCopy.emptyTitle | lines: 228–228 | key: search.semantic.empty.title -->
 
 No semantic matches yet
 
 <!-- END SOURCE: search.semantic.empty.title -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModeStripCopy.emptyStatement | lines: 211–212 | key: search.semantic.empty.filtered -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModeStripCopy.emptyStatement | lines: 265–266 | key: search.semantic.empty.filtered -->
 
 None of the matches the app found passes all of your filters. Try changing or removing one.
 
 <!-- END SOURCE: search.semantic.empty.filtered -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModeStripCopy.emptyStatement | lines: 207–208 | key: search.semantic.empty.notIndexed -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModeStripCopy.emptyStatement | lines: 261–262 | key: search.semantic.empty.notIndexed -->
 
 None of the matches the app found is in this device’s index.
 
@@ -2026,37 +2058,37 @@ None of the matches the app found is in this device’s index.
      device's copy of a volume does not hold); no document in the set has match data; the match
      files are downloading; or they are not on the device. The first is also the pre-search prompt for an
      empty set. In the last two %@ is the volume count with its noun. -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 401–402 | key: search.semantic.empty.set.none -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 455–456 | key: search.semantic.empty.set.none -->
 
 The set you are searching within holds no documents on this device, so there is nothing to rank.
 
 <!-- END SOURCE: search.semantic.empty.set.none -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 406–407 | key: search.semantic.empty.set.filtered -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 460–461 | key: search.semantic.empty.set.filtered -->
 
 None of the closest matches inside the documents you are searching within passes your other filters.
 
 <!-- END SOURCE: search.semantic.empty.set.filtered -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 408–409 | key: search.semantic.empty.set.notIndexed -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 462–463 | key: search.semantic.empty.set.notIndexed -->
 
 None of the closest matches inside the documents you are searching within is indexed on this device.
 
 <!-- END SOURCE: search.semantic.empty.set.notIndexed -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 412–413 | key: search.semantic.empty.set.noVectors -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 466–467 | key: search.semantic.empty.set.noVectors -->
 
 None of the documents you are searching within can be ranked by meaning: the app has no match data for them. Front matter and chapter headings never have any.
 
 <!-- END SOURCE: search.semantic.empty.set.noVectors -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 417–418 | key: search.semantic.empty.set.warming %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 471–472 | key: search.semantic.empty.set.warming %@ -->
 
 Match files for %@ are still downloading in the background. Searching again in a moment may rank the documents you are searching within.
 
 <!-- END SOURCE: search.semantic.empty.set.warming %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 422–423 | key: search.semantic.empty.set.notFetching %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.emptyInsideSet | lines: 476–477 | key: search.semantic.empty.set.notFetching %@ -->
 
 The documents you are searching within could not be ranked: match files for %@ are not on this device. Download Missing Match Files in Settings fetches the files for volumes you have downloaded.
 
@@ -2064,7 +2096,7 @@ The documents you are searching within could not be ranked: match files for %@ a
 
 ---
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | property: SemanticModeStripCopy.caption | lines: 141–142 | key: search.meaning.strip.base -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | property: SemanticModeStripCopy.caption | lines: 195–196 | key: search.meaning.strip.base -->
 
 Meaning search (experimental): ranked by what an AI model detects your question to mean, across the whole series — your exact words may not appear. Front matter and chapter headings aren’t reachable this way.
 
@@ -2074,7 +2106,7 @@ Meaning search (experimental): ranked by what an AI model detects your question 
      a project's History scope) ranks that set's members and no others, so the strip's opening
      names the set where it said "across the whole series". The block above is still what a search
      of the whole series shows. -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModeStripCopy.opening | lines: 150–151 | key: search.meaning.strip.base.within %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModeStripCopy.opening | lines: 204–205 | key: search.meaning.strip.base.within %@ -->
 
 Meaning search (experimental): ranked by what an AI model detects your question to mean, inside the %@ you’re searching within — your exact words may not appear. Front matter and chapter headings aren’t reachable this way. *(%@ is the set's size with its noun, “1 document” or “212 documents”.)*
 
@@ -2082,7 +2114,7 @@ Meaning search (experimental): ranked by what an AI model detects your question 
 
 <!-- The same opening when the set is empty here: a History scope with nothing in it yet, or a
      corpus and a History scope with no document in common. -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModeStripCopy.opening | lines: 146–147 | key: search.meaning.strip.base.emptySet -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticModeStripCopy.opening | lines: 200–201 | key: search.meaning.strip.base.emptySet -->
 
 Meaning search (experimental): the set you’re searching within holds no documents on this device, so there is nothing to rank.
 
@@ -2095,13 +2127,13 @@ Meaning search (experimental): the set you’re searching within holds no docume
      removed since the build's match data was made. Such a match was dropped without a word, or
      counted under "Your filters removed" when any filter was set. One and many forms; %@ is the
      count. It names no cause, because the app cannot tell which applies. -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.notIndexedHere | lines: 353–354 | key: search.meaning.strip.notIndexed.one -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.notIndexedHere | lines: 407–408 | key: search.meaning.strip.notIndexed.one -->
 
 Of the close matches, %@ isn’t listed: this device’s index doesn’t hold that document.
 
 <!-- END SOURCE: search.meaning.strip.notIndexed.one -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.notIndexedHere | lines: 355–356 | key: search.meaning.strip.notIndexed.many -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.notIndexedHere | lines: 409–410 | key: search.meaning.strip.notIndexed.many -->
 
 Of the close matches, %@ aren’t listed: this device’s index doesn’t hold those documents.
 
@@ -2111,13 +2143,13 @@ Of the close matches, %@ aren’t listed: this device’s index doesn’t hold t
      forms; %@ is the count. Kept short: it follows the opening, which has just said that front
      matter and chapter headings are not reachable, and on an iPhone the strip sits above the
      results. -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.withoutVector | lines: 373–374 | key: search.meaning.strip.withoutVector.one -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.withoutVector | lines: 427–428 | key: search.meaning.strip.withoutVector.one -->
 
 Of the documents in the set, %@ has no match data and can’t be ranked.
 
 <!-- END SOURCE: search.meaning.strip.withoutVector.one -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.withoutVector | lines: 375–376 | key: search.meaning.strip.withoutVector.many -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.withoutVector | lines: 429–430 | key: search.meaning.strip.withoutVector.many -->
 
 Of the documents in the set, %@ have no match data and can’t be ranked.
 
@@ -2129,13 +2161,13 @@ Of the documents in the set, %@ have no match data and can’t be ranked.
      ways: the count is of the reader's own documents ("12 documents", not "12 possible matches"),
      and the control named is Download Missing Match Files, which fetches files for downloaded volumes.
      %1$@ is the documents with their noun and %2$@ the volumes with theirs. -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unranked | lines: 330–331 | key: search.meaning.strip.unranked.downloading %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unranked | lines: 384–385 | key: search.meaning.strip.unranked.downloading %@ %@ -->
 
 The app couldn’t rank %1$@ in %2$@ yet; their match files are downloading.
 
 <!-- END SOURCE: search.meaning.strip.unranked.downloading %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unranked | lines: 335–336 | key: search.meaning.strip.unranked.notFetching %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unranked | lines: 389–390 | key: search.meaning.strip.unranked.notFetching %@ %@ -->
 
 The app couldn’t rank %1$@ in %2$@: their match files aren’t on this device. Download Missing Match Files in Settings fetches the files for volumes you’ve downloaded.
 
@@ -2145,7 +2177,7 @@ The app couldn’t rank %1$@ in %2$@: their match files aren’t on this device.
      active (#1127). The claim is precise: the volume scope IS checked for those matches, the other
      filters are NOT — a rewrite that says "filters are ignored" would claim too much, one that
      stays silent would claim too little. -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | property: SemanticModeStripCopy.parts | lines: 109–110 | key: search.meaning.strip.beyondUnchecked -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | property: SemanticModeStripCopy.parts | lines: 163–164 | key: search.meaning.strip.beyondUnchecked -->
 
 Matches in volumes you haven’t downloaded are checked against your volume scope only, not your other filters.
 
@@ -2158,28 +2190,28 @@ Matches in volumes you haven’t downloaded are checked against your volume scop
      the strip had pushed Search's controls and results off the screen. Keep the row's words short:
      on an iPhone SE they share a line with the glyph and the ⓘ. Since 2026-12-10 an iPhone draws
      the row from XXXL up as well (row 1.1's copy pass, the owner's answer 474). -->
-<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.rowTitle | lines: 169–169 | key: search.meaning.strip.row -->
+<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.rowTitle | lines: 192–192 | key: search.meaning.strip.row -->
 
 Meaning search (experimental)
 
 <!-- END SOURCE: search.meaning.strip.row -->
 
 <!-- The ⓘ's name, which VoiceOver reads and a touch and hold shows enlarged. -->
-<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.wholeCaptionLabel | lines: 174–174 | key: search.meaning.strip.more.a11y -->
+<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.wholeCaptionLabel | lines: 197–197 | key: search.meaning.strip.more.a11y -->
 
 About Meaning search
 
 <!-- END SOURCE: search.meaning.strip.more.a11y -->
 
 <!-- What the ⓘ does: VoiceOver's hint, read after its name. -->
-<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.wholeCaptionHelp | lines: 179–180 | key: search.meaning.strip.more.help -->
+<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.wholeCaptionHelp | lines: 202–203 | key: search.meaning.strip.more.help -->
 
 Shows the strip's whole text at your text size
 
 <!-- END SOURCE: search.meaning.strip.more.help -->
 
 <!-- The title of the sheet the ⓘ opens; its other control is the shared Done. -->
-<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.sheetTitle | lines: 185–185 | key: search.meaning.strip.sheet.title -->
+<!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.sheetTitle | lines: 208–208 | key: search.meaning.strip.sheet.title -->
 
 Meaning Search
 
@@ -2494,7 +2526,7 @@ Document text, summaries, and research notes are all turned off, so there is not
 
 #### A search with every Search in chip turned off (macOS)
 
-<!-- SOURCE: FRUSExplorer/App/MacSearchViewModel.swift | MacSearchError.errorDescription | lines: 2446–2447 | key: search.error.emptyScope | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacSearchViewModel.swift | MacSearchError.errorDescription | lines: 2455–2456 | key: search.error.emptyScope | shared: macOS only -->
 
 *Shown in the Search window, under the title Search Error, when Documents, Notes and Summaries are all turned off.*
 
@@ -2504,7 +2536,7 @@ Enable at least one of Documents, Notes, or Summaries to search.
 
 #### An empty search (iOS)
 
-<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.search() | lines: 1593–1594 | key: search.error.empty | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.search() | lines: 1602–1603 | key: search.error.empty | shared: iOS only -->
 
 *Shown under the title Search Error when a search runs with nothing typed and no filter that searches on its own.*
 
@@ -2527,21 +2559,21 @@ Search Error
 *The chrome around the rows above. On iOS and iPadOS the rows open in a sheet, from four places the owner chose (2026-09-17): the More menu, a link on the Search screen before a search in Keywords mode, a link under the Query Inspector when a query cannot run or runs narrower than typed, and the Find menu. On the Mac they open in a panel under the results, from the Tips button and the Find menu. No keyboard shortcut and no new actions-bar icon (Q2).*
 
 ##### Sheet title (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3266–3266 | key: search.tips.title -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3267–3267 | key: search.tips.title -->
 
 Search Tips
 
 <!-- END SOURCE: search.tips.title -->
 
 ##### Sheet section: the syntax rows (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3255–3255 | key: search.tips.section.syntax -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3256–3256 | key: search.tips.section.syntax -->
 
 Typing a search
 
 <!-- END SOURCE: search.tips.section.syntax -->
 
 ##### Sheet section: the notes (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3262–3262 | key: search.tips.section.filters -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3263–3263 | key: search.tips.section.filters -->
 
 Filters and scope
 
@@ -2776,7 +2808,7 @@ Leave selection and clear the checkboxes
 <!-- END SOURCE: search.selection.toggle.off.help -->
 
 ##### Link to the sheet (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.linkTitle | lines: 3239–3239 | key: search.tips.link -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.linkTitle | lines: 3240–3240 | key: search.tips.link -->
 
 *One string for both links: under the prompt on the Search screen before a search (Keywords mode only), and under the Query Inspector when a query cannot run or runs narrower than typed.*
 
@@ -2810,7 +2842,7 @@ Show or hide the search tips: phrases, OR and NOT, exclusions, groups, prefixes,
 <!-- END SOURCE: search.tips.help.v2 -->
 
 ##### Panel heading (macOS)
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.tipsPanel | lines: 2687–2687 | key: search.tips.header -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.tipsPanel | lines: 2694–2694 | key: search.tips.header -->
 
 *Shown in capitals above the rows.*
 
@@ -3321,11 +3353,11 @@ every denominator and every "cannot appear here" must survive.*
 <!-- Placeholder note: keep each form’s `%1$@` and `%2$@` intact, and the unclustered sentence’s `%2$@%%`.
      The unclustered disclosure is the load-bearing clause — those documents cannot be reached
      from this list at all, and hiding that would present the axis as exhaustive. -->
-<!-- SOURCE: FRUSCoreKit/Semantic/ClustersAxis.swift | lines: 155–164 | keys: browser.clusters.caption.one, browser.clusters.caption.many, browser.clusters.caption.unclustered.one, browser.clusters.caption.unclustered.many -->
+<!-- SOURCE: FRUSCoreKit/Semantic/ClustersAxis.swift | lines: 157–166 | keys: browser.clusters.caption.one, browser.clusters.caption.many, browser.clusters.caption.unclustered.one, browser.clusters.caption.unclustered.many -->
 
-**One:** %1$@ cluster computed from document text. Labels are the most distinctive sampled terms, not subject headings. %2$@ Era bars reflect each volume's coverage era, not document dates.
+**One:** %1$@ cluster computed from document text. Labels are the most distinctive sampled terms, not subject headings. The semantic map draws each cluster as a colored region. %2$@ Era bars reflect each volume's coverage era, not document dates.
 
-**More:** %1$@ clusters computed from document text. Labels are the most distinctive sampled terms, not subject headings. %2$@ Era bars reflect each volume's coverage era, not document dates.
+**More:** %1$@ clusters computed from document text. Labels are the most distinctive sampled terms, not subject headings. The semantic map draws each cluster as a colored region. %2$@ Era bars reflect each volume's coverage era, not document dates.
 
 **The documents in no cluster (`%2$@`), one / more:** %1$@ document (%2$@%%) belongs to no cluster and cannot be reached from this list. / %1$@ documents (%2$@%%) belong to no cluster and cannot be reached from this list.
 
@@ -3495,7 +3527,7 @@ Retry
 *The Search screen's explanatory text outside the Search Tips (§7.13) and the result-set copy §7 already carries: the filter and project-scope footers, the Meaning-mode prompts and notices, the facet panel's coverage lines, the collocation refusals, and the notice when a saved corpus had to be truncated.*
 
 #### The person filter was cleared — \(…) is no longer in the…
-<!-- SOURCE: FRUSExplorer/App/MacSearchViewModel.swift | MacSearchViewModel.refreshPersonRollupBinding | lines: 1425–1426 | key: search.person.filterDropped | same text also in: FRUSExplorer/Search/SearchViewModel.swift -->
+<!-- SOURCE: FRUSExplorer/App/MacSearchViewModel.swift | MacSearchViewModel.refreshPersonRollupBinding | lines: 1434–1435 | key: search.person.filterDropped | same text also in: FRUSExplorer/Search/SearchViewModel.swift -->
 <!-- The same key and wording are declared in each file named above; an edit here is applied to all of them. -->
 
 The person filter was cleared — \(before.label ?? "that person") is no longer in the indexed corpus.
@@ -3653,7 +3685,7 @@ How many lines of a document’s text each result on this screen shows.
 
 #### Filters and Add Documents — the preview length’s name
 
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3162–3162 | key: search.snippet.override.label | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3163–3163 | key: search.snippet.override.label | shared: iOS+macOS (single edit point) -->
 
 Preview length
 
@@ -3661,7 +3693,7 @@ Preview length
 
 #### Filters and Add Documents — the preview length’s first choice
 
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3164–3165 | key: search.snippet.override.followGlobal | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3165–3166 | key: search.snippet.override.followGlobal | shared: iOS+macOS (single edit point) -->
 
 Same as Settings
 
@@ -3780,13 +3812,13 @@ Enter keywords to search the %@ you are searching within. *(%@ is the set's size
      above. In each, %1$@ is the count of possible matches with its noun and %2$@ the volumes'
      ("1 possible match", "1 volume"), from the forms below; the first was "%lld … %lld" until review
      round 1 (2026-09-30), which read "1 possible matches in 1 volumes". -->
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unscored | lines: 287–288 | key: search.semantic.results.unscored.v2 %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unscored | lines: 341–342 | key: search.semantic.results.unscored.v2 %@ %@ -->
 
 The app couldn’t rank %1$@ in %2$@ yet; their match files are downloading.
 
 <!-- END SOURCE: search.semantic.results.unscored.v2 %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unscored | lines: 292–293 | key: search.semantic.results.unscored.notFetching %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SemanticSearchCopy.swift | SemanticUnscoredCopy.unscored | lines: 346–347 | key: search.semantic.results.unscored.notFetching %@ %@ -->
 
 The app couldn’t rank %1$@ in %2$@. Download Match Files for Every Volume in Settings fetches their match files.
 
@@ -3816,14 +3848,14 @@ The model could not be downloaded. You can try again from the button above, or f
 *Coverage captions and empty states on the Browse axes that §16 does not carry, and the Browse root's tile tooltips.*
 
 #### You can browse this volume’s contents now. Re-index it to…
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 1873–1874 | key: corpus.volume.indexInterrupted.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 1878–1879 | key: corpus.volume.indexInterrupted.detail | shared: macOS only -->
 
 You can browse this volume’s contents now. Re-index it to restore full search coverage and document text.
 
 <!-- END SOURCE: corpus.volume.indexInterrupted.detail -->
 
 #### You can browse this volume’s contents now. Index it to…
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 1875–1876 | key: corpus.volume.indexRequired.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 1880–1881 | key: corpus.volume.indexRequired.detail | shared: macOS only -->
 
 You can browse this volume’s contents now. Index it to search inside it and open its documents.
 
@@ -3878,7 +3910,7 @@ Indexing will begin automatically when the download completes.
 
 <!-- END SOURCE: corpus.volume.downloading.detail -->
 
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.body | lines: 1642–1642 | key: corpus.volume.loadingContents | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.body | lines: 1646–1646 | key: corpus.volume.loadingContents | shared: macOS only -->
 
 Loading contents…
 

@@ -39,6 +39,8 @@ import Foundation
 ///          time zone the plate writes in
 ///   1.4 — 2026-12-21 (row L169, the owner's answer 738): a figure's plate sets the commas of its terms inside their
 ///          quotation marks, and its scope line gives a name that ends in a period no second one
+///   1.5 — 2026-12-22 (row L172, the owner's answer 836): under Occurrences the statement leaves out what a share is,
+///          since the table has none
 public enum CorpusAnalyticsExport {
 
     /// Whether the share-of-documents mode applies to `axis`: the date-based By Year and By Decade axes, which have a
@@ -146,7 +148,9 @@ public enum CorpusAnalyticsExport {
             // Row Copy-5 (D1): the short plate a figure prints in place of the method, which the CSV keeps.
             plate: plate(terms: terms, axis: axis, scopeLabel: scopeLabel, indexedVolumes: indexedVolumes,
                          isNormalized: isNormalized, showsFitLine: showsFitLine, unit: unit, locale: locale,
-                         timeZone: timeZone)
+                         timeZone: timeZone),
+            // The table gives no share of occurrences, so the statement explains none (row L172).
+            explainsShares: unit == .documents
         )
     }
 

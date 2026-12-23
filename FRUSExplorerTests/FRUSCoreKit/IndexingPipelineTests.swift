@@ -4209,6 +4209,161 @@ struct DateIndexingAccuracyTests {
     }
 }
 
+// MARK: - DocumentKeyLookupTests
+
+/// The four lookups that read a row, or a document's citations, for each document of a list: that they find each document by
+/// its table's key, and return what they returned when they matched on the two ids joined by a slash (row L172, the owner's
+/// answer 747).
+///
+/// The joined match is run here, over the same index, as each lookup ran it. The list has more documents than one statement
+/// binds, some the index has no row for, some with no date, no source note or no citation, and one asked for twice, first
+/// and last, so that the two fall in different batches.
+///
+/// Version history:
+///   1.0 — row L172: initial implementation
+@Suite("Lookups by document key")
+struct DocumentKeyLookupTests {
+
+    private static let volumeId = "frus1952-54v01"
+    private static let count = 520
+
+    /// The list asked for: a page the index hasn't, the volume's pages, another it hasn't, and the volume's sixth again.
+    private static var keys: [(volumeId: String, documentId: String)] {
+        [("frus1955-57v01", "d1"), (volumeId, "d6")] + (1...count).filter { $0 != 6 }.map { (volumeId, "d\($0)") }
+            + [(volumeId, "d9999"), (volumeId, "d6")]
+    }
+
+    private static func withIndex(_ body: (IndexingPipeline, URL) async throws -> Void) async throws {
+        try await withTempDir { dir in
+            let volumes = dir.appendingPathComponent("volumes")
+            try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+            try writeTEIVolume(
+                to: volumes.appendingPathComponent("\(volumeId).xml"), volumeId: volumeId,
+                documents: (1...count).map { n in
+                    // Every tenth has no date, every seventh no source note, and every third cites two unprinted papers.
+                    let date = n % 10 == 0 ? "" : "<dateline><date when=\"1953-0\(n % 9 + 1)-\(10 + n % 18)\">1953</date></dateline>"
+                    let source = n % 7 == 0 ? "" : """
+                        <note rend="inline" type="source">Source: Department of State, Central Files, 611.61/\(n)–1453. Secret.</note>
+                        """
+                    let cited = n % 3 != 0 ? "" : """
+                        <note n="1" xml:id="d\(n)fn1">Not printed. (S/S–OCB files, lot 62 D 430, “Rio Conference”)</note>
+                        <note n="2" xml:id="d\(n)fn2">Not printed. (Conference files, lot 59 D 95, CF \(n))</note>
+                        """
+                    return (id: "d\(n)", xml: "\(source)<head>\(n). Memorandum</head>\(date)<p>Text \(n).\(cited)</p>")
+                })
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            try await pipeline.indexVolume(volumeId)
+            try await body(pipeline, dir.appendingPathComponent("test.sqlite"))
+        }
+    }
+
+    /// The rows of `table` for `keys`, each asked for once, by the joined match in batches of 499: each row as its columns'
+    /// text, by the joined key.
+    private static func joinedMatch(_ columns: [String], from table: String, and test: String = "", orderedBy order: String = "",
+                                    at url: URL) throws -> [String: [[String?]]] {
+        var db: OpaquePointer?
+        try #require(sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK)
+        defer { sqlite3_close(db) }
+        var asked = Set<String>()
+        let joined = keys.map { "\($0.volumeId)/\($0.documentId)" }.filter { asked.insert($0).inserted }
+        var rows: [String: [[String?]]] = [:]
+        for start in stride(from: 0, to: joined.count, by: 499) {
+            let batch = joined[start..<min(start + 499, joined.count)].map { "'\($0)'" }.joined(separator: ", ")
+            var statement: OpaquePointer?
+            try #require(sqlite3_prepare_v2(db, """
+                SELECT volume_id || '/' || document_id, \(columns.joined(separator: ", ")) FROM \(table)
+                WHERE volume_id || '/' || document_id IN (\(batch)) \(test) \(order)
+                """, -1, &statement, nil) == SQLITE_OK)
+            defer { sqlite3_finalize(statement) }
+            while sqlite3_step(statement) == SQLITE_ROW {
+                let values = (0...columns.count).map { column in
+                    sqlite3_column_text(statement, Int32(column)).map { String(cString: $0) }
+                }
+                rows[try #require(values[0]), default: []].append(Array(values.dropFirst()))
+            }
+        }
+        return rows
+    }
+
+    @Test("Each lookup returns the rows the joined match returned, in their order, each once")
+    func sameRows() async throws {
+        try await Self.withIndex { pipeline, url in
+            let dated = "AND date_iso IS NOT NULL"
+            let dates = try await pipeline.datesByDocumentKey(Self.keys)
+            let expectedDates = try Self.joinedMatch(["date_iso"], from: "document_dates", and: dated, at: url)
+            #expect(dates.mapValues { [[$0]] } == expectedDates)
+            #expect(dates.count == 468, "nine in ten of the volume's 520 have a date: \(dates.count)")
+
+            let metadata = try await pipeline.dateMetadataByDocumentKey(Self.keys)
+            let expectedMetadata = try Self.joinedMatch(["date_iso", "date_iso_max", "date_precision", "date_certainty"],
+                                                        from: "document_dates", and: dated, at: url)
+            #expect(metadata.mapValues { [[$0.dateISO, $0.dateISOMax, $0.precision?.rawValue, $0.certainty?.storageValue]] }
+                    == expectedMetadata)
+
+            let sources = try await pipeline.documentSourcesByKey(Self.keys)
+            let expectedSources = try Self.joinedMatch(
+                ["volume_id", "document_id", "repository", "record_group", "lot_file", "series_name", "raw_text", "citation_era",
+                 "decimal_class"], from: "document_sources", at: url)
+            #expect(sources.mapValues { [[$0.volumeId, $0.documentId, $0.repository, $0.recordGroup, $0.lotFile, $0.seriesName,
+                                          $0.rawText, $0.citationEra, $0.decimalClass]] } == expectedSources)
+            #expect(sources.count == 446, "every seventh of the volume's 520 has no source note: \(sources.count)")
+
+            let citations = try await pipeline.externalCitationsByKey(Self.keys)
+            let expectedCitations = try Self.joinedMatch(
+                ["anchor", "lot_file", "raw_text", "note_ordinal", "citation_index"], from: "external_citations",
+                orderedBy: "ORDER BY volume_id, document_id, note_ordinal, citation_index", at: url)
+            #expect(citations.mapValues { rows in
+                rows.map { [$0.anchor, $0.lotFile, $0.rawText, "\($0.noteOrdinal)", "\($0.citationIndex)"] }
+            } == expectedCitations)
+            #expect(citations.count == 173, "every third of the 520 cites two papers: \(citations.count)")
+            #expect(citations["\(Self.volumeId)/d6"]?.count == 2, "the document asked for twice has its citations twice")
+            for (key, rows) in citations {
+                let document = try #require(DocumentKey(compositeString: key))
+                let alone = try await pipeline.externalCitations(volumeId: document.volumeId, documentId: document.documentId)
+                #expect(rows == alone, "\(key)")
+            }
+        }
+    }
+
+    @Test("Each lookup finds a document by its table's key, and reads no table whole")
+    func byTheTablesKey() async throws {
+        try await Self.withIndex { pipeline, _ in
+            let trace = StatementTraceForTesting()
+            await pipeline.setStatementTraceForTesting(trace)
+            _ = try await pipeline.datesByDocumentKey(Self.keys)
+            _ = try await pipeline.dateMetadataByDocumentKey(Self.keys)
+            _ = try await pipeline.documentSourcesByKey(Self.keys)
+            _ = try await pipeline.externalCitationsByKey(Self.keys)
+            await pipeline.setStatementTraceForTesting(nil)
+
+            let tables = ["document_dates", "document_dates", "document_sources", "external_citations"].flatMap { [$0, $0] }
+            #expect(trace.statements.count == tables.count, "two batches for each: \(trace.statements.count)")
+            for (statement, table) in zip(trace.statements, tables) {
+                #expect(statement.contains("FROM \(table)"))
+                let plan = try await pipeline.queryPlanForTesting(statement)
+                #expect(plan.contains("SEARCH \(table) USING"), "\(plan)")
+                #expect(plan.contains("(volume_id=? AND document_id=?)"), "\(plan)")
+                #expect(!plan.contains("SCAN \(table)"), "\(plan)")
+            }
+        }
+    }
+
+    @Test("A list of no documents asks nothing")
+    func noDocuments() async throws {
+        try await Self.withIndex { pipeline, _ in
+            let trace = StatementTraceForTesting()
+            await pipeline.setStatementTraceForTesting(trace)
+            let dates = try await pipeline.datesByDocumentKey([])
+            let metadata = try await pipeline.dateMetadataByDocumentKey([])
+            let sources = try await pipeline.documentSourcesByKey([])
+            let citations = try await pipeline.externalCitationsByKey([])
+            #expect(dates.isEmpty && metadata.isEmpty && sources.isEmpty && citations.isEmpty)
+            await pipeline.setStatementTraceForTesting(nil)
+            #expect(trace.statements.isEmpty)
+        }
+    }
+}
+
 // MARK: - CrossReferenceContextTests
 
 /// Verifies that `extractCrossReferences` populates the `context` column with the

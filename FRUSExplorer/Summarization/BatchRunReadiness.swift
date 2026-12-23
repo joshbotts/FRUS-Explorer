@@ -208,3 +208,44 @@ struct BatchRunReadiness: Equatable, Sendable {
         }
     }
 }
+
+// MARK: - BatchSavedSearch
+
+/// How much of a saved search a batch run takes: its first results, in the order the search lists them (row L172, the
+/// owner's answer 789).
+///
+/// A saved search is kept in no order but relevance (`SavedSearch.sortOrder`), so that order is the index's: the closest to
+/// its words first, and by volume and document for a search of filters alone.
+///
+/// Version history:
+///   1.0 — row L172: initial implementation
+enum BatchSavedSearch {
+
+    /// The most results of a search a run takes. The run and the line under the picker both read it here.
+    static let limit = 10_000
+
+    /// The line under the picker for a search with more results than a run takes: "Summarizes the first 10,000 of this
+    /// search’s 19,342 results."
+    ///
+    /// - Parameters:
+    ///   - total: How many results the search has.
+    ///   - locale: The locale that groups the counts; the reader's own unless a test passes one.
+    /// - Returns: The line, or `nil` where a run takes every result.
+    static func cutLine(total: Int, locale: Locale = .autoupdatingCurrent) -> String? {
+        guard total > limit else { return nil }
+        return String(format: String(localized: "bg.summarizer.scope.savedSearch.cut %@ %@",
+                                     defaultValue: "Summarizes the first %1$@ of this search’s %2$@ results."),
+                      limit.formatted(.number.locale(locale)), total.formatted(.number.locale(locale)))
+    }
+
+    /// How many results a saved search has: the index's own count of the match the run asks for.
+    ///
+    /// - Parameters:
+    ///   - parameters: The saved search's, its person found in the index first, as the run finds them (#2210).
+    ///   - service: The search service, `nil` until the index is open.
+    /// - Returns: The count, or `nil` when it could not be had, or the task was cancelled: the index stops counting then.
+    static func total(of parameters: SearchParameters, in service: SearchService?) async -> Int? {
+        guard let service else { return nil }
+        return try? await service.searchCount(parameters: parameters)
+    }
+}

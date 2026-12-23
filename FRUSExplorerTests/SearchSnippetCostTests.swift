@@ -60,6 +60,8 @@ import Foundation
 ///         scan's second gate, a stem's opening, has its invariant written down as the first gate's is
 ///   1.3 — #1760: the scan in tiers, the rarest of a query's words first, is held to the naive scan of the best
 ///         tier the body holds (`tieredParityWithNaiveImplementation`)
+///   1.4 — row L172: the reference reads a body's words as the index does, as the scan now does, and the sweep has a
+///         body of hyphenated words and numbers
 @Suite("Search — snippet cost")
 struct SearchSnippetCostTests {
 
@@ -144,9 +146,13 @@ struct SearchSnippetCostTests {
 
     // MARK: - Parity with the naive implementation
 
-    /// The reference implementation: the scan verbatim from before the optimisation, which stems
-    /// every word, and the window A10b cuts (a lead `before` the match that goes back to a space and
+    /// The reference implementation: every word stemmed, as the scan stemmed them before the optimisation,
+    /// and the window A10b cuts (a lead `before` the match that goes back to a space and
     /// never before `start`, and `after` characters behind it).
+    ///
+    /// Its words are the index's (row L172): letters and digits, without case or accents. One with an
+    /// apostrophe or a hyphen in it is read whole, without them, and then part by part, and a part is taken
+    /// only when no word of the body matches whole.
     ///
     /// Carried here rather than described, so parity is checked against code rather than
     /// against a memory of what the code did.
@@ -155,32 +161,39 @@ struct SearchSnippetCostTests {
         guard !body.isEmpty, !stemmedTerms.isEmpty else { return nil }
         let stems = Set(stemmedTerms)
         let scalars = Array(body)
+        func isOfAWord(_ character: Character) -> Bool { character.isLetter || character.isNumber }
+        func joinsWords(_ character: Character) -> Bool { character == "'" || character == "-" }
+        func stem(of reading: Range<Int>) -> String {
+            let word = String(scalars[reading].filter(isOfAWord))
+            let isASCII = word.utf8.allSatisfy { $0 < 0x80 }
+            return PorterStemmer.stem(
+                isASCII ? word.lowercased() : word.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil))
+        }
         var i = start
         let n = scalars.count
-        while i < n {
-            while i < n, !scalars[i].isLetter { i += 1 }
+        var whole: Range<Int>?
+        var part: Range<Int>?
+        while i < n, whole == nil {
+            while i < n, !isOfAWord(scalars[i]) { i += 1 }
             guard i < n else { break }
             let wordStart = i
-            while i < n, scalars[i].isLetter || scalars[i] == "'" || scalars[i] == "-" { i += 1 }
-            let wordEnd = i
-            let word = String(scalars[wordStart..<wordEnd])
-            let alpha = word.filter { $0.isLetter }
-            let stem = alpha.isEmpty ? word.lowercased() : PorterStemmer.stem(alpha.lowercased())
-            if stems.contains(stem) {
-                var snapLow = max(start, wordStart - before)
-                while snapLow > start, !scalars[snapLow - 1].isWhitespace { snapLow -= 1 }
-                var snapHigh = min(n, wordEnd + after)
-                while snapHigh < n, scalars[snapHigh].isLetter { snapHigh += 1 }
-                var out = ""
-                if snapLow > start { out += "… " }
-                out += String(scalars[snapLow..<wordStart])
-                out += "<b>" + String(scalars[wordStart..<wordEnd]) + "</b>"
-                out += String(scalars[wordEnd..<snapHigh])
-                if snapHigh < n { out += " …" }
-                return out
-            }
+            while i < n, isOfAWord(scalars[i]) || joinsWords(scalars[i]) { i += 1 }
+            if stems.contains(stem(of: wordStart..<i)) { whole = wordStart..<i; continue }
+            let parts = (wordStart..<i).split { joinsWords(scalars[$0]) }
+            if part == nil, parts.count > 1 { part = parts.first { stems.contains(stem(of: $0)) } }
         }
-        return nil
+        guard let match = whole ?? part else { return nil }
+        var snapLow = max(start, match.lowerBound - before)
+        while snapLow > start, !scalars[snapLow - 1].isWhitespace { snapLow -= 1 }
+        var snapHigh = min(n, match.upperBound + after)
+        while snapHigh < n, scalars[snapHigh].isLetter { snapHigh += 1 }
+        var out = ""
+        if snapLow > start { out += "… " }
+        out += String(scalars[snapLow..<match.lowerBound])
+        out += "<b>" + String(scalars[match]) + "</b>"
+        out += String(scalars[match.upperBound..<snapHigh])
+        if snapHigh < n { out += " …" }
+        return out
     }
 
     private static let bodies: [String] = [
@@ -202,13 +215,18 @@ struct SearchSnippetCostTests {
         // words that open as those stems do and stem to something else, in both cases.
         "The POSSIBILITY was possible; Communicating, they communicate. Conflated, hoping, Hope, filing, "
             + "trembling, organizing, Formality, formal, valency, possessive, communal, hopeless, fillet.",
+        // L172: words the index splits at a hyphen or an apostrophe, and numbers, alone and beside letters.
+        "The Sino-Soviet talks (pre-1947 drafts too): anti-Communist, 'co-operation', F-84s, the 38th "
+            + "Parallel, Berlin- and Bonn-based staff, Soviets' aid-in-kind of 1947, 1947-1948.",
     ]
 
     private static let queries: [[String]] = [
         ["negoti"], ["soviet"], ["treati"], ["aid"], ["run"], ["berlin", "blockad"],
-        ["econom", "assist"], ["zzzznotpresent"], ["chargé"], ["café"], ["a"],
+        ["econom", "assist"], ["zzzznotpresent"], ["charg"], ["cafe"], ["a"],
         // The second gate's stems, each the stem of a word in the body above.
         ["possibl"], ["commun"], ["conflat"], ["hope"], ["file"], ["trembl"], ["organ"], ["formal"], ["valenc"],
+        // L172's: a part of a hyphenated word, a hyphenated word read whole, and numbers.
+        ["communist"], ["oper"], ["cooper"], ["kind"], ["1947"], ["38th"], ["84"], ["f84"],
     ]
 
     @Test("The optimised snippet is byte-identical to the naive one")
@@ -256,6 +274,7 @@ struct SearchSnippetCostTests {
         [["blockad"], ["berlin"]], [["berlin"], ["blockad"]], [["assist"], ["econom"], ["the"]],
         [["zzzznotpresent"], ["treati"], ["the"]], [["hope", "file"], ["commun"], ["the"]],
         [["possibl"], ["formal", "valenc"], ["a"]], [["run"], ["negoti"], ["the"], ["a"]],
+        [["1947"], ["soviet"]], [["kind"], ["aid"], ["the"]],
     ]
 
     @Test("The scan in tiers is byte-identical to the naive scan of the best tier the body holds")
@@ -267,7 +286,8 @@ struct SearchSnippetCostTests {
                 for tiers in Self.tieredQueries {
                     for (before, after) in [(SearchService.keywordLead, SearchService.keywordTrail), (20, 200)] {
                         let fast = SearchService.makeContextSnippet(
-                            body: body, stemTiers: tiers, from: start, before: before, after: after)
+                            body: body, stemTiers: tiers.map { $0.map { .stem($0) } }, from: start, before: before,
+                            after: after)
                         let slow = Self.naiveTieredSnippet(
                             body: body, tiers: tiers, from: start, before: before, after: after)
                         #expect(fast == slow, """
@@ -314,8 +334,8 @@ struct SearchSnippetCostTests {
     /// with no headroom does not test the code, and a suite that goes red at random teaches people
     /// to re-run rather than to read.
     ///
-    /// The fix is to compare against `naiveSnippet`, which IS the pre-#548 implementation — the one
-    /// that stemmed every word — measured in the same process under the same load. Both sides move
+    /// The fix is to compare against `naiveSnippet`, which stems every word, as the implementation before
+    /// #548 did, measured in the same process under the same load. Both sides move
     /// together when the machine is busy, so the ratio is stable where a stopwatch is not, and it
     /// states the thing actually worth protecting: that the first-character rejection still avoids
     /// the stemmer.

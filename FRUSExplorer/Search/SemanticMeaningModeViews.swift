@@ -43,6 +43,13 @@ import SwiftUI
 /// result started a point under the tab shell's banner (`MeaningStripFitTests`), where 12 lines had left 11 points
 /// on 2026-10-18. An iPad keeps the whole caption at XXXL.
 ///
+/// ## What the percentages mean, where the strip is a row
+///
+/// The list says it as its first row (``SemanticScoreNote``), and leaves it out where the strip is a row: its two sentences
+/// would be about 580 points tall at AX5 on an iPhone 17 and 685 on an iPhone SE, by Core Text, where there are 251 and 73
+/// points between the strip and the banner, and no result would be on screen before a scroll. So the strip's sheet says it,
+/// after the caption's opening, and VoiceOver reads it there from the row (row L172).
+///
 /// Version history:
 ///   1.0 — V-5 hybrid page: initial implementation
 ///   1.1 — #1577 lane 1: where the ranking ran, and the members of a set it could not rank
@@ -51,6 +58,7 @@ import SwiftUI
 ///         (``SemanticModeStripCopy``), which ``caption(disclosure:beyondCount:pendingSetSize:locale:)``,
 ///         ``parts(disclosure:beyondCount:pendingSetSize:locale:)`` and ``opening(setSize:locale:)`` forward to
 ///   1.4 — 2026-12-10: row 1.1's copy pass — one row from XXXL up on an iPhone (the owner's answer 474)
+///   1.5 — row L172 (the owner's answer 744): where it is one row, its sheet says what the percentages mean (``scoreNote``)
 struct SemanticModeStrip: View {
     /// The last run's disclosure, or `nil` before the first Meaning run.
     let disclosure: SemanticSearchBackend.Disclosure?
@@ -63,6 +71,9 @@ struct SemanticModeStrip: View {
     var pendingSetSize: Int? = nil
 
     #if os(iOS)
+    /// What the percentage on the rows means, where the list says it, and `nil` where it doesn't. Said here only where the
+    /// strip is one row, and there in the list's place.
+    var scoreNote: String? = nil
     /// The reader's text size, before the row's own cap: whether the strip is drawn as one row.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Whether the sheet that holds the whole caption is up.
@@ -73,7 +84,7 @@ struct SemanticModeStrip: View {
         let parts = Self.parts(disclosure: disclosure, beyondCount: beyondCount, pendingSetSize: pendingSetSize)
         #if os(iOS)
         if Self.drawsRow(at: dynamicTypeSize, onPhone: UIDevice.current.userInterfaceIdiom == .phone) {
-            row(parts: parts)
+            row(parts: Self.parts(parts, sayingWhatThePercentagesMean: scoreNote))
         } else {
             strip(caption: parts.joined(separator: " "))
         }
@@ -115,6 +126,18 @@ struct SemanticModeStrip: View {
     /// - Returns: `true` for the row.
     static func drawsRow(at size: DynamicTypeSize, onPhone: Bool) -> Bool {
         size.isAccessibilitySize || (onPhone && size >= .xxxLarge)
+    }
+
+    /// The caption's parts with what the percentages mean after the first, which says how the matches are ranked, and before
+    /// those that say what the run could not do.
+    ///
+    /// - Parameters:
+    ///   - parts: The caption's parts.
+    ///   - note: The sentences, or `nil` where no row on screen has a percentage.
+    /// - Returns: The parts of the row's sheet.
+    static func parts(_ parts: [String], sayingWhatThePercentagesMean note: String?) -> [String] {
+        guard let note else { return parts }
+        return Array(parts.prefix(1)) + [note] + Array(parts.dropFirst())
     }
 
     /// The strip from XXXL up on an iPhone and at the accessibility sizes on an iPad: one row, the whole caption a tap
@@ -250,6 +273,51 @@ struct SemanticModeStripCaptionSheet: View {
 }
 #endif
 
+// MARK: - SemanticScoreNote
+
+/// What the percentage on a Meaning search's matches means (`SemanticScoreCopy.explanation(insideASet:)`): the list's first
+/// row, in the strip's caption style, so that it scrolls away with the results it is about (row L172, the owner's answer
+/// 744). Not in the strip, which stays above the list on an iPhone and would have taken eight lines there for four.
+///
+/// It is text and no result: no tap opens it, no count or number takes it in, and on the Mac its host leaves it out of the
+/// list's selection.
+///
+/// **It draws nothing where the strip is one row** (`SemanticModeStrip.drawsRow(at:onPhone:)`), whose sheet says it instead:
+/// at those text sizes it would leave no result on the screen.
+///
+/// Version history:
+///   1.0 — row L172: initial implementation
+struct SemanticScoreNote: View {
+
+    /// The sentences.
+    let text: String
+
+    #if os(iOS)
+    /// The reader's text size, which decides whether the strip's sheet says it instead.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    #endif
+
+    var body: some View {
+        #if os(iOS)
+        if !SemanticModeStrip.drawsRow(at: dynamicTypeSize, onPhone: UIDevice.current.userInterfaceIdiom == .phone) {
+            sentences
+        }
+        #else
+        sentences
+        #endif
+    }
+
+    /// The sentences as drawn.
+    private var sentences: some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("search.meaning.scoreNote")
+    }
+}
+
 // MARK: - SemanticBeyondLibrarySection
 
 /// The beyond-library stratum of a Meaning result list — hits the reader cannot open here,
@@ -325,6 +393,9 @@ struct SemanticMeaningEmptyState: View {
                         .padding(.horizontal)
                     } else {
                         VStack(alignment: .leading, spacing: 8) {
+                            // These rows show the percentage too, so the first page's sentences belong over them.
+                            SemanticScoreNote(text: SemanticScoreCopy.explanation(
+                                insideASet: disclosure?.rankedWithin != nil))
                             Text(Self.beyondHeader(count: beyondHits.count))
                                 .font(.headline)
                             ForEach(beyondHits) { hit in

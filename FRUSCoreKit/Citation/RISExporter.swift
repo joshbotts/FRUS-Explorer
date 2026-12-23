@@ -39,6 +39,7 @@ import Foundation
 ///   1.0 — Session 86
 ///   1.1 — FRUS Explorer Light: moved into the kit, for the web edition's Cite, and imports Foundation
 ///          itself
+///   1.2 — row L172 (the owner's answer 823): a page the volume gives no number has no `M2` line
 public struct RISExporter: Sendable {
 
     public init() {}
@@ -74,10 +75,12 @@ public struct RISExporter: Sendable {
             lines.append("UR  - \(url)")
         }
 
-        // FRUS document number → Zotero "Extra" (M2), not Notes (N1).
-        let docRef = document.documentNumber.map { "FRUS Document \($0)" }
-            ?? "FRUS Document \(document.documentId)"
-        lines.append("M2  - \(docRef)")
+        // FRUS document number → Zotero "Extra" (M2), not Notes (N1). A chapter, a front matter section or a
+        // document FRUS prints without a number has none to give: the app's own id for the page
+        // ("FRUS Document ch7") is no number of the volume's, and is not said (row L172).
+        if let number = document.documentNumber, !number.isEmpty {
+            lines.append("M2  - FRUS Document \(number)")
+        }
         lines.append("ER  - ")
 
         return lines.joined(separator: "\n")

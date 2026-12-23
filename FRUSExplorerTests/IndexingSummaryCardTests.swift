@@ -10,6 +10,7 @@ import Testing
 import Foundation
 import ActivityKit
 import os
+import SwiftUI
 import UIKit
 @testable import FRUSExplorer
 
@@ -163,16 +164,91 @@ struct IndexingSummaryCardTests {
         }
     }
 
-    @Test("SearchParameters built for onSearchVolume has the correct volumeId scope")
-    func searchParametersHasCorrectVolumeScope() {
-        let meta = makeMeta(volumeId: "frus1969-76v01")
-        var capturedParams: SearchParameters?
-        let onSearch: (String) -> Void = { volumeId in
-            capturedParams = SearchParameters(volumeIds: [volumeId])
+    /// Real figures: the 27 volumes of 1961 to 1963, and Volume VI by itself. The queue's card used to print the
+    /// second line of the last volume's under the first line of the queue's, and search the last volume alone.
+    @Test("A card is about one volume or one queue: its headline, its counts and its search (row L172)")
+    @MainActor
+    func theCardIsAboutItsSubject() {
+        let english = Locale(identifier: "en_US")
+        let volumeIds = (1...27).map { "frus1961-63v\($0)" }
+        let queue = IndexingSummaryCard.Subject.queue(FinishedIndexingQueue(volumeIds: volumeIds, documentCount: 10_544))
+        #expect(IndexingSummaryCard.bannerHeadline(for: queue) == "27 volumes ready to search")
+        #expect(IndexingSummaryCard.countLine(for: queue, locale: english) == "10,544 documents")
+        #expect(queue.volumeIds == volumeIds)
+        #expect(StatusBarCopy.indexedSummary(of: queue, locale: english) == "Indexed 27 volumes · 10,544 docs")
+
+        let title = "Foreign Relations of the United States, 1961–1963, Volume VI, Kennedy-Khrushchev Exchanges"
+        let volume = IndexingSummaryCard.Subject.volume(
+            makeMeta(volumeId: "frus1961-63v06", totalDocuments: 123, uniquePersonCount: 53, crossReferenceCount: 1_177),
+            title: title)
+        #expect(IndexingSummaryCard.bannerHeadline(for: volume) == "Indexed \(title)")
+        #expect(IndexingSummaryCard.countLine(for: volume, locale: english) == "123 documents · 53 persons · 1,177 links")
+        #expect(volume.volumeIds == ["frus1961-63v06"])
+        #expect(StatusBarCopy.indexedSummary(of: volume, locale: english)
+                == "Indexed \(title) · 123 docs · 53 persons · 1,177 links")
+    }
+
+    /// A window of the test host's scene with `root` in it, laid out and in sight.
+    @MainActor
+    private func window(over root: UIViewController) throws -> UIWindow {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                 "The test host has no window scene to lay out in")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 320, height: 480)
+        window.rootViewController = root
+        window.isHidden = false
+        window.layoutIfNeeded()
+        return window
+    }
+
+    /// The first queue of several volumes after a launch opens the Research Guide over the screen, where the card's
+    /// seconds ran out unseen. Any other screen over the window hid it as well.
+    @Test("A queue's card waits while another screen is over its window, and goes by itself once it is in sight (row L172)")
+    @MainActor
+    func aCoveredCardWaits() async throws {
+        let appState = AppState()
+        appState.completedIndexingQueue = FinishedIndexingQueue(volumeIds: ["frus1969-76v01", "frus1969-76v02"],
+                                                                documentCount: 10)
+        let subject = try #require(appState.finishedIndexing)
+        let root = UIHostingController(rootView: FinishedIndexingBanner(
+            subject: subject, scene: SceneID("row L172"), stays: .milliseconds(500)).environment(appState))
+        let window = try window(over: root)
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
         }
-        onSearch(meta.volumeId)
-        #expect(capturedParams?.volumeIds == ["frus1969-76v01"],
-                "SearchParameters must scope to the indexed volumeId")
+        root.present(UIViewController(), animated: false)
+        try #require(root.presentedViewController != nil, "precondition: a screen is over the window")
+        try await Task.sleep(for: .seconds(2))
+        #expect(appState.finishedIndexing != nil, "the card's seconds ran out behind another screen")
+
+        root.dismiss(animated: false)
+        for _ in 0..<250 where appState.finishedIndexing != nil { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(appState.finishedIndexing == nil, "in sight, the card goes by itself")
+    }
+
+    /// A reader who has searched keeps the search field in use, and UIKit presents that too.
+    @Test("A sheet covers a window, and a search field in use doesn't (row L172)")
+    @MainActor
+    func whatCoversAWindow() async throws {
+        let cover = WindowCover(), view = UIView(), root = UIViewController()
+        cover.view = view
+        #expect(cover.isCovered, "a view in no window can't be seen")
+        root.view.addSubview(view)
+        let window = try window(over: root)
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        #expect(!cover.isCovered, "nothing is over the window")
+        for (screen, covers) in [(UISearchController(searchResultsController: nil), false), (UIViewController(), true)] {
+            root.present(screen, animated: false)
+            try #require(root.presentedViewController === screen, "precondition: \(type(of: screen)) is presented")
+            #expect(cover.isCovered == covers, "\(type(of: screen))")
+            root.dismiss(animated: false)
+            for _ in 0..<250 where root.presentedViewController != nil { try await Task.sleep(for: .milliseconds(20)) }
+            #expect(!cover.isCovered, "\(type(of: screen)) has gone, and the window is still taken as covered")
+        }
     }
 
     @Test("completedIndexingMetadata totalDocuments matches indexed count")

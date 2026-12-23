@@ -30,6 +30,7 @@ import WebKit
 ///   1.0 — L132 (#2230): initial implementation
 ///   1.1 — L162 (#2312, #2313): an update the index has taken in is read again, where the page kept what it had read;
 ///          a cancelled download takes the page off "Downloading…"; and another volume in the page's place moves nothing
+///   1.2 — row L172 (the owner's answer 857): another volume's pass that ends leaves the page's card up
 struct CorpusVolumePageFollowTests {
 
     /// A presence, written short: `passes` indexing passes over the volume finished, and `cancels` downloads of it
@@ -236,6 +237,21 @@ struct CorpusVolumePageFollowTests {
         #expect(CorpusVolumePageFollow.reopensAfter(.noCatalogueURL))
         #expect(!CorpusVolumePageFollow.reopensAfter(.queued))
         #expect(!CorpusVolumePageFollow.reopensAfter(.alreadyQueued))
+    }
+
+    /// The app keeps the figures of the last volume to finish. A second one can finish within the first one's six seconds,
+    /// and the page of the first took that for a pass that wasn't its own: the check copy's card went at 5.2 seconds.
+    @Test("A page's card stays up when another volume finishes, and a page with no card shows its contents (row L172)")
+    func anotherVolumesPassLeavesTheCard() {
+        for hasCard in [false, true] {
+            #expect(CorpusVolumePageFollow.afterAPass(over: "frus1900", onPageOf: "frus1900", withCardUp: hasCard) == .showCard)
+        }
+        for finished in ["frus1901", nil] {
+            #expect(CorpusVolumePageFollow.afterAPass(over: finished, onPageOf: "frus1900", withCardUp: true) == .nothing,
+                    "the card goes as another pass ends, before its six seconds are over")
+            #expect(CorpusVolumePageFollow.afterAPass(over: finished, onPageOf: "frus1900", withCardUp: false) == .loadContents,
+                    "the page waits on Indexing Volume for good")
+        }
     }
 }
 
@@ -2094,6 +2110,7 @@ private final class HeldMeasurement {
 ///   1.2 — L162: the Cross-Reference Graph window's list of volumes asks `AppState` too (the owner's answer 752)
 ///   1.3 — L173 (the owner's answer 747): the page of a document in a volume the catalogue doesn't list says so, and so
 ///          does the Mac's alert for a cross-reference into one
+///   1.4 — row L172 (the owner's answer 857): the page asks the rule what a pass that ends is to it
 struct CorpusBrowserFollowsTheLibraryWiringTests {
 
     /// The app's source folder.
@@ -2144,6 +2161,20 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
                 "the list is drawn from something no view hears change")
         let itself = code.matches(of: /(\w+)\??\.isVolumeIndexed\(/).filter { $0.output.1 != "appState" }
         #expect(itself.isEmpty, "the window asks the index itself, once, for the list it draws")
+    }
+
+    @Test("When a pass ends the page asks the rule what that is to it, and says whether its card is up (row L172)")
+    func thePageAsksWhatAPassIsToIt() throws {
+        let window = try Self.source("App/MacCorpusBrowserWindow.swift")
+        #expect(window.contains("""
+                            switch CorpusVolumePageFollow.afterAPass(over: appState.completedIndexingMetadata?.volumeId,
+                                                                     onPageOf: volume.volumeId, withCardUp: summary != nil) {
+                            case .showCard: summary = appState.completedIndexingMetadata
+                            case .loadContents: Task { await loadStructure() }
+                            case .nothing: break
+            """), "the page decides by itself again what another volume's pass is to its card")
+        #expect(window.contains("            if let summary {\n                summaryCardView(summary)\n"),
+                "the card is drawn from the app's one volume of figures, which the next volume's replace")
     }
 
     @Test("The volume page follows its volume's presence, and draws a download another window started")

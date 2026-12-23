@@ -39,12 +39,19 @@ import FTS5Store
 ///   1.0 — A10b: initial implementation
 ///   1.1 — #1760: the window starts at the prose's first word of the rarest term it holds, ranked by the index
 ///          (`SearchService.keywordAnchorTiers(_:)`), and a question's terms are read as the tokenizer reads them
+///   1.2 — row L172: a query's terms are read as the index reads them (`SearchService.keywordAnchors(from:)`), an `=`
+///          mark, a `*`, an accent, a number and a hyphen among them. `KeywordRowMatchTests` asks an index
 @Suite("A keyword result's snippet")
 struct KeywordSnippetTests {
 
     /// The query words' Porter stems, as `SearchService` makes them.
     private static func stems(_ words: String...) -> [String] {
         words.map { PorterStemmer.stem($0.lowercased()) }
+    }
+
+    /// The query `keywords` as `SearchService` reads it for a row's window.
+    private static func anchors(_ keywords: String) -> [SearchService.KeywordAnchor] {
+        SearchService.keywordAnchors(from: SearchParameters(keywords: keywords))
     }
 
     /// Stored: `frus1952-54v07p2` d567, cut short after the opening. "Berlin" is in its heading,
@@ -206,10 +213,10 @@ struct KeywordSnippetTests {
             + "if Congress refused. Marshall said that the plan would succeed."
         /// The query's stems as `SearchService.keywordAnchorTiers(_:)` gives them over an index of FRUS:
         /// rarest first, and none of *why*, *did* and *the*, which say nothing on their own.
-        static let tiers = [["marshal"], ["happen"], ["plan"]]
+        static let tiers: [[SearchService.KeywordAnchor]] = [["marshal"], ["happen"], ["plan"]]
     }
 
-    private static func question(_ tiers: [[String]], prose: String = Question.prose) -> String? {
+    private static func question(_ tiers: [[SearchService.KeywordAnchor]], prose: String = Question.prose) -> String? {
         SearchService.keywordSnippet(body: Question.header + " " + prose, header: Question.header, dateline: nil,
                                      sourceNote: nil, stemTiers: tiers)
     }
@@ -278,16 +285,21 @@ struct KeywordSnippetTests {
         let service = SearchService(fts5Store: fts5, pipeline: pipeline)
 
         // Rarest first, and "the" set aside, which says nothing on its own.
-        #expect(await service.keywordAnchorTiers(Self.stems("the", "Marshall", "plan")) == [["marshal"], ["plan"]])
-        #expect(await service.keywordAnchorTiers(Self.stems("plan", "Marshall")) == [["marshal"], ["plan"]])
+        #expect(await service.keywordAnchorTiers(Self.anchors("the Marshall plan")) == [["marshal"], ["plan"]])
+        #expect(await service.keywordAnchorTiers(Self.anchors("plan Marshall")) == [["marshal"], ["plan"]])
         // A word no document holds is held as rare as any.
-        #expect(await service.keywordAnchorTiers(Self.stems("plan", "xylograph")) == [["xylograph"], ["plan"]])
+        #expect(await service.keywordAnchorTiers(Self.anchors("plan xylograph")) == [["xylograph"], ["plan"]])
         // A query of function words alone is ranked as they are: no document here holds "of".
-        #expect(await service.keywordAnchorTiers(Self.stems("the", "of")) == [["of"], ["the"]])
+        #expect(await service.keywordAnchorTiers(Self.anchors("the of")) == [["of"], ["the"]])
         // One word, or one telling word beside function words, is one tier, and asks the index nothing.
-        #expect(await service.keywordAnchorTiers(Self.stems("plan")) == [["plan"]])
-        #expect(await service.keywordAnchorTiers(Self.stems("why", "did", "the", "Marshall")) == [["marshal"]])
+        #expect(await service.keywordAnchorTiers(Self.anchors("plan")) == [["plan"]])
+        #expect(await service.keywordAnchorTiers(Self.anchors("why did the Marshall")) == [["marshal"]])
         #expect(await service.keywordAnchorTiers([]).isEmpty)
+        // A word the index splits is as rare as its rarest part, and never set aside for its parts.
+        #expect(await service.keywordAnchorTiers(Self.anchors("Marshall-plan the plan"))
+                == [[.sequence(["marshal", "plan"])], ["plan"]])
+        #expect(await service.keywordAnchorTiers(Self.anchors("to-and-fro plan"))
+                == [[.sequence(["to", "and", "fro"])], ["plan"]])
 
         // The row's snippet, through the search the reader typed.
         let results = try await service.search(parameters: SearchParameters(keywords: "Why did the Marshall Plan happen?"),
@@ -296,6 +308,85 @@ struct KeywordSnippetTests {
         let found = try await service.search(parameters: SearchParameters(keywords: "the Marshall plan?"), limit: 10)
         let snippet = try #require(found.first?.snippet)
         #expect(snippet.contains("<b>Marshall</b>"), "\(snippet)")
+    }
+
+    // MARK: - Terms as the index reads them (row L172)
+
+    @Test("A query's terms are read as the index reads them: a stem, a word as spelled, an opening, or several side by side")
+    func termsAreReadAsTheIndexReadsThem() {
+        #expect(Self.anchors("Negotiated détente 1947") == [.stem("negoti"), .stem("detent"), .stem("1947")])
+        #expect(Self.anchors("Khrush* =containment") == [.prefix("khrush"), .literal("containment")])
+        #expect(Self.anchors("Sino-Soviet U.S.S.R.") == [.sequence(["sino", "soviet"]), .sequence(["u", "s", "s", "r"])])
+        // A `*` opens the last word of several, and does nothing inside quotation marks, where the search ignores it.
+        #expect(Self.anchors("anti-Amer*") == [.sequence(["anti", "amer"], opens: true)])
+        #expect(Self.anchors("\"the Soviet un* now\" envoy*") == [.stem("the"), .stem("soviet"), .stem("un"), .stem("now"),
+                                                                 .prefix("envoi")])
+        // Each once, as the index reads it, however it was typed; a mark alone is no word.
+        #expect(Self.anchors("Soviet soviets SOVIET — &") == [.stem("soviet")])
+        // An `=` mark the search ignores leaves its word like any other: a result need not hold it as spelled.
+        #expect(Self.anchors("=cold OR war") == [.stem("cold"), .stem("war")])
+        #expect(Self.anchors("=U.S.S.R.") == [.sequence(["u", "s", "s", "r"])])
+        // What the search leaves out is no anchor.
+        #expect(Self.anchors("Berlin -blockade NOT airlift") == [.stem("berlin")])
+        // The structured fields' words are plain ones, but the prefix field's.
+        #expect(SearchService.keywordAnchors(from: SearchParameters(phrase: "cold war", prefixWildcard: "Viet"))
+                == [.stem("cold"), .stem("war"), .prefix("viet")])
+    }
+
+    @Test("The window marks several words side by side whatever stands between them, and none of them apart")
+    func severalWordsSideBySide() {
+        func window(_ body: String) -> String? {
+            SearchService.makeContextSnippet(body: body, stemTiers: [[.sequence(["sino", "soviet"])]])
+        }
+        #expect(window("the Sino-Soviet border") == "the <b>Sino-Soviet</b> border")
+        #expect(window("the Sino–Soviet border") == "the <b>Sino–Soviet</b> border")
+        #expect(window("the Sino Soviet border") == "the <b>Sino Soviet</b> border")
+        // Past a first word alone, and past the parts in another order.
+        #expect(window("Sino and Soviet, Soviet-Sino, then Sino-Soviet")
+                == "… and Soviet, Soviet-Sino, then <b>Sino-Soviet</b>")
+        #expect(window("Sino and Soviet") == nil)
+        #expect(window("the Sino-") == nil)
+        // Inside a longer hyphenated word.
+        #expect(window("a pro-Sino-Soviet view") == "a pro-<b>Sino-Soviet</b> view")
+        // Typed with a `*`, the last word alone may be longer.
+        func opening(_ body: String) -> String? {
+            SearchService.makeContextSnippet(body: body, stemTiers: [[.sequence(["sino", "sov"], opens: true)]])
+        }
+        #expect(opening("a Sino-Sweden, then a Sino-Soviet pact") == "a Sino-Sweden, then a <b>Sino-Soviet</b> pact")
+        #expect(opening("the Sinology-Soviet chair") == nil)
+    }
+
+    @Test("A word by itself is marked before a part of a hyphenated one, and a better tier before either")
+    func aWordByItselfBeforeAPart() {
+        // So a row that marked its word before row L172 marks it where it did.
+        #expect(SearchService.makeContextSnippet(body: "Sino-Soviet talks: the Soviet view", stemTiers: [["soviet"]])
+                == "Sino-Soviet talks: the <b>Soviet</b> view")
+        #expect(SearchService.makeContextSnippet(body: "Sino-Soviet talks", stemTiers: [["soviet"]])
+                == "Sino-<b>Soviet</b> talks")
+        // The rarer of two words, though only in a part, before the other by itself.
+        #expect(SearchService.makeContextSnippet(body: "Berlin and a counter-blockade", stemTiers: [["blockad"], ["berlin"]])
+                == "Berlin and a counter-<b>blockade</b>")
+        // An apostrophe after a word, or before it, makes no part of it.
+        #expect(SearchService.makeContextSnippet(body: "the Soviets' view, a Soviet one", stemTiers: [["soviet"]])
+                == "the <b>Soviets'</b> view, a Soviet one")
+        #expect(SearchService.makeContextSnippet(body: "the Soviet' view, a Soviet one", stemTiers: [[.literal("soviet")]])
+                == "the <b>Soviet</b>' view, a Soviet one")
+    }
+
+    @Test("A hyphenated word is read whole before its parts, and the better tier wins")
+    func aHyphenatedWordWholeAndInParts() {
+        // *Co-operation* is *cooperation* to a reader who typed that, though not to the index: marked whole, as before.
+        #expect(SearchService.makeContextSnippet(body: "full co-operation now", stemTiers: [["cooper"]])
+                == "full <b>co-operation</b> now")
+        #expect(SearchService.makeContextSnippet(body: "full co-operation now", stemTiers: [["oper"]])
+                == "full co-<b>operation</b> now")
+        // The rarer word's part is marked, though the commoner one's comes first.
+        #expect(SearchService.makeContextSnippet(body: "a Berlin-Moscow line", stemTiers: [["moscow"], ["berlin"]])
+                == "a Berlin-<b>Moscow</b> line")
+        // A word as spelled, in a part, past one that shares its stem.
+        #expect(SearchService.makeContextSnippet(body: "Soviets, then Sino-Soviet", stemTiers: [[.literal("soviet")]])
+                == "Soviets, then Sino-<b>Soviet</b>")
+        #expect(SearchService.makeContextSnippet(body: "Soviets alone", stemTiers: [[.literal("soviet")]]) == nil)
     }
 
     // MARK: - Terms as the tokenizer reads them (#1760)

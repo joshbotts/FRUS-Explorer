@@ -87,6 +87,28 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 | 16 | `provenance.method.frusText` |
 | 18 | `analytics.export.attribution` |
 
+### Counting occurrences
+
+The same chart with Measure set to Occurrences. Its table has no column for a share of documents, so its method doesn't say what one is.
+
+Everything else is as above. What differs:
+
+> The figure counts each time “Berlin” occurs in the 3 volumes this device has indexed. A term counts in every form FRUS Explorer’s search matches, such as a plural. Each bar’s height is the number of times the term occurs in its year’s documents. Its colors show the volumes those documents come from, as the legend names them. A gray curve joins the bars’ tops.
+
+¶3 on its plate · `analytics.plate.corpus.counts.occurrences %@ %@` · `analytics.plate.volumes.device %@` · `analytics.plate.corpus.forms` · `analytics.plate.corpus.bar.occurrences %@` · `analytics.plate.corpus.bar.colors` · `analytics.plate.corpus.bar.curve`
+
+Its plate does not print: “The figure counts the documents that contain “Berlin” in the 3 volumes this device has indexed. A term counts in every form FRUS Explorer’s search matches, such as a plural. Each bar’s height is the number of those documents dated in its year. Its colors show the volumes those documents come from, as the legend names them. A gray curve joins the bars’ tops.”
+
+```text
+# Counting: Occurrences (stems)
+```
+
+Line 8 of its CSV · `analytics.export.field.counting` · `analytics.axis.occurrences`
+
+Its CSV does not print: `# Counting: Documents`
+
+Its CSV does not print: `# Values: Raw count. A share is that period’s matching documents divided by all indexed documents in the same period, so a growing corpus does not read as a rising term.`
+
 ## 2. Two terms compared, by decade
 
 “Berlin” and “Khrushchev” by decade; a comparison plots each decade's share of documents.

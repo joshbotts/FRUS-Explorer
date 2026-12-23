@@ -15,10 +15,10 @@ import Testing
 #else
 @testable import FRUSExplorer
 #endif
-// The package builds WordCloudKit as a module of its own (the tuning line's `WordCloudTuning`); Xcode compiles it into
-// the app.
+// The package builds WordCloudKit as a module of its own (the tuning line's `WordCloudTuning`, and a ranking's scores,
+// whose initialiser it keeps to itself); Xcode compiles it into the app.
 #if canImport(WordCloudKit)
-import WordCloudKit
+@testable import WordCloudKit
 #endif
 #if !SWIFT_PACKAGE // what the app-only suites draw and read a figure with
 import PDFKit
@@ -646,10 +646,35 @@ struct ExportedCSVTests {
     /// The values are of the size the owner's file carried.
     @Test("Keyness is written as the counts beside it are, with no grouping")
     func keynessIsPlain() throws {
-        let table = AnalyticsChartTables.wordCloudKeynessTable(title: "Berlin", scores: [
-            (term: "berlin", logLikelihood: 17_564.073, logRatio: 6.4321, scopeCount: 1_893, referenceCount: 602_790),
-        ])
+        let table = AnalyticsChartTables.wordCloudKeynessTable(title: "Berlin", ranking: Self.distinctive([
+            KeynessScore(term: "berlin", scopeCount: 1_893, referenceCount: 602_790, logLikelihood: 17_564.073,
+                         logRatio: 6.4321),
+        ]))
         #expect(try StrictCSV.records(table.csv).last == ["1", "berlin", "17564.073", "6.432", "1893", "602790"])
+    }
+
+    /// A Distinctive ranking of `scores` against a reference that counts words used at least `cutoff` times.
+    private static func distinctive(_ scores: [KeynessScore], cutoff: Int = 110) -> KeynessCloud.Ranking {
+        KeynessCloud.Ranking(scores: scores, candidateCount: scores.count, rankedAmongTopFrequent: true,
+                             minimumScopeCount: 3, referenceRetained: 20_000, referenceDistinct: 254_027,
+                             referenceCutoffCount: cutoff, generated: "2026-10-12", wordForm: .dictionary)
+    }
+
+    /// Row L172 (the owner's answer 837): in `frus1961-63v14`, *Friedrichstrasse* occurs 64 times, and in the series 73,
+    /// fewer than the 110 the reference counts from, so the reference has no count to give. The table said 0.
+    @Test("A word the reference doesn't hold has an empty last cell, and one it holds has its count")
+    func aWordTheReferenceDoesNotHoldHasNoCount() throws {
+        let scores = [
+            KeynessScore(term: "berlin", scopeCount: 5_102, referenceCount: 28_411, logLikelihood: 21_004, logRatio: 5.1),
+            KeynessScore(term: "friedrichstrasse", scopeCount: 64, referenceCount: 0, logLikelihood: 742.5, logRatio: 9.2),
+        ]
+        let table = AnalyticsChartTables.wordCloudKeynessTable(title: "Berlin Crisis", ranking: Self.distinctive(scores))
+        let cells = try StrictCSV.records(table.csv).dropFirst().map { Array($0.suffix(2)) }
+        #expect(cells == [["5102", "28411"], ["64", ""]])
+        #expect(table.columns.last == "Occurrences in reference corpus", "the note says that the last column is empty")
+        // A reference that leaves no word out has counted a word it lacks: none.
+        let whole = AnalyticsChartTables.wordCloudKeynessTable(title: "T", ranking: Self.distinctive(scores, cutoff: 1))
+        #expect(try StrictCSV.records(whole.csv).last?.last == "0")
     }
 
     /// Every chart's table whose numbers the screen writes for the reader's region, over a region that groups with a
@@ -700,9 +725,10 @@ struct ExportedCSVTests {
                                                 locale: locale)
         }),
         ("the word cloud's Keyness", { locale in
-            AnalyticsChartTables.wordCloudKeynessTable(title: "T", scores: [
-                (term: "berlin", logLikelihood: 17_564.073, logRatio: -6.4321, scopeCount: 1_893, referenceCount: 602_790),
-            ], locale: locale)
+            AnalyticsChartTables.wordCloudKeynessTable(title: "T", ranking: distinctive([
+                KeynessScore(term: "berlin", scopeCount: 1_893, referenceCount: 602_790, logLikelihood: 17_564.073,
+                             logRatio: -6.4321),
+            ]), locale: locale)
         }),
         ("About the Series' regions", { locale in
             ChartInspectorAdapters.regionTrendTable(
@@ -1099,6 +1125,44 @@ struct AnalyticsWordCloudExportTests {
         // Everything not about dating still has to be there.
         #expect(lines.contains { $0.contains("552") })
         #expect(lines.contains { $0.contains("Scope: Berlin Crisis") })
+    }
+
+    /// Row L172 (the owner's answers 740 and 786), in the owner's words and with the owner's example: *armistice* finds
+    /// 6,987 documents in the whole series, and a saved search's cloud counts the first 1,000.
+    @Test("A saved search counted in part says so on screen, in the CSV and in the image's caption, and one counted whole doesn't")
+    func aSavedSearchCountedInPartSaysSo() throws {
+        let english = Locale(identifier: "en_US")
+        let cut = try #require(SavedSearchCut(counted: 1_000, total: 6_987))
+        #expect(cut.sentence(locale: english) == "Counts the first 1,000 of this search’s 6,987 results.")
+        let inAFile = "Counts the first 1,000 of the saved search’s 6,987 results."
+        #expect(cut.exportSentence(locale: english) == inAFile)
+        #expect(SavedSearchCut(counted: 1_000, total: 1_000) == nil && SavedSearchCut(counted: 20, total: 20) == nil)
+
+        let result = WordCloudResult(terms: [], documentCount: 1_000, totalTokenCount: 250_000, lens: .allTerms,
+                                     languageAnalysis: .fullyWorking)
+        let device = AnalyticsProvenance.IndexedVolumes(
+            indexedVolumeIds: ["frus1951v07p1"],
+            catalog: AnalyticsProvenance.SeriesCatalog(offeredVolumeIds: ["frus1951v07p1", "frus1951v07p2"], listing: nil))
+        let host = AnalyticsProvenance.Host(appVersion: "1.1.1", locale: english)
+        func files(_ cut: SavedSearchCut?) -> (caveats: [String], caption: String) {
+            let statement = WordCloudAnalyticsExport.provenance(
+                title: "Armistice", result: result, lens: .allTerms, lensLabel: "All terms", coverage: nil, searchCut: cut,
+                tuning: .standard, excludeBoilerplate: true, hiddenByHand: 0, globalStops: 0, lensStops: 0, ranking: nil,
+                indexedVolumes: device, locale: english)
+            return (statement.allCaveats(for: host), WordCloudAnalyticsExport.figureCaption(
+                statement: statement, result: result, lens: .allTerms, coverage: nil, searchCut: cut, drawnTerms: 140,
+                offeredTerms: 1_000, ranking: nil, host: host))
+        }
+        let part = files(cut), whole = files(nil)
+        // Beside the Population caveat, whose count of documents it explains.
+        let at = try #require(part.caveats.firstIndex(of: inAFile), "\(part.caveats)")
+        #expect(part.caveats[at - 1].hasPrefix("Population: these counts cover the 1,000 documents"))
+        // The caption is a line of segments, so there the sentence goes without its period.
+        #expect(part.caption.hasPrefix(
+            "1,000 documents · Counts the first 1,000 of the saved search’s 6,987 results · 140 of 1,000 terms drawn · "),
+                "\(part.caption)")
+        #expect(whole.caveats == part.caveats.filter { $0 != inAFile })
+        #expect(!whole.caption.contains("Counts the first"))
     }
 
     /// Guards the default: every dashboard chart IS date-based and must keep both disclosures.

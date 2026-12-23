@@ -38,6 +38,7 @@ import Foundation
 ///          research notes → `annote`, `extra` lines → `note`.
 ///   1.2 — FRUS Explorer Light: moved into the kit, for the web edition's Cite, and imports Foundation
 ///          itself
+///   1.3 — row L172 (the owner's answer 823): a page the volume gives no number has no `note`
 public struct BibtexExporter: Sendable {
 
     public init() {}
@@ -61,7 +62,6 @@ public struct BibtexExporter: Sendable {
         let title = bibtexEscape(document.header.isEmpty ? document.documentId : document.header)
         let booktitle = bibtexEscape(volume.title)
         let editorField = editorString(volume.editors)
-        let note = document.documentNumber.map { "Document \($0)" } ?? document.documentId
 
         var lines: [String] = [
             "@incollection{\(key),",
@@ -75,12 +75,16 @@ public struct BibtexExporter: Sendable {
             "  publisher = {\(volume.publisher)},",
             "  address   = {\(volume.publicationPlace)},",
             "  year      = {\(year)},",
-            "  note      = {\(note)},",
         ]
+        // The number the volume prints. A chapter, a front matter section or a document FRUS prints without one has
+        // no note: the app's own id for the page ("ch7") is no number of the volume's (row L172).
+        if let number = document.documentNumber, !number.isEmpty {
+            lines.append("  note      = {Document \(number)},")
+        }
         if let url {
             lines.append("  url       = {\(url)}")
         } else {
-            // Remove trailing comma from note line if no url follows
+            // Remove the trailing comma from the last line if no url follows
             if var last = lines.last, last.hasSuffix(",") {
                 last.removeLast()
                 lines[lines.count - 1] = last
