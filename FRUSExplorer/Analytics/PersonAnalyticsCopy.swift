@@ -19,9 +19,11 @@ import Foundation
 /// Version history:
 ///   1.0 — 2026-09-25: #1382 — the Most-Mentioned caption, whose years printed grouped
 ///   1.1 — 2026-09-25: #1380 — the caption says "Select a person", which reads on the Mac too
+///   1.2 — 2026-12-23: row L176 (the owner's answer 838) — the caption counts documents, and
+///          ``sparseTaggingNote(_:)``
 enum PersonAnalyticsCopy {
 
-    /// "Top people by mentions in dated documents, 1940–1992. …" — the caption under
+    /// "The people tagged in the most dated documents, 1940–1992. …" — the caption under
     /// **Most-Mentioned People**.
     ///
     /// Each year is wrapped in `String(_:)`. `String(localized:)` formats an interpolated `Int` for
@@ -33,6 +35,16 @@ enum PersonAnalyticsCopy {
     /// - Returns: The caption.
     static func rankingSubtitle(_ years: ClosedRange<Int>) -> String {
         String(localized: "personAnalytics.ranking.subtitle",
-               defaultValue: "Top people by tagged mentions in dated documents, \(String(years.lowerBound))–\(String(years.upperBound)). Select a person to compare them below.")
+               defaultValue: "The people tagged in the most dated documents, \(String(years.lowerBound))–\(String(years.upperBound)). Select a person to compare them below.")
+    }
+    /// The line under both charts whenever the years start before 1952, when few volumes tag the people they name
+    /// (`PersonTagging`), or `nil`.
+    ///
+    /// - Parameter years: The years chosen.
+    /// - Returns: The line.
+    static func sparseTaggingNote(_ years: ClosedRange<Int>) -> String? {
+        guard PersonTagging.isSparse(in: years) else { return nil }
+        return String(localized: "personAnalytics.sparseTagging",
+                      defaultValue: "The editors tagged people in few volumes for the years before 1952, so people from those years are missing or undercounted.")
     }
 }

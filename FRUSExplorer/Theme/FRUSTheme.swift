@@ -313,11 +313,11 @@ extension FeatureInfoButton where Footer == EmptyView {
                 FeatureInfoItem(
                     title: String(localized: "personAnalytics.info.shows.title", defaultValue: "What you’re seeing"),
                     detail: String(localized: "personAnalytics.info.shows.detail",
-                                   defaultValue: "Trends ranks the people most mentioned in an era, as tagged by FRUS editors. It also charts how often one person is tagged across FRUS documents over time. Network maps who is tagged alongside whom in the same documents. Volumes covering the years before World War II carry no editorial tagging of people, so they fall outside both tools.")),
+                                   defaultValue: "Trends ranks the people most mentioned in an era, as tagged by FRUS editors. It also charts how often one person is tagged across FRUS documents over time. Network maps who is tagged alongside whom in the same documents. The editors tagged people in nearly every volume for 1952 and later, but in only about one in seven of the earlier volumes. So people from before 1952 are missing here, or undercounted.")),
                 FeatureInfoItem(
                     title: String(localized: "personAnalytics.info.counting.title", defaultValue: "How people are counted"),
                     detail: String(localized: "personAnalytics.info.counting.detail",
-                                   defaultValue: "Counts are mentions of a person across the documents you have indexed. The app’s person authority groups them, so spelling variants, honorifics, and different name forms for one individual merge into a single identity instead of splitting into several.")),
+                                   defaultValue: "Each count is the number of your indexed documents in which a person is tagged. A document counts once, however often it names them. The app’s list of people brings together the spellings, titles, and forms of one person’s name, so they count as one person.")),
                 FeatureInfoItem(
                     title: String(localized: "personAnalytics.info.compare.title", defaultValue: "Comparing people"),
                     detail: String(localized: "personAnalytics.info.compare.detail",

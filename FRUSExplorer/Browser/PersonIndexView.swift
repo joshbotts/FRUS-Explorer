@@ -252,16 +252,15 @@ struct PersonIndexView: View {
 
 extension PersonIndexView {
 
-    /// A person's mentions, as VoiceOver reads them in the row's label: "12 mentions". The count is `CountCopy`'s, so
-    /// one reads "1 mention" and a count past 999 is grouped (row L110, from L103's §5: the `%lld` form said "1
-    /// mentions" for a person mentioned once, and grouped nothing).
+    /// How many documents name a person, as VoiceOver reads the row's number: "12 documents". The count is `CountCopy`'s,
+    /// so one reads "1 document" and a count past 999 is grouped (row L110, from L103's §5). It said "mentions" until row
+    /// L176: the index counts a document once for each person it names, however often it names them (the owner's answer
+    /// 838).
     ///
-    /// - Parameter count: How many times the corpus mentions the person.
+    /// - Parameter count: How many indexed documents name the person.
     /// - Returns: The phrase.
     nonisolated static func spokenMentionCount(_ count: Int) -> String {
-        CountCopy.phrase(count,
-                         one: String(localized: "people.row.mentionCount.a11y.one", defaultValue: "%@ mention"),
-                         many: String(localized: "people.row.mentionCount.a11y.many", defaultValue: "%@ mentions"))
+        CountCopy.documents(count)
     }
 }
 

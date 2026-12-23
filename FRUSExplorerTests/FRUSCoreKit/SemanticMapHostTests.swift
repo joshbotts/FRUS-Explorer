@@ -508,9 +508,12 @@ struct SemanticMapScopeRegionsTests {
             SemanticMapExport.provenance(index: index, scopeLabel: nil, scopedDocumentCount: nil, lens: .era,
                                          indexedVolumeCount: 4, slice: slice, frame: frame).extraCaveats
         }
+        let frame = SemanticMapExport.FigureFrame(camera: SemanticMapCamera(centre: .zero, halfExtent: 30_000),
+                                                  size: CGSize(width: 1_144, height: 900), positions: [.zero],
+                                                  scopeFlags: nil)
         #expect(method().filter { $0 == line }.count == 1)
-        #expect(!method(frame: Self.frame(halfExtent: 30_000)).contains(line))
-        #expect(!method(frame: Self.frame(halfExtent: 30_000), slice: (from: "frus1861", to: "frus1969-76v01")).contains(line))
+        #expect(!method(frame: frame).contains(line))
+        #expect(!method(frame: frame, slice: (from: "frus1861", to: "frus1969-76v01")).contains(line))
     }
 
     @Test("The map still names only the regions that hold enough of the scope, counted as the table counts them")

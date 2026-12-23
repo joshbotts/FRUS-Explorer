@@ -189,36 +189,36 @@ public enum AnalyticsChartTables {
     ///
     /// - Parameters:
     ///   - title: The chart's title.
-    ///   - rows: Each ranked person's rollup id, canonical name, chart axis label, and mention count.
+    ///   - rows: Each ranked person's rollup id, canonical name, chart axis label, and how many dated documents name them.
     /// - Returns: The table backing the ranking chart.
     public static func personRankingTable(
         title: String,
-        rows: [(rollupId: Int, name: String, axisLabel: String, mentions: Int)]
+        rows: [(rollupId: Int, name: String, axisLabel: String, documents: Int)]
     ) -> ChartInspectorData {
         let columns = [
             String(localized: "analytics.export.column.rank", defaultValue: "Rank"),
             String(localized: "analytics.export.column.person", defaultValue: "Person"),
             String(localized: "analytics.export.column.chartLabel", defaultValue: "Chart label"),
             String(localized: "analytics.export.column.rollupId", defaultValue: "Person id"),
-            String(localized: "analytics.export.column.mentions", defaultValue: "Mentions in dated documents"),
+            String(localized: "analytics.export.column.mentions", defaultValue: "Dated documents that name the person"),
         ]
         let cells = rows.enumerated().map { index, row in
-            ["\(index + 1)", row.name, row.axisLabel, "\(row.rollupId)", "\(row.mentions)"]
+            ["\(index + 1)", row.name, row.axisLabel, "\(row.rollupId)", "\(row.documents)"]
         }
         return ChartInspectorData(id: "person.ranking", title: title, columns: columns, rowCells: cells)
     }
 
     /// The mention-trajectory table — the one that genuinely lets a reader check the figure.
     ///
-    /// Both numerators the view holds are carried (raw mentions **and** the distinct mentioning
-    /// documents that the share is actually computed from), alongside the dated-document
-    /// denominator, so the plotted share can be recomputed from the file rather than trusted.
+    /// A share's two sides are both carried, the dated documents that name the person and all the
+    /// dated documents of the period, so the plotted share can be recomputed from the file rather
+    /// than trusted: by decade too, since row L176.
     ///
     /// - Parameters:
     ///   - title: The chart's title.
     ///   - periodColumn: `Year` or `Decade`, matching the by-decade toggle.
     ///   - series: Each compared person with their per-period values.
-    ///   - isNormalized: Whether the chart plots shares rather than raw mention counts.
+    ///   - isNormalized: Whether the chart plots shares rather than counts of documents.
     ///   - locale: The locale that writes a share's decimal on screen; the user's own unless a test passes one.
     /// - Returns: The table backing the trajectory chart. It states the numbers the chart plots
     ///   (`ChartInspectorData.audioGraph`, #1616): one series a person, under that person's name
@@ -226,7 +226,7 @@ public enum AnalyticsChartTables {
     public static func personTrajectoryTable(
         title: String,
         periodColumn: String,
-        series: [(rollupId: Int, name: String, points: [(period: Int, mentions: Int, mentioningDocs: Int?, datedTotal: Int?, plotted: Double)])],
+        series: [(rollupId: Int, name: String, points: [(period: Int, documents: Int, datedTotal: Int?, plotted: Double)])],
         isNormalized: Bool,
         locale: Locale = .autoupdatingCurrent
     ) -> ChartInspectorData {
@@ -234,14 +234,13 @@ public enum AnalyticsChartTables {
             String(localized: "analytics.export.column.person", defaultValue: "Person"),
             String(localized: "analytics.export.column.rollupId", defaultValue: "Person id"),
             periodColumn,
-            String(localized: "analytics.export.column.mentions", defaultValue: "Mentions in dated documents"),
-            String(localized: "analytics.export.column.mentioningDocs", defaultValue: "Documents mentioning this person"),
+            String(localized: "analytics.export.column.mentions", defaultValue: "Dated documents that name the person"),
             String(localized: "analytics.export.column.datedTotal", defaultValue: "Dated documents in period"),
             String(localized: "analytics.export.column.plotted", defaultValue: "Plotted value"),
         ]
         let graphSeries = series.map { person in
             ChartAudioGraph.Series(name: person.name, points: person.points.map { point in
-                // The Plotted cell as a number: a share in percent, or a count of mentions.
+                // The Plotted cell as a number: a share in percent, or a count of documents.
                 AXChartPoint(
                     label: "\(point.period)",
                     x: Double(point.period),
@@ -250,7 +249,7 @@ public enum AnalyticsChartTables {
         }
         return ChartInspectorData(
             id: "person.trajectory", title: title, columns: columns, locale: locale,
-            audioGraph: ChartAudioGraph(xLabel: columns[2], yLabel: columns[6], series: graphSeries,
+            audioGraph: ChartAudioGraph(xLabel: columns[2], yLabel: columns[5], series: graphSeries,
                                         namesEverySeries: true)
         ) { locale in
             series.flatMap { person in
@@ -259,8 +258,7 @@ public enum AnalyticsChartTables {
                         person.name,
                         "\(person.rollupId)",
                         "\(point.period)",
-                        "\(point.mentions)",
-                        point.mentioningDocs.map(String.init) ?? "",
+                        "\(point.documents)",
                         point.datedTotal.map(String.init) ?? "",
                         isNormalized ? formatShare(point.plotted * 100, locale: locale) : "\(Int(point.plotted))",
                     ]

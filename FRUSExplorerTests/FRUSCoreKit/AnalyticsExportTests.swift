@@ -345,7 +345,7 @@ struct AnalyticsProvenanceTests {
         #expect(ranking.paragraphs.first?.hasPrefix("The figure ranks the people named most often in the dated documents in the 3 volumes this device has indexed. ") == true)
         #expect(ranking.paragraphs.count == 2)
         let share = try #require(statement(.trajectories(byDecade: true, isNormalized: true)).plate)
-        #expect(share.paragraphs.first?.hasSuffix("A line’s height at each decade is the average of the person’s yearly shares, over only the years that name them.") == true)
+        #expect(share.paragraphs.first?.hasSuffix("A line’s height at each decade is the share of that decade’s dated documents that name the person.") == true)
         #expect(statement(nil).plate == nil)
         #expect(statement(.ranking).plateLines(for: AnalyticsProvenance.Host(appVersion: "1.1"))
             .contains { $0.role == .attribution && $0.text.hasPrefix("Sources: ") })
@@ -689,7 +689,7 @@ struct ExportedCSVTests {
             AnalyticsChartTables.personTrajectoryTable(
                 title: "T", periodColumn: "Year",
                 series: [(rollupId: 7, name: "Kissinger",
-                          points: [(period: 1973, mentions: 4_200, mentioningDocs: 2_500, datedTotal: 7_000, plotted: 0.357142)])],
+                          points: [(period: 1973, documents: 2_500, datedTotal: 7_000, plotted: 0.357142)])],
                 isNormalized: true, locale: locale)
         }),
         ("Cross-Reference Analytics' landmarks", { locale in
@@ -975,9 +975,9 @@ struct AnalyticsExportDeliveryTests {
 ///
 /// The bug this guards: in **By Decade** mode a plotted point is keyed by the decade's start, but the
 /// raw dictionaries are keyed by single year. Reading them with the decade start alone put a single
-/// year's Mentions / Documents / Dated-documents next to a whole-decade Plotted value, so a reader
+/// year's documents and dated documents next to a whole-decade Plotted value, so a reader
 /// could not recompute the plotted share from the file — which is the entire reason those columns
-/// are exported.
+/// are exported. What the chart draws for a decade is `PersonAnalyticsMathTests`' (row L176).
 ///
 /// It runs in the package too since FRUS Explorer Light's S24b (2026-11-12), `PersonAnalyticsMath`
 /// being the kit's.
@@ -1026,48 +1026,6 @@ struct PersonTrajectoryExportPeriodTests {
         let total = years.compactMap { datedTotals[$0] }.reduce(0, +)
         #expect(total == 450)
         #expect(total != datedTotals[1960])
-    }
-
-    /// Pins the behaviour the decade-share caveat describes, because a first attempt at that caveat
-    /// asserted the opposite and would have shipped a false methods statement.
-    ///
-    /// A decade's plotted share averages ONLY the years that produced a point. `sharePoints` emits
-    /// nothing for a year the person was not mentioned in (the store groups by year and returns no
-    /// zero rows), so those years never reach the divisor.
-    @Test("A decade's share averages only the mentioned years, not the decade's years")
-    func decadeShareAveragesMentionedYearsOnly() {
-        // 100 dated documents in every year of the 1960s; the person appears in 50 documents in
-        // 1961 and in no other year — so exactly one point exists for the decade.
-        let totals = Dictionary(uniqueKeysWithValues: (1960...1969).map { ($0, 100) })
-        let points = PersonAnalyticsMath.sharePoints(
-            mentioningDocs: [7: [1961: 50]], totals: totals, names: [7: "A"], range: 1861...1992)
-        #expect(points.count == 1)
-
-        let decade = PersonAnalyticsMath.bucketByDecade(points, isShare: true)
-        #expect(decade.count == 1)
-        // The mean over the ONE mentioned year — 50% — not the decade's own 50/1000 = 5%.
-        #expect(abs(decade[0].value - 0.5) < 0.0001)
-
-        // What a reader recomputing from the exported columns would get instead.
-        let years = PersonAnalyticsMath.sourceYears(forPeriod: 1960, byDecade: true, range: 1861...1992)
-        let docs = years.compactMap { [1961: 50][$0] }.reduce(0, +)
-        let dated = years.compactMap { totals[$0] }.reduce(0, +)
-        #expect(dated == 1000)
-        #expect(abs(Double(docs) / Double(dated) - 0.05) < 0.0001)
-        // The two differ by 10x with IDENTICAL yearly denominators — which is why the caveat cannot
-        // blame the gap on uneven denominators.
-        #expect(decade[0].value > Double(docs) / Double(dated) * 9)
-    }
-
-    /// The raw path has no such asymmetry: a decade's raw value is a plain sum, so the exported
-    /// column and the plotted value agree exactly.
-    @Test("A decade's raw value equals the sum of its mapped years")
-    func decadeRawIsExact() {
-        let points = PersonAnalyticsMath.rawPoints(
-            trajectories: [7: [1961: 12, 1965: 7, 1969: 31]], names: [7: "A"], range: 1861...1992)
-        let decade = PersonAnalyticsMath.bucketByDecade(points, isShare: false)
-        #expect(decade.count == 1)
-        #expect(decade[0].value == 50)
     }
 }
 

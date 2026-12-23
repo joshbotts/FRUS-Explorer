@@ -1623,11 +1623,10 @@ struct ExportProofTests {
 
     /// Person Analytics' statement, as `PersonAnalyticsView.personProvenance` calls the kit's builder with no scope.
     private static func personStatement(title: String, periodGrain: String?, valueMode: String?,
-                                        extra: [String] = [],
                                         figure: PersonAnalyticsExport.Figure? = nil) -> AnalyticsProvenance {
         PersonAnalyticsExport.provenance(figureTitle: title, periodGrain: periodGrain, valueMode: valueMode,
                                          scopeLabel: nil, indexedVolumes: indexedVolumes,
-                                         yearRange: analyticsYears, extra: extra, figure: figure,
+                                         yearRange: analyticsYears, figure: figure,
                                          locale: ExportProof.locale, timeZone: ExportProof.timeZone)
     }
 
@@ -1662,16 +1661,14 @@ struct ExportProofTests {
                          of: ranking, hasFigure: false)
 
         document.situation("2. By decade, as a share of documents",
-                           ["The trajectories by decade, as a percentage of documents. The CSV carries a caveat on decade shares that the figure's plate does not."])
+                           ["The trajectories by decade, as a percentage of documents."])
         let percent = PersonTrajectoryNormalization.percentOfDocuments.pickerLabel
         let decade = app("analytics.axis.decade")
         document.export(trajectoriesTitle)
         let plate = document.plate(Self.personStatement(title: trajectoriesTitle, periodGrain: decade,
                                                         valueMode: percent,
                                                         figure: .trajectories(byDecade: true, isNormalized: true)))
-        document.csv(Self.personStatement(title: trajectoriesTitle, periodGrain: decade, valueMode: percent,
-                                          extra: PersonAnalyticsExport.decadeShareCaveat(byDecade: true,
-                                                                                         isNormalized: true)),
+        document.csv(Self.personStatement(title: trajectoriesTitle, periodGrain: decade, valueMode: percent),
                      plate: plate)
         ExportProof.check(document.text, file: "person-analytics.md")
     }

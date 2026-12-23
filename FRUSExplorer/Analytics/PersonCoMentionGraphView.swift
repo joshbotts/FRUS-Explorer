@@ -152,13 +152,11 @@ final class PersonCoMentionGraphViewModel {
         hoveredPartnerId = nil
     }
 
-    /// The footer sentence shown while `capApplied` (#1385): "Showing the top 24 co-mentioned
-    /// people (of 25+) by shared-document count."
-    ///
-    /// `totalPartnerCount` is the probe's lower bound, so here it always reads `partnerLimit + 1`
-    /// and the "+" is the whole of what the view knows: that there are more.
+    /// The footer sentence shown while `capApplied`: "These are the 24 people who share the most
+    /// documents with the focus person. There are more. …" That there are more is the whole of what
+    /// the view knows, since `totalPartnerCount` is the probe's lower bound.
     var capDisclosure: String {
-        PersonCoMentionNetwork.capDisclosure(partnerCount: partners.count, totalPartnerCount: totalPartnerCount)
+        PersonCoMentionNetwork.capDisclosure(partnerCount: partners.count)
     }
 
     /// Pinch-to-zoom magnification applied to the canvas; `1.0` is neutral.
@@ -1148,9 +1146,9 @@ struct PersonCoMentionGraphView: View {
             } else {
                 Text(CountCopy.phrase(vm.partners.count,
                                       one: String(localized: "personCoMention.cap.all.one",
-                                                  defaultValue: "Showing %@ co-mentioned person, sized by shared documents. Edge thickness = documents mentioning both."),
+                                                  defaultValue: "One person shares a document with the focus person. A thicker line means more documents that name both people."),
                                       many: String(localized: "personCoMention.cap.all.many",
-                                                   defaultValue: "Showing all %@ co-mentioned people, sized by shared documents. Edge thickness = documents mentioning both.")))
+                                                   defaultValue: "These are all %@ people who share a document with the focus person. A thicker line means more documents that name both people.")))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }

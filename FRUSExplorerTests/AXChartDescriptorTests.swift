@@ -184,20 +184,20 @@ struct AXChartDescriptorShapeTests {
             title: "Mention Trajectories", periodColumn: "Year",
             series: [
                 (rollupId: 1, name: "Acheson", points: [
-                    (period: 1949, mentions: 10, mentioningDocs: 8, datedTotal: 100, plotted: 10),
-                    (period: 1950, mentions: 20, mentioningDocs: 15, datedTotal: 120, plotted: 20)]),
+                    (period: 1949, documents: 10, datedTotal: 100, plotted: 10),
+                    (period: 1950, documents: 20, datedTotal: 120, plotted: 20)]),
                 (rollupId: 2, name: "Dulles", points: [
-                    (period: 1949, mentions: 5, mentioningDocs: 4, datedTotal: 100, plotted: 5)]),
+                    (period: 1949, documents: 5, datedTotal: 100, plotted: 5)]),
             ], isNormalized: false)
 
         let split = AXChartDescriptorBuilder.seriesSplit(
-            from: table, seriesColumn: 0, labelColumn: 2, valueColumn: 6)
+            from: table, seriesColumn: 0, labelColumn: 2, valueColumn: 5)
         #expect(split?.map(\.name) == ["Acheson", "Dulles"], "first-appearance order")
         #expect(split?.first?.points.map(\.y) == [10, 20])
         #expect(split?.last?.points.map(\.y) == [5])
 
         // The zig-zag the split exists to prevent: fed whole, the table still parses.
-        let whole = AXChartDescriptorBuilder.points(from: table, labelColumn: 2, valueColumn: 6)
+        let whole = AXChartDescriptorBuilder.points(from: table, labelColumn: 2, valueColumn: 5)
         #expect(whole?.count == 3, "which is why splitBySeriesColumn is mandatory for this chart")
     }
 
@@ -226,7 +226,7 @@ struct AXChartDescriptorShapeTests {
         let table = AnalyticsChartTables.personRankingTable(
             title: "Most-Mentioned People",
             rows: [(rollupId: 7, name: "Kissinger, Henry", axisLabel: "Kissinger, Henry",
-                    mentions: 3200)])
+                    documents: 3200)])
         let points = AXChartDescriptorBuilder.points(from: table, labelColumn: 2, valueColumn: 4)
         #expect(points?.first?.label == "Kissinger, Henry")
         #expect(points?.first?.y == 3200)
@@ -711,16 +711,15 @@ struct AnalyticsAudioGraphTests {
     // MARK: Person Analytics
 
     private typealias Person = (rollupId: Int, name: String,
-                                points: [(period: Int, mentions: Int, mentioningDocs: Int?,
-                                          datedTotal: Int?, plotted: Double)])
+                                points: [(period: Int, documents: Int, datedTotal: Int?, plotted: Double)])
 
     /// Acheson at 12.4% and 12%, Dulles at 6.25%: shares as the trajectory holds them, fractions.
     private static let shares: [Person] = [
         (rollupId: 1, name: "Acheson", points: [
-            (period: 1949, mentions: 40, mentioningDocs: 31, datedTotal: 250, plotted: 0.124),
-            (period: 1950, mentions: 70, mentioningDocs: 60, datedTotal: 500, plotted: 0.12)]),
+            (period: 1949, documents: 31, datedTotal: 250, plotted: 0.124),
+            (period: 1950, documents: 60, datedTotal: 500, plotted: 0.12)]),
         (rollupId: 2, name: "Dulles", points: [
-            (period: 1949, mentions: 1, mentioningDocs: 1, datedTotal: 16, plotted: 0.0625)]),
+            (period: 1949, documents: 1, datedTotal: 16, plotted: 0.0625)]),
     ]
 
     @Test("Where decimals take a comma, the trajectory table prints 12,4 and the Audio Graph plays 12.4")
@@ -728,11 +727,11 @@ struct AnalyticsAudioGraphTests {
         let table = AnalyticsChartTables.personTrajectoryTable(
             title: "Mention Trajectories", periodColumn: "Year", series: Self.shares,
             isNormalized: true, locale: Self.german)
-        #expect(table.rows.map { $0.cells[6] } == ["12,4", "12", "6,2"])
+        #expect(table.rows.map { $0.cells[5] } == ["12,4", "12", "6,2"])
 
         // What the descriptor played: the split the chart's site names, read back.
         let readBack = try #require(AXChartDescriptorBuilder.seriesSplit(
-            from: table, seriesColumn: 0, labelColumn: 2, valueColumn: 6))
+            from: table, seriesColumn: 0, labelColumn: 2, valueColumn: 5))
         #expect(readBack.map { $0.points.map(\.y) } == [[124, 12], [62]])
 
         let graph = try #require(table.audioGraph)
@@ -740,19 +739,19 @@ struct AnalyticsAudioGraphTests {
         #expect(graph.series.map { $0.points.map(\.y) } == [[12.4, 12], [6.2]])
         #expect(graph.series.map { $0.points.map(\.x) } == [[1949, 1950], [1949]])
         #expect(graph.xLabel == "Year")
-        #expect(graph.yLabel == table.columns[6])
+        #expect(graph.yLabel == table.columns[5])
         #expect(try described(table) == [[12.4, 12], [6.2]])
         #expect(try built(table).series.map { $0.name } == ["Acheson", "Dulles"])
     }
 
-    @Test("In raw mentions, and where decimals take a point, the trajectory graph is its columns")
+    @Test("In counts of documents, and where decimals take a point, the trajectory graph is its columns")
     func theTrajectoryGraphIsItsColumns() throws {
         let counts: [Person] = [
             (rollupId: 1, name: "Acheson", points: [
-                (period: 1949, mentions: 10, mentioningDocs: 8, datedTotal: 100, plotted: 10),
-                (period: 1950, mentions: 1_204, mentioningDocs: 900, datedTotal: 9_000, plotted: 1_204)]),
+                (period: 1949, documents: 10, datedTotal: 100, plotted: 10),
+                (period: 1950, documents: 1_204, datedTotal: 9_000, plotted: 1_204)]),
             (rollupId: 2, name: "Dulles", points: [
-                (period: 1949, mentions: 5, mentioningDocs: 4, datedTotal: 100, plotted: 5)]),
+                (period: 1949, documents: 5, datedTotal: 100, plotted: 5)]),
         ]
         var compared = 0
         for (series, isNormalized) in [(counts, false), (Self.shares, true)] {
@@ -760,7 +759,7 @@ struct AnalyticsAudioGraphTests {
                 title: "Mention Trajectories", periodColumn: "Year", series: series,
                 isNormalized: isNormalized, locale: Self.american)
             let split = try #require(AXChartDescriptorBuilder.seriesSplit(
-                from: table, seriesColumn: 0, labelColumn: 2, valueColumn: 6))
+                from: table, seriesColumn: 0, labelColumn: 2, valueColumn: 5))
             #expect(table.audioGraph?.series.map(\.name) == split.map(\.name))
             #expect(table.audioGraph?.series.map(\.points) == split.map(\.points), "normalized \(isNormalized)")
             compared += 1
@@ -792,16 +791,16 @@ struct AnalyticsAudioGraphTests {
     func twoPeopleOfOneNameAreTwoSeries() throws {
         let namesakes: [Person] = [
             (rollupId: 7, name: "Smith, John", points: [
-                (period: 1949, mentions: 3, mentioningDocs: 3, datedTotal: 100, plotted: 3),
-                (period: 1950, mentions: 4, mentioningDocs: 4, datedTotal: 100, plotted: 4)]),
+                (period: 1949, documents: 3, datedTotal: 100, plotted: 3),
+                (period: 1950, documents: 4, datedTotal: 100, plotted: 4)]),
             (rollupId: 9, name: "Smith, John", points: [
-                (period: 1949, mentions: 8, mentioningDocs: 8, datedTotal: 100, plotted: 8)]),
+                (period: 1949, documents: 8, datedTotal: 100, plotted: 8)]),
         ]
         let table = AnalyticsChartTables.personTrajectoryTable(
             title: "Mention Trajectories", periodColumn: "Year", series: namesakes,
             isNormalized: false, locale: Self.american)
         let split = try #require(AXChartDescriptorBuilder.seriesSplit(
-            from: table, seriesColumn: 0, labelColumn: 2, valueColumn: 6))
+            from: table, seriesColumn: 0, labelColumn: 2, valueColumn: 5))
         #expect(split.map { $0.points.map(\.y) } == [[3, 4, 8]], "one series that ran 1949, 1950, 1949")
         #expect(try described(table) == [[3, 4], [8]])
     }
@@ -1124,11 +1123,11 @@ struct CategoricalAudioGraphPointTests {
         // Person Analytics' ranking, read by the columns its chart states.
         let people = AnalyticsChartTables.personRankingTable(
             title: "Most-Mentioned People",
-            rows: [(rollupId: 7, name: "Kissinger, Henry", axisLabel: "Kissinger, Henry", mentions: 3_200),
-                   (rollupId: 9, name: "Rusk, Dean", axisLabel: "Rusk, Dean", mentions: 2_100)])
+            rows: [(rollupId: 7, name: "Kissinger, Henry", axisLabel: "Kissinger, Henry", documents: 3_200),
+                   (rollupId: 9, name: "Rusk, Dean", axisLabel: "Rusk, Dean", documents: 2_100)])
         let ranked = try #require(AXChartDescriptorBuilder.points(from: people, labelColumn: 2, valueColumn: 4))
         let ranking = try #require(AXChartDescriptorBuilder.descriptor(
-            title: people.title, xLabel: "Person", yLabel: "Mentions", points: ranked))
+            title: people.title, xLabel: "Person", yLabel: "Documents", points: ranked))
         #expect(try categories(ranking) == ["Kissinger, Henry", "Rusk, Dean"])
         #expect(held(ranking).first?.map(\.category) == ["Kissinger, Henry", "Rusk, Dean"])
     }

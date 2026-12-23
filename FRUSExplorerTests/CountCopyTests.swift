@@ -205,8 +205,9 @@ struct CountCopySiteTests {
     /// count past 999 ungrouped, as `%lld` prints it.
     @Test("A person's row tells VoiceOver one mention in the singular, and groups many")
     func personRowSpokenMentions() {
-        #expect(PersonIndexView.spokenMentionCount(1) == "1 mention")
-        #expect(PersonIndexView.spokenMentionCount(12_067) == "\(Self.big) mentions")
+        // The index counts a document once for each person it names, so the number is of documents (answer 838).
+        #expect(PersonIndexView.spokenMentionCount(1) == "1 document")
+        #expect(PersonIndexView.spokenMentionCount(12_067) == "\(Self.big) documents")
     }
 
     /// A source's Archival Neighbors on a volume's page, to VoiceOver (row L110, L103's §5): "1 indexed documents" where
@@ -1040,13 +1041,14 @@ struct ArchivalOneCountTests {
 ///   1.0 — 2026-09-25: #1382
 ///   1.1 — 2026-09-25: #1380 — the caption says "Select a person", which reads on the Mac too
 ///   1.2 — 2026-09-30: lane WB — the caption says "tagged mentions", the owner's wording
+///   1.3 — 2026-12-23: row L176 (answer 838) — the caption counts documents
 struct YearCopyTests {
 
     /// The caption's two bounds, ungrouped, with the platform's grouping proven live beside them.
     @Test("The Most-Mentioned caption prints its years ungrouped")
     func rankingSubtitleHasNoGroupingSeparator() {
         let caption = PersonAnalyticsCopy.rankingSubtitle(1940...1992)
-        #expect(caption == "Top people by tagged mentions in dated documents, 1940–1992. Select a person to compare them below.",
+        #expect(caption == "The people tagged in the most dated documents, 1940–1992. Select a person to compare them below.",
                 "\(caption)")
         // The sentence has a comma of its own, so the check is for a separator inside a year.
         #expect(!caption.contains("1,9"), "\(caption)")
