@@ -77,12 +77,12 @@ struct CountsOfOneTests {
         }
     }
 
-    @Test("The Archival network's shared-documents measure says 1 document jointly supplied")
+    @Test("The Archival network's shared-documents measure says 1 shared document")
     func sharedDocumentsAtOne() {
         #expect(ArchivalEdgeMeasure.sharedDocuments.detail(shared: 3, documents: 1)
-                == "1 document jointly supplied")
+                == "1 shared document")
         #expect(ArchivalEdgeMeasure.sharedDocuments.detail(shared: 3, documents: 2)
-                == "2 documents jointly supplied")
+                == "2 shared documents")
     }
 
     @Test("The cross-reference graph's cluster nodes tell VoiceOver 1 document")
@@ -96,8 +96,8 @@ struct CountsOfOneTests {
         let dated = DisplayNode(id: "date/1962-03",
                                 kind: .dateCluster(label: "March 1962", count: 1, memberKeys: ["frus1961-63v05/d1"]),
                                 metadata: nil, isDownloaded: true)
-        #expect(inbound.accessibilityLabel == "1 inbound document from volume frus1961-63v05")
-        #expect(outbound.accessibilityLabel == "1 outbound document to volume frus1961-63v05")
+        #expect(inbound.accessibilityLabel == "1 inbound document from frus1961-63v05")
+        #expect(outbound.accessibilityLabel == "1 outbound document to frus1961-63v05")
         #expect(dated.accessibilityLabel == "1 document around March 1962 — expands")
     }
 }

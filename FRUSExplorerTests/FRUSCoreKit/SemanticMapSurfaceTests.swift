@@ -931,7 +931,7 @@ struct SemanticMapSurfaceTests {
                 // actually use more of them than it names, and must carry a caption that says so.
                 #expect(used.count > legend.count,
                         "\(lens.displayName) says it cannot name its colours, but it names them all")
-                #expect(lens.caption != nil,
+                #expect(lens.caption(namesRegions: false) != nil && lens.caption(namesRegions: true) != nil,
                         "\(lens.displayName) under-names its colours and offers no explanation")
             }
         }
@@ -994,7 +994,7 @@ struct SemanticMapSurfaceTests {
         }
         #expect(dominant.count > 400 && pluralityOnly > 0, "coloured \(dominant.count), plurality-only \(pluralityOnly)")
 
-        let caption = try #require(SemanticMapLens.provenance.caption)
+        let caption = try #require(SemanticMapLens.provenance.caption(namesRegions: false))
         let figures = caption.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
         #expect(figures == [pluralityOnly, dominant.count], """
             The caption prints \(figures); the bundled index gives \(pluralityOnly) of \
@@ -1991,13 +1991,13 @@ struct SemanticMapExportTests {
         let flagged = SemanticMapExport.provenance(
             index: index(), scopeLabel: nil, scopedDocumentCount: nil,
             lens: .provenance, indexedVolumeCount: 1)
-        let caption = try #require(SemanticMapLens.provenance.caption)
+        let caption = try #require(SemanticMapLens.provenance.caption(namesRegions: false))
         #expect(flagged.extraCaveats.contains { $0 == caption })
         #expect(flagged.extraCaveats.joined(separator: " ").contains("plurality"))
 
         // `.era` has no caption, and must not acquire one — an empty caveat line would read as a
         // qualification the lens does not make.
-        #expect(SemanticMapLens.era.caption == nil)
+        #expect(SemanticMapLens.era.caption(namesRegions: false) == nil && SemanticMapLens.era.caption(namesRegions: true) == nil)
         let plain = SemanticMapExport.provenance(
             index: index(), scopeLabel: nil, scopedDocumentCount: nil,
             lens: .era, indexedVolumeCount: 1)
@@ -2050,10 +2050,44 @@ struct SemanticMapExportTests {
             ).extraCaveats.joined(separator: " ")
         }
         // 3 regions in the fixture index.
-        #expect(caveats(labelled: 2).contains("2 of 3"))
+        #expect(caveats(labelled: 2).contains("Region names shown: the 2 of 3 that fit this figure. FRUS Explorer’s own window may show others."))
+        #expect(caveats(labelled: 1).contains("Region names shown: the 1 of 3 that fits this figure."))
+        #expect(caveats(labelled: 3).contains("Region names shown: all 3."))
         // A slice draws no labels at all; `sliceDescription` explains that, and a "0 of 3" line
         // would contradict it by implying names were selected and none fitted.
         #expect(!caveats(labelled: 0).contains("Region names shown"))
+    }
+
+    /// Row L176 (the owner's answer 831). 140 regions share 15 colors, so no color names a region. Only a figure of the
+    /// map with names on it can send a reader to them.
+    @Test("The regions' lens sends a reader to the names where there are some, and elsewhere says that a color doesn't name a region")
+    func regionColorsGoByTheNamesWhereThereAreSome() {
+        let byName = "Each color marks several regions, so go by the names on the map."
+        let alone = "Each color marks several of the semantic map’s regions, so a color alone does not say which."
+        #expect(SemanticMapLens.cluster.caption(namesRegions: true) == byName)
+        #expect(SemanticMapLens.cluster.caption(namesRegions: false) == alone)
+        func caveats(slice: Bool = false, labelled: Int?) -> [String] {
+            SemanticMapExport.provenance(
+                index: index(), scopeLabel: nil, scopedDocumentCount: nil, lens: .cluster, indexedVolumeCount: 1,
+                slice: slice ? (from: "a", to: "b") : nil,
+                frame: labelled.map {
+                    SemanticMapExport.FigureFrame(camera: SemanticMapCamera(centre: .zero, halfExtent: 4_000),
+                                                  size: CGSize(width: 1144, height: 900), labelledRegionCount: $0,
+                                                  positions: [.zero], scopeFlags: nil)
+                }).extraCaveats
+        }
+        #expect(caveats(labelled: 2).last { $0.hasPrefix("Each color") } == byName)
+        #expect(caveats(labelled: 0).last { $0.hasPrefix("Each color") } == alone, "a figure zoomed in past every name")
+        #expect(caveats(labelled: nil).last { $0.hasPrefix("Each color") } == alone, "the regions table")
+        #expect(caveats(slice: true, labelled: 0).last { $0.hasPrefix("Each color") } == alone, "a slice")
+    }
+
+    /// "Grouped by: Documents" stood over a table with a row for each region.
+    @Test("The regions table is grouped by region")
+    func regionsTableIsGroupedByRegion() {
+        let table = SemanticMapExport.provenance(index: index(), scopeLabel: nil, scopedDocumentCount: nil, lens: .cluster,
+                                                 indexedVolumeCount: 1)
+        #expect(table.axisLabel == "Region")
     }
 
     /// Fully zoomed out, the honest sentence is that nothing is cropped — not a span in units

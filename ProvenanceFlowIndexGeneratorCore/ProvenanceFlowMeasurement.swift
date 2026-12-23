@@ -17,6 +17,7 @@ import Foundation
 import GeneratorKit
 import SourceExplorerExportGeneratorCore
 import SourceNoteKit
+import TEIHeaderKit
 
 /// The two measurements #831 gates its own scope on — run BEFORE any surface exists.
 ///
@@ -53,29 +54,24 @@ public enum ProvenanceFlowMeasurement {
         return bands.count - 1
     }
 
-    /// Volume → coverage-midpoint band, by the same `(earliest + latest) / 2` rule
-    /// `CollectionRelations.midpointYear` uses.
+    /// Volume → the band its middle year falls in, by the rule the app places volumes by (`VolumeYears`).
     static func bandByVolume(manifestPath: String) throws -> [String: Int] {
         struct Entry: Decodable {
             let volumeId: String
             struct Range: Decodable { let earliest: String?; let latest: String? }
+            let title: String?
+            let subseries: String?
             let dateRange: Range?
         }
         let entries = try JSONDecoder().decode(
             [Entry].self, from: Data(contentsOf: URL(fileURLWithPath: manifestPath)))
         var out: [String: Int] = [:]
         for e in entries {
-            let first = year(in: e.dateRange?.earliest)
-            let last = year(in: e.dateRange?.latest)
-            guard let a = first ?? last, let b = last ?? first else { continue }
-            out[e.volumeId] = band(forMidpoint: (min(a, b) + max(a, b)) / 2)
+            guard let years = VolumeYears(title: e.title ?? "", subseries: e.subseries ?? "",
+                                          earliest: e.dateRange?.earliest, latest: e.dateRange?.latest) else { continue }
+            out[e.volumeId] = band(forMidpoint: years.middle)
         }
         return out
-    }
-
-    private static func year(in iso: String?) -> Int? {
-        guard let iso, iso.count >= 4 else { return nil }
-        return Int(iso.prefix(4))
     }
 
     struct Pair: Hashable { let from: String; let to: String }

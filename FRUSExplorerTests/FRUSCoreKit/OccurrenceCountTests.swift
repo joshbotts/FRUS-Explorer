@@ -140,6 +140,22 @@ struct OccurrenceAvailabilityTests {
             #expect(seen.insert(text).inserted, "\(reason) repeats another reason's wording")
         }
     }
+
+    /// Row L176 (the owner's answer 836): each gave a reason and left out what the chart shows in its place.
+    @Test("A reason a reader meets says that the chart counts documents")
+    func reasonsSayWhatTheChartCounts() {
+        typealias Reason = OccurrenceAvailability.Reason
+        #expect(Reason.compositeQuery.explanation
+            == "The app counts occurrences for one word at a time, so this chart counts documents.")
+        #expect(Reason.multiTermOperand.explanation
+            == "The app can’t count the occurrences of a phrase, a wildcard, or a proximity search, so this chart counts documents.")
+        #expect(Reason.notASingleToken.explanation
+            == "The index splits this term into several words, so the app can’t count its occurrences. This chart counts documents.")
+        #expect(Reason.comparison.explanation == "A comparison counts documents, not occurrences.")
+        // The other two are never on screen: the exact-word page takes the chart's place, and a search that only
+        // leaves words out finds nothing.
+        #expect(Reason.allCases.count == 6)
+    }
 }
 
 // MARK: - OccurrenceCountServiceTests

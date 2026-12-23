@@ -706,7 +706,7 @@ struct LensChip: View {
         .accessibilityAddTraits(.updatesFrequently)
     }
 
-    /// `"Concepts"`, or `"Concepts · 1969–76 (era)"` when an era stood in.
+    /// `"Concepts"`, or `"Concepts · 1969–76 subseries"` when a subseries stood in.
     ///
     /// The qualifier is decision O-4-2 and is **not** cosmetic: without it a user reading a
     /// volume's cloud to decide whether to download it would be reading its era's
@@ -718,8 +718,8 @@ struct LensChip: View {
         case .subseriesFallback(let subseries):
             return String(
                 localized: "wordcloud.backdrop.chip.era",
-                defaultValue: "\(lens.shortLabel) · \(subseries) (era)",
-                comment: "Lens chip when a volume's own cloud was too thin and its era's vocabulary is shown instead"
+                defaultValue: "\(lens.shortLabel) · \(subseries.replacingOccurrences(of: "-", with: "–")) subseries",
+                comment: "Lens chip when a volume's own cloud was too thin and its subseries' vocabulary is shown instead"
             )
         }
     }

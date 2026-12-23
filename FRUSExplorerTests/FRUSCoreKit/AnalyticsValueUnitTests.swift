@@ -282,16 +282,16 @@ struct AnalyticsOccurrenceMeasureTests {
         #expect(occ.matchedPhrase(count: 92) != doc.matchedPhrase(count: 92))
         #expect(occ.accessibilityPhrase(count: 92) != doc.accessibilityPhrase(count: 92))
         #expect(occ.pickerLabel != doc.pickerLabel)
-        // The stem caveat has to be in the axis label itself: it is the only place a reader of an
-        // exported figure can learn that "containment" counted "container" too.
-        #expect(occ.axisLabel.lowercased().contains("stem"))
+        // That every form counts has to be in the axis label itself: a figure and a table travel without
+        // the ⓘ, whose word for it is a stem (row L176).
+        #expect(occ.axisLabel == "Occurrences (every form)")
         // And the export header must not collide with the word cloud's own "Occurrences" column,
         // which counts NLTagger lemmas over body_text only. Read from the table the cloud's CSV is
         // built from, which since #1483 declares the column under a key of its own.
         let cloudColumns = AnalyticsChartTables.wordCloudTable(title: "T", terms: [], totalTokens: 0).columns
         #expect(cloudColumns.count == 3)
         #expect(!cloudColumns.contains(occ.exportColumnHeader))
-        #expect(occ.exportColumnHeader == "Occurrences (index stems)")
+        #expect(occ.exportColumnHeader == occ.axisLabel, "a figure and its table name one thing two ways")
     }
 }
 
@@ -401,7 +401,7 @@ struct AnalyticsSavedOccurrencesTests {
                 isNormalized: false, normalizationMode: .raw, unit: unit
             ).methodText(for: AnalyticsProvenance.Host(appVersion: "1.1.1"))
         }
-        #expect(method(.documents).contains("A share is that period’s matching documents"))
+        #expect(method(.documents).contains("A share is the period’s matching documents divided by all of its documents in the volumes counted"))
         #expect(!method(.occurrences).contains("A share is"), "\(method(.occurrences))")
         for unit in AnalyticsValueUnit.allCases {
             #expect(method(unit).contains("Values: Raw count"), "\(unit)")

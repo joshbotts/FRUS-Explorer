@@ -216,6 +216,12 @@ struct CrossReferenceGraphTests {
 
         let clusterNodes = nodes.filter(\.isCluster)
         #expect(clusterNodes.count == 3)
+        // A cluster names its volume as the host does, and by its id where the host has no name (row L176).
+        let named = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
+            graph: graph, centralKey: centralKey, expandedClusterKeys: [], downloadedVolumeIds: [],
+            volumeName: { $0 == "vol-a" ? "FRUS, 1969–1976, vol. I" : nil }).nodes.filter(\.isCluster).map(\.accessibilityLabel)
+        #expect(named.contains("12 inbound documents from FRUS, 1969–1976, vol. I") && named.contains("12 inbound documents from vol-b"),
+                "\(named)")
 
         // All cluster keys present as edges to central
         #expect(edges.count == 3)
@@ -389,10 +395,9 @@ struct CrossReferenceGraphTests {
         #expect(extDisplayEdge?.context == "Extended context for testing.",
                 "Edge context must be preserved for extended edges")
 
-        // Extended node must have a non-empty accessibility label.
+        // VoiceOver says how far away it is as the Depth control does (row L176: it said "Degree 2:").
         if let extN = extNode {
-            #expect(!extN.accessibilityLabel.isEmpty,
-                    "Extended node must have a non-empty accessibility label")
+            #expect(extN.accessibilityLabel == "2 hops: \(extN.metadata?.header ?? extN.id)", "\(extN.accessibilityLabel)")
         }
     }
 
@@ -1290,7 +1295,7 @@ struct VolumeConnectionHoverSelectionTests {
 
         let vm = VolumeConnectionGraphViewModel(centralVolumeId: "frus1961-63v01")
         vm.hoverChanged(a, hovering: true)
-        await vm.load(from: store)
+        await vm.load(from: store, naming: { _ in nil })
         #expect(vm.error == nil)
         #expect(vm.hoveredPartnerId == nil)
         #expect(vm.displayedPartnerId == nil)
@@ -1338,6 +1343,7 @@ struct VolumeConnectionHoverSelectionTests {
 ///          `clearSelection()`
 ///   1.2 — 2026-10-01: #1517 — the empty canvas is laid on both platforms, as the shared
 ///          `GraphEmptyCanvas`, and only the Mac's clears on a click
+///   1.3 — 2026-12-23 (row L176): each load names the volumes it brings
 @MainActor
 struct VolumeConnectionGraphRecentreTests {
 
@@ -1366,6 +1372,11 @@ struct VolumeConnectionGraphRecentreTests {
     /// The four fixture volumes' manifest entries.
     private var entries: [VolumeManifestEntry] {
         [opening, explored, further, lastSorted].map(entry)
+    }
+
+    /// The catalogue's answer for a volume, as the view hands it to a load.
+    private func catalogued(_ volumeId: String) -> VolumeManifestEntry? {
+        entries.first { $0.volumeId == volumeId }
     }
 
     /// A store whose cross-references give the opening volume the partners `explored` and
@@ -1411,16 +1422,19 @@ struct VolumeConnectionGraphRecentreTests {
         let (dir, store) = try makeStore()
         defer { try? FileManager.default.removeItem(at: dir) }
         let graph = VolumeConnectionGraphViewModel(centralVolumeId: opening)
-        await graph.load(from: store)
+        await graph.load(from: store, naming: catalogued)
         try #require(graph.error == nil && graph.partnerVolumeIds == [explored, lastSorted],
                      "fixture: \(graph.error ?? "no error"), partners \(graph.partnerVolumeIds)")
+        #expect(graph.name(of: further) == further, "a volume the graph doesn't reach was named")
         #expect(graph.centreTitle(in: entries) == "Title \(opening)")
 
         // The reader clicks the explored volume, and a hover lingers on the last-sorted one.
         graph.toggleSelection(explored)
         graph.hoverChanged(lastSorted, hovering: true)
         // Explore connections, in the panel.
-        await graph.recenterOn(volumeId: explored, from: store)
+        await graph.recenterOn(volumeId: explored, from: store, naming: catalogued)
+        #expect(graph.allVolumeIds.allSatisfy { graph.name(of: $0) == ReaderCopy.volumeName($0, entry: entry($0)) },
+                "the new graph's volumes read \(graph.allVolumeIds.map(graph.name(of:)))")
         #expect(graph.partnerVolumeIds == [opening, further, lastSorted], "fixture: the graph did not re-centre")
         #expect(graph.centreTitle(in: entries) == "Title \(explored)",
                 "after Explore connections the title reads \(graph.centreTitle(in: entries)), the graph is on \(graph.centralVolumeId)")
@@ -1429,20 +1443,20 @@ struct VolumeConnectionGraphRecentreTests {
 
         // A second Explore goes one further.
         graph.toggleSelection(further)
-        await graph.recenterOn(volumeId: further, from: store)
+        await graph.recenterOn(volumeId: further, from: store, naming: catalogued)
         #expect(graph.centreTitle(in: entries) == "Title \(further)",
                 "after a second Explore the title reads \(graph.centreTitle(in: entries)), the graph is on \(graph.centralVolumeId)")
         #expect(graph.displayedPartnerId == nil)
 
         // Back, twice — each over a pin or a hover.
         graph.hoverChanged(explored, hovering: true)
-        await graph.navigateBack(from: store)
+        await graph.navigateBack(from: store, naming: catalogued)
         #expect(graph.centreTitle(in: entries) == "Title \(explored)",
                 "after Back the title reads \(graph.centreTitle(in: entries)), the graph is on \(graph.centralVolumeId)")
         #expect(graph.selectedPartnerId == nil && graph.hoveredPartnerId == nil,
                 "Back opened with \(graph.displayedPartnerId ?? "nothing") in the panel")
         graph.toggleSelection(lastSorted)
-        await graph.navigateBack(from: store)
+        await graph.navigateBack(from: store, naming: catalogued)
         #expect(graph.centreTitle(in: entries) == "Title \(opening)",
                 "after the second Back the title reads \(graph.centreTitle(in: entries)), the graph is on \(graph.centralVolumeId)")
         #expect(graph.selectedPartnerId == nil && graph.hoveredPartnerId == nil,
@@ -1456,8 +1470,8 @@ struct VolumeConnectionGraphRecentreTests {
         let (dir, store) = try makeStore()
         defer { try? FileManager.default.removeItem(at: dir) }
         let graph = VolumeConnectionGraphViewModel(centralVolumeId: opening)
-        await graph.load(from: store)
-        await graph.recenterOn(volumeId: explored, from: store)
+        await graph.load(from: store, naming: catalogued)
+        await graph.recenterOn(volumeId: explored, from: store, naming: catalogued)
         let withoutTheCentre = entries.filter { $0.volumeId != explored }
         #expect(graph.centreTitle(in: withoutTheCentre) == explored,
                 "a centre with no manifest entry is titled \(graph.centreTitle(in: withoutTheCentre))")
@@ -1595,23 +1609,72 @@ struct VolumeConnectionGraphRecentreTests {
 ///          placed, on the one plate, which no partner label overlaps
 ///   1.3 — 2026-10-01: #1434 — an animated layout labels only the central volume until its last
 ///          pass (`GraphLayoutFrames`), and a layout settled at once never holds the labels back
+///   1.4 — 2026-12-23 (row L176, the owner's answer 838): the labels are volumes' names, on one line or two, and stay
+///          inside the canvas; the laid-out graphs hold volumes of the catalogue, with their names
 @MainActor
 struct VolumeConnectionLabelTests {
 
-    @Test("The shipped limit draws every bundled volume id whole, and marks a longer id's cut")
-    func theShippedLimitDrawsEveryBundledVolumeIdWhole() throws {
+    /// The bundled catalogue.
+    private static func catalogue() throws -> [VolumeManifestEntry] {
         let url = try #require(Bundle.main.url(forResource: "manifest", withExtension: "json"))
         let entries = try JSONDecoder().decode([VolumeManifestEntry].self, from: Data(contentsOf: url))
-        #expect(entries.count > 500, "read \(entries.count) manifest entries")
-        let limit = VolumeConnectionGraphViewModel.labelLimit
-        let cut = entries.map(\.volumeId).filter { GraphNodeLabels.shortLabel($0, limit: limit) != $0 }
-        #expect(cut.isEmpty, "\(cut.count) volume id(s) drawn cut, e.g. \(cut.prefix(5))")
-        // An id longer than any in the manifest — a side-loaded volume's, say — is cut hard, since
-        // an id has no spaces, and the cut is marked.
-        let long = "frus1969-76v99-longer-than-any-id"
-        let drawn = GraphNodeLabels.shortLabel(long, limit: limit)
-        #expect(drawn.hasSuffix("…"))
-        #expect(drawn.count == limit)
+        try #require(entries.count > 500, "read \(entries.count) manifest entries")
+        return entries
+    }
+
+    /// Row L176. The label was the id, and the canvas has room for a name: 33 of the 553 take a second line, and none is
+    /// cut, so no two volumes in a graph read alike.
+    @Test("Every volume of the catalogue is labelled with its whole name, on two lines at most, and no two alike")
+    func everyVolumeIsLabelledWithItsWholeName() throws {
+        let entries = try Self.catalogue()
+        let central = try #require(entries.first).volumeId
+        let vm = VolumeConnectionGraphViewModel(centralVolumeId: central)
+        vm.outboundEdges = entries.dropFirst().map {
+            VolumeConnectionEdge(sourceVolumeId: central, targetVolumeId: $0.volumeId, count: 1)
+        }
+        let byId = Dictionary(uniqueKeysWithValues: entries.map { ($0.volumeId, $0) })
+        vm.nameVolumes(from: { byId[$0] })
+        var labels: Set<String> = []
+        for entry in entries {
+            let name = ReaderCopy.volumeName(entry.volumeId, entry: entry)
+            #expect(vm.name(of: entry.volumeId) == name)
+            let lines = vm.labelLines(for: entry.volumeId)
+            #expect(lines.count <= 2 && lines.allSatisfy { $0.count <= VolumeConnectionGraphViewModel.labelLimit }, "\(lines)")
+            #expect("FRUS, " + lines.joined(separator: " ") == name, "\(lines) for \(name)")
+            labels.insert(lines.joined(separator: " "))
+        }
+        #expect(labels.count == entries.count)
+        #expect(entries.count { vm.labelLines(for: $0.volumeId).count == 2 } == 33)
+        #expect(vm.labelLines(for: "frus1943v01") == ["1943, vol. I"])
+        #expect(vm.labelLines(for: "frus1969-76v38p1") == ["1969–1976, vol. XXXVIII, pt. 1"])
+        // After a comma where both lines then fit, and anywhere else where they wouldn't.
+        #expect(vm.labelLines(for: "frus1919Parisv08") == ["The Paris Peace Conference,", "1919, vol. VIII"])
+        #expect(vm.labelLines(for: "frus1945Berlinv02")
+                == ["The Conference of Berlin (The", "Potsdam Conference), 1945, vol. II"])
+    }
+
+    @Test("A volume the catalogue doesn't list is labelled by its id, cut and marked where it's longer than a line")
+    func aVolumeTheCatalogueDoesNotListIsLabelledByItsId() {
+        let vm = VolumeConnectionGraphViewModel(centralVolumeId: "mine")
+        let long = "frus1969-76v99-longer-than-any-id-of-the-series"
+        vm.outboundEdges = [VolumeConnectionEdge(sourceVolumeId: "mine", targetVolumeId: long, count: 1)]
+        vm.nameVolumes(from: { _ in nil })
+        #expect(vm.name(of: "mine") == "mine")
+        #expect(vm.labelLines(for: "mine") == ["mine"])
+        let drawn = vm.labelLines(for: long)
+        #expect(drawn.count == 1)
+        #expect(drawn[0].hasSuffix("…"))
+        #expect(drawn[0].count == VolumeConnectionGraphViewModel.labelLimit)
+    }
+
+    @Test("The panel says how often each volume cites the other, by name and with its count grouped")
+    func thePanelCountsReferencesByName() {
+        let volume = "FRUS, 1943, vol. I"
+        #expect(VolumeConnectionGraphView.referencesTo(volume, count: 1) == "1 reference to FRUS, 1943, vol. I")
+        #expect(VolumeConnectionGraphView.referencesTo(volume, count: 124) == "124 references to FRUS, 1943, vol. I")
+        #expect(VolumeConnectionGraphView.referencesFrom(volume, count: 1) == "1 reference from FRUS, 1943, vol. I")
+        #expect(VolumeConnectionGraphView.referencesFrom(volume, count: 1_204)
+                == "\(1_204.formatted()) references from FRUS, 1943, vol. I")
     }
 
     @Test("Labels are ranked: the central volume, the displayed partner, then partners by references")
@@ -1667,31 +1730,20 @@ struct VolumeConnectionLabelTests {
     }
 
     @Test("Over a layout the graph produces, the central volume is labelled on its plate, and no partner label touches a label, the plate or a disc",
-          arguments: [LayoutCase(canvas: CGSize(width: 700, height: 520), placed: 31),
-                      LayoutCase(canvas: CGSize(width: 360, height: 420), placed: 19)])
-    func aLaidOutGraphPlacesClearLabels(_ layoutCase: LayoutCase) {
-        // Forty-eight partners of one Nixon–Ford volume, half citing it and half cited by it, with the
-        // corpus's commonest id length (14 characters) — the ids the ten-character cut drew as one.
-        let central = "frus1969-76v17"
-        let vm = VolumeConnectionGraphViewModel(centralVolumeId: central)
-        let partners = (1...48).map { String(format: "frus1969-76v%02d", $0 + 17) }
-        vm.inboundEdges = partners.prefix(24).enumerated().map {
-            VolumeConnectionEdge(sourceVolumeId: $0.element, targetVolumeId: central, count: 48 - $0.offset)
-        }
-        vm.outboundEdges = partners.suffix(24).enumerated().map {
-            VolumeConnectionEdge(sourceVolumeId: central, targetVolumeId: $0.element, count: 24 - $0.offset)
-        }
+          arguments: [LayoutCase(canvas: CGSize(width: 700, height: 520), placed: 24),
+                      LayoutCase(canvas: CGSize(width: 360, height: 420), placed: 17)])
+    func aLaidOutGraphPlacesClearLabels(_ layoutCase: LayoutCase) throws {
+        let vm = try fortyNinePartnerGraph()
+        let central = vm.centralVolumeId
         // Reduce Motion settles the layout synchronously through the same `runPhysics` the view runs.
         vm.onCanvasSizeChanged(layoutCase.canvas, reduceMotion: true)
         #expect(vm.nodePositions.count == 49)
 
-        var sizes: [String: CGSize] = [:]
-        for id in vm.allVolumeIds {
-            sizes[id] = GraphNodeLabelTests.estimatedSize(vm.label(for: id),
-                                                          fontSize: id == central ? 9 : 8)
-        }
-        let requests = vm.labelRequests(sizes: sizes)
-        let placed = GraphNodeLabels.place(requests)
+        let requests = vm.labelRequests(sizes: labelSizes(vm))
+        let canvas = CGRect(origin: .zero, size: layoutCase.canvas)
+        let placed = GraphNodeLabels.place(requests, within: canvas)
+        #expect(placed.values.allSatisfy { $0.minX >= canvas.minX && $0.maxX <= canvas.maxX },
+                "a label runs off the canvas's side: \(placed.filter { $0.value.minX < canvas.minX || $0.value.maxX > canvas.maxX })")
 
         #expect(requests.count == 49)
         // Measured: in both layouts the central label keeps clear of every partner's disc. It is
@@ -1712,28 +1764,42 @@ struct VolumeConnectionLabelTests {
         #expect(violations.isEmpty, "\(violations.count) violation(s): \(violations.prefix(5))")
     }
 
-    /// A view model over the 49-node graph of `aLaidOutGraphPlacesClearLabels`, not yet laid out.
-    private func fortyNinePartnerGraph() -> VolumeConnectionGraphViewModel {
+    /// A view model over the 49-node graph the laid-out cases hold, not yet laid out: forty-eight partners of one
+    /// Nixon–Ford volume, half citing it and half cited by it. They're the first forty-eight others of 1969–1976 in the
+    /// catalogue, by id, so that the labels are the names the app draws.
+    private func fortyNinePartnerGraph() throws -> VolumeConnectionGraphViewModel {
+        let entries = try Self.catalogue()
         let central = "frus1969-76v17"
         let vm = VolumeConnectionGraphViewModel(centralVolumeId: central)
-        let partners = (1...48).map { String(format: "frus1969-76v%02d", $0 + 17) }
+        let partners = Array(entries.map(\.volumeId).filter { $0.hasPrefix("frus1969-76") && $0 != central }.sorted().prefix(48))
+        try #require(partners.count == 48)
         vm.inboundEdges = partners.prefix(24).enumerated().map {
             VolumeConnectionEdge(sourceVolumeId: $0.element, targetVolumeId: central, count: 48 - $0.offset)
         }
         vm.outboundEdges = partners.suffix(24).enumerated().map {
             VolumeConnectionEdge(sourceVolumeId: central, targetVolumeId: $0.element, count: 24 - $0.offset)
         }
+        let byId = Dictionary(uniqueKeysWithValues: entries.map { ($0.volumeId, $0) })
+        vm.nameVolumes(from: { byId[$0] })
         return vm
+    }
+
+    /// Each label's size as the canvas measures it, by `estimatedSize` rather than a font: its longer line across, and
+    /// its lines one under the other.
+    private func labelSizes(_ vm: VolumeConnectionGraphViewModel) -> [String: CGSize] {
+        Dictionary(uniqueKeysWithValues: vm.allVolumeIds.map { id in
+            let lines = vm.labelLines(for: id).map {
+                GraphNodeLabelTests.estimatedSize($0, fontSize: id == vm.centralVolumeId ? 9 : 8)
+            }
+            return (id, CGSize(width: lines.map(\.width).max() ?? 0, height: lines.map(\.height).reduce(0, +)))
+        })
     }
 
     @Test("While the layout animates only the central volume is labelled; its last pass places the settled labels (#1434)")
     func anAnimatedLayoutLabelsOnlyTheCentreUntilItSettles() async throws {
-        let vm = fortyNinePartnerGraph()
+        let vm = try fortyNinePartnerGraph()
         let central = vm.centralVolumeId
-        var sizes: [String: CGSize] = [:]
-        for id in vm.allVolumeIds {
-            sizes[id] = GraphNodeLabelTests.estimatedSize(vm.label(for: id), fontSize: id == central ? 9 : 8)
-        }
+        let sizes = labelSizes(vm)
         // What the canvas places on a frame drawn now: its own call, with the flag it reads.
         func drawn() -> [String: CGRect] {
             GraphNodeLabels.place(vm.labelRequests(sizes: sizes), settling: vm.isLayoutSettling)
@@ -1756,7 +1822,7 @@ struct VolumeConnectionLabelTests {
 
     @Test("A layout settled at once never holds the labels back, and it ends an animated one (#1434)")
     func aLayoutSettledAtOnceIsNeverSettling() async throws {
-        let vm = fortyNinePartnerGraph()
+        let vm = try fortyNinePartnerGraph()
         vm.onCanvasSizeChanged(CGSize(width: 700, height: 520), reduceMotion: true)
         #expect(!vm.isLayoutSettling)
         vm.onCanvasSizeChanged(CGSize(width: 640, height: 480), reduceMotion: false)
@@ -1784,8 +1850,20 @@ struct VolumeConnectionLabelTests {
 ///   1.2 — 2026-10-01: #1481 (lane GRAPH, the owner's decision D9) — the long-press menu's open item
 ///         reads "View Document" on iOS; `CodingStandardsAuditTests.macClickVariantsStayOffIOS`
 ///         holds the Mac's "Open in Main Window" apart
+///   1.3 — 2026-12-23 (row L176, the owner's answer 838): the paragraph on Depth, in the control's own words
 @Suite("Cross-reference graph — interaction help")
 struct CrossReferenceGraphHelpTests {
+
+    /// The paragraph said "1°", "2°" and "3°" beside a control whose choices are hops, and told an iPhone's reader to
+    /// resize a window.
+    @Test("The help explains Depth in the control's words, and only a window's reader is told to resize it")
+    @MainActor
+    func helpExplainsDepthInTheControlsWords() {
+        let phone = CrossReferenceGraphView.depthHelp(resizesWindow: false)
+        #expect(phone == "1 hop shows only direct references to and from the central document. 2 hops adds the neighbors of those documents. 3 hops extends one hop further.")
+        #expect(CrossReferenceGraphView.depthHelp(resizesWindow: true)
+                == phone + " Resize the window to see denser graphs more clearly.")
+    }
 
     @Test("On iOS the graph's help says tap, long-press and pinch, and never click (#1481)")
     @MainActor
@@ -2455,7 +2533,7 @@ struct CrossReferenceGraphCaptureTests {
         #expect(capture(graph).documentCount == 2)
         #expect(capture(graph, window: day("1900-01-01")...day("1900-12-31")).documentCount == 0)
         #expect(CrossReferenceGraphCapture.nothingToSave
-                == "The graph holds no document within the brushed dates, so there is nothing to save.")
+                == "The graph has no document in the dates you’ve chosen on the timeline, so there is nothing to save.")
     }
 
     @Test("A unit whose document the brushed range leaves out is not reported")
@@ -2506,6 +2584,10 @@ struct CrossReferenceGraphCaptureTests {
         #expect(label == "frus1952-54v02p1, Doc. 16")
         #expect(CrossReferenceGraphCapture.documentLabel(volumeId: "v", documentId: "ch4", documentNumber: nil)
                 == "v, ch4")
+        // Where the host names the volume, which the app does from its catalog (row L176).
+        #expect(CrossReferenceGraphCapture.documentLabel(
+            volumeId: "frus1952-54v02p1", volumeName: "FRUS, 1952–1954, vol. II, pt. 1", documentId: "d16", documentNumber: "16")
+                == "FRUS, 1952–1954, vol. II, pt. 1, Doc. 16")
         let taken = capture(threeHopGraph())
         let corpus = taken.workingCorpus(documentLabel: label, stamp: "Nov 27, 2026 at 10:41 AM")
         #expect(corpus.name == "Cross-references of frus1952-54v02p1, Doc. 16 — Nov 27, 2026 at 10:41 AM")

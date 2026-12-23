@@ -7,6 +7,7 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import Foundation
+import TEIHeaderKit
 
 /// The bundled aggregate of document source-note provenance by coverage decade (SA-3a).
 ///
@@ -19,13 +20,15 @@ import Foundation
 ///   2.0 — Session 2026-08-08 (#267): adds `byVolume`, the per-volume breakdown the runner
 ///          already accumulated and discarded. `byDecade` is unchanged and still authoritative
 ///          for the whole series
+///   2.1 — Session 2026-12-23 (L176, the owner's answer 793): a volume's decade goes by the years in its title, by
+///          TEIHeaderKit's `VolumeYears`, the rule the app places volumes by. The schema is unchanged
 public struct SourceProvenanceIndex: Codable, Sendable, Equatable {
 
     /// One coverage decade's provenance breakdown.
     public struct DecadeBucket: Codable, Sendable, Equatable {
         /// The decade's first year (e.g. `1910` for the 1910s).
         public let decade: Int
-        /// Total source notes parsed for volumes whose coverage midpoint falls in this decade.
+        /// Total source notes parsed for volumes whose middle year (`VolumeYears.middle`) falls in this decade.
         public let totalNotes: Int
         /// Number of distinct volumes contributing to this decade.
         public let volumeCount: Int
@@ -102,7 +105,7 @@ public struct SourceProvenanceIndex: Codable, Sendable, Equatable {
 // MARK: - Manifest decoding
 
 /// The minimal slice of a bundled `manifest.json` entry the generator needs: the volume
-/// id and its coverage date range (used to compute the coverage decade).
+/// id, and what its years are read from (its title, its subseries and its documents' dates).
 public struct ManifestVolumeEntry: Decodable, Sendable {
     /// The coverage span (ISO-8601 timestamps).
     public struct DateRange: Decodable, Sendable {
@@ -113,46 +116,23 @@ public struct ManifestVolumeEntry: Decodable, Sendable {
     }
     /// The stable volume id (e.g. `frus1920v01`).
     public let volumeId: String
+    /// The volume's full title, as its header gives it.
+    public let title: String?
+    /// The subseries' name (e.g. `1920`, `1969-76`).
+    public let subseries: String?
     /// The volume's coverage span, if present.
     public let dateRange: DateRange?
 }
 
 // MARK: - Coverage-decade bucketing
 
-/// Computes the coverage decade for a manifest date range: the decade containing the
-/// midpoint of the coverage span.
+/// The decade one volume's source notes count in: that of the middle year the volume covers, by the rule the
+/// app places every volume by (TEIHeaderKit's `VolumeYears`).
 ///
-/// Years are read the same way SA-1a/SA-1b read them — the leading four digits of the
-/// ISO string. The midpoint of `firstYear(earliest)...firstYear(latest)` is floored to
-/// the decade (`year - year % 10`). Returns `nil` when neither endpoint yields a year.
-///
-/// - Parameter range: The manifest coverage range.
-/// - Returns: The decade's first year (e.g. `1910`), or `nil`.
-public func coverageDecade(for range: ManifestVolumeEntry.DateRange?) -> Int? {
-    guard let range else { return nil }
-    let first = firstYear(range.earliest)
-    let last = firstYear(range.latest)
-    switch (first, last) {
-    case let (f?, l?):
-        let midpoint = (min(f, l) + max(f, l)) / 2
-        return midpoint - midpoint % 10
-    case let (f?, nil):
-        return f - f % 10
-    case let (nil, l?):
-        return l - l % 10
-    default:
-        return nil
-    }
-}
-
-/// Extracts the leading four-digit year from an ISO-8601 date string, matching the
-/// SA-1a/SA-1b convention.
-///
-/// - Parameter iso: An ISO-8601 timestamp (or `nil`).
-/// - Returns: The four-digit year, or `nil` when the string does not start with one.
-public func firstYear(_ iso: String?) -> Int? {
-    guard let iso, iso.count >= 4 else { return nil }
-    let digits = iso.prefix(4)
-    guard digits.allSatisfy(\.isNumber), let year = Int(digits) else { return nil }
-    return year
+/// - Parameter entry: The volume's manifest entry.
+/// - Returns: The decade's first year (e.g. `1910`), or `nil` when nothing gives the volume a year.
+public func coverageDecade(for entry: ManifestVolumeEntry) -> Int? {
+    VolumeYears(title: entry.title ?? "", subseries: entry.subseries ?? "",
+                earliest: entry.dateRange?.earliest, latest: entry.dateRange?.latest)
+        .map { $0.middle / 10 * 10 }
 }

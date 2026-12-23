@@ -2447,6 +2447,14 @@ public actor IndexingPipeline {
         return SHA256.hash(data: Data(joined.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
+    /// Whether the index holds people and lists none of them yet: they are stored with each volume, and grouped into the
+    /// persons that a list shows once a whole queue is indexed (``consolidatePersonRollupIfNeeded(overrides:)``). An app
+    /// that was quit before that launches so (row L176).
+    public func hasUngroupedPeople() -> Bool {
+        func holdsARow(_ table: String) -> Bool { (try? auxScalarInt("SELECT EXISTS(SELECT 1 FROM \(table))")) == 1 }
+        return holdsARow("persons") && !holdsARow("person_rollup")
+    }
+
     /// Rebuilds the materialised `person_rollup` / `person_rollup_member` tables if they are stale —
     /// the version was bumped, the rollup was never built, the member set has drifted from the
     /// `persons` table (a volume was added or removed), the override set changed, or the rollup was

@@ -63,6 +63,8 @@ import WordCloudKit
 /// Not isolated since it moved into the kit: it ranks over the references its caller passes, and holds
 /// nothing. The app's ranking against `BundledKeynessBaseline`, which is `@MainActor` because the
 /// reference is loaded once and read from views, is the app's own, on the main actor as before.
+///   1.7 — 2026-12-23 (row L176, the owner's answer 837): a ranking holds how many words its reference counts in all
+///         (``Ranking/referenceTotal``), which a saved table states beside the scope's own
 public enum KeynessCloud {
 
     // MARK: - Result
@@ -86,6 +88,9 @@ public enum KeynessCloud {
         public let referenceRetained: Int
         /// How many distinct terms the corpus had before the reference was truncated.
         public let referenceDistinct: Int
+        /// Every word the reference counted across the series under this lens, the other total a score is worked out from
+        /// beside the scope's own.
+        public let referenceTotal: Int
         /// The smallest corpus count the reference prices. A scope term rarer than this corpus-wide
         /// is *unpriced*, not absent — the distinction the view must not blur.
         public let referenceCutoffCount: Int
@@ -98,7 +103,7 @@ public enum KeynessCloud {
 
         /// A reading of `scores`, spelt out so a host can make one (FRUS Explorer Light, S29b).
         public init(scores: [KeynessScore], candidateCount: Int, rankedAmongTopFrequent: Bool,
-                    minimumScopeCount: Int, referenceRetained: Int, referenceDistinct: Int,
+                    minimumScopeCount: Int, referenceRetained: Int, referenceDistinct: Int, referenceTotal: Int,
                     referenceCutoffCount: Int, generated: String?, wordForm: WordCloudWordForm) {
             self.scores = scores
             self.candidateCount = candidateCount
@@ -106,6 +111,7 @@ public enum KeynessCloud {
             self.minimumScopeCount = minimumScopeCount
             self.referenceRetained = referenceRetained
             self.referenceDistinct = referenceDistinct
+            self.referenceTotal = referenceTotal
             self.referenceCutoffCount = referenceCutoffCount
             self.generated = generated
             self.wordForm = wordForm
@@ -296,10 +302,11 @@ public enum KeynessCloud {
             // completeness.
             rankedAmongTopFrequent: fetchedTermCount >= termLimit,
             minimumScopeCount: minimumScopeCount,
-            // All four from the reference that was ranked against, never from a second lookup,
+            // All of these from the reference that was ranked against, never from a second lookup,
             // which could name the file of the other form (#1608).
             referenceRetained: reference.terms.count,
             referenceDistinct: reference.distinctTerms,
+            referenceTotal: reference.totalTokens,
             referenceCutoffCount: reference.cutoffCount,
             generated: reference.generated,
             wordForm: reference.wordForm

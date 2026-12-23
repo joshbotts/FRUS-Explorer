@@ -1868,7 +1868,7 @@ struct ChipHeadingDrawnTests {
     func seriesHeadingKeepsItsWords(_ size: DynamicTypeSize) throws {
         let heading = ChipHeading(chipsWrap: true) { Self.seriesName } chips: { Self.threeChips }
         let words = try Self.words(heading, width: 330, size: size)
-        for said in ["Diplomatic", "Despatches", "Likely", "NARA", "catalog", "people", "data"] {
+        for said in ["Diplomatic", "Despatches", "Likely", "NARA", "Catalog", "people", "data"] {
             #expect(words.contains(said), "\"\(said)\" is broken at \(size): \(words)")
         }
         // The control: the same views on one line, as they were.

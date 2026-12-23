@@ -38,11 +38,11 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 #
 # Method and caveats
 # Corpus: counts cover the whole FRUS series as checked online on December 5, 2026. All 553 published volumes are indexed on this device.
-# Population: these counts cover the 314,616 documents in this scope. The share column divides by 94,682,065, which is every word counted under the “All terms” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared.
+# Population: these counts cover the 314,616 documents in this scope, with their headings, source notes, and footnotes. The share column divides by 94,682,065, which is every word counted after the filters below. That is not the scope’s total word count.
 # Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is also removed; classification markings, months, and weekdays (secret, confidential, january…) are also removed.
 # Tuning: words shorter than 3 characters are left out, and plurals are counted with their singulars.
-# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -56,10 +56,10 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 | 6 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 8 | `analytics.export.preamble.method` |
 | 9 | `analytics.export.caveat.corpus.checked.many %@ %@` |
-| 10 | `wordcloud.export.caveat.population %@ %@ %@` |
+| 10 | `wordcloud.export.caveat.population.many` · `wordcloud.export.caveat.share.all %@` |
 | 11 | `wordcloud.export.caveat.stopwords %@ %@` |
 | 12 | `wordcloud.export.caveat.tuning.folded %@` |
-| 13 | `provenance.method.frusText` |
+| 13 | `provenance.method.frusText.amongOthers` |
 | 14 | `provenance.method.computed` |
 | 16 | `analytics.export.attribution` |
 
@@ -69,18 +69,18 @@ Two words hidden by hand, twelve on the reader's global stop list and three on t
 
 Everything else is as above. What differs:
 
-> 314,616 documents · 140 of 998 terms drawn · sized by frequency · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> 314,616 documents · 2 words hidden by hand · 140 of 998 terms drawn · sized by frequency · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-Its image's caption · `count.documents.many` · `wordcloud.export.caption.terms %@ %@` · `wordcloud.export.caption.terms.many` · `wordcloud.export.caption.frequency` · `analytics.export.credit %@`
+Its image's caption · `count.documents.many` · `wordcloud.export.caption.hidden.many` · `wordcloud.export.caption.terms %@ %@` · `wordcloud.export.caption.terms.many` · `wordcloud.export.caption.frequency` · `analytics.export.credit %@`
 
 ```text
-# Hidden words: 2 words were hidden by hand in this cloud and are absent from this export. They were counted before being hidden, so they remain in the denominator above.
+# Hidden words: 2 words were hidden by hand in this cloud and are absent from this export. They were counted before being hidden, so they remain in the total above.
 ```
 
 Line 13 of its CSV · `wordcloud.export.caveat.hidden.many`
 
 ```text
-# Your stop lists: 12 words from your global hidden-word list and 3 words from your list for the “All terms” lens were removed before counting. Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud.
+# Your stop lists: 12 words from your global hidden-word list and 3 words from your list for the “All terms” lens were removed before counting. Stop-listed words are in neither this table nor its total. You can edit both lists in Settings → Word Cloud.
 ```
 
 Line 14 of its CSV · `wordcloud.export.caveat.stopLists.both %@ %@ %@` · `wordcloud.export.caveat.stopLists.lens.many %@ %@`
@@ -123,12 +123,12 @@ The Word Cloud of the working corpus “Berlin and the Soviet Union, 1961–1963
 #
 # Method and caveats
 # Corpus: counts cover the whole FRUS series as checked online on December 5, 2026. All 553 published volumes are indexed on this device.
-# Population: these counts cover the 963 documents in this scope. The share column divides by 289,810, which is every word counted under the “All terms” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared.
+# Population: these counts cover the 963 documents in this scope, with their headings, source notes, and footnotes. The share column divides by 289,810, which is every word counted after the filters below. That is not the scope’s total word count.
 # Coverage: 963 of 963 documents indexed on this device.
 # Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is also removed; classification markings, months, and weekdays (secret, confidential, january…) are also removed.
 # Tuning: words shorter than 3 characters are left out, and plurals are counted with their singulars.
-# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -142,11 +142,11 @@ The Word Cloud of the working corpus “Berlin and the Soviet Union, 1961–1963
 | 6 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 8 | `analytics.export.preamble.method` |
 | 9 | `analytics.export.caveat.corpus.checked.many %@ %@` |
-| 10 | `wordcloud.export.caveat.population %@ %@ %@` |
+| 10 | `wordcloud.export.caveat.population.many` · `wordcloud.export.caveat.share.all %@` |
 | 11 | `wordcloud.export.caveat.coverage %@` · `workingCorpus.coverage.many %@ %@` |
 | 12 | `wordcloud.export.caveat.stopwords %@ %@` |
 | 13 | `wordcloud.export.caveat.tuning.folded %@` |
-| 14 | `provenance.method.frusText` |
+| 14 | `provenance.method.frusText.amongOthers` |
 | 15 | `provenance.method.computed` |
 | 17 | `analytics.export.attribution` |
 
@@ -154,15 +154,21 @@ The Word Cloud of the working corpus “Berlin and the Soviet Union, 1961–1963
 
 Everything else is as above. What differs:
 
-> 963 documents · 963 of 963 documents indexed on this device · 140 of 412 terms drawn · sized by keyness vs. the FRUS corpus · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> 963 documents · 963 of 963 documents indexed on this device · 140 of 412 terms drawn · sized by how clearly each word stands out against the whole FRUS series · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
 Its image's caption · `count.documents.many` · `workingCorpus.coverage.many %@ %@` · `wordcloud.export.caption.terms %@ %@` · `wordcloud.export.caption.terms.many` · `wordcloud.export.caption.keyness` · `analytics.export.credit %@`
 
 ```text
-# Grouped by: Ranked by keyness (log-likelihood) against the bundled FRUS corpus reference
+# Grouped by: Ranked by keyness (log-likelihood): how clearly each word stands out here against the whole FRUS series.
 ```
 
 Line 4 of its CSV · `analytics.export.field.groupedBy` · `wordcloud.export.axis.keyness`
+
+```text
+# Population: these counts cover the 963 documents in this scope, with their headings, source notes, and footnotes. The 963 documents hold 289,810 words, counted after the filters below. The whole series holds 94,682,065, counted the same way.
+```
+
+Line 10 of its CSV · `wordcloud.export.caveat.population.many` · `wordcloud.export.caveat.totals.all.many`
 
 ```text
 # Keyness: each word is scored against a built-in reference for the whole FRUS series. That reference covers 20,054 of the series’ 254,093 distinct words for this lens, and was made on October 12, 2026. Only words used more here than in the series are listed. A word this scope conspicuously avoids is a real finding, and this table does not carry it.
@@ -190,6 +196,8 @@ Line 17 of its CSV · `wordcloud.export.caveat.keyness.cutoff.v2 %@`
 
 Its CSV does not print: `# Grouped by: Ranked by frequency across the scope’s documents`
 
+Its CSV does not print: `# Population: these counts cover the 963 documents in this scope, with their headings, source notes, and footnotes. The share column divides by 289,810, which is every word counted after the filters below. That is not the scope’s total word count.`
+
 ### On a device that has not indexed one of its volumes
 
 By frequency, on a device that has indexed every volume but frus1961-63v05.
@@ -207,10 +215,10 @@ Its image's caption · `count.documents.many` · `workingCorpus.coverage.many %@
 Line 9 of its CSV · `analytics.export.caveat.corpus %@`
 
 ```text
-# Population: these counts cover the 573 documents in this scope. The share column divides by 172,441, which is every word counted under the “All terms” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared.
+# Population: these counts cover the 573 documents in this scope, with their headings, source notes, and footnotes. The share column divides by 172,441, which is every word counted after the filters below. That is not the scope’s total word count.
 ```
 
-Line 10 of its CSV · `wordcloud.export.caveat.population %@ %@ %@`
+Line 10 of its CSV · `wordcloud.export.caveat.population.many` · `wordcloud.export.caveat.share.all %@`
 
 ```text
 # Coverage: 573 of 963 documents indexed on this device. These counts cover those documents alone. The working corpus’s other documents are in volumes this device has not indexed.
@@ -220,7 +228,7 @@ Line 11 of its CSV · `wordcloud.export.caveat.coverage.partial %@` · `workingC
 
 Its CSV does not print: `# Corpus: counts cover the whole FRUS series as checked online on December 5, 2026. All 553 published volumes are indexed on this device.`
 
-Its CSV does not print: `# Population: these counts cover the 963 documents in this scope. The share column divides by 289,810, which is every word counted under the “All terms” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared.`
+Its CSV does not print: `# Population: these counts cover the 963 documents in this scope, with their headings, source notes, and footnotes. The share column divides by 289,810, which is every word counted after the filters below. That is not the scope’s total word count.`
 
 Its CSV does not print: `# Coverage: 963 of 963 documents indexed on this device.`
 
@@ -248,12 +256,12 @@ The Word Cloud of the saved search “Armistice,” which finds 6,987 documents.
 #
 # Method and caveats
 # Corpus: counts cover the whole FRUS series as checked online on December 5, 2026. All 553 published volumes are indexed on this device.
-# Population: these counts cover the 1,000 documents in this scope. The share column divides by 300,945, which is every word counted under the “All terms” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared.
+# Population: these counts cover the 1,000 documents in this scope, with their headings, source notes, and footnotes. The share column divides by 300,945, which is every word counted after the filters below. That is not the scope’s total word count.
 # Counts the first 1,000 of the saved search’s 6,987 results.
 # Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is also removed; classification markings, months, and weekdays (secret, confidential, january…) are also removed.
 # Tuning: words shorter than 3 characters are left out, and plurals are counted with their singulars.
-# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -267,10 +275,10 @@ The Word Cloud of the saved search “Armistice,” which finds 6,987 documents.
 | 6 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 8 | `analytics.export.preamble.method` |
 | 9 | `analytics.export.caveat.corpus.checked.many %@ %@` |
-| 10 | `wordcloud.export.caveat.population %@ %@ %@` |
+| 10 | `wordcloud.export.caveat.population.many` · `wordcloud.export.caveat.share.all %@` |
 | 11 | `wordcloud.export.caveat.searchCut %@ %@` |
 | 12 | `wordcloud.export.caveat.stopwords %@ %@` |
 | 13 | `wordcloud.export.caveat.tuning.folded %@` |
-| 14 | `provenance.method.frusText` |
+| 14 | `provenance.method.frusText.amongOthers` |
 | 15 | `provenance.method.computed` |
 | 17 | `analytics.export.attribution` |

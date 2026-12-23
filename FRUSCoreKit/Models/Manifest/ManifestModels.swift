@@ -7,6 +7,9 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import Foundation
+#if canImport(TEIHeaderKit)
+import TEIHeaderKit
+#endif
 
 // MARK: - Volume Manifest Entry
 
@@ -30,6 +33,7 @@ import Foundation
 ///   1.2 — L119 (the owner's answer 238): ``displayTitle``, the title every screen shows, which is the title the
 ///          volume's full citation names, and ``titleMatchText``, the text a list's filter matches. ``title`` and
 ///          `manifest.json` are unchanged.
+///   1.3 — L176 (the owner's answer 793): ``coveredYears``, the years the volume covers by TEIHeaderKit's one rule
 public struct VolumeManifestEntry: Codable, Sendable, Identifiable, Equatable {
     /// Unique identifier derived from the volume filename without extension.
     /// e.g. `"frus1969-76v01"`. Acts as the stable primary key across all data layers.
@@ -98,6 +102,19 @@ public struct VolumeManifestEntry: Codable, Sendable, Identifiable, Equatable {
     public var downloadUrl: String? {
         guard provenance == .publishedCatalogue else { return nil }
         return "https://raw.githubusercontent.com/HistoryAtState/frus/master/volumes/\(filename)"
+    }
+}
+
+extension VolumeManifestEntry {
+
+    /// The years the volume covers, by the one rule every surface that groups volumes by years reads (`VolumeYears`): the
+    /// years in its title, narrowed to its documents' own. `nil` where nothing gives a year, as for a side-loaded file with
+    /// neither dates nor a year in its name or title.
+    ///
+    /// ``dateRange`` stays what it was, the days of the volume's earliest and latest documents: a volume's own page prints
+    /// it, and a scope that asks which volumes reach into some years reads it.
+    public var coveredYears: VolumeYears? {
+        VolumeYears(title: title, subseries: subseries, earliest: dateRange.earliest, latest: dateRange.latest)
     }
 }
 

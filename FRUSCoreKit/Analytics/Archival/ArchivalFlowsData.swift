@@ -125,6 +125,8 @@ public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
 ///   1.3 — 2026-12-06 (row L118, the owner's answer 260): `seriesCount`, the count and the day of the layer's file
 ///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.5 — 2026-12-22 (row L171, the owner's answer 798): `volumesBetweenCollections`, which the captions and the export state
+///   1.6 — 2026-12-23 (row L176, the owner's answer 834): the unprinted layer's facts count the volumes whose citations it
+///          can draw (``ExternalFacts/volumesMatched``), and its years are theirs
 public struct ArchivalFlowsData: Sendable, Equatable {
 
     /// The id of the folded remainder block.
@@ -188,9 +190,11 @@ public struct ArchivalFlowsData: Sendable, Equatable {
         public let referencesFound: Int
         /// Of those, the ones that resolved to a collection — what the diagram can draw from.
         public let referencesJoined: Int
+        /// Volumes with one of those (`ExternalCitationIndex.volumesCitingCollections`).
+        public let volumesMatched: Int
         /// Share whose unit came from an `Ibid.` rather than a phrase of its own, `0...1`.
         public let inheritedShare: Double
-        /// The coverage years the referencing volumes span, when the manifest supplies them.
+        /// The years those volumes cover, from the first to the last, when the manifest supplies them.
         ///
         /// This exists because #784's headline claim — that footnote citations reach 1910–1945 —
         /// **does not survive its own scope**. See `ExternalCitationIndex`'s note: the pre-war
@@ -395,6 +399,7 @@ public struct ArchivalFlowsData: Sendable, Equatable {
             externalFacts: ExternalFacts(
                 referencesFound: index.coverage.referencesFound,
                 referencesJoined: index.coverage.referencesJoined,
+                volumesMatched: index.volumesCitingCollections.count,
                 inheritedShare: index.coverage.inheritedShare,
                 eraSpan: index.eraSpan(entriesById: entriesById)),
             seriesCount: index.seriesCount)
@@ -463,5 +468,196 @@ public struct ArchivalFlowsData: Sendable, Equatable {
     private static func footnoteShare(_ index: ProvenanceFlowIndex) -> Double {
         guard index.coverage.documentEdges > 0 else { return 0 }
         return Double(index.coverage.footnoteEdges) / Double(index.coverage.documentEdges)
+    }
+}
+
+// MARK: - ArchivalFlowsCopy
+
+/// Flows' sentences that carry a count: a diagram's caption, a flow's card, and what the unprinted layer draws from. They
+/// are here, and not on `ArchivalFlowsView`, so that a test can read them, as ``ArchivalCounts`` holds the page's others.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L176, the owner's answer 834): out of `ArchivalFlowsView`. The unprinted layer's count citations
+///          and no longer footnotes, one of which can make several: 75,512 citations are in 66,142 footnotes. A share is
+///          rounded, and names what it is a share of
+public enum ArchivalFlowsCopy {
+
+    /// A diagram's caption: what it counts, then what it leaves out, where it leaves anything out. "A further 0" stood in
+    /// more than half of them.
+    ///
+    /// It carries Markdown on the unprinted layer, for the *away* of the owner's sentence.
+    ///
+    /// - Parameters:
+    ///   - data: The diagram.
+    ///   - direction: Which way it runs.
+    ///   - locale: The locale the counts are grouped in, the reader's own by default.
+    /// - Returns: The caption.
+    public static func caption(_ data: ArchivalFlowsData, direction: ArchivalFlowDirection,
+                               locale: Locale = .autoupdatingCurrent) -> String {
+        let counted = switch (data.layer, direction) {
+        case (.toUnprinted, .outgoing):
+            CountCopy.phrase(data.totalReferences,
+                             one: String(localized: "archival.flows.caption.unprinted.outgoing.v2.one",
+                                         defaultValue: "Footnotes on documents from this collection cite unprinted material in other collections once."),
+                             many: String(localized: "archival.flows.caption.unprinted.outgoing.v2.many",
+                                          defaultValue: "Footnotes on documents from this collection cite unprinted material in other collections %@ times."),
+                             locale: locale)
+        case (.toUnprinted, .incoming):
+            CountCopy.phrase(data.totalReferences,
+                             one: String(localized: "archival.flows.caption.unprinted.incoming.v2.one",
+                                         defaultValue: "Footnotes on documents from other collections cite unprinted material in this one once."),
+                             many: String(localized: "archival.flows.caption.unprinted.incoming.v2.many",
+                                          defaultValue: "Footnotes on documents from other collections cite unprinted material in this one %@ times."),
+                             locale: locale)
+        case (.betweenPrinted, .outgoing):
+            CountCopy.phrase(data.totalReferences,
+                             one: String(localized: "archival.flows.caption.outgoing.one",
+                                         defaultValue: "%@ reference runs from this collection to others."),
+                             many: String(localized: "archival.flows.caption.outgoing.many",
+                                          defaultValue: "%@ references run from this collection to others."),
+                             locale: locale)
+        case (.betweenPrinted, .incoming):
+            CountCopy.phrase(data.totalReferences,
+                             one: String(localized: "archival.flows.caption.incoming.one",
+                                         defaultValue: "%@ reference runs from other collections to this one."),
+                             many: String(localized: "archival.flows.caption.incoming.many",
+                                          defaultValue: "%@ references run from other collections to this one."),
+                             locale: locale)
+        }
+        guard data.sameUnitReferences > 0 else { return counted }
+        let leftOut = switch (data.layer, direction) {
+        case (.toUnprinted, .outgoing):
+            CountCopy.phrase(data.sameUnitReferences,
+                             one: String(localized: "archival.flows.caption.unprinted.outgoing.sameUnit.v2.one",
+                                         defaultValue: "Another citation is to unprinted material in this collection itself, and it is left out because the diagram only shows where FRUS editors sent you *away* to."),
+                             many: String(localized: "archival.flows.caption.unprinted.outgoing.sameUnit.v2.many",
+                                          defaultValue: "Another %@ citations are to unprinted material in this collection itself, and these are left out because the diagram only shows where FRUS editors sent you *away* to."),
+                             locale: locale)
+        case (.toUnprinted, .incoming):
+            CountCopy.phrase(data.sameUnitReferences,
+                             one: String(localized: "archival.flows.caption.unprinted.incoming.sameUnit.v2.one",
+                                         defaultValue: "Another citation comes from a document already in this collection, and is left out."),
+                             many: String(localized: "archival.flows.caption.unprinted.incoming.sameUnit.v2.many",
+                                          defaultValue: "Another %@ citations come from documents already in this collection, and are left out."),
+                             locale: locale)
+        case (.betweenPrinted, _):
+            CountCopy.phrase(data.sameUnitReferences,
+                             one: String(localized: "archival.flows.caption.sameUnit.one",
+                                         defaultValue: "A further %@ stays inside the collection itself and is excluded."),
+                             many: String(localized: "archival.flows.caption.sameUnit.many",
+                                          defaultValue: "A further %@ stay inside the collection itself and are excluded."),
+                             locale: locale)
+        }
+        return "\(counted) \(leftOut)"
+    }
+
+    /// A flow's card: how many references it is, and what share of the ones the diagram counts.
+    ///
+    /// The share was cut short instead of rounded, so 461 of 1,774 read 25%, and four of 426 read 0% (row L176, the owner's
+    /// answer 834).
+    ///
+    /// - Parameters:
+    ///   - count: The flow's references.
+    ///   - total: The diagram's (``ArchivalFlowsData/totalReferences``).
+    ///   - layer: The layer drawn, whose references are citations when they are to unprinted material.
+    ///   - direction: Which way the diagram runs.
+    ///   - locale: The locale the counts are written in, the reader's own by default.
+    /// - Returns: The card's sentence.
+    public static func card(_ count: Int, of total: Int, layer: ArchivalFlowLayer, direction: ArchivalFlowDirection,
+                            locale: Locale = .autoupdatingCurrent) -> String {
+        let number = { (value: Int) in value.formatted(.number.locale(locale)) }
+        // Where the diagram has one reference in all, "100% of the 1" would say nothing. 275 of the 667 collections whose
+        // documents' footnotes cite unprinted material elsewhere do it once.
+        guard total > 1 else {
+            let format = switch (layer, direction) {
+            case (.betweenPrinted, .outgoing):
+                String(localized: "archival.flows.card.only.outgoing %@",
+                       defaultValue: "%@ reference, the only one that runs from this collection to others.")
+            case (.betweenPrinted, .incoming):
+                String(localized: "archival.flows.card.only.incoming %@",
+                       defaultValue: "%@ reference, the only one that runs from other collections to this one.")
+            case (.toUnprinted, .outgoing):
+                String(localized: "archival.flows.card.only.unprinted.outgoing %@",
+                       defaultValue: "%@ citation, the only one that footnotes on this collection’s documents make to others.")
+            case (.toUnprinted, .incoming):
+                String(localized: "archival.flows.card.only.unprinted.incoming %@",
+                       defaultValue: "%@ citation, the only one that footnotes on other collections’ documents make to this one.")
+            }
+            return String(format: format, number(count))
+        }
+        let share = ArchivalCounts.shareText(Double(count) / Double(total), locale: locale)
+        return switch (layer, direction) {
+        case (.betweenPrinted, .outgoing):
+            CountCopy.phrase(count,
+                             one: String(localized: "archival.flows.card.v2.outgoing.one",
+                                         defaultValue: "%1$@ reference, %2$@ of the %3$@ that run from this collection to others."),
+                             many: String(localized: "archival.flows.card.v2.outgoing.many",
+                                          defaultValue: "%1$@ references, %2$@ of the %3$@ that run from this collection to others."),
+                             then: [share, number(total)], locale: locale)
+        case (.betweenPrinted, .incoming):
+            CountCopy.phrase(count,
+                             one: String(localized: "archival.flows.card.v2.incoming.one",
+                                         defaultValue: "%1$@ reference, %2$@ of the %3$@ that run from other collections to this one."),
+                             many: String(localized: "archival.flows.card.v2.incoming.many",
+                                          defaultValue: "%1$@ references, %2$@ of the %3$@ that run from other collections to this one."),
+                             then: [share, number(total)], locale: locale)
+        case (.toUnprinted, .outgoing):
+            CountCopy.phrase(count,
+                             one: String(localized: "archival.flows.card.v2.unprinted.outgoing.one",
+                                         defaultValue: "%1$@ citation, %2$@ of the %3$@ that footnotes on this collection’s documents make to others."),
+                             many: String(localized: "archival.flows.card.v2.unprinted.outgoing.many",
+                                          defaultValue: "%1$@ citations, %2$@ of the %3$@ that footnotes on this collection’s documents make to others."),
+                             then: [share, number(total)], locale: locale)
+        case (.toUnprinted, .incoming):
+            CountCopy.phrase(count,
+                             one: String(localized: "archival.flows.card.v2.unprinted.incoming.one",
+                                         defaultValue: "%1$@ citation, %2$@ of the %3$@ that footnotes on other collections’ documents make to this one."),
+                             many: String(localized: "archival.flows.card.v2.unprinted.incoming.many",
+                                          defaultValue: "%1$@ citations, %2$@ of the %3$@ that footnotes on other collections’ documents make to this one."),
+                             then: [share, number(total)], locale: locale)
+        }
+    }
+
+    /// What the unprinted layer draws from: the citations the app found, the ones it matched, and the volumes that have one,
+    /// with the years they cover.
+    ///
+    /// - Parameters:
+    ///   - facts: The layer's facts.
+    ///   - volumesScanned: The volumes its file counted.
+    ///   - locale: The locale the counts are grouped in, the reader's own by default.
+    /// - Returns: The sentences.
+    public static func unprintedScope(_ facts: ArchivalFlowsData.ExternalFacts, volumesScanned: Int,
+                                      locale: Locale = .autoupdatingCurrent) -> String {
+        let number = { (value: Int) in value.formatted(.number.locale(locale)) }
+        let matched = facts.referencesFound == 1
+            ? (facts.referencesJoined == 1
+                ? String(localized: "archival.flows.scope.matched", defaultValue: "matched it to a collection it knows")
+                : String(localized: "archival.flows.scope.unmatched", defaultValue: "couldn’t match it to a collection it knows"))
+            : number(facts.referencesJoined)
+        let found = CountCopy.phrase(
+            facts.referencesFound,
+            one: String(localized: "archival.flows.scope.found.one",
+                        defaultValue: "The app found %1$@ citation to lot files and to collections in the presidential libraries, and %2$@."),
+            many: String(localized: "archival.flows.scope.found.many",
+                         defaultValue: "The app found %1$@ citations to lot files and to collections in the presidential libraries, and matched %2$@ of them to a collection it knows."),
+            then: [matched], locale: locale)
+        let volumes = if let span = facts.eraSpan {
+            CountCopy.phrase(
+                facts.volumesMatched,
+                one: String(localized: "archival.flows.scope.volumes.one",
+                            defaultValue: "Of the series’ %2$@ volumes, %1$@ has a match, and it covers %3$@ to %4$@."),
+                many: String(localized: "archival.flows.scope.volumes.many",
+                             defaultValue: "Of the series’ %2$@ volumes, %1$@ have a match, and they cover %3$@ to %4$@."),
+                then: [number(volumesScanned), String(span.lowerBound), String(span.upperBound)], locale: locale)
+        } else {
+            CountCopy.phrase(
+                facts.volumesMatched,
+                one: String(localized: "archival.flows.scope.volumes.undated.one", defaultValue: "Of the series’ %2$@ volumes, %1$@ has a match."),
+                many: String(localized: "archival.flows.scope.volumes.undated.many", defaultValue: "Of the series’ %2$@ volumes, %1$@ have a match."),
+                then: [number(volumesScanned)], locale: locale)
+        }
+        let why = String(localized: "archival.flows.scope.why",
+                         defaultValue: "The ⓘ says why there’s so little from before 1945.")
+        return "\(found) \(volumes) \(why)"
     }
 }

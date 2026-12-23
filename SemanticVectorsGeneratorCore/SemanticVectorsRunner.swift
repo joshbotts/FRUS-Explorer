@@ -16,6 +16,7 @@ import CryptoKit
 import Foundation
 import GeneratorKit
 import SemanticVectorsKit
+import TEIHeaderKit
 import WordCloudKit
 
 /// Stage 2 of the semantic-vectors pipeline: the deterministic packer.
@@ -52,6 +53,8 @@ import WordCloudKit
 ///         (``scoreCalibrations``), for the move to EmbeddingGemma 2
 ///   1.4 — #2023 (row L61): the map preflight is handed `STORE`'s run manifest, and refuses a
 ///         layout laid out over another store's vectors before anything is written
+///   1.5 — 2026-12-23 (row L176, the owner's answer 793): a cluster's era histogram places each volume by the years in
+///         its title (`VolumeYears`), as the app does
 public enum SemanticVectorsRunner {
 
     /// Artifact schema version for `semantic-vectors-index.json`.
@@ -304,7 +307,7 @@ public enum SemanticVectorsRunner {
         // (#1439). The document count it checks is the sum of the store's volume heads, which is
         // what the vector pass is about to pool. The manifest's coverage dates are read here too:
         // `loadVolumeEras` decodes `dateRange`, which `loadManifestVolumes` above never touches, so
-        // read after the vectors a one-sided `dateRange` refused there (review of #1439).
+        // read after the vectors a `dateRange` that does not decode refused there (review of #1439).
         let layoutDir = URL(fileURLWithPath: env["LAYOUT_DIR"] ?? "Planning/semantic-map")
         let lexiconsPath = env["LEXICONS"] ?? "FRUSExplorer/Resources/word-cloud-lexicons.json"
         let stopwordsPath = env["STOPWORDS"] ?? "FRUSExplorer/Resources/word-cloud-stopwords.json"
@@ -601,33 +604,36 @@ public enum SemanticVectorsRunner {
     /// Coverage era per volume, banded the way the app bands everything else.
     ///
     /// The raw value of the app's `CoverageEra`, not a scheme invented here, so a cluster's era
-    /// histogram is comparable with every other era-split surface.
+    /// histogram is comparable with every other era-split surface. The year banded is the middle of the years the
+    /// volume covers, by the rule the app places volumes by (TEIHeaderKit's `VolumeYears`, row L176), so a region's
+    /// counts here are the ones the app's own count of a scope would give.
     ///
-    /// Read before the run's first write (review of #1439): it decodes `dateRange` as two strings,
-    /// which ``loadManifestVolumes(_:)`` never reads, so an entry with a one-sided or non-string
-    /// `dateRange` passes the volume list and throws here.
+    /// Read before the run's first write (review of #1439): it decodes the title and `dateRange`,
+    /// which ``loadManifestVolumes(_:)`` never reads, so an entry whose `dateRange` holds something
+    /// other than strings passes the volume list and throws here.
     ///
     /// - Parameter path: Path to `manifest.json`.
-    /// - Returns: Volume id to era raw value.
-    /// - Throws: `GeneratorError.missingFile`, or the decoder's error for a `dateRange` that is
-    ///   present and is not `{earliest: String, latest: String}`.
+    /// - Returns: Volume id to era raw value; `unknown` for a volume that gives no year.
+    /// - Throws: `GeneratorError.missingFile`, or the decoder's error for a `dateRange` whose ends are not strings.
     private static func loadVolumeEras(_ path: String) throws -> [String: String] {
         guard let data = FileManager.default.contents(atPath: path) else {
             throw GeneratorError.missingFile(path)
         }
         struct Entry: Decodable {
-            struct Range: Decodable { let earliest: String; let latest: String }
+            struct Range: Decodable { let earliest: String?; let latest: String? }
             let volumeId: String
+            let title: String?
+            let subseries: String?
             let dateRange: Range?
         }
         let entries = try JSONDecoder().decode([Entry].self, from: data)
         var eras: [String: String] = [:]
         for entry in entries {
-            guard let range = entry.dateRange,
-                  let earliest = Int(range.earliest.prefix(4)),
-                  let latest = Int(range.latest.prefix(4))
+            guard let years = VolumeYears(
+                title: entry.title ?? "", subseries: entry.subseries ?? "",
+                earliest: entry.dateRange?.earliest, latest: entry.dateRange?.latest)
             else { eras[entry.volumeId] = "unknown"; continue }
-            switch (earliest + latest) / 2 {
+            switch years.middle {
             case ..<1900:     eras[entry.volumeId] = "0"
             case 1900...1944: eras[entry.volumeId] = "1"
             case 1945...1990: eras[entry.volumeId] = "2"

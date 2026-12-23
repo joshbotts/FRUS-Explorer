@@ -194,7 +194,7 @@ The `#if os(iOS)` / `#if os(macOS)` conditional compilation pattern is used exte
 The **shared** (non-per-tool) library targets are the ones worth knowing by name:
 - `FTS5Store` — the reusable SQLite FTS5 actor. `LinuxLogger.swift` stands in for `os.Logger` on Linux and compiles to nothing on Apple platforms, so keep FTS5Store's logging to `debug`, `info`, `notice`, `warning` and `error` with plain `privacy:` interpolation.
 - `SourceNoteKit` — the FRUS source-note parser.
-- `TEIHeaderKit` — the `<teiHeader>` grammar `manifest.json` was built from (#777).
+- `TEIHeaderKit` — the `<teiHeader>` grammar `manifest.json` was built from (#777), and the rule for the years a volume covers (`VolumeYears`, L176): those its title gives, narrowed to its documents' own. Whatever groups volumes by years reads it.
 - `SemanticVectorsKit` — the semantic-vector artifact contract (see above).
 - `GeneratorKit` — the generators' shared plumbing: `VolumeCorpusEnumerator`, a stderr logger, the reproducible `yyyy-MM-dd` stamp, an RFC-4180 `CSVWriter`.
 - `CrossRefKit` — the cross-reference grammar; **SPM-only**, a mirror of `FRUSURLScheme.resolveCrossRefTarget` (FRUSCoreKit) rather than shared source, whose hard-coded fixtures never call the app: it has drifted on the three branches the app has changed since: footnote anchors (`.footnote`, #988), `mailto:` targets and whole-volume targets (`.volume`, #1603).

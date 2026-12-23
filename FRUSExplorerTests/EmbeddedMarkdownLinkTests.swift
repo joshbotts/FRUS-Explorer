@@ -170,19 +170,58 @@ struct EmbeddedMarkdownLinkTests {
             "FRUSExplorer/Settings/VolumesStorageHubView.swift",
             "Text(AttributedString(markdownBody: HubCopy.removeMessage("),
         // Row L139 (#2229): library mode's intro and the unprinted outgoing caption's second sentence each have a
-        // singular, so each is two keys, drawn by the same call.
-        "archival.library.intro.one": (
+        // singular, so each is two keys, drawn by the same call. The intro's third is for a library with a volume that has
+        // no source notes (row L176).
+        "archival.library.counts.all.one": (
             "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
-            "Text(AttributedString(markdownBody: CountCopy.phrase(profile.noteCount,"),
-        "archival.library.intro.many": (
+            "Text(AttributedString(markdownBody: ArchivalCounts.libraryIntro("),
+        "archival.library.counts.all.many": (
             "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
-            "Text(AttributedString(markdownBody: CountCopy.phrase(profile.noteCount,"),
-        "archival.flows.caption.unprinted.outgoing.sameUnit.one": (
+            "Text(AttributedString(markdownBody: ArchivalCounts.libraryIntro("),
+        "archival.library.counts.some %@ %@ %@": (
+            "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
+            "Text(AttributedString(markdownBody: ArchivalCounts.libraryIntro("),
+        // Row L176: the ranking's sentences that name the page's own menus, and two of the popover's paragraphs.
+        "archival.denominator.tryClasses": (
+            "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift", "Text(AttributedString(markdownBody: pointer))"),
+        "archival.denominator.tryCollections": (
+            "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift", "Text(AttributedString(markdownBody: pointer))"),
+        "archival.ranking.umbrella.include": (
+            "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift", "Text(AttributedString(markdownBody: leftOut))"),
+        "archival.ranking.empty": (
+            "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
+            #"Text(AttributedString(markdownBody: String(localized: "archival.ranking.empty""#),
+        // A network with nothing to draw names the page's menu and the choice that shows its partners.
+        "archival.network.none.unmatched.one": (
+            "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
+            "Text(AttributedString(markdownBody: ArchivalCounts.networkNothingToDraw("),
+        "archival.network.none.unmatched.many": (
+            "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
+            "Text(AttributedString(markdownBody: ArchivalCounts.networkNothingToDraw("),
+        "archival.network.none.shared.one": (
+            "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
+            "Text(AttributedString(markdownBody: ArchivalCounts.networkNothingToDraw("),
+        "archival.network.none.shared.many": (
+            "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
+            "Text(AttributedString(markdownBody: ArchivalCounts.networkNothingToDraw("),
+        "archival.info.umbrella.detail.v4": (
+            "FRUSExplorer/Theme/FRUSTheme.swift", "Text(AttributedString(markdownBody: item.detail))"),
+        "archival.info.flows.scope.detail": (
+            "FRUSExplorer/Theme/FRUSTheme.swift", "Text(AttributedString(markdownBody: item.detail))"),
+        "archival.flows.caption.unprinted.outgoing.sameUnit.v2.one": (
             "FRUSExplorer/Analytics/ArchivalFlowsView.swift",
-            "Text(AttributedString(markdownBody: diagramCaption(data)))"),
-        "archival.flows.caption.unprinted.outgoing.sameUnit.many": (
+            "Text(AttributedString(markdownBody: ArchivalFlowsCopy.caption(data, direction: direction)))"),
+        "archival.flows.caption.unprinted.outgoing.sameUnit.v2.many": (
             "FRUSExplorer/Analytics/ArchivalFlowsView.swift",
-            "Text(AttributedString(markdownBody: diagramCaption(data)))"),
+            "Text(AttributedString(markdownBody: ArchivalFlowsCopy.caption(data, direction: direction)))"),
+        // The map's card, where the nearest documents would be listed (row L176).
+        "semanticMap.nearest.filesMissing": (
+            "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
+            "Text(AttributedString(markdownBody: SemanticMapNearest.text(absence)))"),
+        // A president's volumes, where the scope has only documents dated to a span (row L176, answer 861).
+        "series.admin.volumes.empty": (
+            "FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift",
+            "Text(AttributedString(markdownBody: SeriesAnalyticsCopy.noVolumeToList))"),
         "about.frus.description": (
             "FRUSExplorer/Settings/AboutView.swift",
             "AttributedString(markdownBody: Self.frusDescriptionRaw)"),

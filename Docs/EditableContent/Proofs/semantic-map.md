@@ -52,7 +52,7 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 # FRUS Explorer — analytics export
 #
 # Figure: Semantic map regions
-# Grouped by: Documents
+# Grouped by: Region
 # Scope: Whole corpus
 # Counting: Documents
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
@@ -62,13 +62,14 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 # How to read position: documents near each other are alike in meaning, but the distance and direction between far-apart regions mean nothing. The map has no axis, scale, or origin.
 # The semantic map is experimental. An AI model and a clustering algorithm placed documents in similarity clusters, drawn on the map as colored regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer named each cluster from the most distinctive words in a sample of its documents.
 # Coverage: 140 regions cover 226,557 documents. The other 88,059 sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name.
+# Eras: a document counts in the era its volume covers, by the years in the volume’s title, not by its own date.
 # Method: each document’s 256-dimension embedding was reduced to 50 dimensions (PCA) and then to the map’s two (UMAP, cosine distance, 15 neighbors), and clustered with HDBSCAN, at least 250 documents to a cluster. Each cluster’s name comes from its most distinctive words (c-TF-IDF) in up to 300 of its documents, sampled evenly: 41,670 of the 226,557 clustered.
 # Map data: made on October 15, 2026, from a fixed random seed, so the same data always draws the same map.
 # Color lens in effect when this export was taken: Regions. The lens changes only what the points are colored by, never where they sit.
 # The map’s data holds each document’s position and region, but no titles or dates. So an export from it can name regions and counts, but not a document.
-# Color separates neighboring regions rather than naming them; the names are on the map.
-# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
+# Each color marks several of the semantic map’s regions, so a color alone does not say which.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -77,7 +78,7 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 | --- | --- |
 | 1 | `analytics.export.preamble.header` |
 | 3 | `analytics.export.field.figure` · `semanticMap.export.table.title = semanticMap.export.title` |
-| 4 | `analytics.export.field.groupedBy` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit` |
+| 4 | `analytics.export.field.groupedBy` · `semanticMap.export.axis.table = semanticMap.export.column.region` |
 | 5 | `analytics.export.field.scope` · `analytics.export.scope.wholeCorpus` |
 | 6 | `analytics.export.field.counting` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit` |
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
@@ -86,26 +87,31 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 | 11 | `semanticMap.export.caveat.layout` |
 | 12 | `semanticMap.export.caveat.experimental` |
 | 13 | `semanticMap.export.caveat.unclustered.v2 %@ %@ %@` |
-| 14 | `semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@` · `semanticMap.export.caveat.method.labels %@ %@ %@` |
-| 15 | `semanticMap.export.caveat.artifact.v2 %@` |
-| 16 | `semanticMap.export.caveat.lens %@` |
-| 17 | `semanticMap.export.caveat.identity` |
-| 18 | `semanticMap.lens.cluster.caption` |
-| 19 | `provenance.method.frusText` |
-| 20 | `provenance.method.computed` |
-| 22 | `analytics.export.attribution` |
+| 14 | `semanticMap.export.caveat.eras` |
+| 15 | `semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@` · `semanticMap.export.caveat.method.labels %@ %@ %@` |
+| 16 | `semanticMap.export.caveat.artifact.v2 %@` |
+| 17 | `semanticMap.export.caveat.lens %@` |
+| 18 | `semanticMap.export.caveat.identity` |
+| 19 | `semanticMap.lens.cluster.caption.noNames` |
+| 20 | `provenance.method.frusText.amongOthers` |
+| 21 | `provenance.method.computed` |
+| 23 | `analytics.export.attribution` |
 
 #### Only in the figure's method
 
 The metadata's method also holds these lines, which no table's does.
 
+> Each color marks several regions, so go by the names on the map.
+
+A line of the figure's method · `semanticMap.lens.cluster.caption`
+
 > Frame: the figure shows the whole map.
 
 A line of the figure's method · `semanticMap.export.frame.whole`
 
-> Region names shown: 22 of 140, chosen to fit this plate. The app’s window is a different shape and re-runs the same rule against it, so a reader at the screen sees a different set of names — a region named here can be unnamed there, and the reverse.
+> Region names shown: the 22 of 140 that fit this figure. FRUS Explorer’s own window may show others.
 
-A line of the figure's method · `semanticMap.export.caveat.frame.labels %lld %lld`
+A line of the figure's method · `semanticMap.export.caveat.frame.labels.some.many`
 
 ## 2. A working corpus of three volumes
 
@@ -151,7 +157,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # FRUS Explorer — analytics export
 #
 # Figure: Semantic map regions
-# Grouped by: Documents
+# Grouped by: Region
 # Scope: Berlin and the Soviet Union, 1961–1963
 # Counting: Documents
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
@@ -161,13 +167,14 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # How to read position: documents near each other are alike in meaning, but the distance and direction between far-apart regions mean nothing. The map has no axis, scale, or origin.
 # The semantic map is experimental. An AI model and a clustering algorithm placed documents in similarity clusters, drawn on the map as colored regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer named each cluster from the most distinctive words in a sample of its documents.
 # Coverage: 140 regions cover 226,557 documents. The other 88,059 sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name.
+# Eras: a document counts in the era its volume covers, by the years in the volume’s title, not by its own date.
 # Method: each document’s 256-dimension embedding was reduced to 50 dimensions (PCA) and then to the map’s two (UMAP, cosine distance, 15 neighbors), and clustered with HDBSCAN, at least 250 documents to a cluster. Each cluster’s name comes from its most distinctive words (c-TF-IDF) in up to 300 of its documents, sampled evenly: 41,670 of the 226,557 clustered.
 # Map data: made on October 15, 2026, from a fixed random seed, so the same data always draws the same map.
 # Color lens in effect when this export was taken: Regions. The lens changes only what the points are colored by, never where they sit.
 # The map’s data holds each document’s position and region, but no titles or dates. So an export from it can name regions and counts, but not a document.
-# Color separates neighboring regions rather than naming them; the names are on the map.
-# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
+# Each color marks several of the semantic map’s regions, so a color alone does not say which.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -176,7 +183,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | --- | --- |
 | 1 | `analytics.export.preamble.header` |
 | 3 | `analytics.export.field.figure` · `semanticMap.export.table.title = semanticMap.export.title` |
-| 4 | `analytics.export.field.groupedBy` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit` |
+| 4 | `analytics.export.field.groupedBy` · `semanticMap.export.axis.table = semanticMap.export.column.region` |
 | 5 | `analytics.export.field.scope` |
 | 6 | `analytics.export.field.counting` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit` |
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
@@ -185,14 +192,15 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 11 | `semanticMap.export.caveat.layout` |
 | 12 | `semanticMap.export.caveat.experimental` |
 | 13 | `semanticMap.export.caveat.unclustered.v2 %@ %@ %@` |
-| 14 | `semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@` · `semanticMap.export.caveat.method.labels %@ %@ %@` |
-| 15 | `semanticMap.export.caveat.artifact.v2 %@` |
-| 16 | `semanticMap.export.caveat.lens %@` |
-| 17 | `semanticMap.export.caveat.identity` |
-| 18 | `semanticMap.lens.cluster.caption` |
-| 19 | `provenance.method.frusText` |
-| 20 | `provenance.method.computed` |
-| 22 | `analytics.export.attribution` |
+| 14 | `semanticMap.export.caveat.eras` |
+| 15 | `semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@` · `semanticMap.export.caveat.method.labels %@ %@ %@` |
+| 16 | `semanticMap.export.caveat.artifact.v2 %@` |
+| 17 | `semanticMap.export.caveat.lens %@` |
+| 18 | `semanticMap.export.caveat.identity` |
+| 19 | `semanticMap.lens.cluster.caption.noNames` |
+| 20 | `provenance.method.frusText.amongOthers` |
+| 21 | `provenance.method.computed` |
+| 23 | `analytics.export.attribution` |
 
 #### Only in the figure's method
 
@@ -202,13 +210,17 @@ The metadata's method also holds these lines, which no table's does.
 
 A line of the figure's method · `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.scope.set.workingCorpus %@ %@`
 
+> Each color marks several regions, so go by the names on the map.
+
+A line of the figure's method · `semanticMap.lens.cluster.caption`
+
 > Frame: the figure shows part of the map, with 188,779 of its 314,616 documents. The figure is centered at -16,131 across and -5,132 up on the map’s own grid, which runs from -30,000 to 30,000 each way. It is 46,230 units wide and 36,370 high. These numbers only record which part of the map is shown.
 
 A line of the figure's method · `semanticMap.export.frame.part %@ %@` · `semanticMap.export.frame.place %@ %@ %@ %@ %@ %@`
 
-> Region names shown: 4 of 140, chosen to fit this plate. The app’s window is a different shape and re-runs the same rule against it, so a reader at the screen sees a different set of names — a region named here can be unnamed there, and the reverse.
+> Region names shown: the 4 of 140 that fit this figure. FRUS Explorer’s own window may show others.
 
-A line of the figure's method · `semanticMap.export.caveat.frame.labels %lld %lld`
+A line of the figure's method · `semanticMap.export.caveat.frame.labels.some.many`
 
 ## 3. A president's term
 
@@ -254,7 +266,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # FRUS Explorer — analytics export
 #
 # Figure: Semantic map regions
-# Grouped by: Documents
+# Grouped by: Region
 # Scope: John F. Kennedy
 # Counting: Documents
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
@@ -264,13 +276,14 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # How to read position: documents near each other are alike in meaning, but the distance and direction between far-apart regions mean nothing. The map has no axis, scale, or origin.
 # The semantic map is experimental. An AI model and a clustering algorithm placed documents in similarity clusters, drawn on the map as colored regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer named each cluster from the most distinctive words in a sample of its documents.
 # Coverage: 140 regions cover 226,557 documents. The other 88,059 sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name.
+# Eras: a document counts in the era its volume covers, by the years in the volume’s title, not by its own date.
 # Method: each document’s 256-dimension embedding was reduced to 50 dimensions (PCA) and then to the map’s two (UMAP, cosine distance, 15 neighbors), and clustered with HDBSCAN, at least 250 documents to a cluster. Each cluster’s name comes from its most distinctive words (c-TF-IDF) in up to 300 of its documents, sampled evenly: 41,670 of the 226,557 clustered.
 # Map data: made on October 15, 2026, from a fixed random seed, so the same data always draws the same map.
 # Color lens in effect when this export was taken: Regions. The lens changes only what the points are colored by, never where they sit.
 # The map’s data holds each document’s position and region, but no titles or dates. So an export from it can name regions and counts, but not a document.
-# Color separates neighboring regions rather than naming them; the names are on the map.
-# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
+# Each color marks several of the semantic map’s regions, so a color alone does not say which.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -279,7 +292,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | --- | --- |
 | 1 | `analytics.export.preamble.header` |
 | 3 | `analytics.export.field.figure` · `semanticMap.export.table.title = semanticMap.export.title` |
-| 4 | `analytics.export.field.groupedBy` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit` |
+| 4 | `analytics.export.field.groupedBy` · `semanticMap.export.axis.table = semanticMap.export.column.region` |
 | 5 | `analytics.export.field.scope` |
 | 6 | `analytics.export.field.counting` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit` |
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
@@ -288,14 +301,15 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 11 | `semanticMap.export.caveat.layout` |
 | 12 | `semanticMap.export.caveat.experimental` |
 | 13 | `semanticMap.export.caveat.unclustered.v2 %@ %@ %@` |
-| 14 | `semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@` · `semanticMap.export.caveat.method.labels %@ %@ %@` |
-| 15 | `semanticMap.export.caveat.artifact.v2 %@` |
-| 16 | `semanticMap.export.caveat.lens %@` |
-| 17 | `semanticMap.export.caveat.identity` |
-| 18 | `semanticMap.lens.cluster.caption` |
-| 19 | `provenance.method.frusText` |
-| 20 | `provenance.method.computed` |
-| 22 | `analytics.export.attribution` |
+| 14 | `semanticMap.export.caveat.eras` |
+| 15 | `semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@` · `semanticMap.export.caveat.method.labels %@ %@ %@` |
+| 16 | `semanticMap.export.caveat.artifact.v2 %@` |
+| 17 | `semanticMap.export.caveat.lens %@` |
+| 18 | `semanticMap.export.caveat.identity` |
+| 19 | `semanticMap.lens.cluster.caption.noNames` |
+| 20 | `provenance.method.frusText.amongOthers` |
+| 21 | `provenance.method.computed` |
+| 23 | `analytics.export.attribution` |
 
 #### Only in the figure's method
 
@@ -305,13 +319,17 @@ The metadata's method also holds these lines, which no table's does.
 
 A line of the figure's method · `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.scope.term %@ %@ %@ %@` · `semanticMap.scope.term.spans.many %@`
 
+> Each color marks several regions, so go by the names on the map.
+
+A line of the figure's method · `semanticMap.lens.cluster.caption`
+
 > Frame: the figure shows the whole map.
 
 A line of the figure's method · `semanticMap.export.frame.whole`
 
-> Region names shown: 12 of 140, chosen to fit this plate. The app’s window is a different shape and re-runs the same rule against it, so a reader at the screen sees a different set of names — a region named here can be unnamed there, and the reverse.
+> Region names shown: the 12 of 140 that fit this figure. FRUS Explorer’s own window may show others.
 
-A line of the figure's method · `semanticMap.export.caveat.frame.labels %lld %lld`
+A line of the figure's method · `semanticMap.export.caveat.frame.labels.some.many`
 
 ## 4. A small collection
 
@@ -357,7 +375,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # FRUS Explorer — analytics export
 #
 # Figure: Semantic map regions
-# Grouped by: Documents
+# Grouped by: Region
 # Scope: Reading list
 # Counting: Documents
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
@@ -367,13 +385,14 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # How to read position: documents near each other are alike in meaning, but the distance and direction between far-apart regions mean nothing. The map has no axis, scale, or origin.
 # The semantic map is experimental. An AI model and a clustering algorithm placed documents in similarity clusters, drawn on the map as colored regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer named each cluster from the most distinctive words in a sample of its documents.
 # Coverage: 140 regions cover 226,557 documents. The other 88,059 sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name.
+# Eras: a document counts in the era its volume covers, by the years in the volume’s title, not by its own date.
 # Method: each document’s 256-dimension embedding was reduced to 50 dimensions (PCA) and then to the map’s two (UMAP, cosine distance, 15 neighbors), and clustered with HDBSCAN, at least 250 documents to a cluster. Each cluster’s name comes from its most distinctive words (c-TF-IDF) in up to 300 of its documents, sampled evenly: 41,670 of the 226,557 clustered.
 # Map data: made on October 15, 2026, from a fixed random seed, so the same data always draws the same map.
 # Color lens in effect when this export was taken: Regions. The lens changes only what the points are colored by, never where they sit.
 # The map’s data holds each document’s position and region, but no titles or dates. So an export from it can name regions and counts, but not a document.
-# Color separates neighboring regions rather than naming them; the names are on the map.
-# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
+# Each color marks several of the semantic map’s regions, so a color alone does not say which.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -382,7 +401,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | --- | --- |
 | 1 | `analytics.export.preamble.header` |
 | 3 | `analytics.export.field.figure` · `semanticMap.export.table.title = semanticMap.export.title` |
-| 4 | `analytics.export.field.groupedBy` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit` |
+| 4 | `analytics.export.field.groupedBy` · `semanticMap.export.axis.table = semanticMap.export.column.region` |
 | 5 | `analytics.export.field.scope` |
 | 6 | `analytics.export.field.counting` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit` |
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
@@ -391,14 +410,15 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 11 | `semanticMap.export.caveat.layout` |
 | 12 | `semanticMap.export.caveat.experimental` |
 | 13 | `semanticMap.export.caveat.unclustered.v2 %@ %@ %@` |
-| 14 | `semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@` · `semanticMap.export.caveat.method.labels %@ %@ %@` |
-| 15 | `semanticMap.export.caveat.artifact.v2 %@` |
-| 16 | `semanticMap.export.caveat.lens %@` |
-| 17 | `semanticMap.export.caveat.identity` |
-| 18 | `semanticMap.lens.cluster.caption` |
-| 19 | `provenance.method.frusText` |
-| 20 | `provenance.method.computed` |
-| 22 | `analytics.export.attribution` |
+| 14 | `semanticMap.export.caveat.eras` |
+| 15 | `semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@` · `semanticMap.export.caveat.method.labels %@ %@ %@` |
+| 16 | `semanticMap.export.caveat.artifact.v2 %@` |
+| 17 | `semanticMap.export.caveat.lens %@` |
+| 18 | `semanticMap.export.caveat.identity` |
+| 19 | `semanticMap.lens.cluster.caption.noNames` |
+| 20 | `provenance.method.frusText.amongOthers` |
+| 21 | `provenance.method.computed` |
+| 23 | `analytics.export.attribution` |
 
 #### Only in the figure's method
 
@@ -408,13 +428,17 @@ The metadata's method also holds these lines, which no table's does.
 
 A line of the figure's method · `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.scope.set.collection %@ %@`
 
+> Each color marks several regions, so go by the names on the map.
+
+A line of the figure's method · `semanticMap.lens.cluster.caption`
+
 > Frame: the figure shows part of the map, with 156,874 of its 314,616 documents. The figure is centered at -16,178 across and -7,292 up on the map’s own grid, which runs from -30,000 to 30,000 each way. It is 39,366 units wide and 30,970 high. These numbers only record which part of the map is shown.
 
 A line of the figure's method · `semanticMap.export.frame.part %@ %@` · `semanticMap.export.frame.place %@ %@ %@ %@ %@ %@`
 
-> Region names shown: 1 of 140, chosen to fit this plate. The app’s window is a different shape and re-runs the same rule against it, so a reader at the screen sees a different set of names — a region named here can be unnamed there, and the reverse.
+> Region names shown: the 1 of 140 that fits this figure. FRUS Explorer’s own window may show others.
 
-A line of the figure's method · `semanticMap.export.caveat.frame.labels %lld %lld`
+A line of the figure's method · `semanticMap.export.caveat.frame.labels.some.one`
 
 > The scope’s 24 documents on the map are drawn as ringed markers, enlarged only so that they can be seen.
 
@@ -474,9 +498,9 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Map data: made on October 15, 2026, from a fixed random seed, so the same data always draws the same map.
 # Color lens in effect when this export was taken: Regions. The lens changes only what the points are colored by, never where they sit.
 # The map’s data holds each document’s position and region, but no titles or dates. So an export from it can name regions and counts, but not a document.
-# Color separates neighboring regions rather than naming them; the names are on the map.
-# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
+# Each color marks several of the semantic map’s regions, so a color alone does not say which.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -498,8 +522,8 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 15 | `semanticMap.export.caveat.artifact.v2 %@` |
 | 16 | `semanticMap.export.caveat.lens %@` |
 | 17 | `semanticMap.export.caveat.identity` |
-| 18 | `semanticMap.lens.cluster.caption` |
-| 19 | `provenance.method.frusText` |
+| 18 | `semanticMap.lens.cluster.caption.noNames` |
+| 19 | `provenance.method.frusText.amongOthers` |
 | 20 | `provenance.method.computed` |
 | 22 | `analytics.export.attribution` |
 
@@ -541,13 +565,17 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 
 The metadata's method also holds these lines, which no table's does.
 
+> Each color marks several regions, so go by the names on the map.
+
+A line of the figure's method · `semanticMap.lens.cluster.caption`
+
 > Frame: the figure shows part of the map, with 21,085 of its 314,616 documents. The figure is centered at -16,379 across and -978 up on the map’s own grid, which runs from -30,000 to 30,000 each way. It is 9,152 units wide and 7,200 high. These numbers only record which part of the map is shown.
 
 A line of the figure's method · `semanticMap.export.frame.part %@ %@` · `semanticMap.export.frame.place %@ %@ %@ %@ %@ %@`
 
-> Region names shown: 5 of 140, chosen to fit this plate. The app’s window is a different shape and re-runs the same rule against it, so a reader at the screen sees a different set of names — a region named here can be unnamed there, and the reverse.
+> Region names shown: the 5 of 140 that fit this figure. FRUS Explorer’s own window may show others.
 
-A line of the figure's method · `semanticMap.export.caveat.frame.labels %lld %lld`
+A line of the figure's method · `semanticMap.export.caveat.frame.labels.some.many`
 
 ### The figure, with the working corpus
 
@@ -591,13 +619,17 @@ The metadata's method also holds these lines, which no table's does.
 
 A line of the figure's method · `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.scope.set.workingCorpus %@ %@`
 
+> Each color marks several regions, so go by the names on the map.
+
+A line of the figure's method · `semanticMap.lens.cluster.caption`
+
 > Frame: the figure shows part of the map, with 21,085 of its 314,616 documents. The figure is centered at -16,379 across and -978 up on the map’s own grid, which runs from -30,000 to 30,000 each way. It is 9,152 units wide and 7,200 high. These numbers only record which part of the map is shown.
 
 A line of the figure's method · `semanticMap.export.frame.part %@ %@` · `semanticMap.export.frame.place %@ %@ %@ %@ %@ %@`
 
-> Region names shown: 2 of 140, chosen to fit this plate. The app’s window is a different shape and re-runs the same rule against it, so a reader at the screen sees a different set of names — a region named here can be unnamed there, and the reverse.
+> Region names shown: the 2 of 140 that fit this figure. FRUS Explorer’s own window may show others.
 
-A line of the figure's method · `semanticMap.export.caveat.frame.labels %lld %lld`
+A line of the figure's method · `semanticMap.export.caveat.frame.labels.some.many`
 
 ### The figure, with the collection
 
@@ -657,7 +689,7 @@ A line of the figure's method · `semanticMap.export.frame.part %@ %@` · `seman
 
 ¶2 · facts · `analytics.export.scope.wholeCorpus` · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> The figure shows 61,935 of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026. Left to right is how far each document leans in meaning from FRUS, 1961–1963, vol. V, toward vol. XIV. Up and down is the middle year its volume covers, with later years higher, not its own date. Positions are approximate, so a small gap means little.
+> The figure shows 77,102 of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026. Left to right is how far each document leans in meaning from FRUS, 1961–1963, vol. V, toward vol. XIV. Up and down is the middle year its volume covers, with later years higher, not its own date. Positions are approximate, so a small gap means little.
 
 ¶3 · caveat · `semanticMap.plate.coverage.part.slice %@ %@ %@` · `semanticMap.plate.slice.across %@ %@` · `semanticMap.plate.slice.height` · `semanticMap.plate.slice.approximate`
 
@@ -719,7 +751,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # FRUS Explorer — analytics export
 #
 # Figure: Semantic map regions
-# Grouped by: Documents
+# Grouped by: Region
 # Scope: 1961-63
 # Counting: Documents
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
@@ -729,13 +761,14 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # How to read position: documents near each other are alike in meaning, but the distance and direction between far-apart regions mean nothing. The map has no axis, scale, or origin.
 # The semantic map is experimental. An AI model and a clustering algorithm placed documents in similarity clusters, drawn on the map as colored regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer named each cluster from the most distinctive words in a sample of its documents.
 # Coverage: 140 regions cover 226,557 documents. The other 88,059 sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name.
+# Eras: a document counts in the era its volume covers, by the years in the volume’s title, not by its own date.
 # Method: each document’s 256-dimension embedding was reduced to 50 dimensions (PCA) and then to the map’s two (UMAP, cosine distance, 15 neighbors), and clustered with HDBSCAN, at least 250 documents to a cluster. Each cluster’s name comes from its most distinctive words (c-TF-IDF) in up to 300 of its documents, sampled evenly: 41,670 of the 226,557 clustered.
 # Map data: made on October 15, 2026, from a fixed random seed, so the same data always draws the same map.
 # Color lens in effect when this export was taken: Regions. The lens changes only what the points are colored by, never where they sit.
 # The map’s data holds each document’s position and region, but no titles or dates. So an export from it can name regions and counts, but not a document.
-# Color separates neighboring regions rather than naming them; the names are on the map.
-# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
+# Each color marks several of the semantic map’s regions, so a color alone does not say which.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -744,7 +777,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | --- | --- |
 | 1 | `analytics.export.preamble.header` |
 | 3 | `analytics.export.field.figure` · `semanticMap.export.table.title = semanticMap.export.title` |
-| 4 | `analytics.export.field.groupedBy` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit` |
+| 4 | `analytics.export.field.groupedBy` · `semanticMap.export.axis.table = semanticMap.export.column.region` |
 | 5 | `analytics.export.field.scope` |
 | 6 | `analytics.export.field.counting` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit` |
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
@@ -753,14 +786,15 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 11 | `semanticMap.export.caveat.layout` |
 | 12 | `semanticMap.export.caveat.experimental` |
 | 13 | `semanticMap.export.caveat.unclustered.v2 %@ %@ %@` |
-| 14 | `semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@` · `semanticMap.export.caveat.method.labels %@ %@ %@` |
-| 15 | `semanticMap.export.caveat.artifact.v2 %@` |
-| 16 | `semanticMap.export.caveat.lens %@` |
-| 17 | `semanticMap.export.caveat.identity` |
-| 18 | `semanticMap.lens.cluster.caption` |
-| 19 | `provenance.method.frusText` |
-| 20 | `provenance.method.computed` |
-| 22 | `analytics.export.attribution` |
+| 14 | `semanticMap.export.caveat.eras` |
+| 15 | `semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@` · `semanticMap.export.caveat.method.labels %@ %@ %@` |
+| 16 | `semanticMap.export.caveat.artifact.v2 %@` |
+| 17 | `semanticMap.export.caveat.lens %@` |
+| 18 | `semanticMap.export.caveat.identity` |
+| 19 | `semanticMap.lens.cluster.caption.noNames` |
+| 20 | `provenance.method.frusText.amongOthers` |
+| 21 | `provenance.method.computed` |
+| 23 | `analytics.export.attribution` |
 
 #### Only in the figure's method
 
@@ -770,10 +804,14 @@ The metadata's method also holds these lines, which no table's does.
 
 A line of the figure's method · `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.export.caveat.scoped.figure %@`
 
+> Each color marks several regions, so go by the names on the map.
+
+A line of the figure's method · `semanticMap.lens.cluster.caption`
+
 > Frame: the figure shows the whole map.
 
 A line of the figure's method · `semanticMap.export.frame.whole`
 
-> Region names shown: 12 of 140, chosen to fit this plate. The app’s window is a different shape and re-runs the same rule against it, so a reader at the screen sees a different set of names — a region named here can be unnamed there, and the reverse.
+> Region names shown: the 12 of 140 that fit this figure. FRUS Explorer’s own window may show others.
 
-A line of the figure's method · `semanticMap.export.caveat.frame.labels %lld %lld`
+A line of the figure's method · `semanticMap.export.caveat.frame.labels.some.many`

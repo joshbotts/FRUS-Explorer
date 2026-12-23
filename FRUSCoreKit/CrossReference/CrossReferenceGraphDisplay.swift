@@ -98,6 +98,9 @@ public struct DisplayNode: Identifiable, Sendable {
     public let isDownloaded: Bool
     /// Shortest hop distance from the central node (0 for central, 1 for direct neighbours, 2+ for extended).
     public let degree: Int
+    /// The volume a cluster stands for, as the reader names one: "FRUS, 1969–1976, vol. I" (row L176). `nil` for every other
+    /// node, and where the host named none, when a cluster gives its volume's id.
+    public let volumeName: String?
 
     /// Designated initializer. `degree` defaults to 1 so that pre-existing call sites
     /// (tests and cluster builders) that do not specify degree remain valid.
@@ -106,13 +109,15 @@ public struct DisplayNode: Identifiable, Sendable {
         kind: Kind,
         metadata: CrossReferenceNodeMetadata?,
         isDownloaded: Bool,
-        degree: Int = 1
+        degree: Int = 1,
+        volumeName: String? = nil
     ) {
         self.id = id
         self.kind = kind
         self.metadata = metadata
         self.isDownloaded = isDownloaded
         self.degree = degree
+        self.volumeName = volumeName
     }
 
     public var isCentral: Bool { if case .central = kind { true } else { false } }
@@ -178,24 +183,25 @@ public struct DisplayNode: Identifiable, Sendable {
             )
         case .extended:
             String(
-                format: String(localized: "graph.a11y.extended %@ %lld",
-                               defaultValue: "Degree %2$lld: %1$@"),
-                metadata?.header ?? id, Int64(degree)
+                // The depth as the Depth control and the reference list say it (row L176); it's two or more here.
+                format: String(localized: "graph.a11y.extended %@ %@",
+                               defaultValue: "%1$@ hops: %2$@"),
+                degree.formatted(), metadata?.header ?? id
             )
         case .clusterInbound(let vol, let count):
             CountCopy.phrase(count,
                              one: String(localized: "graph.a11y.clusterInbound.one",
-                                         defaultValue: "%1$@ inbound document from volume %2$@"),
+                                         defaultValue: "%1$@ inbound document from %2$@"),
                              many: String(localized: "graph.a11y.clusterInbound.many",
-                                          defaultValue: "%1$@ inbound documents from volume %2$@"),
-                             then: [vol])
+                                          defaultValue: "%1$@ inbound documents from %2$@"),
+                             then: [volumeName ?? vol])
         case .clusterOutbound(let vol, let count):
             CountCopy.phrase(count,
                              one: String(localized: "graph.a11y.clusterOutbound.one",
-                                         defaultValue: "%1$@ outbound document to volume %2$@"),
+                                         defaultValue: "%1$@ outbound document to %2$@"),
                              many: String(localized: "graph.a11y.clusterOutbound.many",
-                                          defaultValue: "%1$@ outbound documents to volume %2$@"),
-                             then: [vol])
+                                          defaultValue: "%1$@ outbound documents to %2$@"),
+                             then: [volumeName ?? vol])
         case .centralFileClass(let key, let gloss):
             // The key alone is not speech. A VoiceOver reader gets "central file 763.72, China and
             // Japan" rather than a string of digits, and the canvas is accessibilityHidden so this
@@ -1203,11 +1209,14 @@ public enum CrossReferenceGraphDisplay {
     ///
     /// Extended edges (degree ≥ 2) are added after degree-1 edges. Extended nodes
     /// not already present in the degree-1 set are given `.extended` kind.
+    ///
+    /// - Parameter volumeName: A volume's name by its id, for the clusters' words, or `nil` where the host has none.
     public static func buildDisplayNodesAndEdges(
         graph: CrossReferenceGraph,
         centralKey: String,
         expandedClusterKeys: Set<String>,
-        downloadedVolumeIds: Set<String>
+        downloadedVolumeIds: Set<String>,
+        volumeName: (String) -> String? = { _ in nil }
     ) -> (nodes: [DisplayNode], edges: [DisplayEdge]) {
         let threshold = 30
         let useClusters = graph.inboundEdges.count + graph.outboundEdges.count > threshold
@@ -1289,7 +1298,7 @@ public enum CrossReferenceGraphDisplay {
                         kind: .clusterInbound(volumeId: vol, count: docCount),
                         metadata: nil,
                         isDownloaded: downloadedVolumeIds.contains(vol),
-                        degree: 1))
+                        degree: 1, volumeName: volumeName(vol)))
                     edges.append(DisplayEdge(source: clusterKey, target: centralKey,
                         referenceType: .footnote, contexts: [],
                         referenceCount: volEdges.count, degree: 1))
@@ -1312,7 +1321,7 @@ public enum CrossReferenceGraphDisplay {
                         kind: .clusterOutbound(volumeId: vol, count: docCount),
                         metadata: nil,
                         isDownloaded: downloadedVolumeIds.contains(vol),
-                        degree: 1))
+                        degree: 1, volumeName: volumeName(vol)))
                     edges.append(DisplayEdge(source: centralKey, target: clusterKey,
                         referenceType: .footnote, contexts: [],
                         referenceCount: volEdges.count, degree: 1))
@@ -1542,20 +1551,22 @@ public struct CrossReferenceGraphCapture: Equatable, Sendable {
     // MARK: Words
 
     /// The graph's central document as both saves name it: its volume and its printed number,
-    /// "frus1952-54v02p1, Doc. 16" (the graph's own `graph.node.docNumber %@`), or its id where it prints
-    /// none.
+    /// "FRUS, 1952–1954, vol. II, pt. 1, Doc. 16" (the graph's own `graph.node.docNumber %@`), or its id where it prints
+    /// none. The volume was its file, "frus1952-54v02p1", until row L176; a corpus or a visit saved before keeps its name.
     ///
     /// - Parameters:
     ///   - volumeId: The central document's volume.
+    ///   - volumeName: The volume as the reader names one, or `nil` where the host has no name, when its id stands.
     ///   - documentId: Its id.
     ///   - documentNumber: Its printed number, or `nil`.
     /// - Returns: The label.
-    public static func documentLabel(volumeId: String, documentId: String, documentNumber: String?) -> String {
+    public static func documentLabel(volumeId: String, volumeName: String? = nil, documentId: String,
+                                     documentNumber: String?) -> String {
         let number = documentNumber.flatMap { $0.isEmpty ? nil : $0 }
         let document = number.map {
             String(format: String(localized: "graph.node.docNumber %@", defaultValue: "Doc. %@"), $0)
         } ?? documentId
-        return "\(volumeId), \(document)"
+        return "\(volumeName ?? volumeId), \(document)"
     }
 
     /// The depth in words: "one hop", "two hops", "three hops".
@@ -1582,9 +1593,9 @@ public struct CrossReferenceGraphCapture: Equatable, Sendable {
     }
 
     /// What the set is, as a name begins and a new visit is named: "Cross-references of
-    /// frus1952-54v02p1, Doc. 16".
+    /// FRUS, 1952–1954, vol. II, pt. 1, Doc. 16".
     ///
-    /// - Parameter documentLabel: The central document (``documentLabel(volumeId:documentId:documentNumber:)``).
+    /// - Parameter documentLabel: The central document (``documentLabel(volumeId:volumeName:documentId:documentNumber:)``).
     /// - Returns: The subject.
     public static func subject(documentLabel: String) -> String {
         String(format: String(localized: "graph.save.subject %@", defaultValue: "Cross-references of %@"),
@@ -1594,7 +1605,7 @@ public struct CrossReferenceGraphCapture: Equatable, Sendable {
     /// Where the set came from, as a corpus records it: the graph's document and its depth, and the
     /// brushed range where one narrowed it, which is enough to draw the same graph again by hand.
     ///
-    /// - Parameter documentLabel: The central document (``documentLabel(volumeId:documentId:documentNumber:)``).
+    /// - Parameter documentLabel: The central document (``documentLabel(volumeId:volumeName:documentId:documentNumber:)``).
     /// - Returns: The description.
     public func sourceDescription(documentLabel: String) -> String {
         dated(String(format: String(localized: "graph.save.source %@ %@",
@@ -1614,7 +1625,7 @@ public struct CrossReferenceGraphCapture: Equatable, Sendable {
     /// ``sourceDescription(documentLabel:)``.
     ///
     /// - Parameters:
-    ///   - documentLabel: The central document (``documentLabel(volumeId:documentId:documentNumber:)``).
+    ///   - documentLabel: The central document (``documentLabel(volumeId:volumeName:documentId:documentNumber:)``).
     ///   - stamp: When the save is made (``WorkingCorpusCapture/stamp(for:locale:timeZone:)``).
     /// - Returns: The capture.
     public func workingCorpus(documentLabel: String, stamp: String) -> WorkingCorpusCapture {
@@ -1629,7 +1640,7 @@ public struct CrossReferenceGraphCapture: Equatable, Sendable {
     /// otherwise.
     public static var nothingToSave: String {
         String(localized: "graph.save.empty",
-               defaultValue: "The graph holds no document within the brushed dates, so there is nothing to save.")
+               defaultValue: "The graph has no document in the dates you’ve chosen on the timeline, so there is nothing to save.")
     }
 
     /// What the saves leave out of what the graph holds, said before each: its page nodes, which are not
@@ -1669,7 +1680,7 @@ public struct CrossReferenceGraphCapture: Equatable, Sendable {
     /// from, it says where the documents come from and no more.
     ///
     /// - Parameters:
-    ///   - documentLabel: The central document (``documentLabel(volumeId:documentId:documentNumber:)``).
+    ///   - documentLabel: The central document (``documentLabel(volumeId:volumeName:documentId:documentNumber:)``).
     ///   - preview: What the documents give a visit, read from the packet they derive, or `nil`.
     ///   - locale: The locale that groups the counts.
     /// - Returns: The line, which the picker shows after its count of documents.
@@ -1721,7 +1732,7 @@ public struct CrossReferenceGraphCapture: Equatable, Sendable {
     /// The name a visit made from the picker's New row takes: the set's subject, with no stamp, since a
     /// visit is not looked up by its name.
     ///
-    /// - Parameter documentLabel: The central document (``documentLabel(volumeId:documentId:documentNumber:)``).
+    /// - Parameter documentLabel: The central document (``documentLabel(volumeId:volumeName:documentId:documentNumber:)``).
     /// - Returns: The suggested name.
     public static func visitName(documentLabel: String) -> String {
         subject(documentLabel: documentLabel)

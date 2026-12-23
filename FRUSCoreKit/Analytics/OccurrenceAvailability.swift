@@ -65,6 +65,9 @@ import FTS5Store
 ///         spellings is exact-word; `exactWord`'s doc says a mark is ignored when only one alternative marks the word,
 ///         not "in one alternative", which D4 made false for a word every alternative marks
 ///   1.5 — 2026-11-11 (FRUS Explorer Light, S24a): moved into FRUSCoreKit, public
+///   1.6 — 2026-12-23 (row L176, the owner's answer 836): a comparison has a reason of its own, ``Reason/comparison``,
+///         where the view gave it the one for a query of several terms, which said that counts were added up; and the
+///         reasons a reader meets say what the chart counts instead
 public enum OccurrenceAvailability: Equatable, Sendable {
 
     /// Occurrences can be counted, for the single index term named.
@@ -83,12 +86,18 @@ public enum OccurrenceAvailability: Equatable, Sendable {
         case multiTermOperand
         /// More than one operand — the honest answer is per-operand, not one number.
         case compositeQuery
+        /// Several terms charted beside each other, each on a line of its own. ``OccurrenceAvailability/classify(term:resolveStem:)``
+        /// reads one term, so it never answers this: the view gives it while terms are compared. Nothing would be added
+        /// up there; the app counts a comparison's documents, and one term that can't be counted by occurrence would
+        /// leave the others with nothing to stand beside.
+        case comparison
         /// The word tokenizes to several index terms, or to none.
         case notASingleToken
         /// Nothing positive to count (empty, or exclusions only).
         case noPositiveTerm
 
-        /// One sentence, for the researcher. States what is true, not what might change.
+        /// What the chart says, for the researcher: why it isn't counting occurrences, and what it counts. States what
+        /// is true, not what might change.
         public var explanation: String {
             switch self {
             case .exactWord:
@@ -96,13 +105,16 @@ public enum OccurrenceAvailability: Equatable, Sendable {
                               defaultValue: "Occurrence counts aren’t available for exact-word searches: the index stores word stems, so it cannot tell one exact spelling’s occurrences from another’s.")
             case .multiTermOperand:
                 return String(localized: "analytics.occurrences.unavailable.multiTerm",
-                              defaultValue: "Occurrence counts aren’t available for phrases, wildcards or proximity searches — those match several index terms, which have no single occurrence count.")
+                              defaultValue: "The app can’t count the occurrences of a phrase, a wildcard, or a proximity search, so this chart counts documents.")
             case .compositeQuery:
                 return String(localized: "analytics.occurrences.unavailable.composite",
-                              defaultValue: "Occurrence counts aren’t available for queries with more than one term: adding up occurrences of each would count two different things as one.")
+                              defaultValue: "The app counts occurrences for one word at a time, so this chart counts documents.")
+            case .comparison:
+                return String(localized: "analytics.occurrences.unavailable.comparison",
+                              defaultValue: "A comparison counts documents, not occurrences.")
             case .notASingleToken:
                 return String(localized: "analytics.occurrences.unavailable.notSingleToken",
-                              defaultValue: "This term indexes as several separate words, so it has no single occurrence count.")
+                              defaultValue: "The index splits this term into several words, so the app can’t count its occurrences. This chart counts documents.")
             case .noPositiveTerm:
                 return String(localized: "analytics.occurrences.unavailable.noPositive",
                               defaultValue: "This query has nothing to count — it only excludes terms.")

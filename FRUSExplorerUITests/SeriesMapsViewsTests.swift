@@ -21,8 +21,8 @@ import XCTest
 ///
 /// ## What it reads
 /// The bundled series maps, which draw the whole series with nothing downloaded, so no volume is seeded. The lines under
-/// the views are read by their shape, not their numbers, which a release changes: the chronology's *… placed on the day
-/// each is dated.*, the graph's *… links between … documents; … of the links stand in footnotes.* Then *Administration*
+/// the views are read by their shape, not their numbers, which a release changes: the chronology's *The timeline draws …
+/// documents, each on the day it is dated.*, the graph's *The graph draws … links between … documents.* Then *Administration*
 /// ▸ *John F. Kennedy* scopes the map, and both lines begin *In scope:*: the scope is the map's, read by the two views.
 ///
 /// ## What a tap selects (row L79)
@@ -74,6 +74,8 @@ import XCTest
 ///   1.8 — 2026-12-18 (row L147, the owner's answer 676): a header must begin below the bar as well as close under
 ///          it, and the cluster case reads Meaning's with the document's card shown, where on an iPhone it rose under
 ///          the bar (`expectTheHeaderUnderTheBar`)
+///   1.9 — 2026-12-23 (row L176, the owner's answer 831): the lines under the views and the two editorial headers in their
+///          new words, and the map's line under a president's term whole on an iPhone (`expectTheScopeLineWhole`)
 @MainActor
 final class SeriesMapsViewsTests: XCTestCase {
 
@@ -202,15 +204,15 @@ final class SeriesMapsViewsTests: XCTestCase {
         try expectTheHeaderUnderTheBar("map")
 
         try choose("Timeline")
-        // L93: the chronology's own header, its line counted from the bundled index once it is read, and no warning.
+        // L93: the chronology's own header, whose line says which documents are drawn (row L176), and no warning.
         try expectHeader(title: "A timeline of the entire series",
-                         line: #"^Every document on the day the editors dated it\. [0-9,]+ dated only to a span are counted, not drawn\.$"#)
+                         line: #"^Each document is on the day the editors dated it, if that’s a single day from 1860 on\.$"#)
         try expectTheHeaderUnderTheBar("chronology")
         let chronologyLine = app.staticTexts[Self.chronologyCaption].firstMatch
         XCTAssertTrue(chronologyLine.waitForExistence(timeout: Self.patience), """
             The chronology has no line under it. Texts: \(texts())
             """)
-        XCTAssertTrue(matches(chronologyLine.label, #"^[0-9,]+ documents placed on the day each is dated\. Not drawn: .+\.$"#),
+        XCTAssertTrue(matches(chronologyLine.label, #"^The timeline draws [0-9,]+ documents, each on the day it is dated\. It leaves out .+\.$"#),
                       "The chronology's line: \(chronologyLine.label)")
         keepScreenshot(named: "The chronology, the whole series")
         if isPhone {
@@ -230,12 +232,12 @@ final class SeriesMapsViewsTests: XCTestCase {
 
         try choose("Cross-References")
         try expectHeader(title: "The entire series’ cross-references",
-                         line: #"^Every citation the editors printed from one document to another; [0-9,]+ of [0-9,]+ are in footnotes\.$"#)
+                         line: #"^Each line joins a document to another that it cites, where the citation is a link in the published volume\. A citation printed without a link isn’t drawn\.$"#)
         try expectTheHeaderUnderTheBar("crossReferences")
         let graphLine = app.staticTexts[Self.graphCaption].firstMatch
         XCTAssertTrue(graphLine.waitForExistence(timeout: Self.patience), "The graph has no line under it. Texts: \(texts())")
         XCTAssertTrue(matches(graphLine.label,
-                              #"^[0-9,]+ links between [0-9,]+ documents; [0-9,]+ of the links stand in footnotes\.$"#),
+                              #"^The graph draws [0-9,]+ links between [0-9,]+ documents\. Of these links, [0-9,]+ are in footnotes\.$"#),
                       "The graph's line: \(graphLine.label)")
         keepScreenshot(named: "The graph, the whole series")
         try openADocumentsCard(compact: isPhone)
@@ -282,6 +284,7 @@ final class SeriesMapsViewsTests: XCTestCase {
         try choose("Meaning")
         XCTAssertTrue(app.staticTexts["semanticMap.scope.caption"].firstMatch.waitForExistence(timeout: Self.patience),
                       "The map lost the scope the views were given. Texts: \(texts())")
+        if isPhone { expectTheScopeLineWhole() }
 
         // L79: the day's card is the chronology's still, and opens Analytics' Chronology around its day; the map's window
         // closes for it, and Chronology shows its range in its two compact date pickers.
@@ -504,6 +507,22 @@ final class SeriesMapsViewsTests: XCTestCase {
             The card \(identifier) cuts its list short: \(list.height) points of the \(needed) its rows need; \
             list \(list), card \(card.frame)
             """)
+    }
+
+    /// Requires the line that says what the scope holds to be whole on an iPhone (row L176): as tall as its words need.
+    /// A line cut short keeps its whole text for VoiceOver, so only its height shows it. Kennedy's was three lines of its
+    /// five, "… and are in scope because the…", under a map with height to spare. The height its words need is UIKit's, at
+    /// the width the controls give them, which is the window's less 16 points on each side.
+    private func expectTheScopeLineWhole() {
+        let line = app.staticTexts["semanticMap.scope.caption"].firstMatch
+        let width = app.windows.firstMatch.frame.width - 32
+        let needed = (line.label as NSString).boundingRect(
+            with: CGSize(width: width, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading],
+            attributes: [.font: UIFont.preferredFont(forTextStyle: .caption2)], context: nil).height
+        // What the record measures: the line's height, and the map's room above it.
+        print("[SeriesMapsViewsTests] the scope's line is \(line.frame.height) points tall, and its words need \(needed); it begins at \(line.frame.minY)")
+        keepScreenshot(named: "The map, scoped to Kennedy")
+        XCTAssertGreaterThanOrEqual(line.frame.height, needed - 4, "The scope's line is cut short: \(line.label)")
     }
 
     /// Closes the shown card by its ×, which at a compact width brings the controls back in its place (row L100).

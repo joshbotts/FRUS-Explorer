@@ -152,13 +152,11 @@ final class PersonCoMentionGraphViewModel {
         hoveredPartnerId = nil
     }
 
-    /// The footer sentence shown while `capApplied` (#1385): "Showing the top 24 co-mentioned
-    /// people (of 25+) by shared-document count."
-    ///
-    /// `totalPartnerCount` is the probe's lower bound, so here it always reads `partnerLimit + 1`
-    /// and the "+" is the whole of what the view knows: that there are more.
+    /// The footer sentence shown while `capApplied`: "These are the 24 people who share the most
+    /// documents with the focus person. There are more. …" That there are more is the whole of what
+    /// the view knows, since `totalPartnerCount` is the probe's lower bound.
     var capDisclosure: String {
-        PersonCoMentionNetwork.capDisclosure(partnerCount: partners.count, totalPartnerCount: totalPartnerCount)
+        PersonCoMentionNetwork.capDisclosure(partnerCount: partners.count)
     }
 
     /// Pinch-to-zoom magnification applied to the canvas; `1.0` is neutral.
@@ -722,6 +720,8 @@ final class PersonNetworkFocus {
 ///   1.7 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///          verb or pronoun a count governs agrees with it (the owner's answer 668), so one co-mentioned person is
 ///          not "all"
+///   1.8 — 2026-12-23 (row L176, the owner's answer 838): a network the app couldn't read says so in words, where it
+///          printed the system's own message and its code (`PersonMentionError.errorDescription`)
 struct PersonCoMentionGraphView: View {
 
     /// The graph's view model. The host owns it (`PersonNetworkFocus`, #1433) and reads its focus
@@ -763,7 +763,7 @@ struct PersonCoMentionGraphView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if let err = vm.error {
                     ContentUnavailableView(
-                        String(localized: "personCoMention.error.title", defaultValue: "Graph Error"),
+                        String(localized: "personCoMention.error.title", defaultValue: "The Graph Didn’t Load"),
                         systemImage: "exclamationmark.triangle",
                         description: Text(err))
                 } else if vm.partners.isEmpty {
@@ -971,7 +971,7 @@ struct PersonCoMentionGraphView: View {
                 .onHover { hovering in vm.hoverChanged(node.rollupId, hovering: hovering) }
                 #endif
                 .help(String(localized: "personCoMention.node.help",
-                             defaultValue: "Co-mention count with the focus person — click for details, right-click for actions"))
+                             defaultValue: "Click to see how many documents name both people. Right-click for more."))
                 // Right-click / long-press parity with the cross-reference graph's node
                 // context menu (#307): the same two actions the tap-selected info card
                 // offers, reachable without first pinning the card. Before `.position`, as the
@@ -1148,9 +1148,9 @@ struct PersonCoMentionGraphView: View {
             } else {
                 Text(CountCopy.phrase(vm.partners.count,
                                       one: String(localized: "personCoMention.cap.all.one",
-                                                  defaultValue: "Showing %@ co-mentioned person, sized by shared documents. Edge thickness = documents mentioning both."),
+                                                  defaultValue: "One person shares a document with the focus person. A thicker line means more documents that name both people."),
                                       many: String(localized: "personCoMention.cap.all.many",
-                                                   defaultValue: "Showing all %@ co-mentioned people, sized by shared documents. Edge thickness = documents mentioning both.")))
+                                                   defaultValue: "These are all %@ people who share a document with the focus person. A thicker line means more documents that name both people.")))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }

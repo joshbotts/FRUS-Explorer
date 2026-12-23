@@ -90,6 +90,9 @@ struct AnalyticsFigureCanvas<Content: View>: View {
         // Detached content would otherwise resolve the renderer's default appearance; pin it so an
         // export looks the same regardless of the user's light/dark setting.
         .environment(\.colorScheme, .light)
+        // The plate is measured for the standard text size, so a chart that grows with the reader's text
+        // (`seriesChartHeight(_:)`) is drawn here at its own height (row L176).
+        .environment(\.dynamicTypeSize, .large)
     }
 
     // MARK: - Type

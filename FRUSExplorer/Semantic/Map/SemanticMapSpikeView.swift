@@ -267,8 +267,7 @@ final class SemanticMapModel {
     init() {
         guard let device = MTLCreateSystemDefaultDevice(),
               let made = SemanticMapRenderer(device: device) else {
-            unavailable = String(localized: "semanticMap.noMetal",
-                                 defaultValue: "This device has no Metal renderer.")
+            unavailable = SemanticMapCopy.cannotDraw
             return
         }
         // No `Task` hop here: `onStats` is already `@MainActor`, and `StatsSink` does the hop.
@@ -441,7 +440,7 @@ final class SemanticMapModel {
     /// - Parameters:
     ///   - lens: The lens to colour the first frame by.
     ///   - eraForVolume: A volume's coverage era.
-    ///   - isDownloaded: Whether a volume is indexed on this device.
+    ///   - isDownloaded: Whether a volume is on this device, which the Downloaded lens colors by.
     func prepare(
         lens: SemanticMapLens = .cluster,
         eraForVolume: (String) -> CoverageEra?,
@@ -639,7 +638,7 @@ final class SemanticMapModel {
     /// language is worth doing whether or not it can be opened. The selection card already says
     /// when a volume is absent.
     ///
-    /// **Not every document has a point.** 2,356 of the app's display rows are chapter divs, front
+    /// **Not every page has a point.** 7,133 of the app's rows at index version 81 are chapter divs, front
     /// matter and appendix structure that were never embedded, so a reveal can legitimately fail.
     /// The caller is told, rather than left looking at an unmoved map wondering which dot lit up.
     ///
@@ -1168,7 +1167,7 @@ final class SemanticMapModel {
     /// - Parameters:
     ///   - lens: The lens to colour by.
     ///   - eraForVolume: A volume's coverage era.
-    ///   - isDownloaded: Whether a volume is indexed on this device.
+    ///   - isDownloaded: Whether a volume is on this device, which the Downloaded lens colors by.
     ///   - provenanceForVolume: The archival category most of a volume's source notes name.
     func apply(
         lens: SemanticMapLens,
@@ -1251,18 +1250,9 @@ final class SemanticMapModel {
         switch reason {
         case .pending:
             return String(localized: "semanticMap.pending", defaultValue: "Loading the map…")
-        case .noArtifact:
-            return String(localized: "semanticMap.noArtifact",
-                          defaultValue: "This build does not carry the semantic map.")
-        case .provenanceMismatch:
-            return String(localized: "semanticMap.mismatch",
-                          defaultValue: """
-                              The map and the vectors come from different releases, so the map is \
-                              not being drawn.
-                              """)
         default:
-            return String(localized: "semanticMap.malformed",
-                          defaultValue: "The semantic map could not be read.")
+            // Whichever way the bundled files can't be read, what a reader can do is the same (row L176).
+            return SemanticMapCopy.unreadable
         }
     }
 }
@@ -1312,7 +1302,7 @@ final class SemanticMapModel {
 ///         device, an iPhone and an iPad window at a compact width included, where decision 368 kept them to an iPad
 ///         at a regular width and the Mac; at a compact width the picker is a menu that names the map shown
 ///         (`seriesViewPicker`), a series view's card stands under the view in the controls' place
-///         (`compactSeriesCard`), taking its height before the view upright (`compactSeriesCardLeads`), and on a
+///         (`compactSeriesCard`), taking its height before the view upright (`controlsLead`), and on a
 ///         phone a document card's cross-reference graph opens in a sheet over the map, where `openWindow` opened
 ///         nothing
 ///   1.10 — 2026-12-05: row L110 (#2086) — the region list's header says its counts through `CountCopy`, and on a
@@ -1335,6 +1325,10 @@ final class SemanticMapModel {
 ///         quotation mark, and none is added to a saved region's name that ends in a mark of its own; the
 ///         cross-references' method says its markers are on the graph
 ///   1.17 — L173 (the owner's answer 799): the graph's sheet says that the index would not open
+///   1.18 — 2026-12-23 (row L176, the owner's answer 831): the map's own sentences are `SemanticMapCopy`'s; *Nearest in
+///         meaning* says why it's empty and looks again when a file it waits for comes (`SemanticMapNearest`); a slice names
+///         its volumes as the reader does; the Downloaded lens asks whether a volume can be opened; and upright on an
+///         iPhone the controls take their height before the map (`controlsLead`)
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
@@ -1425,7 +1419,7 @@ struct SemanticMapSpikeView: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     /// Whether the window is short, as an iPhone held sideways is: there a series card keeps the share of the height a
-    /// stack gives it, so the view keeps the few points it has (row L100, `compactSeriesCardLeads`).
+    /// stack gives it, so the view keeps the few points it has (row L100, `controlsLead`).
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
     /// Which action card compact width shows, when more than one has content.
@@ -1477,6 +1471,12 @@ struct SemanticMapSpikeView: View {
     @State private var revealFailedKey: String?
     /// The nearest documents to the current selection, once computed.
     @State private var neighbours: [GeneratedCandidate] = []
+    /// Why the list has nothing in it, once a look has said so (row L176).
+    @State private var neighboursAbsence: SemanticMapNearest.Absence?
+    /// Whether a look for the current selection has finished, so one cut short is made again.
+    @State private var neighboursAnswered = false
+    /// The volumes whose match file the last look left on its way.
+    @State private var neighboursAwaited: Set<String> = []
     /// Set while the neighbour query runs, so the card can say it is working.
     @State private var neighboursLoading = false
     /// The selection the current `neighbours` describe, so a stale list is never shown
@@ -1521,7 +1521,7 @@ struct SemanticMapSpikeView: View {
             // L93 (the owner's answer 146): a header for the map shown, its title and the line saying what it is drawn
             // from, where one header for the window said of all three that it placed documents "by an AI model's
             // scoring … not by citations", which the Cross-References view is.
-            SeriesMapsHeader(kind: shownView, index: seriesModel.maps?.index)
+            SeriesMapsHeader(kind: shownView)
             // The surface is ALWAYS present, and an unavailability is drawn OVER it rather than
             // replacing it. Not because a swap would destroy the renderer — it would not, the model
             // owns it — but because a transient or premature unavailable state would otherwise tear
@@ -1620,9 +1620,10 @@ struct SemanticMapSpikeView: View {
                     compactSeriesCard
                 }
             }
-            // The card's height first, the view's after it (`compactSeriesCardLeads`): offered a share as the view is,
-            // a card was cut short, half a row of its list and a line of its headline on an iPhone SE.
-            .layoutPriority(compactSeriesCardLeads ? 1 : 0)
+            // The controls' height first, or the card's in their place, and the view's after it (`controlsLead`): offered
+            // a share as the view is, a card was cut short, half a row of its list and a line of its headline on an
+            // iPhone SE, and so was the line that says what a president's term holds.
+            .layoutPriority(controlsLead ? 1 : 0)
         }
         // Matches the window, the menu item and the toolbar row. It used to say "Semantic Map",
         // which titled the macOS window differently from every door that opens it. L93 (the owner's
@@ -1813,12 +1814,12 @@ struct SemanticMapSpikeView: View {
         .task {
             primeProvenanceIfNeeded()
             await model.prepare(lens: lens, eraForVolume: eraForVolume,
-                                isDownloaded: isDownloaded,
+                                isDownloaded: isReadable,
                                 provenanceForVolume: provenanceForVolume)
             // Re-apply after the await. `model.apply` refuses until the index has loaded, so a lens
             // the reader picks *during* the load is otherwise dropped and then overwritten by
             // whatever `prepare` was started with.
-            model.apply(lens: lens, eraForVolume: eraForVolume, isDownloaded: isDownloaded,
+            model.apply(lens: lens, eraForVolume: eraForVolume, isDownloaded: isReadable,
                         provenanceForVolume: provenanceForVolume)
             applyContinuedRequestIfNeeded()
             // Honour poles the map was not ready for (W-2) — the same shape as the reveal
@@ -1920,17 +1921,23 @@ struct SemanticMapSpikeView: View {
         }
     }
 
-    /// Whether the compact series card takes the height it needs before the view takes the rest (row L100, decision
-    /// 484): upright, yes. A stack offers its flexible children equal shares, and the view and the card, whose list
-    /// scrolls, are both flexible, so the card took about half the height under the header and cut itself short: on an
-    /// iPhone SE (3rd generation) its headline lost its second line and its list all but half a row, and on an iPhone
-    /// 17 the last row of its list lost the foot of its letters. Taking its height first, the card leaves the view the
-    /// rest, which `SeriesMapsViewsTests` holds to at least 80 points on both phones (`leastViewBesideACard`). Held
-    /// sideways, where the header and the controls take most of the height (decision 481), the card keeps its share,
+    /// Whether the controls under a view, or the compact series card in their place, take the height they need before the
+    /// view takes the rest (row L100, decision 484): at a compact width, upright, yes. A stack offers its flexible children
+    /// equal shares, and the view and the card, whose list scrolls, are both flexible, so the card took about half the
+    /// height under the header and cut itself short: on an iPhone SE (3rd generation) its headline lost its second line and
+    /// its list all but half a row, and on an iPhone 17 the last row of its list lost the foot of its letters. Taking its
+    /// height first, the card leaves the view the rest, which `SeriesMapsViewsTests` holds to at least 80 points on both
+    /// phones (`leastViewBesideACard`).
+    ///
+    /// The controls lead since row L176 as well. On an iPhone 17, with the introduction above the map open, the line that
+    /// says what a president's term holds lost its last lines to a map that had height to spare: "… and are in scope
+    /// because the…". Nothing in the controls stretches, so they take what they need and no more.
+    ///
+    /// Held sideways, where the header and the controls take most of the height (decision 481), each keeps its share,
     /// since taking its height first would leave the view none.
-    private var compactSeriesCardLeads: Bool {
+    private var controlsLead: Bool {
         #if os(iOS)
-        return showsCompactSeriesCard && verticalSizeClass != .compact
+        return isCompactWidth && verticalSizeClass != .compact
         #else
         return false
         #endif
@@ -2247,7 +2254,7 @@ struct SemanticMapSpikeView: View {
 
     /// Whether a requested reveal could not be honoured.
     ///
-    /// Worth its own state rather than a silent no-op: 2,356 display rows — chapter divs, front
+    /// Worth its own state rather than a silent no-op: 7,133 of the app's rows — chapter divs, front
     /// matter, appendix structure — were never embedded and have no point on the map. A reader who
     /// chose "Show on Semantic Map" and saw an unchanged map would reasonably read that as a bug.
 
@@ -2260,15 +2267,10 @@ struct SemanticMapSpikeView: View {
     @ViewBuilder
     private var provenanceCaveat: some View {
         Group {
-            if let slice = model.slice {
-                Text(verbatim: Self.sliceCaveat(from: slice.negativeLabel, to: slice.positiveLabel))
+            if let names = sliceNames {
+                Text(verbatim: SemanticMapSlice.caveat(from: names.from, to: names.to))
             } else {
-                Text(String(
-                    localized: "semanticMap.caveat.map",
-                    defaultValue: """
-                        Layout preserves local similarity; distances between far regions are not \
-                        meaningful.
-                        """))
+                Text(verbatim: SemanticMapExport.mapPosition)
             }
         }
         .font(.caption2)
@@ -2277,24 +2279,20 @@ struct SemanticMapSpikeView: View {
         .padding(.bottom, 4)
     }
 
-    /// The caveat a slice carries.
-    ///
-    /// **This sentence said "256-bit signatures" for as long as 512 shipped.** The width was written
-    /// as a literal, #933 doubled it, and nothing failed — a user-facing claim about the artifact
-    /// went quietly wrong and stayed wrong. It is now read from the artifact itself, so it cannot
-    /// disagree with what the app is actually using, whatever the next width turns out to be.
-    ///
-    /// The number is also no longer the point of the sentence. "From 512-bit signatures" tells a
-    /// historian nothing; what they need is that a position is approximate, so small left–right
-    /// differences are not evidence. The bit width stays, parenthesised, for the reader who wants it.
-    ///
-    /// - Parameters:
-    ///   - negative: The low-end pole.
-    ///   - positive: The high-end pole.
-    /// - Returns: The sentence.
-    static func sliceCaveat(from negative: String, to positive: String) -> String {
-        SemanticMapSlice.caveat(from: negative, to: positive,
-                                shippingDims: BundledSemanticVectors.index?.provenance.shippingDims)
+    /// The two volumes of the slice on screen, as a sentence names them (the kit's
+    /// `SemanticMapExport.sliceVolumeNames`), or `nil` on the map. The figure's plate names them the same way.
+    private var sliceNames: (from: String, to: String)? {
+        model.slice.map {
+            SemanticMapExport.sliceVolumeNames(
+                negative: ($0.negativeLabel, appState.manifestStore.entry(forVolumeId: $0.negativeLabel)),
+                positive: ($0.positiveLabel, appState.manifestStore.entry(forVolumeId: $0.positiveLabel)))
+        }
+    }
+
+    /// A volume as the reader's sentences name it: "FRUS, 1961–1963, vol. V", or its id where the catalogue has none. A
+    /// slice's ends and its card stand alone, so each has its whole name.
+    private func volumeName(_ volumeID: String) -> String {
+        ReaderCopy.volumeName(volumeID, entry: appState.manifestStore.entry(forVolumeId: volumeID))
     }
 
     /// A volume's coverage era, from the manifest.
@@ -2311,19 +2309,19 @@ struct SemanticMapSpikeView: View {
     /// layout changes; what a colour means does not.
     private func applyLens() {
         primeProvenanceIfNeeded()
-        model.apply(lens: lens, eraForVolume: eraForVolume, isDownloaded: isDownloaded,
+        model.apply(lens: lens, eraForVolume: eraForVolume, isDownloaded: isReadable,
                     provenanceForVolume: provenanceForVolume)
     }
 
-    /// A volume's coverage midpoint year, for the slice's vertical axis.
+    /// The middle year a volume covers, for the slice's vertical axis.
     ///
-    /// The VOLUME's, not the document's: the manifest knows a coverage range for all 553 volumes,
+    /// The VOLUME's, not the document's: the manifest gives the years of all 553 volumes,
     /// where a per-document date exists only for volumes this device has indexed. A y-axis that meant
     /// one thing for some rows and another for the rest would be worse than a coarse one that means
     /// the same everywhere — and the caveat says which it is.
     ///
     /// - Parameter volumeID: The volume.
-    /// - Returns: The midpoint year, when the manifest has a range.
+    /// - Returns: The year, or `nil` when nothing gives the volume one.
     private func yearForVolume(_ volumeID: String) -> Int? {
         SemanticMapVolumes.coverageYear(of: appState.manifestStore.entry(forVolumeId: volumeID))
     }
@@ -2368,19 +2366,13 @@ struct SemanticMapSpikeView: View {
         dominantProvenance[volumeID]
     }
 
-    /// Whether a volume is indexed on this device — the `availability` lens's question.
-    /// - Parameter volumeID: The volume.
-    /// - Returns: `true` when the volume is in the search index.
-    private func isDownloaded(_ volumeID: String) -> Bool {
-        appState.indexedVolumeIds.contains(volumeID)
-    }
-
-    /// Whether a volume's XML is on disk — the question that decides whether a tap can open it.
+    /// Whether a volume's XML is on disk — the question that decides whether a tap can open it, and since row L176 the
+    /// one the *Downloaded* lens colors by (the owner's answer 831).
     ///
-    /// **Deliberately a different gate from `isDownloaded`.** Reading a document needs the file;
-    /// being in the search index is a later, separate step. A volume downloaded but not yet indexed
-    /// reads perfectly well, and gating the Open button on the index would refuse it. The colour
-    /// lens keeps its own question — that one really is about the index.
+    /// **Not whether it is indexed.** Reading a document needs the file; being in the search index is a later, separate
+    /// step. A volume downloaded but not yet indexed reads perfectly well, and gating the Open button on the index would
+    /// refuse it; the lens asked the index, and gave such a volume the color of *Not downloaded* while its documents
+    /// opened. It is one file check a volume, asked when the lens or the library changes and never for a frame.
     ///
     /// Before boot completes there is no `downloadManager` and nothing is readable, which is honest
     /// rather than conservative: opening would fail then too.
@@ -2519,16 +2511,22 @@ struct SemanticMapSpikeView: View {
                 }
                 // The poles, at the ends of the axis they define. Which end is which is exactly
                 // the thing the unlabelled chart made the reader guess.
-                Text(verbatim: "← \(slice.negativeLabel)")
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .shadow(color: .black.opacity(0.9), radius: 2)
-                    .position(x: 16 + 40, y: proxy.size.height - 14)
-                Text(verbatim: "\(slice.positiveLabel) →")
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .shadow(color: .black.opacity(0.9), radius: 2)
-                    .position(x: proxy.size.width - 16 - 40, y: proxy.size.height - 14)
+                // Side by side along the foot, half the width each, since a volume's name is far wider than the id that
+                // stood here (row L176): a long one takes a second line rather than running off the edge.
+                HStack(alignment: .bottom, spacing: 12) {
+                    Text(verbatim: "← \(volumeName(slice.negativeLabel))")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(verbatim: "\(volumeName(slice.positiveLabel)) →")
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+                .font(.caption2.weight(.medium))
+                .lineLimit(2)
+                .foregroundStyle(.white.opacity(0.85))
+                .shadow(color: .black.opacity(0.9), radius: 2)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 6)
+                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottom)
                 // The gutter's own label, only when something is in it.
                 if scale.undatedCount > 0 {
                     let gutterAt = SemanticMapLabelLayout.project(
@@ -2623,27 +2621,24 @@ struct SemanticMapSpikeView: View {
 
     /// Says so when a document the reader arrived from has no place on the map.
     ///
-    /// **An ordinary outcome, not an error, and the wording carries that.** 2,356 of the app's
-    /// display rows are chapter openers, front matter and appendix structure that were never
-    /// embedded, so they have no point to place. Silence here is the worst option: the reader chose
+    /// **An ordinary outcome, not an error, and the wording carries that** (`SemanticMapCopy.noPoint`). 7,133 of the
+    /// app's rows are front matter, chapters' opening pages and other pages that were never embedded, and no document
+    /// published since the map was made has a point either. Silence here is the worst option: the reader chose
     /// "On the Map", the map opened on the whole corpus, and nothing said why — indistinguishable
     /// from the routing bugs that preceded this.
     ///
     /// Withdrawn as soon as there is a selection, because a tap has superseded the question.
     @ViewBuilder
     private var revealFailureNotice: some View {
-        if let key = revealFailedKey, model.selection == nil {
+        if revealFailedKey != nil, model.selection == nil {
+            let message = SemanticMapCopy.noPoint(mapMadeOn: BundledSemanticMap.index?.generated)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: "mappin.slash")
                     .foregroundStyle(FRUSTheme.warningText)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(String(localized: "semanticMap.reveal.notOnMap",
-                                defaultValue: "This document has no place on the map"))
+                    Text(message.title)
                         .font(.caption.weight(.semibold))
-                    Text(String(
-                        format: String(localized: "semanticMap.reveal.notOnMap.detail %@",
-                                       defaultValue: "Chapter openers, front matter and appendix material were not included when the map was built, so %@ has no point to show. The rest of the series is here."),
-                        volumeTitle(forKey: key)))
+                    Text(message.detail)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -2663,16 +2658,6 @@ struct SemanticMapSpikeView: View {
             .frame(maxWidth: 340)
             .padding(12)
         }
-    }
-
-    /// The volume's title for a `"volumeId/documentId"` key, falling back to the id.
-    ///
-    /// The raw key is developer-speak on a screen that already prefers titles — the selection card
-    /// learned the same lesson (X-4/MR-14).
-    private func volumeTitle(forKey key: String) -> String {
-        let volumeID = String(key.split(separator: "/", maxSplits: 1).first ?? "")
-        let title = appState.manifestStore.entry(forVolumeId: volumeID)?.displayTitle
-        return (title?.isEmpty == false ? title : nil) ?? volumeID
     }
 
     /// The action cards as they fit in the map's room, and scrolling there where they don't (row L147, the owner's
@@ -2794,7 +2779,7 @@ struct SemanticMapSpikeView: View {
                                                defaultValue: "Clear axis and return to the map"))
                 }
                 if let slice = model.slice {
-                    Text(verbatim: "\(slice.negativeLabel) → \(slice.positiveLabel)")
+                    Text(verbatim: "\(volumeName(slice.negativeLabel)) → \(volumeName(slice.positiveLabel))")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Button(String(localized: "semanticMap.axis.back",
@@ -2805,7 +2790,7 @@ struct SemanticMapSpikeView: View {
                     .controlSize(.small)
                 } else if let pole = model.poles.negative ?? model.poles.positive {
                     // One pole in. Say so, and say what the second one costs.
-                    Text(verbatim: pole)
+                    Text(verbatim: volumeName(pole))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Text(String(localized: "semanticMap.axis.needsSecondPole.v2",
@@ -2913,7 +2898,7 @@ struct SemanticMapSpikeView: View {
                     }
                 }
                 Text(String(localized: "semanticMap.region.eraCaveat",
-                            defaultValue: "Era is the volume’s coverage midpoint, not each document’s own date."))
+                            defaultValue: "A document counts in the era its volume covers, not by its own date."))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -2939,10 +2924,7 @@ struct SemanticMapSpikeView: View {
                     .controlSize(.small)
                 }
                 if let truncated = regionCaptureTruncation {
-                    Text(String(
-                        format: String(localized: "semanticMap.region.saved.truncated %lld %lld",
-                                       defaultValue: "Saved the first %1$lld of %2$lld."),
-                        Int64(truncated.documentKeys.count), Int64(truncated.total)))
+                    Text(SemanticMapCopy.regionCutShort(truncated, volumeName: volumeName))
                         .font(.caption2)
                         .foregroundStyle(FRUSTheme.warningText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -2986,7 +2968,7 @@ struct SemanticMapSpikeView: View {
         SemanticMapRegionRows.eraRows(region)
     }
 
-    /// The ten nearest documents in the corpus's language, for the selected point.
+    /// The ten documents nearest in meaning to the selected point's.
     ///
     /// **Reuses `SemanticSimilarityGenerator`, which is the answer to "does the Related Documents
     /// axis provide this path".** It does, and taking it whole rather than re-deriving the funnel
@@ -3002,7 +2984,7 @@ struct SemanticMapSpikeView: View {
     /// different rows. On a map that draws the whole published series including volumes the reader
     /// does not have, that means this list is drawn from a **subset of what is on screen**, and the
     /// caption says so. Silently presenting it as "the ten nearest" would be the map's most
-    /// confident lie.
+    /// confident lie. With nothing to list, `SemanticMapNearest` says which of three things is so.
     @ViewBuilder
     private func nearestSection(for selection: SemanticMapPicking.Selection) -> some View {
         Divider().padding(.vertical, 2)
@@ -3014,9 +2996,7 @@ struct SemanticMapSpikeView: View {
                     .font(.caption2).foregroundStyle(.secondary)
             }
         } else if !neighbours.isEmpty {
-            Text(String(localized: "semanticMap.nearest.header",
-                        defaultValue: "Nearest in language"))
-                .font(.caption.weight(.semibold))
+            nearestHeader
             ForEach(Array(neighbours.enumerated()), id: \.offset) { _, candidate in
                 Button {
                     model.reveal(documentKey: "\(candidate.key.volumeId)/\(candidate.key.documentId)",
@@ -3039,42 +3019,97 @@ struct SemanticMapSpikeView: View {
                 .buttonStyle(.plain)
             }
             Text(String(localized: "semanticMap.nearest.fence",
-                        defaultValue: "Drawn only from volumes downloaded on this device — the map shows the whole series, so there may be nearer documents it cannot score yet."))
+                        defaultValue: "This list covers only volumes you’ve indexed that have a match file on this device. The series may hold nearer documents."))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-        } else if neighboursAnchor == selection.row {
-            // Ran, found nothing. The commonest cause by far is the anchor's own volume: its shard
-            // IS the query vector, so without it there is nothing to compare against at all.
-            Text(selection.isDownloaded
-                 ? String(localized: "semanticMap.nearest.none",
-                          defaultValue: "No nearest documents yet. The vectors for this volume may still be downloading — try again in a moment.")
-                 : String(localized: "semanticMap.nearest.needsVolume",
-                          defaultValue: "Finding nearest documents needs this volume on the device. Download it to compare this document with others."))
+        } else if let absence = neighboursAbsence, neighboursAnchor == selection.row {
+            // The sentence says "this list", so it stands under the list's name.
+            nearestHeader
+            Text(AttributedString(markdownBody: SemanticMapNearest.text(absence)))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    /// Runs the neighbour query for a selection, once per selection.
+    /// The list's name.
+    private var nearestHeader: some View {
+        Text(String(localized: "semanticMap.nearest.header", defaultValue: "Nearest in meaning"))
+            .font(.caption.weight(.semibold))
+    }
+
+    /// What a look for the nearest documents answers: for which point, over which match files and indexed volumes. A
+    /// change in any of them starts the card's task again, and cancels one under way.
+    private struct NearestQuestion: Hashable {
+        /// The selected document's row.
+        let row: Int
+        /// Moves on when a match file may have come or gone (`AppState.semanticShardsGeneration`).
+        let files: Int
+        /// How many volumes are indexed.
+        let indexedVolumes: Int
+    }
+
+    /// Looks for the nearest documents to a selection, and again when what the list was short of may have come.
     private func loadNeighbours(for selection: SemanticMapPicking.Selection) async {
-        guard neighboursAnchor != selection.row else { return }
-        neighbours = []
-        neighboursAnchor = selection.row
-        neighboursLoading = true
+        if neighboursAnchor == selection.row, neighboursAnswered {
+            // Files come in bunches, and each starts this task again, so only the last of a bunch gets past here.
+            guard (try? await Task.sleep(for: .milliseconds(300))) != nil, await looksForNeighboursAgain() else { return }
+        } else if neighboursAnchor != selection.row {
+            neighbours = []
+            neighboursAbsence = nil
+            neighboursAwaited = []
+            neighboursAnswered = false
+            neighboursAnchor = selection.row
+        }
+        neighboursLoading = neighbours.isEmpty
         defer { neighboursLoading = false }
-        let pool = try? await SemanticSimilarityGenerator().candidates(
+        await findNeighbours(for: selection)
+    }
+
+    /// Whether a file or a volume the list waits for has come (`SemanticMapNearest.looksAgain`).
+    private func looksForNeighboursAgain() async -> Bool {
+        let here = Set(await appState.semanticShardStore?.volumeIDsOnDisk() ?? [])
+        let failed = Set(await appState.semanticShardFetcher?.recordedFailures.keys.map { $0 } ?? [])
+        return SemanticMapNearest.looksAgain(isEmpty: neighbours.isEmpty, absence: neighboursAbsence,
+                                             awaited: neighboursAwaited, here: here, failed: failed)
+    }
+
+    /// Runs the query and takes what it finds, asking for each match file it was short of.
+    private func findNeighbours(for selection: SemanticMapPicking.Selection) async {
+        let requests = SemanticMapNearest.Requests()
+        // A look cut short by a file's arrival answers nothing, and the task that cut it looks again.
+        guard let pool = try? await SemanticSimilarityGenerator().candidates(
             for: DocumentKey(volumeId: selection.volumeID, documentId: selection.documentID),
             anchorYear: nil,
             limit: Self.nearestCount,
             // Unscoped on purpose: a map scope narrows what is DRAWN, and a reader asking what a
             // document is nearest to is asking about the corpus, not about their current view.
             scopeVolumeIds: nil,
-            appState: appState)
-        // Only apply if the reader has not moved on — an await here can outlive the selection.
+            appState: appState,
+            requestShard: { requests.add($0) }) else { return }
+        // Each file is asked for here rather than by the query, whose request answers nothing: this one says whether a
+        // download is under way for it. One still on its way from the last look isn't asked for twice: a second request
+        // ends at once, which counts as a file that may have come, and would start this look again.
+        let failed = Set(await appState.semanticShardFetcher?.recordedFailures.keys.map { $0 } ?? [])
+        // Only while the reader has not moved on: an await here can outlive the selection.
         guard neighboursAnchor == selection.row else { return }
-        neighbours = pool?.candidates ?? []
+        neighboursAwaited.formIntersection(requests.volumes)
+        neighboursAwaited.subtract(failed)
+        for volumeID in requests.volumes where !neighboursAwaited.contains(volumeID) {
+            // Cut short, it leaves the rest to the task that cut it, with what it asked for on record.
+            guard !Task.isCancelled else { return }
+            guard await appState.requestSemanticShardForSearch(volumeID) else { continue }
+            guard neighboursAnchor == selection.row else { return }
+            neighboursAwaited.insert(volumeID)
+        }
+        guard neighboursAnchor == selection.row else { return }
+        neighbours = pool.candidates
+        neighboursAbsence = neighbours.isEmpty
+            ? SemanticMapNearest.absence(indexedVolumes: appState.indexedVolumeIds.count, wanted: requests.volumes,
+                                         underWay: neighboursAwaited)
+            : nil
+        neighboursAnswered = true
     }
 
     /// How many neighbours the card offers.
@@ -3190,7 +3225,10 @@ struct SemanticMapSpikeView: View {
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
             .frame(maxWidth: 320)
             .padding(12)
-            .task(id: selection.row) { await loadNeighbours(for: selection) }
+            .task(id: NearestQuestion(row: selection.row, files: appState.semanticShardsGeneration,
+                                      indexedVolumes: appState.indexedVolumeIds.count)) {
+                await loadNeighbours(for: selection)
+            }
         }
     }
 
@@ -3306,10 +3344,10 @@ struct SemanticMapSpikeView: View {
                 }
                 if result.isTruncated {
                     // Say it before the corpus is made, not only in its provenance afterwards.
-                    Text(verbatim: Self.truncationNote(kept: result.documentKeys.count,
-                                                       total: result.total))
+                    Text(verbatim: SemanticMapCopy.lassoCutShort(result, volumeName: volumeName))
                         .font(.caption)
                         .foregroundStyle(FRUSTheme.warningText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 // **A lasso is the first capture path that can enclose documents this device cannot
                 // search.** Every corpus before it came from a search result set, so its members
@@ -3323,10 +3361,7 @@ struct SemanticMapSpikeView: View {
                                          ? Color.secondary : FRUSTheme.warningText)
                 } else {
                     Text(String(localized: "semanticMap.lasso.emptyInScope.detail",
-                                defaultValue: """
-                                    Everything you enclosed is outside the current scope. Widen the \
-                                    scope, or draw around the colored documents.
-                                    """))
+                                defaultValue: "Everything you drew around is outside the current scope. Widen the scope, or draw around the colored documents."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -3415,16 +3450,6 @@ struct SemanticMapSpikeView: View {
         CountCopy.documents(count)
     }
 
-    /// The note shown when a lasso caught more than a corpus may hold.
-    /// - Parameters:
-    ///   - kept: How many will be saved.
-    ///   - total: How many were enclosed.
-    /// - Returns: The sentence.
-    private static func truncationNote(kept: Int, total: Int) -> String {
-        String(format: String(localized: "semanticMap.lasso.truncated %lld %lld",
-                              defaultValue: "Saving the first %lld of %lld."), kept, total)
-    }
-
     /// The message shown when there is nothing to draw.
     @ViewBuilder
     private var unavailableOverlay: some View {
@@ -3439,7 +3464,7 @@ struct SemanticMapSpikeView: View {
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
             } else {
                 ContentUnavailableView(
-                    String(localized: "semanticMap.unavailable", defaultValue: "Map unavailable"),
+                    SemanticMapCopy.unavailableTitle,
                     systemImage: "map",
                     description: Text(message))
                 .background(.regularMaterial)
@@ -3750,7 +3775,7 @@ struct SemanticMapSpikeView: View {
                     if ids.isEmpty {
                         Text(String(format: String(
                             localized: "semanticMap.scope.administration.none %@",
-                            defaultValue: "%@ — no mapped volumes"), profile.president))
+                            defaultValue: "%@ (no volumes yet)"), profile.president))
                             .foregroundStyle(.secondary)
                     } else {
                         Button(profile.president) {
@@ -3813,7 +3838,7 @@ struct SemanticMapSpikeView: View {
             pixelSize: CGSize(width: mapPoints.width * scale, height: mapPoints.height * scale),
             supersample: 2) else {
             exportBox.error = String(localized: "analytics.export.error.render",
-                                     defaultValue: "The figure could not be rendered.")
+                                     defaultValue: "The app couldn’t draw the figure. Try again.")
             return
         }
         let labels = model.slice == nil
@@ -3837,11 +3862,7 @@ struct SemanticMapSpikeView: View {
                                 defaultValue: "Semantic map"),
             // Row Copy-5: the slice's two volumes; the kit writes its plate and its method's lead sentence, and names
             // each by its short citation (row 1.1's copy pass, answer 382).
-            slice: model.slice.map {
-                SemanticMapExport.sliceVolumeNames(
-                    negative: ($0.negativeLabel, appState.manifestStore.entry(forVolumeId: $0.negativeLabel)),
-                    positive: ($0.positiveLabel, appState.manifestStore.entry(forVolumeId: $0.positiveLabel)))
-            },
+            slice: sliceNames,
             frame: frame,
             scopeDescription: scopeExportSentence, plateScope: plateScope)
         // L81: a small scope's markers are drawn larger than the map's points, and the figure says so: on its short
@@ -3934,7 +3955,7 @@ struct SemanticMapSpikeView: View {
             pixelSize: CGSize(width: plateSize.width * scale, height: plateSize.height * scale),
             supersample: 2) else {
             exportBox.error = String(localized: "analytics.export.error.render",
-                                     defaultValue: "The figure could not be rendered.")
+                                     defaultValue: "The app couldn’t draw the figure. Try again.")
             return
         }
         let labels = SeriesGraphLabels.labels(model: seriesModel, size: plateSize, volumeLabel: volumeLabel)
@@ -4018,7 +4039,7 @@ struct SemanticMapSpikeView: View {
         let coverage = SemanticMapLabelLayout.coverage(
             of: listed, documentCount: model.scope?.documentCount ?? index.documentCount)
         return Self.spokenSummary(regions: listed.count, covered: coverage.inRegions, between: coverage.between,
-                                  slice: model.slice.map { (from: $0.negativeLabel, to: $0.positiveLabel) })
+                                  slice: sliceNames)
     }
 
     /// What the region list's header says: how many regions it lists and the documents they cover, how many more sit
@@ -4034,7 +4055,8 @@ struct SemanticMapSpikeView: View {
     ///   - regions: The regions listed.
     ///   - covered: The documents those regions hold.
     ///   - between: The documents between regions, which the list cannot reach.
-    ///   - slice: The two ends of the slice on screen, or `nil` on the map.
+    ///   - slice: The two volumes of the slice on screen, as `SemanticMapExport.sliceVolumeNames` names them, or `nil`
+    ///     on the map.
     /// - Returns: The summary.
     nonisolated static func spokenSummary(regions: Int, covered: Int, between: Int,
                                           slice: (from: String, to: String)?) -> String {
@@ -4047,14 +4069,13 @@ struct SemanticMapSpikeView: View {
         let unlisted = CountCopy.phrase(
             between,
             one: String(localized: "semanticMap.a11y.summary.between.one",
-                        defaultValue: "%@ more sits between regions and is not listed."),
+                        defaultValue: "Not listed: %@ document that sits between regions."),
             many: String(localized: "semanticMap.a11y.summary.between.many",
-                         defaultValue: "%@ more sit between regions and are not listed."))
+                         defaultValue: "Not listed: %@ documents that sit between regions."))
         let position = slice.map {
             String(localized: "semanticMap.a11y.summary.position.slice",
-                   defaultValue: "On this slice, left to right is how far each document leans from \($0.from) toward \($0.to). Up and down is the volume’s coverage midpoint, not each document’s own date.")
-        } ?? String(localized: "semanticMap.a11y.summary.position.map",
-                    defaultValue: "Position shows similarity, not time; distances between far-apart regions are not meaningful.")
+                   defaultValue: "On this slice, left to right is how far each document leans from \(SemanticMapExport.closed($0.from)) toward \($0.to). Up and down is the middle year each document’s volume covers, with later years higher, not the document’s own date.")
+        } ?? SemanticMapExport.mapPosition
         return [counts, unlisted, position].joined(separator: " ")
     }
 
@@ -4198,7 +4219,8 @@ struct SemanticMapSpikeView: View {
                 // Two whole rows. A height that cuts a row in half reads as a rendering fault rather than
                 // as "there is more" — measured at 54, which clipped the second row's text mid-glyph.
                 .frame(maxHeight: entries.count > 2 ? 48 : 22)
-                if let caption = lens.caption {
+                // Only Meaning's map has the regions' names on it: not a slice, and neither series map (row L176).
+                if let caption = lens.caption(namesRegions: shownView == .map && model.slice == nil) {
                     Text(verbatim: caption)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
@@ -4272,6 +4294,8 @@ struct SemanticMapSpikeView: View {
             // window, because nothing else re-applies. It states a fact about the reader's own
             // library, so being wrong is worse here than on any other lens.
             .onChange(of: appState.indexedVolumeIds) { _, _ in applyLens() }
+            // A volume leaves the queue when its file is here, before it is indexed, and this lens colors by the file.
+            .onChange(of: appState.downloadQueue) { _, _ in if lens == .availability { applyLens() } }
 
             // Folded behind a disclosure at compact width (P-14): a rarely-used control was
             // permanently resident at the platform's scarcest edge, and with the header, scope row,

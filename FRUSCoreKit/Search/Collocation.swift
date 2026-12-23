@@ -151,6 +151,51 @@ public enum CollocationWindow {
     }
 }
 
+// MARK: - WordsSoughtTogether
+
+/// How a search asked for its words to stand together, which Collocates doesn't hold them to.
+///
+/// Collocates reads the words around each of the search's words wherever that word stands
+/// (`SearchService.positiveTerms(from:)`). A search for the phrase "missile crisis" finds 310 documents, and they hold
+/// *missile* 1,186 times and *crisis* 732, so 1,918 places are read, of which 1,144 are apart from the phrase (the whole
+/// series, index version 81). The note under Collocates says so for a search that asked for its words together
+/// (``CollocationCaveatCopy/eachWordCounts(_:)``), and for no other.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L176, the owner's answer 836): initial implementation
+public enum WordsSoughtTogether: Equatable, Sendable {
+    /// As a phrase: in quotation marks, or in Advanced Search's phrase field.
+    case inPhrase
+    /// Near one another: in a `NEAR(…)`.
+    case nearOneAnother
+
+    /// What `parameters` ask, or `nil` where their words may stand anywhere in a document.
+    ///
+    /// Read from the parse the search itself runs (`SearchService.parsedQuery(for:columnPrefix:)`), so an excluded
+    /// phrase, or a quotation mark round one word, asks for nothing. A search with both a phrase and a `NEAR` reads as a
+    /// phrase, and the sentence is true of its words either way.
+    ///
+    /// - Parameter parameters: The search that found the documents.
+    public init?(askedBy parameters: SearchParameters) {
+        let searched = SearchService.parsedQuery(for: parameters).operands.filter { !$0.isNegated }
+        if searched.contains(where: { $0.kind == .phrase && Self.wordCount(of: $0.text) > 1 }) {
+            self = .inPhrase
+        } else if searched.contains(where: {
+            $0.kind == .proximity && Self.wordCount(of: SearchService.strippingNearScaffolding($0.text)) > 1
+        }) {
+            self = .nearOneAnother
+        } else {
+            return nil
+        }
+    }
+
+    /// How many words `text` holds, by the rule that takes a search's words from it.
+    private static func wordCount(of text: String) -> Int {
+        text.split(whereSeparator: \.isWhitespace)
+            .filter { !FTS5InlineQueryParser.trimmingTokenizerSeparators(String($0)).isEmpty }.count
+    }
+}
+
 // MARK: - CollocationResult
 
 /// What appears near a query's matches, ranked by how distinctive it is of that neighbourhood.
@@ -159,6 +204,7 @@ public enum CollocationWindow {
 ///   1.0 — S-2: initial implementation
 ///   1.1 — #1608: ``wordForm``, and the note a ranking of printed forms carries
 ///   1.2 — 2026-11-24 (FRUS Explorer Light, S29b): moved into FRUSCoreKit, public
+///   1.3 — 2026-12-23 (row L176): ``wordsSoughtTogether``
 public struct CollocationResult: Equatable, Sendable {
 
     /// Neighbours over-represented beside the query, most distinctive first.
@@ -188,11 +234,15 @@ public struct CollocationResult: Equatable, Sendable {
     /// The form the neighbours and the reference were both counted in (#1608). `.printed` is the
     /// fallback of a launch whose language analysis has no lemmatiser.
     public let wordForm: WordCloudWordForm
+    /// How the search asked for its words to stand together, or `nil` where they could stand anywhere. It's the search
+    /// this ranking was made for, so the note can't describe a later one.
+    public let wordsSoughtTogether: WordsSoughtTogether?
 
     /// A result of `scores`, spelt out so a host can make one (FRUS Explorer Light, S29b).
     public init(scores: [KeynessScore], windowSize: Int, documentsScanned: Int, documentsInScope: Int,
                 documentsOffered: Int, anchorCount: Int, omittedAnchorCount: Int, windowTokenCount: Int,
-                minimumCount: Int, referenceCutoffCount: Int, generated: String?, wordForm: WordCloudWordForm) {
+                minimumCount: Int, referenceCutoffCount: Int, generated: String?, wordForm: WordCloudWordForm,
+                wordsSoughtTogether: WordsSoughtTogether? = nil) {
         self.scores = scores
         self.windowSize = windowSize
         self.documentsScanned = documentsScanned
@@ -205,6 +255,7 @@ public struct CollocationResult: Equatable, Sendable {
         self.referenceCutoffCount = referenceCutoffCount
         self.generated = generated
         self.wordForm = wordForm
+        self.wordsSoughtTogether = wordsSoughtTogether
     }
 
     /// What the panel says above a ranking of printed forms, or `nil` for one of dictionary forms
@@ -265,7 +316,7 @@ public enum CollocationAnalysis {
     public static func printedFormsNote(for wordForm: WordCloudWordForm) -> String? {
         guard wordForm == .printed else { return nil }
         return String(localized: "search.collocation.printedForms.note",
-                      defaultValue: "Compared as printed: this device’s language analysis isn’t reducing words to their dictionary forms right now, so “negotiate” and “negotiated” count as two words, here and in the corpus reference. A device that does reduce them (a Mac, or another iPhone or iPad) can rank these neighbors differently.")
+                      defaultValue: "Compared as printed: this device’s language analysis isn’t reducing words to their dictionary forms right now, so “negotiate” and “negotiated” count as two words, here and in the series’ word counts. A device that does reduce them (a Mac, or another iPhone or iPad) can rank these words differently.")
     }
 
     /// Why a collocation could not be produced.
@@ -339,6 +390,8 @@ public enum CollocationAnalysis {
     ///     the other's window.
     ///   - reference: the corpus counts and true total, from the host's lookup (`KeynessReferences`;
     ///     the app's `BundledKeynessBaseline`).
+    ///   - wordsSoughtTogether: how the search asked for its words to stand together, which the result carries to its
+    ///     note.
     public static func rank(
         counts: [String: Int],
         windowTokenCount: Int,
@@ -351,6 +404,7 @@ public enum CollocationAnalysis {
         omittedAnchorCount: Int,
         wordForm: WordCloudWordForm,
         reference: KeynessReference,
+        wordsSoughtTogether: WordsSoughtTogether? = nil,
         minimumCount: Int = Keyness.defaultMinimumScopeCount
     ) -> Outcome {
         // Before anything is said about the query: printed forms against dictionary-form counts
@@ -391,7 +445,8 @@ public enum CollocationAnalysis {
             minimumCount: minimumCount,
             referenceCutoffCount: reference.cutoffCount,
             generated: reference.generated,
-            wordForm: wordForm
+            wordForm: wordForm,
+            wordsSoughtTogether: wordsSoughtTogether
         ))
     }
 }

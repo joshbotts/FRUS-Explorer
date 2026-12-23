@@ -44,6 +44,8 @@ import SwiftData
 ///   1.7 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.8 — L173 (the owner's answer 799): the list waits for an index, or says that it would not open, where it read
 ///          "No People Indexed"
+///   1.9 — 2026-12-23 (row L176, the owner's answer 866): while volumes are being indexed or their people grouped, a list
+///          with no one in it says so (`StillGatheringPeople`), where it read "No People Indexed"
 struct PersonIndexView: View {
 
     /// Whether the title is pinned `.inline` instead of this view's usual `.large` (#1367).
@@ -85,6 +87,13 @@ struct PersonIndexView: View {
     /// the row context-menu "Merge with another person…" shortcut (#243 plan item 2).
     @State private var autoOpenMergePicker = false
 
+    /// The grouping that the list was last read from (`AppState.personRollupGeneration`), or `nil` before the first read.
+    @State private var readGeneration: Int?
+
+    /// Whether the list has no one and a newer grouping has: it's about to be read again. Without this, the page said "No
+    /// People Indexed" for a moment between the end of the grouping and the read that follows it.
+    private var isBehind: Bool { sections.isEmpty && readGeneration != appState.personRollupGeneration }
+
     private var displaySections: [PersonIndexSection] {
         guard !searchText.isEmpty else { return sections }
         let q = searchText.lowercased()
@@ -96,12 +105,14 @@ struct PersonIndexView: View {
 
     var body: some View {
         Group {
-            if isLoading {
+            if isLoading || isBehind {
                 ProgressView(String(localized: "people.loading", defaultValue: "Loading people\u{2026}"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .givesWayToIndexFailure(in: appState)
             } else if displaySections.isEmpty {
-                if searchText.isEmpty {
+                if searchText.isEmpty, appState.isGatheringPeople {
+                    StillGatheringPeople()
+                } else if searchText.isEmpty {
                     // A reader whose volumes tag no one lands here, so the caption says why (lane D).
                     ContentUnavailableView {
                         Label(String(localized: "people.empty.title", defaultValue: "No People Indexed"),
@@ -212,9 +223,11 @@ struct PersonIndexView: View {
         // With no store the page goes on loading, or says that the index would not open. Until L173 it said "No People
         // Indexed" in both cases.
         guard let store = appState.personMentionStore else { return }
+        let generation = appState.personRollupGeneration
         let entries = (try? await store.allPersonsSortedByName()) ?? []
         sections = PersonIndexSection.makeSections(from: entries)
         candidateRollupIds = (try? await store.rollupIdsWithCandidates()) ?? []
+        readGeneration = generation
         isLoading = false
     }
 
@@ -252,16 +265,15 @@ struct PersonIndexView: View {
 
 extension PersonIndexView {
 
-    /// A person's mentions, as VoiceOver reads them in the row's label: "12 mentions". The count is `CountCopy`'s, so
-    /// one reads "1 mention" and a count past 999 is grouped (row L110, from L103's §5: the `%lld` form said "1
-    /// mentions" for a person mentioned once, and grouped nothing).
+    /// How many documents name a person, as VoiceOver reads the row's number: "12 documents". The count is `CountCopy`'s,
+    /// so one reads "1 document" and a count past 999 is grouped (row L110, from L103's §5). It said "mentions" until row
+    /// L176: the index counts a document once for each person it names, however often it names them (the owner's answer
+    /// 838).
     ///
-    /// - Parameter count: How many times the corpus mentions the person.
+    /// - Parameter count: How many indexed documents name the person.
     /// - Returns: The phrase.
     nonisolated static func spokenMentionCount(_ count: Int) -> String {
-        CountCopy.phrase(count,
-                         one: String(localized: "people.row.mentionCount.a11y.one", defaultValue: "%@ mention"),
-                         many: String(localized: "people.row.mentionCount.a11y.many", defaultValue: "%@ mentions"))
+        CountCopy.documents(count)
     }
 }
 

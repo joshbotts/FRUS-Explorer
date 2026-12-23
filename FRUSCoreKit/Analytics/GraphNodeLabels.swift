@@ -97,6 +97,7 @@ extension GraphLabelRequest: Sendable where ID: Sendable {}
 ///   1.5 — 2026-11-12 (FRUS Explorer Light, S24c): out of `PersonCoMentionGraphView.swift`, a SwiftUI file, into
 ///          FRUSCoreKit, public, unchanged but for access; `drawPlate(_:in:)`, which draws with SwiftUI,
 ///          stays the app's there
+///   1.6 — 2026-12-23 (row L176): `place(_:avoiding:settling:within:)` can keep every label inside a canvas's sides
 public enum GraphNodeLabels {
 
     /// The gap between a node's disc and the top of its label. Before #1384 each label was drawn
@@ -216,16 +217,25 @@ public enum GraphNodeLabels {
     /// so it does not move while the others do. Every other label is placed once the layout rests,
     /// from the settled positions — the same placement a layout that never animated (Reduce Motion,
     /// or three nodes or fewer) gets at once.
+    ///
+    /// ## Inside the canvas (row L176)
+    /// A label is centred on its node, and a node may sit 48 pt from the canvas's side, so a label wider than 96 pt can
+    /// run past the edge, where nothing draws it. Given the canvas, each label moves sideways as far as it needs to stay
+    /// inside, and is then held to the rules above where it stands. The volume graph passes its canvas, since its labels
+    /// are volumes' names and 65 of the 553 are wider than that; the other graphs' labels are cut shorter.
     /// - Parameters:
     ///   - requests: One request per drawn node, highest priority first.
     ///   - obstacles: Rects every partner label keeps `clearance` from; none by default.
     ///   - settling: Whether the graph's layout is still animating toward its settled positions.
     ///     `false` — the default, and the archival network's, whose layout never animates — places
     ///     every label that fits.
+    ///   - canvas: The canvas whose left and right sides no label crosses, or `nil`, the default, to leave each label
+    ///     centred on its node wherever that is.
     /// - Returns: The rect of every label placed, keyed by its node's id.
     public static func place<ID: Hashable>(_ requests: [GraphLabelRequest<ID>],
                                            avoiding obstacles: [CGRect] = [],
-                                           settling: Bool = false) -> [ID: CGRect] {
+                                           settling: Bool = false,
+                                           within canvas: CGRect? = nil) -> [ID: CGRect] {
         var placed: [ID: CGRect] = [:]
         var kept: [CGRect] = []
         for (index, request) in requests.enumerated() {
@@ -233,7 +243,7 @@ public enum GraphNodeLabels {
             if settling && index > 0 { break }
             // The centre's label is placed whatever lies under it, on its plate (owner, 2026-09-24).
             guard index > 0 else {
-                let rect = labelRect(for: request)
+                let rect = moved(labelRect(for: request), inside: canvas)
                 kept.append(rect)
                 placed[request.id] = rect
                 continue
@@ -244,7 +254,8 @@ public enum GraphNodeLabels {
                     && !requests.indices.contains { $0 != index && covers(rect, disc: requests[$0]) }
             }
             // Under the node, else above it (#1438); else not drawn.
-            guard let rect = [labelRect(for: request), labelRectAbove(for: request)].first(where: fits)
+            guard let rect = [labelRect(for: request), labelRectAbove(for: request)]
+                .map({ moved($0, inside: canvas) }).first(where: fits)
             else { continue }
             kept.append(rect)
             placed[request.id] = rect
@@ -272,6 +283,13 @@ public enum GraphNodeLabels {
                                            placed: [ID: CGRect]) -> CGRect? {
         guard let first = requests.first, let rect = placed[first.id] else { return nil }
         return plateRect(behind: rect)
+    }
+
+    /// `rect` moved sideways as little as keeps it inside `canvas`, its left edge first where it is wider than that.
+    private static func moved(_ rect: CGRect, inside canvas: CGRect?) -> CGRect {
+        guard let canvas else { return rect }
+        let x = max(canvas.minX, min(rect.minX, canvas.maxX - rect.width))
+        return CGRect(x: x, y: rect.minY, width: rect.width, height: rect.height)
     }
 
     /// Whether two label rects come within `clearance` of each other — overlapping, touching end

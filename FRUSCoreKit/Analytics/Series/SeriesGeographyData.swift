@@ -7,6 +7,9 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import Foundation
+#if canImport(TEIHeaderKit)
+import TEIHeaderKit
+#endif
 
 // MARK: - GeographicRegion
 
@@ -93,10 +96,9 @@ public enum GeographicRegion: Int, CaseIterable, Sendable, Hashable {
 ///
 /// This carries no SwiftUI and depends only on `VolumeManifestEntry` plus a
 /// caller-supplied `placeRegions` slug→region map (the view builds that from the
-/// tag store, keeping this model pure and unit-testable). All year parsing goes
-/// through `FRUSVolumeMetadata.firstYear(in:)`, which extracts the first
-/// four-digit run and therefore handles a bare year, an ISO date, and a full ISO
-/// datetime identically.
+/// tag store, keeping this model pure and unit-testable). A volume's years come
+/// from `VolumeManifestEntry.coveredYears`, the one rule every surface that groups
+/// volumes by years reads.
 ///
 /// Place tags are volume-level *editorial* tags: a volume "touches" a region if
 /// it carries any place tag mapped to that region. A volume commonly touches
@@ -111,14 +113,16 @@ public enum GeographicRegion: Int, CaseIterable, Sendable, Hashable {
 ///     clean partition per decade. Volumes with no region are excluded from the
 ///     shares (but counted in `volumesWithoutRegion`).
 ///
-/// A volume's decade is the decade of its coverage midpoint: the midpoint of
-/// `firstYear(earliest)…firstYear(latest)`, floored to the decade.
+/// A volume's decade is the decade of the middle year it covers (`VolumeYears.middle`).
 ///
 /// Version history:
 ///   1.0 — Analytics SA-2: initial implementation
 ///   1.1 — Analytics SA (x-axis bounds): `regionShareByDecade(in:)` year-range
 ///          filter for the editable dashboard year range
 ///   1.2 — 2026-11-12 (FRUS Explorer Light, S24b): moved into FRUSCoreKit, public
+///   1.3 — 2026-12-23 (L176, the owner's answer 793): a volume's decade goes by the years in its title, which gives the
+///          1990s one volume; ``stacked(_:)``, the rows of a chart with no hole in it; ``lastDecade(in:)`` (answer 865); and
+///          every decade that the years chosen touch, the 1860s among them (answer 866)
 public struct SeriesGeographyData: Sendable {
 
     // MARK: Point types
@@ -166,6 +170,10 @@ public struct SeriesGeographyData: Sendable {
     /// from a decade simply has no row.
     public let regionShareByDecade: [RegionDecadeShare]
 
+    /// How many volumes count in each decade, by its first year, those with no region among them. The shares leave those
+    /// out, so a decade's shares can rest on fewer.
+    public let volumesByDecade: [Int: Int]
+
     /// Overall region overlap counts, in stable region display order (only
     /// regions with at least one volume are included).
     public let regionTotals: [RegionTotal]
@@ -211,6 +219,7 @@ public struct SeriesGeographyData: Sendable {
         // region-bearing volumes (the divisor).
         var contributionByDecadeRegion: [Int: [GeographicRegion: Double]] = [:]
         var regionBearingVolumesByDecade: [Int: Int] = [:]
+        var everyVolumeByDecade: [Int: Int] = [:]
 
         // Overlap counts per region.
         var overlapByRegion: [GeographicRegion: Int] = [:]
@@ -223,6 +232,9 @@ public struct SeriesGeographyData: Sendable {
         var withoutRegion = 0
 
         for entry in entries {
+            let coverageDecade = Self.coverageDecade(for: entry)
+            if let coverageDecade { everyVolumeByDecade[coverageDecade, default: 0] += 1 }
+
             // The distinct regions this volume touches, via its place-tag slugs.
             var regions: Set<GeographicRegion> = []
             for slug in entry.tags {
@@ -243,7 +255,7 @@ public struct SeriesGeographyData: Sendable {
             withAnyRegion += 1
 
             // Fractional attribution needs a coverage decade.
-            guard let decade = Self.coverageDecade(for: entry) else { continue }
+            guard let decade = coverageDecade else { continue }
             regionBearingVolumesByDecade[decade, default: 0] += 1
             let fraction = 1.0 / Double(regions.count)
             for region in regions {
@@ -253,6 +265,7 @@ public struct SeriesGeographyData: Sendable {
 
         volumesWithAnyRegion = withAnyRegion
         volumesWithoutRegion = withoutRegion
+        volumesByDecade = everyVolumeByDecade
 
         // ── Region shares by decade ─────────────────────────────────────────
         var shares: [RegionDecadeShare] = []
@@ -296,36 +309,53 @@ public struct SeriesGeographyData: Sendable {
         latestDecade = decades.last
     }
 
-    /// `regionShareByDecade` restricted to rows whose *decade* falls within
-    /// `domain` — the range filter for the (coverage-valued) stacked-area trend.
+    /// The rows of every decade that the years chosen touch, each decade whole.
     ///
-    /// A decade is kept when the decade value itself lies in the inclusive range,
-    /// so a `1861...1993` domain drops any stray pre-1861 retrospective decade
-    /// (e.g. the 1740s bucket) while keeping every real decade.
+    /// A decade was kept only where its first year was in the range, so 1861–1993, which the page opens on, left out the
+    /// 1860s (``SeriesDecades``). A stray decade before 1861 is still dropped.
     ///
-    /// - Parameter domain: The inclusive coverage-year range to keep decades within.
-    /// - Returns: The in-range decade shares, order preserved.
+    /// - Parameter domain: The years chosen.
+    /// - Returns: The rows, order preserved.
     public func regionShareByDecade(in domain: ClosedRange<Int>) -> [RegionDecadeShare] {
-        regionShareByDecade.filter { domain.contains($0.decade) }
+        let decades = WholeDecades.covering(domain)
+        return regionShareByDecade.filter { decades.contains($0.decade) }
     }
 
-    /// The coverage-midpoint decade for one volume, or `nil` when neither
-    /// endpoint parses.
+    /// The rows the stacked chart draws: `shares`, with a zero for each region that no volume of a decade covers.
     ///
-    /// Uses `firstYear(earliest)` and `firstYear(latest)`; when only one
-    /// endpoint parses it stands in for both. The midpoint is the integer
-    /// average of the two years, floored to the decade.
+    /// A band with no point in a decade ends at the decade before it, or begins as a vertical edge, and leaves a white hole
+    /// in the stack. No volume covers South and Central Asia before the 1910s. And the 1990s have one volume, *START I,
+    /// 1989–1991*, since a volume counts by the years in its title (row L176); its one region is Europe, so every other band
+    /// ended at the 1980s. The chart of source notes has drawn its zeros since #1543.
+    ///
+    /// The tables and VoiceOver list `shares` itself: "Near East, 1990s, 0%" says nothing that a missing line doesn't.
+    ///
+    /// - Parameter shares: Rows from ``regionShareByDecade(in:)``.
+    /// - Returns: A row for every region in each decade of `shares`, by decade and then in the regions' order.
+    public static func stacked(_ shares: [RegionDecadeShare]) -> [RegionDecadeShare] {
+        Dictionary(grouping: shares, by: \.decade).sorted { $0.key < $1.key }.flatMap { decade, rows in
+            GeographicRegion.ordered.map { region in
+                rows.first { $0.region == region } ?? RegionDecadeShare(decade: decade, region: region, share: 0)
+            }
+        }
+    }
+
+    /// The last decade that the chart of regions draws for `domain`, with every volume that counts in it, or `nil` where it
+    /// draws none (``LastDecade``).
+    ///
+    /// - Parameter domain: The years the chart draws, as ``regionShareByDecade(in:)`` takes them.
+    public func lastDecade(in domain: ClosedRange<Int>) -> LastDecade? {
+        guard let decade = regionShareByDecade(in: domain).last?.decade else { return nil }
+        return LastDecade(decade: decade, volumes: volumesByDecade[decade] ?? 0, counting: .volumes,
+                          isNewest: decade == regionShareByDecade.last?.decade)
+    }
+
+    /// The decade of the middle year one volume covers, or `nil` when nothing
+    /// gives the volume a year.
     ///
     /// - Parameter entry: The volume manifest entry.
     /// - Returns: The coverage decade (e.g. `1940`), or `nil`.
     public static func coverageDecade(for entry: VolumeManifestEntry) -> Int? {
-        let earliest = FRUSVolumeMetadata.firstYear(in: entry.dateRange.earliest)
-        let latest = FRUSVolumeMetadata.firstYear(in: entry.dateRange.latest)
-        // Fall back to whichever endpoint exists when only one parses.
-        guard let start = earliest ?? latest, let end = latest ?? earliest else {
-            return nil
-        }
-        let midpoint = (start + end) / 2
-        return (midpoint / 10) * 10
+        entry.coveredYears.map { $0.middle / 10 * 10 }
     }
 }

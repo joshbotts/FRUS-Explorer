@@ -66,7 +66,7 @@ struct SemanticMapHostTests {
                 #expect(slots.allSatisfy { Int($0) < lens.legend.count }, "\(lens.rawValue) paints an unnamed slot")
             }
         }
-        // The era lens bands each volume by its coverage's midpoint, row for row.
+        // The era lens bands each volume by the middle year it covers, row for row.
         let eras = SemanticMapColouring.indices(
             for: .era, map: loaded.map, index: loaded.index,
             eraForVolume: { SemanticMapVolumes.era(of: catalogue[$0]) }, isDownloaded: { _ in false })
@@ -78,23 +78,25 @@ struct SemanticMapHostTests {
         }
     }
 
-    @Test("A volume's era keeps every year of its range; the slice's year keeps those inside the series")
-    func eraAndYearReadTheCoverage() throws {
-        let entry = try #require(try testManifestEntries().first {
-            $0.dateRange.earliest != nil && $0.dateRange.latest != nil
-        })
+    /// The era and the slice's year are the middle of the years in a volume's title, whatever days its documents have
+    /// (the owner's answer 793). *FRUS*, 1945, Volume I, has documents of 1943 to 1946, so by their middle it stood in
+    /// the era before its own.
+    @Test("A volume's era and its year on a slice go by the years in its title, not by its documents' days")
+    func eraAndYearReadTheTitle() throws {
+        let entry = try #require(try testManifestEntries().first { $0.volumeId == "frus1945v01" })
+        #expect(SemanticMapVolumes.coverageYear(of: entry) == 1945)
+        #expect(SemanticMapVolumes.era(of: entry) == CoverageEra.bucket(year: 1945))
         let earliest = try #require(entry.dateRange.earliest.flatMap { Int($0.prefix(4)) })
         let latest = try #require(entry.dateRange.latest.flatMap { Int($0.prefix(4)) })
-        #expect(SemanticMapVolumes.era(of: entry) == CoverageEra.bucket(year: (earliest + latest) / 2))
-        #expect(SemanticMapVolumes.coverageYear(of: entry) == (earliest + latest) / 2)
+        #expect(CoverageEra.bucket(year: (earliest + latest) / 2) != CoverageEra.bucket(year: 1945),
+                "the volume no longer shows the difference: pick another")
         #expect(SemanticMapVolumes.era(of: nil) == nil && SemanticMapVolumes.coverageYear(of: nil) == nil)
 
-        // A range with a year outside the series: the era's midpoint keeps it, the slice's year drops it.
-        let odd = try Self.entry(entry, earliest: "1600-01-01", latest: "1960-12-31")
-        #expect(SemanticMapVolumes.era(of: odd) == CoverageEra.bucket(year: (1600 + 1960) / 2))
-        #expect(SemanticMapVolumes.coverageYear(of: odd) == 1960)
-        let undated = try Self.entry(entry, earliest: nil, latest: nil)
-        #expect(SemanticMapVolumes.era(of: undated) == nil && SemanticMapVolumes.coverageYear(of: undated) == nil)
+        // Other days, or none, leave a volume with a year in its title where it is.
+        for days in [("1600-01-01", "1960-12-31"), (nil, nil)] as [(String?, String?)] {
+            let other = try Self.entry(entry, earliest: days.0, latest: days.1)
+            #expect(SemanticMapVolumes.coverageYear(of: other) == 1945)
+        }
     }
 
     /// `entry` with another coverage range, through its own coding.
@@ -361,12 +363,16 @@ struct SemanticMapHostTests {
         #expect(SemanticMapSlice.tickYears(for: layout.scale) == [1950])
     }
 
-    @Test("The scope's sentence counts whole volumes, and says when a scope holds nothing mapped")
+    @Test("The scope's sentence counts its volumes' documents on the map, and says when a scope holds none")
     func scopeSummaryNamesWholeVolumes() {
         #expect(SemanticMapColouring.scopeSummary(documents: 0, volumes: 0, ofVolumes: 553)
                 == "No mapped documents in this scope.")
         #expect(SemanticMapColouring.scopeSummary(documents: 120, volumes: 2, ofVolumes: 553)
-                == "In scope: 120 mapped documents — whole volumes, 2 of 553.")
+                == "In scope: all 120 documents on the map from 2 of the series’ 553 volumes.")
+        #expect(SemanticMapColouring.scopeSummary(documents: 10_476, volumes: 27, ofVolumes: 553, locale: Locale(identifier: "en_US"))
+                == "In scope: all 10,476 documents on the map from 27 of the series’ 553 volumes.")
+        #expect(SemanticMapColouring.scopeSummary(documents: 1, volumes: 1, ofVolumes: 553)
+                == "In scope: the 1 document on the map from 1 of the series’ 553 volumes.")
     }
 
     @Test("A region's name in a tap is its first three terms; between regions it has none")
@@ -454,7 +460,9 @@ struct SemanticMapScopeRegionsTests {
         ]
     }
 
-    /// The control: by the eras a host gives, the whole series as a scope counts every region as the artifact does.
+    /// The control: by the eras a host gives, the whole series as a scope counts every region as the artifact does. The
+    /// file's own eras are its packer's, by the same rule for a volume's years (`VolumeYears`, row L176); by the middle
+    /// of each volume's documents, 93 of the 140 regions counted otherwise.
     @Test("A scope of every volume gives each region the artifact's own documents and eras")
     func everyVolumeIsTheArtifactsCount() throws {
         let loaded = try SemanticMapFixture.load()
@@ -493,6 +501,25 @@ struct SemanticMapScopeRegionsTests {
                         "\(name), region \(region): its eras are not its documents' in the scope")
             }
         }
+    }
+
+    /// The table counts each region's documents in four eras, and until row L176 it said nowhere how a document gets its
+    /// era: from its volume, and not from its own date (the owner's answer 831).
+    @Test("The regions table says how a document gets its era, and a figure, which counts none, doesn't")
+    func theTableSaysHowErasCount() throws {
+        let index = try SemanticMapFixture.load().mapIndex
+        let line = "Eras: a document counts in the era its volume covers, by the years in the volume’s title, not by its own "
+            + "date."
+        func method(frame: SemanticMapExport.FigureFrame? = nil, slice: (from: String, to: String)? = nil) -> [String] {
+            SemanticMapExport.provenance(index: index, scopeLabel: nil, scopedDocumentCount: nil, lens: .era,
+                                         indexedVolumeCount: 4, slice: slice, frame: frame).extraCaveats
+        }
+        let frame = SemanticMapExport.FigureFrame(camera: SemanticMapCamera(centre: .zero, halfExtent: 30_000),
+                                                  size: CGSize(width: 1_144, height: 900), positions: [.zero],
+                                                  scopeFlags: nil)
+        #expect(method().filter { $0 == line }.count == 1)
+        #expect(!method(frame: frame).contains(line))
+        #expect(!method(frame: frame, slice: (from: "frus1861", to: "frus1969-76v01")).contains(line))
     }
 
     @Test("The map still names only the regions that hold enough of the scope, counted as the table counts them")
@@ -768,11 +795,11 @@ struct SemanticMapReaderSetTests {
                 == "In scope: the collection’s 1 document on the map, in 1 volume.")
         #expect(Self.sentence(.workingCorpus, .record, Self.mask(1_234, in: 40, unplaced: 2))
                 == "In scope: the working corpus’s 1,234 documents on the map, in 40 volumes. "
-                + "2 of its documents have no point on the map.")
+                + "Of its documents, 2 have no point on the map.")
         #expect(Self.sentence(.tag, .record, Self.mask(3, in: 2, unplaced: 1))
                 == "In scope: the tag’s 3 documents on the map, in 2 volumes. One of its documents has no point on the map.")
         #expect(Self.sentence(.tag, .record, Self.mask(0, in: 0, unplaced: 2))
-                == "No mapped documents in this scope. 2 of its documents have no point on the map.")
+                == "No mapped documents in this scope. Of its documents, 2 have no point on the map.")
         #expect(Self.sentence(.collection, .record, Self.mask(0, in: 0)) == "No mapped documents in this scope.")
         for kind in SemanticMapScopeRecord.Kind.allCases {
             #expect(!Self.sentence(kind, .record, Self.mask(5, in: 2)).contains("whole volumes"), "\(kind)")
@@ -805,7 +832,7 @@ struct SemanticMapReaderSetTests {
                 + "One of them is in a volume not indexed on this device, so a word cloud does not count it.")
         #expect(Self.sentence(.tag, .record, mask, indexed: [])
                 == "In scope: the tag’s 3 documents on the map, in 2 volumes. "
-                + "3 of them are in volumes not indexed on this device, so a word cloud does not count them.")
+                + "Of them, 3 are in volumes not indexed on this device, so a word cloud does not count them.")
         // Every volume indexed, or a host that counts no word cloud: nothing to say.
         #expect(Self.sentence(.tag, .record, mask, indexed: ["vA", "vB"])
                 == "In scope: the tag’s 3 documents on the map, in 2 volumes.")
@@ -814,7 +841,7 @@ struct SemanticMapReaderSetTests {
         #expect(Self.sentence(.workingCorpus, .record,
                               Self.mask(2_000, in: 9, unplaced: 1, byVolume: ["vA": 766, "vB": 1_234]), indexed: ["vA"])
                 == "In scope: the working corpus’s 2,000 documents on the map, in 9 volumes. "
-                + "1,234 of them are in volumes not indexed on this device, so a word cloud does not count them. "
+                + "Of them, 1,234 are in volumes not indexed on this device, so a word cloud does not count them. "
                 + "One of its documents has no point on the map.")
     }
 

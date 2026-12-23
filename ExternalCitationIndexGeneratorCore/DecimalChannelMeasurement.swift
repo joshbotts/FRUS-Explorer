@@ -12,6 +12,7 @@ import CollectionAuthorityGeneratorCore
 import GeneratorKit
 import SourceExplorerExportGeneratorCore
 import SourceNoteKit
+import TEIHeaderKit
 
 // MARK: - DecimalChannelMeasurement
 
@@ -148,7 +149,7 @@ public enum DecimalChannelMeasurement {
         let manifest = try manifestEntries(manifestPath: manifestPath)
         let shippable = Set(manifest.map(\.volumeId))
         let bandOf = Dictionary(uniqueKeysWithValues: manifest.map {
-            ($0.volumeId, band(forMidpointYear: midpointYear(of: $0.dateRange)))
+            ($0.volumeId, band(forMidpointYear: midpointYear(of: $0)))
         })
 
         let allFiles = try VolumeCorpusEnumerator.volumeFiles(in: volumesDir)
@@ -366,24 +367,11 @@ public enum DecimalChannelMeasurement {
         return Band.postWar.rawValue
     }
 
-    /// The midpoint of the coverage span, by the leading four digits of each ISO endpoint — the
-    /// same reading `SourceProvenanceIndex.coverageDecade` uses, computed locally because this
-    /// module does not depend on that one and the runner already declares its own manifest struct.
-    static func midpointYear(of range: ManifestEntry.DateRange?) -> Int? {
-        guard let range else { return nil }
-        let first = year(of: range.earliest)
-        let last = year(of: range.latest)
-        switch (first, last) {
-        case let (.some(a), .some(b)): return (a + b) / 2
-        case let (.some(a), nil): return a
-        case let (nil, .some(b)): return b
-        default: return nil
-        }
-    }
-
-    private static func year(of iso: String?) -> Int? {
-        guard let iso, iso.count >= 4 else { return nil }
-        return Int(iso.prefix(4))
+    /// The middle year a volume covers, by the rule the app places volumes by (`VolumeYears`). The figures this
+    /// measurement printed before L176 went by the middle of each volume's earliest and latest documents.
+    static func midpointYear(of entry: ManifestEntry) -> Int? {
+        VolumeYears(title: entry.title ?? "", subseries: entry.subseries ?? "",
+                    earliest: entry.dateRange?.earliest, latest: entry.dateRange?.latest)?.middle
     }
 
     // MARK: - Schedule composition
@@ -477,7 +465,7 @@ public enum DecimalChannelMeasurement {
 
     // MARK: - Manifest
 
-    /// Only the two fields this pass needs. Declared locally, matching
+    /// Only the fields this pass needs. Declared locally, matching
     /// `ExternalCitationIndexRunner.shippableVolumeIds`' own inline manifest struct.
     public struct ManifestEntry: Decodable, Sendable {
         public struct DateRange: Decodable, Sendable {
@@ -485,6 +473,8 @@ public enum DecimalChannelMeasurement {
             public let latest: String?
         }
         public let volumeId: String
+        public let title: String?
+        public let subseries: String?
         public let dateRange: DateRange?
     }
 

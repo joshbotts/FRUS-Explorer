@@ -2,127 +2,140 @@
   "byDecade" : [
     {
       "counts" : {
-        "centralDecimalFile" : 6167,
-        "previouslyPublished" : 12,
-        "unrecognized" : 15
+        "centralDecimalFile" : 2032,
+        "previouslyPublished" : 1,
+        "unrecognized" : 2
       },
       "decade" : 1900,
-      "totalNotes" : 6194,
-      "volumeCount" : 7
+      "totalNotes" : 2035,
+      "volumeCount" : 4
     },
     {
       "counts" : {
-        "centralDecimalFile" : 31008,
-        "namedFileSeries" : 636,
+        "centralDecimalFile" : 28830,
+        "namedFileSeries" : 643,
         "naraCollection" : 24,
         "presidentialLibrary" : 4,
-        "previouslyPublished" : 160,
-        "unrecognized" : 166
+        "previouslyPublished" : 122,
+        "unrecognized" : 169
       },
       "decade" : 1910,
-      "totalNotes" : 31998,
-      "volumeCount" : 43
+      "totalNotes" : 29792,
+      "volumeCount" : 39
     },
     {
       "counts" : {
-        "centralDecimalFile" : 13211,
-        "namedFileSeries" : 19,
-        "previouslyPublished" : 167,
-        "unrecognized" : 15
+        "centralDecimalFile" : 19524,
+        "namedFileSeries" : 12,
+        "previouslyPublished" : 216,
+        "unrecognized" : 25
       },
       "decade" : 1920,
-      "totalNotes" : 13412,
-      "volumeCount" : 17
+      "totalNotes" : 19777,
+      "volumeCount" : 24
     },
     {
       "counts" : {
-        "centralDecimalFile" : 40489,
-        "presidentialLibrary" : 7,
-        "previouslyPublished" : 265,
+        "centralDecimalFile" : 39558,
+        "presidentialLibrary" : 2,
+        "previouslyPublished" : 264,
         "unrecognized" : 29
       },
       "decade" : 1930,
-      "totalNotes" : 40790,
-      "volumeCount" : 49
+      "totalNotes" : 39853,
+      "volumeCount" : 48
     },
     {
       "counts" : {
-        "centralDecimalFile" : 64014,
+        "centralDecimalFile" : 65637,
         "intelligence" : 160,
-        "lotFile" : 2681,
-        "namedFileSeries" : 3662,
+        "lotFile" : 2515,
+        "namedFileSeries" : 4004,
         "naraCollection" : 153,
-        "presidentialLibrary" : 449,
-        "previouslyPublished" : 80,
-        "unrecognized" : 551
+        "presidentialLibrary" : 454,
+        "previouslyPublished" : 86,
+        "unrecognized" : 578
       },
       "decade" : 1940,
-      "totalNotes" : 71750,
-      "volumeCount" : 88
+      "totalNotes" : 73587,
+      "volumeCount" : 90
     },
     {
       "counts" : {
-        "centralDecimalFile" : 32458,
+        "centralDecimalFile" : 32099,
         "foreignArchive" : 6,
-        "intelligence" : 468,
-        "lotFile" : 7058,
-        "namedFileSeries" : 1412,
+        "intelligence" : 736,
+        "lotFile" : 7353,
+        "namedFileSeries" : 1071,
         "naraCollection" : 259,
-        "presidentialLibrary" : 3393,
-        "previouslyPublished" : 54,
-        "unrecognized" : 454
+        "presidentialLibrary" : 3433,
+        "previouslyPublished" : 49,
+        "unrecognized" : 429
       },
       "decade" : 1950,
-      "totalNotes" : 45562,
-      "volumeCount" : 100
+      "totalNotes" : 45435,
+      "volumeCount" : 101
     },
     {
       "counts" : {
-        "centralDecimalFile" : 3568,
+        "centralDecimalFile" : 3235,
         "foreignArchive" : 3,
-        "intelligence" : 1101,
-        "lotFile" : 2239,
-        "namedFileSeries" : 369,
+        "intelligence" : 833,
+        "lotFile" : 2108,
+        "namedFileSeries" : 366,
         "naraCollection" : 1276,
-        "presidentialLibrary" : 8540,
-        "previouslyPublished" : 35,
+        "presidentialLibrary" : 8458,
+        "previouslyPublished" : 9,
         "subjectNumericFile" : 6857,
-        "unrecognized" : 209
+        "unrecognized" : 203
       },
       "decade" : 1960,
-      "totalNotes" : 24197,
-      "volumeCount" : 69
+      "totalNotes" : 23348,
+      "volumeCount" : 66
     },
     {
       "counts" : {
         "centralForeignPolicyFile" : 2271,
         "intelligence" : 586,
-        "lotFile" : 965,
-        "namedFileSeries" : 462,
+        "lotFile" : 967,
+        "namedFileSeries" : 464,
         "naraCollection" : 2120,
-        "presidentialLibrary" : 14752,
-        "previouslyPublished" : 147,
+        "presidentialLibrary" : 14794,
+        "previouslyPublished" : 173,
         "subjectNumericFile" : 2461,
-        "unrecognized" : 2466
+        "unrecognized" : 2470
       },
       "decade" : 1970,
-      "totalNotes" : 26230,
-      "volumeCount" : 91
+      "totalNotes" : 26306,
+      "volumeCount" : 92
     },
     {
       "counts" : {
-        "centralForeignPolicyFile" : 674,
+        "centralForeignPolicyFile" : 607,
         "intelligence" : 83,
-        "lotFile" : 1081,
-        "namedFileSeries" : 227,
+        "lotFile" : 996,
+        "namedFileSeries" : 226,
         "naraCollection" : 135,
-        "presidentialLibrary" : 2111,
-        "previouslyPublished" : 60,
-        "unrecognized" : 124
+        "presidentialLibrary" : 2026,
+        "previouslyPublished" : 59,
+        "unrecognized" : 123
       },
       "decade" : 1980,
-      "totalNotes" : 4495,
-      "volumeCount" : 14
+      "totalNotes" : 4255,
+      "volumeCount" : 13
+    },
+    {
+      "counts" : {
+        "centralForeignPolicyFile" : 67,
+        "lotFile" : 85,
+        "namedFileSeries" : 1,
+        "presidentialLibrary" : 85,
+        "previouslyPublished" : 1,
+        "unrecognized" : 1
+      },
+      "decade" : 1990,
+      "totalNotes" : 240,
+      "volumeCount" : 1
     }
   ],
   "byVolume" : [
@@ -174,7 +187,7 @@
         "centralDecimalFile" : 1001,
         "unrecognized" : 1
       },
-      "decade" : 1900,
+      "decade" : 1910,
       "totalNotes" : 1002,
       "volumeId" : "frus1911"
     },
@@ -184,7 +197,7 @@
         "previouslyPublished" : 8,
         "unrecognized" : 8
       },
-      "decade" : 1900,
+      "decade" : 1910,
       "totalNotes" : 1781,
       "volumeId" : "frus1912"
     },
@@ -277,7 +290,7 @@
         "previouslyPublished" : 3,
         "unrecognized" : 4
       },
-      "decade" : 1900,
+      "decade" : 1910,
       "totalNotes" : 1376,
       "volumeId" : "frus1917"
     },
@@ -355,7 +368,7 @@
         "previouslyPublished" : 6,
         "unrecognized" : 1
       },
-      "decade" : 1920,
+      "decade" : 1910,
       "totalNotes" : 442,
       "volumeId" : "frus1917Supp02v02"
     },
@@ -580,7 +593,7 @@
         "previouslyPublished" : 1,
         "unrecognized" : 1
       },
-      "decade" : 1910,
+      "decade" : 1920,
       "totalNotes" : 892,
       "volumeId" : "frus1920v01"
     },
@@ -590,7 +603,7 @@
         "previouslyPublished" : 1,
         "unrecognized" : 2
       },
-      "decade" : 1910,
+      "decade" : 1920,
       "totalNotes" : 803,
       "volumeId" : "frus1920v02"
     },
@@ -600,7 +613,7 @@
         "previouslyPublished" : 1,
         "unrecognized" : 1
       },
-      "decade" : 1910,
+      "decade" : 1920,
       "totalNotes" : 959,
       "volumeId" : "frus1920v03"
     },
@@ -618,7 +631,7 @@
         "centralDecimalFile" : 897,
         "previouslyPublished" : 9
       },
-      "decade" : 1910,
+      "decade" : 1920,
       "totalNotes" : 906,
       "volumeId" : "frus1921v02"
     },
@@ -628,7 +641,7 @@
         "previouslyPublished" : 16,
         "unrecognized" : 7
       },
-      "decade" : 1910,
+      "decade" : 1920,
       "totalNotes" : 878,
       "volumeId" : "frus1922v01"
     },
@@ -637,7 +650,7 @@
         "centralDecimalFile" : 899,
         "previouslyPublished" : 8
       },
-      "decade" : 1910,
+      "decade" : 1920,
       "totalNotes" : 907,
       "volumeId" : "frus1922v02"
     },
@@ -695,7 +708,7 @@
         "centralDecimalFile" : 598,
         "previouslyPublished" : 12
       },
-      "decade" : 1910,
+      "decade" : 1920,
       "totalNotes" : 610,
       "volumeId" : "frus1925v02"
     },
@@ -781,7 +794,7 @@
         "centralDecimalFile" : 845,
         "previouslyPublished" : 7
       },
-      "decade" : 1910,
+      "decade" : 1920,
       "totalNotes" : 852,
       "volumeId" : "frus1929v01"
     },
@@ -1188,7 +1201,7 @@
         "centralDecimalFile" : 1156,
         "previouslyPublished" : 1
       },
-      "decade" : 1940,
+      "decade" : 1930,
       "totalNotes" : 1157,
       "volumeId" : "frus1939v01"
     },
@@ -1226,7 +1239,7 @@
         "previouslyPublished" : 2,
         "unrecognized" : 1
       },
-      "decade" : 1940,
+      "decade" : 1930,
       "totalNotes" : 744,
       "volumeId" : "frus1939v05"
     },
@@ -1237,7 +1250,7 @@
         "previouslyPublished" : 2,
         "unrecognized" : 1
       },
-      "decade" : 1930,
+      "decade" : 1940,
       "totalNotes" : 896,
       "volumeId" : "frus1940v01"
     },
@@ -1246,7 +1259,7 @@
         "centralDecimalFile" : 1011,
         "presidentialLibrary" : 1
       },
-      "decade" : 1930,
+      "decade" : 1940,
       "totalNotes" : 1012,
       "volumeId" : "frus1940v02"
     },
@@ -1256,7 +1269,7 @@
         "presidentialLibrary" : 3,
         "previouslyPublished" : 2
       },
-      "decade" : 1930,
+      "decade" : 1940,
       "totalNotes" : 930,
       "volumeId" : "frus1940v03"
     },
@@ -1638,7 +1651,7 @@
         "namedFileSeries" : 293,
         "unrecognized" : 23
       },
-      "decade" : 1950,
+      "decade" : 1940,
       "totalNotes" : 844,
       "volumeId" : "frus1945Berlinv02"
     },
@@ -1749,7 +1762,7 @@
         "previouslyPublished" : 4,
         "unrecognized" : 2
       },
-      "decade" : 1950,
+      "decade" : 1940,
       "totalNotes" : 1294,
       "volumeId" : "frus1945v08"
     },
@@ -2085,7 +2098,7 @@
         "previouslyPublished" : 1,
         "unrecognized" : 15
       },
-      "decade" : 1950,
+      "decade" : 1940,
       "totalNotes" : 303,
       "volumeId" : "frus1949v01"
     },
@@ -2231,7 +2244,7 @@
         "presidentialLibrary" : 1,
         "unrecognized" : 4
       },
-      "decade" : 1940,
+      "decade" : 1950,
       "totalNotes" : 715,
       "volumeId" : "frus1950v03"
     },
@@ -2327,7 +2340,7 @@
         "namedFileSeries" : 115,
         "unrecognized" : 9
       },
-      "decade" : 1940,
+      "decade" : 1950,
       "totalNotes" : 826,
       "volumeId" : "frus1951v02"
     },
@@ -2441,7 +2454,7 @@
         "presidentialLibrary" : 5,
         "unrecognized" : 2
       },
-      "decade" : 1960,
+      "decade" : 1950,
       "totalNotes" : 275,
       "volumeId" : "frus1952-54Guat"
     },
@@ -2944,7 +2957,7 @@
         "namedFileSeries" : 1,
         "presidentialLibrary" : 35
       },
-      "decade" : 1960,
+      "decade" : 1950,
       "totalNotes" : 498,
       "volumeId" : "frus1955-57v15"
     },
@@ -4215,7 +4228,7 @@
         "previouslyPublished" : 26,
         "unrecognized" : 4
       },
-      "decade" : 1960,
+      "decade" : 1970,
       "totalNotes" : 76,
       "volumeId" : "frus1969-76v01"
     },
@@ -5559,7 +5572,7 @@
         "previouslyPublished" : 1,
         "unrecognized" : 1
       },
-      "decade" : 1980,
+      "decade" : 1990,
       "totalNotes" : 240,
       "volumeId" : "frus1989-92v31"
     }
@@ -5577,7 +5590,7 @@
     "previouslyPublished",
     "unrecognized"
   ],
-  "generated" : "2026-12-22",
+  "generated" : "2026-12-23",
   "schemaVersion" : 2,
   "totalSourceNotes" : 264628,
   "volumesCovered" : 478

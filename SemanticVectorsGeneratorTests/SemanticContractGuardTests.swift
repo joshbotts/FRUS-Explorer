@@ -320,8 +320,8 @@ struct MapPassRefusesBeforeTheVectorsTests {
     }
 
     /// **A manifest whose coverage dates do not decode** (review of #1439). The map's era
-    /// histograms read `dateRange` as two strings; the volume list the vector pass reads does not
-    /// read it at all. So an entry with only `earliest` passed the first read and threw at the
+    /// histograms read `dateRange`'s two ends as strings; the volume list the vector pass reads does
+    /// not read it at all. So an entry whose ends are numbers passed the first read and threw at the
     /// second, which ran after every vector artifact and shard was on disk — #1439's own symptom,
     /// by a throw `SemanticMapPacker.preflight` does not make. The eras are now read before the
     /// first write.
@@ -330,21 +330,22 @@ struct MapPassRefusesBeforeTheVectorsTests {
     /// a run with no map never reads the dates. Without it the refusal could be the volume list's.
     @Test("A manifest dateRange that does not decode refuses before any write when a layout is present")
     func undecodableDateRangeRefusesBeforeAnyWrite() throws {
-        let oneSided = #"[{"volumeId":"frus1861","subseries":"1861","dateRange":{"earliest":"1861-01-01"}}]"#
+        // An entry with one end alone decodes since row L176: a volume's years need neither (`VolumeYears`).
+        let undecodable = #"[{"volumeId":"frus1861","subseries":"1861","dateRange":{"earliest":1861}}]"#
 
         let sandbox = try Fixture.makeSandbox()
         defer { sandbox.remove() }
         try sandbox.writeLayout()
-        try oneSided.write(to: sandbox.store.url.appendingPathComponent("manifest.json"),
+        try undecodable.write(to: sandbox.store.url.appendingPathComponent("manifest.json"),
                            atomically: true, encoding: .utf8)
         let thrown = Self.run(sandbox)
         #expect(thrown is DecodingError,
                 "expected the manifest's dateRange to fail to decode, got \(String(describing: thrown))")
-        Self.expectNothingWritten(sandbox, "one-sided dateRange")
+        Self.expectNothingWritten(sandbox, "undecodable dateRange")
 
         let noLayout = try Fixture.makeSandbox()
         defer { noLayout.remove() }
-        try oneSided.write(to: noLayout.store.url.appendingPathComponent("manifest.json"),
+        try undecodable.write(to: noLayout.store.url.appendingPathComponent("manifest.json"),
                            atomically: true, encoding: .utf8)
         let packed = Self.run(noLayout)
         #expect(packed == nil, """

@@ -975,7 +975,7 @@ enum LanguageAnalysisRecordReport {
 /// The three capabilities are named in a few words each. Two are the refusals' own words:
 /// "dictionary forms" (Collocates, Distinctive, the counted-as-printed note) and "names" (the Word
 /// Cloud's unavailable entity lenses). The third, "parts of speech", appears only here: the Word
-/// Cloud's part-of-speech refusal says the analysis "isn't telling nouns, verbs and adjectives apart",
+/// Cloud's part-of-speech refusal says the analysis "isn't telling nouns, verbs, and adjectives apart",
 /// which is too long for a list.
 ///
 /// Version history:

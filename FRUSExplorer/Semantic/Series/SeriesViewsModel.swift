@@ -75,8 +75,8 @@ final class SeriesViewsModel {
         }
     }
 
-    /// How many documents the graph names, the most cited first.
-    static let labelledDocumentLimit = 10
+    /// How many documents the graph names, the most cited first: the kit's, whose export says how many there were.
+    static let labelledDocumentLimit = SeriesGraph.labelledDocumentLimit
 
     /// The loaded set, once loaded.
     private(set) var maps: SeriesBundledMaps?
@@ -139,7 +139,7 @@ final class SeriesViewsModel {
         }
         maps = loaded
         unavailable = graphRenderer == nil
-            ? String(localized: "semanticMap.noMetal", defaultValue: "This device has no Metal renderer.")
+            ? SemanticMapCopy.cannotDraw
             : nil
         loadGraph(loaded)
     }
@@ -445,15 +445,9 @@ final class SeriesViewsModel {
         switch reason {
         case .pending:
             return String(localized: "seriesMaps.pending", defaultValue: "Loading the series maps…")
-        case .noArtifact:
-            return String(localized: "seriesMaps.noArtifact",
-                          defaultValue: "This build does not carry the series maps.")
-        case .provenanceMismatch:
-            return String(localized: "seriesMaps.mismatch",
-                          defaultValue: "The series maps were made for another semantic map, so they are not being drawn.")
         default:
-            return String(localized: "seriesMaps.malformed",
-                          defaultValue: "The series maps could not be read.")
+            // Whichever way the bundled files can't be read, what a reader can do is the same (row L176).
+            return SemanticMapCopy.unreadable
         }
     }
 

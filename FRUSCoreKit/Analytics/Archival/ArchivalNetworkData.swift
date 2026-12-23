@@ -40,8 +40,8 @@ public struct ArchivalNetworkNode: Identifiable, Sendable, Equatable {
     public let category: ArchivalRepositoryCategory
     /// Volumes citing both this node and the focus.
     public let sharedVolumeCount: Int
-    /// Documents the two jointly supplied to those volumes — for each shared volume the smaller of
-    /// the two contributions, summed — or `nil` when it is **unknown**: the usage index holds no row
+    /// The two collections' shared documents: for each volume that cites both, the smaller of their two document counts,
+    /// summed. No document is counted for both. It is `nil` when it is **unknown**: the usage index holds no row
     /// for the focus or for this node, or is not loaded (#1467). A `nil` is never a zero; `0` means
     /// both were counted and no shared volume drew documents from both.
     public let sharedDocumentCount: Int?
@@ -73,6 +73,8 @@ public struct ArchivalNetworkNode: Identifiable, Sendable, Equatable {
 ///   1.1 — 2026-10-01: #1437 — `focusLabel`, the focus's name qualified when a node shares it;
 ///          #1438 — `expansion`, which the Central Files box's caption names
 ///   1.2 — 2026-11-12 (FRUS Explorer Light, S24c): moved into FRUSCoreKit, public, its memberwise initialiser spelt out and public
+///   1.3 — 2026-12-23 (row L176, the owner's answer 834): ``measure`` and ``minimumRelativeStrength``, which it was built
+///          with, and ``expansionNotDrawn``: the dock and a saved table say all three
 public struct ArchivalNetworkGraph: Sendable, Equatable {
 
     /// Nodes drawn per custodian wedge.
@@ -112,15 +114,26 @@ public struct ArchivalNetworkGraph: Sendable, Equatable {
     /// The umbrella record, when it was replaced by classes.
     public let expandedUmbrella: AuthorityCollectionRecord?
     /// What the classes drawn in place of the umbrella are — decimal classes or subject-numeric
-    /// families — and `.collapsed` when none are drawn. The Central Files box's caption names it.
+    /// ones — and `.collapsed` when none are drawn. The Central Files box's caption names it.
     public var expansion: ArchivalUmbrellaExpansion = .collapsed
+    /// The kind of class the reader asked for in the Central Files' place where the Central Files are a partner and no
+    /// class of that kind has a link strong enough to show, and `.collapsed` otherwise. The graph drew the circle, or
+    /// nothing, and did not say why (row L176).
+    public var expansionNotDrawn: ArchivalUmbrellaExpansion = .collapsed
+    /// What the links are measured by, which ``strongestMeasureValue`` is a value of.
+    public var measure: ArchivalEdgeMeasure = .sharedVolumes
+    /// The least link the graph took, as a share of the strongest: where **Show links above** stood when it was built. A
+    /// table saved while a new graph is on its way describes the one on screen.
+    public var minimumRelativeStrength: Double = 0
 
     /// A graph of `nodes` around `focus`: the memberwise initialiser, spelt out so a host can make one,
     /// as the app's "Show only this group" narrows a built graph to one custodian's nodes.
     public init(focus: AuthorityCollectionRecord, focusCategory: ArchivalRepositoryCategory,
                 nodes: [ArchivalNetworkNode], nodesAboveThreshold: Int, partnersTotal: Int,
                 strongestMeasureValue: Double, expandedUmbrella: AuthorityCollectionRecord?,
-                expansion: ArchivalUmbrellaExpansion = .collapsed) {
+                expansion: ArchivalUmbrellaExpansion = .collapsed,
+                expansionNotDrawn: ArchivalUmbrellaExpansion = .collapsed,
+                measure: ArchivalEdgeMeasure = .sharedVolumes, minimumRelativeStrength: Double = 0) {
         self.focus = focus
         self.focusCategory = focusCategory
         self.nodes = nodes
@@ -129,6 +142,9 @@ public struct ArchivalNetworkGraph: Sendable, Equatable {
         self.strongestMeasureValue = strongestMeasureValue
         self.expandedUmbrella = expandedUmbrella
         self.expansion = expansion
+        self.expansionNotDrawn = expansionNotDrawn
+        self.measure = measure
+        self.minimumRelativeStrength = minimumRelativeStrength
     }
 
     /// The focus's label: its name, qualified by its repository when a drawn node carries the
@@ -229,6 +245,8 @@ public struct ArchivalNetworkLayout: Sendable, Equatable {
 ///          asked for its classes and none of them passes the slider; it drew neither
 ///   1.6 — 2026-12-22 (row L169): `sentenceName(_:endsSentence:)` drops the mark a volume printed after a name, which the
 ///          card printed before its own: "both this and Rusk Files:. In those volumes"
+///   1.7 — 2026-12-23 (row L176, the owner's answer 834): the card says shared documents, as the menu does, and that none is
+///          counted for both; "jointly supplied" said the two had supplied them together
 public enum ArchivalNetworkBuilder {
 
     /// Volumes a partner must share with the focus before it is a neighbour at all.
@@ -353,7 +371,7 @@ public enum ArchivalNetworkBuilder {
             return ArchivalNetworkGraph(
                 focus: focus, focusCategory: ArchivalRepositoryCategory.from(focus), nodes: [],
                 nodesAboveThreshold: 0, partnersTotal: partnersTotal, strongestMeasureValue: 0,
-                expandedUmbrella: nil)
+                expandedUmbrella: nil, measure: measure, minimumRelativeStrength: minimumRelativeStrength)
         }
 
         // Per-sector caps, applied after ranking so each wedge keeps its strongest.
@@ -392,57 +410,63 @@ public enum ArchivalNetworkBuilder {
             nodes: disambiguate(nodes, in: collections, focus: focus),
             nodesAboveThreshold: ranked.count, partnersTotal: partnersTotal,
             strongestMeasureValue: strongest, expandedUmbrella: umbrella,
-            expansion: classesDrawn > 0 ? expansion : .collapsed)
+            expansion: classesDrawn > 0 ? expansion : .collapsed,
+            expansionNotDrawn: expandsUmbrella && usage != nil && classesDrawn == 0 ? expansion : .collapsed,
+            measure: measure, minimumRelativeStrength: minimumRelativeStrength)
     }
 
     // MARK: - Words for one link (#1467)
 
-    /// The sentence the selected-node panel prints under a partner's name.
+    /// The sentences the selected-node panel prints under a partner's name: how many volumes cite both, then their shared
+    /// documents, or why the app has no count of them.
     ///
     /// It used to read "…; together they supplied 0 documents to those volumes" whenever either
     /// collection had no row in the usage index — a zero the index never measured. The node for the
     /// repository-less Whitman File said it beside Lot 62 D 1, although the Whitman File's documents
-    /// were counted all along, under the Eisenhower Library's record. And "together" read as the two
-    /// collections' documents added up, which the measure is not. So the sentence now says which
-    /// side is uncounted when the count is unknown, and words a measured count as what it is — per
-    /// shared volume, the smaller of the two contributions, summed.
+    /// were counted all along, under the Eisenhower Library's record (#1467). It then said that the two "jointly supplied"
+    /// their shared documents, which no document of either is: each is counted under one collection (row L176, the owner's
+    /// answer 834).
+    ///
+    /// A class of the Central Files is a partner too, and is no collection, so its card says "this class".
     ///
     /// - Parameters:
     ///   - node: The selected partner.
     ///   - graph: The graph it is drawn in: the focus it names, by `focusLabel` (#1437) and through
     ///     `sentenceName(_:endsSentence:)` (#1468).
     ///   - usage: The usage index the graph was built against — it decides which side is uncounted.
-    ///
-    /// The volume phrase goes through `CountCopy`; its verb is always the plural "cite", because a
-    /// partner shares at least ``minimumSharedVolumes`` (two) volumes with the focus or it is not a
-    /// node at all.
+    ///   - locale: The locale the counts are grouped in, the reader's own by default.
+    /// - Returns: The card's sentences.
     public static func cardDetail(for node: ArchivalNetworkNode, in graph: ArchivalNetworkGraph,
-                                  usage: CollectionUsageIndex?) -> String {
-        let volumes = CountCopy.volumes(node.sharedVolumeCount)
-        // It ends the first sentence in every state; one state names it again, before a comma.
-        let focus = sentenceName(graph.focusLabel, endsSentence: true)
-        if let documents = node.sharedDocumentCount {
-            return String(format: String(
-                localized: "archival.network.card.detail.counted %@ %@ %@",
-                defaultValue: "%1$@ cite both this and %2$@. In those volumes the two jointly supplied %3$@ — for each volume, the smaller of their two document counts, summed."),
-                volumes, focus, CountCopy.documents(documents))
+                                  usage: CollectionUsageIndex?, locale: Locale = .autoupdatingCurrent) -> String {
+        let focus = sentenceName(graph.focusLabel)
+        // A partner shares at least ``minimumSharedVolumes`` (two) volumes with the focus or it is not a node at all.
+        let volumes = CountCopy.volumes(node.sharedVolumeCount, locale: locale)
+        let cited = String(format: node.kind == .collection
+            ? String(localized: "archival.network.card.cited.collection %@ %@",
+                     defaultValue: "Both this collection and %1$@ are cited in %2$@.")
+            : String(localized: "archival.network.card.cited.class %@ %@",
+                     defaultValue: "Both this class and %1$@ are cited in %2$@."),
+            focus, volumes)
+        let documents: String
+        if let shared = node.sharedDocumentCount {
+            documents = String(format: node.kind == .collection
+                ? String(localized: "archival.network.card.shared.collection %@",
+                         defaultValue: "Their shared documents come to %@: for each of those volumes, the app takes the smaller of the two collections’ document counts, and adds these up. No document is counted for both.")
+                : String(localized: "archival.network.card.shared.class %@",
+                         defaultValue: "Their shared documents come to %@: for each of those volumes, the app takes the smaller of their two document counts, and adds these up. No document is counted for both."),
+                shared.formatted(.number.locale(locale)))
+        } else if let usage {
+            documents = usage.hasRow(forCollectionId: graph.focus.id)
+                ? String(localized: "archival.network.card.uncounted.partner",
+                         defaultValue: "The app matched no document to this collection, so it can’t count their shared documents.")
+                : String(format: String(localized: "archival.network.card.uncounted.focus %@",
+                                        defaultValue: "The app matched no document to %@, so it can’t count their shared documents."),
+                         focus)
+        } else {
+            documents = String(localized: "archival.network.card.uncounted.index",
+                               defaultValue: "The app couldn’t read its document counts, so it can’t count their shared documents.")
         }
-        guard let usage else {
-            return String(format: String(
-                localized: "archival.network.card.detail.noIndex %@ %@",
-                defaultValue: "%1$@ cite both this and %2$@. The documents they supplied are not counted, because the document-usage index could not be loaded."),
-                volumes, focus)
-        }
-        if !usage.hasRow(forCollectionId: graph.focus.id) {
-            return String(format: String(
-                localized: "archival.network.card.detail.focusUncounted %@ %@ %@",
-                defaultValue: "%1$@ cite both this and %2$@. No document source note resolves to %3$@, so the documents the two supplied are not counted."),
-                volumes, focus, sentenceName(graph.focusLabel))
-        }
-        return String(format: String(
-            localized: "archival.network.card.detail.partnerUncounted %@ %@",
-            defaultValue: "%1$@ cite both this and %2$@. No document source note resolves to this collection, so the documents it supplied are not counted."),
-            volumes, focus)
+        return "\(cited) \(documents)"
     }
 
     /// The most characters a collection's name keeps inside one of the panel's sentences (#1468).
@@ -468,8 +492,8 @@ public enum ArchivalNetworkBuilder {
         GraphNodeLabels.shortLabel(CollectionNameMarks.inSentence(name, endsSentence: endsSentence), limit: sentenceNameLimit)
     }
 
-    /// One exported row of the drawn neighbourhood: unit, kind, custodian, shared volumes, jointly
-    /// supplied documents, share of the strongest link. The document cell is **empty** when the count
+    /// One exported row of the drawn neighbourhood: unit, kind, custodian, shared volumes, shared
+    /// documents, share of the strongest link. The document cell is **empty** when the count
     /// is unknown (#1467) — a spreadsheet reads a `0` as a measurement. The share is written in the CSV's own form
     /// (``ChartInspectorData/csvLocale``, #2216): only a file holds these rows, no table on screen.
     public static func exportCells(for node: ArchivalNetworkNode) -> [String] {

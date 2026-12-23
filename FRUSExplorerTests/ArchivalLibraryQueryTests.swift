@@ -414,30 +414,13 @@ struct ArchivalAnalyticsEntryPointTests {
             a year; the range only picks bands out of a table that is already built.
             """)
 
-        // The three sentences the card owes its reader.
-        #expect(card.contains("four custodians, not the eleven categories above"))
-        // Row L139 (#2229): the sentence has a singular, so its key is `.one` and `.many`, and its counts are `%@`.
-        #expect(card.contains("series.provenance.topCollections.method.v4.many"))
-        // R-3: both numbers are DERIVED now, never literals. This pin used to assert
-        // "reaches 356 of them" as the measured value — and the shipped authority had named
-        // 365 since its 2026-08-19 re-clustering. A literal pinned by a source scan is a number
-        // that can go stale without either the code or the test noticing; the value test
-        // `authorityReachIsDerivedFromTheShippedRecords` below is what actually measures it.
-        #expect(card.contains("covering all %1$@ cataloged volumes with no 1900 floor"))
-        #expect(card.contains("reaches %2$@ of them"))
-        #expect(card.contains("data.authorityVolumeReach"), "the reach must come from the data")
-        #expect(card.contains("data.volumesScanned ?? entries.count"),
-                "the catalog count must come from the index, falling back to the entries")
-        #expect(!card.contains("552 cataloged") && !card.contains("reaches 356"),
-                "a corpus-scale literal is back in the card's copy")
-        #expect(!card.contains("archival authority, which spans all 552"), """
-            The authority does not span the whole catalog — it names a subset, none pre-1900. \
-            Stating otherwise is a claim the shipped artifacts contradict.
-            """)
-        #expect(card.contains("Eras here are coarser than the decades above"))
-        // The umbrella is withheld, so its size must be stated — there is no chip on this page.
+        // What the card owes its reader, which `SeriesAnalyticsCopyTests` reads: how many of how many, and whose; the Central
+        // Files it leaves out, with their count, since the page has no control that shows them; and how it counts.
+        #expect(card.contains("TopCollectionsCopy.howMany(ranking, share: ranking.shownShare(weight: weight), of: volumes(in: ranking))"))
         #expect(card.contains("hidingUmbrella: true"))
-        #expect(card.contains("series.provenance.topCollections.umbrella"))
+        #expect(card.contains("TopCollectionsCopy.centralFiles(ranking, weight: weight)"))
+        #expect(card.contains("Text(TopCollectionsCopy.method)"))
+        #expect(card.contains("isScoped: scope.isNarrowed"), "a scope's volumes were called the whole series (row L176)")
 
         // Rows open records only when there IS one, and only behind an AppState guard.
         let host = try Self.source("SeriesAnalytics/SourceProvenanceDashboard.swift")
@@ -449,31 +432,5 @@ struct ArchivalAnalyticsEntryPointTests {
             The documents table is keyed by the usage index, which can name an id the authority \
             does not carry — such a row must not render as a control that does nothing.
             """)
-    }
-
-    /// **The number the card prints is the number the shipped records contain.**
-    ///
-    /// `ArchivalCollectionsData.make` derives `authorityVolumeReach` from the same authority
-    /// records the rows are built from, so it cannot drift from them. This asserts it against an
-    /// independent count over the shipped artifact — and asserts it is NOT the 356 the card
-    /// hardcoded, which had been stale since the authority's 2026-08-19 re-clustering.
-    @Test("The authority's volume reach is derived from the shipped records, not a literal")
-    func authorityReachIsDerivedFromTheShippedRecords() throws {
-        let store = try #require(CollectionAuthorityStore.shared, "the bundled authority must load")
-        let independent = Set(store.collections.flatMap(\.volumeIds)).count
-        #expect(independent > 300, "the shipped authority names hundreds of volumes")
-        let data = ArchivalCollectionsData.make(
-            authority: store.collections,
-            usage: CollectionUsageIndexStore.shared,
-            coverage: ArchivalVolumeCoverage.map(from: [], limitedTo: nil))
-        #expect(data.authorityVolumeReach == independent)
-        #expect(data.authorityVolumeReach != 356,
-                "356 was the literal the card shipped; if the artifact really names 356 again, re-measure and update this message rather than deleting the assertion")
-        // Required, not optional, whenever the usage index loaded: a `make()` that stopped
-        // passing the coverage through would otherwise skip this branch and pass.
-        if let usage = CollectionUsageIndexStore.shared {
-            #expect(data.volumesScanned == usage.coverage.volumesScanned,
-                    "volumesScanned must be the usage index's own coverage figure")
-        }
     }
 }

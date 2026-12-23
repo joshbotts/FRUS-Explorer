@@ -1069,7 +1069,7 @@ struct PrintedFormWordingTests {
 
     private func printedRanking(_ form: WordCloudWordForm) -> KeynessCloud.Ranking {
         KeynessCloud.Ranking(scores: [], candidateCount: 1, rankedAmongTopFrequent: false,
-                             minimumScopeCount: 3, referenceRetained: 5, referenceDistinct: 2_000,
+                             minimumScopeCount: 3, referenceRetained: 5, referenceDistinct: 2_000, referenceTotal: 94_468_622,
                              referenceCutoffCount: 55, generated: "2026-10-12", wordForm: form)
     }
 
@@ -1211,9 +1211,9 @@ struct PrintedFormWordingTests {
     func exportsNameThePrintedReference() {
         let counted = cloud(PrintedFormFixture.unlemmatised)
         #expect(WordCloudDisplayState.keynessAxisLabel(for: printedRanking(.printed))
-                == "Ranked by keyness (log-likelihood) against the bundled FRUS corpus reference, both counted as printed")
+                == "Ranked by keyness (log-likelihood): how clearly each word stands out here against the whole FRUS series, with both counted as printed.")
         #expect(WordCloudDisplayState.keynessAxisLabel(for: printedRanking(.dictionary))
-                == "Ranked by keyness (log-likelihood) against the bundled FRUS corpus reference")
+                == "Ranked by keyness (log-likelihood): how clearly each word stands out here against the whole FRUS series.")
         // Since decision 38 of the 2026-10-14 plan of record each segment carries the device caveat in the owner's
         // words, where it read "…as printed, not in dictionary forms" (see `exportsCarryTheDeviceCaveat`).
         #expect(WordCloudDisplayState.printedFormsCaptionSegment(counted, lens: .allTerms,

@@ -350,6 +350,7 @@ struct ArchivalFlowsDataTests {
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-10: #784
+///   1.1 — 2026-12-23 (row L176, the owner's answer 834): the volumes whose citations the layer can draw, and their years
 @Suite("Archival analytics — the unprinted layer (#784)")
 struct ArchivalFlowsUnprintedLayerTests {
 
@@ -503,6 +504,32 @@ struct ArchivalFlowsUnprintedLayerTests {
             """)
     }
 
+    /// Row L176 (the owner's answer 834). The layer said that 438 volumes from 1900 on contributed to it, 151 of which cite
+    /// only central-file numbers, which it never draws.
+    @Test("The volumes the layer draws from are the ones that cite a collection, and their years are their titles'")
+    func countsTheVolumesItCanDraw() throws {
+        let index = try externalIndex(
+            targetIds: ["lot:63D351"], sourceIds: ["lot:60D627"],
+            pairs: [(0, 0, 40)], targets: [(0, [1, 2], [20, 20])],
+            volumes: ["frus1900", "frus1952-54v05p1", "frus1958-60v03"],
+            classTargetKeys: ["decimal|763.72"], classTargets: [(0, [0, 1], [12, 3])])
+        #expect(index.volumesCitingCollections == ["frus1952-54v05p1", "frus1958-60v03"])
+        let auth = try authority([
+            ("lot:60D627", "Conference Files", "Department of State"),
+            ("lot:63D351", "S/S–NSC Files", "Department of State"),
+        ])
+        let data = ArchivalFlowsData.corpusWideExternal(
+            index: index, authority: auth,
+            entriesById: entries([("frus1900", "1900-01-01", "1900-12-31"),
+                                  // Its documents begin in 1950, and its title in 1952.
+                                  ("frus1952-54v05p1", "1950-12-19", "1954-12-30"),
+                                  ("frus1958-60v03", "1958-01-01", "1960-12-31")]))
+        let facts = try #require(data.externalFacts)
+        #expect(facts.volumesMatched == 2, "frus1900 cites only a central-file number, which Flows doesn't draw")
+        #expect(facts.eraSpan == 1952...1960, "by the years in the titles, and never from 1900")
+        #expect(data.volumesWithEdges == 3, "the file's own count, which takes in every kind of citation")
+    }
+
     @Test("A self-referencing collection is counted and excluded, never silently dropped")
     func excludesSameUnitEdgesAndSaysSo() throws {
         let index = try externalIndex(
@@ -543,6 +570,125 @@ struct ArchivalFlowsUnprintedLayerTests {
             Two ways to land a reader on an empty diagram with no explanation: a collection the \
             printed layer knows but no footnote cites, and one whose only citations point back \
             into itself — which the diagram excludes by design.
+            """)
+    }
+}
+
+// MARK: - ArchivalFlowsCopyTests
+
+/// Flows' sentences that carry a count (`ArchivalFlowsCopy`), in the words the owner approved.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L176, the owner's answer 834)
+@Suite("Archival analytics — Flows' sentences")
+struct ArchivalFlowsCopyTests {
+
+    /// The locale the counts are read in here.
+    private static let english = Locale(identifier: "en_US")
+
+    private static func caption(_ layer: ArchivalFlowLayer, _ direction: ArchivalFlowDirection, _ total: Int,
+                                inside: Int) -> String {
+        ArchivalFlowsCopy.caption(
+            ArchivalFlowsData(focus: nil, focusCategory: nil, endpoints: [], allEndpoints: [], totalReferences: total,
+                              sameUnitReferences: inside, topPairs: [], footnoteShare: 0.946, volumesWithEdges: 527,
+                              volumesScanned: 553, classBetweenReferences: 28_092, classBetweenPairs: 15_079, layer: layer),
+            direction: direction, locale: english)
+    }
+
+    private static func card(_ count: Int, of total: Int, _ layer: ArchivalFlowLayer,
+                             _ direction: ArchivalFlowDirection) -> String {
+        ArchivalFlowsCopy.card(count, of: total, layer: layer, direction: direction, locale: english)
+    }
+
+    /// One footnote can cite several things, so a caption that said "1,150 footnotes" counted the wrong thing.
+    @Test("A caption counts citations of unprinted material, and references between printed documents")
+    func captionsCountCitations() {
+        #expect(Self.caption(.toUnprinted, .outgoing, 1_150, inside: 165) == """
+            Footnotes on documents from this collection cite unprinted material in other collections 1,150 times. Another 165 \
+            citations are to unprinted material in this collection itself, and these are left out because the diagram only \
+            shows where FRUS editors sent you *away* to.
+            """)
+        #expect(Self.caption(.toUnprinted, .incoming, 286, inside: 165) == """
+            Footnotes on documents from other collections cite unprinted material in this one 286 times. Another 165 citations \
+            come from documents already in this collection, and are left out.
+            """)
+        #expect(Self.caption(.toUnprinted, .outgoing, 1, inside: 1) == """
+            Footnotes on documents from this collection cite unprinted material in other collections once. Another citation is \
+            to unprinted material in this collection itself, and it is left out because the diagram only shows where FRUS \
+            editors sent you *away* to.
+            """)
+        #expect(Self.caption(.toUnprinted, .incoming, 1, inside: 1) == """
+            Footnotes on documents from other collections cite unprinted material in this one once. Another citation comes from \
+            a document already in this collection, and is left out.
+            """)
+        #expect(Self.caption(.betweenPrinted, .outgoing, 1_774, inside: 5_605) == """
+            1,774 references run from this collection to others. A further 5,605 stay inside the collection itself and are excluded.
+            """)
+        #expect(Self.caption(.betweenPrinted, .incoming, 1, inside: 1) == """
+            1 reference runs from other collections to this one. A further 1 stays inside the collection itself and is excluded.
+            """)
+    }
+
+    @Test("A caption says nothing of what it left out where it left out nothing", arguments: ArchivalFlowLayer.allCases)
+    func nothingLeftOutIsNotSaid(layer: ArchivalFlowLayer) {
+        for direction in ArchivalFlowDirection.allCases {
+            let text = Self.caption(layer, direction, 40, inside: 0)
+            #expect(text.filter { $0 == "." }.count == 1, "one sentence, not \(text)")
+            #expect(Self.caption(layer, direction, 40, inside: 7).hasPrefix(text + " "), "and it is the first of two")
+        }
+    }
+
+    /// It cut the share short: 461 of 1,774 is 25.99%, and the card said 25%.
+    @Test("A card rounds its share, and says what it is a share of")
+    func cardsRound() {
+        #expect(Self.card(461, of: 1_774, .betweenPrinted, .outgoing)
+            == "461 references, 26% of the 1,774 that run from this collection to others.")
+        #expect(Self.card(4, of: 426, .betweenPrinted, .outgoing)
+            == "4 references, under 1% of the 426 that run from this collection to others.")
+        #expect(Self.card(320, of: 1_983, .betweenPrinted, .incoming)
+            == "320 references, 16% of the 1,983 that run from other collections to this one.")
+        #expect(Self.card(542, of: 1_150, .toUnprinted, .outgoing)
+            == "542 citations, 47% of the 1,150 that footnotes on this collection’s documents make to others.")
+        #expect(Self.card(41, of: 286, .toUnprinted, .incoming)
+            == "41 citations, 14% of the 286 that footnotes on other collections’ documents make to this one.")
+        #expect(Self.card(1, of: 24, .betweenPrinted, .outgoing)
+            == "1 reference, 4.2% of the 24 that run from this collection to others.")
+        #expect(Self.card(1, of: 24, .toUnprinted, .outgoing)
+            == "1 citation, 4.2% of the 24 that footnotes on this collection’s documents make to others.")
+    }
+
+    @Test("A card for the only reference there is states no share of one")
+    func theOnlyReference() {
+        #expect(Self.card(1, of: 1, .betweenPrinted, .outgoing)
+            == "1 reference, the only one that runs from this collection to others.")
+        #expect(Self.card(1, of: 1, .betweenPrinted, .incoming)
+            == "1 reference, the only one that runs from other collections to this one.")
+        #expect(Self.card(1, of: 1, .toUnprinted, .outgoing)
+            == "1 citation, the only one that footnotes on this collection’s documents make to others.")
+        #expect(Self.card(1, of: 1, .toUnprinted, .incoming)
+            == "1 citation, the only one that footnotes on other collections’ documents make to this one.")
+    }
+
+    @Test("What the unprinted layer draws from: its citations, its volumes and their years")
+    func theUnprintedLayersScope() {
+        func scope(_ found: Int, _ matched: Int, _ volumes: Int, _ years: ClosedRange<Int>?) -> String {
+            ArchivalFlowsCopy.unprintedScope(
+                ArchivalFlowsData.ExternalFacts(referencesFound: found, referencesJoined: matched, volumesMatched: volumes,
+                                                inheritedShare: 0.078, eraSpan: years),
+                volumesScanned: 553, locale: Self.english)
+        }
+        let why = " The ⓘ says why there’s so little from before 1945."
+        #expect(scope(19_612, 18_967, 287, 1939...1991) == """
+            The app found 19,612 citations to lot files and to collections in the presidential libraries, and matched 18,967 of \
+            them to a collection it knows. Of the series’ 553 volumes, 287 have a match, and they cover 1939 to 1991.\(why)
+            """)
+        #expect(scope(1, 1, 1, 1961...1963) == """
+            The app found 1 citation to lot files and to collections in the presidential libraries, and matched it to a \
+            collection it knows. Of the series’ 553 volumes, 1 has a match, and it covers 1961 to 1963.\(why)
+            """)
+        #expect(scope(1, 0, 0, nil) == """
+            The app found 1 citation to lot files and to collections in the presidential libraries, and couldn’t match it to a \
+            collection it knows. Of the series’ 553 volumes, 0 have a match.\(why)
             """)
     }
 }

@@ -80,6 +80,9 @@ import Charts
 ///   1.17 — 2026-12-21 (row L169, the owner's answer 738): the ranking's hint names the full list, which its button opens
 ///         wherever the chart has a bar
 ///   1.18 — L173 (the owner's answer 799): Your Library says that the index would not open, where it counted for good
+///   1.19 — 2026-12-23 (row L176, the owner's answer 834): the rankings' sentences are `ArchivalCounts`', which say which
+///         volumes an era has, and why the Central Files are hidden only where that is so; Your Library gives each of its
+///         counts once, says how many collections its list leaves out, and places a side-loaded volume in its era
 private struct ArchivalAllUnitsPresentation: Identifiable {
     /// Fresh per presentation, which is all `.sheet(item:)` needs.
     let id = UUID()
@@ -254,7 +257,8 @@ struct ArchivalAnalyticsView: View {
                           for lens: ArchivalUnitLens? = nil) -> Bool {
         let lens = lens ?? unitLens
         switch candidate {
-        case .volumes: return true
+        // A class's volumes come from the usage index, as its documents do; a collection's from the authority.
+        case .volumes: return lens == .namedCollections || (collectionsData?.supportsDocumentWeight ?? true)
         case .documents: return collectionsData?.supportsDocumentWeight ?? true
         case .unprintedPointers:
             // #834 gave the class lens its own pointer vocabulary, so the weight is no longer
@@ -404,7 +408,7 @@ struct ArchivalAnalyticsView: View {
             }
         }
         .help(String(localized: "archival.mode.help.v2",
-                     defaultValue: "Switch between the era rankings, the co-citation network, the reference hand-off diagram, and the archival profile of your own indexed volumes."))
+                     defaultValue: "Choose what to see: collections ranked by era, the network of collections that the same volumes cite, references between collections, or where your own volumes’ documents come from."))
     }
 
     @ToolbarContentBuilder
@@ -475,7 +479,7 @@ struct ArchivalAnalyticsView: View {
             }
         } else {
             unavailableState(String(localized: "archival.network.unavailable",
-                                    defaultValue: "The bundled collection authority is unavailable in this build, so the network cannot be drawn."))
+                                    defaultValue: "The app couldn’t read its data on archival collections. Quit the app and open it again. If this page still doesn’t load, check for an update to the app."))
         }
     }
 
@@ -498,7 +502,7 @@ struct ArchivalAnalyticsView: View {
             }
         } else {
             unavailableState(String(localized: "archival.flows.unavailable",
-                                    defaultValue: "The bundled reference-flow index is unavailable in this build, so hand-offs cannot be shown. This is not the same as the series having none."))
+                                    defaultValue: "The app couldn’t read its data on references between collections. Quit the app and open it again. If this page still doesn’t load, check for an update to the app."))
         }
     }
 
@@ -532,7 +536,7 @@ struct ArchivalAnalyticsView: View {
             methodPointer
         } else {
             loadingState(String(localized: "archival.collections.loading",
-                                defaultValue: "Reading the archival authority…"))
+                                defaultValue: "Loading collections…"))
         }
     }
 
@@ -795,7 +799,7 @@ struct ArchivalAnalyticsView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .accessibilityLabel(String(localized: "archival.filter.umbrella.a11y",
-                                       defaultValue: "Central Files umbrella record"))
+                                       defaultValue: "Central Files cited without years"))
             .accessibilityValue(hidesUmbrella
                                 ? String(localized: "archival.filter.umbrella.hidden", defaultValue: "Hidden")
                                 : String(localized: "archival.filter.umbrella.shown", defaultValue: "Shown"))
@@ -832,56 +836,19 @@ struct ArchivalAnalyticsView: View {
                                  data: ArchivalCollectionsData) -> some View {
         if let notes = data.noteCount(band: band) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(denominatorSentence(ranking, notes: notes))
+                // The population's name, not just the era: once a scope is on, "the volumes for 1961–1968" would be
+                // read as the series' when they are the scope's.
+                Text(ArchivalCounts.sourceNoteLine(band: band, volumeCount: ranking.bandVolumeCount, noteCount: notes,
+                                                   barCount: ranking.rows.count, share: ranking.shownShare(weight: weight),
+                                                   scopeLabel: scopeLabel))
                     .font(.footnote.weight(.medium))
                 if let pointer = denominatorPointer(data: data) {
-                    Text(pointer).font(.footnote)
+                    Text(AttributedString(markdownBody: pointer)).font(.footnote)
                 }
             }
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
-    }
-
-    /// "N source notes in this era. The M rows below account for X% of them."
-    private func denominatorSentence(_ ranking: ArchivalRanking, notes: Int) -> String {
-        // The population's name, not just the era: once a scope is on, "22,737 source notes in
-        // 1961–1968" would be read as the series' 1961–1968 when it is the scope's.
-        let population = scopeLabel.map {
-            String(format: String(localized: "archival.denominator.scoped %@ %@",
-                                  defaultValue: "%1$@, %2$@"), $0, band.title)
-        } ?? band.title
-        // Both counts through `CountCopy` (#1374): the note total printed ungrouped in every band
-        // ("59973 source notes in 1948–1960."), and one row read "The 1 rows below account for".
-        guard let share = ranking.shownShare(weight: weight) else {
-            return String(format: String(
-                localized: "archival.denominator.notes %@ %@",
-                defaultValue: "%1$@ in %2$@."), ArchivalCounts.sourceNotes(notes), population)
-        }
-        let rows = CountCopy.phrase(
-            ranking.rows.count,
-            one: String(localized: "archival.denominator.rows.one",
-                        defaultValue: "The %@ row below accounts for"),
-            many: String(localized: "archival.denominator.rows.many",
-                         defaultValue: "The %@ rows below account for"))
-        return String(format: String(
-            localized: "archival.denominator.share %@ %@ %@ %@",
-            defaultValue: "%1$@ in %2$@. %3$@ %4$@ of them."),
-            ArchivalCounts.sourceNotes(notes), population, rows, Self.shareText(share))
-    }
-
-    /// A share, never rounded to a number that reads as nothing.
-    ///
-    /// `fractionLength` has a *minimum* of zero, so a plain percent style renders the class
-    /// lens's 1977–1992 share — 3 documents in 12,697 notes — as "0%", which states that the
-    /// rows below account for none of the era while three bars sit under it. Anything below a
-    /// percent says so in words instead. Browse ▸ Archives' volume lists give a small share in the same words (row L175).
-    nonisolated static func shareText(_ share: Double) -> String {
-        guard share >= 0.01 else {
-            return String(localized: "archival.denominator.underOnePercent",
-                          defaultValue: "under 1%")
-        }
-        return share.formatted(.percent.precision(.fractionLength(share < 0.1 ? 1 : 0)))
     }
 
     /// The one comparison the collection/class overlap does not spoil: whether the *other* lens
@@ -893,14 +860,7 @@ struct ArchivalAnalyticsView: View {
         let mine = data.reach(band: band, lens: unitLens)
         let theirs = data.reach(band: band, lens: other)
         guard theirs > mine * 2 else { return nil }
-        switch other {
-        case .centralFileClasses:
-            return String(localized: "archival.denominator.tryClasses",
-                          defaultValue: "Most of this era’s sourcing names a central-file number rather than a named collection — switch the unit to File numbers to rank those.")
-        case .namedCollections:
-            return String(localized: "archival.denominator.tryCollections",
-                          defaultValue: "Most of this era’s sourcing names a collection rather than a central-file number — switch the unit to Collections to rank those.")
-        }
+        return ArchivalCounts.switchLens(to: other)
     }
 
     /// Says the bars can be opened, and where the same rows are reachable without the chart.
@@ -949,14 +909,9 @@ struct ArchivalAnalyticsView: View {
                     data: data, band: band, lens: unitLens, weight: weight,
                     hidingUmbrella: hidesUmbrella, scopeLabel: scopeLabel)
             } label: {
-                // Grouped (#1374 review, round 1): it read "Show all 3665 units" under a caption
-                // reading "draw on 3,665 classes". Singular for a scope of one volume that names a
-                // single unit.
-                Label(CountCopy.phrase(ranking.unitsReached,
-                                       one: String(localized: "archival.allUnits.button.one",
-                                                   defaultValue: "Show the %@ unit in this era"),
-                                       many: String(localized: "archival.allUnits.button.many",
-                                                    defaultValue: "Show all %@ units in this era")),
+                // The caption's own noun and count, so that the two say one thing: "units" named nothing on the page
+                // (row L176, the owner's answer 834).
+                Label(ArchivalCounts.showAll(ranking.unitsReached, lens: unitLens),
                       systemImage: "tablecells")
             }
             .buttonStyle(.bordered)
@@ -1009,39 +964,23 @@ struct ArchivalAnalyticsView: View {
     /// A list below the chart rather than expansion inside it: the ranking is a Swift Charts
     /// `Chart` whose categorical axis is one row per bar, and inserting leaf rows into it would
     /// redraw the bars at a grain the axis does not describe.
-    /// The families list's caption, which has to change with the weight because the arithmetic
-    /// does: document counts add up to the bar, distinct-volume counts do not.
-    private var familiesCaption: String {
-        weight == .documents
-            ? String(localized: "archival.families.caption.documents",
-                     defaultValue: "Related file numbers are ranked together. Open one for the exact designator a pull slip needs; its parts add up to the bar above.")
-            : String(localized: "archival.families.caption.volumes",
-                     defaultValue: "Related file numbers are ranked together. Open one for the exact designator a pull slip needs. Each line counts the volumes citing that designator, so they overlap and do not add up to the bar: a volume citing two of them counts once for the group.")
-    }
-
     @ViewBuilder
     private func classFamilies(_ ranking: ArchivalRanking) -> some View {
         let families = ranking.rows.filter(\.isFamily)
         if unitLens == .centralFileClasses, !families.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 Text(String(localized: "archival.families.title",
-                            defaultValue: "Inside these families"))
+                            defaultValue: "Files in These Groups"))
                     .font(.subheadline.weight(.semibold))
-                Text(familiesCaption)
+                Text(ArchivalCounts.groupsCaption(weight: weight))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 ForEach(families) { family in
                     DisclosureGroup {
                         VStack(alignment: .leading, spacing: 4) {
-                            // Ordered by the weight on screen. The stored order is by documents,
-                            // which under Count-by = Volumes draws a visibly non-monotonic
-                            // column — measured on POL 27, 5 of 20 adjacent pairs inverted.
-                            ForEach(family.leaves.sorted {
-                                $0.value(weight: weight) != $1.value(weight: weight)
-                                    ? $0.value(weight: weight) > $1.value(weight: weight)
-                                    : $0.key < $1.key
-                            }) { leaf in
+                            // In the ranking's own order, by the weight on screen (`mergedLeaves`).
+                            ForEach(family.leaves) { leaf in
                                 HStack(alignment: .firstTextBaseline) {
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(leaf.key)
@@ -1059,17 +998,9 @@ struct ArchivalAnalyticsView: View {
                                                 .fixedSize(horizontal: false, vertical: true)
                                         }
                                     }
-                                    // #838(6): a leaf is one file, and the row is otherwise a bare
-                                    // designator that reads like another grouping. The family
-                                    // header above already counts "N in family", so this says what
-                                    // the row itself IS rather than repeating the count.
-                                    Text(String(localized: "archival.families.leaf",
-                                                defaultValue: "single file"))
-                                        .font(.caption2)
-                                        .foregroundStyle(.tertiary)
                                     Spacer(minLength: 12)
-                                    // The weight's own unit. Under Documents the leaves sum to
-                                    // the bar; under Volumes they do NOT, and must not be added:
+                                    // The weight's own unit. Under Documents and Unprinted pointers the leaves sum
+                                    // to the bar; under Volumes they do NOT, and must not be added:
                                     // each leaf counts its own distinct volumes while the bar
                                     // counts their union, so a volume citing two designators is
                                     // one bar-volume and two leaf-volumes. The caption says so.
@@ -1085,9 +1016,7 @@ struct ArchivalAnalyticsView: View {
                         HStack(alignment: .firstTextBaseline) {
                             Text(family.name).font(.callout)
                             Spacer(minLength: 12)
-                            Text(String(format: String(
-                                localized: "archival.families.count %lld",
-                                defaultValue: "%lld in family"), Int64(family.leaves.count)))
+                            Text(ArchivalCounts.files(family.leaves.count))
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(.secondary)
                         }
@@ -1108,7 +1037,8 @@ struct ArchivalAnalyticsView: View {
             hiddenUmbrella: ranking.hiddenUmbrellaValue, unitsReached: ranking.unitsReached,
             bandVolumeCount: ranking.bandVolumeCount,
             noteCount: ranking.bandNoteCount, shownValue: ranking.shownValue,
-            scopeLabel: scopeLabel, counted: ranking.seriesCount)
+            scopeLabel: scopeLabel, counted: ranking.seriesCount,
+            umbrellaFlattensScale: ranking.hiddenUmbrellaFlattensScale)
         SeriesChartCard(
             title: title,
             caption: rankingCaption(ranking),
@@ -1128,8 +1058,9 @@ struct ArchivalAnalyticsView: View {
             }
         ) {
             if ranking.rows.isEmpty {
-                Text(String(localized: "archival.ranking.empty",
-                            defaultValue: "No archival units resolved in this era under the current unit and weight."))
+                Text(AttributedString(markdownBody: String(
+                    localized: "archival.ranking.empty",
+                    defaultValue: "There’s nothing to rank for these choices. Try another era, or change **Show** or **Count by**.")))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1241,7 +1172,7 @@ struct ArchivalAnalyticsView: View {
     /// The ranking card's caption, grouped and singular at one (#1374) — see
     /// `ArchivalCounts.rankingCaption`, which also says why it branches for the pointers weight.
     private func rankingCaption(_ ranking: ArchivalRanking) -> String {
-        ArchivalCounts.rankingCaption(bandTitle: band.title,
+        ArchivalCounts.rankingCaption(band: band,
                                       bandVolumeCount: ranking.bandVolumeCount,
                                       unitsReached: ranking.unitsReached, lens: unitLens,
                                       measuresPrintedMaterial: weight.measuresPrintedMaterial)
@@ -1319,18 +1250,15 @@ struct ArchivalAnalyticsView: View {
     private func collectionsConditionalCaveats(data: ArchivalCollectionsData,
                                                ranking: ArchivalRanking) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let hidden = ranking.hiddenUmbrellaValue {
-                // The count in the weight's own words, grouped (#1374: it read "accounts for
-                // 12067 documents in the 1948–1960 volumes").
-                Text(ArchivalCounts.umbrellaCaveat(weight: weight, hidden: hidden,
-                                                   bandTitle: band.title))
+            if let leftOut = ArchivalCounts.umbrellaCaveat(ranking, weight: weight) {
+                Text(AttributedString(markdownBody: leftOut))
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !data.supportsDocumentWeight {
                 Text(String(localized: "archival.caveats.noUsageIndex",
-                            defaultValue: "Document counts are unavailable in this build — the bundled usage index did not load — so only the volume weight is offered."))
+                            defaultValue: "The app couldn’t read its document counts, so you can’t count by documents."))
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1348,7 +1276,7 @@ struct ArchivalAnalyticsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             } else if !data.supportsPointerWeight {
                 Text(String(localized: "archival.caveats.noExternalIndex",
-                            defaultValue: "Unprinted pointers are unavailable in this build — the bundled external-citation index did not load."))
+                            defaultValue: "The app couldn’t read its data on unprinted material, so you can’t count unprinted pointers."))
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1379,7 +1307,6 @@ struct ArchivalAnalyticsView: View {
                 libraryCompositionCard(profile)
                 libraryBandsCard(profile)
                 libraryCollectionsCard(profile)
-                libraryFooter(profile)
                 // #838(3): every mode ends with the one line that says where the method is.
                 methodPointer
             }
@@ -1391,16 +1318,9 @@ struct ArchivalAnalyticsView: View {
     }
 
     private func libraryIntro(_ profile: ArchivalLibraryProfile) -> some View {
-        Text(AttributedString(markdownBody: CountCopy.phrase(profile.noteCount,
-                                                             one: String(localized: "archival.library.intro.one",
-                                                                         defaultValue: "The archival profile of **your** library — computed from the %1$@ source note across the 1 indexed volume that carries it, not from the bundled corpus-wide aggregates."),
-                                                             many: String(localized: "archival.library.intro.many",
-                                                                          defaultValue: "The archival profile of **your** library — computed from the %1$@ source notes across %2$@, not from the bundled corpus-wide aggregates."),
-                                                             then: [CountCopy.phrase(profile.volumeCount,
-                                                                                     one: String(localized: "archival.library.intro.volumes.one",
-                                                                                                 defaultValue: "the %@ indexed volume that carries them"),
-                                                                                     many: String(localized: "archival.library.intro.volumes.many",
-                                                                                                  defaultValue: "the %@ indexed volumes that carry them"))])))
+        Text(AttributedString(markdownBody: ArchivalCounts.libraryIntro(
+            notes: profile.noteCount, volumes: profile.volumeCount,
+            indexed: appState?.indexedVolumeIds.count ?? profile.volumeCount, others: seriesVolumesNotIndexed)))
             .font(.callout)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -1411,13 +1331,13 @@ struct ArchivalAnalyticsView: View {
             title: String(localized: "archival.library.composition.title",
                           defaultValue: "Where your documents come from"),
             axisLabel: String(localized: "archival.export.axis.composition",
-                              defaultValue: "Divided by kind of archival collection"),
+                              defaultValue: "Kind of source"),
             profile: profile, indexedVolumes: indexedVolumes)
         return SeriesChartCard(
             title: String(localized: "archival.library.composition.title",
                           defaultValue: "Where your documents come from"),
             caption: String(localized: "archival.library.composition.caption",
-                            defaultValue: "Every source note in your index, divided among the kinds of archival collection they cite."),
+                            defaultValue: "Every source note in your index, by the kind of source it cites."),
             inspector: libraryCompositionTable(profile),
             onInspect: { inspectorData = $0 },
             controls: {
@@ -1484,13 +1404,13 @@ struct ArchivalAnalyticsView: View {
             title: String(localized: "archival.library.bands.title",
                           defaultValue: "Citation forms across your volumes"),
             axisLabel: String(localized: "archival.export.axis.bands",
-                              defaultValue: "Divided by coverage era and kind of collection"),
+                              defaultValue: "Era and kind of source"),
             profile: profile, indexedVolumes: indexedVolumes)
         return SeriesChartCard(
             title: String(localized: "archival.library.bands.title",
                           defaultValue: "Citation forms across your volumes"),
             caption: String(localized: "archival.library.bands.caption",
-                            defaultValue: "The same composition, split by the era your volumes cover. Read left to right it is the shift from the State Department’s decimal file, through the postwar bureau lot files, to the presidential libraries."),
+                            defaultValue: "The same source notes, by era. Each volume counts in one era, by the middle year it covers."),
             inspector: libraryBandsTable(profile),
             axValueColumn: 2,
             onInspect: { inspectorData = $0 },
@@ -1575,34 +1495,20 @@ struct ArchivalAnalyticsView: View {
             title: String(localized: "archival.library.collections.title",
                           defaultValue: "Your most-cited collections"),
             axisLabel: String(localized: "archival.export.axis.collections",
-                              defaultValue: "Ranked by documents drawn from the collection"),
+                              defaultValue: "Collection"),
             profile: profile, indexedVolumes: indexedVolumes)
         return SeriesChartCard(
             title: String(localized: "archival.library.collections.title",
                           defaultValue: "Your most-cited collections"),
-            caption: CountCopy.phrase(profile.centralFileNoteCount,
-                                      one: String(localized: "archival.library.collections.caption.v2.one",
-                                                  defaultValue: "Matched from your own source notes against the archival authority list in the app. %1$@ note cites the central files, which are filing systems rather than collections. %2$@ Neither group is listed here."),
-                                      many: String(localized: "archival.library.collections.caption.v2.many",
-                                                   defaultValue: "Matched from your own source notes against the archival authority list in the app. %1$@ notes cite the central files, which are filing systems rather than collections. %2$@ Neither group is listed here."),
-                                      then: [CountCopy.phrase(profile.unresolvedCollectionNoteCount,
-                                                              one: String(localized: "archival.library.collections.caption.unrecognized.one",
-                                                                          defaultValue: "Another %@ names something the list does not recognize."),
-                                                              many: String(localized: "archival.library.collections.caption.unrecognized.many",
-                                                                           defaultValue: "Another %@ name something the list does not recognize."))]),
+            caption: ArchivalCounts.libraryCollections(profile),
             inspector: libraryCollectionsTable(profile),
             onInspect: { inspectorData = $0 },
             controls: {
                 exportControl(table: libraryCollectionsTable(profile), provenance: provenance)
             }
         ) {
-            if profile.collections.isEmpty {
-                Text(String(localized: "archival.library.collections.empty",
-                            defaultValue: "None of your volumes’ source notes name a collection the bundled authority recognizes."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
+            // With no collection to list, the caption says so.
+            if !profile.collections.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(profile.collections) { item in
                         Button {
@@ -1657,43 +1563,6 @@ struct ArchivalAnalyticsView: View {
                  $0.record.repository ?? ArchivalRepositoryCategory.from($0.record).displayName,
                  "\($0.documentCount)"]
             })
-    }
-
-    private func libraryFooter(_ profile: ArchivalLibraryProfile) -> some View {
-        let indexed = appState?.indexedVolumeIds.count ?? profile.volumeCount
-        let total = corpusVolumeCount
-        return VStack(alignment: .leading, spacing: 6) {
-            Text(String(localized: "archival.caveats.measured", defaultValue: "Measured here"))
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
-            Text(CountCopy.phrase(indexed,
-                                  one: String(localized: "archival.library.footer.one",
-                                              defaultValue: "Counted from the %1$@ volume you have indexed. %2$@"),
-                                  many: String(localized: "archival.library.footer.many",
-                                               defaultValue: "Counted from the %1$@ volumes you have indexed. %2$@"),
-                                  then: [CountCopy.phrase(max(total - indexed, 0),
-                                                          one: String(localized: "archival.library.footer.more.one",
-                                                                      defaultValue: "%@ more exists in the series."),
-                                                          many: String(localized: "archival.library.footer.more.many",
-                                                                       defaultValue: "%@ more exist in the series."))]))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(CountCopy.phrase(profile.centralFileNoteCount,
-                                  one: String(localized: "archival.library.footer.detail.one",
-                                              defaultValue: "%1$@ note cites the central files, counted in the composition above. %2$@"),
-                                  many: String(localized: "archival.library.footer.detail.many",
-                                               defaultValue: "%1$@ notes cite the central files, counted in the composition above. %2$@"),
-                                  then: [CountCopy.phrase(profile.unresolvedCollectionNoteCount,
-                                                          one: String(localized: "archival.library.footer.detail.unrecognized.one",
-                                                                      defaultValue: "Another %@ names something the app’s archival authority list does not recognize."),
-                                                          many: String(localized: "archival.library.footer.detail.unrecognized.many",
-                                                                       defaultValue: "Another %@ name something the app’s archival authority list does not recognize."))]))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.top, 4)
     }
 
     private var libraryEmptyState: some View {
@@ -1775,10 +1644,12 @@ struct ArchivalAnalyticsView: View {
             ?? AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: [], catalog: .init(offeredVolumeIds: [], listing: nil))
     }
 
-    /// Volumes in the series, for the library footer's "more exist" clause.
-    private var corpusVolumeCount: Int {
-        guard let store = appState?.manifestStore else { return 0 }
-        return (store.diffResult?.known ?? store.bundledEntries).count
+    /// The volumes of the series that this device hasn't indexed, or `nil` before the app has read its catalog. A volume
+    /// from the reader's own file is indexed and is none of the series', so the two counts can't be subtracted.
+    private var seriesVolumesNotIndexed: Int? {
+        let series = scopableVolumeIds
+        guard let appState, !series.isEmpty else { return nil }
+        return series.subtracting(appState.indexedVolumeIds).count
     }
 
     /// Builds the corpus-wide derivation off the main actor.
@@ -1818,7 +1689,9 @@ struct ArchivalAnalyticsView: View {
         guard mode == .yourLibrary, !hasLoadedLibrary,
               let pipeline = appState?.indexingPipeline else { return }
         hasLoadedLibrary = true
-        let coverage = volumeCoverage()
+        // Every volume the reader can have, their own files among them: the total has those volumes' source notes, so the
+        // chart by era has them too.
+        let coverage = ArchivalVolumeCoverage.map(from: appState?.manifestStore.browsableEntries ?? [])
         let authority = CollectionAuthorityStore.shared
         do {
             let groups = try await pipeline.archivalLibraryGroups()

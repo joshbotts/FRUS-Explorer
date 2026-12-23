@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §7, §16, §17, §18.1, §18.7, §18.8, §19, §20, §21, §22, §23. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 698 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 705 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -723,7 +723,7 @@ These results matched, but none of their text could be aligned on your search te
 
 <!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | key: search.collocation.unavailable.noArtifact -->
 
-The bundled corpus reference could not be loaded, so there is nothing to measure these neighborhoods against.
+The app couldn’t read its word counts for the series, so Collocates has nothing to compare your results with. Quit the app and open it again. If Collocates still doesn’t load, check for an update to the app.
 
 <!-- END SOURCE: search.collocation.unavailable.noArtifact -->
 
@@ -731,41 +731,57 @@ The bundled corpus reference could not be loaded, so there is nothing to measure
 
 *Interpolated with the setting that differs.*
 
-Your Word Cloud settings count words differently from the bundled corpus reference, so the two can’t be compared: %@. Restore that setting to rank these neighbors.
+Collocates compares your results with the series’ word counts, and your Word Cloud settings count words differently: %@. To use Collocates, change that back in Settings → Word Cloud.
 
 <!-- END SOURCE: search.collocation.unavailable.mismatch %@ -->
+
+#### The same, where more than one setting differs
+
+**`%@` is each setting that differs, with semicolons between them.**
+
+<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.detail(for:) | lines: 336–337 | key: search.collocation.unavailable.mismatch.several %@ | shared: iOS+macOS (single edit point) -->
+
+Collocates compares your results with the series’ word counts, and your Word Cloud settings count words differently: %@. To use Collocates, change those back in Settings → Word Cloud.
+
+<!-- END SOURCE: search.collocation.unavailable.mismatch.several %@ -->
 
 <!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | key: search.collocation.unavailable.languageAnalysis -->
 
 *Added by #1373. Shown when this device's lemmatiser failed its check. Reworded by #1539: the app now checks again each time it becomes active, and the panel rebuilds when a check finds the lemmatiser working.*
 
-*Since #1608 (2026-10-12) a reader should not meet it. With no lemmatiser the panel now counts the neighbors as printed and ranks them against a second corpus reference that was counted as printed, under the note in the next block. This sentence is left for a launch on which that second reference could not be loaded. Its text is unchanged.*
-
-This device’s language analysis isn’t reducing words to their dictionary forms right now, so the words near your matches can’t be compared with the bundled corpus reference. FRUS Explorer checks again each time you come back to it, and this panel updates if it recovers; if it doesn’t, quitting and reopening FRUS Explorer may restore it.
+This device’s language analysis isn’t reducing words to their dictionary forms right now, so the words near your matches can’t be compared with the series’ word counts. The app checks again each time you come back to it, and this panel updates if it recovers; if it doesn’t, quitting and reopening the app may restore it.
 
 <!-- END SOURCE: search.collocation.unavailable.languageAnalysis -->
 
-<!-- SOURCE: FRUSCoreKit/Search/Collocation.swift | CollocationAnalysis.printedFormsNote(for:) | lines: 267–268 | key: search.collocation.printedForms.note -->
+<!-- SOURCE: FRUSCoreKit/Search/Collocation.swift | CollocationAnalysis.printedFormsNote(for:) | lines: 318–319 | key: search.collocation.printedForms.note -->
 
 *Added by #1608 (2026-10-12). The first row of the collocates list on a launch whose language analysis has no lemmatiser: the panel ranks where it used to refuse, and says that it compared printed forms, why, and that the ranking can differ on another device, as the owner's condition for the fallback asks. The same row stands above the panel's message when such a count ranked nothing (*No word appears at least 3 times…* and *Nothing near your matches is used more here…*, both further down): each is a result of counting printed forms, and a device that reduces words can rank where this one found nothing. The example is a verb because a printed count still folds a regular plural by rule while* Merge plural and singular forms *is on. It does not say that the app checks again: with that sentence the note was seven lines on an iPhone 17 and left two rows of the ranking on screen. The panel is still ranked again when a check finds the lemmatiser working, and the note then goes.*
 
-Compared as printed: this device’s language analysis isn’t reducing words to their dictionary forms right now, so “negotiate” and “negotiated” count as two words, here and in the corpus reference. A device that does reduce them (a Mac, or another iPhone or iPad) can rank these neighbors differently.
+Compared as printed: this device’s language analysis isn’t reducing words to their dictionary forms right now, so “negotiate” and “negotiated” count as two words, here and in the series’ word counts. A device that does reduce them (a Mac, or another iPhone or iPad) can rank these words differently.
 
 <!-- END SOURCE: search.collocation.printedForms.note -->
 
 <!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | key: search.collocation.unavailable.noMatches -->
 
-None of these results contains a whole word this measure can center on. Phrase, wildcard and proximity searches match in ways a word window cannot anchor to.
+Collocates couldn’t find your words in the text of these results. It can’t use an exact-word search (=) or some wildcards, and it doesn’t look in your notes or summaries.
 
 <!-- END SOURCE: search.collocation.unavailable.noMatches -->
+
+#### The app couldn’t finish the count
+
+<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.detail(for:) | lines: 328–329 | key: search.collocation.unavailable.scanFailed | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t finish reading your results. Close Collocates and open it again.
+
+<!-- END SOURCE: search.collocation.unavailable.scanFailed -->
 
 <!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | keys: search.collocation.unavailable.floor.one, search.collocation.unavailable.floor.many -->
 
 *Interpolated with the minimum-count floor.*
 
-**One:** No word appears at least %@ time near your matches. A word used once or twice can top a ranking while telling you nothing about the documents, so nothing is ranked. Widen the window or run a broader search to give this more text to read.
+**One:** No word appears at least %@ time near your matches, so Collocates ranks nothing: a word used once or twice can top a ranking while telling you nothing about the documents. Widen the window or run a broader search to give Collocates more text to read.
 
-**More:** No word appears at least %@ times near your matches. A word used once or twice can top a ranking while telling you nothing about the documents, so nothing is ranked. Widen the window or run a broader search to give this more text to read.
+**More:** No word appears at least %@ times near your matches, so Collocates ranks nothing: a word used once or twice can top a ranking while telling you nothing about the documents. Widen the window or run a broader search to give Collocates more text to read.
 
 <!-- END SOURCE: search.collocation.unavailable.floor.one/.many -->
 
@@ -779,7 +795,7 @@ Nothing near your matches is used more here than across the corpus. That is a re
 
 <!-- END SOURCE: search.collocation.unavailable.nothingDistinctive -->
 
-<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.unavailableDetail | lines: 350–351 | key: search.collocation.unavailable.nothingDistinctive.v2 -->
+<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.unavailableDetail | lines: 358–359 | key: search.collocation.unavailable.nothingDistinctive.v2 -->
 
 Compared with the whole series, no word is used more often near your matches. That is a real result, not an error: this query sits in ordinary FRUS prose.
 
@@ -817,15 +833,43 @@ The scan stopped at %1$@ of your %2$@ results, so this ranking covers part of th
 
 <!-- END SOURCE: search.collocation.caveat.occurrences.many -->
 
+#### The note, for a search for a phrase
+
+**Added by row L176 (the owner’s answer 836). It follows the sentences on what was measured, and comes before the documents Checklist Mode left out. A search for “missile crisis” reads the words around every* missile *and every* crisis *in the documents that hold the phrase: 1,918 places over the series, 1,144 of them apart from it.**
+
+<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.eachWordCounts(_:) | lines: 69–70 | key: search.collocation.caveat.eachWord.phrase | shared: iOS+macOS (single edit point) -->
+
+Each of your words counts wherever it stands in those documents, not only in the phrase.
+
+<!-- END SOURCE: search.collocation.caveat.eachWord.phrase -->
+
+#### The same, for a proximity search
+
+<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.eachWordCounts(_:) | lines: 72–73 | key: search.collocation.caveat.eachWord.near | shared: iOS+macOS (single edit point) -->
+
+Each of your words counts wherever it stands in those documents, not only near the others.
+
+<!-- END SOURCE: search.collocation.caveat.eachWord.near -->
+
 <!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.omitted(_:locale:) | keys: search.collocation.caveat.omitted.one, search.collocation.caveat.omitted.many -->
 
-*The note's last sentence, shown only when the cap on occurrences read in one document left some out (row 1.1's copy pass, the owner's answer 414). `%@` is that count, grouped; it printed through `%lld` until then, as “52 further matches were skipped so no single document can dominate.” (`search.collocation.caveat.perDocument`).*
+*A sentence of the note, after the ones above, shown only when the cap on occurrences read in one document left some out (row 1.1's copy pass, the owner's answer 414). `%@` is that count, grouped; it printed through `%lld` until then, as “52 further matches were skipped so no single document can dominate.” (`search.collocation.caveat.perDocument`).*
 
 **One:** The app left out %@ more occurrence, so that no single document dominates the ranking.
 
 **More:** The app left out %@ more occurrences, so that no single document dominates the ranking.
 
 <!-- END SOURCE: search.collocation.caveat.omitted.one/.many -->
+
+#### What the score measures
+
+**The note’s last sentence while the list ranks by Evidence. Under Concentration each row ends in its multiple, with its ×, and the sentence isn’t there (row L176, the owner’s answer 836).**
+
+<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.score | lines: 80–81 | key: search.collocation.caveat.score | shared: iOS+macOS (single edit point) -->
+
+The score on the right, log-likelihood (G²), measures how strong the evidence is that a word is used more near your matches than across the series.
+
+<!-- END SOURCE: search.collocation.caveat.score -->
 
 <!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.unpriced(cutoff:locale:) | key: search.collocation.caveat.unpriced %@ -->
 
@@ -857,7 +901,7 @@ Unpriced: a word used fewer than %@ times in the whole series has no series-wide
 
 *Source: `FRUSExplorer/Search/ResultSetScope.swift`*
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:) | key: search.collocation.caveat.measured.capped %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:wordsSoughtTogether:) | key: search.collocation.caveat.measured.capped %@ -->
 
 *The note over a list cut at its ceiling. `%@` is what the scan read, from the block above: “1,268 occurrences of your terms, in 409 documents that had indexed text”. The owner chose the count after a colon for a search that loads every match (answer 414); 1.1's copy pass gave the other forms the same colon.*
 
@@ -865,7 +909,7 @@ Measured over every result this search loaded, not the page on screen: %@. Those
 
 <!-- END SOURCE: search.collocation.caveat.measured.capped %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:) | key: search.collocation.caveat.measured.complete %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:wordsSoughtTogether:) | key: search.collocation.caveat.measured.complete %@ -->
 
 *The note over a search that loaded every match (the owner's answer 414).*
 
@@ -873,7 +917,7 @@ Measured over every result this search loaded, which is every matching document:
 
 <!-- END SOURCE: search.collocation.caveat.measured.complete %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:) | key: search.collocation.caveat.measured.wordsInMatches %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:wordsSoughtTogether:) | key: search.collocation.caveat.measured.wordsInMatches %@ -->
 
 *The note over words found inside a held Meaning list. The line above it says "the highest-scoring matches", which those rows are not: they were chosen by a question and kept for their words. Shown on iPhone and iPad since #1577 lane 4 and in the Mac's Search window since lane 5, over a list held with Search Within These Results (§7.15); written in lane 2.*
 
@@ -881,7 +925,7 @@ Measured over every result this search loaded, not the page on screen: %@. Those
 
 <!-- END SOURCE: search.collocation.caveat.measured.wordsInMatches %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:) | key: search.collocation.caveat.scope.checklist %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:wordsSoughtTogether:) | key: search.collocation.caveat.scope.checklist %@ -->
 
 *Added after the Collocates scope line while Checklist Mode hides rows. Its leading space joins it to the sentence before.*
 
@@ -889,7 +933,7 @@ Measured over every result this search loaded, not the page on screen: %@. Those
 
 <!-- END SOURCE: search.collocation.caveat.scope.checklist %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:) | key: search.collocation.caveat.scope.checklist.one -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:wordsSoughtTogether:) | key: search.collocation.caveat.scope.checklist.one -->
 
 *The same for one hidden document (#1683): it read "1 reviewed documents are excluded."*
 
@@ -951,7 +995,7 @@ The set is fixed at capture. Re-running the query later may find different docum
 
 <!-- END SOURCE: corpus.save.footer -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 690–691 | key: corpus.save.truncated.total %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 692–693 | key: corpus.save.truncated.total %@ %@ -->
 
 *Interpolated with the captured and total counts. Since #1577 lane 6 it is also the warning over a ranking of a whole match that could rank none of it, whose rows are then the held list's own, the highest-scoring of the documents it ranked inside; the total is then theirs.*
 
@@ -959,7 +1003,7 @@ These %1$@ documents are the highest-scoring of %2$@ matching documents. Counts 
 
 <!-- END SOURCE: corpus.save.truncated.total %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 677–678 | key: corpus.save.truncated.unknown %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 679–680 | key: corpus.save.truncated.unknown %@ -->
 
 *Interpolated with the captured count.*
 
@@ -991,7 +1035,7 @@ These %1$@ documents are the %2$@ closest to your question of %3$@ matching docu
 
 <!-- END SOURCE: corpus.save.rankedWholeMatch.unranked %@ %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 719–720 | key: corpus.save.checklistHiding %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 721–722 | key: corpus.save.checklistHiding %@ -->
 
 *Interpolated with the hidden count.*
 
@@ -1007,7 +1051,7 @@ Checklist Mode is hiding %@ reviewed document. It won’t be in this corpus.
 
 <!-- END SOURCE: corpus.save.checklistHiding.one -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 640–641 | key: corpus.save.meaning -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 642–643 | key: corpus.save.meaning -->
 
 *The Save Working Corpus sheet's warning for a list saved from a Meaning search (#1598).*
 
@@ -1031,7 +1075,7 @@ Meaning search — the %@ closest matches
 
 <!-- END SOURCE: corpus.save.source.meaning %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 737–738 | key: corpus.save.source.meaning.one -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 739–740 | key: corpus.save.source.meaning.one -->
 
 *The same, when the search returned one row.*
 
@@ -1769,9 +1813,9 @@ Every search the app recorded, in a Markdown table and a CSV. Each row lists the
 
 *Source: `FRUSCoreKit/Analytics/OccurrenceAvailability.swift, FRUSExplorer/Analytics/AnalyticsView.swift`*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 2958–2959 | key: analytics.measure.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 2987–2988 | key: analytics.measure.help -->
 
-Count matching documents, or every occurrence of the word. A term mentioned fifty times in one document is one document and fifty occurrences — the two can move in opposite directions.
+Count matching documents, or every occurrence of the word. A term mentioned fifty times in one document is one document and fifty occurrences, so the two can move in opposite directions.
 
 <!-- END SOURCE: analytics.measure.help -->
 
@@ -1783,19 +1827,27 @@ Occurrence counts aren’t available for exact-word searches: the index stores w
 
 <!-- SOURCE: FRUSCoreKit/Analytics/OccurrenceAvailability.swift | key: analytics.occurrences.unavailable.multiTerm -->
 
-Occurrence counts aren’t available for phrases, wildcards or proximity searches — those match several index terms, which have no single occurrence count.
+The app can’t count the occurrences of a phrase, a wildcard, or a proximity search, so this chart counts documents.
 
 <!-- END SOURCE: analytics.occurrences.unavailable.multiTerm -->
 
 <!-- SOURCE: FRUSCoreKit/Analytics/OccurrenceAvailability.swift | key: analytics.occurrences.unavailable.composite -->
 
-Occurrence counts aren’t available for queries with more than one term: adding up occurrences of each would count two different things as one.
+The app counts occurrences for one word at a time, so this chart counts documents.
 
 <!-- END SOURCE: analytics.occurrences.unavailable.composite -->
 
+*(New with L176: while you compare terms, each on a line of its own.)*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/OccurrenceAvailability.swift | key: analytics.occurrences.unavailable.comparison -->
+
+A comparison counts documents, not occurrences.
+
+<!-- END SOURCE: analytics.occurrences.unavailable.comparison -->
+
 <!-- SOURCE: FRUSCoreKit/Analytics/OccurrenceAvailability.swift | key: analytics.occurrences.unavailable.notSingleToken -->
 
-This term indexes as several separate words, so it has no single occurrence count.
+The index splits this term into several words, so the app can’t count its occurrences. This chart counts documents.
 
 <!-- END SOURCE: analytics.occurrences.unavailable.notSingleToken -->
 
@@ -2817,7 +2869,7 @@ Search tips
 <!-- END SOURCE: search.tips.link -->
 
 ##### Find menu item (iPadOS and macOS)
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4719–4719, 5322–5322| key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4737–4737, 5340–5340| key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
 
 *On iPad it switches to the Search tab and opens the sheet; on the Mac it brings the Search window forward with the Tips panel open. The key appears twice in the file with the same text — keep them the same.*
 
@@ -3355,16 +3407,18 @@ every denominator and every "cannot appear here" must survive.*
      from this list at all, and hiding that would present the axis as exhaustive. -->
 <!-- SOURCE: FRUSCoreKit/Semantic/ClustersAxis.swift | lines: 157–166 | keys: browser.clusters.caption.one, browser.clusters.caption.many, browser.clusters.caption.unclustered.one, browser.clusters.caption.unclustered.many -->
 
-**One:** %1$@ cluster computed from document text. Labels are the most distinctive sampled terms, not subject headings. The semantic map draws each cluster as a colored region. %2$@ Era bars reflect each volume's coverage era, not document dates.
+**One cluster:** An AI model and a clustering algorithm grouped the series’ documents into %1$@ cluster by meaning. Each cluster’s name is the most distinctive words in a sample of its documents, not a subject heading. The semantic map draws each cluster as a colored region. The bars count a cluster’s documents by the era each one’s volume covers, not by its own date.
 
-**More:** %1$@ clusters computed from document text. Labels are the most distinctive sampled terms, not subject headings. The semantic map draws each cluster as a colored region. %2$@ Era bars reflect each volume's coverage era, not document dates.
+**More:** An AI model and a clustering algorithm grouped the series’ documents into %1$@ clusters by meaning. Each cluster’s name is the most distinctive words in a sample of its documents, not a subject heading. The semantic map draws each cluster as a colored region. The bars count a cluster’s documents by the era each one’s volume covers, not by its own date.
 
-**The documents in no cluster (`%2$@`), one / more:** %1$@ document (%2$@%%) belongs to no cluster and cannot be reached from this list. / %1$@ documents (%2$@%%) belong to no cluster and cannot be reached from this list.
+**Then, one document in no cluster:** Another %1$@ document (%2$@%%) belongs to no cluster, so it isn’t in this list.
+
+**Or more:** Another %1$@ documents (%2$@%%) belong to no cluster, so they aren’t in this list.
 
 <!-- END SOURCE: browser.clusters.caption -->
 
 #### The drill-in footer
-<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 608–609 | key: browser.clusters.drill.footer -->
+<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 604–605 | key: browser.clusters.drill.footer -->
 
 A cluster is a grouping detected by an AI model that the corpus fell into on its own. It is comprised of documents whose language reads alike to an AI model. It is detected mathematically by turning its text into numeric vectors and clustering documents measured as similar rather than chosen by an editor. Its label is automatically assigned from the most distinctive words in a sample of the cluster’s documents. It is not a subject heading. Era counts reflect each volume’s coverage era, not each document’s own date.
 
@@ -4034,30 +4088,28 @@ The app couldn’t read its data on presidential administrations. Quit the app a
 
 #### Clusters — the data didn’t load
 
-<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | ClustersIndexView.unavailableText | lines: 107–108 | key: browser.clusters.missing | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapCopy.swift | SemanticMapCopy.clustersUnreadable | lines: 128–129 | key: browser.clusters.missing | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t read its data on semantic clusters. Quit the app and open it again. If this page still doesn’t load, check for an update to the app.
 
 <!-- END SOURCE: browser.clusters.missing -->
 
-#### The cluster data and the semantic vectors come from…
-<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | ClustersIndexView.unavailableText | lines: 104–105 | key: browser.clusters.mismatch -->
+#### Footer — a cluster saved, and where a long one stops
 
-The cluster data and the semantic vectors come from different releases, so the list is not shown.
+*(L176, your answer 831. The second follows the first for a cluster of more than 7,500 documents. The numbers are what was saved and the whole, and the last is a volume, “FRUS, 1923, vol. I.”)*
 
-<!-- END SOURCE: browser.clusters.mismatch -->
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-#### Footer — Saved “\(…)” with the first \(…) of \(…) documents.
-<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | ClusterDocumentsView.actionsSection | lines: 647–650 | keys: browser.clusters.saved.truncated.one, browser.clusters.saved.truncated.many -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapCopy.swift | SemanticMapCopy.clusterSaved | lines: 91–96 | keys: browser.clusters.saved, browser.clusters.saved.cutShort %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
-**One:** Saved “%2$@” with the first %3$@ of %1$@ document.
+**Saved:** Saved “\(name)”.
 
-**More:** Saved “%2$@” with the first %3$@ of %1$@ documents.
+**Cut short:** It has the first %1$@ of the cluster’s %2$@ documents, in order by volume, so it stops in %3$@. A working corpus can hold no more.
 
-<!-- END SOURCE: browser.clusters.saved.truncated.one/.many -->
+<!-- END SOURCE: browser.clusters.saved/.cutShort %@ %@ %@ -->
 
 #### A cluster’s documents — the line over a long list
-<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 695–698 | keys: browser.clusters.paging.one, browser.clusters.paging.many -->
+<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 683–686 | keys: browser.clusters.paging.one, browser.clusters.paging.many -->
 
 *Interpolated with the cluster’s documents, which choose the form, and the number shown.*
 
@@ -4143,7 +4195,7 @@ Browse an index of the subjects across the whole series — including volumes yo
 #### Tooltip — One catalog of every volume — search it, or arrange it by…
 <!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 437–438 | key: browser.corpus.tile.catalogue.help -->
 
-One catalog of every volume — search it, or arrange it by title, publication year, era, or length
+One catalog of every volume: search it, or arrange it by title, publication year, era, or length.
 
 <!-- END SOURCE: browser.corpus.tile.catalogue.help -->
 
@@ -4356,7 +4408,7 @@ Appointed \(from)
 <!-- END SOURCE: pocom.appointed -->
 
 #### Footer — From the Department’s Principal Officers and Chiefs…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.careerSection | lines: 624–625 | key: people.detail.career.source -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.careerSection | lines: 636–637 | key: people.detail.career.source -->
 
 *Under the person sheet’s Career section, above the source chip. The register keeps one title for a Department post and one name for a country, usually the latest, so some older posts are listed under a title or a name that came later (L173; the owner’s words, answer 777).*
 
@@ -4378,35 +4430,35 @@ until \(end, format: plain)
 
 #### Volume-level: subjects characteristic of the volumes where…
 <!-- The app shows the subject data's caption (`subjects.caption`, §16.4) after this sentence (#1905). -->
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 748–749 | key: people.detail.subjects.note -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 760–761 | key: people.detail.subjects.note -->
 
 Volume-level: subjects characteristic of the volumes where this person is mentioned — not per-document tags.
 
 <!-- END SOURCE: people.detail.subjects.note -->
 
 #### This person has no indexed document mentions to open — they…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 784–785 | key: people.detail.findMentions.noMentions -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 796–797 | key: people.detail.findMentions.noMentions -->
 
 This person has no indexed document mentions to open — they appear only in a volume’s front-matter person list.
 
 <!-- END SOURCE: people.detail.findMentions.noMentions -->
 
 #### Footer — Use this when one person appears under different names and…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 832–833 | key: people.detail.mergeManual.footer -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 844–845 | key: people.detail.mergeManual.footer -->
 
 Use this when one person appears under different names and the app kept them apart. The change syncs across your devices and can be undone from Corrections.
 
 <!-- END SOURCE: people.detail.mergeManual.footer -->
 
 #### “%1$@” and “%2$@” will become a single identity. Merging is…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1066–1067 | key: people.detail.mergeConfirm.message %1$@ %2$@ -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1078–1079 | key: people.detail.mergeConfirm.message %1$@ %2$@ -->
 
 “%1$@” and “%2$@” will become a single identity. Merging is transitive — if you later merge a third record with either one, all three become one identity. You can undo this from Corrections.
 
 <!-- END SOURCE: people.detail.mergeConfirm.message %1$@ %2$@ -->
 
 #### These records match different entries in the bundled…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1070–1071 | key: people.detail.mergeConfirm.authorityWarning -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1082–1083 | key: people.detail.mergeConfirm.authorityWarning -->
 
 These records match different entries in the bundled name-authority data, so they may be distinct. Merge only if you’re sure.
 
@@ -5312,7 +5364,7 @@ A volume counts when one of its documents prints a marginal note.
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.practice.printedAids -->
 
-Besides its documents, a volume prints front and back matter to help readers use it: a preface, lists of sources, abbreviations and persons, an index.
+Besides its documents, a volume prints front and back matter to help you use it: a preface; lists of sources, abbreviations, and persons; and an index.
 
 <!-- END SOURCE: browser.annotations.practice.printedAids -->
 
@@ -5324,7 +5376,7 @@ A volume counts when it prints one of the sections listed below.
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.app.printedAids -->
 
-A volume's page lists them under Front Matter and Back Matter, and the reader opens each one.
+A volume’s page lists them under Front Matter and Back Matter, and you can open each one.
 
 <!-- END SOURCE: browser.annotations.app.printedAids -->
 
@@ -5437,6 +5489,20 @@ People are tagged in %@, and only those volumes' people appear here. In the othe
 Volumes that tag people
 
 <!-- END SOURCE: people.tagging.link -->
+
+*In place of a list with no one in it, in Browse ▸ People and in Person Analytics, while volumes are being indexed or their people grouped. New with L176, your answer 866.*
+
+<!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxisViews.swift | StillGatheringPeople | lines: 490–490 | key: people.gathering.title | shared: iOS+macOS (single edit point) -->
+
+Still Gathering People
+
+<!-- END SOURCE: people.gathering.title -->
+
+<!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxisViews.swift | StillGatheringPeople | lines: 492–493 | key: people.gathering.detail | shared: iOS+macOS (single edit point) -->
+
+The app is indexing your volumes. When it has finished, it lists the people in them here.
+
+<!-- END SOURCE: people.gathering.detail -->
 
 ## 21. Browse — what a new version brings (L133)
 

@@ -92,6 +92,8 @@ struct NavigationHistoryEntry: Sendable {
 ///          whatever its size, since the three columns place none; the timeline passes its edges and
 ///          the canvas's height to the kit's band, and publishes where the axis's line ends
 ///          (`timelineAxisEndX`)
+///   1.12 — 2026-12-23 (row L176): a volume in the clusters' words, and in the name both saves give the central document,
+///          is named by its citation, from the catalog `loadGraph(naming:)` is given
 @Observable
 @MainActor
 final class CrossReferenceGraphViewModel {
@@ -389,6 +391,8 @@ final class CrossReferenceGraphViewModel {
     private let downloadedVolumeIds: Set<String>
     private var canvasSize: CGSize = .zero
     private var layoutTask: Task<Void, Never>?
+    /// The catalog's entry for a volume id, which names the graph's volumes, as `loadGraph(naming:)` was last given it.
+    @ObservationIgnored private var catalogEntry: (String) -> VolumeManifestEntry? = { _ in nil }
 
     // MARK: - Init
 
@@ -438,7 +442,8 @@ final class CrossReferenceGraphViewModel {
 
     // MARK: - Public API
 
-    func loadGraph() async {
+    func loadGraph(naming entry: ((String) -> VolumeManifestEntry?)? = nil) async {
+        if let entry { catalogEntry = entry }
         guard let store = crossReferenceStore else { return }
         isLoading = true
         error = nil
@@ -897,10 +902,17 @@ final class CrossReferenceGraphViewModel {
                                                   dateValues: nodeDateValues, dateWindow: drawnDateWindow)
     }
 
-    /// The central document as both saves name it: its volume and printed number, "frus1952-54v02p1,
-    /// Doc. 16" (`CrossReferenceGraphCapture.documentLabel(volumeId:documentId:documentNumber:)`).
+    /// A volume as the reader names one, "FRUS, 1969–1976, vol. I", as the graph of volumes does (the owner's answer 838), or
+    /// `nil` where the catalog doesn't list it.
+    private func volumeName(of volumeId: String) -> String? {
+        catalogEntry(volumeId).map { ReaderCopy.volumeName(volumeId, entry: $0) }
+    }
+
+    /// The central document as both saves name it: its volume and printed number, "FRUS, 1952–1954, vol. II, pt. 1,
+    /// Doc. 16" (`CrossReferenceGraphCapture.documentLabel(volumeId:volumeName:documentId:documentNumber:)`).
     var saveDocumentLabel: String {
-        CrossReferenceGraphCapture.documentLabel(volumeId: centralVolumeId, documentId: centralDocumentId,
+        CrossReferenceGraphCapture.documentLabel(volumeId: centralVolumeId, volumeName: volumeName(of: centralVolumeId),
+                                                 documentId: centralDocumentId,
                                                  documentNumber: graph?.nodeMetadata[centralKey]?.documentNumber)
     }
 
@@ -952,7 +964,8 @@ final class CrossReferenceGraphViewModel {
             graph: graph,
             centralKey: centralKey,
             expandedClusterKeys: expandedClusterKeys,
-            downloadedVolumeIds: downloadedVolumeIds
+            downloadedVolumeIds: downloadedVolumeIds,
+            volumeName: volumeName(of:)
         )
         // #837: the unit nodes hang off the document nodes the build kept, by citing document's key.
         let (nodes, edges) = CrossReferenceGraphDisplay.attachingUnits(unitsByDocument, to: built.nodes,

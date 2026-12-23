@@ -14,6 +14,7 @@
 
 import Testing
 import Foundation
+import SwiftData
 @testable import FRUSExplorer
 
 /// The multi-volume indexing banner's "N of M" position, and the queue-grained presence
@@ -359,5 +360,110 @@ struct IndexingGuideClaimTests {
         #expect(shell.filter { $0 == "WhileIndexingSheet()" }.count == 1, "the shell presents the Guide once")
         #expect(shell.filter { $0.contains("onLearnAboutFRUS: { showsIndexingGuide = true }") }.count == 2,
                 "both banners' links open the shell's sheet")
+    }
+}
+
+// MARK: - PeopleGatheringTests
+
+/// When an empty list of people is one that the app is still working to fill (row L176, the owner's answer 866).
+///
+/// A volume's people are stored as it's indexed, and grouped into the persons that a list shows once its whole queue is done.
+/// For a first download of the series that's hours, and all that while Browse ▸ People said "No People Indexed".
+///
+/// Version history:
+///   1.0 — 2026-12-23: row L176
+@Suite("People — still being gathered")
+@MainActor
+struct PeopleGatheringTests {
+
+    private static func queue() -> IndexingBatch {
+        IndexingBatch(total: 27, completed: 2,
+                      latest: .init(volumeId: "frus1969-76v01", stage: .reading, completedDocuments: 10, totalDocuments: 100,
+                                    docsPerSecond: 5),
+                      volumeIds: ["frus1969-76v01"])
+    }
+
+    @Test("While a queue runs, and from its end until its people are grouped, they're being gathered, and never after that")
+    func aQueueAndItsGrouping() {
+        let state = AppState()
+        #expect(!state.isGatheringPeople, "an app at rest is gathering no one")
+        state.indexingBatch = Self.queue()
+        #expect(state.isGatheringPeople)
+        let grouping = state.beginGatheringPeople()
+        state.indexingBatch = nil
+        #expect(state.isGatheringPeople, "the queue is done and its people aren't grouped")
+        grouping.end()
+        #expect(!state.isGatheringPeople)
+        // The task around a grouping ends it again on its way out.
+        grouping.end()
+        #expect(!state.isGatheringPeople && state.peopleGatherings == 0)
+    }
+
+    @Test("Of two groupings at once, the second keeps the lists waiting until it's over too")
+    func twoGroupings() {
+        let state = AppState()
+        let first = state.beginGatheringPeople(), second = state.beginGatheringPeople()
+        first.end(); first.end()
+        #expect(state.isGatheringPeople)
+        second.end()
+        #expect(!state.isGatheringPeople)
+    }
+
+    /// The real grouping, over a real index with one person in it.
+    @Test("A corpus change counts its grouping from the turn that asked for it, and stops when the people are grouped")
+    func aCorpusChange() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("L176-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let volumes = folder.appendingPathComponent("volumes"), database = folder.appendingPathComponent("frus.sqlite")
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        try Data("""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TEI xmlns="http://www.tei-c.org/ns/1.0">
+              <teiHeader><fileDesc><titleStmt><title>People</title></titleStmt><publicationStmt><date>1970</date></publicationStmt>
+              <sourceDesc><p>Test fixture</p></sourceDesc></fileDesc></teiHeader>
+              <text>
+                <front><div type="section" subtype="index" xml:id="persons"><head>Persons</head>
+                  <list><item><persName xml:id="p_NRM1">Nixon, Richard M.</persName>, President of the United States</item></list></div></front>
+                <body><div type="document" xml:id="d1" n="1"><head>1. Letter</head>
+                  <p><persName corresp="#p_NRM1">Nixon</persName> wrote.</p></div></body>
+              </text>
+            </TEI>
+            """.utf8).write(to: volumes.appendingPathComponent("frus1970vpeople.xml"))
+        let pipeline = try IndexingPipeline(fts5Store: FTS5Store(databaseURL: database), databaseURL: database,
+                                            volumesDirectory: volumes, resources: .none, defaults: InMemoryIndexingStampStore())
+        try await pipeline.indexVolume("frus1970vpeople")
+        try #require(await pipeline.hasUngroupedPeople())
+
+        let state = AppState(), container = try ModelContainer.makeTestContainer()
+        state.indexingPipeline = pipeline
+        let generation = state.personRollupGeneration
+        state.refreshAfterCorpusChange(context: container.mainContext)
+        #expect(state.isGatheringPeople, "a list drawn before the grouping's task has run would say that there's no one")
+        for _ in 0..<600 where state.isGatheringPeople { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(!state.isGatheringPeople, "the grouping ended and the lists still wait for it")
+        #expect(state.personRollupGeneration == generation + 1)
+        #expect(await !pipeline.hasUngroupedPeople())
+    }
+
+    /// What the state can't show: that the launch counts its grouping too, and ends it on every way out; and that both lists
+    /// ask, each only where it has no one to list.
+    @Test("The launch's three index tasks end their grouping when it returns and when they do, and both lists of people ask")
+    func whoCountsAndWhoAsks() throws {
+        func source(_ path: String) throws -> String {
+            try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("FRUSExplorer/\(path)"), encoding: .utf8)
+        }
+        let app = try source("App/FRUSExplorerApp.swift")
+        #expect(app.contains("let gathering = await pipeline.hasUngroupedPeople() ? appState.beginGatheringPeople() : nil"))
+        for text in ["appState.indexWorkInFlight.start {\n                    defer { gathering?.end() }\n",
+                     "} afterRollup: { @MainActor in\n"] {
+            #expect(app.components(separatedBy: text).count - 1 == 3, "\(text)")
+        }
+        let list = try source("Browser/PersonIndexView.swift")
+        #expect(list.contains("if searchText.isEmpty, appState.isGatheringPeople {\n                    StillGatheringPeople()"))
+        #expect(list.contains("if isLoading || isBehind {"))
+        let analytics = try source("Analytics/PersonAnalyticsView.swift")
+        #expect(analytics.contains("} else if ranking.isEmpty, listsNoOne, appState.isGatheringPeople {\n                StillGatheringPeople()"))
+        #expect(analytics.contains("rankedGeneration != appState.personRollupGeneration"))
     }
 }

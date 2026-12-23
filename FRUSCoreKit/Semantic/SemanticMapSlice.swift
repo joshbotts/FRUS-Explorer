@@ -26,7 +26,7 @@ import SemanticVectorsKit
 /// that draws the slice elsewhere lays it out and labels it as the app does.
 ///
 /// **x is the projection, y is the volume's coverage year** — the design's "drive the x-axis with it
-/// while y stays date". The date is the *volume's* coverage midpoint, not the document's, because that
+/// while y stays date". The date is the middle year the *volume* covers, not the document's, because that
 /// is what the bundle knows for all 553 volumes; a per-document date exists only for volumes a device
 /// has indexed, and a y-axis that meant one thing for some rows and another for the rest would be worse
 /// than a coarse one that means the same thing everywhere. ``SemanticMapVolumes/coverageYear(of:)`` is
@@ -40,6 +40,8 @@ import SemanticVectorsKit
 ///          taken from the dated volumes alone, so a slice with none lays out rather than trapping; the
 ///          scale says whether any volume is dated (`Scale.hasDatedYears`), and its ticks are none
 ///          without one (`tickYears(for:)`)
+///   1.2 — 2026-12-23: row L176 (the owner's answer 831) — the caveat is the figure's own two sentences, so the screen
+///          and the file say one thing, and no longer gives the artifact's width in bits
 public enum SemanticMapSlice {
 
     /// The year range a slice's vertical axis spans, and how many documents fell outside it.
@@ -208,42 +210,24 @@ public enum SemanticMapSlice {
         scale.hasDatedYears ? tickYears(min: scale.minYear, max: scale.maxYear) : []
     }
 
-    /// The caveat a slice carries.
+    /// The caveat a slice carries on screen: what left to right is, how far to trust it, and what up and down is. The
+    /// first two sentences are a slice's figure's (``SemanticMapExport/sliceAcross(from:to:)``,
+    /// ``SemanticMapExport/sliceApproximate``).
     ///
-    /// **This sentence said "256-bit signatures" for as long as 512 shipped.** The width was written
-    /// as a literal, #933 doubled it, and nothing failed — a user-facing claim about the artifact
-    /// went quietly wrong and stayed wrong. It is now read from the artifact itself, so it cannot
-    /// disagree with what the app is actually using, whatever the next width turns out to be.
-    ///
-    /// The number is also no longer the point of the sentence. "From 512-bit signatures" tells a
-    /// historian nothing; what they need is that a position is approximate, so small left–right
-    /// differences are not evidence. The bit width stays, parenthesised, for the reader who wants it.
+    /// It gave the width of the artifact's signatures, first as a literal that #933 left at half its size, then read from
+    /// the index, until row L176 (the owner's answer 831). A number of bits tells a reader nothing; that a small gap means
+    /// little is what they need.
     ///
     /// - Parameters:
-    ///   - negative: The low-end pole.
-    ///   - positive: The high-end pole.
-    ///   - shippingDims: The bundled index's shipping width (its provenance's `shippingDims`), or `nil`
-    ///     when no index is loaded, which the sentence then leaves out.
-    /// - Returns: The sentence.
-    public static func caveat(from negative: String, to positive: String, shippingDims: Int?) -> String {
-        let bits = shippingDims
-        let position = bits.map {
-            String(format: String(
-                localized: "semanticMap.caveat.slice.position.v2 %@ %@ %lld",
-                defaultValue: """
-                    Left to right is how far each document leans from %1$@ toward %2$@. The reading \
-                    is approximate — it comes from a compact %3$lld-bit summary of each document — \
-                    so treat a clear side as meaningful and a small gap as noise.
-                    """), negative, positive, Int64($0))
-        } ?? String(format: String(
-            localized: "semanticMap.caveat.slice.position.nobits.v2 %@ %@",
-            defaultValue: """
-                Left to right is how far each document leans from %1$@ toward %2$@. The reading is \
-                approximate, so treat a clear side as meaningful and a small gap as noise.
-                """), negative, positive)
-        let vertical = String(localized: "semanticMap.caveat.slice.vertical.v2",
-                              defaultValue: "Up and down is the volume’s coverage midpoint, not each document’s own date.")
-        return position + " " + vertical
+    ///   - negative: The volume at the low end, as ``SemanticMapExport/sliceVolumeNames(negative:positive:)`` names it.
+    ///   - positive: The volume at the high end.
+    /// - Returns: The sentences.
+    public static func caveat(from negative: String, to positive: String) -> String {
+        [SemanticMapExport.sliceAcross(from: negative, to: positive),
+         SemanticMapExport.sliceApproximate,
+         String(localized: "semanticMap.caveat.slice.vertical.v2",
+                defaultValue: "Up and down is the middle year each document’s volume covers, with later years higher, not the document’s own date."),
+        ].joined(separator: " ")
     }
 }
 

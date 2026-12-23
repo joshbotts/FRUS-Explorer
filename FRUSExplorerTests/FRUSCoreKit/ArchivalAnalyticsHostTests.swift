@@ -106,8 +106,7 @@ struct ArchivalAnalyticsHostTests {
         // Both tables were read: decimal keys and subject-numeric families read in words, and their leaves.
         #expect(glossed > 0 && leavesGlossed > 0, "\(glossed) rows and \(leavesGlossed) leaves read in words")
         #expect(host.supportsDocumentWeight && host.supportsPointerWeight)
-        #expect(host.volumesPlaced == app.volumesPlaced && host.authorityVolumeReach == app.authorityVolumeReach)
-        #expect(host.volumesScanned == app.volumesScanned)
+        #expect(host.volumesPlaced == app.volumesPlaced)
     }
 
     @Test("A host lays the network out with its own caption measure and places its labels clear of what the canvas draws")
@@ -218,7 +217,11 @@ struct ArchivalAnalyticsHostTests {
         let unprinted = ArchivalFlowsData.corpusWideExternal(index: tables.external, authority: tables.authority,
                                                              entriesById: entriesById)
         #expect(unprinted.layer == .toUnprinted && !unprinted.topPairs.isEmpty)
-        #expect(unprinted.externalFacts?.eraSpan != nil, "the unprinted layer states the span the manifest gives")
+        // The two figures a reader is told (row L176, the owner's answer 834), counted on 2026-12-23. New files can move them:
+        // then read `ArchivalFlowsCopy.unprintedScope`'s sentences again, and both manuals'.
+        let facts = try #require(unprinted.externalFacts)
+        #expect(facts.volumesMatched == 287 && unprinted.volumesWithEdges == 438, "\(facts), \(unprinted.volumesWithEdges)")
+        #expect(facts.eraSpan == 1939...1991, "the unprinted layer states the years its own volumes cover")
         #expect(!ArchivalFlowsData.externalFocusCandidates(index: tables.external, authority: tables.authority).isEmpty)
     }
 
@@ -260,7 +263,7 @@ struct ArchivalAnalyticsHostTests {
         let csv = table.provenancedCSV(statement, for: host)
         #expect(csv.hasPrefix("#"), "the method precedes the numbers")
         #expect(csv.contains("Light 1.0"), "the host's version is the one stamped")
-        #expect(csv.contains(ArchivalAnalyticsExport.weightCaveat))
+        #expect(csv.contains(ArchivalAnalyticsExport.countedCaveat(lens: .namedCollections, weight: .documents)))
         #expect(csv.contains("Archival unit,Documents") && csv.contains("Whitman File"))
         #expect(!csv.contains("TEI"), "no archival figure claims a document's date")
     }

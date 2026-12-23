@@ -105,7 +105,7 @@ struct SeriesChronologyView: View {
                     }
                 } else if let message = model.unavailable {
                     ContentUnavailableView(
-                        String(localized: "seriesMaps.unavailable", defaultValue: "Series maps unavailable"),
+                        SemanticMapCopy.unavailableTitle,
                         systemImage: "calendar",
                         description: Text(message))
                     .background(.regularMaterial)

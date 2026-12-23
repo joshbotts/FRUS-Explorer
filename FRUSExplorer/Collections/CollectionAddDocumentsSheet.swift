@@ -809,7 +809,7 @@ struct CollectionAddDocumentsSheet: View {
                 }
             } else if isDownloaded {
                 emptyState(String(localized: "collection.addDocs.browse.notIndexed",
-                                  defaultValue: "This volume is downloaded but not yet indexed. Indexing normally starts right after download — give it a moment, or check Settings if it doesn’t."))
+                                  defaultValue: "This volume is downloaded but not yet indexed. Indexing usually starts right after a download; give it a moment, or check Settings if it doesn’t."))
             } else {
                 notDownloadedState(volume)
             }

@@ -299,22 +299,10 @@ struct CollectionRelationsTests {
         #expect(sixties?.fullLabel == "1961–1963")
     }
 
-    @Test("Midpoint attribution matches the rule SA-3a's generator uses")
-    func midpointMatchesSA3a() {
-        #expect(CollectionRelations.midpointYear(earliest: "1947-01-01T00:00:00Z",
-                                                 latest: "1949-12-31T00:00:00Z") == 1948)
-        #expect(CollectionRelations.midpointYear(earliest: "1969-01-01", latest: "1976-12-31") == 1972)
-        // One endpoint missing falls back to the other, rather than dropping the volume.
-        #expect(CollectionRelations.midpointYear(earliest: "1955-06-01", latest: nil) == 1955)
-        #expect(CollectionRelations.midpointYear(earliest: nil, latest: "1955-06-01") == 1955)
-        #expect(CollectionRelations.midpointYear(earliest: nil, latest: nil) == nil)
-        #expect(CollectionRelations.midpointYear(earliest: "not a date", latest: nil) == nil)
-    }
-
     @Test("Midpoints outside the table clamp instead of dropping the volume")
     func outOfRangeMidpointsClamp() {
-        // frus1872p2v5 covers 1620–1872, giving a midpoint of 1740 — before the series' own
-        // 1861 floor. Dropping it would shrink a count the reader takes as complete.
+        // A side-loaded volume can cover years before the series' own 1861 floor, or after its last. Dropping it
+        // would shrink a count the reader takes as complete.
         #expect(CollectionRelations.eraIndex(forMidpointYear: 1740) == 0)
         #expect(CollectionRelations.eraIndex(forMidpointYear: 1861) == 0)
         let last = CollectionRelations.coverageEras.count - 1
@@ -357,9 +345,7 @@ struct CollectionRelationsTests {
             for volumeId in record.volumeIds {
                 let entry = try #require(byId[volumeId],
                                          "\(record.name) cites \(volumeId), absent from the manifest")
-                let mid = try #require(CollectionRelations.midpointYear(
-                    earliest: entry.dateRange.earliest, latest: entry.dateRange.latest),
-                    "\(volumeId) has no parseable coverage year")
+                let mid = try #require(entry.coveredYears?.middle, "\(volumeId) gives no year")
                 midpoints.append(mid)
                 resolved += 1
             }
@@ -505,12 +491,7 @@ struct CollectionRelationsTests {
         var captioned = 0
         var claimedTallest = 0
         for record in index.collections {
-            let midpoints = record.volumeIds.compactMap { id -> Int? in
-                byId[id].flatMap {
-                    CollectionRelations.midpointYear(earliest: $0.dateRange.earliest,
-                                                     latest: $0.dateRange.latest)
-                }
-            }
+            let midpoints = record.volumeIds.compactMap { byId[$0]?.coveredYears?.middle }
             let buckets = CollectionRelations.citedOverTime(volumeMidpoints: midpoints)
             guard !buckets.isEmpty else { continue }
             let text = CollectionRelations.timelineNarrative(for: buckets)

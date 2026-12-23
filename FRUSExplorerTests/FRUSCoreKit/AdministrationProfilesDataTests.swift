@@ -298,6 +298,48 @@ struct AdministrationProfilesDataTests {
         #expect(abs(volA.proportion - 55.0 / 120.0) < 1e-9)
     }
 
+    /// Row L176 (row L168's find). With the toggle off, a volume whose only document in a term is dated to a span stayed in
+    /// that president's list as "0 documents" and "0%", where #791 had taken it out of the card's count: 23 rows under 14
+    /// presidents in the file of 2026-12-19, so the card for Franklin Roosevelt said 87 volumes and his list 88.
+    @Test("bundled index: each president's list has as many volumes as the card says, and none with no document")
+    func listsAgreeWithTheCards() async throws {
+        let index = try #require(await MainActor.run { AdministrationProfilesStore().index })
+        let bySubseries = Dictionary(grouping: try testManifestEntries(), by: \.subseries).mapValues { Set($0.map(\.volumeId)) }
+        #expect(bySubseries.count > 100, "read \(bySubseries.count) subseries")
+        let scopes: [Set<String>?] = [nil] + bySubseries.values.map { $0 }
+        var listed = [false: 0, true: 0]
+        for toggle in [false, true] {
+            for scope in scopes {
+                let data = AdministrationProfilesData(index: index, includeEditorialNotes: toggle, scopeVolumeIds: scope)
+                for profile in data.profiles {
+                    let rows = data.volumeShares(for: profile.id)
+                    #expect(rows.count == profile.volumeCount, """
+                        \(profile.id), documents dated to a span \(toggle ? "in" : "out"): \(rows.count) in the list, \
+                        \(profile.volumeCount) on the card
+                        """)
+                    #expect(rows.allSatisfy { $0.documentCount > 0 }, "\(profile.id)")
+                    #expect(rows.reduce(0) { $0 + $1.documentCount } == profile.documentCount, "\(profile.id)")
+                    if scope == nil { listed[toggle, default: 0] += rows.count }
+                }
+            }
+        }
+        #expect(try #require(listed[false]) < (try #require(listed[true])),
+                "no volume leaves a list with the toggle off, so this shows nothing")
+    }
+
+    /// A subseries whose only documents in a term are dated to a span: Kennedy, whose volume there is the one on Guatemala.
+    @Test("bundled index: under a subseries, a president's list can be empty with the toggle off, as the card's count is none")
+    func listCanBeEmptyUnderAScope() async throws {
+        let index = try #require(await MainActor.run { AdministrationProfilesStore().index })
+        let subseries = Set(try testManifestEntries().filter { $0.subseries == "1952-54" }.map(\.volumeId))
+        let off = AdministrationProfilesData(index: index, includeEditorialNotes: false, scopeVolumeIds: subseries)
+        let kennedy = try #require(off.profiles.first { $0.id == "kennedy" }, "the set of presidents doesn't move with the toggle")
+        #expect(kennedy.volumeCount == 0 && kennedy.documentCount == 0)
+        #expect(off.volumeShares(for: "kennedy").isEmpty)
+        let on = AdministrationProfilesData(index: index, includeEditorialNotes: true, scopeVolumeIds: subseries)
+        #expect(on.volumeShares(for: "kennedy").map(\.id) == ["frus1952-54Guat"])
+    }
+
     @Test("AdministrationProfilesData: any-overlap can push a volume's summed proportion over 100%")
     func proportionCanExceedHundred() {
         let data = AdministrationProfilesData(index: fixture(), includeEditorialNotes: false)

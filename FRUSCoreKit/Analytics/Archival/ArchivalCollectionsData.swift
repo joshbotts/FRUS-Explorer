@@ -10,10 +10,14 @@ import Foundation
 #if canImport(SourceNoteKit)
 import SourceNoteKit
 #endif
+#if canImport(TEIHeaderKit)
+import TEIHeaderKit
+#endif
 
 // MARK: - ArchivalVolumeCoverage
 
-/// One volume's coverage span, as the archival-analytics joins need it.
+/// One volume's coverage span, as the archival-analytics joins need it: the years it covers by the one rule
+/// (`VolumeYears`), and no longer its documents' first and last.
 ///
 /// Carried as a value rather than read back off the manifest inside the derivation, so the
 /// whole Collections computation is a pure function of its inputs and the tests can drive it
@@ -22,14 +26,15 @@ import SourceNoteKit
 /// Version history:
 ///   1.0 — Session 2026-08-09: #765 stage 1
 ///   1.1 — 2026-11-12 (FRUS Explorer Light, S24c): moved into FRUSCoreKit, public
+///   1.2 — 2026-12-23 (L176, the owner's answer 793): ``map(from:limitedTo:)`` reads `VolumeManifestEntry.coveredYears`
 public struct ArchivalVolumeCoverage: Sendable, Equatable {
     /// Earliest coverage year.
     public let firstYear: Int
     /// Latest coverage year.
     public let lastYear: Int
 
-    /// The midpoint SA-3a and #762 both attribute by — `(first + last) / 2`.
-    public var midpointYear: Int { (min(firstYear, lastYear) + max(firstYear, lastYear)) / 2 }
+    /// The year the volume counts under, as on every surface that groups volumes by years (`VolumeYears.middle`).
+    public var midpointYear: Int { VolumeYears(firstYear, lastYear).middle }
 
     /// Creates a coverage span, ordering the endpoints.
     public init(firstYear: Int, lastYear: Int) {
@@ -47,7 +52,7 @@ extension ArchivalVolumeCoverage {
     /// of what a scope means. It is also the input the parity test needs to drive directly, which
     /// a `@MainActor` view method could not offer.
     ///
-    /// A volume with no parseable year at either end of its `dateRange` is **skipped**, not
+    /// A volume that gives no year, in its title, its subseries or its documents' dates, is **skipped**, not
     /// defaulted — an invented year would place it in a band on no evidence.
     ///
     /// - Parameters:
@@ -60,10 +65,8 @@ extension ArchivalVolumeCoverage {
         result.reserveCapacity(allowed?.count ?? entries.count)
         for entry in entries {
             if let allowed, !allowed.contains(entry.volumeId) { continue }
-            let first = FRUSVolumeMetadata.firstYear(in: entry.dateRange.earliest)
-            let last = FRUSVolumeMetadata.firstYear(in: entry.dateRange.latest)
-            guard let start = first ?? last, let end = last ?? first else { continue }
-            result[entry.volumeId] = ArchivalVolumeCoverage(firstYear: start, lastYear: end)
+            guard let years = entry.coveredYears else { continue }
+            result[entry.volumeId] = ArchivalVolumeCoverage(firstYear: years.first, lastYear: years.last)
         }
         return result
     }
@@ -84,9 +87,9 @@ public struct ArchivalRankingRow: Identifiable, Sendable, Equatable {
     public let category: ArchivalRepositoryCategory
     /// Documents or volumes, per the ranking's weight.
     public let value: Int
-    /// On the class lens, the leaf keys folded into this row — `POL 27 VIET S` and its siblings
-    /// under `POL 27`. Empty on the collections lens, and empty for a decimal file number, which
-    /// is already the grain a reader writes on a pull slip.
+    /// On the class lens, the files folded into this row that have a value under the weight ranked, the largest first —
+    /// `POL 27 VIET S` and its siblings under `POL 27`. Empty on the collections lens. A decimal file number holds
+    /// itself alone, since it is already the grain a reader writes on a pull slip.
     ///
     /// A row is a *family* when this holds anything other than the row's own key: the leaf is
     /// what NARA is asked for, so folding it out of sight without a way back would trade a
@@ -116,7 +119,12 @@ public struct ArchivalRankingRow: Identifiable, Sendable, Equatable {
 
 // MARK: - ArchivalClassLeaf
 
-/// One subject-numeric leaf inside a folded family row (`POL 27 VIET S` under `POL 27`).
+/// One file inside a group the class lens ranks as one bar (`POL 27 VIET S` under `POL 27`).
+///
+/// Version history:
+///   1.0 — #826: documents and volumes
+///   1.1 — 2026-12-23 (row L176, the owner's answer 834): ``pointers``. Under a bar of 1,548 citations the lines still
+///          counted volumes, so `POL 27 VIET S`, which footnotes cite 481 times, read 17
 public struct ArchivalClassLeaf: Identifiable, Sendable, Equatable {
     /// The full class key, as a source note wrote it and as a pull slip needs it.
     public let key: String
@@ -137,12 +145,18 @@ public struct ArchivalClassLeaf: Identifiable, Sendable, Equatable {
     /// to several hundred, and the arithmetic a reader does in their head is wrong in a way the
     /// screen never explains.
     public let volumes: Int
+    /// Citations of this file's unprinted material in the band's footnotes.
+    public let pointers: Int
 
     public var id: String { key }
 
-    /// This leaf's value under one weight, so the expansion always matches its bar.
+    /// This leaf's value under one weight, so the expansion always counts what its bar counts.
     public func value(weight: ArchivalWeight) -> Int {
-        weight == .documents ? documents : volumes
+        switch weight {
+        case .documents: documents
+        case .volumes: volumes
+        case .unprintedPointers: pointers
+        }
     }
 }
 
@@ -188,6 +202,17 @@ public struct ArchivalRanking: Sendable, Equatable {
     public func shownShare(weight: ArchivalWeight) -> Double? {
         guard weight == .documents, bandNoteCount > 0, shownValue > 0 else { return nil }
         return Double(shownValue) / Double(bandNoteCount)
+    }
+
+    /// Whether the withheld Central Files' bar would flatten the ones drawn: whether it would be at least twice the longest
+    /// (row L176, the owner's answer 834).
+    ///
+    /// In one era of the five it would, under Documents: 12,017 documents in the 1948–1960 volumes, against 1,640. In
+    /// 1969–1976 it would be 43 against 7,398, and the screen gave the same reason. `false` where nothing is withheld or
+    /// drawn.
+    public var hiddenUmbrellaFlattensScale: Bool {
+        guard let hiddenUmbrellaValue, let longest = rows.map(\.value).max() else { return false }
+        return hiddenUmbrellaValue >= longest * 2
     }
 }
 
@@ -241,6 +266,9 @@ public struct ArchivalRanking: Sendable, Equatable {
 ///   1.9 — 2026-12-06 (row L118, the owner's answer 260): `make` takes the authority's count and day, the usage and
 ///          external indexes give theirs, and a ranking carries the one its lens and weight were read from
 ///          (`seriesCount(lens:weight:)`)
+///   2.0 — 2026-12-23 (row L176, the owner's answer 834): the files inside a group carry their citations under the
+///          pointer weight, the ones only footnotes cite among them; and ``reach(band:lens:)`` leaves the Central Files
+///          out of the collections
 public struct ArchivalCollectionsData: Sendable {
 
     /// The authority id of the `Central Files` umbrella — the record the design hides by
@@ -259,6 +287,10 @@ public struct ArchivalCollectionsData: Sendable {
     /// losing ground to the White House.
     public static let umbrellaCollectionId = "txt:department of state|central file"
 
+    /// Whether an authority id is one of the Central Files' records: the umbrella, cited without years, or one of a block
+    /// of years, such as `Central Files 1964–66` (`txt:department of state|central files 1964-66`).
+    static func isCentralFiles(_ id: String) -> Bool { id.hasPrefix(umbrellaCollectionId) }
+
     /// Rows shown per ranking before "Show more".
     public static let rowCap = 12
 
@@ -272,6 +304,8 @@ public struct ArchivalCollectionsData: Sendable {
     private let classVolumes: [[String: Int]]
     /// Per-band leaves inside each folded class key, heaviest first.
     private let classLeaves: [[String: [ArchivalClassLeaf]]]
+    /// Per-band citations of each file inside a folded class key: folded key → file → citations (row L176).
+    private let classPointerLeaves: [[String: [String: Int]]]
     /// The label table class rows are read against.
     ///
     /// Injected rather than reached for, so a test can drive the derivation against a table with
@@ -323,18 +357,6 @@ public struct ArchivalCollectionsData: Sendable {
 
     /// Volumes the derivation could place in a band (i.e. whose coverage parsed).
     public let volumesPlaced: Int
-
-    /// Volumes the document-level usage index scanned — its `coverage.volumesScanned` — or `nil`
-    /// when the index is unavailable and the card is counting volumes itself (R-3).
-    public let volumesScanned: Int?
-
-    /// Distinct volumes the cross-volume authority names in ANY collection's `volumeIds` (R-3).
-    ///
-    /// **This is the number the card used to hardcode as 356, and it was already 365.** The
-    /// authority was re-clustered on 2026-08-19 (#372 1b added 87 lot resolutions) and the literal
-    /// did not move; a source-scan test pinned the stale value as "measured". Derived here from
-    /// the same records the rows are built from, so it cannot drift from them again.
-    public let authorityVolumeReach: Int
 
     /// The usage index's count and day (`CollectionUsageIndex.seriesCount`), or `nil` when it is missing or names
     /// neither.
@@ -459,6 +481,7 @@ public struct ArchivalCollectionsData: Sendable {
         // use, so the bands still partition the corpus and a multi-band ranking can add them.
         var collectionPointers = [[String: Int]](repeating: [:], count: bandCount)
         var classPointers = [[String: Int]](repeating: [:], count: bandCount)
+        var classPointerLeaves = [[String: [String: Int]]](repeating: [:], count: bandCount)
         if let external {
             external.forEachReference { targetId, volumeId, count in
                 guard let band = bandByVolume[volumeId] else { return }
@@ -473,6 +496,7 @@ public struct ArchivalCollectionsData: Sendable {
                 guard let band = bandByVolume[volumeId] else { return }
                 let group = CollectionKeying.subjectNumericGroup(classKey) ?? classKey
                 classPointers[band][group, default: 0] += count
+                classPointerLeaves[band][group, default: [:]][classKey, default: 0] += count
             }
         }
 
@@ -482,6 +506,7 @@ public struct ArchivalCollectionsData: Sendable {
             classDocuments: classDocuments,
             classVolumes: classVolumes,
             classLeaves: classLeaves,
+            classPointerLeaves: classPointerLeaves,
             labels: labels,
             subjectNumericLabels: subjectNumericLabels,
             classSpans: classSpans,
@@ -493,8 +518,6 @@ public struct ArchivalCollectionsData: Sendable {
             classPointers: classPointers,
             supportsPointerWeight: external != nil,
             volumesPlaced: bandByVolume.count,
-            volumesScanned: usage?.coverage.volumesScanned,
-            authorityVolumeReach: Set(authority.flatMap(\.volumeIds)).count,
             usageCount: usage?.seriesCount,
             authorityCount: authorityCount,
             externalCount: external?.seriesCount)
@@ -573,7 +596,7 @@ public struct ArchivalCollectionsData: Sendable {
                     // that chooses a schedule is known.
                     built.append(ArchivalClassLeaf(key: leafKey, gloss: nil,
                                                    documents: leafDocuments,
-                                                   volumes: leafVolumeCount))
+                                                   volumes: leafVolumeCount, pointers: 0))
                 }
                 // Heaviest first, then by key: a total order, so the expansion a reader sees is
                 // the same on every launch.
@@ -707,7 +730,7 @@ public struct ArchivalCollectionsData: Sendable {
                 // this call, which is what #828's "one label source" means in practice.
                 return ArchivalRankingRow(id: key, label: key, name: key,
                                           category: .stateDepartment, value: value,
-                                          leaves: mergedLeaves(forKey: key, bands: indices),
+                                          leaves: mergedLeaves(forKey: key, bands: indices, weight: weight),
                                           glossAlternates: alternates(forKey: key,
                                                                       bands: indices),
                                           gloss: gloss(forKey: key, bands: indices))
@@ -837,41 +860,45 @@ public struct ArchivalCollectionsData: Sendable {
         return subjectNumericLabels()?.leafGloss(for: key, coveringYears: span)
     }
 
-    /// One class key's leaves across several bands, folded and re-ranked.
+    /// The files inside one class key, across one band or several, under the weight ranked.
     ///
-    /// Both figures add across bands for the reason the ranking's own note gives — the bands
-    /// partition the volumes — so a leaf's documents and its citing volumes are each a plain sum.
+    /// Each figure adds across bands for the reason the ranking's own note gives — the bands
+    /// partition the volumes — so a file's documents, its citing volumes and its citations are each a plain sum.
+    ///
+    /// A file with none of what the weight counts is left out: one that only footnotes cite has a line under Unprinted
+    /// pointers and no other, and one that no footnote cites has none there (row L176).
     ///
     /// - Parameters:
     ///   - key: The folded class key whose leaves are wanted.
     ///   - bands: The band indices to combine.
-    /// - Returns: The merged leaves, heaviest by documents first, then by key.
-    private func mergedLeaves(forKey key: String, bands: [Int]) -> [ArchivalClassLeaf] {
-        // The leaf reading is attached HERE rather than where the leaves are accumulated, because
-        // it needs the coverage span of the key's citing volumes — the same span the row's own
-        // gloss is chosen by — and that is only known once the bands are combined.
-        let span = coverageSpan(forKey: key, bands: bands)
-        if bands.count == 1 {
-            return (classLeaves[bands[0]][key] ?? []).map { leaf in
-                ArchivalClassLeaf(key: leaf.key, gloss: leafGloss(leaf.key, span: span),
-                                  documents: leaf.documents, volumes: leaf.volumes)
-            }
-        }
+    ///   - weight: The weight the row is ranked by.
+    /// - Returns: The files, the largest first by that weight, then by key: a total order, so the list a reader opens is the
+    ///   same on every launch.
+    private func mergedLeaves(forKey key: String, bands: [Int], weight: ArchivalWeight) -> [ArchivalClassLeaf] {
         var documents: [String: Int] = [:]
         var volumes: [String: Int] = [:]
+        var pointers: [String: Int] = [:]
         for index in bands {
             for leaf in classLeaves[index][key] ?? [] {
                 documents[leaf.key, default: 0] += leaf.documents
                 volumes[leaf.key, default: 0] += leaf.volumes
             }
+            pointers.merge(classPointerLeaves[index][key] ?? [:], uniquingKeysWith: +)
         }
-        return documents
-            .map { ArchivalClassLeaf(key: $0.key, gloss: leafGloss($0.key, span: span),
-                                     documents: $0.value,
-                                     volumes: volumes[$0.key] ?? 0) }
-            .sorted { a, b in
-                if a.documents != b.documents { return a.documents > b.documents }
-                return a.key < b.key
+        let counted = switch weight {
+        case .documents: documents
+        case .volumes: volumes
+        case .unprintedPointers: pointers
+        }
+        // The leaf reading is attached HERE rather than where the leaves are accumulated, because
+        // it needs the coverage span of the key's citing volumes — the same span the row's own
+        // gloss is chosen by — and that is only known once the bands are combined.
+        let span = coverageSpan(forKey: key, bands: bands)
+        return counted.filter { $0.value > 0 }
+            .sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
+            .map { leaf, _ in
+                ArchivalClassLeaf(key: leaf, gloss: leafGloss(leaf, span: span), documents: documents[leaf] ?? 0,
+                                  volumes: volumes[leaf] ?? 0, pointers: pointers[leaf] ?? 0)
             }
     }
 
@@ -882,11 +909,17 @@ public struct ArchivalCollectionsData: Sendable {
     /// so the two lenses' reaches overlap and must never be added or subtracted. It is used only
     /// to decide whether the *other* lens would show a reader materially more of the same band,
     /// which is the one comparison the overlap does not spoil.
+    ///
+    /// **The Central Files count for the classes alone** (row L176, the owner's answer 834). Nearly every note that names
+    /// them gives a file number too, so counting them as a collection as well said that far more of the 1961–1968 notes
+    /// name a collection: 20,674 against 10,063, where 11,149 name one other than the Central Files.
     public func reach(band: ArchivalEraBand, lens: ArchivalUnitLens) -> Int {
-        let table = lens == .namedCollections
-            ? collectionDocuments[band.index]
-            : classDocuments[band.index]
-        return table.values.reduce(0, +)
+        switch lens {
+        case .namedCollections:
+            collectionDocuments[band.index].reduce(0) { Self.isCentralFiles($1.key) ? $0 : $0 + $1.value }
+        case .centralFileClasses:
+            classDocuments[band.index].values.reduce(0, +)
+        }
     }
 
     /// The authority record behind a ranking row, or `nil` when the row has none.

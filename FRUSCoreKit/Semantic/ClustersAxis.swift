@@ -53,6 +53,8 @@ import SemanticVectorsKit
 ///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///          verb or pronoun a count governs agrees with it (the owner's answer 668)
 ///   1.4 — row L172 (the owner's answer 745): the caption says that the semantic map draws each cluster as a region
+///   1.5 — 2026-12-23: row L176 (the owner's answer 831) — the caption says who made the clusters, what their names are
+///          and what the bars count, and comes to the documents in none of them last
 public enum ClustersAxis {
 
     // MARK: Ordering and labels
@@ -137,9 +139,8 @@ public enum ClustersAxis {
 
     // MARK: The honesty caption
 
-    /// The index-level caption, computed entirely from the live artifact (the design
-    /// 1j text with the era disclosure appended — every figure re-states itself after
-    /// a regeneration). Since row L172 it says that the semantic map's regions are these clusters
+    /// The index-level caption, computed entirely from the live artifact, so every figure re-states itself
+    /// after a regeneration. Since row L172 it says that the semantic map's regions are these clusters
     /// (the owner's answer 745), as a region's card on the map says that Browse lists them.
     ///
     /// - Parameters:
@@ -155,16 +156,16 @@ public enum ClustersAxis {
         // Part 2 of row L139's question (the owner's answer 668): one unclustered document "belongs".
         let unclustered = CountCopy.phrase(unclusteredCount,
                                            one: String(localized: "browser.clusters.caption.unclustered.one",
-                                                       defaultValue: "%1$@ document (%2$@%%) belongs to no cluster and cannot be reached from this list."),
+                                                       defaultValue: "Another %1$@ document (%2$@%%) belongs to no cluster, so it isn’t in this list."),
                                            many: String(localized: "browser.clusters.caption.unclustered.many",
-                                                        defaultValue: "%1$@ documents (%2$@%%) belong to no cluster and cannot be reached from this list."),
+                                                        defaultValue: "Another %1$@ documents (%2$@%%) belong to no cluster, so they aren’t in this list."),
                                            then: [percentText])
         return CountCopy.phrase(clusterCount,
                                 one: String(localized: "browser.clusters.caption.one",
-                                            defaultValue: "%1$@ cluster computed from document text. Labels are the most distinctive sampled terms, not subject headings. The semantic map draws each cluster as a colored region. %2$@ Era bars reflect each volume's coverage era, not document dates."),
+                                            defaultValue: "An AI model and a clustering algorithm grouped the series’ documents into %1$@ cluster by meaning. Each cluster’s name is the most distinctive words in a sample of its documents, not a subject heading. The semantic map draws each cluster as a colored region. The bars count a cluster’s documents by the era each one’s volume covers, not by its own date."),
                                 many: String(localized: "browser.clusters.caption.many",
-                                             defaultValue: "%1$@ clusters computed from document text. Labels are the most distinctive sampled terms, not subject headings. The semantic map draws each cluster as a colored region. %2$@ Era bars reflect each volume's coverage era, not document dates."),
-                                then: [unclustered])
+                                             defaultValue: "An AI model and a clustering algorithm grouped the series’ documents into %1$@ clusters by meaning. Each cluster’s name is the most distinctive words in a sample of its documents, not a subject heading. The semantic map draws each cluster as a colored region. The bars count a cluster’s documents by the era each one’s volume covers, not by its own date."))
+            + " " + unclustered
     }
 
     // MARK: Membership enumeration

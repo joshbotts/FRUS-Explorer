@@ -443,7 +443,7 @@ struct ChronologyRangeZoneTests {
             #expect(shownDay(vm.rangeEnd, in: to) == "1962-10-31", "To, \(pick)")
             // Show, whose two days are the ones the list, its chips and the range's three hand-offs read.
             await vm.reload()
-            #expect(vm.errorMessage == nil)
+            #expect(!vm.loadFailed)
             #expect(vm.loadedRange == DateRange(earliest: "1962-10-22", latest: "1962-10-31"), "Show, \(pick)")
             // A pick in the new zone is held as the day the picker there shows.
             vm.rangeStart = try SearchDateFilterZoneTests.date(1962, 10, 5, at: hour, minute, in: to)
@@ -468,7 +468,7 @@ struct ChronologyRangeZoneTests {
         #expect(shownDay(vm.rangeStart, in: to) == "1991-12-31", "From, set in \(fromID), read in \(toID)")
         #expect(shownDay(vm.rangeEnd, in: to) == "1992-12-31", "To, set in \(fromID), read in \(toID)")
         await vm.reload()
-        #expect(vm.errorMessage == nil)
+        #expect(!vm.loadFailed)
         #expect(vm.loadedRange == DateRange(earliest: "1991-12-31", latest: "1992-12-31"),
                 "Show, set in \(fromID), read in \(toID)")
     }
@@ -500,7 +500,7 @@ struct ChronologyRangeZoneTests {
         #expect(shownDay(vm.rangeStart, in: to) == "1962-10-22", "From, handed over in \(fromID), read in \(toID)")
         #expect(shownDay(vm.rangeEnd, in: to) == "1962-10-31", "To, handed over in \(fromID), read in \(toID)")
         await vm.reload()
-        #expect(vm.errorMessage == nil)
+        #expect(!vm.loadFailed)
         #expect(vm.loadedRange == DateRange(earliest: "1962-10-22", latest: "1962-10-31"),
                 "Show, handed over in \(fromID), read in \(toID)")
     }
@@ -539,7 +539,7 @@ struct ChronologyRangeZoneTests {
         #expect(vm.rangeStartDay == "2011-12-30")
         #expect(vm.rangeStart == firstMomentInGMT)
         await vm.reload()
-        #expect(vm.errorMessage == nil)
+        #expect(!vm.loadFailed)
         #expect(vm.loadedRange == DateRange(earliest: "2011-12-30", latest: "2011-12-31"))
     }
 
@@ -675,7 +675,7 @@ struct ChronologyChartZoneTests {
         vm.rangeTimeZone = zone
         vm.pipeline = pipeline
         await vm.reload()
-        #expect(vm.errorMessage == nil)
+        #expect(!vm.loadFailed)
         #expect(vm.chartBuckets.map(\.bucketKey) == range.keys, "\(range)")
         #expect(vm.groups.map(\.bucketKey) == range.keys, "\(range)")
         return vm
@@ -764,7 +764,7 @@ struct ChronologyChartZoneTests {
                 // Show, in the new zone, draws the chart the change left.
                 let left = Self.drawn(vm)
                 await vm.reload()
-                #expect(vm.errorMessage == nil)
+                #expect(!vm.loadFailed)
                 #expect(Self.drawn(vm) == left, "Show drew another chart, \(context)")
             }
         }
@@ -950,7 +950,7 @@ struct ChronologyChartZoneTests {
             #expect(vm.chartUnit == .day, "the pickers' two years redrew the loaded days")
             #expect(vm.chartBuckets.map(\.bucketKey) == Self.ranges[0].keys, "the bars changed without Show")
             await vm.reload()
-            #expect(vm.errorMessage == nil)
+            #expect(!vm.loadFailed)
             #expect(vm.chartUnit == .month)
             #expect(vm.chartBuckets.map(\.bucketKey) == Self.ranges[1].keys)
         }
@@ -1056,7 +1056,7 @@ struct ChronologyChartPickTests {
         vm.rangeTimeZone = zone
         vm.pipeline = pipeline
         await vm.reload()
-        #expect(vm.errorMessage == nil)
+        #expect(!vm.loadFailed)
         #expect(vm.chartBuckets.map(\.bucketKey) == range.keys, "\(range)")
         #expect(vm.chartUnit == range.unit, "\(range)")
         return vm
@@ -1648,7 +1648,7 @@ struct ChronologyCappedSectionsTests {
             vm.pipeline = pipeline
             await vm.reload()
             let order = oldestFirst ? "Oldest first" : "Newest first"
-            #expect(vm.errorMessage == nil)
+            #expect(!vm.loadFailed)
             #expect(vm.isCapped, "\(order): the range holds more documents than the list loads")
             #expect(vm.totalShown == ChronologyViewModel.loadLimit, "\(order): the headline counts those dated inside")
             #expect(vm.spanningRows.map(\.documentId) == ["spans-early", "spans-late"],

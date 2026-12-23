@@ -461,6 +461,11 @@ enum CollectionRenderingFixtures {
 ///          the app could not read is the owner's new one (answer 829): it gives the notes counted in the index, how many
 ///          could not be read, and the day. Both grow by the same 55 bytes (page 53,259 to 53,314, package 50,046 to
 ///          50,101), the sentence's change exactly. No other output prints it, and the other five pins hold
+///   1.20 — L176: the everything collection's page and package re-pinned, because "Where this came from" is in the owner's
+///          new words (answer 836). The volumes' sentence loses 36 bytes and the catalog's 5. What the app computed is said
+///          once, where the model's line and the word lists' said it twice: one sentence of 203 bytes goes with its
+///          paragraph, and the one left is 52 shorter. The page shrinks by 306 (53,314 to 53,008), 10 of them the
+///          paragraph's marks, and the package by 417 (50,101 to 49,684), 121 of them its marks. The other five pins hold
 @Suite("A collection renders the same HTML, Word, BibTeX and RIS from the same values")
 struct CollectionRenderingPinTests {
 
@@ -468,8 +473,8 @@ struct CollectionRenderingPinTests {
 
     /// Each output's SHA-256 and byte count.
     static let pins: [String: (sha256: String, bytes: Int)] = [
-        "everything.html": ("edfc83e122bf3bfe6d2e2cf16290e3f83d560ba6da58fced8cbbf88bb034ca26", 53_314),
-        "everything.docx": ("9b2d42b7d524099b769e0f167debd2c5a8058539bd9daefc6649ef443f4f3e0b", 50_101),
+        "everything.html": ("40170132e2159abb132a2a8a9a91c0963c6be9f16c7bf5659d75ebbfa90e294c", 53_008),
+        "everything.docx": ("d82246151ae6162b1077d15df5b634c5aeea197a0767c2ff2fe15d746431f271", 49_684),
         "everything.bib": ("89e6a475b67d7f9c3bce812c6dea70b17c0a03e911d93239eeb009932b255fd9", 1_603),
         "everything.ris": ("7f1ea461453a301c8238c2cdaecbccc72fbfee73af058bb8215048dd110cacb5", 1_248),
         "plain.html": ("d825a26f0ab0e869acb1433c9cf570e477f67ffc2b78b8de6bd3db9c8d730b3d", 34_062),

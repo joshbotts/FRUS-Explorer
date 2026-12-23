@@ -88,8 +88,8 @@ public enum ArchivalEdgeMeasure: String, CaseIterable, Identifiable, Sendable {
     /// coefficient this cannot be won by being small, because a partner's own breadth is in the
     /// denominator.
     case sharedVolumes
-    /// Documents the two collections jointly supplied to the volumes they share — for each
-    /// shared volume, the smaller of the two contributions, summed. Needs the usage index.
+    /// The two collections' shared documents: for each volume that cites both, the smaller of their two document counts,
+    /// summed. No document is counted for both. Needs the usage index.
     case sharedDocuments
 
     public var id: String { rawValue }
@@ -116,7 +116,7 @@ public enum ArchivalEdgeMeasure: String, CaseIterable, Identifiable, Sendable {
     /// - Parameters:
     ///   - shared: Volumes citing both.
     ///   - documents: The joint document count, `nil` when it is unknown because one side has no
-    ///     usage row (#1467) — worded as not counted, never as zero.
+    ///     usage row (#1467) — worded as not known, never as zero.
     public func detail(shared: Int, documents: Int?) -> String {
         switch self {
         case .sharedVolumes:
@@ -128,13 +128,13 @@ public enum ArchivalEdgeMeasure: String, CaseIterable, Identifiable, Sendable {
         case .sharedDocuments:
             guard let documents else {
                 return String(localized: "archival.measure.detail.documents.uncounted",
-                              defaultValue: "jointly supplied documents not counted")
+                              defaultValue: "shared documents not known")
             }
             return CountCopy.phrase(documents,
                                     one: String(localized: "archival.measure.detail.documents.one",
-                                                defaultValue: "%@ document jointly supplied"),
+                                                defaultValue: "%@ shared document"),
                                     many: String(localized: "archival.measure.detail.documents.many",
-                                                 defaultValue: "%@ documents jointly supplied"))
+                                                 defaultValue: "%@ shared documents"))
         }
     }
 }
@@ -155,6 +155,7 @@ public enum ArchivalEdgeMeasure: String, CaseIterable, Identifiable, Sendable {
 /// Version history:
 ///   1.0 — Session 2026-08-09: #765 stage 2
 ///   1.1 — 2026-11-12 (FRUS Explorer Light, S24c): moved into FRUSCoreKit, public
+///   1.2 — 2026-12-23 (row L176, the owner's answer 834): "Subject-numeric classes", where the menu said families
 public enum ArchivalUmbrellaExpansion: String, CaseIterable, Identifiable, Sendable {
     /// One `Central Files` node, like any other collection.
     case collapsed
@@ -181,10 +182,10 @@ public enum ArchivalUmbrellaExpansion: String, CaseIterable, Identifiable, Senda
             return String(localized: "archival.umbrella.decimal",
                           defaultValue: "Decimal classes")
         case .subjectNumeric:
-            // #838(5): "families", matching the rows themselves ("Inside these families",
-            // "%lld in family"). The control named one thing and the content another.
+            // Classes, as the decimal ones beside them are, and as the ranking calls both (row L176, the owner's answer 834).
+            // They were "families" (#838) while the ranking's list was headed "Inside These Families".
             return String(localized: "archival.umbrella.subjectNumeric",
-                          defaultValue: "Subject-numeric families")
+                          defaultValue: "Subject-numeric classes")
         }
     }
 }
@@ -295,8 +296,8 @@ public enum ArchivalRepositoryCategory: String, CaseIterable, Identifiable, Send
 /// The approved mock's Card-1 segmented control names 1946–60 / 1961–68 / 1969–76 / 1977–88.
 /// Three of those four are exact unions of existing eras; `1946` is not — the axis runs
 /// `1941–1947` as one war-years bucket, so a band starting in 1946 would have to split it.
-/// More importantly, the four bands leave out everything before 1946, which is **261 of the
-/// 553 volumes**. Those volumes are nearly absent from the named-collection lens (169
+/// More importantly, the four bands leave out everything before 1946. The band that holds it, through
+/// 1947, has **259 of the 553 volumes**. Those volumes are nearly absent from the named-collection lens (169
 /// collections reached, the largest supplying 1,063 documents) and dominant in the class lens
 /// (`793.94` alone supplies 4,959). That asymmetry is the thing the mock's own "unit-switch
 /// pointer" footnote is about, so the band exists and the footnote points at it.
@@ -307,6 +308,8 @@ public enum ArchivalRepositoryCategory: String, CaseIterable, Identifiable, Send
 ///         or a search lands on an era its volumes actually occupy, and so that decision can be
 ///         tested against real spans rather than asserted by name in a source scan
 ///   1.2 — 2026-11-12 (FRUS Explorer Light, S24c): moved into FRUSCoreKit, public
+///   1.3 — 2026-12-23 (L176, the owner's answer 793): the bands' counts, now that a volume stands by the years in its title
+///   1.4 — 2026-12-23 (L176, the owner's answer 834): ``inSentence``
 public struct ArchivalEraBand: Identifiable, Sendable, Equatable, Hashable {
 
     /// Position in ``all``; also `id`.
@@ -334,6 +337,15 @@ public struct ArchivalEraBand: Identifiable, Sendable, Equatable, Hashable {
         return "\(startYear)–\(endYear)"
     }
 
+    /// The era inside a sentence, after "the volumes for": "1948–1960", and "1947 or earlier" for the open-ended first
+    /// one, whose ``title`` can't stand there ("source notes in Through 1947").
+    public var inSentence: String {
+        index == 0
+            ? String(format: String(localized: "archival.plate.ranking.era.first %@",
+                                    defaultValue: "%@ or earlier"), String(endYear))
+            : title
+    }
+
     /// Whether a coverage midpoint falls inside this band.
     public func contains(midpointYear: Int) -> Bool {
         eraIndices.contains(CollectionRelations.eraIndex(forMidpointYear: midpointYear))
@@ -341,7 +353,7 @@ public struct ArchivalEraBand: Identifiable, Sendable, Equatable, Hashable {
 
     /// The bands a year range OVERLAPS (#835).
     ///
-    /// Overlap, not containment: the first band runs 1861–1947 and holds 261 of the 553 volumes,
+    /// Overlap, not containment: the first band runs 1861–1947 and holds 259 of the 553 volumes,
     /// so "the band starts inside the range" would drop it for any range beginning after 1861 —
     /// silently discarding almost half the series.
     ///
@@ -389,7 +401,7 @@ public struct ArchivalEraBand: Identifiable, Sendable, Equatable, Hashable {
 
     /// The five bands, earliest first.
     ///
-    /// Volume counts over the shipped manifest: 261 / 120 / 64 / 66 / 41.
+    /// Volume counts over the shipped manifest: 259 / 122 / 64 / 66 / 42 (2026-12-23).
     public static let all: [ArchivalEraBand] = [
         ArchivalEraBand(index: 0, eraIndices: 0...8),    // 1861–1947
         ArchivalEraBand(index: 1, eraIndices: 9...12),   // 1948–1960

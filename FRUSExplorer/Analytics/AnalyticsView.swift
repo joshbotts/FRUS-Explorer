@@ -198,6 +198,16 @@ struct SavedAnalyticsQuery: Codable, Identifiable, Equatable {
 ///          open, and no longer asks for a volume to be indexed
 ///   1.22 — 2026-12-22 (row L172, the owner's answer 836): the exported figure's bars are the screen's (`termSegments`),
 ///         so a figure saved under Occurrences draws occurrences, where it drew documents
+///   1.23 — 2026-12-23 (row L176, the owner's answer 836): its sentences with a term, a year or a count are
+///         `CorpusAnalyticsCopy`'s; an empty chart by month or day says what isn't there, not that dates lack a month or
+///         a day; occurrences are called that in the legend, in the table and by VoiceOver; the heading is the saved
+///         file's title; the line on volumes is out of the scope's; and a failed index gets a sentence, not its error
+///   1.24 — 2026-12-23 (row L176, the owner's answer 836): a line, and the curve over the bars, drops to zero where the
+///         volumes hold documents and none matches, and breaks where they hold none (the kit's `ChartLine`); a chart by
+///         decade runs its axis over whole decades, and says that it counts them when the years chosen cut one; and its
+///         bars, which weren't drawn, are (`WholeDecades.bar(_:)`)
+///   1.25 — 2026-12-23 (row L176, the owner's answer 866): an axis of shares writes its numbers in full, and VoiceOver reads a
+///         share under 1% to two figures, where both cut every share to one decimal
 struct AnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -270,7 +280,8 @@ struct AnalyticsView: View {
     /// A human-readable export failure, surfaced in an alert (the word-cloud exporter swallows these).
     @State private var exportError: String?
     @State private var isLoading = false
-    @State private var errorMessage: String? = nil
+    /// Whether the last load threw: the index didn't answer (`CorpusAnalyticsCopy.indexDidNotAnswer(comparing:)`).
+    @State private var loadFailed = false
     /// What the chart/table control holds. Gates read ``viewMode``, the mode on screen (#1583).
     @State private var selectedViewMode: AnalyticsViewMode = .chart
     @State private var chartAxis: AnalyticsChartAxis = .byYear
@@ -330,6 +341,10 @@ struct AnalyticsView: View {
     /// Corpus document totals per decade bucket — the By-Decade `% of documents`
     /// denominator (CA-4). Fetched alongside `documentTotalsByYear`.
     @State private var documentTotalsByDecade: [Int: Int] = [:]
+
+    /// The months and the days the volumes counted hold documents from (row L176): where a line by month or by day stands
+    /// at zero, and where it breaks. By year and by decade the two totals above say it.
+    @State private var datedPeriods = CorpusAnalyticsService.DatedPeriods()
 
     /// Global default colored-series count, mirrored from Display settings.
     @AppStorage(ChartSeriesPalette.storageKey) private var defaultSeriesCount = ChartSeriesPalette.defaultCount
@@ -469,6 +484,71 @@ struct AnalyticsView: View {
         yearRangeStart != 1861 || yearRangeEnd != corpusMaxYear
     }
 
+    /// The years chosen.
+    private var chosenYears: ClosedRange<Int> { yearRangeStart...yearRangeEnd }
+
+    /// Whether the chart is by decade and the years the reader chose start or end partway through one. Every mark by
+    /// decade counts its ten years, so the chart then says that it holds years outside them (row L176).
+    private var decadesAreCut: Bool {
+        chartAxis == .byDecade && yearRangeIsCustom && WholeDecades.areCut(by: chosenYears)
+    }
+
+    // MARK: - Lines (row L176)
+
+    /// One term's line by year or by decade, with the zeros and the breaks between its matches (the kit's `ChartLine`).
+    ///
+    /// - Parameter term: A committed term.
+    /// - Returns: The points, each period with a match among them.
+    private func periodLine(for term: String) -> [ChartLinePoint<Int>] {
+        let byDecade = chartAxis == .byDecade
+        let years = byDecade ? WholeDecades.covering(chosenYears) : chosenYears
+        let counted = byDecade
+            ? filteredDecadeData(for: term).map { ($0.decadeStart, $0.count) }
+            : filteredYearData(for: term).map { ($0.year, $0.count) }
+        let totals = byDecade ? documentTotalsByDecade : documentTotalsByYear
+        return ChartLine.points(counted: Dictionary(counted, uniquingKeysWith: +),
+                                held: totals.filter { $0.value > 0 && years.contains($0.key) }.keys,
+                                step: byDecade ? 10 : 1)
+    }
+
+    /// A point of a line by month or by day, with its place on the axis.
+    private struct DatedLinePoint: Identifiable {
+        /// The point.
+        let point: ChartLinePoint<Int>
+        /// Where it stands.
+        let date: Date
+        var id: Int { point.period }
+    }
+
+    /// One term's line by month or by day, as ``periodLine(for:)`` is by year.
+    ///
+    /// - Parameter term: A committed term.
+    /// - Returns: The points, in order.
+    private func datedLine(for term: String) -> [DatedLinePoint] {
+        let start = exportDateDomain.lowerBound
+        if chartAxis == .byMonth {
+            let rows = filteredMonthData(for: term).compactMap { row in PeriodNumber.month(of: row.label).map { ($0, row) } }
+            let places = Dictionary(rows.map { ($0.0, $0.1.date) }, uniquingKeysWith: { first, _ in first })
+            let calendar = Calendar(identifier: .gregorian)
+            return ChartLine.points(counted: Dictionary(rows.map { ($0.0, $0.1.count) }, uniquingKeysWith: +),
+                                    held: datedPeriods.months.filter((yearRangeStart * 12...yearRangeEnd * 12 + 11).contains))
+                .map { DatedLinePoint(point: $0, date: places[$0.period]
+                    ?? calendar.date(from: PeriodNumber.components(ofMonth: $0.period)) ?? start) }
+        }
+        let rows = filteredDayData(for: term).compactMap { row in PeriodNumber.day(of: row.label).map { ($0, row) } }
+        let places = Dictionary(rows.map { ($0.0, $0.1.date) }, uniquingKeysWith: { first, _ in first })
+        let days = (PeriodNumber.day(of: "\(yearRangeStart)-01-01") ?? 0)...(PeriodNumber.day(of: "\(yearRangeEnd)-12-31") ?? 0)
+        return ChartLine.points(counted: Dictionary(rows.map { ($0.0, $0.1.count) }, uniquingKeysWith: +),
+                                held: datedPeriods.days.filter(days.contains),
+                                bridging: ChartLine.bridgedDays(across: days))
+            // A zero's place is counted from the chart's first day. The hour a clock change moves it can't be seen.
+            .map { DatedLinePoint(point: $0, date: places[$0.period]
+                ?? start.addingTimeInterval(Double($0.period - days.lowerBound) * 86_400)) }
+    }
+
+    /// The name of the value that keeps one stretch of a line apart from the next, which no legend and no reader sees.
+    private static let stretchLabel = String(localized: "analytics.chart.line.stretch", defaultValue: "Stretch")
+
     /// `true` when the normalization toggle applies to the active axis — the date-based
     /// By-Year / By-Decade axes, which have a per-period corpus denominator. The kit's rule
     /// (`CorpusAnalyticsExport.normalizationApplies(to:)`, row Copy-1b), which the export reads too.
@@ -562,16 +642,6 @@ struct AnalyticsView: View {
     private var compareColorScale: (domain: [String], range: [Color]) {
         (committedTerms, committedTerms.indices.map { ChartSeriesPalette.color(at: $0) })
     }
-
-    /// The chart heading's quoted term(s): `"term"` for one, `"a", "b"` for a comparison. A term that is one phrase
-    /// is quoted once, without its own marks (`CorpusAnalyticsExport.headingTerms(_:)`, #1761, row Copy-1b).
-    private var chartHeadingTerms: String {
-        CorpusAnalyticsExport.headingTerms(committedTerms)
-    }
-
-    /// The single committed term as a sentence quotes it: a phrase without its own marks, so the By Subseries and By
-    /// Volume headings and the empty state read “long telegram”, not “"long telegram"” (#1761, the rule of #1726).
-    private var quotedTerm: String { PinnedResultBase.quotable(committedTerm) }
 
     /// One committed term's By-Year data, filtered to the active year range.
     private func filteredYearData(for term: String) -> [YearFrequency] {
@@ -713,14 +783,24 @@ struct AnalyticsView: View {
             terms: committedTerms, axis: chartAxis, scopeLabel: scopeLabel,
             indexedVolumes: appState.indexedVolumes, yearRange: yearRangeStart...yearRangeEnd,
             isNormalized: isNormalized, normalizationMode: effectiveNormalizationMode, unit: valueUnit,
-            showsFitLine: showFitLine)
+            showsFitLine: showFitLine, decadesAreCut: decadesAreCut)
     }
 
-    /// The export's figure title — the quoted term(s) and the active grouping, matching the heading
-    /// shown above the chart (`CorpusAnalyticsExport.figureTitle(terms:axis:)`).
+    /// The heading over the chart, and the title of what it saves: the quoted term(s) and the active grouping
+    /// (`CorpusAnalyticsExport.figureTitle(terms:axis:locale:)`), which is the rule for a phrase's own marks too (#1761).
     private var exportFigureTitle: String {
         CorpusAnalyticsExport.figureTitle(terms: committedTerms, axis: chartAxis)
     }
+
+    /// The heading over the chart, which every section draws.
+    private var chartHeading: some View {
+        Text(exportFigureTitle)
+            .font(.headline)
+            .padding(.horizontal)
+    }
+
+    /// Whether a scope narrows the volumes this screen counts.
+    private var isScoped: Bool { scopeVolumeIds != nil }
 
     /// The data table behind the active chart (D3), or `nil` when nothing is committed.
     ///
@@ -812,23 +892,14 @@ struct AnalyticsView: View {
             switch chartAxis {
             case .byYear, .byDecade:
                 compareIntChart(
-                    seriesByTerm: committedTerms.map { term in
-                        chartAxis == .byYear
-                            ? (term: term, points: filteredYearData(for: term).map { (period: $0.year, count: $0.count) })
-                            : (term: term, points: filteredDecadeData(for: term).map { (period: $0.decadeStart, count: $0.count) })
-                    },
+                    lines: committedTerms.map { (term: $0, line: periodLine(for: $0)) },
                     xLabel: xLabel,
-                    xDomain: yearRangeStart...yearRangeEnd,
                     totals: chartAxis == .byYear ? documentTotalsByYear : documentTotalsByDecade,
                     decadeStride: chartAxis == .byDecade
                 )
             default:
                 compareDateChart(
-                    seriesByTerm: committedTerms.map { term in
-                        chartAxis == .byMonth
-                            ? (term: term, points: filteredMonthData(for: term).map { (date: $0.date, count: $0.count) })
-                            : (term: term, points: filteredDayData(for: term).map { (date: $0.date, count: $0.count) })
-                    },
+                    lines: committedTerms.map { (term: $0, line: datedLine(for: $0)) },
                     xLabel: xLabel,
                     xDomain: exportDateDomain
                 )
@@ -847,9 +918,7 @@ struct AnalyticsView: View {
                     singleTermDateChart(
                         segments: coloring.segments,
                         scale: sourceScale(coloring.series),
-                        fitPoints: chartAxis == .byYear
-                            ? filteredYearData.map { (period: $0.year, count: $0.count) }
-                            : filteredDecadeData.map { (period: $0.decadeStart, count: $0.count) },
+                        curve: periodLine(for: committedTerm),
                         totals: chartAxis == .byYear ? documentTotalsByYear : documentTotalsByDecade,
                         xLabel: xLabel,
                         sourceTitles: titles,
@@ -861,10 +930,7 @@ struct AnalyticsView: View {
                 // Month/Day single-term: one series, so the compare builder renders it identically
                 // without the per-volume coloring those axes never had.
                 compareDateChart(
-                    seriesByTerm: [(term: committedTerm,
-                                    points: (chartAxis == .byMonth
-                                             ? filteredMonthData.map { (date: $0.date, count: $0.count) }
-                                             : filteredDayData.map { (date: $0.date, count: $0.count) }))],
+                    lines: [(term: committedTerm, line: datedLine(for: committedTerm))],
                     xLabel: xLabel,
                     xDomain: exportDateDomain
                 )
@@ -889,7 +955,7 @@ struct AnalyticsView: View {
         let canvas = AnalyticsFigureCanvas(provenance: provenance) { exportFigureChart }
         guard let data = AnalyticsFigureExporter.render(canvas, format: format) else {
             exportError = String(localized: "analytics.export.error.render",
-                                 defaultValue: "The figure could not be rendered.")
+                                 defaultValue: "The app couldn’t draw the figure. Try again.")
             return
         }
         let filename = AnalyticsExportDelivery.filenameStem(title: provenance.figureTitle, date: provenance.exportDate)
@@ -1313,9 +1379,11 @@ struct AnalyticsView: View {
                 }
             }
             .buttonStyle(.borderless)
+            // The reasons are in the ⓘ since row L176, on every platform; they were in this help, which only a
+            // pointer finds.
             .help(String(
                 localized: "analytics.handoff.help.v3",
-                defaultValue: "Switch to Search with this term — and, if you narrowed the years of a date-based view, those years — to see the matching documents. The count is Search’s: it takes in a document whose dates overlap the years, even one the chart places before them, and leaves out an undated one, which the chart places in its volume’s first year. Search opens over document text only, with your own notes and summaries left out."
+                defaultValue: "Open these documents in Search. Search’s count can differ from the chart’s, and the ⓘ says why."
             ))
 
             // Dispersion belongs here, beside the link's count, and NOT under a chart's totals
@@ -1541,7 +1609,7 @@ struct AnalyticsView: View {
     /// Footnote under the filter row on the categorical axes, explaining the dimmed year chip.
     private var categoricalYearNote: some View {
         Text(String(localized: "analytics.yearRange.categoricalNote",
-                    defaultValue: "The year range applies to the time views; the breakdowns show the whole span."))
+                    defaultValue: "By Subseries and By Volume count every year, whatever years you’ve chosen."))
             .font(.caption2)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1637,12 +1705,10 @@ struct AnalyticsView: View {
         if isLoading {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if let err = errorMessage {
-            ContentUnavailableView(
-                String(localized: "analytics.error.title", defaultValue: "Error"),
-                systemImage: "exclamationmark.triangle",
-                description: Text(err)
-            )
+        } else if loadFailed {
+            let message = CorpusAnalyticsCopy.indexDidNotAnswer(comparing: isComparing)
+            ContentUnavailableView(message.title, systemImage: "exclamationmark.triangle",
+                                   description: Text(message.detail))
         } else if committedTerm.isEmpty {
             ContentUnavailableView(
                 String(localized: "analytics.prompt.title", defaultValue: "Enter a Term"),
@@ -1662,16 +1728,8 @@ struct AnalyticsView: View {
                 )
             )
         } else if isAllResultDataEmpty {
-            ContentUnavailableView(
-                String(localized: "analytics.empty.title", defaultValue: "No Results"),
-                systemImage: "chart.bar",
-                description: Text(isComparing
-                    ? String(localized: "analytics.empty.detail.compare",
-                             defaultValue: "None of these terms match any indexed documents.")
-                    : SemanticMapPlateScope.insideQuotes(String(
-                        localized: "analytics.empty.detail",
-                        defaultValue: "No indexed documents match “\(quotedTerm)”.")))
-            )
+            let message = CorpusAnalyticsCopy.noResults(terms: committedTerms, scoped: isScoped)
+            ContentUnavailableView(message.title, systemImage: "chart.bar", description: Text(message.detail))
         } else {
             // A comparison is chart-only, since the table shows a single term (D1 review fix), and
             // the view-mode toggle is disabled while comparing: `viewMode` is `.chart` then (#1583).
@@ -1781,18 +1839,14 @@ struct AnalyticsView: View {
                         .lineLimit(1)
                     // Same unit-less raw total as the exported figure's legend — labelled here too,
                     // so the screen and the figure agree.
-                    Text(segmentLegendLabel(total: s.total))
+                    Text(CorpusAnalyticsCopy.legendCount(s.total, unit: valueUnit))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.tertiary)
                     Spacer(minLength: 0)
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel(Text(CountCopy.phrase(s.total,
-                                                          one: String(localized: "analytics.chart.source.legend.a11y.one",
-                                                                      defaultValue: "%2$@, %1$@ document"),
-                                                          many: String(localized: "analytics.chart.source.legend.a11y.many",
-                                                                       defaultValue: "%2$@, %1$@ documents"),
-                                                          then: [sourceTitle(s.key)])))
+                .accessibilityLabel(Text(CorpusAnalyticsCopy.legendAccessibilityLabel(
+                    volume: sourceTitle(s.key), total: s.total, unit: valueUnit)))
             }
         }
         .padding(.horizontal)
@@ -1870,7 +1924,7 @@ struct AnalyticsView: View {
             if isNormalized {
                 AxisValueLabel {
                     if let percent = value.as(Double.self) {
-                        Text(verbatim: "\(percent.formatted(.number.precision(.fractionLength(0...1))))%")
+                        Text(verbatim: "\(AnalyticsChartTables.axisShare(percent))%")
                     }
                 }
             } else {
@@ -1886,19 +1940,18 @@ struct AnalyticsView: View {
             return String(
                 format: String(localized: "analytics.chart.source.share.a11y %@",
                                defaultValue: "%@ percent of documents"),
-                plotted.formatted(.number.precision(.fractionLength(0...1))))
+                AnalyticsChartTables.formatShare(plotted))
         }
         return valueUnit.accessibilityPhrase(count: count)
     }
 
     /// Caption disclosing the active normalization mode beneath the By-Year / By-Decade
-    /// charts. Only shown when `% of documents` is active; names the denominator and
-    /// repeats the standing selective-corpus caveat (only indexed volumes are counted).
+    /// charts. Only shown when `% of documents` is active; says what is divided by what, over the
+    /// volumes counted (`CorpusAnalyticsCopy.shareCaption(byDecade:scoped:)`).
     @ViewBuilder
     private var normalizationCaption: some View {
         if isNormalized {
-            Text(String(localized: "analytics.normalize.caption",
-                        defaultValue: "Share of indexed documents per period. Only downloaded, indexed volumes are counted, so this is a share of your local corpus, not the entire FRUS series."))
+            Text(CorpusAnalyticsCopy.shareCaption(byDecade: chartAxis == .byDecade, scoped: isScoped))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1917,16 +1970,16 @@ struct AnalyticsView: View {
     /// - Parameters:
     ///   - segments: The stacked per-(period, source) segments.
     ///   - scale: The color scale's domain and range.
-    ///   - fitPoints: The per-period totals backing the smoothed fit line.
+    ///   - curve: The line through the bars' tops, at zero and broken where there is no bar.
     ///   - totals: The corpus denominator for the axis.
     ///   - xLabel: The x-axis title.
     ///   - sourceTitles: Series key → display title, resolved by the caller.
-    ///   - decadeStride: Whether to tick the x-axis every ten years.
-    ///   - showsFitLine: Whether to overlay the smoothed trend line.
+    ///   - decadeStride: Whether the marks are decades', whose axis runs over whole ones.
+    ///   - showsFitLine: Whether to draw the curve.
     private func singleTermDateChart(
         segments: [SourceSegment],
         scale: (domain: [String], range: [Color]),
-        fitPoints: [(period: Int, count: Int)],
+        curve: [ChartLinePoint<Int>],
         totals: [Int: Int],
         xLabel: String,
         sourceTitles: [String: String],
@@ -1939,11 +1992,7 @@ struct AnalyticsView: View {
                 // total; a period with a missing/zero total is omitted (divide-by-zero guard). Raw
                 // mode plots the count unchanged.
                 if let y = normalizedValue(count: seg.count, period: seg.period, totals: totals) {
-                    BarMark(
-                        x: .value(xLabel, seg.period),
-                        y: .value(valueAxisLabel, y),
-                        width: decadeStride ? .ratio(0.8) : .automatic
-                    )
+                    periodBar(seg.period, value: y, xLabel: xLabel, byDecade: decadeStride)
                     .foregroundStyle(by: .value(
                         String(localized: "analytics.chart.source.series", defaultValue: "Volume"),
                         seg.seriesKey
@@ -1953,23 +2002,27 @@ struct AnalyticsView: View {
                 }
             }
             if showsFitLine {
-                ForEach(fitPoints, id: \.period) { point in
-                    if let y = normalizedValue(count: point.count, period: point.period, totals: totals) {
-                        LineMark(x: .value(xLabel, point.period), y: .value(valueAxisLabel, y))
-                            .interpolationMethod(.catmullRom)
+                ForEach(curve, id: \.period) { point in
+                    if let y = normalizedValue(count: point.value, period: point.period, totals: totals) {
+                        LineMark(x: .value(xLabel, point.period), y: .value(valueAxisLabel, y),
+                                 series: .value(Self.stretchLabel, point.run))
+                            // Not Catmull–Rom, which rises over the bars it joins and would dip below zero.
+                            .interpolationMethod(.monotone)
                             .foregroundStyle(Color.primary.opacity(0.5))
+                            .accessibilityLabel(Text(verbatim: "\(point.period)"))
+                            .accessibilityValue(Text(sourceValueA11y(count: point.value, plotted: y)))
+                            // VoiceOver reads the periods with a match, as it did.
+                            .accessibilityHidden(!point.isCounted)
                     }
                 }
             }
         }
         .chartForegroundStyleScale(domain: scale.domain, range: scale.range)
         .chartLegend(.hidden)
-        .chartXScale(domain: yearRangeStart...yearRangeEnd)
+        .chartXScale(domain: decadeStride ? WholeDecades.axis(for: chosenYears) : chosenYears)
         .chartXAxis {
             if decadeStride {
-                AxisMarks(values: .stride(by: 10)) { _ in
-                    AxisGridLine(); AxisTick(); AxisValueLabel(format: integerNoGroupingFormat)
-                }
+                decadeAxisMarks
             } else {
                 AxisMarks { _ in
                     AxisGridLine(); AxisTick(); AxisValueLabel(format: integerNoGroupingFormat)
@@ -1985,6 +2038,33 @@ struct AnalyticsView: View {
         .onChange(of: scrubSelection) { _, range in
             guard let range else { return }
             commitScrub(range, decadeStride: decadeStride)
+        }
+    }
+
+    /// One bar of a year, or of a decade, whose width is in years (`WholeDecades.bar(_:)`).
+    ///
+    /// - Parameters:
+    ///   - period: The year, or the decade's first.
+    ///   - value: The bar's height.
+    ///   - xLabel: The axis's name.
+    ///   - byDecade: Whether the bar is a decade's.
+    @ChartContentBuilder
+    private func periodBar(_ period: Int, value: Double, xLabel: String, byDecade: Bool) -> some ChartContent {
+        if byDecade {
+            BarMark(x: .value(xLabel, WholeDecades.bar(period)), y: .value(valueAxisLabel, value))
+        } else {
+            BarMark(x: .value(xLabel, period), y: .value(valueAxisLabel, value))
+        }
+    }
+
+    /// The x-axis of a chart by decade: a line and a label at each decade's first year. Where there isn't room for every
+    /// label, as on an iPhone with every year shown, it leaves some out; by default it cut each to "18…".
+    @AxisContentBuilder
+    private var decadeAxisMarks: some AxisContent {
+        AxisMarks(values: WholeDecades.firstYears(in: chosenYears)) { _ in
+            AxisGridLine()
+            AxisTick()
+            AxisValueLabel(format: integerNoGroupingFormat, collisionResolution: .greedy)
         }
     }
 
@@ -2044,7 +2124,7 @@ struct AnalyticsView: View {
                     // the image: they read the legend as the plotted quantity and mis-scale every
                     // claim about which volume drives the trend. Naming the unit is enough; the
                     // number itself is the right one to show (a share per source would not sum).
-                    Text(segmentLegendLabel(total: s.total))
+                    Text(CorpusAnalyticsCopy.legendCount(s.total, unit: valueUnit))
                         .font(.system(size: 10).monospacedDigit())
                         .foregroundStyle(Color.black.opacity(0.45))
                     Spacer(minLength: 0)
@@ -2057,23 +2137,33 @@ struct AnalyticsView: View {
 
     /// Per-term line chart over an Int period axis (By-Year / By-Decade) for compare mode: one line
     /// per committed term colored by term, y respecting the active (compare-defaulted %) normalization.
-    private func compareIntChart(seriesByTerm: [(term: String, points: [(period: Int, count: Int)])],
-                                 xLabel: String, xDomain: ClosedRange<Int>, totals: [Int: Int],
-                                 decadeStride: Bool) -> some View {
+    /// Each line comes from ``periodLine(for:)``, so it is at zero where nothing matched and broken where
+    /// there was nothing to match; a period with nothing on either side of it is a dot.
+    private func compareIntChart(lines: [(term: String, line: [ChartLinePoint<Int>])],
+                                 xLabel: String, totals: [Int: Int], decadeStride: Bool) -> some View {
         Chart {
-            ForEach(seriesByTerm, id: \.term) { series in
-                ForEach(series.points, id: \.period) { pt in
-                    if let y = normalizedValue(count: pt.count, period: pt.period, totals: totals) {
-                        LineMark(x: .value(xLabel, pt.period), y: .value(valueAxisLabel, y))
+            ForEach(lines, id: \.term) { series in
+                ForEach(series.line, id: \.period) { pt in
+                    if let y = normalizedValue(count: pt.value, period: pt.period, totals: totals) {
+                        LineMark(x: .value(xLabel, pt.period), y: .value(valueAxisLabel, y),
+                                 series: .value(Self.stretchLabel, "\(series.term)/\(pt.run)"))
                             .foregroundStyle(by: .value(
                                 String(localized: "analytics.chart.term.series", defaultValue: "Term"), series.term))
                             // L21 (IPS-3): a pattern as well as a colour, keyed by the same value so
                             // the legend draws one entry per term with both.
                             .lineStyle(by: .value(
                                 String(localized: "analytics.chart.term.series", defaultValue: "Term"), series.term))
-                            .interpolationMethod(.catmullRom)
+                            .interpolationMethod(.monotone)
                             .accessibilityLabel(Text(verbatim: "\(series.term), \(pt.period)"))
-                            .accessibilityValue(Text(sourceValueA11y(count: pt.count, plotted: y)))
+                            .accessibilityValue(Text(sourceValueA11y(count: pt.value, plotted: y)))
+                            .accessibilityHidden(!pt.isCounted)
+                        if pt.isAlone {
+                            PointMark(x: .value(xLabel, pt.period), y: .value(valueAxisLabel, y))
+                                .foregroundStyle(by: .value(
+                                    String(localized: "analytics.chart.term.series", defaultValue: "Term"), series.term))
+                                .symbolSize(20)
+                                .accessibilityHidden(true)
+                        }
                     }
                 }
             }
@@ -2081,11 +2171,11 @@ struct AnalyticsView: View {
         .chartForegroundStyleScale(domain: compareColorScale.domain, range: compareColorScale.range)
         .chartLineStyleScale(domain: compareLineStyleScale.domain, range: compareLineStyleScale.range)
         .chartLegend(.visible)
-        .chartXScale(domain: xDomain)
+        .chartXScale(domain: decadeStride ? WholeDecades.axis(for: chosenYears) : chosenYears)
         .chartYAxis { valueAxisMarks }
         .chartXAxis {
             if decadeStride {
-                AxisMarks(values: .stride(by: 10)) { _ in AxisGridLine(); AxisTick(); AxisValueLabel(format: integerNoGroupingFormat) }
+                decadeAxisMarks
             } else {
                 AxisMarks { _ in AxisGridLine(); AxisTick(); AxisValueLabel(format: integerNoGroupingFormat) }
             }
@@ -2105,22 +2195,32 @@ struct AnalyticsView: View {
     }
 
     /// Per-term line chart over a Date axis (By-Month / By-Day) for compare mode. These axes have no
-    /// corpus denominator, so values are raw counts; one line per committed term, colored by term.
-    private func compareDateChart(seriesByTerm: [(term: String, points: [(date: Date, count: Int)])],
+    /// corpus denominator, so values are raw counts; one line per committed term, colored by term, with
+    /// its zeros and breaks (``datedLine(for:)``).
+    private func compareDateChart(lines: [(term: String, line: [DatedLinePoint])],
                                   xLabel: String, xDomain: ClosedRange<Date>) -> some View {
         Chart {
-            ForEach(seriesByTerm, id: \.term) { series in
-                ForEach(series.points, id: \.date) { pt in
+            ForEach(lines, id: \.term) { series in
+                ForEach(series.line) { pt in
                     LineMark(x: .value(xLabel, pt.date),
-                             y: .value(valueAxisLabel, pt.count))
+                             y: .value(valueAxisLabel, pt.point.value),
+                             series: .value(Self.stretchLabel, "\(series.term)/\(pt.point.run)"))
                         .foregroundStyle(by: .value(
                             String(localized: "analytics.chart.term.series", defaultValue: "Term"), series.term))
                         // L21 (IPS-3): as in `compareIntChart`.
                         .lineStyle(by: .value(
                             String(localized: "analytics.chart.term.series", defaultValue: "Term"), series.term))
-                        .interpolationMethod(.catmullRom)
+                        .interpolationMethod(.monotone)
                         .accessibilityLabel(Text(verbatim: series.term))
-                        .accessibilityValue(Text(verbatim: pt.count.formatted()))
+                        .accessibilityValue(Text(verbatim: pt.point.value.formatted()))
+                        .accessibilityHidden(!pt.point.isCounted)
+                    if pt.point.isAlone {
+                        PointMark(x: .value(xLabel, pt.date), y: .value(valueAxisLabel, pt.point.value))
+                            .foregroundStyle(by: .value(
+                                String(localized: "analytics.chart.term.series", defaultValue: "Term"), series.term))
+                            .symbolSize(20)
+                            .accessibilityHidden(true)
+                    }
                 }
             }
         }
@@ -2134,26 +2234,23 @@ struct AnalyticsView: View {
         .padding(.horizontal)
     }
 
-    // MARK: - Year Chart
-
-    /// A legend entry's total, in the unit the segments are actually counted in (#1305).
+    /// The curve over a single term's chart by month or by day, at zero and broken where the chart has no mark.
     ///
-    /// The string was a hardcoded "N docs" in both the on-screen legend and the exported figure.
-    /// Under Occurrences that labelled occurrence counts as documents — in the one place a reader
-    /// looks to learn what the colours mean.
-    private func segmentLegendLabel(total: Int) -> String {
-        valueUnit == .occurrences
-            ? CountCopy.phrase(total,
-                               one: String(localized: "analytics.figure.legend.occurrences.one",
-                                           defaultValue: "%@ mention"),
-                               many: String(localized: "analytics.figure.legend.occurrences.many",
-                                            defaultValue: "%@ mentions"))
-            : CountCopy.phrase(total,
-                               one: String(localized: "analytics.figure.legend.docs.one",
-                                           defaultValue: "%@ doc"),
-                               many: String(localized: "analytics.figure.legend.docs.many",
-                                            defaultValue: "%@ docs"))
+    /// - Parameters:
+    ///   - xLabel: The axis's name.
+    ///   - color: The curve's color.
+    @ChartContentBuilder
+    private func datedCurve(xLabel: String, color: Color) -> some ChartContent {
+        ForEach(datedLine(for: committedTerm)) { pt in
+            LineMark(x: .value(xLabel, pt.date), y: .value(valueAxisLabel, pt.point.value),
+                     series: .value(Self.stretchLabel, pt.point.run))
+                .interpolationMethod(.monotone)
+                .foregroundStyle(color)
+                .accessibilityHidden(!pt.point.isCounted)
+        }
     }
+
+    // MARK: - Year Chart
 
     private var yearChartSection: some View {
         let data = filteredYearData
@@ -2162,20 +2259,12 @@ struct AnalyticsView: View {
         let coloring = termSegments
         let scale = sourceScale(coloring.series)
         return VStack(alignment: .leading, spacing: 8) {
-            Text(
-                String(localized: "analytics.chart.year.heading",
-                       defaultValue: "\(chartHeadingTerms) \u{2014} by Year")
-            )
-            .font(.headline)
-            .padding(.horizontal)
+            chartHeading
 
             if isComparing {
                 compareIntChart(
-                    seriesByTerm: committedTerms.map { term in
-                        (term: term, points: filteredYearData(for: term).map { (period: $0.year, count: $0.count) })
-                    },
+                    lines: committedTerms.map { (term: $0, line: periodLine(for: $0)) },
                     xLabel: String(localized: "analytics.axis.year", defaultValue: "Year"),
-                    xDomain: yearRangeStart...yearRangeEnd,
                     totals: documentTotalsByYear,
                     decadeStride: false
                 )
@@ -2193,7 +2282,7 @@ struct AnalyticsView: View {
             singleTermDateChart(
                 segments: coloring.segments,
                 scale: scale,
-                fitPoints: data.map { (period: $0.year, count: $0.count) },
+                curve: periodLine(for: committedTerm),
                 totals: documentTotalsByYear,
                 xLabel: String(localized: "analytics.axis.year", defaultValue: "Year"),
                 sourceTitles: resolvedSourceTitles(coloring.series),
@@ -2227,20 +2316,12 @@ struct AnalyticsView: View {
         let coloring = termSegments
         let scale = sourceScale(coloring.series)
         return VStack(alignment: .leading, spacing: 8) {
-            Text(
-                String(localized: "analytics.chart.decade.heading",
-                       defaultValue: "\(chartHeadingTerms) \u{2014} by Decade")
-            )
-            .font(.headline)
-            .padding(.horizontal)
+            chartHeading
 
             if isComparing {
                 compareIntChart(
-                    seriesByTerm: committedTerms.map { term in
-                        (term: term, points: filteredDecadeData(for: term).map { (period: $0.decadeStart, count: $0.count) })
-                    },
+                    lines: committedTerms.map { (term: $0, line: periodLine(for: $0)) },
                     xLabel: String(localized: "analytics.axis.decade", defaultValue: "Decade"),
-                    xDomain: yearRangeStart...yearRangeEnd,
                     totals: documentTotalsByDecade,
                     decadeStride: true
                 )
@@ -2248,6 +2329,7 @@ struct AnalyticsView: View {
                                    labelColumn: 1, valueColumn: 5,
                                    splitBySeriesColumn: 0)
                 normalizationCaption.padding(.horizontal)
+                wholeDecadesNote(inTable: false).padding(.horizontal)
             } else {
             if !coloring.series.isEmpty {
                 sourceLegend(coloring.series)
@@ -2257,7 +2339,7 @@ struct AnalyticsView: View {
             singleTermDateChart(
                 segments: coloring.segments,
                 scale: scale,
-                fitPoints: data.map { (period: $0.decadeStart, count: $0.count) },
+                curve: periodLine(for: committedTerm),
                 totals: documentTotalsByDecade,
                 xLabel: String(localized: "analytics.axis.decade", defaultValue: "Decade"),
                 sourceTitles: resolvedSourceTitles(coloring.series),
@@ -2277,9 +2359,26 @@ struct AnalyticsView: View {
 
             totalsFootnote(filtered: totalFiltered, total: totalAll)
                 .padding(.horizontal)
+
+            wholeDecadesNote(inTable: false)
+                .padding(.horizontal)
             }
         }
         .padding(.vertical)
+    }
+
+    /// Under a chart by decade, and over its table, when the years chosen start or end partway through one: that it
+    /// counts whole decades (``decadesAreCut``).
+    ///
+    /// - Parameter inTable: Whether it stands over the table.
+    @ViewBuilder
+    private func wholeDecadesNote(inTable: Bool) -> some View {
+        if decadesAreCut {
+            Text(CorpusAnalyticsCopy.wholeDecades(outside: chosenYears, inTable: inTable))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     // MARK: - Month Chart
@@ -2292,21 +2391,14 @@ struct AnalyticsView: View {
         let startDate = cal.date(from: DateComponents(year: yearRangeStart, month: 1, day: 1)) ?? .distantPast
         let endDate   = cal.date(from: DateComponents(year: yearRangeEnd,  month: 12, day: 31)) ?? .distantFuture
         return VStack(alignment: .leading, spacing: 8) {
-            Text(
-                String(localized: "analytics.chart.month.heading",
-                       defaultValue: "\(chartHeadingTerms) \u{2014} by Month")
-            )
-            .font(.headline)
-            .padding(.horizontal)
+            chartHeading
 
             if isComparing {
-                let series = committedTerms.map { term in
-                    (term: term, points: filteredMonthData(for: term).map { (date: $0.date, count: $0.count) })
-                }
-                if series.allSatisfy({ $0.points.isEmpty }) {
-                    noMonthDataNotice.padding(.horizontal)
+                if committedTerms.allSatisfy({ filteredMonthData(for: $0).isEmpty }) {
+                    nothingInYearsNotice(anyDated: committedTerms.contains { !(monthDataByTerm[$0] ?? []).isEmpty })
+                        .padding(.horizontal)
                 } else {
-                    compareDateChart(seriesByTerm: series,
+                    compareDateChart(lines: committedTerms.map { (term: $0, line: datedLine(for: $0)) },
                                      xLabel: String(localized: "analytics.axis.month", defaultValue: "Month"),
                                      xDomain: startDate...endDate)
                 .axChartDescriptor(inspector: exportTable, title: exportFigureTitle,
@@ -2315,7 +2407,7 @@ struct AnalyticsView: View {
                 }
             } else {
             if data.isEmpty {
-                noMonthDataNotice
+                nothingInYearsNotice(anyDated: totalAll > 0)
                     .padding(.horizontal)
             } else {
                 Chart {
@@ -2334,20 +2426,8 @@ struct AnalyticsView: View {
                         .foregroundStyle(Color.accentColor.opacity(0.65))
                     }
                     if showFitLine {
-                        ForEach(data) { point in
-                            LineMark(
-                                x: .value(
-                                    String(localized: "analytics.axis.month", defaultValue: "Month"),
-                                    point.date
-                                ),
-                                y: .value(
-                                    valueAxisLabel,
-                                    point.count
-                                )
-                            )
-                            .interpolationMethod(.catmullRom)
-                            .foregroundStyle(Color.accentColor)
-                        }
+                        datedCurve(xLabel: String(localized: "analytics.axis.month", defaultValue: "Month"),
+                                   color: Color.accentColor)
                     }
                 }
                 .chartXScale(domain: startDate...endDate)
@@ -2364,8 +2444,12 @@ struct AnalyticsView: View {
                 .padding(.horizontal)
             }
 
-            totalsFootnote(filtered: totalFiltered, total: totalAll)
-                .padding(.horizontal)
+            // Where no document that matches has a date, this would say "0 documents matched" under a
+            // sentence about the ones that do.
+            if totalAll > 0 {
+                totalsFootnote(filtered: totalFiltered, total: totalAll)
+                    .padding(.horizontal)
+            }
             }
         }
         .padding(.vertical)
@@ -2381,21 +2465,14 @@ struct AnalyticsView: View {
         let startDate = cal.date(from: DateComponents(year: yearRangeStart, month: 1, day: 1)) ?? .distantPast
         let endDate   = cal.date(from: DateComponents(year: yearRangeEnd,  month: 12, day: 31)) ?? .distantFuture
         return VStack(alignment: .leading, spacing: 8) {
-            Text(
-                String(localized: "analytics.chart.day.heading",
-                       defaultValue: "\(chartHeadingTerms) \u{2014} by Day")
-            )
-            .font(.headline)
-            .padding(.horizontal)
+            chartHeading
 
             if isComparing {
-                let series = committedTerms.map { term in
-                    (term: term, points: filteredDayData(for: term).map { (date: $0.date, count: $0.count) })
-                }
-                if series.allSatisfy({ $0.points.isEmpty }) {
-                    noDayDataNotice.padding(.horizontal)
+                if committedTerms.allSatisfy({ filteredDayData(for: $0).isEmpty }) {
+                    nothingInYearsNotice(anyDated: committedTerms.contains { !(dayDataByTerm[$0] ?? []).isEmpty })
+                        .padding(.horizontal)
                 } else {
-                    compareDateChart(seriesByTerm: series,
+                    compareDateChart(lines: committedTerms.map { (term: $0, line: datedLine(for: $0)) },
                                      xLabel: String(localized: "analytics.axis.date", defaultValue: "Date"),
                                      xDomain: startDate...endDate)
                 .axChartDescriptor(inspector: exportTable, title: exportFigureTitle,
@@ -2404,7 +2481,7 @@ struct AnalyticsView: View {
                 }
             } else {
             if data.isEmpty {
-                noDayDataNotice
+                nothingInYearsNotice(anyDated: totalAll > 0)
                     .padding(.horizontal)
             } else {
                 Chart {
@@ -2423,20 +2500,8 @@ struct AnalyticsView: View {
                         .foregroundStyle(Color.accentColor.opacity(0.55))
                     }
                     if showFitLine {
-                        ForEach(data) { point in
-                            LineMark(
-                                x: .value(
-                                    String(localized: "analytics.axis.date", defaultValue: "Date"),
-                                    point.date
-                                ),
-                                y: .value(
-                                    valueAxisLabel,
-                                    point.count
-                                )
-                            )
-                            .interpolationMethod(.catmullRom)
-                            .foregroundStyle(Color.accentColor.opacity(0.8))
-                        }
+                        datedCurve(xLabel: String(localized: "analytics.axis.date", defaultValue: "Date"),
+                                   color: Color.accentColor.opacity(0.8))
                     }
                 }
                 .chartXScale(domain: startDate...endDate)
@@ -2453,8 +2518,12 @@ struct AnalyticsView: View {
                 .padding(.horizontal)
             }
 
-            totalsFootnote(filtered: totalFiltered, total: totalAll)
-                .padding(.horizontal)
+            // Where no document that matches has a date, this would say "0 documents matched" under a
+            // sentence about the ones that do.
+            if totalAll > 0 {
+                totalsFootnote(filtered: totalFiltered, total: totalAll)
+                    .padding(.horizontal)
+            }
             }
         }
         .padding(.vertical)
@@ -2517,7 +2586,8 @@ struct AnalyticsView: View {
     ///    first year as the year charts do; with them at their default, the keys are every match.
     ///    A "spans N years" figure from `yearData` would inherit that fabrication, which is why there
     ///    isn't one.
-    /// 3. **The denominator is volumes indexed on this device**, not the manifest's 553. A share of
+    /// 3. **The denominator is volumes indexed on this device**, not the manifest's 553, and in a scope the
+    ///    scope's among them (row L176), which are all the search looks in. A share of
     ///    the published series would be a claim about data the device does not have.
     ///
     /// Returns `nil` while comparing (the sentence would need a subject) and until Search has counted
@@ -2527,8 +2597,8 @@ struct AnalyticsView: View {
     /// boundaries — a share gate buried in a view body is a rule nothing can check.
     private var volumeDispersion: CorpusDispersion? {
         guard !isComparing, !committedTerm.isEmpty, let match = currentHandoffMatch else { return nil }
-        return CorpusDispersion.make(volumeCounts: match.volumeCounts,
-                                     indexedVolumeCount: appState.indexedVolumeIds.count)
+        let searched = scopeVolumeIds.map { appState.indexedVolumeIds.intersection($0) } ?? appState.indexedVolumeIds
+        return CorpusDispersion.make(volumeCounts: match.volumeCounts, indexedVolumeCount: searched.count)
     }
 
     /// The dispersion footnote: how many volumes hold the match, and — only when it is genuinely a
@@ -2545,29 +2615,11 @@ struct AnalyticsView: View {
     /// it followed a narrowed range (#1756).
     @ViewBuilder
     private var dispersionFootnote: some View {
-        if let d = volumeDispersion {
-            Text(Self.dispersionLine(d))
+        if let d = volumeDispersion, let line = CorpusAnalyticsCopy.volumesLine(d, scoped: isScoped) {
+            Text(line)
                 .font(.caption)
                 .foregroundStyle(.tertiary)
         }
-    }
-
-    /// The dispersion footnote's words: the volume count, and the concentration after a `·` when it
-    /// is shown.
-    ///
-    /// - Parameter d: The dispersion to describe.
-    /// - Returns: The line.
-    private static func dispersionLine(_ d: CorpusDispersion) -> String {
-        let volumes = CountCopy.phrase(d.indexedVolumeCount,
-                                       one: String(localized: "analytics.dispersion.volumes.one",
-                                                   defaultValue: "Spread across %2$@ of %1$@ indexed volume"),
-                                       many: String(localized: "analytics.dispersion.volumes.many",
-                                                    defaultValue: "Spread across %2$@ of %1$@ indexed volumes"),
-                                       then: [d.volumes.formatted()])
-        guard d.showsConcentration else { return volumes }
-        let concentration = String(localized: "analytics.dispersion.concentration",
-                                   defaultValue: "top 3 hold \(d.topThreePercent)%")
-        return volumes + " · " + concentration
     }
 
     // MARK: - Footnote Helpers
@@ -2580,7 +2632,7 @@ struct AnalyticsView: View {
 
     /// Renders the count footnote shown under each chart. When the user has
     /// narrowed the range away from defaults, displays both the in-range count
-    /// and the full-corpus total alongside.
+    /// and the count of every year alongside.
     @ViewBuilder
     private func totalsFootnote(filtered: Int, total: Int) -> some View {
         HStack(spacing: 4) {
@@ -2590,50 +2642,28 @@ struct AnalyticsView: View {
                     .foregroundStyle(.tertiary)
                     .font(.caption)
                 // Grouped (#1374): it read "16227 total in full corpus" beside a grouped footnote.
-                Text(AnalyticsValueUnit.fullCorpusTotal(total))
+                Text(AnalyticsValueUnit.allYearsTotal(total))
                 .font(.caption)
                 .foregroundStyle(.tertiary)
             }
         }
     }
 
-    /// Shown for the by-month chart when no document in the corpus has a date
-    /// with month-level precision (only `yyyy` was indexed).
-    private var noMonthDataNotice: some View {
-        ContentUnavailableView(
-            String(localized: "analytics.month.empty.title",
-                   defaultValue: "No documents with month-level dates"),
-            systemImage: "calendar.badge.exclamationmark",
-            description: Text(
-                String(localized: "analytics.month.empty.detail",
-                       defaultValue: "Matching documents are indexed with year-only dates. Switch to By Year or By Decade.")
-            )
-        )
-        .frame(height: 220)
-    }
-
-    /// Shown for the by-day chart when no document has day-level precision.
-    private var noDayDataNotice: some View {
-        ContentUnavailableView(
-            String(localized: "analytics.day.empty.title",
-                   defaultValue: "No documents with day-level dates"),
-            systemImage: "calendar.badge.exclamationmark",
-            description: Text(
-                String(localized: "analytics.day.empty.detail",
-                       defaultValue: "Matching documents are indexed without full yyyy-MM-dd dates. Try By Month or By Year.")
-            )
-        )
-        .frame(height: 220)
+    /// In place of a chart by month or by day with nothing in the years chosen
+    /// (`CorpusAnalyticsCopy.nothingInYears(terms:years:anyDated:)`).
+    ///
+    /// - Parameter anyDated: Whether any document that matches has a date, in those years or outside them.
+    private func nothingInYearsNotice(anyDated: Bool) -> some View {
+        let message = CorpusAnalyticsCopy.nothingInYears(terms: committedTerms, years: yearRangeStart...yearRangeEnd,
+                                                         anyDated: anyDated)
+        return ContentUnavailableView(message.title, systemImage: "calendar.badge.exclamationmark",
+                                      description: Text(message.detail))
+            .frame(height: 220)
     }
 
     private var subseriesChartSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(
-                String(localized: "analytics.chart.subseries.heading",
-                       defaultValue: "“\(quotedTerm)” \u{2014} by Subseries")
-            )
-            .font(.headline)
-            .padding(.horizontal)
+            chartHeading
 
             // Horizontal bar chart so subseries labels remain legible.
             Chart {
@@ -2681,12 +2711,7 @@ struct AnalyticsView: View {
 
     private var volumeChartSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(
-                String(localized: "analytics.chart.volume.heading",
-                       defaultValue: "“\(quotedTerm)” \u{2014} by Volume")
-            )
-            .font(.headline)
-            .padding(.horizontal)
+            chartHeading
 
             // Horizontal bar chart so volume titles remain legible. The bar's
             // category is the resolved title; the tap handler maps it back to its
@@ -2801,9 +2826,14 @@ struct AnalyticsView: View {
     private var tableContent: some View {
         switch chartAxis {
         case .byDecade:
-            tableList(rows: filteredDecadeData,
-                      label: { "\($0.decadeStart)s" },
-                      countOf: { $0.count })
+            VStack(alignment: .leading, spacing: 0) {
+                wholeDecadesNote(inTable: true)
+                    .padding(.horizontal)
+                    .padding(.vertical, 6)
+                tableList(rows: filteredDecadeData,
+                          label: { "\($0.decadeStart)s" },
+                          countOf: { $0.count })
+            }
 
         case .byYear:
             tableList(rows: filteredYearData,
@@ -2868,8 +2898,7 @@ struct AnalyticsView: View {
                 HStack {
                     Text(chartAxis.pickerLabel)
                     Spacer()
-                    Text(String(localized: "analytics.table.header.documents",
-                                defaultValue: "Documents"))
+                    Text(CorpusAnalyticsCopy.tableHeading(valueUnit))
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -2934,7 +2963,7 @@ struct AnalyticsView: View {
                     }
                     .disabled(committedTerm.isEmpty)
                     .help(String(localized: "analytics.options.help",
-                                 defaultValue: "Values, fit line, and chart colors."))
+                                 defaultValue: "Choose what the chart counts and how it looks, or export it."))
                 }
             }
         } else {
@@ -2956,7 +2985,7 @@ struct AnalyticsView: View {
                     .disabled(committedTerm.isEmpty || !occurrenceAvailability.isAvailable)
                     .help(String(
                         localized: "analytics.measure.help",
-                        defaultValue: "Count matching documents, or every occurrence of the word. A term mentioned fifty times in one document is one document and fifty occurrences — the two can move in opposite directions."
+                        defaultValue: "Count matching documents, or every occurrence of the word. A term mentioned fifty times in one document is one document and fifty occurrences, so the two can move in opposite directions."
                     ))
                 }
             }
@@ -2995,16 +3024,13 @@ struct AnalyticsView: View {
                 } label: {
                     Label(
                         showFitLine
-                            ? String(localized: "analytics.fitLine.hide", defaultValue: "Hide fit line")
-                            : String(localized: "analytics.fitLine.show", defaultValue: "Show fit line"),
+                            ? String(localized: "analytics.fitLine.hide", defaultValue: "Hide curve")
+                            : String(localized: "analytics.fitLine.show", defaultValue: "Show curve"),
                         systemImage: showFitLine ? "chart.line.uptrend.xyaxis" : "chart.bar"
                     )
                 }
                 .disabled(committedTerm.isEmpty || !chartAxis.isDateBased || viewMode != .chart || isComparing)
-                .help(
-                    String(localized: "analytics.fitLine.help",
-                           defaultValue: "Toggle the smoothed trend line overlay on the chart.")
-                )
+                .help(CorpusAnalyticsCopy.curveHelp(chartAxis))
             }
 
             // Colored-volume count — how many source volumes get a distinct color on the
@@ -3058,7 +3084,7 @@ struct AnalyticsView: View {
                 }
                 .disabled(!canExport)
                 .help(String(localized: "analytics.export.menu.help",
-                             defaultValue: "Export this chart’s data with its method and caveats"))
+                             defaultValue: "Save this chart or its numbers, with how they were counted."))
             }
         }
 
@@ -3121,7 +3147,7 @@ struct AnalyticsView: View {
         }
         .disabled(committedTerms.isEmpty)
         .help(String(localized: "analytics.saved.star.help",
-                     defaultValue: "Save this query (terms, axis, year range, and scope) to revisit later"))
+                     defaultValue: "Save these terms with their grouping, years, and scope, so you can chart them again."))
     }
 
     /// The saved / recent queries menu (D1 Phase 3). Each entry restores the whole query — terms,
@@ -3201,7 +3227,7 @@ struct AnalyticsView: View {
         if chartAxis.isDateBased && viewMode == .chart && !isComparing {
             Divider()
             Toggle(isOn: $showFitLine) {
-                Label(String(localized: "analytics.fitLine.toggle", defaultValue: "Fit line"),
+                Label(String(localized: "analytics.fitLine.toggle", defaultValue: "Curve"),
                       systemImage: "chart.line.uptrend.xyaxis")
             }
             Picker(selection: $seriesCount) {
@@ -3244,20 +3270,22 @@ struct AnalyticsView: View {
             dayDataByTerm = [:]; subseriesDataByTerm = [:]; volumeDataByTerm = [:]
             yearVolumeData = []; occurrenceYearVolumeData = []
             documentTotalsByYear = [:]; documentTotalsByDecade = [:]
+            datedPeriods = CorpusAnalyticsService.DatedPeriods()
             occurrenceYearDataByTerm = [:]
             occurrenceAvailability = .unavailable(reason: .noPositiveTerm)
-            errorMessage = nil   // clear a stale error so removing the last term shows the empty state
+            loadFailed = false   // clear a stale failure so removing the last term shows the empty state
             isLoading = false
             return
         }
         recordRecentQuery()   // D1 Phase 3: remember this committed query
         isLoading = true
-        errorMessage = nil
+        loadFailed = false
         yearDataByTerm = [:]; decadeDataByTerm = [:]; monthDataByTerm = [:]
         dayDataByTerm = [:]; subseriesDataByTerm = [:]; volumeDataByTerm = [:]
         yearVolumeData = []
         occurrenceYearVolumeData = []
         documentTotalsByYear = [:]; documentTotalsByDecade = [:]
+        datedPeriods = CorpusAnalyticsService.DatedPeriods()
         occurrenceYearDataByTerm = [:]
         // Restrict every axis to the active volume-ID scope (Word Cloud → Analytics handoff);
         // `nil`/empty means the whole corpus, the default presentation.
@@ -3273,6 +3301,8 @@ struct AnalyticsView: View {
                 // within-scope proportion.
                 async let totalsYear   = service.documentTotalsByYear(volumeIds: scope)
                 async let totalsDecade = service.documentTotalsByDecade(volumeIds: scope)
+                // The months and days with any document, so that a line knows a zero from a gap (row L176).
+                async let periods = service.datedPeriods(volumeIds: scope)
                 // Per-volume source-color breakdown drives single-term coloring only (dropped while
                 // comparing), so fetch it only for a lone committed term.
                 let yearVolumes = singleTerm
@@ -3287,14 +3317,14 @@ struct AnalyticsView: View {
                 var subseries: [String: [SubseriesFrequency]] = [:]
                 var volumes:   [String: [VolumeFrequency]]    = [:]
                 // Occurrences (PR-D): only for a single committed term, and only when the shape has
-                // an honest count. Compare mode is excluded deliberately — the availability notice
-                // names ONE reason, and a mixed set where some chips are countable and others are not
+                // an honest count. Compare mode is excluded deliberately, with a reason of its own
+                // (`.comparison`): a mixed set where some chips are countable and others are not
                 // would need per-chip suppression the chart cannot express without inventing a
                 // legend for absence.
                 var occurrenceYears: [String: [YearFrequency]] = [:]
                 let availability = singleTerm
                     ? await service.occurrenceAvailability(for: terms[0])
-                    : OccurrenceAvailability.unavailable(reason: .compositeQuery)
+                    : OccurrenceAvailability.unavailable(reason: .comparison)
                 // Fetched only when the researcher is actually looking at occurrences. It was
                 // unconditional, which made toggling the Measure picker instant — at the price of
                 // every single-word search paying for a measure most sessions never use. Measured on
@@ -3328,6 +3358,7 @@ struct AnalyticsView: View {
                 }
                 let ty = try await totalsYear
                 let td = try await totalsDecade
+                let held = try await periods
                 // Discard this run if a newer term set superseded it mid-fetch.
                 guard token == fetchToken else { return }
                 yearDataByTerm = years
@@ -3339,12 +3370,16 @@ struct AnalyticsView: View {
                 yearVolumeData = yearVolumes
                 documentTotalsByYear = ty
                 documentTotalsByDecade = td
+                datedPeriods = held
                 occurrenceYearDataByTerm = occurrenceYears
                 occurrenceYearVolumeData = occurrenceYearVolumes
                 occurrenceAvailability = availability
             } catch {
                 guard token == fetchToken else { return }
-                errorMessage = error.localizedDescription
+                loadFailed = true
+                #if DEBUG
+                print("[AnalyticsView] The chart's counts were not read — \(error)")
+                #endif
             }
             if token == fetchToken { isLoading = false }
         }

@@ -49,6 +49,9 @@ import Charts
 ///          the live listing as FRUS Explorer last read it (`seriesCatalog`), so their corpus line claims the
 ///          whole series only with the day FRUS Explorer checked it online
 ///   1.8 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.9 — 2026-12-23 (row L176, the owner's answer 839): the captions say that volumes are counted by the year each was
+///          printed, and give no reason for the pace; in a scope the running total says that it is the scope's, and the
+///          foot's count stays the catalog's
 struct SeriesProductionDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead
@@ -150,7 +153,7 @@ struct SeriesProductionDashboard: View {
     /// A short framing paragraph above the charts.
     private var intro: some View {
         Text(String(localized: "series.production.intro",
-                    defaultValue: "How long does the official record lag events? These charts trace the timeliness of Foreign Relations of the United States across its whole span. They show the lag between the events a volume documents and its publication. That lag is measured against the publication-timeliness target in force at the time. They also show the pace of publication over time and the steady growth of the digitized series."))
+                    defaultValue: "How long does the official record lag events? These charts trace the timeliness of Foreign Relations of the United States across its whole span. They show the lag between the events a volume documents and its publication. That lag is measured against the publication-timeliness target in force at the time. They also show the pace of publication over time and the growth of the series."))
             .font(.callout)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -173,7 +176,8 @@ struct SeriesProductionDashboard: View {
                 yearStart = SeriesChartKind.floorYear
                 yearEnd = Self.defaultEnd
                 scope = .whole
-            }
+            },
+            resetsVolumes: true
         )
     }
 
@@ -192,7 +196,7 @@ struct SeriesProductionDashboard: View {
             title: String(localized: "series.chart.lag.title",
                           defaultValue: "Publication lag over time"),
             caption: String(localized: "series.chart.lag.caption",
-                            defaultValue: "Each point is a volume. The horizontal axis is its publication year. The vertical axis is the lag: how many years earlier its latest document was written. The dashed step line is the timeliness target in force when the volume appeared. That target was 15 years from the 1961 directive, 20 years from 1972, and 30 years from 1985, codified by the 1991 statute."),
+                            defaultValue: "Each point is a volume. The horizontal axis is its publication year. The vertical axis is the lag: the years from the last year it covers to its publication. The dashed step line is the timeliness target in force when the volume appeared. That target was 15 years from the 1961 directive, 20 years from 1972, and 30 years from 1985, codified by the 1991 statute."),
             inspector: ChartInspectorAdapters.lagTable(points),
             provenance: SeriesAnalyticsExport.production(
                 figureTitle: String(localized: "series.chart.lag.title",
@@ -268,7 +272,7 @@ struct SeriesProductionDashboard: View {
             }
             .chartXAxisLabel(String(localized: "series.chart.lag.x", defaultValue: "Publication year"))
             .chartYAxisLabel(String(localized: "series.chart.lag.y", defaultValue: "Years to publication"))
-            .frame(height: 260)
+            .seriesChartHeight(260)
         }
     }
 
@@ -282,7 +286,7 @@ struct SeriesProductionDashboard: View {
             title: String(localized: "series.chart.peryear.title",
                           defaultValue: "Volumes published per year"),
             caption: String(localized: "series.chart.peryear.caption",
-                            defaultValue: "How many volumes reached print in each year, colored by era. Output has never been steady — it reflects staffing, declassification throughput, and the shift to digital publication."),
+                            defaultValue: "How many volumes were printed in each year, colored by era."),
             inspector: ChartInspectorAdapters.perYearTable(buckets),
             provenance: SeriesAnalyticsExport.production(
                 figureTitle: String(localized: "series.chart.peryear.title",
@@ -324,7 +328,7 @@ struct SeriesProductionDashboard: View {
             }
             .chartXAxisLabel(String(localized: "series.chart.peryear.x", defaultValue: "Print year"))
             .chartYAxisLabel(String(localized: "series.chart.peryear.y", defaultValue: "Volumes"))
-            .frame(height: 240)
+            .seriesChartHeight(240)
         }
     }
 
@@ -338,12 +342,8 @@ struct SeriesProductionDashboard: View {
         return chartCard(
             title: String(localized: "series.chart.cumulative.title",
                           defaultValue: "Cumulative volumes published"),
-            // R-3: the count is the data's own total, never a literal.
-            caption: CountCopy.phrase(data.total,
-                                      one: String(localized: "series.chart.cumulative.caption.v2.one",
-                                                  defaultValue: "The digitized corpus has grown to the %@ volume this app catalogs — steeply in some decades, slowly in others."),
-                                      many: String(localized: "series.chart.cumulative.caption.v2.many",
-                                                   defaultValue: "The digitized corpus has grown to the %@ volumes this app catalogs — steeply in some decades, slowly in others.")),
+            // R-3: the count is the data's own total, never a literal: in a scope, the scope's.
+            caption: SeriesAnalyticsCopy.cumulativeCaption(data.total, isScoped: scope.isNarrowed),
             inspector: ChartInspectorAdapters.cumulativeTable(points),
             provenance: SeriesAnalyticsExport.production(
                 figureTitle: String(localized: "series.chart.cumulative.title",
@@ -392,7 +392,7 @@ struct SeriesProductionDashboard: View {
             }
             .chartXAxisLabel(String(localized: "series.chart.cumulative.x", defaultValue: "Print year"))
             .chartYAxisLabel(String(localized: "series.chart.cumulative.y", defaultValue: "Volumes to date"))
-            .frame(height: 240)
+            .seriesChartHeight(240)
         }
     }
 
@@ -405,18 +405,18 @@ struct SeriesProductionDashboard: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.secondary)
             if let label = scope.label {
-                Text(String(format: String(localized: "series.caveats.scope %@",
-                                           defaultValue: "Scoped to the %@ subseries — reset the scope above for the whole series."),
-                            label))
+                Text(SeriesAnalyticsCopy.scopeLine(label))
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text(CountCopy.phrase(data.total,
+            // The catalog's count, whatever the scope: `data.total` called a scope's 27 volumes the ones "the app currently
+            // catalogs" (row L176).
+            Text(CountCopy.phrase(entries.count,
                                   one: String(localized: "series.caveats.body.v2.one",
-                                              defaultValue: "These figures cover only published, digitized volumes. A volume’s publication year is the print year in its TEI header, and its coverage is the span of its document dates. Lag is print year minus coverage-end year. For the near-contemporaneous early volumes that lag can be close to zero. The timeliness target changed over time. There was no formal target before 1961. It was then 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive and as codified by the 1991 statute. The step line is drawn against each volume’s publication year, so it shows exactly the target in force when that volume was published. These charts cover the %@ volume the app currently catalogs, so the newest volumes may not appear yet."),
+                                              defaultValue: "These figures cover only published, digitized volumes. A volume’s publication year is the print year in its source file. The last year it covers is the last one in its title, or its last document’s year where that is earlier. The lag is the years between the two. For the near-contemporaneous early volumes that lag can be close to zero. The timeliness target changed over time. There was no formal target before 1961. It was then 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive and as codified by the 1991 statute. The step line is drawn against each volume’s publication year, so it shows exactly the target in force when that volume was published. These charts cover the %@ volume the app currently catalogs, so the newest volumes may not appear yet."),
                                   many: String(localized: "series.caveats.body.v2.many",
-                                               defaultValue: "These figures cover only published, digitized volumes. A volume’s publication year is the print year in its TEI header, and its coverage is the span of its document dates. Lag is print year minus coverage-end year. For the near-contemporaneous early volumes that lag can be close to zero. The timeliness target changed over time. There was no formal target before 1961. It was then 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive and as codified by the 1991 statute. The step line is drawn against each volume’s publication year, so it shows exactly the target in force when that volume was published. These charts cover the %@ volumes the app currently catalogs, so the newest volumes may not appear yet.")))
+                                               defaultValue: "These figures cover only published, digitized volumes. A volume’s publication year is the print year in its source file. The last year it covers is the last one in its title, or its last document’s year where that is earlier. The lag is the years between the two. For the near-contemporaneous early volumes that lag can be close to zero. The timeliness target changed over time. There was no formal target before 1961. It was then 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive and as codified by the 1991 statute. The step line is drawn against each volume’s publication year, so it shows exactly the target in force when that volume was published. These charts cover the %@ volumes the app currently catalogs, so the newest volumes may not appear yet.")))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -430,10 +430,9 @@ struct SeriesProductionDashboard: View {
     /// `AppState` absent). Never a crash.
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(String(localized: "series.empty.title", defaultValue: "No manifest data"))
+            Text(SeriesAnalyticsCopy.noDataTitle(.production))
                 .font(.headline)
-            Text(String(localized: "series.empty.message",
-                        defaultValue: "The bundled volume manifest is unavailable in this context."))
+            Text(SeriesAnalyticsCopy.noData(.production))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

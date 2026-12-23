@@ -46,9 +46,9 @@ struct AnalyticsProvenanceOverrideTests {
         #expect(standard.contains("editor-annotated date"), "the default rule still ships for its own views")
 
         var custom = base(dating: false)
-        custom.datingRule = "Dating: no document date is read."
+        custom.datingRule = "Dating: a volume sits at its print year."
         let text = custom.csvPreambleLines.joined(separator: "\n")
-        #expect(text.contains("no document date is read"))
+        #expect(text.contains("a volume sits at its print year"))
         #expect(!text.contains("editor-annotated date"), """
             The corpus-analytics dating sentence reached a surface that never reads a document \
             date. That sentence names a volume-start-year fallback and By Month / By Day charts, \
@@ -309,11 +309,20 @@ struct SeriesAnalyticsExportTests {
         // The year control filters which presidents appear; it never re-counts documents. A
         // preamble printing "1945–1976" without this reads as "documents in those years".
         #expect(statement.extraCaveats.contains(SeriesAnalyticsExport.adminYearsCaveat))
-        // Any-overlap attribution means the counts are not exclusive and sum past the corpus.
-        #expect(statement.extraCaveats.contains(SeriesAnalyticsExport.adminOverlapCaveat))
+        // With documents dated to a span left out, as the page opens, each document has one day and counts once. The
+        // statement said that they overlap, and add up to more than the series, in either state (row L176, answer 839).
+        #expect(statement.extraCaveats.contains(SeriesAnalyticsExport.adminAttributionCaveat(countsSpans: false)))
+        let handover = "A document dated on the day the presidency changed counts once, for the president in office when it was "
+            + "written. If the document does not show when that was, it counts for the president who held office for most of "
+            + "that working day. These counts measure whose foreign policy the documents cover, not when the volumes were published."
+        #expect(SeriesAnalyticsExport.adminAttributionCaveat(countsSpans: false)
+            == "Attribution: each document counts once, for the administration in office on its date. " + handover)
+        #expect(SeriesAnalyticsExport.adminAttributionCaveat(countsSpans: true)
+            == "Attribution: a document counts toward every administration its date range overlaps. The counts therefore overlap "
+            + "each other and add up to more than the whole series. " + handover)
     }
 
-    @Test("The editorial-notes setting is stated, in whichever state it is in")
+    @Test("Whether documents dated to a span are counted is stated, in whichever state it is in")
     func toggleStateIsStated() {
         // Until #791 this builder took a second parameter, because the volumes-per-year chart
         // ignored the toggle its own subtitle promised to obey and the export had to say so.
@@ -322,14 +331,14 @@ struct SeriesAnalyticsExportTests {
         let excluded = SeriesAnalyticsExport.administration(
             figureTitle: "T", axisLabel: "A", scopeLabel: nil, yearRange: 1861...2026,
             counted: Self.administrationCount, includesEditorialNotes: false)
-        #expect(excluded.extraCaveats.contains { $0.contains("Editorial notes: excluded") })
-        #expect(excluded.extraCaveats.contains { $0.contains("only tie to an administration") },
-                "the export must say that excluding notes also withholds volumes")
+        #expect(excluded.extraCaveats.contains("Documents dated to a span: excluded. Most of them are editorial notes. A "
+                                               + "volume whose only tie to an administration is such a document is left out too."),
+                "the export must say that leaving these documents out also withholds volumes")
 
         let included = SeriesAnalyticsExport.administration(
             figureTitle: "T", axisLabel: "A", scopeLabel: nil, yearRange: 1861...2026,
             counted: Self.administrationCount, includesEditorialNotes: true)
-        #expect(included.extraCaveats.contains { $0.contains("Editorial notes: included") })
+        #expect(included.extraCaveats.contains("Documents dated to a span: included. Most of them are editorial notes."))
         #expect(!included.extraCaveats.contains { $0.contains("unaffected by the editorial-notes") },
                 "that sentence described a defect #791 fixed and must not survive it")
     }
@@ -350,6 +359,78 @@ struct SeriesAnalyticsExportTests {
         #expect(csv.contains("Year range"), "the range applies here and must be stated")
         #expect(!csv.contains(withoutOverrides(statement).corpusCaveat))
         #expect(!csv.contains(withoutOverrides(statement).datingCaveat))
+    }
+
+    // MARK: - A last decade with few volumes (row L176, the owner's answer 865)
+
+    /// The two charts of shares by decade, for a scope or for the whole series.
+    private static func byDecade(_ scope: String?, _ last: (Int, LastDecade.Counting) -> LastDecade?) -> [AnalyticsProvenance] {
+        [SeriesAnalyticsExport.geography(
+            figureTitle: "Regional emphasis over time", axisLabel: "A", scopeLabel: scope, yearRange: 1861...1993,
+            catalog: catalog, figure: .regionTrend, lastDecade: last(1, .volumes), locale: Locale(identifier: "en_US")),
+         SeriesAnalyticsExport.provenance(
+            figureTitle: "Archival provenance over time", axisLabel: "A", scopeLabel: scope, yearRange: 1900...1993,
+            counted: provenanceCount, noteCount: 268_757, hiddenCategories: ["Lot Files"], figure: .provenanceTrend,
+            lastDecade: last(1, .volumesWithSourceNotes), locale: Locale(identifier: "en_US"))]
+    }
+
+    @Test("A figure of shares by decade says how few volumes its last decade has at the end of what it covers, and its table in the note on decades")
+    func fewVolumesInTheFiles() throws {
+        let line = "The 1990s have one volume so far."
+        for statement in Self.byDecade(nil, { LastDecade(decade: 1990, volumes: $0, counting: $1, isNewest: true) }) {
+            let plate = try #require(statement.plate)
+            #expect(plate.paragraphs.first?.hasSuffix(". " + line) == true, "\(plate.paragraphs)")
+            #expect(plate.scope.isEmpty)
+            #expect(statement.datingRule?.hasPrefix("Dating: ") == true && statement.datingRule?.hasSuffix(". " + line) == true)
+            #expect(statement.csvPreambleLines.filter { $0.contains(line) }.count == 1)
+        }
+    }
+
+    @Test("Under a scope the figure says it after the sentence that names the scope")
+    func fewVolumesInAScopesFiles() throws {
+        let lines = ["In this scope, the 1980s have one volume.", "In this scope, the 1980s have one volume with source notes."]
+        let statements = Self.byDecade("Mexico", { LastDecade(decade: 1980, volumes: $0, counting: $1, isNewest: true) })
+        for (statement, line) in zip(statements, lines) {
+            let plate = try #require(statement.plate)
+            #expect(plate.scope == ["This figure only counts the volumes in “Mexico.”", line])
+            #expect(!plate.paragraphs.joined().contains("In this scope"))
+            #expect(statement.datingRule?.hasSuffix(". " + line) == true)
+            #expect(statement.csvPreambleLines.filter { $0.contains(line) }.count == 1)
+        }
+    }
+
+    // MARK: - Whole decades (row L176, the owner's answer 866)
+
+    @Test("Where the reader's years cut a decade, the figure and the table of each chart by decade say that they count whole decades")
+    func wholeDecadesInTheFiles() throws {
+        let line = "The figure counts whole decades, so it includes years outside 1933–1945."
+        for cut in [true, false] {
+            let statements = [
+                SeriesAnalyticsExport.geography(
+                    figureTitle: "Regional emphasis over time", axisLabel: "A", scopeLabel: nil, yearRange: 1933...1945,
+                    catalog: Self.catalog, figure: .regionTrend, decadesAreCut: cut),
+            ] + [SeriesAnalyticsExport.Figure.provenanceTrend, .density].map {
+                SeriesAnalyticsExport.provenance(
+                    figureTitle: "By decade", axisLabel: "A", scopeLabel: "1933-45", yearRange: 1933...1945,
+                    counted: Self.provenanceCount, noteCount: 268_757, hiddenCategories: [], figure: $0, decadesAreCut: cut)
+            }
+            for statement in statements {
+                let plate = try #require(statement.plate)
+                #expect((plate.paragraphs.first?.hasSuffix(line) == true) == cut, "\(plate.paragraphs)")
+                let years = statement.csvPreambleLines.filter { $0.contains("Year range: ") }
+                #expect(years.count == 1 && years[0].contains("1933–1945, counted in whole decades (1930–1949)") == cut, "\(years)")
+            }
+        }
+    }
+
+    @Test("With enough volumes, or with no last decade passed, neither file has the line")
+    func enoughVolumesInTheFiles() throws {
+        for last in [nil, LastDecade(decade: 1990, volumes: 5, counting: .volumes, isNewest: true)] {
+            for statement in Self.byDecade(nil, { _, _ in last }) {
+                let text = (try #require(statement.plate).paragraphs + statement.csvPreambleLines).joined(separator: "\n")
+                #expect(!text.contains("The 1990s have"), "\(text)")
+            }
+        }
     }
 }
 

@@ -13,7 +13,7 @@ import SourceNoteKit
 /// Builds the bundled `source-provenance-index.json` (SA-3a): parses every locally
 /// downloaded FRUS volume's per-document source notes with the app's real
 /// `SourceNoteParser`, maps each parse to a stable `ProvenanceCategory`, and aggregates
-/// the counts by coverage decade (from the enriched `manifest.json` date ranges).
+/// the counts by coverage decade (that of the middle year each volume covers, from `manifest.json`).
 ///
 /// Schema 2 (#267) additionally emits `byVolume` — the per-volume breakdown this runner already
 /// accumulated in order to count distinct volumes per decade, and then discarded. Every volume
@@ -48,7 +48,7 @@ public enum SourceProvenanceIndexRunner {
         let manifest = try JSONDecoder().decode([ManifestVolumeEntry].self, from: manifestData)
         var decadeByVolume: [String: Int] = [:]
         for entry in manifest {
-            if let decade = coverageDecade(for: entry.dateRange) {
+            if let decade = coverageDecade(for: entry) {
                 decadeByVolume[entry.volumeId] = decade
             }
         }
