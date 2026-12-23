@@ -1891,6 +1891,26 @@ struct ChipHeadingDrawnTests {
             #expect(words.contains(said), "\"\(said)\" is broken at \(size): \(words)")
         }
     }
+
+    /// A stack offers each of its views an equal share of its height, so beside a scan's tall links the heading was offered less than it
+    /// needs: at the largest size "763.72/3101-3300" was cut at "763.72/3101…". The longest name of a scan has 22 characters.
+    @Test("A heading is as tall as its words, however little height it's offered", arguments: DynamicTypeSize.allCases)
+    func headingKeepsItsHeight(_ size: DynamicTypeSize) {
+        func height(_ title: String, offered: CGFloat) -> CGFloat {
+            let heading = ChipHeading {
+                Text(verbatim: title).font(.callout.weight(.medium))
+            } chips: {
+                ConfidenceChip(confidence: .medium)
+            }
+            return UIHostingController(rootView: heading.environment(\.dynamicTypeSize, size))
+                .sizeThatFits(in: CGSize(width: 330, height: offered)).height
+        }
+        let needed = height("763.72119/10903-10943a", offered: 10_000)
+        #expect(height("763.72119/10903-10943a", offered: 1) == needed, "\(size)")
+        if size == .accessibility5 {
+            #expect(needed > height("763.72", offered: 10_000), "the title fits on one line, so this test is vacuous")
+        }
+    }
     #endif
 
     @Test("A title has a line of its own at an accessibility text size, and shares it with its chips at any other")

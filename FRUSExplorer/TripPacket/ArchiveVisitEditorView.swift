@@ -1019,7 +1019,7 @@ struct ArchiveVisitEditorView: View {
             if let row {
                 ForEach(row.links.filter(\.isPrintable), id: \.url) { link in
                     if let url = URL(string: link.url) {
-                        Link(link.label, destination: url)
+                        Link(destination: url) { Text(link.label).multilineTextAlignment(.leading) }
                             .font(.caption)
                             .textCase(nil)
                     }
