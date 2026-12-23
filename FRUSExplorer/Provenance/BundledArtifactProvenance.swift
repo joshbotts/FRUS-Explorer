@@ -25,13 +25,17 @@ import Foundation
 /// ## The rule
 ///
 /// A derivation is **Tier 1** iff its transitive input closure is a subset of
-/// {FRUS TEI, `manifest.json`, `administrations.json`} **and** the fields it actually reads were
-/// untouched by any other source.
+/// {FRUS TEI, `manifest.json`, `administrations.json`, `presidential-handovers.json`} **and** the
+/// fields it actually reads were untouched by any other source.
 ///
 /// `administrations.json` is in that set by owner decision: it is a calendar of who held office on
 /// which date, a public-record constant rather than a dataset that could disagree with FRUS. The
 /// document data behind the administration profiles is entirely FRUS's own editorial
 /// `frus:doc-dateTime` bounds.
+///
+/// `presidential-handovers.json` joined it by owner decision too (decision 1151, row L168): the hour
+/// each term ended, which completes that calendar, and which president the documents of those days
+/// belong to, settled by reading the documents. So the profiles' chip stays "FRUS text".
 ///
 /// ## Why the closure is per FIELD, not per file
 ///
@@ -49,6 +53,7 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — PV-0: initial implementation
+///   1.1 — 2026-12-22: L168 — `presidential-handovers.json`, an input of the profiles and a row of its own
 enum BundledArtifactProvenance {
 
     /// One artifact's provenance, and the declaration the test checks it against.
@@ -81,7 +86,7 @@ enum BundledArtifactProvenance {
     /// new one fails until this table accounts for it. Adding a name here without adding it to the
     /// rows that read it is therefore also a failure — which is the point.
     static let dataInputs: Set<String> = [
-        "VOLUMES_DIR", "MANIFEST", "ADMINISTRATIONS",
+        "VOLUMES_DIR", "MANIFEST", "ADMINISTRATIONS", "HANDOVERS",
         "CENTRAL_FILES_INDEX", "COLLECTION_AUTHORITY", "VOLUME_SOURCES_INDEX",
         "HARVEST_DIR", "CATALOG_API_KEY", "CURATED_LOTS", "CITATIONS_CSV",
         "DECIMAL_LABELS", "SCHEDULE_DIR", "COLLECTION_USAGE_INDEX",
@@ -93,7 +98,7 @@ enum BundledArtifactProvenance {
     ]
 
     /// The inputs that keep a derivation in Tier 1.
-    static let frusOnlyInputs: Set<String> = ["VOLUMES_DIR", "MANIFEST", "ADMINISTRATIONS"]
+    static let frusOnlyInputs: Set<String> = ["VOLUMES_DIR", "MANIFEST", "ADMINISTRATIONS", "HANDOVERS"]
 
     /// Every bundled artifact the app reads, by filename.
     ///
@@ -122,8 +127,16 @@ enum BundledArtifactProvenance {
         "source-provenance-index.json": .init(
             generator: "SourceProvenanceIndex", inputs: ["VOLUMES_DIR", "MANIFEST"], source: .frusText),
         "administration-profiles-index.json": .init(
-            generator: "AdministrationProfilesIndex", inputs: ["VOLUMES_DIR", "ADMINISTRATIONS"],
+            generator: "AdministrationProfilesIndex", inputs: ["VOLUMES_DIR", "ADMINISTRATIONS", "HANDOVERS"],
             source: .frusText),
+        // L168: the days two presidents share, kept by hand, so no generator declares inputs for it.
+        "presidential-handovers.json": .init(
+            generator: "PresidentialHandovers", inputs: [], source: .frusText,
+            readsOnlyFRUSFields: """
+                Which president each document of a shared day belongs to was settled by reading the \
+                document. The hour each term ended is FRUS's own where it prints one, and otherwise \
+                public record, as the dates of the terms in administrations.json are; each names its source.
+                """),
 
         // ── Tier 1 by FIELD, Tier 2 as a file — the §1a case ────────────────────────────────
         "collection-usage-index.json": .init(

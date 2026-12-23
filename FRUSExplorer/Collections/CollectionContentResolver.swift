@@ -163,6 +163,8 @@ import SwiftData
 ///   1.23 — 2026-12-12: #2210 (L124) — a smart collection's search by person finds its person in the index as it stands
 ///   1.24 — L174 (the owner's answer 789): the data source says which summary prompts the store holds, and `exportTally`
 ///          which of those an export needs are gone
+///   1.25 — L168: the data source's `presidentialHandovers`, the bundled list the Chronology places the documents of the
+///          days two presidents share by
 @MainActor
 class CollectionContentResolver {
 
@@ -600,6 +602,9 @@ class CollectionContentResolver {
 
         /// The bundled administrations (L54), which the Chronology heads its documents by.
         var administrationProfiles: AdministrationProfilesIndex? { resolver.appState.administrationProfilesStore.index }
+
+        /// The bundled list of the days the presidency changed (L168), which the Chronology places their documents by.
+        var presidentialHandovers: PresidentialHandovers? { PresidentialHandoversStore.shared }
 
         func highlights(volumeId: String, documentId: String) -> [DocumentHighlightExport] {
             let all = (try? resolver.modelContext.fetch(FetchDescriptor<DocumentHighlight>())) ?? []

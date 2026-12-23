@@ -3634,15 +3634,6 @@ struct ArchivalFilesBlockSource: TripPacketReferenceDataSource {
 
 // MARK: - L54: three of 1.0's blocks, shown first
 
-/// Whether the host writes a long date month first, as the test host of the app's suites does: "April 12, 1945".
-/// FRUS Explorer Light runs the kit's suites on Linux in a container with no `LANG`, whose locale is World English
-/// (`en_001`), which writes "12 April 1945"; a host that wants the app's date passes its locale to the assembly.
-#if canImport(Darwin)
-private let hostWritesTheAppsLongDate = true
-#else
-private let hostWritesTheAppsLongDate = false
-#endif
-
 /// L54's defects, shown first (decision 183), in the three blocks the owner took with no switch (decision 171; the
 /// Collections design's A8, A10 and A11):
 /// - **Sources & Archives makes each central file a group of its own** (A8): Run 1 of Wave 6 prep read eight groups of
@@ -3661,6 +3652,8 @@ private let hostWritesTheAppsLongDate = false
 ///   1.0 — L54 (#2066): initial implementation
 ///   1.1 — FRUS Explorer Light's S32a: the Chronology's heading test runs where the host writes the app's long date, and
 ///          is skipped on Linux with its reason, which the web edition's CI names
+///   1.2 — L168: the telegram of 2 p.m. on 12 April 1945 is under Roosevelt, where the day had a heading of its own. No
+///          heading writes a date now, so the test runs on every host
 @Suite("L54: Sources & Archives, the Bibliography and the Chronology, shown first")
 @MainActor
 struct ThreeBlocksGapTests {
@@ -3717,23 +3710,23 @@ struct ThreeBlocksGapTests {
         }
     }
 
-    @Test("The Chronology heads each president's documents, and gives 12 April 1945 a heading of its own",
-          .enabled(if: hostWritesTheAppsLongDate,
-                   "Linux: the container's locale is World English (en_001), which writes the heading's date 12 April 1945, where the app's test host writes April 12, 1945"))
+    @Test("The Chronology heads each president's documents, and puts the telegram of 2 p.m. on April 12, 1945 under Roosevelt")
     func chronologyByAdministration() async throws {
         try await withResolutionDirectory { dir in
             let html = try await AbbreviationsTermsGapTests.page(Self.collection,
                                                                 source: try await ThreeBlocksFixtures.source(in: dir))
             let rows = try #require(DocumentsCitedGapTests.rows(ofBlock: "chronology", in: html))
-            #expect(rows.filter { $0.indent == 0 }.map(\.text) == [
-                "Franklin D. Roosevelt, 1933–1945",
-                "April 12, 1945: from Franklin D. Roosevelt to Harry S. Truman",
-                "Harry S. Truman, 1945–1953",
-            ], "\(rows)")
-            #expect(rows.map(\.indent) == [0, 1, 0, 1, 0, 1, 1, 1, 1, 1], "\(rows)")
-            // The owner’s words from row 1.1's copy pass (answer 370).
+            // Until L168 the day had a heading of its own between the two, "April 12, 1945: from Franklin D. Roosevelt to
+            // Harry S. Truman".
+            #expect(rows.filter { $0.indent == 0 }.map(\.text)
+                    == ["Franklin D. Roosevelt, 1933–1945", "Harry S. Truman, 1945–1953"], "\(rows)")
+            #expect(rows.map(\.indent) == [0, 1, 1, 0, 1, 1, 1, 1, 1], "\(rows)")
+            // The owner's words, from row 1.1's copy pass (answer 370) and L168 (answer 743).
             #expect(html.contains("FRUS Explorer lists each document under the president in office on the first day "
-                                  + "it is dated."),
+                                  + "it is dated. A document dated on the day the presidency changed, or to a span of a "
+                                  + "month or less that includes it, goes under the president in office when it was written. "
+                                  + "If the document does not show when that was, it goes under the president who held "
+                                  + "office for most of that working day or span."),
                     "the page does not say how they fall")
         }
     }
@@ -3809,9 +3802,10 @@ enum ThreeBlocksFixtures {
     </body></text></TEI>
     """
 
-    /// The fixture's source over a fresh index in `directory`, both volumes indexed into it.
+    /// The fixture's source over a fresh index in `directory`, both volumes indexed into it, `europe` standing in for
+    /// `frus1945v05` where a case changes it (L168).
     @MainActor
-    static func source(in directory: URL) async throws -> ThreeBlocksFixtureSource {
+    static func source(in directory: URL, europe: String = europe) async throws -> ThreeBlocksFixtureSource {
         let volumes = directory.appendingPathComponent("volumes", isDirectory: true)
         try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
         try Data(europe.utf8).write(to: volumes.appendingPathComponent("frus1945v05.xml"))
@@ -3823,10 +3817,12 @@ enum ThreeBlocksFixtures {
         try await pipeline.indexVolume("frus1946v06")
         let administrations = try #require(appBundledURL(forResource: "administration-profiles-index",
                                                           withExtension: "json"))
-        return try ThreeBlocksFixtureSource(
+        let source = try ThreeBlocksFixtureSource(
             pipeline: pipeline, pages: try PageRangeStore(databaseURL: dbURL),
             administrationProfiles: try JSONDecoder().decode(AdministrationProfilesIndex.self,
                                                              from: Data(contentsOf: administrations)))
+        source.presidentialHandovers = try PresidentialHandoversTests.bundled()
+        return source
     }
 }
 
@@ -3841,6 +3837,10 @@ final class ThreeBlocksFixtureSource: CollectionContentDataSource {
     let indexingPipeline: IndexingPipeline?
     let pages: PageRangeStore
     let administrationProfiles: AdministrationProfilesIndex?
+    /// The bundled list of the days two presidents share (L168), which `ThreeBlocksFixtures.source(in:)` passes.
+    var presidentialHandovers: PresidentialHandovers?
+    /// The volumes a document's parse is read from, where the case has one read (L168): its folder and its files' names.
+    var parsesVolumesIn: URL?
     var personMentionStore: PersonMentionStore? { nil }
     var archivalIndexes = ArchivalIndexes()
 
@@ -3862,7 +3862,11 @@ final class ThreeBlocksFixtureSource: CollectionContentDataSource {
         return found
     }
 
-    func documentAST(volumeId: String, documentId: String) async -> FRUSDocumentAST? { nil }
+    func documentAST(volumeId: String, documentId: String) async -> FRUSDocumentAST? {
+        guard let folder = parsesVolumesIn else { return nil }
+        return try? await FRUSDocumentParser().parseDocument(
+            documentId: documentId, volumeURL: folder.appendingPathComponent("\(volumeId).xml"))
+    }
     func crossReferenceTargets(volumeId: String, documentId: String) async -> [(volumeId: String, documentId: String)]? { nil }
     func highlights(volumeId: String, documentId: String) -> [DocumentHighlightExport] { [] }
     func summary(id: UUID) -> GeneratedSummaryExport? { nil }
@@ -4080,12 +4084,14 @@ struct ThreeBlocksTests {
         #expect(block.coverageLine == nil)
     }
 
-    @Test("Across presidents a heading opens each one's documents; a day of change has its own; days before Lincoln theirs")
+    @Test("Across presidents a heading opens each one's documents, and the days before Lincoln have one too")
     func acrossPresidents() async throws {
         var source = ThreeBlocksBlockSource()
         source.terms = try Self.administrations()
-        // A range from March 1881 into September falls under its first day; 19 September 1881, Garfield's death, is a day
-        // of change; and a document of 1860 is before the first term the app holds.
+        source.handovers = try PresidentialHandoversTests.bundled()
+        // A range from March 1881 into September falls under its first day; 19 September 1881, the day Garfield died, is
+        // his, since he lived past its working day and d4 prints no hour; and a document of 1860 is before the first term
+        // the app holds.
         source.dates = [
             "v1/d1": Self.day("1860-12-01"),
             "v1/d2": DocumentDateMetadata(dateISO: "1881-03-01", dateISOMax: "1881-09-30", precision: .month, certainty: nil),
@@ -4100,12 +4106,142 @@ struct ThreeBlocksTests {
             "Before March 4, 1861",
             "Rutherford B. Hayes, 1877–1881",
             "James A. Garfield, 1881",
-            "September 19, 1881: from James A. Garfield to Chester A. Arthur",
             "Chester A. Arthur, 1881–1885",
             "Undated",
         ], "\(block.rows.map(\.text))")
-        #expect(block.rows.map(\.indentLevel) == [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1])
-        #expect(block.coverageLine == CollectionGeneratedBlocks.chronologyByAdministrationLine)
+        #expect(block.rows.map(\.indentLevel) == [0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1])
+        #expect(block.coverageLine == CollectionGeneratedBlocks.chronologyByAdministrationLine(placesSharedDays: true))
+    }
+
+    /// The Chronology's rows as a list: a heading, or a document's date and its short form.
+    private static func listed(_ block: CollectionGeneratedBlock) -> [String] {
+        block.rows.map { row in [row.text, row.secondaryText].compactMap { $0 }.joined(separator: " | ") }
+    }
+
+    /// The trap in the order (L168): sorted by date alone, with ties in the collection's order, the Secretary's telegram of
+    /// 8 p.m. on 12 April 1945, added first, would print Truman, then Roosevelt, then Truman again.
+    @Test("Two documents of one day go under two presidents, each president's together, in whatever order they were added")
+    func oneDayTwoPresidents() async throws {
+        var source = ThreeBlocksBlockSource()
+        source.terms = try Self.administrations()
+        source.handovers = try PresidentialHandoversTests.bundled()
+        source.dates = ["frus1945v05/d973": Self.day("1945-04-12"), "frus1945v05/d174": Self.day("1945-04-12"),
+                        "frus1945v05/d175": Self.day("1945-04-13"), "frus1945v05/d173": Self.day("1945-04-11")]
+        let block = await CollectionGeneratedBlocks.resolve(
+            type: .chronology, documents: ["d973", "d175", "d174", "d173"].map { ("frus1945v05", $0) }, dataSource: source,
+            locale: Locale(identifier: "en_US"))
+        #expect(Self.listed(block) == [
+            "Franklin D. Roosevelt, 1933–1945",
+            "April 11, 1945 | frus1945v05 d173.",
+            "April 12, 1945 | frus1945v05 d174.",
+            "Harry S. Truman, 1945–1953",
+            "April 12, 1945 | frus1945v05 d973.",
+            "April 13, 1945 | frus1945v05 d175.",
+        ])
+    }
+
+    /// `frus1969-76ve14p1` d144, printed "August 1974" and stored as 1 to 17 August, is Ford's by the list, so it follows
+    /// the documents of Nixon's last week though its first day comes before theirs.
+    @Test("A span the list gives to the incoming president follows the outgoing one's documents of later days")
+    func aSpanFromBeforeTheChange() async throws {
+        var source = ThreeBlocksBlockSource()
+        source.terms = try Self.administrations()
+        source.handovers = try PresidentialHandoversTests.bundled()
+        source.dates = [
+            "frus1969-76ve14p1/d144": DocumentDateMetadata(dateISO: "1974-08-01", dateISOMax: "1974-08-17", precision: .month,
+                                                           certainty: nil),
+            "v1/d2": Self.day("1974-08-02"), "v1/d8": Self.day("1974-08-08"), "v1/d12": Self.day("1974-08-12"),
+            // A span of the summer runs longer than a month, so it goes by its first day.
+            "v1/d6": DocumentDateMetadata(dateISO: "1974-06-15", dateISOMax: "1974-09-15", precision: .day, certainty: nil),
+        ]
+        let block = await CollectionGeneratedBlocks.resolve(
+            type: .chronology,
+            documents: [("frus1969-76ve14p1", "d144"), ("v1", "d12"), ("v1", "d8"), ("v1", "d6"), ("v1", "d2")],
+            dataSource: source, locale: Locale(identifier: "en_US"))
+        #expect(Self.listed(block) == [
+            "Richard M. Nixon, 1969–1974",
+            "June 15, 1974 – September 15, 1974 | v1 d6.",
+            "August 2, 1974 | v1 d2.",
+            "August 8, 1974 | v1 d8.",
+            "Gerald R. Ford, 1974–1977",
+            "August 1974 – August 1974 | frus1969-76ve14p1 d144.",
+            "August 12, 1974 | v1 d12.",
+        ])
+        #expect(block.coverageLine == CollectionGeneratedBlocks.chronologyByAdministrationLine(placesSharedDays: true))
+    }
+
+    @Test("The line says how a shared day's document goes only where the block holds one")
+    func theLineSaysWhatTheBlockHolds() async throws {
+        var source = ThreeBlocksBlockSource()
+        source.terms = try Self.administrations()
+        source.handovers = try PresidentialHandoversTests.bundled()
+        // A document of the day before, one of the day after, and a span longer than a month that includes the day.
+        source.dates = ["v1/d1": Self.day("1945-04-11"), "v1/d2": Self.day("1945-04-13"),
+                        "v1/d3": DocumentDateMetadata(dateISO: "1945-04-12", dateISOMax: "1945-07-31", precision: .day,
+                                                      certainty: nil)]
+        @MainActor func line() async -> String? {
+            await CollectionGeneratedBlocks.resolve(type: .chronology, documents: [("v1", "d1"), ("v1", "d2"), ("v1", "d3")],
+                                                    dataSource: source, locale: Locale(identifier: "en_US")).coverageLine
+        }
+        let byDate = "FRUS Explorer lists each document under the president in office on the first day it is dated."
+        #expect(await line() == byDate)
+        source.dates["v1/d2"] = Self.day("1945-04-12")
+        #expect(await line() == byDate + " A document dated on the day the presidency changed, or to a span of a month or "
+                + "less that includes it, goes under the president in office when it was written. If the document does not "
+                + "show when that was, it goes under the president who held office for most of that working day or span.")
+        // A host that passes no list gives the day to the incoming president, as it is dated, and says no more.
+        source.handovers = nil
+        #expect(await line() == byDate)
+    }
+
+    @Test("The hour is asked only of a document of a shared day that the list lacks, and places it")
+    func theHourOfAnUnlistedDocument() async throws {
+        var source = ThreeBlocksBlockSource()
+        source.terms = try Self.administrations()
+        source.handovers = try PresidentialHandoversTests.bundled()
+        source.dates = ["frus1945v05/d973": Self.day("1945-04-12"), "v1/d1": Self.day("1945-04-12"),
+                        "v1/d2": Self.day("1945-04-12"), "v1/d3": Self.day("1945-03-01"), "v1/d4": Self.day("1945-06-01")]
+        // d1 prints 8 p.m., after Roosevelt died. d2 prints no hour, so it goes with most of the working day, which was his.
+        source.printed = ["v1/d1": PrintedDate(value: "1945-04-12T20:00:00-04:00", text: "April 12, 1945—8 p.m."),
+                          "v1/d2": PrintedDate(value: "1945-04-12", text: "April 12, 1945")]
+        let asked = AskedDocuments()
+        source.asked = asked
+        let block = await CollectionGeneratedBlocks.resolve(
+            type: .chronology, documents: [("frus1945v05", "d973"), ("v1", "d1"), ("v1", "d2"), ("v1", "d3"), ("v1", "d4")],
+            dataSource: source, locale: Locale(identifier: "en_US"))
+        #expect(Self.listed(block) == [
+            "Franklin D. Roosevelt, 1933–1945",
+            "March 1, 1945 | v1 d3.",
+            "April 12, 1945 | v1 d2.",
+            "Harry S. Truman, 1945–1953",
+            "April 12, 1945 | frus1945v05 d973.",
+            "April 12, 1945 | v1 d1.",
+            "June 1, 1945 | v1 d4.",
+        ])
+        #expect(asked.keys == ["v1/d1", "v1/d2"])
+    }
+
+    /// End to end: a collection's page, over a volume the list knows nothing of, reads the hour from the document's own
+    /// parse. The fixture is `frus1945v05` with the Secretary's telegram of 2 p.m. sent at 8 p.m. under another id.
+    @Test("A collection's page reads an unlisted document's hour from its own dateline")
+    func thePageReadsTheHour() async throws {
+        try await withResolutionDirectory { dir in
+            let source = try await ThreeBlocksFixtures.source(in: dir, europe: ThreeBlocksFixtures.europe
+                .replacingOccurrences(of: "xml:id=\"d174\"", with: "xml:id=\"d9174\"")
+                .replacingOccurrences(of: "1945-04-12T14:00:00-04:00\">April 12, 1945—2 p.m.",
+                                      with: "1945-04-12T20:00:00-04:00\">April 12, 1945—8 p.m.")
+                .replacingOccurrences(of: "1945-04-12T13:00:00-05:00", with: "1945-04-12T19:00:00-05:00"))
+            let collection = DocumentsCitedGapTests.collection(
+                [("frus1945v05", "d173"), ("frus1945v05", "d9174"), ("frus1945v05", "d175")], blocks: ["chronology"])
+            @MainActor func indents() async throws -> [Int] {
+                let html = try await AbbreviationsTermsGapTests.page(collection, source: source)
+                return try #require(DocumentsCitedGapTests.rows(ofBlock: "chronology", in: html)).map(\.indent)
+            }
+            // With no parse to read, the telegram goes with most of the working day, Roosevelt's.
+            #expect(try await indents() == [0, 1, 1, 0, 1])
+            source.parsesVolumesIn = dir.appendingPathComponent("volumes", isDirectory: true)
+            #expect(try await indents() == [0, 1, 0, 1, 1], "8 p.m. was Truman's")
+        }
     }
 
     @Test("The data source's defaults print every block as before: no class, no scan, no volume entry, no heading")
@@ -4116,11 +4252,20 @@ struct ThreeBlocksTests {
         #expect(await source.printedPages(for: [("frus1946v06", "d475")]).isEmpty)
         #expect(source.archivalIndexes.decimalClassLabels == nil && source.archivalIndexes.digitizedRanges == nil)
         #expect(source.administrations.isEmpty)
+        #expect(source.presidentialHandovers == nil)
+        #expect(await source.printedDates(for: [("frus1945v05", "d973")]).isEmpty)
     }
 }
 
+/// The documents a Chronology asks the hour of (L168), in the order it asks.
+@MainActor
+final class AskedDocuments {
+    var keys: [String] = []
+}
+
 /// A blocks' data source for L54's suites: the records, dates, numbers, pages, volume entries, indexes and administrations
-/// the case gives, a citation and a short form that name the volume and the id.
+/// the case gives, a citation and a short form that name the volume and the id. With them, since L168, the list of the days
+/// two presidents share and the hours its documents print.
 @MainActor
 struct ThreeBlocksBlockSource: CollectionGeneratedBlockDataSource {
     var sources: [CollectionGeneratedBlocks.SourceRecord] = []
@@ -4130,8 +4275,17 @@ struct ThreeBlocksBlockSource: CollectionGeneratedBlockDataSource {
     var volumeEntries: [String: String] = [:]
     var indexes = ArchivalIndexes()
     var terms: [AdministrationProfile] = []
+    var handovers: PresidentialHandovers?
+    var printed: [String: PrintedDate] = [:]
+    var asked: AskedDocuments?
     var style: CitationStyle = .historyAtState
 
+    var presidentialHandovers: PresidentialHandovers? { handovers }
+    func printedDates(for documents: [(volumeId: String, documentId: String)]) async -> [String: PrintedDate] {
+        let keys = documents.map { "\($0.volumeId)/\($0.documentId)" }
+        asked?.keys += keys
+        return printed.filter { keys.contains($0.key) }
+    }
     var citationStyle: CitationStyle { style }
     var archivalIndexes: ArchivalIndexes { indexes }
     var administrations: [AdministrationProfile] { terms }

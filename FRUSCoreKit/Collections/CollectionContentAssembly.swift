@@ -94,6 +94,8 @@ public enum CollectionResolveError: Error, LocalizedError, Equatable {
 ///          `administrationProfiles`, whose terms the Chronology heads its documents by, each with a default of none; the
 ///          archival indexes carry the label tables and the scans Sources & Archives reads (`ArchivalIndexes` 1.1)
 ///   1.6 — L174: `holdsSummaryPrompt(_:)`, by default always true
+///   1.7 — L168: `presidentialHandovers`, by which the Chronology puts a document of a day the presidency changed under
+///          the president in office when it was written, with a default of none
 @MainActor
 public protocol CollectionContentDataSource {
 
@@ -146,6 +148,11 @@ public protocol CollectionContentDataSource {
     /// The bundled `administration-profiles-index.json` (L54), whose terms the Chronology heads its documents by where
     /// they fall under more than one president. `nil` where the host has none, the default, and then no heading prints.
     var administrationProfiles: AdministrationProfilesIndex? { get }
+
+    /// The bundled `presidential-handovers.json` (L168): the days the presidency changed and the documents dated on them,
+    /// by which the Chronology puts such a document under the president in office when it was written. `nil` where the
+    /// host has none, the default, and then each goes by its first day.
+    var presidentialHandovers: PresidentialHandovers? { get }
 
     // MARK: The researcher's store
 
@@ -225,6 +232,9 @@ extension CollectionContentDataSource {
 
     /// Every prompt is taken to be there (L174), and `generateSummaries` stops as it did where one isn't.
     public func holdsSummaryPrompt(_ id: UUID) -> Bool { true }
+
+    /// No list (L168): the Chronology goes by each document's first day.
+    public var presidentialHandovers: PresidentialHandovers? { nil }
 
     /// Each document's targets as ``crossReferenceTargets(volumeId:documentId:)`` gives them (L51), with no page and no
     /// resolution: a host that keeps no page passes lists what its rows name. `nil` where it gives none for any document.
@@ -358,6 +368,8 @@ extension CollectionEntryExport {
 ///          `settledPages`; a host with no pipeline settles none, and the references lead to the break's page
 ///   1.13 — L173: a document's *Source:* line is asked for by `SourceNoteParser.sourceNote(_:inVolume:)`, so words of
 ///          the book's own such as "[Translation.]" are never printed as one
+///   1.14 — L168: the blocks' data source passes the host's list of the days the presidency changed, and reads from a
+///          document's parse the hour its own date prints, for a document of such a day that the list lacks
 @MainActor
 public struct CollectionContentAssembly {
 
@@ -1996,6 +2008,21 @@ public struct CollectionContentAssembly {
 
         /// The host's administrations (L54), which the Chronology heads its documents by.
         var administrations: [AdministrationProfile] { assembly.source.administrationProfiles?.administrations ?? [] }
+
+        /// The host's list of the days the presidency changed (L168), which the Chronology places those days' documents by.
+        var presidentialHandovers: PresidentialHandovers? { assembly.source.presidentialHandovers }
+
+        /// What each document prints of the hour (L168), from its own `<date>`, since the index stores days alone: from the
+        /// host's parse, which a document printed in full is read from too. None for a volume that isn't here.
+        func printedDates(for documents: [(volumeId: String, documentId: String)]) async -> [String: PrintedDate] {
+            var dates: [String: PrintedDate] = [:]
+            for document in documents {
+                guard let parsed = await assembly.source.documentAST(volumeId: document.volumeId,
+                                                                      documentId: document.documentId) else { continue }
+                dates["\(document.volumeId)/\(document.documentId)"] = IndexingPipeline.printedDate(from: parsed.nodes)
+            }
+            return dates
+        }
 
         func dateMetadata(
             for documents: [(volumeId: String, documentId: String)]
