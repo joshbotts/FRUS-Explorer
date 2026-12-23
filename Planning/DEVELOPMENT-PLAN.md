@@ -10128,3 +10128,24 @@ Row L172 of the plan of record from 2026-12-12, built from `v2` at `462e9eba7` (
 **Checks.** Two landing sets. The first, at `7c77d734f`, failed on 1 unit test of 10,202, on a line that a scan of the sources couldn't follow. A walk of the Mac then found that a volume's page let its card go when a second volume finished. Both were mended, L168 landed in between, and the second set passed at `ba041de52`: 6,441 package tests, 10,220 unit tests with 17 skipped, both builds and the repository checks.
 
 **Records.** The plan: the row's record, decisions 1363 to 1376, and L168's Merged line. The kit's runbook. The two UI suites' rows and entries. EditableContent: 8 blocks added, 1 re-keyed, 5 texts changed, and the ranges its log counts. Two proofs. Both manuals. A note for the other rows on the 56 suites that search the sources, which a list of changed files misses. The web edition's note, on the pull request.
+
+## Session 2026-12-23 — L175, the Archives screens' text, in the app's voice, and what it had wrong (the owner's answers 794, 806 to 809, 816 to 821, 842, 853, 855 and 856)
+
+Row L175 of the plan of record from 2026-12-12, built from `v2` at `8283167c` (#2331) on `claude/l175-archives-text`, in a session of its own and an existing worktree. Shared code. No index version, no stored property, no CloudKit change.
+
+**Why.** The owner chose to take 1.1.1's text area by area (answer 724). These are the screens that send a reader to an archive, so a wrong sentence costs a trip. Writing the papers meant asking of each sentence whether it's true, and thirteen faults came out of that, with three more from the build.
+
+**What was wrong, and is mended:**
+- **Records were asked for where they aren't.** The National Archives was asked for 1,654 cables that the Department of State still holds, and the Library of Congress for the Leahy Papers.
+- **A failure read as an answer.** An index that couldn't be read said that nothing cites the source, a catalog's answer stood under the next document, and a NARA box said that it had found nothing where nothing had been looked for.
+- **The year stood for the day.** The Department changed its files in August 1906 and in the middle of 1910. By the year alone, 718 letters had no film, and 658 documents of 1910 were given the other file's finding aids or films.
+- **A plan spoke for volumes it couldn't read.** On a device without a volume, its documents seemed to have no notes, and removing a stored target there removed it everywhere.
+- **Lists were cut short, and each sent the reader to the other.** The plan and the packet both stopped at eight.
+- **Documents were listed out of order.** A visit and its packet, and the concordance aligned by *Volume*, read 1, 10, 100, 2.
+- **One touch opened several links.** On iPhone and iPad a button in a list's row with no style of its own answers for the whole row, and four rows of links had none.
+
+**How it was found out, and checked.** Each rule was measured over the whole series at index version 81 before it was built, and compiled alone with its test, which failed on the rule as it was. The film list was read again from its own titles, offline, and the reader as it was wrote the shipped file byte for byte. Then the screens themselves: on an iPhone and an iPad over the whole series' index, at up to four text sizes, and on a Mac over a small library. They showed two faults that no test had, both of this row's making.
+
+**Found.** Two rules came out of it. **When two views each write a sentence, they drift,** and most of what was wrong here was right on one of the two; a sentence that follows the data belongs in one place, over values, where a test can ask for every form. And **"not found" and "couldn't look" need different types,** not two strings: every caller that wrote `try?` had turned the second into the first.
+
+**Records.** The plan: the row's record, decisions 1377 to 1404, and L172's Merged line. The kit's runbook, the generators' runbook, the UI suite's row and entry. EditableContent: 91 blocks added, 89 with new words, 12 retired, and the ranges its log counts. Two proofs, the packet's and About the Series'. Both manuals, and ten captures marked stale. The web edition's note, on the pull request.
