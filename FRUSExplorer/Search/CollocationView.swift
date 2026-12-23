@@ -331,7 +331,7 @@ struct CollocationView: View {
             return String(localized: "search.collocation.unavailable.noArtifact",
                           defaultValue: "The app couldn’t read its word counts for the series, so Collocates has nothing to compare your results with. Quit the app and open it again. If Collocates still doesn’t load, check for an update to the app.")
         case .configurationMismatch(let mismatches):
-            let differences = Self.differences(mismatches)
+            let differences = WordCloudSettingNames.differences(mismatches)
             let sentence = differences.count > 1
                 ? String(localized: "search.collocation.unavailable.mismatch.several %@",
                          defaultValue: "Collocates compares your results with the series’ word counts, and your Word Cloud settings count words differently: %@. To use Collocates, change those back in Settings → Word Cloud.")
@@ -358,35 +358,6 @@ struct CollocationView: View {
             return String(localized: "search.collocation.unavailable.nothingDistinctive.v2",
                           defaultValue: "Compared with the whole series, no word is used more often near your matches. That is a real result, not an error: this query sits in ordinary FRUS prose.")
         }
-    }
-
-    /// What each mismatched setting is, named the way the reader's own controls name it, each once.
-    private static func differences(
-        _ mismatches: [KeynessBaselineFile.Configuration.Mismatch]
-    ) -> [String] {
-        mismatches.map { mismatch in
-            switch mismatch {
-            case .diplomaticLayer:
-                String(localized: "wordcloud.keyness.mismatch.boilerplate",
-                       defaultValue: "“Hide common diplomatic words” is off")
-            case .foldPlurals:
-                String(localized: "wordcloud.keyness.mismatch.plurals",
-                       defaultValue: "plural folding differs")
-            case .filterMarkings:
-                String(localized: "wordcloud.keyness.mismatch.markings",
-                       defaultValue: "classification-marking filtering differs")
-            case .minimumLength:
-                String(localized: "wordcloud.keyness.mismatch.length",
-                       defaultValue: "your minimum word length is shorter")
-            case .lexicons, .stopwords:
-                String(localized: "wordcloud.keyness.mismatch.payload",
-                       defaultValue: "the bundled word lists have changed since the reference was built")
-            case .tokenizer:
-                String(localized: "wordcloud.keyness.mismatch.tokenizer",
-                       defaultValue: "the reference was counted by another tokenizer")
-            }
-        }
-        .reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
     }
 
     private static let scoreFormatter: NumberFormatter = {

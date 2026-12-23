@@ -467,12 +467,25 @@ struct CountCopySiteTests {
         #expect(WordCloudDisplayState.figureCaptionTerms(drawn: 1_204, of: 12_067)
                 == "\(1_204.formatted()) of \(Self.big) terms drawn")
         #expect(WordCloudDisplayState.figureCaptionTerms(drawn: 1, of: 1) == "1 of 1 term drawn")
-        #expect(WordCloudDisplayState.populationCaveat(documentCount: 12_067, totalTokens: 1_234_567,
-                                                       lensLabel: "All terms")
-                == "Population: these counts cover the \(Self.big) documents in this scope. The share column divides by \(1_234_567.formatted()), which is every word counted under the “All terms” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared.")
-        let one = WordCloudDisplayState.populationCaveat(documentCount: 1, totalTokens: 40,
-                                                         lensLabel: "Topics")
-        #expect(one.contains("cover the 1 document in this scope"), "\(one)")
+        // The Population caveat, in the owner's words (row L176, answer 837): what is counted with a document, then what the
+        // share column divides by, or the two totals of a table that has none.
+        func population(_ documents: Int, _ words: Int, _ lens: WordCloudLens = .allTerms, series: Int? = nil) -> String {
+            WordCloudAnalyticsExport.populationCaveat(documentCount: documents, totalTokens: words, lens: lens, seriesTokens: series)
+        }
+        let many = "Population: these counts cover the \(Self.big) documents in this scope, with their headings, source notes, and footnotes. "
+        #expect(population(12_067, 1_234_567) == many + "The share column divides by \(1_234_567.formatted()), which is every word "
+            + "counted after the filters below. That is not the scope’s total word count.")
+        #expect(population(12_067, 1_234_567, .topics) == many + "The share column divides by \(1_234_567.formatted()), which is every "
+            + "word of this kind counted after the filters below. That is not the scope’s total word count, and these shares cannot be "
+            + "compared with those of another kind.")
+        #expect(population(12_067, 1_234_567, series: 94_682_065) == many + "The \(Self.big) documents hold \(1_234_567.formatted()) "
+            + "words, counted after the filters below. The whole series holds \(94_682_065.formatted()), counted the same way.")
+        #expect(population(12_067, 1_234, .concepts, series: 3_945_626) == many + "The \(Self.big) documents hold \(1_234.formatted()) "
+            + "words of this kind, counted after the filters below. The whole series holds \(3_945_626.formatted()), counted the same way.")
+        let one = "Population: these counts cover the 1 document in this scope, with its heading, source note, and footnotes. "
+        #expect(population(1, 40, .topics).hasPrefix(one + "The share column divides by 40, "))
+        #expect(population(1, 40, series: 94_682_065).hasPrefix(one + "The 1 document holds 40 words, counted after the filters below. "))
+        #expect(population(1, 40, .topics, series: 9).hasPrefix(one + "The 1 document holds 40 words of this kind, "))
     }
 
     /// The weight's own words, which the umbrella caveat on screen and in the export share.
@@ -562,7 +575,7 @@ struct CountCopySiteTests {
     @Test("The Word Cloud export names only the stop lists that removed something, each counted (#1478)")
     func wordCloudStopListsCaveat() {
         let en = CountCopyTests.enUS
-        let rest = " Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud."
+        let rest = " Stop-listed words are in neither this table nor its total. You can edit both lists in Settings → Word Cloud."
         func caveat(_ global: Int, _ lens: Int) -> String? {
             WordCloudDisplayState.stopListsCaveat(globalStops: global, lensStops: lens,
                                                   lensLabel: "Concepts", locale: en)
@@ -766,7 +779,7 @@ struct CountCopyWiringTests {
              needle: "WordCloudAnalyticsExport.provenance(\n title: title, result: result, lens: lens, lensLabel: lens.label, coverage: coverage,\n searchCut: searchCut, tuning: WordCloudSettings.tuning, excludeBoilerplate: excludeBoilerplate,\n hiddenByHand: hiddenWords.union(sessionHiddenWords).count,\n globalStops: WordCloudSettings.globalStopwords.count,\n lensStops: WordCloudSettings.lensStopwords(lens).count,\n ranking: ranking, indexedVolumes: appState.indexedVolumes)"),
         Site(path: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
              declaration: "private func cloudFigureCaption(statement: AnalyticsProvenance, drawnTerms: Int) -> String",
-             needle: "WordCloudAnalyticsExport.figureCaption(\n statement: statement, result: result, lens: lens, coverage: coverage, searchCut: searchCut,\n drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)"),
+             needle: "WordCloudAnalyticsExport.figureCaption(\n statement: statement, result: result, lens: lens, lensLabel: lens.label,\n hiddenByHand: hiddenWords.union(sessionHiddenWords).count, coverage: coverage, searchCut: searchCut,\n drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)"),
         Site(path: "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
              declaration: "private func dockPlaceholder(_ graph: ArchivalNetworkGraph) -> some View",
              needle: "Text(ArchivalCounts.networkSummary(graph))"),

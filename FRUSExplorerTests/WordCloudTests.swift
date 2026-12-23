@@ -2079,16 +2079,101 @@ struct LanguageAnalysisSummaryTests {
     }
 }
 
+/// What the word cloud says when it has too few words, nothing to rank, or no count at all, in the owner's words (row L176,
+/// answer 837). Each was in the view, where no test could read it.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L176)
+struct WordCloudWordsTests {
+
+    @Test("A lens with too few words says so of names the device recognized, or of the app's own list")
+    func tooFewWords() {
+        let rest = " in this scope to fill a cloud. Try a broader scope or a different lens."
+        let list = " list to fill a cloud. Try a broader scope or a different lens."
+        let said: [WordCloudLens: String] = [
+            .people: "The app recognized too few names of people" + rest,
+            .places: "The app recognized too few names of places" + rest,
+            .organizations: "The app recognized too few names of organizations" + rest,
+            .concepts: "This scope uses too few words from the Concepts" + list,
+            .sentiment: "This scope uses too few words from the Sentiment" + list,
+        ]
+        for lens in WordCloudLens.allCases {
+            #expect(lens.isSignalDependent == (said[lens] != nil), "\(lens) can have too few words, and has no sentence for it")
+            #expect(WordCloudDisplayState.insufficientDetail(for: lens) == said[lens] ?? WordCloudDisplayState.noTermsDetail(for: lens))
+        }
+    }
+
+    /// Three of the names were no setting's: "plural folding differs". Collocates says the same ones.
+    @Test("Distinctive names each setting that differs as Settings does, and says how it stands")
+    func settingsByTheirNames() throws {
+        let one = WordCloudDisplayState.distinctiveUnavailableDetail(.configurationMismatch([.foldPlurals]))
+        #expect(one == "Distinctive compares this scope with the series’ word counts, and your Word Cloud settings count words "
+            + "differently: “Merge plural and singular forms” is off. To use Distinctive, change that back in Settings → Word Cloud.")
+        let all = WordCloudDisplayState.distinctiveUnavailableDetail(
+            .configurationMismatch([.foldPlurals, .filterMarkings, .diplomaticLayer, .minimumLength]))
+        #expect(all.contains(": “Merge plural and singular forms” is off; “Filter classification markings” is off; “Hide common "
+            + "diplomatic words” is off; “Minimum word length” is below 3. To use Distinctive, change those back in Settings → Word Cloud."),
+                "\(all)")
+        // The names are the switches' own.
+        let settings = try String(contentsOf: NaturalLanguageReadinessScanTests.repoRoot
+            .appending(path: "FRUSExplorer/Settings/WordCloudSettingsView.swift"), encoding: .utf8)
+        for name in ["Merge plural and singular forms", "Filter classification markings", "Hide common diplomatic words",
+                     "Minimum word length"] {
+            #expect(settings.contains("defaultValue: \"\(name)"), "Settings → Word Cloud has no “\(name)”")
+        }
+        // And how each stands is what a mismatch means: the bundled counts folded plurals, left out the markings and the
+        // diplomatic words, and took in words of three letters and more.
+        let url = try #require(appBundledURL(forResource: "keyness-baseline", withExtension: "json"))
+        let reference = try KeynessBaselineFile(contentsOf: url).configuration
+        #expect(reference.tuning.foldPlurals && reference.tuning.filterMarkings && reference.includeDiplomatic)
+        #expect(reference.tuning.minimumLength == WordCloudSettingNames.referenceMinimumLength)
+    }
+
+    @Test("Distinctive says why it ranks nothing, in the reader's words")
+    func distinctiveRanksNothing() {
+        func detail(_ reason: KeynessCloud.Unavailable) -> String { WordCloudDisplayState.distinctiveUnavailableDetail(reason) }
+        #expect(detail(.pending) == "Loading the series’ word counts…")
+        #expect(detail(.noArtifact) == "The app couldn’t read its word counts for the series, so Distinctive has nothing to compare "
+            + "this scope with. Quit the app and open it again. If Distinctive still doesn’t work, check for an update to the app.")
+        for lens in [WordCloudLens.people, .places, .organizations] {
+            #expect(detail(.lensNotPriced(lens)) == "Distinctive can’t rank names, because the app has no count of them for the whole "
+                + "series. Choose Frequency, or a lens that doesn’t show names.")
+        }
+        #expect(detail(.noTermsAboveFloor(minimum: 3)) == "No word appears at least 3 times in this scope, so Distinctive ranks "
+            + "nothing: a word used once or twice can top a ranking while telling you nothing about the documents.")
+        #expect(detail(.noTermsAboveFloor(minimum: 1)).hasPrefix("No word appears at least 1 time in this scope, "))
+        // Three of them were approved before, and stay.
+        for reason in [KeynessCloud.Unavailable.nothingOverRepresented, .wholeSeries, .noSeriesDocuments] {
+            #expect(!detail(reason).contains("corpus reference"), "\(detail(reason))")
+        }
+    }
+
+    @Test("A count that failed says so in words, and a comparison says what it shows")
+    func failuresAndComparisons() throws {
+        #expect(WordCloudDisplayState.failedDetail == "The app couldn’t count these words, because the search index didn’t answer. "
+            + "Close this word cloud and open it again.")
+        let view = try String(contentsOf: NaturalLanguageReadinessScanTests.repoRoot
+            .appending(path: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"), encoding: .utf8)
+        #expect(!view.contains("errorMessage = error.localizedDescription"), "the system's own message is on screen again")
+        // A comparison takes no lens and no measure, so the menu says so whenever the cloud has either.
+        let menu = try #require(view.range(of: "if measure == .keyness || lens != .allTerms {"))
+        #expect(view[menu.upperBound...].prefix(200).contains("A comparison shows all terms, sized by frequency"))
+        let column = try String(contentsOf: NaturalLanguageReadinessScanTests.repoRoot
+            .appending(path: "FRUSExplorer/Analytics/WordCloud/WordCloudComparisonView.swift"), encoding: .utf8)
+        #expect(!column.contains("lens: lens"), "a comparison takes a lens now, so the menu's line isn't so")
+    }
+}
+
 /// The four refusals that once told the reader only to quit and reopen (#1539).
 struct LanguageAnalysisRefusalCopyTests {
 
     /// Each refusal for want of language analysis, by file and key, with what it calls the app: "the app" on the screen
-    /// since row L176 (the owner's answer 836), whose Collocates came first.
+    /// since row L176 (the owner's answers 836 and 837).
     static let refusals: [(path: String, key: String, app: String)] = [
         ("FRUSExplorer/Search/CollocationView.swift", "search.collocation.unavailable.languageAnalysis", "the app"),
-        ("FRUSExplorer/Analytics/WordCloud/WordCloudView.swift", "wordcloud.keyness.unavailable.languageAnalysis", "FRUS Explorer"),
-        ("FRUSExplorer/Analytics/WordCloud/WordCloudView.swift", "wordcloud.lens.unavailable.names %@ %@", "FRUS Explorer"),
-        ("FRUSExplorer/Analytics/WordCloud/WordCloudView.swift", "wordcloud.lens.unavailable.classes %@ %@", "FRUS Explorer"),
+        ("FRUSExplorer/Analytics/WordCloud/WordCloudView.swift", "wordcloud.keyness.unavailable.languageAnalysis", "the app"),
+        ("FRUSExplorer/Analytics/WordCloud/WordCloudView.swift", "wordcloud.lens.unavailable.names %@ %@", "the app"),
+        ("FRUSExplorer/Analytics/WordCloud/WordCloudView.swift", "wordcloud.lens.unavailable.classes %@ %@", "the app"),
     ]
 
     @Test("Each refusal says the app checks again when the reader comes back, and keeps quitting as the fallback",

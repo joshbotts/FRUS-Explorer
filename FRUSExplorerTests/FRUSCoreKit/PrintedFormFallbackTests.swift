@@ -1069,7 +1069,7 @@ struct PrintedFormWordingTests {
 
     private func printedRanking(_ form: WordCloudWordForm) -> KeynessCloud.Ranking {
         KeynessCloud.Ranking(scores: [], candidateCount: 1, rankedAmongTopFrequent: false,
-                             minimumScopeCount: 3, referenceRetained: 5, referenceDistinct: 2_000,
+                             minimumScopeCount: 3, referenceRetained: 5, referenceDistinct: 2_000, referenceTotal: 94_468_622,
                              referenceCutoffCount: 55, generated: "2026-10-12", wordForm: form)
     }
 

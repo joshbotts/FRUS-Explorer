@@ -715,9 +715,9 @@ struct ExportedCSVTests {
     }
 
     /// A Distinctive ranking of `scores` against a reference that counts words used at least `cutoff` times.
-    private static func distinctive(_ scores: [KeynessScore], cutoff: Int = 110) -> KeynessCloud.Ranking {
+    fileprivate static func distinctive(_ scores: [KeynessScore], cutoff: Int = 110) -> KeynessCloud.Ranking {
         KeynessCloud.Ranking(scores: scores, candidateCount: scores.count, rankedAmongTopFrequent: true,
-                             minimumScopeCount: 3, referenceRetained: 20_000, referenceDistinct: 254_027,
+                             minimumScopeCount: 3, referenceRetained: 20_000, referenceDistinct: 254_027, referenceTotal: 94_682_065,
                              referenceCutoffCount: cutoff, generated: "2026-10-12", wordForm: .dictionary)
     }
 
@@ -1169,7 +1169,8 @@ struct AnalyticsWordCloudExportTests {
                 tuning: .standard, excludeBoilerplate: true, hiddenByHand: 0, globalStops: 0, lensStops: 0, ranking: nil,
                 indexedVolumes: device, locale: english)
             return (statement.allCaveats(for: host), WordCloudAnalyticsExport.figureCaption(
-                statement: statement, result: result, lens: .allTerms, coverage: nil, searchCut: cut, drawnTerms: 140,
+                statement: statement, result: result, lens: .allTerms, lensLabel: "All terms", hiddenByHand: 0, coverage: nil,
+                searchCut: cut, drawnTerms: 140,
                 offeredTerms: 1_000, ranking: nil, host: host))
         }
         let part = files(cut), whole = files(nil)
@@ -1182,6 +1183,57 @@ struct AnalyticsWordCloudExportTests {
                 "\(part.caption)")
         #expect(whole.caveats == part.caveats.filter { $0 != inAFile })
         #expect(!whole.caption.contains("Counts the first"))
+    }
+
+    /// Row L176 (the owner's answer 837). A picture of a scope's nouns had the caption of a picture of all its words, one of
+    /// Sentiment gave no reason for its two colors, and a table called every lens a "word list".
+    @Test("A saved cloud names its lens, the colors of Sentiment, the words hidden by hand, and who picked the words out")
+    func aSavedCloudNamesItsLens() {
+        let english = Locale(identifier: "en_US"), host = AnalyticsProvenance.Host(appVersion: "1.1.1", locale: english)
+        let volumes = AnalyticsProvenance.IndexedVolumes(
+            indexedVolumeIds: ["frus1961-63v14"],
+            catalog: AnalyticsProvenance.SeriesCatalog(offeredVolumeIds: ["frus1961-63v14"], listing: nil))
+        func files(_ lens: WordCloudLens, _ label: String, hidden: Int = 0, ranking: KeynessCloud.Ranking? = nil)
+            -> (caveats: [String], caption: String) {
+            let result = WordCloudResult(terms: [], documentCount: 963, totalTokenCount: 289_810, lens: lens,
+                                         languageAnalysis: .fullyWorking)
+            let statement = WordCloudAnalyticsExport.provenance(
+                title: "Berlin", result: result, lens: lens, lensLabel: label, coverage: nil, tuning: .standard,
+                excludeBoilerplate: true, hiddenByHand: hidden, globalStops: 0, lensStops: 0, ranking: ranking,
+                indexedVolumes: volumes, locale: english)
+            return (statement.extraCaveats, WordCloudAnalyticsExport.figureCaption(
+                statement: statement, result: result, lens: lens, lensLabel: label, hiddenByHand: hidden, coverage: nil,
+                drawnTerms: 140, offeredTerms: 1_000, ranking: ranking, host: host))
+        }
+        #expect(files(.topics, "Topics (nouns)", hidden: 3).caption.hasPrefix(
+            "963 documents · Topics (nouns) · 3 words hidden by hand · 140 of 1,000 terms drawn · sized by frequency · "))
+        #expect(files(.sentiment, "Sentiment", hidden: 1).caption.hasPrefix(
+            "963 documents · Sentiment: positive words in green, negative in red · 1 word hidden by hand · 140 of 1,000 terms drawn · "))
+        let plain = files(.allTerms, "All terms")
+        #expect(plain.caption.hasPrefix("963 documents · 140 of 1,000 terms drawn · sized by frequency · "), "\(plain.caption)")
+        #expect(!plain.caveats.contains { $0.hasPrefix("Kind of word:") }, "\(plain.caveats)")
+        #expect(files(.allTerms, "All terms", ranking: ExportedCSVTests.distinctive([])).caption.contains(
+            " · sized by how clearly each word stands out against the whole FRUS series · "))
+
+        let analysis = " the device’s language analysis picked "
+        let kinds: [WordCloudLens: String] = [
+            .topics: "only nouns, as\(analysis)them out.", .actions: "only verbs, as\(analysis)them out.",
+            .descriptors: "only adjectives, as\(analysis)them out.", .people: "only the names of people that\(analysis)out.",
+            .places: "only the names of places that\(analysis)out.", .organizations: "only the names of organizations that\(analysis)out.",
+            .concepts: "only words on FRUS Explorer’s own list of concepts, such as “sovereignty” and “deterrence.”",
+            .sentiment: "only words on FRUS Explorer’s own lists of positive and negative words, such as “peace” and “war.”",
+        ]
+        for lens in WordCloudLens.allCases where lens != .allTerms {
+            #expect(files(lens, "L").caveats.last == kinds[lens].map { "Kind of word: " + $0 }, "\(lens)")
+        }
+        // A Distinctive table has no share column, so it gives the two totals its scores come from.
+        let ranked = files(.allTerms, "All terms", hidden: 2, ranking: ExportedCSVTests.distinctive([])).caveats
+        #expect(ranked.first == "Population: these counts cover the 963 documents in this scope, with their headings, source notes, and "
+            + "footnotes. The 963 documents hold 289,810 words, counted after the filters below. The whole series holds 94,682,065, "
+            + "counted the same way.")
+        #expect(ranked.contains("Hidden words: 2 words were hidden by hand in this cloud and are absent from this export. They were "
+            + "counted before being hidden, so they remain in the total above."))
+        #expect(!ranked.contains { $0.contains("denominator") || $0.contains("share column") }, "\(ranked)")
     }
 
     /// Guards the default: every dashboard chart IS date-based and must keep both disclosures.

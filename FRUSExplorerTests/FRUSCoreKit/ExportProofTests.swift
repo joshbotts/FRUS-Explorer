@@ -1747,6 +1747,7 @@ struct ExportProofTests {
     private static func cloudCaption(_ cloud: CloudState, drawn: Int) -> String {
         WordCloudAnalyticsExport.figureCaption(
             statement: ExportProof.stamped(cloudStatement(cloud)), result: cloud.result, lens: .allTerms,
+            lensLabel: ExportProofAppStrings.value("wordcloud.lens.all"), hiddenByHand: cloud.hidden,
             coverage: cloud.coverage, searchCut: cloud.searchCut, drawnTerms: drawn,
             offeredTerms: cloud.offeredTerms, ranking: cloud.ranking, host: ExportProof.host)
     }
@@ -1839,6 +1840,7 @@ struct ExportProofTests {
             scores: [], candidateCount: termLimit, rankedAmongTopFrequent: true,
             minimumScopeCount: KeynessCloud.minimumScopeCount(for: Self.cloudTuning),
             referenceRetained: reference.terms.count, referenceDistinct: reference.distinctTerms,
+            referenceTotal: reference.totalTokens,
             referenceCutoffCount: reference.cutoffCount, generated: baseline.generated, wordForm: .dictionary)
         distinctive.offeredTerms = overRepresented
         document.variant("By keyness (Distinctive)", Self.cloudStatement(distinctive),

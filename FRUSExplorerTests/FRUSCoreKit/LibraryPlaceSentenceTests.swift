@@ -545,7 +545,7 @@ struct LibraryPlaceSentenceTests {
         #expect(statement(.device).extraCaveats.contains(WordCloudAnalyticsExport.coverageCaveat(partial) ?? "—"))
         let caption = { (host: AnalyticsProvenance.Host) in
             WordCloudAnalyticsExport.figureCaption(statement: server, result: cloud, lens: .allTerms,
-                                                   coverage: partial, drawnTerms: 40, offeredTerms: 1_204,
+                                                   lensLabel: "All terms", hiddenByHand: 0, coverage: partial, drawnTerms: 40, offeredTerms: 1_204,
                                                    ranking: nil, host: host)
         }
         #expect(caption(Self.server).contains(" · 2 of 5 documents indexed on this server · "), "\(caption(Self.server))")

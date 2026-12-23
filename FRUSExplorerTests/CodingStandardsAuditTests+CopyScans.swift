@@ -3052,7 +3052,7 @@ extension CodingStandardsAuditTests {
                         text: "Charts how often that term appears across all the volumes you’ve indexed, in Corpus Analytics; the word’s menu also offers a scoped chart and a direct Search.",
                         declarations: 1),
         DeviceCountLine(row: 9, retired: "wordcloud.info.shows.detail.v2", key: "wordcloud.info.shows.detail.v3",
-                        text: "The meaningful terms in the chosen scope — a document, volume, subseries, collection, tag, saved search, custom volume scope, working corpus, or all the volumes you’ve indexed. “Size words by” chooses what the sizes mean.",
+                        text: "The meaningful terms in the chosen scope: a document, volume, subseries, collection, tag, saved search, volume scope, working corpus, subject, date range, or all the volumes you’ve indexed. A cloud counts everything printed with a document, including its source note and footnotes, so some of the words are the editors’. Frequency and Distinctive choose what the sizes mean.",
                         declarations: 1),
         DeviceCountLine(row: 9, retired: "wordcloud.window.empty.detail", key: "wordcloud.window.empty.detail.v2",
                         text: "Pick a scope above, or open a word cloud from a document, volume, collection, tag, saved search, volume scope, working corpus, or all the volumes you’ve indexed.",
@@ -3722,7 +3722,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 457
+    static let coverageBaselineCeiling = 455
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -4168,8 +4168,6 @@ extension CodingStandardsAuditTests {
         #"volumeGraph.exploreConnections.help"#,
         #"volumeGraph.resetView.help"#,
         #"wordCloudWindow.empty.detail"#,
-        #"wordcloud.keyness.mismatch.boilerplate"#,
-        #"wordcloud.keyness.mismatch.length"#,
         #"wordcloud.keyness.mismatch.payload"#,
         #"wordcloud.keyness.mismatch.tokenizer"#,
         #"wordcloud.loading.subseries"#,

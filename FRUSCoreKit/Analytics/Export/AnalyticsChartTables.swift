@@ -520,7 +520,7 @@ public enum AnalyticsChartTables {
             String(localized: "analytics.export.column.scopeOccurrences",
                    defaultValue: "Occurrences in scope"),
             String(localized: "analytics.export.column.corpusOccurrences",
-                   defaultValue: "Occurrences in reference corpus"),
+                   defaultValue: "Occurrences in the series"),
         ]
         return ChartInspectorData(id: "wordcloud.keyness", title: title, columns: columns, locale: locale) { locale in
             ranking.scores.enumerated().map { index, row in
