@@ -128,7 +128,7 @@ final class ArchivesVisitPlanTests: XCTestCase {
         requireQuestion(Self.planQuestion)
         try questionButton("Delete").tap()
         XCTAssertTrue(planRow.waitForNonExistence(timeout: Self.patience), "the plan is still listed after its Delete")
-        XCTAssertTrue(app.staticTexts["Another Archives Visit"].firstMatch.exists, "the other plan went with it")
+        XCTAssertTrue(listRow("Another Archives Visit", in: app.collectionViews).exists, "the other plan went with it")
     }
 
     /// The plan's own Delete, in the menu in its bar.
@@ -173,7 +173,7 @@ final class ArchivesVisitPlanTests: XCTestCase {
         try theMenu().tap()
         tapMenuItem("Priority Tiers…")
         let question = "Delete “\(Self.tierName)”?"
-        let row = try require(app.staticTexts[Self.tierName].firstMatch, "the tier is not listed")
+        let row = try require(tierRow, "the tier is not listed")
         row.swipeLeft()
         let reveal = app.buttons["Delete"].firstMatch
         XCTAssertTrue(reveal.waitForExistence(timeout: Self.patience), "the swipe revealed no Delete")
@@ -218,7 +218,12 @@ final class ArchivesVisitPlanTests: XCTestCase {
                       "the plan shows no target. Texts: \(texts())")
     }
 
-    private var planRow: XCUIElement { app.staticTexts[Self.planName].firstMatch }
+    private var planRow: XCUIElement { listRow(Self.planName, in: app.collectionViews) }
+
+    /// The tier's row in the tiers' own list, which the button that adds one tells from the plan's behind it: that shows the tier too.
+    private var tierRow: XCUIElement {
+        listRow(Self.tierName, in: app.collectionViews.containing(NSPredicate(format: "label == %@", "Add a priority tier")))
+    }
 
     /// The plan's menu: **Menu** on an iPhone, and **More** on an iPad.
     private func theMenu() throws -> XCUIElement {
@@ -234,7 +239,8 @@ final class ArchivesVisitPlanTests: XCTestCase {
     private func expand(_ lot: String) throws {
         let row = scrollTo(text(containing: lot), lot)
         row.tap()
-        let opened = NSPredicate(format: "label BEGINSWITH 'Published from this file' OR label BEGINSWITH 'Cited in'")
+        // The headings inside it. The closed row says "Cited in 12 footnotes" too.
+        let opened = NSPredicate(format: "label BEGINSWITH 'Published from this file:' OR label ENDSWITH ', not printed'")
         XCTAssertTrue(app.staticTexts.matching(opened).firstMatch.waitForExistence(timeout: Self.patience),
                       "\(lot) did not open. Texts: \(texts())")
     }
@@ -267,8 +273,12 @@ final class ArchivesVisitPlanTests: XCTestCase {
         _ = element.waitForExistence(timeout: 5)
         for swipe in 0..<16 {
             if element.exists && element.isHittable { return element }
-            swipe < 11 ? app.swipeUp(velocity: .slow) : app.swipeDown(velocity: .slow)
-            Thread.sleep(forTimeInterval: 0.4)
+            // A slow drag that starts on a button scrolls nothing (L165), so they start at different heights.
+            let start = [0.62, 0.55, 0.68][swipe % 3], isDown = swipe < 11
+            let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start))
+            let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start - 0.27))
+            (isDown ? low : high).press(forDuration: 0.05, thenDragTo: isDown ? high : low, withVelocity: .slow, thenHoldForDuration: 0.2)
+            Thread.sleep(forTimeInterval: 0.3)
         }
         XCTFail("\(name) is not on this screen. Texts: \(texts())")
         return element
@@ -280,9 +290,15 @@ final class ArchivesVisitPlanTests: XCTestCase {
         item.tap()
     }
 
-    private func require(_ element: XCUIElement, _ message: String) throws -> XCUIElement {
-        XCTAssertTrue(element.waitForExistence(timeout: Self.patience), "\(message). Texts: \(texts())")
-        return element
+    /// Waits for what `find` finds, asking it again each time, since it may be read as a text or as its whole row.
+    private func require(_ find: @autoclosure () -> XCUIElement, _ message: String) throws -> XCUIElement {
+        let deadline = Date().addingTimeInterval(Self.patience)
+        repeat {
+            let element = find()
+            if element.exists { return element }
+            Thread.sleep(forTimeInterval: 0.25)
+        } while Date() < deadline
+        return try XCTUnwrap(nil, "\(message). Texts: \(texts())")
     }
 
     // MARK: - The question
@@ -334,7 +350,9 @@ final class ArchivesVisitPlanTests: XCTestCase {
     /// row's own edge (L174's rule, `SettingsDeleteQuestionTests`).
     private func requireItPoints(at element: XCUIElement, named name: String) {
         guard let popover = try? requirePopover(named: name) else { return }
-        let asked = element.frame
+        // A button's frame is its row's. The arrow points at its name, a text inside it.
+        let words = element.staticTexts.firstMatch
+        let asked = words.exists ? words.frame : element.frame
         let middle = CGPoint(x: asked.midX, y: asked.midY)
         let row = app.cells.allElementsBoundByIndex.map(\.frame).first { $0.contains(middle) } ?? asked
         func meet(_ a: CGFloat, _ b: CGFloat) -> Bool { abs(a - b) <= Self.adjacency }
@@ -352,8 +370,18 @@ final class ArchivesVisitPlanTests: XCTestCase {
 
     // MARK: - Queries
 
+    /// A text that holds `words`, or whatever else reads them: a row can be read as one button.
     private func text(containing words: String) -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+        let holds = NSPredicate(format: "label CONTAINS %@", words)
+        let text = app.staticTexts.matching(holds).firstMatch
+        return text.exists ? text : app.descendants(matching: .any).matching(holds).firstMatch
+    }
+
+    /// The row of `lists` whose words begin with `name`: a text of its own, or a button that reads the whole row (L174's rule).
+    private func listRow(_ name: String, in lists: XCUIElementQuery) -> XCUIElement {
+        let text = lists.staticTexts[name].firstMatch
+        return text.exists ? text
+            : lists.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
     }
 
     private func texts() -> String {
