@@ -2464,6 +2464,74 @@ They are the planning session's, and the owner can change any of them.
 
 1404. **A heading with badges is as tall as its words need,** however little height its row offers.
 
+### L170's, 2026-12-22 and 23
+
+*1405 to 1413 are the owner's: answers 789, 822, 832, 833, 846, 849, 856, 857, 860 and 865. 1433 and 1434 are row L178's, and the rest are L170's own. Each stands until the owner keeps it or says otherwise.*
+
+1405. **Filters has no Search Scope section in a Meaning search** (answer 789, "Mend all five", 04:01:41 UTC on 2026-12-22; the other four are L172's and L174's). Such a search compares the question with the text of documents and editorial notes alone.
+
+1406. **Documents only leaves out the front matter that a volume's editors wrote, and keeps the 125 historical texts** (answer 822, "Yes, in 1.1.1", 12:50:33 UTC on 2026-12-22), in the words of `L170-words.md` (answer 832, "Yes, all as shown", 14:33:41): the search log says what each search left out by the version that ran it, Facets counts such pages on a line under its rows, and the Mac's three names are Search's own.
+
+1407. **The search log names every filter a search used** (answer 833, "Yes, in 1.1.1", 15:02:43 UTC on 2026-12-22).
+
+1408. **On the Mac, Search's Type and Front matter filters show their value** (answer 846, "Yes, all three", 00:11:00 UTC on 2026-12-23; the other two are L168's and L174's), as every other filter does and as the manual says. It's in 1.0 and 1.1 too.
+
+1409. **Search's date filter shows its dates in words, on every device** (answer 849, "Yes, in 1.1.1", 00:27:21 UTC on 2026-12-23): "Oct 16, 1962 – Oct 28, 1962", and "Oct 22, 1962" once for one day, in the reader's region. It's in 1.0 and 1.1 too.
+
+1410. **The help under the date filter says what the filter finds** (answer 857, "Yes to all three", 08:56:49 UTC on 2026-12-23): "Documents with no date the app can read are left out. One dated to a span is found when any of its days is in your range. Most editorial notes have a span, often all the years their volume covers." It had said that a month or a year is treated as January 1, which hasn't been so since the index's version 5. The words are the orchestrator's, over the row's own, to name the editorial notes: 8,282 of 8,480 have a span. The Mac manual's row for the filter says it in the iPhone manual's words.
+
+1411. **A search with filters and no words lists its documents by number** (answer 856, "Yes to all three", 08:54:33 UTC on 2026-12-23, its third part; the other two lists are L175's): by volume and then by number, where a volume's documents came as 1, 10, 100, 2. Built by row L178 (`94607ed3f`), and landed here.
+
+1412. **Five small layout mends** (answer 860, "Yes, all five", 11:51:03 UTC on 2026-12-23, over leaving some out or hearing more first), each in a commit of its own, and none with a change to a word: Document Type is a menu where the window is narrow; the ✕ on a filter's chip grows with its words; the buttons under a headnote, and All Notes' two filters, stand one under another where they don't fit on one line; and the Mac's Sync Log has the margins of the pages beside it. All five faults are in 1.0 or 1.1 too.
+
+1413. **At the five accessibility text sizes, a narrow window lists Document Type's three names** (answer 865, "Yes as proposed", 15:51:43 UTC on 2026-12-23, its first part; the other is L176's), each on a row of its own with a checkmark at the one chosen, in place of the menu of answer 860. No wording changes. *Editorial notes only* takes two lines there, and a form's row on iOS 27 has no room for a menu whose choice does. In a form's own style the choice is cut in the middle ("Editoria…tes only"), and in the menu style the row is a line too short, so the letters lose their tops and bottoms (`L170-document-type-at-large-text.png`). Ten forms of the menu were tried. Only a menu built by hand keeps the name whole, and it sets the two lines unevenly, or drops its arrows onto a line of their own. It's a commit of its own, `b9a7b0e14`.
+
+1414. **A phrase stops at both ends of a document's heading,** where the issue named only its end. The line before a heading is its source note, whose last word is *Telegram* or *Secret* in thousands of documents.
+
+1415. **`NEAR(…)` goes on counting across a heading,** since it says how close two words are printed, and not that they stand together. A phrase inside one follows the rule.
+
+1416. **A word that the index divides follows the rule too** (*co-operate*, *U.S.S.R.*), since the index knows it as a phrase.
+
+1417. **The phrase is left out, and not the document.** So `"long telegram" OR containment` still finds a document by its other word, and a note of the reader's that holds the phrase still brings its document.
+
+1418. **A document that a minus sign no longer leaves out has the score of the rest of the search.**
+
+1419. **Corpus Analytics takes its documents from the search's own statement,** so the two can't count differently again.
+
+1420. **A saved search with Documents only isn't counted before the index is at version 81.** Its count would be short by the historical texts, and they would read as new afterwards.
+
+1421. **A row says how many matches its filters were applied to, and not the limit.** With few match files on the device a list is shorter than 100.
+
+1422. **A question that ranked a keyword list records what became of front matter,** which it keeps, last. A Meaning search across the series finds none and says nothing of it.
+
+1423. **A working corpus saved from a Meaning list has the log's words, the closest matches among them,** in place of a keyword list's.
+
+1424. **A Meaning row names the filters it was sent with,** and not the ones in force when it finished.
+
+1425. **On the Mac, the Type filter's own tooltip says what *Documents only* leaves out,** as the owner approved for the case that a menu's items show no help (answer 832). They don't: measured on macOS 27.3 in a test app, an item of a SwiftUI menu carries its `.help` neither for the pointer nor for VoiceOver. So the three texts on the menu's items, which nobody has ever seen, are gone.
+
+1426. **Four small forms of the log's approved words** (answer 833), which the orchestrator passed on 2026-12-23 for the owner to see at the review:
+    - with one match, "filters applied only to the closest match", and otherwise the run's own number, "the 37 closest matches";
+    - "leaving out all front matter", where a question ranked a keyword list with front matter excluded and All chosen;
+    - the same ending on a working corpus saved from a Meaning search, as in "the 7 closest matches (years 1961; filters applied only to the 100 closest matches)";
+    - a set of documents named after the filters there, as before.
+
+1427. **Both manuals say that the method appendix names a Meaning search's filters:** "It also names each filter you had set, and says when the filters were applied only to the closest matches."
+
+1428. **Search tells Filters whether its window is narrow,** and Filters doesn't ask its own width. On an iPad a sheet reports a compact width over the widest window, so by its own width every iPad would have had the menu, where the owner was told that a wide window keeps the segments.
+
+1429. **One layout serves the three rows:** `LineOrColumn` (`Theme/FlowLayout.swift`) is L174's `StatusAndButtons`, moved, with two more ways to share the line. It asks each view for its width in endless room, since in a form's row on iOS 27 a button's label answers its ideal width with its narrowest, and `ViewThatFits` then always finds that one line fits.
+
+1430. **All Notes' filters stand under each other for a long name too,** at any text size: each then has the whole width, where it had half and wrapped.
+
+1431. **On iPhone and iPad, All Notes' filters are menus under a label of the app's own,** and no longer pickers in the menu style. Such a picker is a UIKit button with a `UILabel` in it, which takes the name's letters and none of its settings. It answers just the width its words need, and wherever that falls on whole pixels, at one width in four, it wraps them all the same. So the row's new layout alone left "All / projects" on an iPhone 17 at the usual size. Measured on iOS 27.0 at 277 combinations of width, place and text size, the button wraps at 33 and the new label at none, in the same frame and with its letters within a third of a point. A name too long for one line takes two whole ones, where the button cuts them. The label is the one the analytics' scopes have, and the Mac keeps its pickers. (Filters' Document Type is the same kind of button, but a form gives it its room: whole at all 147 combinations of seven text sizes, seven widths and the three names.)
+
+1432. **The status bar's popover grows while the Sync Log is on it,** to the 560 points the app already allows a Mac popover, with the log's own box a little shorter there. The owner was shown the page in Settings alone. In the popover the new style by itself would have hidden the log and **Export…** under the introduction, where the old one had squeezed them.
+
+1433. **The order is by number and not by the document's place in the volume** (`document_cache.document_order`, index version 76). The owner's answer is by number, Archival Neighbors and L175's two lists go by it, and an index made before version 76 has no place to read. The two differ for two documents of the series. (Row L178's.)
+
+1434. **The statement names the primary key's index.** Left to choose, SQLite sorts every match before the first row (197 and 346 ms in the table's first two rows). The index is the one SQLite makes for the table's own `PRIMARY KEY`, so it's there while the table is. A statement in two phases, as a search with words has, was written first and given up: it was as fast, but under **Documents only** SQLite went by another index and sorted the whole match, where the old statement stopped at its limit. A test of the plan found it. (Row L178's.)
+
 ---
 
 ## 1. The rows, in landing order
@@ -2525,7 +2593,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L167 | — | Two data fixes carried since October | What a visit calls a lot (answer 741) | L162 |
 | L168 | — | The days two presidents share, in the app, and a date printed twice | Its text and its rules (answer 743), and the date (846) | L167 |
 | L169 | — | The sentences already known to be wrong or loose | Their wording (answers 728, 738 and 800) | — |
-| L170 | #2321 | An exact phrase that matches across a heading's end | What it does under `OR` and a minus sign, if a reader would notice | L159 |
+| L170 | #2321 | An exact phrase that matches across a heading's end, what *Documents only* leaves out, the filters the search log names, and five small layouts | Its words (answers 832, 833, 849 and 857), and what each does (answers 789, 822, 846, 856, 860 and 865) | L159; L171, L172, L174 and L175, for the change |
 | L171 | — | The archival data: flows by page, collections listed twice, published books, and what index version 81 reads | What each does (answers 739, 746, 747, 750, 765 and 766), and new words where a text stops being true | L159; before R14's archival files |
 | L172 | — | Places where the app shows something wrong or partial and doesn't say so | What a range's cloud counts, the card after a queue, and the words on each screen (answers 739, 740, 744, 745, 747, 786, 789, 811, 823, 836, 837 and 857) | — |
 | L173 | — | Nine small mends: sorting, Citation Lookup, two pages, the Mac's saves, a person's Career, and Search's copy of the reader's notes and tags | Each (answers 747, 752, 761, 776, 777, 780 to 783, 785, 794, 795, 799 and 830), and its words (786) | L165 |
@@ -4356,6 +4424,99 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 - **The fix:** a check beside the filter for `=` words, so that the rows, the count and Corpus Analytics agree.
 - **First:** what the check does for a phrase under `OR`, one left out with a minus sign, and one inside `NEAR`. If a reader would notice, the owner chooses.
 
+**L170's record, 2026-12-22 and 23.** Built on `claude/l170-phrase-across-heading` from `v2` at `6bddc19d` (#2330, L171's), in its own session and worktree, `l170-phrase-across-heading-ade35c`, after the orchestrator's go at 19:52 UTC. Its words were drafted by reading alone and approved before it wrote code (answers 832 and 833). It takes the owner's answers 726 (decision 1142), 789 (L170's part), 822, 832, 833, 846 (its first), 849, 856 (its third part, row L178's), 857 (its third), 860 and 865 (its first). It closes #2321. **No index version, no stored property on a model, no setting, no format version.** Shared code: FTS5Store and FRUSCoreKit. 34 commits of its own, one of them row L178's, and the merges of `v2` at `8283167c`, `aeb513d7`, `e4c9bd8d`, `8b2eaa8f`, `7f575e62` and `8545cc29`, and of L174's, L172's and L175's heads as each was about to land.
+
+- **What a reader meets,** over all 553 volumes at index version 81:
+
+| Where | Before | Now |
+|---|---|---|
+| `"long telegram"` | 136 documents, 13 of them telegrams headed *The Secretary of State to Minister Long* | 123 |
+| `"minister telegram"` | 322 | 60 |
+| `"state secret"` | 7,969, nearly all a heading that ends *Department of State* and a text that opens *Secret* | 330 |
+| Corpus Analytics, for the same phrases | the same wrong counts | Search's |
+| *covert action*, with Documents only | 1,974 | 1,868, and none of the *Notes on U.S. Covert Actions* |
+| *declassification*, with Documents only | 479, 362 of them front matter that editors wrote | 117 |
+| Facets, under **Document type** | each such page counted under Documents | a line of their own under the rows |
+| Filters, in a Meaning search | a **Search Scope** section that such a search reads none of | no such section |
+| The search log, for a Meaning search with filters | "ranked by meaning, not by keywords; the search's words did not have to appear" | the same, then each filter, and how many of the closest matches they were applied to |
+| The search log, for a search by one subject | nothing of the subject | "subject Collective Security" |
+| A working corpus saved from a Meaning list, with a field turned off in Settings | "Meaning search — the 100 closest matches (searched document text, summaries, and front matter)" | "Meaning search — the 100 closest matches" |
+| On the Mac, a held list found with one subject on, left after the subject is cleared | the subject's rows, under no filter | its words searched again |
+| On the Mac, the **Type** and **Front matter** filters | "Type", "Front matter" | "Type **Documents only**", "Front matter **excluded**" |
+| Search's date filter, for October 16 to 28, 1962 | "1962-10-16 to 1962-10-28" (iPhone and iPad), "1962-10-16 – 1962-10-28" (Mac) | "Oct 16, 1962 – Oct 28, 1962" |
+| The same, for one day | the day twice | "Oct 22, 1962" |
+| The help under that filter's two days | a month or a year "treated as January 1" | "One dated to a span is found when any of its days is in your range. Most editorial notes have a span, often all the years their volume covers." |
+| Settings → Search, **Default Document Type** | Documents & Editorial Notes, Primary Documents Only, Editorial Notes Only | All, Documents Only, Editorial Notes Only, and what the second leaves out |
+| Filters' **Document Type**, on an iPhone and in a narrow iPad window | three segments, the last cut to "Editorial notes…" at the usual text size | a menu that shows the whole name, and a list of the three names at the accessibility text sizes |
+| The ✕ on a filter's chip, on iPhone and iPad | 8 points at every text size | as big beside its words as at the usual size |
+| All Notes' two filters, on an iPhone | side by side always: "All / proj / ect / s" at the largest text size, and "All / projects" at the usual one | each word whole: side by side where they fit, and one under the other where they don't |
+| The buttons under a headnote, on an iPhone | side by side always: "Re- / gen- / erate" beside "Write / Your / Own" at the largest ordinary text size, and *Write Your Own* on two lines at the usual one | each word whole: one under another where they don't fit on one line |
+| On the Mac, Settings ▸ Data & Recovery ▸ **Sync Log** | no margins, and the log's last line cut | the margins of the pages beside it |
+| The same page in the status bar's popover, from **Sync Error** | its introduction cut to one line, one line of the log, and **Clear Log** clipped | the popover grows while the log is on it: the introduction, the log and both buttons |
+
+- **How a phrase is stopped at a heading.** The index numbers a document's words straight through its source note, heading, dateline and text. So an FTS5 function of the app's own (`frus_across_heading`, `FRUSCoreKit/Search/PhraseAcrossHeading.swift`) reads where each match of a phrase stands, and finds the documents that hold it only across an end of the heading. Only documents whose heading has one of the phrase's words at its edge are looked at, and the text is read for the few that are left. The search then leaves the phrase out of what those documents are asked, and not the documents: one that holds the search's other words, or whose note or summary holds the phrase, is still found.
+- **What it costs** (a release build of the kit on the M5 Mac, 1,000 rows and the count, over the full index). The app looks for the crossings once for each phrase, and keeps the answer while the index stands.
+    - **A name costs nothing a reader would notice.** Over 28 searches in memory, `"department of state"` and `"government of the united states"` took a tenth of a second longer the first time they were asked, and the rest less. Asked again, none took more than 0.06 s longer, and `"telegram the secretary of state"` took 0.1 s less.
+    - **On an index not yet in memory,** the first time: `"secretary of state"` 1.31 s → 1.39, `"department of state"` 0.94 → 1.04, `"government of the united states"` 1.06 → 1.21, `"soviet union"` 0.46 → 0.47, `"top secret"` 0.45 → 0.46, `"long telegram"` 0.11 → 0.10.
+    - **A phrase that crosses in thousands of documents pays for reading them, once:** `"note on"` 0.44 → 0.77, `"state telegram"` 0.28 → 0.76, `"state secret"` 0.34 → 0.84, `"telegram the secretary of state"` 0.75 → 1.91.
+    - **Corpus Analytics' list of documents is faster:** *government* 0.75 s → 0.07.
+- **Checked against the slow way.** For 2,030 phrases in five draws, most of them taken where the rule bites, every matching document was cut at its heading and the pieces searched apart: 3,355,667 documents, 0 differ. The first run of one draw had found a document that did (a footnote stands before its heading's last word), and the rule was mended for it. Sixty documents that a phrase loses, drawn at random, were read: every one is rightly lost. Phrases of over 60,000 matches weren't checked that way. The orchestrator checked the table by a method of its own.
+- **What it can't place.** In 95 of 321,742 headings the heading isn't found in the text, or is found too far in: those documents match as they did. A phrase that runs from one sentence into the next, into a footnote, or across the heading of an enclosure still matches.
+- **What a document gained by a minus sign scores.** `-"long telegram"` now keeps the 13. They have the score of the rest of the search, as if the phrase hadn't been typed, and the order is the same from run to run.
+- **The snippet.** None of the 123 shows its heading's words: a row's text never has the heading in it, and none of the 123 holds the phrase across it as well. 110 begin at the phrase, and 13 at another place where *long* stands, as before.
+- **Documents only** reads L171's mark: 1 for a page the editors wrote (978) and 2 for a historical text (125). An index made before version 81 has one mark for both, so for the minutes of the launch's re-index the choice leaves out the 125 as well, and a saved search with it takes no count to compare with until the index is new. It still finds 6,022 pages that belong to a chapter, as the owner was told.
+- **The search log's key** gains parts that 1.0 and 1.1 pass over. A Meaning row has `filters=set` or `filters=none`; one with neither came from 1.0 or 1.1 and says that its filters, if any, were not recorded. The number in "filters applied only to the 100 closest matches" is the run's own. It isn't there where every ranked document was asked: a keyword list ranked by a question, or a set of which 100 or fewer could be ranked.
+- **A Meaning run is recorded by the parameters it was sent with.** The row was made from the filters as they stood when the answer came, so a filter changed while a question was being answered would have been named as used.
+- **Shows** (decision 183), in the kit, each with one behavior taken out of a copy of the branch: the phrase rule, 7 of `PhraseAcrossHeadingTests`' 13; Corpus Analytics' own list, 1 of 13; Documents only's condition, 2 of `DocumentsOnlyTests`' 4; its part of the log's key, 1 of 4; one subject's part, 6 of 38 in four suites, the Mac's held list among them; a Meaning row's filters, 11 of `SearchLogFiltersTests`' 15; what an older row says, 1 of 15; how far the filters reached, 1 of `SemanticSetBackendTests`' 11; and the route a corpus is told, 1 of 15. In the app, with seven behaviors put back in a copy, 7 tests of 412 fail and the rest pass: the chip's and the token's names, Facets' count kept while another section loads, the filter glyph in a Meaning search, a saved search's count on an index from before version 81, and `MeaningRowViewModelTests`' three (a run recorded by the filters it was sent with, a question over a held list, and a corpus saved from a Meaning list). With the five layouts as they were, 9 tests of 20 fail in the app, on the iPhone 17: *Document Type* as segments, the ✕ at each of the larger text sizes, All Notes at two widths and two text sizes, the headnote's buttons at four text sizes, the Sync Log's form, and `LineOrColumnTests`' three. One of those three failed for a fault of this row's own, which it found: the layout shared a line as a stack does everywhere but in a band 20 points wide. `IndexHealthRowTests`' seven pass there, with L174's row on the moved layout. With the menu at every text size, *Search Scope* back in a Meaning search and the headnote's old buttons, 4 tests of 10 fail. With All Notes' filters as pickers again, inside the new row, the one test of the usual size fails, at an iPhone 17's width and not at the other three. With the date filter's old labels back, 11 tests of 28 fail: the kit's range in words, the chip's and the Mac's own, and eight that pick a day in one time zone and read it in another.
+- **Text:** EditableContent (6 blocks added, 3 under new keys for their new words, 145 ranges), two proofs, both manuals, the analysis guide (1.65), the kit's runbook, and the UI suites' index and runbook.
+- **Checked:** the landing set, at `293459663` (tree `cd0664823`), over L175's `3cb3e1874`, from 19:16 to 19:46 UTC on 2026-12-23: the kit's build; `swift test`, 6,559 tests in 773 suites, with no proof rewritten; build-for-testing on an iPhone 17 under iOS 27.0; the whole unit target there, 10,396 tests in 1,323 suites, 10,379 passed and 17 skipped, as before; the Mac build; and the hygiene checks, 7 of 7. No warning but the two known ones. Before it, while the row was being written: every kit suite, 4,163 tests in 507 suites, outside Xcode; 1,424 cases of the app's own in 131 types on the iPhone 17, every suite that reads the sources among them; and 22 UI tests on the iPhone 17 (iOS 27.0) and the same 22 on the 13-inch iPad (iOS 27.2): Filters' closing, its volume list, Meaning's results, a search within results, and both suites of a range handed to Search. 2,186 of the app's own tests had run on the Mac in a sandbox before the row had a turn at the lock, and found four of its faults: two tests held the old words or code, one read `&& searchVM.parameters` as a write, and one counts the places that read a saved search.
+- **Seen on the Mac,** in a copy of the app built from the branch with no lock (`~/Library/Caches/FRUS-Explorer/l170/tools/maclook.zsh`: the check copy's own switch, another bundle id, no network, a home of its own with L173's eleven volumes), before the check copy:
+    - `"state secret"`: 6 results in Search, "View 6 documents" in Corpus Analytics, and that link lists 6. A bare match on the same index finds 47.
+    - **+ Filter** → **Type** lists All, Documents only and Editorial notes only, and the filter's tooltip is the approved sentence.
+    - Facets over *berlin*, 292 results: Documents 242, Editorial notes 44, and "Another 6 matches are front matter that the volumes’ editors wrote, such as prefaces. Choosing Documents leaves them out."
+    - *khrushchev* under the subject *Berlin crisis*, 18 results, held; the subject cleared; the list left: 410 results, from a new search. Before, the 18 came back.
+    - A Meaning search (the UI tests' stand-in for the model) with Documents only and 1961: 29 matches, and the stored row is `route=semantic;engine=on-device;filters=set;years=1961;type=documents;top=96`. **Advanced…** has no Search Scope section.
+    - The Sync Log, in Settings ▸ Data & Recovery and in the status bar's popover, with a log of 48 lines and with an empty one, in the old form and in the new (`L170-sync-log-before-and-now.png`, `L170-sync-log-popover-before-and-now.png`). In the popover, **Back** gives it its first size again.
+    - *cuba*, limited to October 16 to 28, 1962: the filter reads "Date **Oct 16, 1962 – Oct 28, 1962**" over 42 results. With October 22 alone it reads "Date **Oct 22, 1962**", over 30. The index gives the same two counts.
+- **Seen on the iPhone 17** (iOS 27.0), in pictures the runs took:
+    - Filters in Keywords has the sentence under **Document Type**; in Meaning it has neither the sentence nor **Search Scope**.
+    - With Documents only, the fixture's editorial note and its editors' preface are gone, and its one document is left.
+    - The date chip reads "Sep 28, 1962 – Nov 30, 1962" at the default size, on one line. At the largest it runs past the edge, and the row scrolls to its ✕.
+    - Settings' **Default Document Type** offers All, Documents Only and Editorial Notes Only, with the sentence under them, at the default size and the largest.
+    - Facets over a match of three, under **Document type**: Documents 1, Editorial notes 1, and then "Another match is front matter that a volume’s editors wrote, such as a preface. Choosing Documents leaves it out." It's whole at the default size and at the largest.
+    - The help under the date filter's two days is whole at both sizes too.
+    - **Document Type** is a menu that shows the whole name at the usual size and at the largest ordinary one, and a list of the three names at the largest of all. The buttons under a headnote are whole at all three.
+    - **Not looked at there:** All Notes in its last form. Its test draws the app's own screen on the iPhone 17, at four iPhones' widths and at the largest text size. The two picture jobs that went for it opened on the app's first-launch guide.
+- **Seen on the 13-inch iPad** (iOS 27.2): **Document Type** is the menu in a window 375 points wide, and the UI suite finds the three segments in a full one. All Notes' two filters are whole at the usual size, the largest ordinary one and the largest of all, where one stands under the other. The open menu has a checkmark at *All projects*, and no heading over it.
+- **Settings' three names and the sentence under them** are here, and not in L174, which landed first: the sentence describes this row's rule.
+- **Found, and left,** each given to the orchestrator as it was found:
+    - A Meaning search that finds no model on the device is recorded in the search log as one that found nothing, in 1.0 and 1.1 too (by reading).
+    - On iPhone and iPad, a keyword row can name a filter that was changed while its search ran, as a Meaning row could.
+    - The Mac's caption over a Meaning search says "front matter included", which such a search never finds, and **Advanced…**'s tooltip names the document type, which that panel hasn't had since M-4.
+    - On iPhone and iPad, *Include front matter* isn't offered while a question ranks a held keyword list, though it would narrow it.
+    - Two items of Chronology's menu on the Mac carry help that nobody can see.
+    - `MacSettingsViewTests.swift` has never been compiled since the view it tests went.
+    - Two tests can fail in a busy run by their own fault: `KeepingCurrentTests`' on a volume waiting for its retry, and `SemanticShardFetcherTests`, whose canned replies are shared.
+    - Four other segmented controls cut names on an iPhone at the usual text size: the cross-reference graph's bar, Person Analytics' values, Archival Analytics' Flows, and, narrower than an iPhone 17, Browse's Archives.
+    - Five other menus are built as All Notes' two were: History's, the concordance's, Administration Profiles', the semantic map's and a collection section's. None breaks a name on an iPhone in its true place, in 59 names at six widths. Half a point to the side, five of the names break.
+- **Owed:** **one capture is made stale,** found by reading the text in all 114, and again after the date filter's change: `ipad/method-appendix-file`, whose rows say "summaries, notes, and front matter". No manual embeds it. The six that show 136 for "long telegram" show what was recorded then, and stay true. The website's tour prints an appendix that 1.0 wrote. None of the 114 shows a list with filters and no words, whose order changed, and neither manual says what that order is.
+
+**A search with filters and no words lists documents by number,** row L178's part of this pull request (the owner's answer 856; its commit `94607ed3f`, taken onto this branch as `b13126386`, since both rows change one pin).
+
+- **What was wrong, in 1.0 and 1.1 too.** A search with filters and no words, such as **Find all mentions** of a person, ended in `ORDER BY dc.volume_id, dc.document_id`. A document's id is text, so a volume's documents came as 1, 10, 100, 2, and a search longer than its limit kept 1, 10 and 100 of the last volume it reached.
+- **What it does now.** It lists by volume and then by number, by the rule Archival Neighbors has had since #1643 (`documentNumberOrderSQL(of:)`). Over the full index at version 81 that's the order each volume prints its documents in, for all but two of the 313,969 numbered documents (documents 434a and 435 of 1901). By text, 311,989 of them stood somewhere else.
+- **How.** No index holds this order, since the number is worked out from the id. The statement names the primary key's index (`INDEXED BY`), which holds the volumes in order, so SQLite sorts one volume at a time and stops at the limit. Left to choose, it sorts every match first. Each other filter keeps the plan it had, with that sort added, but for two: a search without front matter loses a sort of the whole match, and **Documents only** without front matter goes by this index where it went by the two flags' (54 ms, from 22, for a subject of 58,480 documents). A set of documents, such as a corpus, is looked up by its rows, as it was.
+
+| 7,500 rows, warm, on the M5 MacBook Air | By text, before | By number |
+|---|---|---|
+| Documents that name Kissinger (13,177) | 131 ms | 157 ms |
+| The largest subject area (65,958) | 32 ms | 42 ms |
+| The same, with nothing cached | 424 ms | 456 ms |
+
+- **What follows it.** A collection linked to a saved search of this kind lists and exports its documents in the new order. **Date ↑** and **Date ↓** put documents of one day in it.
+- **Checked.** `FilterOnlySearchOrderTests`, 5 tests: four fail on the old statement and all pass on the new one, from one build. The fifth holds the plan for a set of documents, which was right before. The kit's search suites, 304 tests in 39 suites, and the 204 text scans pass at `94607ed3f`. The pin of the search statements is taken again: 12 of its 365 statements change, and with those changes put back the record is the old pin's, byte for byte.
+- **That order under this row's *Documents only*.** The condition that leaves out the editors' front matter leaves the plan as it is: SQLite sorts one volume at a time in all three of the test's searches with that filter, and in the full index, where a person's 7,140 documents take 329 ms (335 with the old condition) and the largest subject's first 7,500 take 56 (55). `SearchStatementTextTests`' pin is taken once for both rows. Each changes 12 statements, and none has both. With both put back, the record is the one it was, and with either put back it's the other row's own.
+
 **L171. The archival data** (decisions 1148, 1154, 1155, 1157, 1159 and 1160). Large; shared code and bundled files. After L159. **It brings index version 81,** and nothing joins 81 unasked.
 - **Flows by page:** the flows between collections leave out every reference that names a page and not a document. They count where the app places the page on a document. The orchestrator's estimate is about 3,900 more, on 21,152.
 - **The collections:** 13 groups of names that differ by a space or a period become one each, and *CFM Files* joins its lot. The published works leave, and so do stray closing marks.
@@ -4647,6 +4808,7 @@ The three that join: *CFM Files* is printed alone in 380 documents of five volum
 - **Findings 24 and 26 wait.** Sentences among a collection's other names go to the next row that makes the archival files. Two older layouts that break words at the largest text sizes go to the next row that takes them: Source Explorer's first heading beside **Add to Archives Visit**, and a target's name beside **Set tier**.
 - **Found, and left:** a letter whose dateline misprints its year is offered every film of its country (two letters, #2071's own state). The findings for L176: Archival Analytics counts citations and calls them footnotes, and shows the keys "Nixon" and "Naval Historical".
 - **Owed:** ten captures to take again, listed in `Docs/screenshots/README.md` as stale since this row: iPad `source-explorer`, `browse-archives`, `browse-archives-provenance`, `browse-archives-collections`, `browse-archives-collection-detail`, `browse-archives-collection-citing`, `trip-packet` and `trip-packet-options`; Mac `source-explorer` and `trip-packet`. The two Quick Starts show `source-explorer`, and so do their pages on the website.
+- **Merged** as #2336, `8545cc29`, a squash onto `7f575e62` (#2335, L172's) at 19:23:21 UTC on 2026-12-23, by the orchestrator, from its head `49a7a460`, whose tree, `80c849efb`, it keeps; auto-merge was off, and it closed no issue. A passed, and GitHub gave B no runner, so it merged on the Mac's landing set (the owner's answer 648). Recorded by L170, at its head.
 
 **L176. The analytics screens' text, in the app's voice** (decision 1141; the owner's answers 793, 820, and 831). Large; app text, shared code, and one bundled file. In two stages: the words first, started 2026-12-22 in six papers, and the change after L169, L171, L172, L174 and L175. No index change.
 - **What it covers:** about 2,100 texts. The first paper, on the semantic map, its slices and figures, and Browse's clusters, is approved (answer 831: 377 texts read, 58 to change and eight new). Then Archival Analytics; Corpus Analytics, Collocates, and the method block that every chart's file carries; the word cloud; Person Analytics, Cross-Reference Analytics, and the graph; and About the Series, with Chronology.
