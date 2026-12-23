@@ -638,7 +638,7 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     public var datingCaveat: String {
         if let datingRule { return datingRule }
         return String(localized: "analytics.export.caveat.dating.v2",
-               defaultValue: "Dating: each document sits at the editor-annotated date; where that date is a range, at the range’s first day (about 3% of the corpus). Every stored date is a full day, so nothing is dropped for want of a month or a day. A document with no stored date at all falls back to the start year of its volume on the By Year and By Decade charts, in both the counts and the % denominator; the By Month and By Day charts have no such fallback and leave it out.")
+               defaultValue: "Dating: each document sits at the editor-annotated date; where that date is a range, at the range’s first day (about 5% of the series’ documents and pages). Every stored date is a full day, so nothing is dropped for want of a month or a day. A page with no stored date, most often a chapter’s opening page or front matter, counts in the first year its volume covers on the By Year and By Decade charts, in both the counts and the % denominator; the By Month and By Day charts leave it out.")
     }
 
     /// What corpus the figure covers — the surface's own statement where it supplied one; else what the device's

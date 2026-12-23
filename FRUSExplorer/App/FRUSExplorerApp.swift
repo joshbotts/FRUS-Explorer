@@ -3014,7 +3014,12 @@ struct FRUSExplorerApp: App {
                 pipeline: pipeline,
                 personMentionStore: appState.personMentionStore
             )
-            appState.analyticsService = CorpusAnalyticsService(fts5Store: store, pipeline: pipeline)
+            // A page with no date counts in the first year its volume covers, by the catalogue of the moment, side-loaded
+            // volumes included (L176, the owner's answer 836).
+            let manifestStore = appState.manifestStore
+            appState.analyticsService = CorpusAnalyticsService(
+                fts5Store: store, pipeline: pipeline,
+                firstYears: { await CorpusAnalyticsService.firstYears(of: manifestStore.browsableEntries) })
             appState.wordFrequencyService = WordFrequencyService(pipeline: pipeline)
             let pageRangeStore = try? PageRangeStore(databaseURL: dbURL)
             appState.pageRangeStore = pageRangeStore

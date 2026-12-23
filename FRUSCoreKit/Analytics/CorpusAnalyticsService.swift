@@ -15,9 +15,8 @@ import FTS5Store
 
 /// Document frequency broken down by year of origin.
 ///
-/// `year` is the four-digit start year extracted from the volume ID
-/// (e.g. `frus1969-76v01` → 1969). Documents whose volume IDs cannot
-/// be parsed are omitted.
+/// `year` is the year of the documents' own dates, and for a page with none the
+/// first year its volume covers (``CorpusAnalyticsService``, *Year bucketing*).
 ///
 /// Version history:
 ///   1.0 — Session 98: initial implementation
@@ -249,14 +248,14 @@ public struct AnalyticsParameters: Sendable, Equatable, Codable, Hashable {
 /// `termFrequencyByYear(term:)` groups results by the **actual date** of
 /// each matching document, taken from the `date_iso` column of the
 /// `document_dates` auxiliary table (e.g. `"1969-02-15"` → year 1969).
-/// Documents with no stored date fall back to the start year of their
-/// volume ID. This replaces the previous approach of bucketing every
-/// document in a volume under the volume's start year.
+/// A page with no stored date counts in the first year its volume covers, by the
+/// one rule for a volume's years (`VolumeManifestEntry.coveredYears`), which the
+/// host's catalogue gives (``init(fts5Store:pipeline:firstYears:)``).
 ///
 /// ## Volume ID Parsing
 /// FRUS volume IDs follow the pattern `frus{subseries}{area?}v{number}[suffix]`,
-/// for example `frus1969-76v01`. The start year is the first four digits after
-/// "frus". The subseries is the **leading year (or year range)** only — the same
+/// for example `frus1969-76v01`. The first four digits after "frus" date a page with
+/// no date of its own where no catalogue names its volume. The subseries is the **leading year (or year range)** only — the same
 /// value `ManifestGeneratorCore.VolumeIDParser` bakes into `manifest.json` and the
 /// Corpus Browser groups on (`subseries(fromVolumeId:)`, #208).
 ///
@@ -316,16 +315,24 @@ public struct AnalyticsParameters: Sendable, Equatable, Codable, Hashable {
 ///          dictionary of its own, `yearVolumeOccurrenceCache`, keyed as the documents series is, where it
 ///          shared `yearVolumeFrequencyCache` under an `occ:` prefix that a documents query for a term spelt
 ///          with that prefix could meet; cleared with the others by `invalidateCache()`
+///   1.15 — 2026-12-23 (L176, the owner's answers 793 and 836): a page with no date counts in the first year its volume
+///          covers, which the host's catalogue gives (`init(fts5Store:pipeline:firstYears:)`), and no longer in the first
+///          year of the volume's file name: `frus1969-76v37`, Energy Crisis, covers 1974–1980
 public actor CorpusAnalyticsService {
 
     // MARK: - Dependencies
 
     private let fts5Store: FTS5Store
     private let pipeline: IndexingPipeline
+    /// The host's catalogue, as ``firstYears(of:)`` reads it: the first year each volume covers, by id. Asked for once
+    /// between two calls of ``invalidateCache()``, so a volume added since the launch has its own.
+    private let firstYears: @Sendable () async -> [String: Int]
 
     // MARK: - Caches
 
     private var yearFrequencyCache: [String: [YearFrequency]] = [:]
+    /// What ``firstYears`` last gave.
+    private var firstYearsCache: [String: Int]? = nil
     /// The documents series by (year, volume), `termFrequencyByYearAndVolume`'s.
     private var yearVolumeFrequencyCache: [String: [YearVolumeFrequency]] = [:]
     /// The occurrence series by (year, volume), `termOccurrencesByYearAndVolume`'s, from which
@@ -344,7 +351,7 @@ public actor CorpusAnalyticsService {
     /// document (including undated ones), each with its optional `date_iso`. This is
     /// the population the normalization denominator counts — the same population the
     /// term-frequency numerator draws from (dated docs by `date_iso`, undated docs by
-    /// volume start year), so a normalized share never exceeds 100%.
+    /// their volume's first year), so a normalized share never exceeds 100%.
     private var allDocumentKeysWithDatesCache: [(volumeId: String, documentId: String, dateISO: String?)]? = nil
     /// Cache for `documentTotalsByYear` keyed by the volume-ID scope
     /// (`scopedCacheKey(term:volumeIds:)` with an empty term is the whole-corpus key).
@@ -357,9 +364,23 @@ public actor CorpusAnalyticsService {
 
     // MARK: - Initialiser
 
-    public init(fts5Store: FTS5Store, pipeline: IndexingPipeline) {
+    /// - Parameters:
+    ///   - fts5Store: The index the terms are counted in.
+    ///   - pipeline: The pipeline over the same index, which dates its documents.
+    ///   - firstYears: The first year each volume of the host's catalogue covers, by id (``firstYears(of:)``), for the pages
+    ///     that carry no date. A volume it doesn't name, or every one with a host that passes nothing, counts by the first
+    ///     year in its id (``startYear(fromVolumeId:)``).
+    public init(fts5Store: FTS5Store, pipeline: IndexingPipeline,
+                firstYears: @escaping @Sendable () async -> [String: Int] = { [:] }) {
         self.fts5Store = fts5Store
         self.pipeline = pipeline
+        self.firstYears = firstYears
+    }
+
+    /// The first year each of `entries` covers, by volume id, by the one rule for a volume's years
+    /// (`VolumeManifestEntry.coveredYears`).
+    public nonisolated static func firstYears(of entries: [VolumeManifestEntry]) -> [String: Int] {
+        entries.reduce(into: [:]) { years, entry in years[entry.volumeId] = entry.coveredYears?.first }
     }
 
     // MARK: - Cache Management
@@ -378,6 +399,7 @@ public actor CorpusAnalyticsService {
         monthFrequencyCache.removeAll()
         dayFrequencyCache.removeAll()
         documentTotalsByYearCache.removeAll()
+        firstYearsCache = nil
         documentDateCache = nil
         allDocumentKeysWithDatesCache = nil
         rowidKeyCache = nil
@@ -395,6 +417,28 @@ public actor CorpusAnalyticsService {
         let dates = try await pipeline.allDocumentDates()
         documentDateCache = dates
         return dates
+    }
+
+    /// The year a document counts in, on By Year and By Decade and in both sides of a share: its own, by the first four
+    /// characters of its stored day ("yyyy-MM-dd", or occasionally "yyyy"), or, for a page with no date, the first year its
+    /// volume covers. `nil` leaves it out: nothing gives its volume a year.
+    ///
+    /// - Parameters:
+    ///   - dateISO: The document's stored day, or `nil`.
+    ///   - volumeId: Its volume.
+    ///   - firstYears: ``resolvedFirstYears()``.
+    private nonisolated static func year(ofDocumentDated dateISO: String?, in volumeId: String,
+                                         firstYears: [String: Int]) -> Int? {
+        if let dateISO { return Int(dateISO.prefix(4)) }
+        return firstYears[volumeId] ?? startYear(fromVolumeId: volumeId)
+    }
+
+    /// The host's first years, asked for once between two calls of ``invalidateCache()``.
+    private func resolvedFirstYears() async -> [String: Int] {
+        if let cached = firstYearsCache { return cached }
+        let years = await firstYears()
+        firstYearsCache = years
+        return years
     }
 
     /// Returns the cached "every indexed document with its optional date" list,
@@ -531,9 +575,9 @@ public actor CorpusAnalyticsService {
     ///
     /// The year for each document is taken from the `date_iso` value stored
     /// in the `document_dates` auxiliary table (the actual document date, e.g.
-    /// `"1969-02-15"` → 1969). Documents with no stored date fall back to the
-    /// start year parsed from their volume ID. Documents for which neither
-    /// source yields a valid year are silently omitted.
+    /// `"1969-02-15"` → 1969). A page with no stored date counts in the first year
+    /// its volume covers. Documents for which neither source yields a valid year
+    /// are silently omitted.
     ///
     /// Results are sorted by year ascending.
     ///
@@ -547,20 +591,12 @@ public actor CorpusAnalyticsService {
         if let cached = yearFrequencyCache[cacheKey] { return cached }
 
         guard let (keys, dates) = try await matchedDocsAndDates(term: term, volumeIds: volumeIds) else { return [] }
+        let firstYears = await resolvedFirstYears()
 
         var counts: [Int: Int] = [:]
         for key in keys {
-            let compositeKey = "\(key.volumeId)/\(key.documentId)"
-            let year: Int?
-            if let iso = dates[compositeKey] {
-                // date_iso is "yyyy-MM-dd" or occasionally just "yyyy"; either way
-                // the first four characters encode the year.
-                year = Int(iso.prefix(4))
-            } else {
-                // Fall back to volume start year for undated documents.
-                year = Self.startYear(fromVolumeId: key.volumeId)
-            }
-            guard let y = year else { continue }
+            guard let y = Self.year(ofDocumentDated: dates["\(key.volumeId)/\(key.documentId)"], in: key.volumeId,
+                                    firstYears: firstYears) else { continue }
             counts[y, default: 0] += 1
         }
 
@@ -577,7 +613,7 @@ public actor CorpusAnalyticsService {
     /// By-Decade charts.
     ///
     /// Uses the same per-document year derivation as `termFrequencyByYear`
-    /// (`date_iso` prefix, with the volume start year as a fallback), so summing the
+    /// (``year(ofDocumentDated:in:firstYears:)``), so summing the
     /// per-volume counts for a year reproduces that year's `termFrequencyByYear`
     /// total exactly. Results are sorted by year, then volume ID.
     ///
@@ -592,17 +628,13 @@ public actor CorpusAnalyticsService {
 
         guard let (keys, dates) = try await matchedDocsAndDates(term: term, volumeIds: volumeIds) else { return [] }
 
+        let firstYears = await resolvedFirstYears()
+
         // Key the counts by "year\u{1}volumeId" to avoid allocating a struct per hit.
         var counts: [String: Int] = [:]
         for key in keys {
-            let compositeKey = "\(key.volumeId)/\(key.documentId)"
-            let year: Int?
-            if let iso = dates[compositeKey] {
-                year = Int(iso.prefix(4))
-            } else {
-                year = Self.startYear(fromVolumeId: key.volumeId)
-            }
-            guard let y = year else { continue }
+            guard let y = Self.year(ofDocumentDated: dates["\(key.volumeId)/\(key.documentId)"], in: key.volumeId,
+                                    firstYears: firstYears) else { continue }
             counts["\(y)\u{1}\(key.volumeId)", default: 0] += 1
         }
 
@@ -652,9 +684,8 @@ public actor CorpusAnalyticsService {
     /// Returns the count of documents matching `term`, grouped per calendar month.
     ///
     /// Documents whose `date_iso` lacks a month component (e.g. `"1969"`) are
-    /// excluded — they cannot be placed in a specific month. There is no fallback
-    /// to the volume start year here because the granularity demands month-level
-    /// precision that volume IDs do not encode.
+    /// excluded — they cannot be placed in a specific month. A page with no date is
+    /// left out too: the years its volume covers say nothing of a month.
     ///
     /// Results are sorted by date ascending.
     ///
@@ -838,8 +869,8 @@ public actor CorpusAnalyticsService {
     /// year with exactly the same logic, as the term-frequency numerator
     /// (`termFrequencyByYear`): a document's year comes from the first four characters
     /// of its stored `date_iso` (e.g. `"1969-02-15"` → 1969) when present, else it
-    /// falls back to the start year parsed from its volume ID. **Undated** documents
-    /// are therefore counted here (via the volume-start-year fallback), not dropped —
+    /// is the first year its volume covers. **Undated** documents
+    /// are therefore counted here (in that year), not dropped —
     /// which is what keeps the normalized share `matches / total ≤ 100%`. Enumerating
     /// only the dated subset (as an earlier version did) undercounted the denominator
     /// while the numerator still counted undated matches, so a share could exceed 100%.
@@ -855,21 +886,14 @@ public actor CorpusAnalyticsService {
 
         let all = try await allDocumentKeysWithDates()
         let scope = (volumeIds?.isEmpty == false) ? volumeIds : nil
+        let firstYears = await resolvedFirstYears()
 
         var totals: [Int: Int] = [:]
         for entry in all {
             if let scope, !scope.contains(entry.volumeId) { continue }
-            let year: Int?
-            if let iso = entry.dateISO {
-                // date_iso is "yyyy-MM-dd" or occasionally just "yyyy"; the first four
-                // characters encode the year — identical to `termFrequencyByYear`.
-                year = Int(iso.prefix(4))
-            } else {
-                // Fall back to the volume start year for undated documents — the same
-                // fallback the numerator uses — so both sides count the same population.
-                year = Self.startYear(fromVolumeId: entry.volumeId)
-            }
-            guard let y = year else { continue }
+            // The numerator's own rule, a page with no date included, so both sides count the same population.
+            guard let y = Self.year(ofDocumentDated: entry.dateISO, in: entry.volumeId,
+                                    firstYears: firstYears) else { continue }
             totals[y, default: 0] += 1
         }
 
@@ -906,12 +930,6 @@ public actor CorpusAnalyticsService {
         cache[key] = value
     }
 
-    // MARK: - Volume ID Parsing
-
-    /// Extracts the four-digit start year from a FRUS volume ID.
-    ///
-    /// For `frus1969-76v01` this returns `1969`. Returns `nil` if the
-    /// volume ID does not begin with "frus" followed by four digits.
     // MARK: - Occurrences (R-2 PR-D)
 
     /// Whether `term` can be counted by occurrence, resolved through SQLite's own tokenizer.
@@ -932,7 +950,7 @@ public actor CorpusAnalyticsService {
     ///
     /// ## The population trap this is written around
     /// The document numerator dates a matched document by `date_iso`'s first four characters and, for
-    /// an undated one, by its volume's start year (`startYear(fromVolumeId:)`). If this method bucketed
+    /// an undated one, by its volume's first year (`year(ofDocumentDated:in:firstYears:)`). If this method bucketed
     /// with a SQL `GROUP BY` on `date_iso`, every undated document's occurrences would silently vanish
     /// while its *document* stayed in the other series — producing an "occurrences per document fell"
     /// trend out of nothing, and the exact mirror image of the bug CA-4's review fixed on the
@@ -979,8 +997,8 @@ public actor CorpusAnalyticsService {
     /// reason — keyed by stem alone, `cold -war` and `cold` shared an entry and returned each
     /// other's numbers.
     ///
-    /// The year rule is the document numerator's, byte for byte: `date_iso`'s first four characters,
-    /// or the volume's start year for an undated document. Bucketing in SQL instead would silently
+    /// The year rule is the document numerator's, one function: `date_iso`'s first four characters,
+    /// or the volume's first year for an undated document. Bucketing in SQL instead would silently
     /// drop every undated document's occurrences while its *document* stayed in the other series.
     public func termOccurrencesByYearAndVolume(term: String, volumeIds: Set<String>? = nil) async throws
         -> [YearVolumeFrequency] {
@@ -1000,18 +1018,14 @@ public actor CorpusAnalyticsService {
         let matched = Set(matchedKeys.map { "\($0.volumeId)/\($0.documentId)" })
 
         let keysByRowid = try await resolvedRowidKeys()
+        let firstYears = await resolvedFirstYears()
         var counts: [String: Int] = [:]
         for entry in perDocument {
             guard let key = keysByRowid[entry.documentRowid] else { continue }
             let compositeKey = "\(key.volumeId)/\(key.documentId)"
-            guard matched.contains(compositeKey) else { continue }
-            let year: Int?
-            if let iso = dates[compositeKey] {
-                year = Int(iso.prefix(4))
-            } else {
-                year = Self.startYear(fromVolumeId: key.volumeId)
-            }
-            guard let y = year else { continue }
+            guard matched.contains(compositeKey),
+                  let y = Self.year(ofDocumentDated: dates[compositeKey], in: key.volumeId, firstYears: firstYears)
+            else { continue }
             counts["\(y)\u{1}\(key.volumeId)", default: 0] += entry.occurrences
         }
 
@@ -1040,6 +1054,11 @@ public actor CorpusAnalyticsService {
         return map
     }
 
+    // MARK: - Volume ID Parsing
+
+    /// The first year in a volume's id, for a volume the host's catalogue doesn't name: `1969` for `frus1969-76v01`, and
+    /// `nil` for an id that doesn't begin with "frus" and four digits. It isn't always the first year the volume covers,
+    /// which the catalogue gives (``firstYears(of:)``).
     public nonisolated static func startYear(fromVolumeId volumeId: String) -> Int? {
         guard volumeId.hasPrefix("frus") else { return nil }
         let afterFrus = volumeId.dropFirst(4)

@@ -377,6 +377,73 @@ struct CorpusAnalyticsServiceTests {
 
     // MARK: - Corpus Document Totals (Prep-B / CA-4 denominator)
 
+    /// A page with no date counts in the first year its volume covers, which the host's catalogue gives, and not in the
+    /// first year of the volume's file name (the owner's answers 793 and 836). `frus1969-76v37` is *FRUS*, 1969–1976,
+    /// Volume XXXVII, Energy Crisis, 1974–1980: its pages with no date counted in 1969, five years before it begins.
+    @Test("A page with no date counts in the first year its volume covers, on both sides of a share")
+    func undatedPagesCountInTheVolumesFirstYear() async throws {
+        try await withAnalyticsTempDir { dir in
+            let (pipeline, store) = try await makeAnalyticsPipeline(dir: dir)
+            let volDir = dir.appendingPathComponent("volumes")
+            for id in ["frus1969-76v37", "frus1969-76v99"] {
+                try writeAnalyticsVolume(
+                    to: volDir.appendingPathComponent("\(id).xml"), volumeId: id,
+                    documents: [
+                        ("d1", "<head>1. Memo</head><dateline><date when=\"1975-02-03\">February 3, 1975</date></dateline><p>An embargo on petroleum.</p>"),
+                        ("d2", "<head>2. Editorial Note</head><p>The embargo ended.</p>"),
+                    ])
+                try await pipeline.indexVolume(id)
+            }
+            let catalogue = [VolumeManifestEntry(
+                volumeId: "frus1969-76v37", filename: "frus1969-76v37.xml", subseries: "1969-76",
+                title: "Foreign Relations of the United States, 1969–1976, Volume XXXVII, Energy Crisis, 1974–1980",
+                dateRange: DateRange(earliest: "1974-08-13", latest: "1981-01-13"), publicationDate: "2012",
+                status: .published, editors: [], generalEditor: nil, sizeBytes: 0, tags: [])]
+            let service = CorpusAnalyticsService(fts5Store: store, pipeline: pipeline,
+                                                 firstYears: { CorpusAnalyticsService.firstYears(of: catalogue) })
+            // The second volume is in no catalogue, so the year in its name stands.
+            let expected = [1969: 1, 1974: 1, 1975: 2]
+            let byYear = try await service.termFrequencyByYear(term: "embargo")
+            #expect(Dictionary(uniqueKeysWithValues: byYear.map { ($0.year, $0.count) }) == expected)
+            let segments = try await service.termFrequencyByYearAndVolume(term: "embargo")
+            #expect(segments.first { $0.year == 1974 }?.volumeId == "frus1969-76v37")
+            #expect(segments.first { $0.year == 1969 }?.volumeId == "frus1969-76v99")
+            let occurrences = try await service.termOccurrencesByYear(term: "embargo")
+            #expect(Dictionary(uniqueKeysWithValues: occurrences.map { ($0.year, $0.count) }) == expected)
+            #expect(try await service.documentTotalsByYear() == expected)
+            // A host that gives no catalogue counts by the names alone.
+            let bare = CorpusAnalyticsService(fts5Store: store, pipeline: pipeline)
+            #expect(try await bare.documentTotalsByYear() == [1969: 2, 1975: 2])
+        }
+    }
+
+    /// The catalogue is asked again after the index changes, so a volume added since the launch has its own first year.
+    @Test("The first years are read again once the index has changed")
+    func firstYearsFollowTheIndex() async throws {
+        actor Catalogue {
+            var years: [String: Int] = [:]
+            var reads = 0
+            func give(_ years: [String: Int]) { self.years = years }
+            func read() -> [String: Int] { reads += 1; return years }
+        }
+        try await withAnalyticsTempDir { dir in
+            let (pipeline, store) = try await makeAnalyticsPipeline(dir: dir)
+            try writeAnalyticsVolume(
+                to: dir.appendingPathComponent("volumes").appendingPathComponent("frus1969-76v37.xml"),
+                volumeId: "frus1969-76v37", documents: [("d1", "<head>1. Editorial Note</head><p>The embargo ended.</p>")])
+            try await pipeline.indexVolume("frus1969-76v37")
+            let catalogue = Catalogue()
+            let service = CorpusAnalyticsService(fts5Store: store, pipeline: pipeline,
+                                                 firstYears: { await catalogue.read() })
+            #expect(try await service.documentTotalsByYear() == [1969: 1])
+            await catalogue.give(["frus1969-76v37": 1974])
+            _ = try await service.termFrequencyByYear(term: "embargo")
+            #expect(await catalogue.reads == 1, "the catalogue is asked once between two changes of the index")
+            await service.invalidateCache()
+            #expect(try await service.documentTotalsByYear() == [1974: 1])
+        }
+    }
+
     /// `documentTotalsByYear` counts every indexed document per year (by its stored
     /// `date_iso`), independent of any search term — the normalization denominator.
     /// `documentTotalsByDecade` buckets those totals into ten-year windows.

@@ -650,8 +650,8 @@ struct CorpusAnalyticsSyntaxRowsTests {
                 The row has gone back to claiming a month/day exclusion the index cannot express: \(retired)
                 """)
         }
-        #expect(text.contains("no stored date"), """
-            The row no longer names the exclusion that IS real — a document with no stored date at all, \
+        #expect(text.contains("A page with no date"), """
+            The row no longer names the exclusion that IS real — a page with no date at all, \
             which By Year and By Decade keep and the two sub-year charts do not.
             """)
     }

@@ -47,18 +47,19 @@ struct AnalyticsProvenanceTests {
         )
     }
 
-    /// The dating caveat states the rule the service actually implements — including the
-    /// volume-start-year fallback, which the pre-D3 on-screen copy omitted.
+    /// The dating caveat states the rule the service actually implements — including where a page with no
+    /// date goes, which the pre-D3 on-screen copy omitted.
     ///
     /// The marker moved at #1306. It used to be `"TEI <date>"`, a phrase this caveat had kept for a
     /// release after #1299 removed it from the in-app row — so the marker for "the default dating
     /// rule is present" was itself the drift. It moved again on 2026-09-30, from `"as the editors date
-    /// it"` to `"editor-annotated date"`, when the owner reworded both surfaces' opening clause.
-    @Test("Dating caveat discloses the volume-start-year fallback")
+    /// it"` to `"editor-annotated date"`, when the owner reworded both surfaces' opening clause. With row L176 the
+    /// fallback is the first year the volume covers, where it was the first year in its file's name (answer 836).
+    @Test("Dating caveat says where a page with no date counts")
     func datingCaveatDisclosesFallback() {
         let text = sample().datingCaveat
         #expect(text.contains("editor-annotated date"))
-        #expect(text.lowercased().contains("falls back to the start year of its volume"))
+        #expect(text.contains("counts in the first year its volume covers"))
         #expect(text.lowercased().contains("denominator"))
     }
 
@@ -93,7 +94,8 @@ struct AnalyticsProvenanceTests {
         let caveat = sample().datingCaveat
         let row = try #require(FeatureInfoButton.corpusAnalytics.items
             .first { $0.title == "How dates are determined" }?.detail)
-        for claim in ["editor-annotated date", "first day", "no stored date"] {
+        for claim in ["editor-annotated date", "first day", "about 5% of the series’ documents and pages",
+                      "most often a chapter’s opening page or front matter", "the first year its volume covers"] {
             #expect(caveat.contains(claim) && row.contains(claim), """
                 Only one of the two dating surfaces states: \(claim)
                 export: \(caveat)
