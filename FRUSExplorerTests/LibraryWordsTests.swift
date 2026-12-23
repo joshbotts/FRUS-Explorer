@@ -131,8 +131,9 @@ struct IndexHealthRowTests {
         #expect(drawn.count == 3 && drawn.allSatisfy { $0 < 50 }, "\(drawn)")
     }
 
-    /// An iPad's screen, upright, and half of it on its side.
-    @Test("Where there's room, all three share a line", arguments: [1_032, 700] as [CGFloat])
+    /// An iPad's screen, upright, and a window as narrow as all three have room in: they take about 640 points, and the form's
+    /// margins 64 more.
+    @Test("Where there's room, all three share a line", arguments: [1_032, 760] as [CGFloat])
     func withRoom(_ width: CGFloat) async throws {
         #expect(try await row(in: width).height < 50)
     }
@@ -140,6 +141,7 @@ struct IndexHealthRowTests {
     @Test("A narrow window and a large text size have no room either")
     func withoutRoom() async throws {
         #expect(try await row(in: 500).height > 100, "half an iPad's screen, upright")
+        #expect(try await row(in: 688).height > 100, "half an iPad's screen, on its side")
         #expect(try await row(in: 1_032, at: .accessibility5).height > 200, "an iPad at the largest text size")
     }
 
