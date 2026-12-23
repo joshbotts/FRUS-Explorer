@@ -3407,16 +3407,18 @@ every denominator and every "cannot appear here" must survive.*
      from this list at all, and hiding that would present the axis as exhaustive. -->
 <!-- SOURCE: FRUSCoreKit/Semantic/ClustersAxis.swift | lines: 157–166 | keys: browser.clusters.caption.one, browser.clusters.caption.many, browser.clusters.caption.unclustered.one, browser.clusters.caption.unclustered.many -->
 
-**One:** %1$@ cluster computed from document text. Labels are the most distinctive sampled terms, not subject headings. The semantic map draws each cluster as a colored region. %2$@ Era bars reflect each volume's coverage era, not document dates.
+**One cluster:** An AI model and a clustering algorithm grouped the series’ documents into %1$@ cluster by meaning. Each cluster’s name is the most distinctive words in a sample of its documents, not a subject heading. The semantic map draws each cluster as a colored region. The bars count a cluster’s documents by the era each one’s volume covers, not by its own date.
 
-**More:** %1$@ clusters computed from document text. Labels are the most distinctive sampled terms, not subject headings. The semantic map draws each cluster as a colored region. %2$@ Era bars reflect each volume's coverage era, not document dates.
+**More:** An AI model and a clustering algorithm grouped the series’ documents into %1$@ clusters by meaning. Each cluster’s name is the most distinctive words in a sample of its documents, not a subject heading. The semantic map draws each cluster as a colored region. The bars count a cluster’s documents by the era each one’s volume covers, not by its own date.
 
-**The documents in no cluster (`%2$@`), one / more:** %1$@ document (%2$@%%) belongs to no cluster and cannot be reached from this list. / %1$@ documents (%2$@%%) belong to no cluster and cannot be reached from this list.
+**Then, one document in no cluster:** Another %1$@ document (%2$@%%) belongs to no cluster, so it isn’t in this list.
+
+**Or more:** Another %1$@ documents (%2$@%%) belong to no cluster, so they aren’t in this list.
 
 <!-- END SOURCE: browser.clusters.caption -->
 
 #### The drill-in footer
-<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 608–609 | key: browser.clusters.drill.footer -->
+<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 604–605 | key: browser.clusters.drill.footer -->
 
 A cluster is a grouping detected by an AI model that the corpus fell into on its own. It is comprised of documents whose language reads alike to an AI model. It is detected mathematically by turning its text into numeric vectors and clustering documents measured as similar rather than chosen by an editor. Its label is automatically assigned from the most distinctive words in a sample of the cluster’s documents. It is not a subject heading. Era counts reflect each volume’s coverage era, not each document’s own date.
 
@@ -4068,30 +4070,28 @@ The app couldn’t read its data on presidential administrations. Quit the app a
 
 #### Clusters — the data didn’t load
 
-<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | ClustersIndexView.unavailableText | lines: 107–108 | key: browser.clusters.missing | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapCopy.swift | SemanticMapCopy.clustersUnreadable | lines: 128–129 | key: browser.clusters.missing | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t read its data on semantic clusters. Quit the app and open it again. If this page still doesn’t load, check for an update to the app.
 
 <!-- END SOURCE: browser.clusters.missing -->
 
-#### The cluster data and the semantic vectors come from…
-<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | ClustersIndexView.unavailableText | lines: 104–105 | key: browser.clusters.mismatch -->
+#### Footer — a cluster saved, and where a long one stops
 
-The cluster data and the semantic vectors come from different releases, so the list is not shown.
+*(L176, your answer 831. The second follows the first for a cluster of more than 7,500 documents. The numbers are what was saved and the whole, and the last is a volume, “FRUS, 1923, vol. I.”)*
 
-<!-- END SOURCE: browser.clusters.mismatch -->
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-#### Footer — Saved “\(…)” with the first \(…) of \(…) documents.
-<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | ClusterDocumentsView.actionsSection | lines: 647–650 | keys: browser.clusters.saved.truncated.one, browser.clusters.saved.truncated.many -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapCopy.swift | SemanticMapCopy.clusterSaved | lines: 91–96 | keys: browser.clusters.saved, browser.clusters.saved.cutShort %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
-**One:** Saved “%2$@” with the first %3$@ of %1$@ document.
+**Saved:** Saved “\(name)”.
 
-**More:** Saved “%2$@” with the first %3$@ of %1$@ documents.
+**Cut short:** It has the first %1$@ of the cluster’s %2$@ documents, in order by volume, so it stops in %3$@. A working corpus can hold no more.
 
-<!-- END SOURCE: browser.clusters.saved.truncated.one/.many -->
+<!-- END SOURCE: browser.clusters.saved/.cutShort %@ %@ %@ -->
 
 #### A cluster’s documents — the line over a long list
-<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 695–698 | keys: browser.clusters.paging.one, browser.clusters.paging.many -->
+<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 683–686 | keys: browser.clusters.paging.one, browser.clusters.paging.many -->
 
 *Interpolated with the cluster’s documents, which choose the form, and the number shown.*
 

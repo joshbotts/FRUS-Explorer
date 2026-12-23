@@ -58,6 +58,10 @@ import SemanticVectorsKit
 ///          figure's availability lens say "this server"
 ///   1.9 — 2026-12-21 (row L169, the owner's answer 728): under a scope, the plate of a figure that shows no label says
 ///          that the figure only colors the scope's documents, where it said "colors and labels"
+///   1.10 — 2026-12-23 (row L176, the owner's answer 831): the lines under the two maps are whole sentences, with one for
+///          each mix of none, one and many; the graph's header and its method say that only a citation that is a link in
+///          the published volume is drawn; a figure of the whole series names no scope in its labels' line; the graph's
+///          plate says who made its colors, as the chronology's does; and the headers need no index
 public enum SeriesMapsExport {
 
     // MARK: - Days and months
@@ -164,8 +168,8 @@ public enum SeriesMapsExport {
 
     /// The line under the chronology: what it draws, and what it counts and does not draw.
     ///
-    /// "303,056 documents are placed on the day each is dated. Not drawn: 11,140 dated to a span of
-    /// days, months or years and 420 dated before 1860."
+    /// "The timeline draws 303,056 documents, each on the day it is dated. It leaves out 420 dated before 1860 and 11,140
+    /// dated to a span of days, months, or years."
     /// - Parameters:
     ///   - chronology: The chronology, under the scope or of the whole series.
     ///   - isScoped: Whether a scope is applied, so the line says the counts are the scope's.
@@ -173,37 +177,46 @@ public enum SeriesMapsExport {
     /// - Returns: The line.
     public static func chronologySummary(_ chronology: SeriesChronology, isScoped: Bool,
                                          locale: Locale = .autoupdatingCurrent) -> String {
-        let placed = CountCopy.documents(chronology.placed, locale: locale)
-        var sentences = [isScoped
-            ? String(format: String(localized: "seriesMaps.chronology.summary.scoped %@",
-                                    defaultValue: "In scope: %@ placed on the day each is dated."),
-                     placed)
-            : String(format: String(localized: "seriesMaps.chronology.summary.whole %@",
-                                    defaultValue: "%@ placed on the day each is dated."),
-                     placed)]
-        var unplaced: [String] = []
-        if chronology.span > 0 {
-            unplaced.append(String(format: String(localized: "seriesMaps.chronology.unplaced.span %@",
-                                                  defaultValue: "%@ dated to a span of days, months or years"),
-                                   chronology.span.formatted(.number.locale(locale))))
+        let draws: String = if isScoped, chronology.placed == 0 {
+            String(localized: "seriesMaps.chronology.summary.scoped.none",
+                   defaultValue: "The timeline draws no document in this scope.")
+        } else if isScoped {
+            CountCopy.phrase(chronology.placed,
+                             one: String(localized: "seriesMaps.chronology.summary.scoped.one",
+                                         defaultValue: "In scope: the timeline draws %@ document, on the day it is dated."),
+                             many: String(localized: "seriesMaps.chronology.summary.scoped.many",
+                                          defaultValue: "In scope: the timeline draws %@ documents, each on the day it is dated."),
+                             locale: locale)
+        } else {
+            CountCopy.phrase(chronology.placed,
+                             one: String(localized: "seriesMaps.chronology.summary.whole.one",
+                                         defaultValue: "The timeline draws %@ document, on the day it is dated."),
+                             many: String(localized: "seriesMaps.chronology.summary.whole.many",
+                                          defaultValue: "The timeline draws %@ documents, each on the day it is dated."),
+                             locale: locale)
         }
+        // The span last of the two there usually are: its own words hold a comma.
+        var unplaced: [String] = []
         if chronology.beforeFirstDecade > 0 {
             unplaced.append(String(format: String(localized: "seriesMaps.chronology.unplaced.early %@ %@",
                                                   defaultValue: "%1$@ dated before %2$@"),
                                    chronology.beforeFirstDecade.formatted(.number.locale(locale)),
                                    String(SeriesChronology.firstDecade)))
         }
+        if chronology.span > 0 {
+            unplaced.append(String(format: String(localized: "seriesMaps.chronology.unplaced.span %@",
+                                                  defaultValue: "%@ dated to a span of days, months, or years"),
+                                   chronology.span.formatted(.number.locale(locale))))
+        }
         if chronology.undated > 0 {
             unplaced.append(String(format: String(localized: "seriesMaps.chronology.unplaced.undated %@",
                                                   defaultValue: "%@ with no date"),
                                    chronology.undated.formatted(.number.locale(locale))))
         }
-        if !unplaced.isEmpty {
-            sentences.append(String(format: String(localized: "seriesMaps.chronology.unplaced %@",
-                                                   defaultValue: "Not drawn: %@."),
-                                    unplaced.formatted(.list(type: .and).locale(locale))))
-        }
-        return sentences.joined(separator: " ")
+        guard !unplaced.isEmpty else { return draws }
+        return draws + " " + String(format: String(localized: "seriesMaps.chronology.unplaced %@",
+                                                   defaultValue: "It leaves out %@."),
+                                    unplaced.formatted(.list(type: .and).locale(locale)))
     }
 
     /// A count of links with its noun: "1 link", "146,699 links".
@@ -218,12 +231,12 @@ public enum SeriesMapsExport {
                          locale: locale)
     }
 
-    /// The line under the graph: its links, how many stand in footnotes, and, under a scope, how
-    /// many stay inside it and how many leave it or enter it.
+    /// The line under the graph: its links, how many are in footnotes, and, under a scope, how many stay inside it and
+    /// how many leave it or enter it.
     ///
-    /// Whole series: "146,699 links between 122,545 documents; 139,285 of the links stand in
-    /// footnotes." Under a scope: "In scope: 1,204 links between its documents, 1,150 in footnotes.
-    /// 310 links leave the scope and 95 enter it, drawn dimmer."
+    /// Whole series: "The graph draws 146,699 links between 122,545 documents. Of these links, 139,285 are in footnotes."
+    /// Under a scope: "In scope: 569 links between its documents, 508 of them in footnotes. The dimmer lines are 157 links
+    /// that leave the scope and 131 that enter it."
     /// - Parameters:
     ///   - links: The series' links.
     ///   - linkedDocuments: Documents with a link, ``SeriesGraph/Groups/linkedDocuments``.
@@ -233,47 +246,89 @@ public enum SeriesMapsExport {
     public static func graphSummary(links: SeriesLinks, linkedDocuments: Int, mask: SeriesGraph.LinkMask?,
                                     locale: Locale = .autoupdatingCurrent) -> String {
         guard let mask else {
-            return String(format: String(localized: "seriesMaps.graph.summary.whole %@ %@ %@",
-                                         defaultValue: "%1$@ between %2$@; %3$@ of the links stand in footnotes."),
-                          Self.links(links.linkCount, locale: locale),
-                          CountCopy.documents(linkedDocuments, locale: locale),
-                          links.footnoteCount.formatted(.number.locale(locale)))
+            let draws = String(format: String(localized: "seriesMaps.graph.summary.whole %@ %@",
+                                              defaultValue: "The graph draws %1$@ between %2$@."),
+                               Self.links(links.linkCount, locale: locale),
+                               CountCopy.documents(linkedDocuments, locale: locale))
+            return draws + " " + CountCopy.phrase(
+                links.footnoteCount,
+                one: String(localized: "seriesMaps.graph.summary.footnotes.one",
+                            defaultValue: "Of these links, %@ is in a footnote."),
+                many: String(localized: "seriesMaps.graph.summary.footnotes.many",
+                             defaultValue: "Of these links, %@ are in footnotes."),
+                locale: locale)
         }
-        var sentences = [String(format: String(localized: "seriesMaps.graph.summary.scoped %@ %@",
-                                               defaultValue: "In scope: %1$@ between its documents, %2$@ in footnotes."),
-                                Self.links(mask.inScope, locale: locale),
-                                mask.footnotesInScope.formatted(.number.locale(locale)))]
-        if mask.leaving > 0 || mask.entering > 0 {
-            sentences.append(String(format: crossingFormat(leaving: mask.leaving, entering: mask.entering),
-                                    Self.links(mask.leaving, locale: locale),
-                                    mask.entering.formatted(.number.locale(locale))))
-        }
-        return sentences.joined(separator: " ")
+        return [insideSentence(mask, locale: locale), crossingSentence(mask, locale: locale)]
+            .compactMap { $0 }.joined(separator: " ")
     }
 
-    /// The sentence for the links crossing a scope, its verbs agreeing with its two counts (row L81): *1 link leaves
-    /// the scope and 1 enters it*, where L76's one sentence said *1 link leave the scope and 1 enter it*. A sentence a
-    /// count, as `CountCopy` makes a noun, so that each reads whole where the owner edits it.
-    ///
-    /// - Parameters:
-    ///   - leaving: Links leaving the scope.
-    ///   - entering: Links entering it.
-    /// - Returns: A format taking the leaving links' phrase (``links(_:locale:)``) and the entering count.
-    static func crossingFormat(leaving: Int, entering: Int) -> String {
-        switch (leaving == 1, entering == 1) {
-        case (true, true):
-            return String(localized: "seriesMaps.graph.summary.crossing.one %@ %@",
-                          defaultValue: "%1$@ leaves the scope and %2$@ enters it, drawn dimmer.")
-        case (true, false):
-            return String(localized: "seriesMaps.graph.summary.crossing.oneLeaves %@ %@",
-                          defaultValue: "%1$@ leaves the scope and %2$@ enter it, drawn dimmer.")
-        case (false, true):
-            return String(localized: "seriesMaps.graph.summary.crossing.oneEnters %@ %@",
-                          defaultValue: "%1$@ leave the scope and %2$@ enters it, drawn dimmer.")
-        case (false, false):
-            return String(localized: "seriesMaps.graph.summary.crossing %@ %@",
-                          defaultValue: "%1$@ leave the scope and %2$@ enter it, drawn dimmer.")
+    /// The links inside a scope, and how many of them are in footnotes. A small scope, such as a tag with a few documents,
+    /// often has one or none.
+    private static func insideSentence(_ mask: SeriesGraph.LinkMask, locale: Locale) -> String {
+        switch mask.inScope {
+        case 0:
+            return String(localized: "seriesMaps.graph.summary.scoped.none",
+                          defaultValue: "In scope: no links between its documents.")
+        case 1:
+            return mask.footnotesInScope == 1
+                ? String(localized: "seriesMaps.graph.summary.scoped.one.footnote",
+                         defaultValue: "In scope: 1 link between its documents, in a footnote.")
+                : String(localized: "seriesMaps.graph.summary.scoped.one",
+                         defaultValue: "In scope: 1 link between its documents, not in a footnote.")
+        default:
+            let inside = Self.links(mask.inScope, locale: locale)
+            guard mask.footnotesInScope > 0 else {
+                return String(format: String(localized: "seriesMaps.graph.summary.scoped.noFootnotes %@",
+                                             defaultValue: "In scope: %@ between its documents, none of them in footnotes."),
+                              inside)
+            }
+            return CountCopy.phrase(
+                mask.footnotesInScope,
+                one: String(localized: "seriesMaps.graph.summary.scoped.many.footnote",
+                            defaultValue: "In scope: %2$@ between its documents, %1$@ of them in a footnote."),
+                many: String(localized: "seriesMaps.graph.summary.scoped.many",
+                             defaultValue: "In scope: %2$@ between its documents, %1$@ of them in footnotes."),
+                then: [inside], locale: locale)
         }
+    }
+
+    /// The links crossing a scope, which the graph draws dimmer than those inside it, or `nil` where none does. A sentence
+    /// for each mix of none, one and many (row L81: *1 link leave the scope* was L76's), so that each reads whole where the
+    /// owner edits it.
+    private static func crossingSentence(_ mask: SeriesGraph.LinkMask, locale: Locale) -> String? {
+        let leaving = mask.leaving, entering = mask.entering
+        if leaving == 0, entering == 0 { return nil }
+        if entering == 0 {
+            return CountCopy.phrase(leaving,
+                                    one: String(localized: "seriesMaps.graph.summary.crossing.leaving.one",
+                                                defaultValue: "The dimmer line is %@ link that leaves the scope."),
+                                    many: String(localized: "seriesMaps.graph.summary.crossing.leaving.many",
+                                                 defaultValue: "The dimmer lines are %@ links that leave the scope."),
+                                    locale: locale)
+        }
+        if leaving == 0 {
+            return CountCopy.phrase(entering,
+                                    one: String(localized: "seriesMaps.graph.summary.crossing.entering.one",
+                                                defaultValue: "The dimmer line is %@ link that enters the scope."),
+                                    many: String(localized: "seriesMaps.graph.summary.crossing.entering.many",
+                                                 defaultValue: "The dimmer lines are %@ links that enter the scope."),
+                                    locale: locale)
+        }
+        let format = switch (leaving == 1, entering == 1) {
+        case (true, true):
+            String(localized: "seriesMaps.graph.summary.crossing.one %@ %@",
+                   defaultValue: "The dimmer lines are %1$@ that leaves the scope and %2$@ that enters it.")
+        case (true, false):
+            String(localized: "seriesMaps.graph.summary.crossing.oneLeaves %@ %@",
+                   defaultValue: "The dimmer lines are %1$@ that leaves the scope and %2$@ that enter it.")
+        case (false, true):
+            String(localized: "seriesMaps.graph.summary.crossing.oneEnters %@ %@",
+                   defaultValue: "The dimmer lines are %1$@ that leave the scope and %2$@ that enters it.")
+        case (false, false):
+            String(localized: "seriesMaps.graph.summary.crossing %@ %@",
+                   defaultValue: "The dimmer lines are %1$@ that leave the scope and %2$@ that enter it.")
+        }
+        return String(format: format, Self.links(leaving, locale: locale), entering.formatted(.number.locale(locale)))
     }
 
     /// A document's name, as the graph's labels and its table give it, and as the semantic map's
@@ -356,7 +411,7 @@ public enum SeriesMapsExport {
             figureTitle: figureTitle ?? String(localized: "seriesMaps.chronology.export.title",
                                                defaultValue: "The series’ chronology"),
             axisLabel: String(localized: "seriesMaps.chronology.export.axis",
-                              defaultValue: "By day, a row a decade"),
+                              defaultValue: "Decade"),
             scopeLabel: scopeLabel,
             indexedVolumeCount: 0,
             yearRange: SeriesChronology.firstDecade...max(SeriesChronology.firstDecade, lastYear),
@@ -574,7 +629,10 @@ public enum SeriesMapsExport {
                 defaultValue: "How to read position: documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Each citation pulls two documents together like a spring, while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is %@, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out."),
                 String(index.layout.seed)),
             String(localized: "seriesMaps.graph.export.links",
-                   defaultValue: "Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it."),
+                   defaultValue: "Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.")
+                // Row L176: the volumes print more citations than they link. "See Document 105" is one with no link.
+                + " " + String(localized: "seriesMaps.graph.export.links.unlinked",
+                               defaultValue: "A citation printed without a link in the published volume is not drawn."),
             lensSentence(lens),
             artifactSentence(index, locale: locale),
         ] + (frame.map { [frameSentence($0, index: index, locale: locale)] } ?? [])
@@ -582,12 +640,13 @@ public enum SeriesMapsExport {
         let namedRanks = labelledRanks.flatMap { $0.isEmpty ? nil : $0 }
             ?? labelledDocumentCount.flatMap { $0 > 0 ? Array(1...$0) : nil }
         if let labelledRanks, !labelledRanks.isEmpty {
-            caveats.append(labelsSentence(ranks: labelledRanks, locale: locale))
+            caveats.append(labelsSentence(ranks: labelledRanks, isScoped: scopedDocumentCount != nil, locale: locale))
             caveats.append(String(
                 localized: "seriesMaps.graph.export.labels.placed",
                 defaultValue: "A label sits above its document, or beside it if it would cover another label or document, joined to it by a line. Documents drawn on top of one another share a label, with their entries ordered by most cited."))
         } else if let labelledDocumentCount, labelledDocumentCount > 0 {
-            caveats.append(labelsSentence(ranks: Array(1...labelledDocumentCount), locale: locale))
+            caveats.append(labelsSentence(ranks: Array(1...labelledDocumentCount),
+                                          isScoped: scopedDocumentCount != nil, locale: locale))
         }
         return AnalyticsProvenance(
             figureTitle: figureTitle ?? String(localized: "seriesMaps.graph.export.title",
@@ -643,8 +702,9 @@ public enum SeriesMapsExport {
     }
 
     /// The cross-references' short plate (row Copy-3; D1 and the owner's answer 287, whose text it is): what the figure
-    /// covers and what its lines show, then how its documents are placed and what its labels name. A figure of part of
-    /// the graph opens on that, with how many documents it shows (#2213, the owner's answer 567).
+    /// covers and what its lines show, then how its documents are placed, what its labels name, and what its colors come
+    /// from, in the chronology's own sentence (row L176, the owner's answer 831). A figure of part of the graph opens on
+    /// that, with how many documents it shows (#2213, the owner's answer 567).
     ///
     /// **Under a scope the labels name the scope's most cited documents**, not the series', so their sentence leaves
     /// the second paragraph and follows the scope's own sentence, which says what the figure colors and labels.
@@ -700,6 +760,7 @@ public enum SeriesMapsExport {
         } else if let labels {
             placement.append(labels)
         }
+        if let coloringLens { placement.append(coloringLens.plateColorSentence(for: place)) }
         return AnalyticsProvenance.Plate(
             paragraphs: [
                 [covers,
@@ -798,36 +859,56 @@ public enum SeriesMapsExport {
         }
     }
 
-    /// What a figure's labels name (row L93, the sitting's A2): "the 10 most cited in the scope" where they are the
-    /// first ranks without a gap, and otherwise how many, and which ranks. Until L93 a figure said "the 3 most cited"
-    /// while its three labels named ranks 1, 2 and 5. A rank is among the scope's documents, by citations from anywhere
-    /// in the series (row Copy-4, the owner's answer 304): "ranked 5 from anywhere in the series" read as a rank in the
-    /// whole series.
+    /// What a figure's labels name (row L93, the sitting's A2): the 10 most cited where they are the first ranks without a
+    /// gap, and otherwise how many, and which ranks. Until L93 a figure said "the 3 most cited" while its three labels
+    /// named ranks 1, 2 and 5. Under a scope a rank is among the scope's documents, by citations from anywhere in the
+    /// series (row Copy-4, the owner's answer 304): "ranked 5 from anywhere in the series" read as a rank in the whole
+    /// series. A figure of the whole series said "in the scope" as well until row L176 (the owner's answer 831).
     ///
     /// - Parameters:
     ///   - ranks: The ranks named, from 1, in any order.
+    ///   - isScoped: Whether a scope is applied.
     ///   - locale: The locale that writes the numbers and joins the list.
     /// - Returns: The sentence.
-    static func labelsSentence(ranks: [Int], locale: Locale) -> String {
+    static func labelsSentence(ranks: [Int], isScoped: Bool, locale: Locale) -> String {
         let ranks = Array(Set(ranks)).sorted()
         let count = ranks.count.formatted(.number.locale(locale))
+        let list = ranks.map { $0.formatted(.number.locale(locale)) }.formatted(.list(type: .and).locale(locale))
+        let most = SeriesGraph.labelledDocumentLimit.formatted(.number.locale(locale))
         let isFromTheFirst = ranks == Array(1...max(1, ranks.count))
-        switch (isFromTheFirst, ranks.count == 1) {
-        case (true, true):
+        switch (isScoped, isFromTheFirst, ranks.count == 1) {
+        case (false, true, true):
+            return String(localized: "seriesMaps.graph.export.labels.whole.one",
+                          defaultValue: "A label names the document most cited in the series, using its short form volume and id.")
+        case (false, true, false):
+            return String(format: String(
+                localized: "seriesMaps.graph.export.labels.whole %@",
+                defaultValue: "Labels name the %@ documents most cited in the series, using their short form volume and id."),
+                count)
+        case (false, false, true):
+            return String(format: String(
+                localized: "seriesMaps.graph.export.labels.whole.rank %@ %@",
+                defaultValue: "A label names one of the %1$@ documents most cited in the series: the one ranked %2$@. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. It names its document using its short form volume and id."),
+                most, list)
+        case (false, false, false):
+            return String(format: String(
+                localized: "seriesMaps.graph.export.labels.whole.ranks %@ %@ %@",
+                defaultValue: "Labels name %1$@ of the %2$@ documents most cited in the series: those ranked %3$@. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document using its short form volume and id."),
+                count, most, list)
+        case (true, true, true):
             return String(localized: "seriesMaps.graph.export.labels.one",
                           defaultValue: "A label names the document in the scope most cited from anywhere in the series, using its short form volume and id.")
-        case (true, false):
+        case (true, true, false):
             return String(format: String(
                 localized: "seriesMaps.graph.export.labels %@",
-                defaultValue: "Labels name the %@ documents in the scope most cited from anywhere in the series using their short form volume and id."),
+                defaultValue: "Labels name the %@ documents in the scope most cited from anywhere in the series, using their short form volume and id."),
                 count)
-        case (false, true):
+        case (true, false, true):
             return String(format: String(
                 localized: "seriesMaps.graph.export.labels.rank %@",
                 defaultValue: "A label names one of the scope’s documents: the one ranked %@ among them by its citations from anywhere in the series. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. It names its document using its short form volume and id."),
-                ranks[0].formatted(.number.locale(locale)))
-        case (false, false):
-            let list = ranks.map { $0.formatted(.number.locale(locale)) }.formatted(.list(type: .and).locale(locale))
+                list)
+        case (true, false, false):
             return String(format: String(
                 localized: "seriesMaps.graph.export.labels.ranks %@ %@",
                 defaultValue: "Labels name %1$@ of the scope’s documents: those ranked %2$@ among them by their citations from anywhere in the series. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document using its short form volume and id."),
@@ -837,43 +918,25 @@ public enum SeriesMapsExport {
 
     // MARK: - The headers (row L93)
 
-    /// The line under the chronology's title in the window's header (row L93, the owner's answer 146): what it draws,
-    /// and how many documents dated only to a span it counts and does not draw, from the bundled index once it is read.
-    ///
-    /// - Parameters:
-    ///   - index: The bundled series maps' index, or `nil` before it is read.
-    ///   - locale: The locale that groups the count.
-    /// - Returns: "Every document on the day the editors dated it. 11,140 dated only to a span are counted, not drawn."
-    public static func chronologySource(index: SeriesMapArtifacts.Index?,
-                                        locale: Locale = .autoupdatingCurrent) -> String {
-        let drawn = String(localized: "seriesMaps.header.chronology.source",
-                           defaultValue: "Every document on the day the editors dated it.")
-        guard let index, index.dates.span > 0 else { return drawn }
-        return drawn + " " + String(format: String(
-            localized: "seriesMaps.header.chronology.span %@",
-            defaultValue: "%@ dated only to a span are counted, not drawn."),
-            index.dates.span.formatted(.number.locale(locale)))
+    /// The line under the chronology's title in the window's header (rows L93 and L176, the owner's answers 146 and 831):
+    /// which documents it draws, and where. The counts are in the line under the timeline (``chronologySummary``), which
+    /// counts the 420 documents of the years before 1860 as well; this line gave the spans' count and said that every
+    /// document was drawn.
+    public static var chronologySource: String {
+        String(format: String(localized: "seriesMaps.header.chronology.source %@",
+                              defaultValue: "Each document is on the day the editors dated it, if that’s a single day from %@ on."),
+               String(SeriesChronology.firstDecade))
     }
 
-    /// The line under the cross-references' title in the window's header (row L93, the owner's answer 146): what the
-    /// graph draws, and how many of its links stand in footnotes, from the bundled index once it is read.
+    /// The line under the cross-references' title in the window's header (rows L93 and L176, the owner's answers 146 and
+    /// 831): what a line joins, and which citations have none. The counts are in the line under the graph
+    /// (``graphSummary``).
     ///
-    /// - Parameters:
-    ///   - index: The bundled series maps' index, or `nil` before it is read.
-    ///   - locale: The locale that groups the counts.
-    /// - Returns: "Every citation the editors printed from one document to another; 139,285 of 146,699 are in
-    ///   footnotes."
-    public static func graphSource(index: SeriesMapArtifacts.Index?,
-                                   locale: Locale = .autoupdatingCurrent) -> String {
-        guard let index, index.links.total > 0 else {
-            return String(localized: "seriesMaps.header.graph.source",
-                          defaultValue: "Every citation the editors printed from one document to another.")
-        }
-        return String(format: String(
-            localized: "seriesMaps.header.graph.source.counted %@ %@",
-            defaultValue: "Every citation the editors printed from one document to another; %1$@ of %2$@ are in footnotes."),
-            index.links.footnotes.formatted(.number.locale(locale)),
-            index.links.total.formatted(.number.locale(locale)))
+    /// It said "every citation the editors printed from one document to another". The graph has the ones that are links in
+    /// the published volumes, and a volume prints some with no link: `frus1961-63v08`'s "See Document 105".
+    public static var graphSource: String {
+        String(localized: "seriesMaps.header.graph.source",
+               defaultValue: "Each line joins a document to another that it cites, where the citation is a link in the published volume. A citation printed without a link isn’t drawn.")
     }
 
     /// The corpus sentence both exports open with: the whole series from the bundle, on the day the semantic map counted

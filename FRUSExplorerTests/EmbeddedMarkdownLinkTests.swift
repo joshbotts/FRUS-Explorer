@@ -214,6 +214,10 @@ struct EmbeddedMarkdownLinkTests {
         "archival.flows.caption.unprinted.outgoing.sameUnit.v2.many": (
             "FRUSExplorer/Analytics/ArchivalFlowsView.swift",
             "Text(AttributedString(markdownBody: ArchivalFlowsCopy.caption(data, direction: direction)))"),
+        // The map's card, where the nearest documents would be listed (row L176).
+        "semanticMap.nearest.filesMissing": (
+            "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
+            "Text(AttributedString(markdownBody: SemanticMapNearest.text(absence)))"),
         "about.frus.description": (
             "FRUSExplorer/Settings/AboutView.swift",
             "AttributedString(markdownBody: Self.frusDescriptionRaw)"),

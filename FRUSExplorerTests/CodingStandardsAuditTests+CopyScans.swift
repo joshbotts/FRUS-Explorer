@@ -3636,7 +3636,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `numberBaseline`. Lower it with every entry deleted.
-    static let numberBaselineCeiling = 39
+    static let numberBaselineCeiling = 34
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
     static let numberScanExemptionsCeiling = 24
@@ -3684,9 +3684,6 @@ extension CodingStandardsAuditTests {
     static let numberBaseline: [String] = [
         #"../FRUSCoreKit/Models/NotesPaneSnapshot.swift | settings.notes.showing %lld %@"#,
         #"../FRUSCoreKit/RelatedDocuments/SimilarityModel.swift | related.why.cited %lld"#,
-        #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.frame.labels %lld %lld"#,
-        #"../FRUSCoreKit/Semantic/SemanticMapLens.swift | semanticMap.scope.summary.v3 %@ %lld %lld"#,
-        #"../FRUSCoreKit/Semantic/SemanticMapSlice.swift | semanticMap.caveat.slice.position.v2 %@ %@ %lld"#,
         #"../FRUSCoreKit/SourceExplorer/LotClaimantsIndex.swift | source.explorer.dividedLot.rationale %lld"#,
         #"../FRUSCoreKit/Zotero/ZoteroAPIClient.swift | zotero.status.items %lld %lld"#,
         #"Analytics/AnalyticsChartChrome.swift | analytics.scope.customScope %@ %lld %lld"#,
@@ -3702,8 +3699,6 @@ extension CodingStandardsAuditTests {
         #"Research/ResearchView.swift | research.row.moreHighlights %lld"#,
         #"Search/SearchFilterView.swift | search.scope.selectedCount %lld"#,
         #"Search/SearchView.swift | search.page.indicator %lld %lld"#,
-        #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.lasso.truncated %lld %lld"#,
-        #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.region.saved.truncated %lld %lld"#,
         #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.slice.gutter %lld"#,
         #"SeriesAnalytics/SourceProvenanceDashboard.swift | series.provenance.filter.a11y.count %lld %lld"#,
         #"SeriesAnalytics/SourceProvenanceDashboard.swift | series.provenance.filter.label.count %lld"#,
@@ -3724,7 +3719,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 443
+    static let coverageBaselineCeiling = 437
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3768,7 +3763,6 @@ extension CodingStandardsAuditTests {
         #"browser.administrations.row.help"#,
         #"browser.archives.classes.empty"#,
         #"browser.clusters.download.help"#,
-        #"browser.clusters.drill.unavailable"#,
         #"browser.clusters.index.help"#,
         #"browser.clusters.row.help"#,
         #"browser.compilation.indexRequired.detail"#,
@@ -4064,13 +4058,8 @@ extension CodingStandardsAuditTests {
         #"semanticAnalytics.about.collapsed"#,
         #"semanticMap.a11y.region.hint"#,
         #"semanticMap.axis.clear"#,
-        #"semanticMap.malformed"#,
-        #"semanticMap.mismatch"#,
-        #"semanticMap.noArtifact"#,
-        #"semanticMap.noMetal"#,
         #"semanticMap.scope.empty"#,
         #"semanticMap.scope.notApplied"#,
-        #"semanticMap.scope.summary.v3 %@ %lld %lld"#,
         #"semanticMap.selection.notDownloaded"#,
         #"series.admin.empty.message"#,
         #"series.empty.message"#,

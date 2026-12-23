@@ -116,6 +116,9 @@ public enum SeriesGraph {
         return counts
     }
 
+    /// How many documents a graph names, the most cited first, which its export's line on its labels says too.
+    public static let labelledDocumentLimit = 10
+
     /// The most-cited documents, in scope or in the whole series.
     ///
     /// A document is ranked by the documents that cite it anywhere in the series, not only in the

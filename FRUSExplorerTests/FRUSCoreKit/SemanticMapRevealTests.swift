@@ -555,7 +555,7 @@ struct SemanticMapRevealTests {
         return (model, index, plane)
     }
 
-    /// **The defect a slice's reader met** (#2010): *Nearest in language* on the selection card
+    /// **The defect a slice's reader met** (#2010): *Nearest in meaning* on the selection card
     /// reveals a neighbour, and on a slice the ring went to the neighbour's place on the map's plane.
     @MainActor
     @Test("On a slice, a reveal rings the document where the slice draws it, and the camera goes there",
@@ -811,8 +811,8 @@ struct SemanticMapRevealTests {
             gets an unmoved map and no explanation.
             """)
         // And it must be read where the notice is built.
-        #expect(code.contains("if let key = revealFailedKey"),
-                "the notice does not read the stored key, so it cannot name the document")
+        #expect(code.contains("if revealFailedKey != nil, model.selection == nil {"),
+                "the notice does not read the stored key, so it never shows")
         // And the view that draws it must be mounted, not merely declared — the mistake made twice
         // already in this feature.
         let lines = code.components(separatedBy: .newlines)
@@ -820,8 +820,9 @@ struct SemanticMapRevealTests {
             `revealFailureNotice` is declared but never mounted in the view hierarchy. A view that \
             nothing places renders nothing, which is indistinguishable from the defect it fixes.
             """)
-        #expect(code.contains("semanticMap.reveal.notOnMap"),
-                "the notice carries no localized explanation")
+        // The words are `SemanticMapCopy.noPoint`'s since row L176, which `SemanticMapCopyTests` reads.
+        #expect(code.contains("SemanticMapCopy.noPoint(mapMadeOn: BundledSemanticMap.index?.generated)"),
+                "the notice carries no explanation")
     }
 
     // MARK: - The neighbour list's contract

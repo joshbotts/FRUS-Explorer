@@ -363,12 +363,16 @@ struct SemanticMapHostTests {
         #expect(SemanticMapSlice.tickYears(for: layout.scale) == [1950])
     }
 
-    @Test("The scope's sentence counts whole volumes, and says when a scope holds nothing mapped")
+    @Test("The scope's sentence counts its volumes' documents on the map, and says when a scope holds none")
     func scopeSummaryNamesWholeVolumes() {
         #expect(SemanticMapColouring.scopeSummary(documents: 0, volumes: 0, ofVolumes: 553)
                 == "No mapped documents in this scope.")
         #expect(SemanticMapColouring.scopeSummary(documents: 120, volumes: 2, ofVolumes: 553)
-                == "In scope: 120 mapped documents — whole volumes, 2 of 553.")
+                == "In scope: all 120 documents on the map from 2 of the series’ 553 volumes.")
+        #expect(SemanticMapColouring.scopeSummary(documents: 10_476, volumes: 27, ofVolumes: 553, locale: Locale(identifier: "en_US"))
+                == "In scope: all 10,476 documents on the map from 27 of the series’ 553 volumes.")
+        #expect(SemanticMapColouring.scopeSummary(documents: 1, volumes: 1, ofVolumes: 553)
+                == "In scope: the 1 document on the map from 1 of the series’ 553 volumes.")
     }
 
     @Test("A region's name in a tap is its first three terms; between regions it has none")
@@ -789,11 +793,11 @@ struct SemanticMapReaderSetTests {
                 == "In scope: the collection’s 1 document on the map, in 1 volume.")
         #expect(Self.sentence(.workingCorpus, .record, Self.mask(1_234, in: 40, unplaced: 2))
                 == "In scope: the working corpus’s 1,234 documents on the map, in 40 volumes. "
-                + "2 of its documents have no point on the map.")
+                + "Of its documents, 2 have no point on the map.")
         #expect(Self.sentence(.tag, .record, Self.mask(3, in: 2, unplaced: 1))
                 == "In scope: the tag’s 3 documents on the map, in 2 volumes. One of its documents has no point on the map.")
         #expect(Self.sentence(.tag, .record, Self.mask(0, in: 0, unplaced: 2))
-                == "No mapped documents in this scope. 2 of its documents have no point on the map.")
+                == "No mapped documents in this scope. Of its documents, 2 have no point on the map.")
         #expect(Self.sentence(.collection, .record, Self.mask(0, in: 0)) == "No mapped documents in this scope.")
         for kind in SemanticMapScopeRecord.Kind.allCases {
             #expect(!Self.sentence(kind, .record, Self.mask(5, in: 2)).contains("whole volumes"), "\(kind)")
@@ -826,7 +830,7 @@ struct SemanticMapReaderSetTests {
                 + "One of them is in a volume not indexed on this device, so a word cloud does not count it.")
         #expect(Self.sentence(.tag, .record, mask, indexed: [])
                 == "In scope: the tag’s 3 documents on the map, in 2 volumes. "
-                + "3 of them are in volumes not indexed on this device, so a word cloud does not count them.")
+                + "Of them, 3 are in volumes not indexed on this device, so a word cloud does not count them.")
         // Every volume indexed, or a host that counts no word cloud: nothing to say.
         #expect(Self.sentence(.tag, .record, mask, indexed: ["vA", "vB"])
                 == "In scope: the tag’s 3 documents on the map, in 2 volumes.")
@@ -835,7 +839,7 @@ struct SemanticMapReaderSetTests {
         #expect(Self.sentence(.workingCorpus, .record,
                               Self.mask(2_000, in: 9, unplaced: 1, byVolume: ["vA": 766, "vB": 1_234]), indexed: ["vA"])
                 == "In scope: the working corpus’s 2,000 documents on the map, in 9 volumes. "
-                + "1,234 of them are in volumes not indexed on this device, so a word cloud does not count them. "
+                + "Of them, 1,234 are in volumes not indexed on this device, so a word cloud does not count them. "
                 + "One of its documents has no point on the map.")
     }
 

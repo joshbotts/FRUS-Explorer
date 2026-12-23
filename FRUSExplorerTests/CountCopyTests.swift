@@ -227,11 +227,12 @@ struct CountCopySiteTests {
     /// said "1 regions covering 1 documents. 1 more sit" at one and grouped nothing past 999.
     @Test("The semantic map's region list says its counts in the singular at one, and groups many")
     func semanticMapSpokenSummary() {
-        let position = "Position shows similarity, not time; distances between far-apart regions are not meaningful."
+        // The figure's own sentence on position since row L176 (answer 831), which is under the map on screen as well.
+        let position = "Documents near each other are alike in meaning, but distance between far-apart regions means nothing."
         #expect(SemanticMapSpikeView.spokenSummary(regions: 1, covered: 1, between: 1, slice: nil)
-                == "Semantic map: 1 region covering 1 document. 1 more sits between regions and is not listed. \(position)")
+                == "Semantic map: 1 region covering 1 document. Not listed: 1 document that sits between regions. \(position)")
         #expect(SemanticMapSpikeView.spokenSummary(regions: 140, covered: 12_067, between: 92_268, slice: nil)
-                == "Semantic map: 140 regions covering \(Self.big) documents. \(92_268.formatted()) more sit between regions and are not listed. \(position)")
+                == "Semantic map: 140 regions covering \(Self.big) documents. Not listed: \(92_268.formatted()) documents that sit between regions. \(position)")
     }
 
     /// On a slice the region list said *Position shows similarity, not time*, where up and down is each volume's
@@ -239,10 +240,10 @@ struct CountCopySiteTests {
     @Test("On a slice, the region list says what left to right and up and down are")
     func semanticMapSpokenSummaryOnASlice() {
         let spoken = SemanticMapSpikeView.spokenSummary(regions: 140, covered: 12_067, between: 92_268,
-                                                        slice: (from: "frus1961-63v05", to: "frus1969-76v12"))
-        #expect(spoken == "Semantic map: 140 regions covering \(Self.big) documents. \(92_268.formatted()) more sit "
-                + "between regions and are not listed. On this slice, left to right is how far each document leans from "
-                + "frus1961-63v05 toward frus1969-76v12. Up and down is the middle year each document’s volume "
+                                                        slice: (from: "FRUS, 1961–1963, vol. V", to: "vol. XIV"))
+        #expect(spoken == "Semantic map: 140 regions covering \(Self.big) documents. Not listed: \(92_268.formatted()) "
+                + "documents that sit between regions. On this slice, left to right is how far each document leans from "
+                + "FRUS, 1961–1963, vol. V, toward vol. XIV. Up and down is the middle year each document’s volume "
                 + "covers, with later years higher, not the document’s own date.")
         #expect(!spoken.contains("not time"))
     }

@@ -219,22 +219,48 @@ struct SeriesMapsRulesTests {
     func chronologyLine() throws {
         let whole = SeriesChronology(dates: try Self.dates(), colours: nil, scope: nil)
         #expect(SeriesMapsExport.chronologySummary(whole, isScoped: false, locale: Self.english)
-                == "7 documents placed on the day each is dated. Not drawn: 1 dated to a span of days, months or years, 1 dated before 1860, and 1 with no date.")
+                == "The timeline draws 7 documents, each on the day it is dated. It leaves out 1 dated before 1860, 1 dated to a span of days, months, or years, and 1 with no date.")
         var scope = [UInt8](repeating: 1, count: 10)
         scope[3] = 0
         let scoped = SeriesChronology(dates: try Self.dates(), colours: nil, scope: scope)
         #expect(SeriesMapsExport.chronologySummary(scoped, isScoped: true, locale: Self.english)
-                == "In scope: 1 document placed on the day each is dated.")
+                == "In scope: the timeline draws 1 document, on the day it is dated.")
+        // Row 4 alone, which has a span: a scope with no document to draw (row L176).
+        var span = [UInt8](repeating: 1, count: 10)
+        span[4] = 0
+        #expect(SeriesMapsExport.chronologySummary(SeriesChronology(dates: try Self.dates(), colours: nil, scope: span),
+                                                   isScoped: true, locale: Self.english)
+                == "The timeline draws no document in this scope. It leaves out 1 dated to a span of days, months, or years.")
     }
 
     @Test("The line under the graph: its links and footnotes, and under a scope those inside, leaving and entering")
     func graphLine() throws {
         let links = try Self.links()
         #expect(SeriesMapsExport.graphSummary(links: links, linkedDocuments: 8, mask: nil, locale: Self.english)
-                == "6 links between 8 documents; 4 of the links stand in footnotes.")
+                == "The graph draws 6 links between 8 documents. Of these links, 4 are in footnotes.")
         let mask = try #require(SeriesGraph.linkMask(links: links, scope: Self.scope))
         #expect(SeriesMapsExport.graphSummary(links: links, linkedDocuments: 8, mask: mask, locale: Self.english)
-                == "In scope: 1 link between its documents, 1 in footnotes. 2 links leave the scope and 2 enter it, drawn dimmer.")
+                == "In scope: 1 link between its documents, in a footnote. The dimmer lines are 2 links that leave the scope and 2 that enter it.")
+    }
+
+    /// The links inside a scope (row L176): a tag with a few documents often has one or none, for which "0 links between
+    /// its documents, 0 in footnotes" was said.
+    @Test("The links inside a scope: none, one, and several, with how many are in footnotes")
+    func insideAgrees() throws {
+        let links = try Self.links()
+        func line(_ inside: Int, footnotes: Int) -> String {
+            SeriesMapsExport.graphSummary(
+                links: links, linkedDocuments: 8,
+                mask: SeriesGraph.LinkMask(states: [], inScope: inside, footnotesInScope: footnotes, leaving: 0, entering: 0,
+                                           outOfScope: 0),
+                locale: Self.english)
+        }
+        #expect(line(0, footnotes: 0) == "In scope: no links between its documents.")
+        #expect(line(1, footnotes: 1) == "In scope: 1 link between its documents, in a footnote.")
+        #expect(line(1, footnotes: 0) == "In scope: 1 link between its documents, not in a footnote.")
+        #expect(line(569, footnotes: 508) == "In scope: 569 links between its documents, 508 of them in footnotes.")
+        #expect(line(1_204, footnotes: 1) == "In scope: 1,204 links between its documents, 1 of them in a footnote.")
+        #expect(line(3, footnotes: 0) == "In scope: 3 links between its documents, none of them in footnotes.")
     }
 
     /// The links crossing a scope, their verbs agreeing with their counts (row L81): L76's one sentence said *1 link
@@ -251,13 +277,13 @@ struct SeriesMapsRulesTests {
         }
         // Row 0 cites row 1 and is cited by row 2: one each way.
         #expect(try crossing([0])
-                == "In scope: 0 links between its documents, 0 in footnotes. 1 link leaves the scope and 1 enters it, drawn dimmer.")
+                == "In scope: no links between its documents. The dimmer lines are 1 link that leaves the scope and 1 that enters it.")
         // Row 1 cites row 2, and is cited by rows 0 and 5.
-        #expect(try crossing([1]).hasSuffix(" 1 link leaves the scope and 2 enter it, drawn dimmer."))
+        #expect(try crossing([1]).hasSuffix(" The dimmer lines are 1 link that leaves the scope and 2 that enter it."))
         // Rows 0 and 3 cite rows 1 and 4, and row 0 is cited by row 2.
-        #expect(try crossing([0, 3]).hasSuffix(" 2 links leave the scope and 1 enters it, drawn dimmer."))
+        #expect(try crossing([0, 3]).hasSuffix(" The dimmer lines are 2 links that leave the scope and 1 that enters it."))
         // Row 4 is cited by row 3 and cites nothing.
-        #expect(try crossing([4]).hasSuffix(" 0 links leave the scope and 1 enters it, drawn dimmer."))
+        #expect(try crossing([4]).hasSuffix(" The dimmer line is 1 link that enters the scope."))
     }
 
     @Test("A document is named by its volume's title and its id, or its volume's id")
@@ -395,16 +421,25 @@ struct SeriesMapsRulesTests {
     func labelsSentenceNamesTheRanksDrawn() throws {
         let locale = Locale(identifier: "en_US")
         // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
-        #expect(SeriesMapsExport.labelsSentence(ranks: Array(1...10), locale: locale)
-            .hasPrefix("Labels name the 10 documents in the scope most cited from anywhere in the series"))
-        #expect(SeriesMapsExport.labelsSentence(ranks: [1], locale: locale)
+        #expect(SeriesMapsExport.labelsSentence(ranks: Array(1...10), isScoped: true, locale: locale)
+            == "Labels name the 10 documents in the scope most cited from anywhere in the series, using their short form volume and id.")
+        #expect(SeriesMapsExport.labelsSentence(ranks: [1], isScoped: true, locale: locale)
             .hasPrefix("A label names the document in the scope most cited from anywhere in the series"))
-        // The sitting's figure: three labels, ranks 1, 2 and 5, which it called "the 3 most cited".
-        let skipping = SeriesMapsExport.labelsSentence(ranks: [5, 1, 2], locale: locale)
-        #expect(skipping.hasPrefix("Labels name 3 of the scope’s documents: those ranked 1, 2, and 5 among them "),
-                "\(skipping)")
-        #expect(SeriesMapsExport.labelsSentence(ranks: [4], locale: locale)
+        #expect(SeriesMapsExport.labelsSentence(ranks: [5, 1, 2], isScoped: true, locale: locale)
+            .hasPrefix("Labels name 3 of the scope’s documents: those ranked 1, 2, and 5 among them "))
+        #expect(SeriesMapsExport.labelsSentence(ranks: [4], isScoped: true, locale: locale)
             .hasPrefix("A label names one of the scope’s documents: the one ranked 4 among them "))
+        // Of the whole series there is no scope to name (row L176, the owner's answer 831).
+        #expect(SeriesMapsExport.labelsSentence(ranks: Array(1...10), isScoped: false, locale: locale)
+            == "Labels name the 10 documents most cited in the series, using their short form volume and id.")
+        #expect(SeriesMapsExport.labelsSentence(ranks: [1], isScoped: false, locale: locale)
+            == "A label names the document most cited in the series, using its short form volume and id.")
+        #expect(SeriesMapsExport.labelsSentence(ranks: [3], isScoped: false, locale: locale)
+            .hasPrefix("A label names one of the 10 documents most cited in the series: the one ranked 3. The others are left out"))
+        // The sitting's figure: three labels, ranks 1, 2 and 5, which it called "the 3 most cited".
+        let skipping = SeriesMapsExport.labelsSentence(ranks: [5, 1, 2], isScoped: false, locale: locale)
+        #expect(skipping.hasPrefix("Labels name 3 of the 10 documents most cited in the series: those ranked 1, 2, and 5. The others"),
+                "\(skipping)")
         let (_, maps) = try Self.bundledMaps()
         let statement = SeriesMapsExport.graphProvenance(
             index: maps.index, mask: nil, linkedDocuments: 0, links: maps.links, scopeLabel: nil,
@@ -415,7 +450,7 @@ struct SeriesMapsRulesTests {
         let counted = SeriesMapsExport.graphProvenance(
             index: maps.index, mask: nil, linkedDocuments: 0, links: maps.links, scopeLabel: nil,
             scopedDocumentCount: nil, lens: "Regions", labelledDocumentCount: 3, locale: locale)
-        #expect(counted.extraCaveats.contains { $0.hasPrefix("Labels name the 3 documents in the scope most cited") })
+        #expect(counted.extraCaveats.contains { $0.hasPrefix("Labels name the 3 documents most cited in the series") })
         #expect(!counted.extraCaveats.contains { $0.hasPrefix("A label sits above its document") })
         let table = SeriesMapsExport.graphProvenance(
             index: maps.index, mask: nil, linkedDocuments: 0, links: maps.links, scopeLabel: nil,
@@ -449,9 +484,15 @@ struct SeriesMapsRulesTests {
             "The figure covers all \(rows) documents FRUS Explorer counted in the series on \(day), and draws lines to "
                 + "show the cross-references between them that are established in editorial annotation. Blue-gray lines "
                 + "show footnote references, while amber show in-text references (for example, those in editorial notes).",
-            placement + " Text labels identify the 10 documents most cited across the series.",
+            placement + " Text labels identify the 10 documents most cited across the series. The colors come from "
+                + "similarity clusters measured by an AI model.",
         ])
         #expect(plate.scope.isEmpty)
+        // Under another lens it is that lens's sentence, and with no lens passed there is none (row L176, answer 831).
+        let byEra = SeriesMapsExport.graphProvenance(
+            index: index, mask: nil, linkedDocuments: 0, links: maps.links, scopeLabel: nil, scopedDocumentCount: nil,
+            lens: "Era", labelledRanks: [1], coloringLens: .era, locale: english)
+        #expect(byEra.plate?.paragraphs.last?.hasSuffix(SemanticMapLens.era.plateColorSentence) == true)
         let lines = whole.plateLines
         #expect(lines.map(\.role) == [.title, .facts, .caveat, .caveat, .attribution, .dataPointer])
         #expect(lines[1].text.contains("Colored by semantic-map region"))
@@ -536,7 +577,8 @@ struct SeriesMapsRulesTests {
             part("3"),
             "Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, "
                 + "so that linked documents pull each other together. Text labels identify the most cited documents that "
-                + "fit, ranked 2, 3, and 7 by citations across the series.",
+                + "fit, ranked 2, 3, and 7 by citations across the series. The colors come from similarity clusters measured "
+                + "by an AI model.",
         ])
         #expect(statement(at: SIMD2(-29_000, -21_000), halfExtent: 900, ranks: []).plate?.paragraphs.first == part("none"))
 
@@ -712,26 +754,36 @@ struct SeriesMapsRulesTests {
 
     // MARK: The headers (row L93)
 
-    @Test("The chronology's and the cross-references' header lines give the bundled index's counts once it is read")
-    func headerLinesGiveTheIndexsCounts() throws {
-        let locale = Locale(identifier: "en_US")
-        #expect(SeriesMapsExport.chronologySource(index: nil, locale: locale)
-                == "Every document on the day the editors dated it.")
-        #expect(SeriesMapsExport.graphSource(index: nil, locale: locale)
-                == "Every citation the editors printed from one document to another.")
+    /// The two lines said that every document was drawn, and every citation (row L176, the owner's answer 831): 420 have a
+    /// date before 1860, and a citation printed with no link has no line. The counts are in the lines under the maps.
+    @Test("The chronology's and the cross-references' header lines say what is drawn, with no count and no \"every\"")
+    func headerLinesSayWhatIsDrawn() throws {
+        #expect(SeriesMapsExport.chronologySource
+                == "Each document is on the day the editors dated it, if that’s a single day from 1860 on.")
+        #expect(SeriesMapsExport.graphSource
+                == "Each line joins a document to another that it cites, where the citation is a link in the published "
+                + "volume. A citation printed without a link isn’t drawn.")
+        #expect(SeriesChronology.firstDecade == 1860)
         let (_, maps) = try Self.bundledMaps()
         let index = maps.index
-        #expect(SeriesMapsExport.chronologySource(index: index, locale: locale)
-                == "Every document on the day the editors dated it. "
-                + "\(index.dates.span.formatted(.number.locale(locale))) dated only to a span are counted, not drawn.")
-        #expect(SeriesMapsExport.graphSource(index: index, locale: locale)
-                == "Every citation the editors printed from one document to another; "
-                + "\(index.links.footnotes.formatted(.number.locale(locale))) of "
-                + "\(index.links.total.formatted(.number.locale(locale))) are in footnotes.")
         // The counts the owner's answer quoted, read from the bundled index rather than written as literals. It quoted
         // 11,166 spans: #2256 dated `frus1981-88v13` d322 to one day, as the app's index has since version 78, and
         // L144 (#2257, index version 79) 25 more, whose first day its bound gives: 11,165 → 11,140.
         #expect(index.dates.span == 11_140 && index.links.footnotes == 139_285 && index.links.total == 146_699)
+        // And the lines under the two maps, over the bundled series, as the paper gave them.
+        let english = Locale(identifier: "en_US")
+        #expect(SeriesMapsExport.chronologySummary(SeriesChronology(dates: maps.dates, colours: nil, scope: nil), isScoped: false,
+                                                   locale: english)
+                == "The timeline draws 303,056 documents, each on the day it is dated. It leaves out 420 dated before 1860 and "
+                + "11,140 dated to a span of days, months, or years.")
+        #expect(SeriesMapsExport.graphSummary(links: maps.links, linkedDocuments: index.links.linkedDocuments, mask: nil,
+                                              locale: english)
+                == "The graph draws 146,699 links between 122,545 documents. Of these links, 139,285 are in footnotes.")
+        // The method says the same of an unlinked citation, with no contraction (the guide's rule for a file).
+        let method = SeriesMapsExport.graphProvenance(
+            index: index, mask: nil, linkedDocuments: 0, links: maps.links, scopeLabel: nil, scopedDocumentCount: nil,
+            lens: "Regions", locale: english).extraCaveats
+        #expect(method.contains { $0.hasSuffix(" A citation printed without a link in the published volume is not drawn.") })
     }
 
     // MARK: Where the graph's names go (row L93)

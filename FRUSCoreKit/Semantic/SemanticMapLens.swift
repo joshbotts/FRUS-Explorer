@@ -40,6 +40,8 @@ import SemanticVectorsKit
 ///   1.4 — 2026-12-19 (#2197): the availability lens's name, legend and plate lines where the host's volumes are
 ///         (`displayName(for:)`, `legend(for:)`, `plateColoring(for:)`, `plateColorSentence(for:)`): on a server, as
 ///         the web edition's are, the lens is "On This Server"
+///   1.5 — 2026-12-23: row L176 (the owner's answer 831) — `caption(namesRegions:)`, whose sentence on the regions'
+///         colors goes by where it stands: only Meaning's map has the names it can send a reader to
 public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
     /// The regions the layout found. The map's own structure, and the only lens whose data lives in
     /// the map artifact itself.
@@ -108,12 +110,21 @@ public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
     ///
     /// `cluster` gets one too, for a different reason: its key can name only one of the sixteen
     /// colours it uses (`namesEveryColour`), so the caption is what stops the other fifteen from
-    /// looking like an unlabelled code.
-    public var caption: String? {
+    /// looking like an unlabelled code. It said until row L176 that color separates neighboring regions and that the names
+    /// are on the map. The 140 regions share 15 colors, by their number, so 28 of them have one of their own color among
+    /// their five nearest; and the Timeline, Cross-References and a slice show no name.
+    ///
+    /// - Parameter namesRegions: Whether the regions' names stand beside the colors: on Meaning's map, and in a figure
+    ///   of it that shows any.
+    /// - Returns: The sentence, or `nil` for a lens that needs none.
+    public func caption(namesRegions: Bool) -> String? {
         switch self {
         case .cluster:
-            return String(localized: "semanticMap.lens.cluster.caption",
-                          defaultValue: "Color separates neighboring regions rather than naming them; the names are on the map.")
+            return namesRegions
+                ? String(localized: "semanticMap.lens.cluster.caption",
+                         defaultValue: "Each color marks several regions, so go by the names on the map.")
+                : String(localized: "semanticMap.lens.cluster.caption.noNames",
+                         defaultValue: "Each color marks several of the semantic map’s regions, so a color alone does not say which.")
         case .era, .availability:
             return nil
         case .provenance:
@@ -134,7 +145,7 @@ public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
             return String(localized: "semanticMap.lens.era.plate", defaultValue: "Colored by era")
         case .availability:
             return String(localized: "semanticMap.lens.availability.plate",
-                          defaultValue: "Colored by whether downloaded on this device")
+                          defaultValue: "Colored by whether each volume is downloaded on this device")
         case .provenance:
             return String(localized: "semanticMap.lens.provenance.plate", defaultValue: "Colored by archival category")
         }
@@ -612,21 +623,24 @@ public enum SemanticMapColouring {
     ///   - documents: Documents in scope.
     ///   - volumes: Volumes in scope.
     ///   - ofVolumes: Volumes the artifact places.
+    ///   - locale: The locale that groups the counts.
     /// - Returns: The sentence.
-    public static func scopeSummary(documents: Int, volumes: Int, ofVolumes: Int) -> String {
+    public static func scopeSummary(documents: Int, volumes: Int, ofVolumes: Int,
+                                    locale: Locale = .autoupdatingCurrent) -> String {
         guard documents > 0 else {
             return String(localized: "semanticMap.scope.empty",
                           defaultValue: "No mapped documents in this scope.")
         }
-        // "mapped documents in whole volumes" rather than "every document in": the map places
-        // 314,483 rows against the app's 316,839, because chapter divs, front matter and appendices
-        // carry no vector. "Every document" was the wrong word by ~2,356 rows, and on a surface whose
-        // whole job is to be honest about what a model can and cannot say, the wrong word is the
-        // failure.
-        return String(format: String(
-            localized: "semanticMap.scope.summary.v3 %@ %lld %lld",
-            defaultValue: "In scope: %@ mapped documents — whole volumes, %lld of %lld."),
-            documents.formatted(.number), Int64(volumes), Int64(ofVolumes))
+        // "All … documents on the map from 27 volumes" rather than "every document in" them: a chapter's opening page,
+        // front matter and an appendix have no point on the map (7,133 of the app's 321,749 rows at index version 81).
+        // It said "mapped documents — whole volumes" until row L176 (the owner's answer 831), which explained neither.
+        return CountCopy.phrase(
+            documents,
+            one: String(localized: "semanticMap.scope.summary.one",
+                        defaultValue: "In scope: the %1$@ document on the map from %2$@ of the series’ %3$@ volumes."),
+            many: String(localized: "semanticMap.scope.summary.many",
+                         defaultValue: "In scope: all %1$@ documents on the map from %2$@ of the series’ %3$@ volumes."),
+            then: [volumes.formatted(.number.locale(locale)), ofVolumes.formatted(.number.locale(locale))], locale: locale)
     }
 
     /// How much of the map a president's scope holds (row L97, #2157): the line under the controls, and what the exports
@@ -729,7 +743,7 @@ public enum SemanticMapColouring {
                                         defaultValue: "One of them is in a volume not indexed on this device, so a word cloud does not count it."))
             } else if notIndexed > 1 {
                 sentences.append(String(format: String(localized: "semanticMap.scope.set.notIndexed.many %@",
-                                                       defaultValue: "%@ of them are in volumes not indexed on this device, so a word cloud does not count them."),
+                                                       defaultValue: "Of them, %@ are in volumes not indexed on this device, so a word cloud does not count them."),
                                         notIndexed.formatted(.number.locale(locale))))
             }
         } else {
@@ -741,7 +755,7 @@ public enum SemanticMapColouring {
                                     defaultValue: "One of its documents has no point on the map."))
         } else if mask.unplacedDocumentCount > 1 {
             sentences.append(String(format: String(localized: "semanticMap.scope.set.unplaced.many %@",
-                                                   defaultValue: "%@ of its documents have no point on the map."),
+                                                   defaultValue: "Of its documents, %@ have no point on the map."),
                                     mask.unplacedDocumentCount.formatted(.number.locale(locale))))
         }
         if case let .search(searchedVolumes, keptFirst) = reading.source {
