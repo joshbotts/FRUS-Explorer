@@ -37,6 +37,8 @@ import Foundation
 ///   1.5 — 2026-12-08 (row Copy-5): the one source line for the volumes alone too, the set Corpus Analytics' plate
 ///          counts from, and a line of their own for the volumes with the Office's records of people (Person
 ///          Analytics') and with its subject tags (About the Series' geography)
+///   1.6 — 2026-12-23 (row L176, the owner's answer 836): the volumes are "no other source" only where they are the only one,
+///          and what the app computed is said once, however many parts of a file call for it
 public enum ProvenanceStatement {
 
     /// The heading the sources block sits under, in every format that has headings.
@@ -56,18 +58,23 @@ public enum ProvenanceStatement {
     ///   - restsOnSourceNoteParse: Whether it carries a block parsed from the volumes' source notes.
     ///   - printsCompilersLines: Whether it is a collection that prints a line its compiler wrote: a title, a date line
     ///     or a headnote of theirs (L58). Only a collection's export passes it.
-    /// - Returns: One sentence per source, plus the curated disclosure when it applies. Empty when
-    ///   `sources` is empty, so a caller need not guard.
+    /// - Returns: A sentence for each source, plus the curated disclosure when it applies. The app's model and its word
+    ///   lists have one sentence between them, which a file that drew on both gives once. Empty when `sources` is empty,
+    ///   so a caller need not guard.
     public static func lines(for sources: Set<ProvenanceSource>,
                              includesCuratedResolutions: Bool = false,
                              restsOnSourceNoteParse: Bool = false,
                              printsCompilersLines: Bool = false) -> [String] {
         guard !sources.isEmpty else { return [] }
-        var out = sources
-            .sorted { a, b in
-                a.tier == b.tier ? a.label < b.label : a.tier < b.tier
-            }
-            .map(\.methodSentence)
+        let ordered = sources.sorted { a, b in
+            a.tier == b.tier ? a.label < b.label : a.tier < b.tier
+        }
+        var out: [String] = []
+        for source in ordered {
+            let sentence = source == .frusText && sources.count > 1
+                ? ProvenanceSource.frusTextAmongOthers : source.methodSentence
+            if !out.contains(sentence) { out.append(sentence) }
+        }
         // Q-3: the owner's own archival judgement is disclosed where it applies, rather than
         // taking a ninth label for twenty lot files. It follows the sources it qualifies.
         if includesCuratedResolutions { out.append(ProvenanceSource.curatedDisclosure) }

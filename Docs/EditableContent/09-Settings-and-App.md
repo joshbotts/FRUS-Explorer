@@ -2160,14 +2160,15 @@ Open Document
 
 <!-- END SOURCE: research.action.openDocument.v2 -->
 
-#### Colors group collections by who holds the records — four…
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/TopCollectionsCard.swift | lines: 311–314 | keys: series.provenance.topCollections.method.v4.one, series.provenance.topCollections.method.v4.many -->
+#### How the list of collections counts
 
-**One:** Colors group collections by who holds the records — four custodians, not the eleven categories above, which classify the citation rather than its holder. Eras here are coarser than the decades above, so a year range ending mid-era still covers the whole era. Document counts come from an index covering the %1$@ cataloged volume with no 1900 floor, so a row here can rest on volumes the charts above leave out; the collection names come from a cross-volume authority that reaches %2$@ of them. The Categories filter above does not apply to this ranking.
+*(L176, your answer 839.)*
 
-**More:** Colors group collections by who holds the records — four custodians, not the eleven categories above, which classify the citation rather than its holder. Eras here are coarser than the decades above, so a year range ending mid-era still covers the whole era. Document counts come from an index covering all %1$@ cataloged volumes with no 1900 floor, so a row here can rest on volumes the charts above leave out; the collection names come from a cross-volume authority that reaches %2$@ of them. The Categories filter above does not apply to this ranking.
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesAnalyticsCopy.swift | TopCollectionsCopy.method | lines: 268–269 | key: series.provenance.topCollections.method.v5 | shared: iOS+macOS (single edit point) -->
 
-<!-- END SOURCE: series.provenance.topCollections.method.v4.one/.many -->
+The colors show who holds the records, not the eleven kinds of source note above, and the Categories menu doesn’t change this list. The list counts whole eras, so years that end partway through an era still count all of it. The first era takes in the volumes for years before 1900, which the charts above leave out.
+
+<!-- END SOURCE: series.provenance.topCollections.method.v5 -->
 
 #### Digitized Scans
 <!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 2311–2312 | key: source.explorer.scans.header.v2 -->
@@ -3396,7 +3397,7 @@ Closing this doesn’t stop a run. Progress and the result appear on the Summari
 
 *Shown whenever CloudKit reports no iCloud account: under **Account Issue** on the iPhone and iPad Settings iCloud Sync row, under **iCloud Account Issue** in the iPhone and iPad banner, and as the help of the Mac status bar’s **iCloud Account Issue** chip. CloudKit reports it both for a device not signed in to iCloud and for one signed in with iCloud turned off for FRUS Explorer, which the run of 2026-11-29 measured, so the app can’t tell which, and the line names both. Until L116 it read “Not signed in to iCloud — notes, highlights, and collections won’t sync. Sign in via Settings → Apple ID.” (`cloudkit.account.noAccount`), which told a reader who was signed in the wrong cause. The banner shows two lines of it: at 81 characters it fits on an iPhone SE, and a longer text is cut off with “…” there.*
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1075–1076 | key: cloudkit.account.noAccount.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1107–1108 | key: cloudkit.account.noAccount.v2 | shared: iOS+macOS (single edit point) -->
 
 This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explorer.
 
@@ -3404,7 +3405,7 @@ This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explor
 
 #### Account Issue — iCloud is restricted on this device
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1078–1079 | key: cloudkit.account.restricted | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1110–1111 | key: cloudkit.account.restricted | shared: iOS+macOS (single edit point) -->
 
 Screen Time or a device manager is restricting iCloud on this device.
 
@@ -3414,7 +3415,7 @@ Screen Time or a device manager is restricting iCloud on this device.
 
 *Shown when CloudKit can’t determine the iCloud account’s status: under **Account Issue** on the iPhone and iPad Settings iCloud Sync row, under **iCloud Account Issue** in the iPhone and iPad banner, and as the help of the Mac status bar’s **iCloud Account Issue** chip. The app checks the account again by itself at launch and each time it comes back to the foreground, so the line asks the reader only to be online. Until L136 it read “Could not determine iCloud account status. Check your network connection and try again.” (`cloudkit.account.couldNotDetermine`), which needed three lines on an iPhone SE and was cut off there. These are your words (answer 597). The banner shows two lines of it, and `SyncStatusBannerLineFitTests` fails a text that needs a third on an iPhone SE.*
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1081–1082 | key: cloudkit.account.couldNotDetermine.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1113–1114 | key: cloudkit.account.couldNotDetermine.v2 | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t check your iCloud account. Make sure you’re online.
 
@@ -3668,13 +3669,13 @@ Preparing to summarize…
 
 <!-- END SOURCE: liveactivity.summarizing.preparing -->
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.indexingState | lines: 5522–5522 | key: liveactivity.optimizing -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.indexingState | lines: 5572–5572 | key: liveactivity.optimizing -->
 
 Finalizing index…
 
 <!-- END SOURCE: liveactivity.optimizing -->
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.summarizationState | lines: 5564–5565 | key: liveactivity.summarizing.title -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.summarizationState | lines: 5614–5615 | key: liveactivity.summarizing.title -->
 
 Summarizing FRUS documents
 
@@ -3688,7 +3689,7 @@ Summarizing FRUS documents
 
 <!-- SOURCE: FRUSCoreKit/Analytics/AnalyticsValueUnit.swift | key: analytics.export.column.occurrences | ships at: AnalyticsValueUnit.swift:91 -->
 
-Occurrences (index stems)
+Occurrences (every form)
 
 <!-- END SOURCE: analytics.export.column.occurrences -->
 
@@ -3844,13 +3845,13 @@ OK
 
 #### `menu.find.search` and `menu.find.search.mac`
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent.body | lines: 5313–5313| key: menu.find.search | shared: iOS (the Mac’s is menu.find.search.mac, the next block) | ships at: FRUSExplorerApp.swift:4393 -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent.body | lines: 5331–5331| key: menu.find.search | shared: iOS (the Mac’s is menu.find.search.mac, the next block) | ships at: FRUSExplorerApp.swift:4393 -->
 
 Search
 
 <!-- END SOURCE: menu.find.search -->
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FindMenuContent.body | lines: 4705–4705| key: menu.find.search.mac | shared: macOS (a key of its own since #1483) | ships at: FRUSExplorerApp.swift:3895 -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FindMenuContent.body | lines: 4723–4723| key: menu.find.search.mac | shared: macOS (a key of its own since #1483) | ships at: FRUSExplorerApp.swift:3895 -->
 
 Search…
 

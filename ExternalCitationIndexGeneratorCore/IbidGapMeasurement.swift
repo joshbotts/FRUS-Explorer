@@ -155,7 +155,7 @@ public enum IbidGapMeasurement {
         let shippable = Set(manifest.map(\.volumeId))
         let bandOf = Dictionary(uniqueKeysWithValues: manifest.map {
             ($0.volumeId, DecimalChannelMeasurement.band(
-                forMidpointYear: DecimalChannelMeasurement.midpointYear(of: $0.dateRange)))
+                forMidpointYear: DecimalChannelMeasurement.midpointYear(of: $0)))
         })
 
         let allFiles = try VolumeCorpusEnumerator.volumeFiles(in: volumesDir)

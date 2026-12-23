@@ -1,0 +1,189 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+import Foundation
+
+// MARK: - WholeDecades
+
+/// Years counted in whole decades, as every chart by decade counts them.
+///
+/// A mark by decade stands for all ten years, whichever of them the reader chose. *Berlin* in 1953–1961 has a bar for the
+/// 1950s and one for the 1960s, which count 5,042 documents from 1950 to 1969, where 2,803 are in the years chosen. So a
+/// chart whose years cut a decade says so, on screen and in what it saves. Person Analytics cut its decades to the years
+/// chosen until row L176, and Khrushchev's line fell from 961 documents in the 1950s to 821 in the 1960s, of which two
+/// years counted, where the decades themselves rise from 961 to 1,984.
+///
+/// Version history:
+///   1.0 — 2026-12-23: row L176 (the owner's answers 836 and 838)
+public enum WholeDecades {
+
+    /// The whole decades that `years` touch: 1950–1969 for 1953–1961.
+    public static func covering(_ years: ClosedRange<Int>) -> ClosedRange<Int> {
+        first(years.lowerBound)...(first(years.upperBound) + 9)
+    }
+
+    /// Whether `years` start or end partway through a decade, so that whole decades hold years outside them.
+    public static func areCut(by years: ClosedRange<Int>) -> Bool { covering(years) != years }
+
+    /// The first year of each decade that `years` touch, where its mark stands and its label goes.
+    public static func firstYears(in years: ClosedRange<Int>) -> [Int] {
+        Array(stride(from: first(years.lowerBound), through: first(years.upperBound), by: 10))
+    }
+
+    /// The x-axis of a chart by decade: half a decade more at each end than the first and the last mark, so that a bar,
+    /// which stands on its decade's first year, is drawn inside the plot. An axis of the years chosen began at 1953, with
+    /// the 1950s' bar at 1950 to the left of it.
+    public static func axis(for years: ClosedRange<Int>) -> ClosedRange<Int> {
+        (first(years.lowerBound) - 5)...(first(years.upperBound) + 5)
+    }
+
+    /// The years a decade's bar is drawn across: eight, about its first year, where its label is.
+    ///
+    /// The width is in years because Swift Charts has no other way to give one here. Corpus Analytics asked for
+    /// `.ratio(0.8)`, a share of the axis's step, and an axis of plain numbers has no step: on macOS 27.3 no bar was drawn
+    /// at all, and a chart of one term by decade was its gray curve alone.
+    ///
+    /// - Parameter decade: The decade's first year.
+    /// - Returns: The span: 1946 up to 1954 for the 1950s.
+    public static func bar(_ decade: Int) -> Range<Int> { (decade - 4)..<(decade + 4) }
+
+    /// The years chosen as a sentence names them: "1953–1961", or "1953" for one.
+    public static func text(_ years: ClosedRange<Int>) -> String {
+        years.lowerBound == years.upperBound ? String(years.lowerBound)
+            : "\(String(years.lowerBound))–\(String(years.upperBound))"
+    }
+
+    /// The first year of the decade that `year` is in.
+    private static func first(_ year: Int) -> Int { year / 10 * 10 }
+}
+
+// MARK: - ChartLine
+
+/// One point of a line over time.
+///
+/// Version history:
+///   1.0 — 2026-12-23: row L176
+public struct ChartLinePoint<Value: Equatable & Sendable>: Equatable, Sendable {
+    /// The period: a year, a decade's first year, or a month or a day as a number (``PeriodNumber``).
+    public let period: Int
+    /// What was counted in it, or zero for a period that held documents and no match.
+    public let value: Value
+    /// Which unbroken stretch of the line it is in, from 0. A chart joins the points of one stretch and no others.
+    public let run: Int
+    /// Whether the period had a match, rather than being here to bring the line down to zero.
+    public let isCounted: Bool
+    /// Whether it is the only point of its stretch, which a line cannot draw: the chart draws a dot.
+    public var isAlone = false
+}
+
+/// The line through a count over time, with nothing hidden between its points: it drops to zero in a period that held
+/// documents of which none matched, and breaks where there was no document to match.
+///
+/// The charts joined each period with a match to the next one that had any. *Sputnik* is in 4 documents from 1954, in
+/// none from 1955 or 1956, and in 32 from 1957, and its line climbed across 1955 and 1956 as though it had matches
+/// there. For people the zeros need more: a document in a volume whose editors tagged people. No document from 1941
+/// names Stalin, because the editors of those volumes tagged no one, so his line breaks there.
+///
+/// **A stretch of zeros is drawn by its two ends.** The points between them would sit on the line and add nothing, and
+/// by day there can be 48,000 of them. So a line has at most two points more for each gap between its matches.
+///
+/// Corpus and Person Analytics both draw their lines from here, so that the two can't part again.
+///
+/// Version history:
+///   1.0 — 2026-12-23: row L176 (the owner's answers 836 and 838)
+public enum ChartLine {
+
+    /// The points to draw.
+    ///
+    /// - Parameters:
+    ///   - counted: What was counted in each period with a match.
+    ///   - held: The periods with a document that could have matched. One with a match is taken as held.
+    ///   - step: How far apart neighboring periods are: 10 for decades known by their first year.
+    ///   - bridging: The longest gap, in periods, that the line crosses without breaking (``bridgedDays(across:)``).
+    /// - Returns: The points in order of time.
+    public static func points<Value: AdditiveArithmetic & Sendable>(
+        counted: [Int: Value], held: some Sequence<Int>, step: Int = 1, bridging: Int = 0
+    ) -> [ChartLinePoint<Value>] {
+        // The two in order, each period once, with whether it had a match. `held` comes sorted, which costs one pass.
+        let matched = counted.keys.sorted()
+        var periods: [(period: Int, isCounted: Bool)] = []
+        var next = matched.startIndex
+        for period in held.sorted() where periods.last?.period != period {
+            while next < matched.endIndex, matched[next] < period {
+                periods.append((matched[next], true))
+                next += 1
+            }
+            let isCounted = next < matched.endIndex && matched[next] == period
+            periods.append((period, isCounted))
+            if isCounted { next += 1 }
+        }
+        periods.append(contentsOf: matched[next...].map { ($0, true) })
+
+        let reach = step * (1 + bridging)
+        var points: [ChartLinePoint<Value>] = []
+        var run = 0
+        for (index, entry) in periods.enumerated() {
+            let before = index > 0 && entry.period - periods[index - 1].period <= reach ? periods[index - 1] : nil
+            let after = index + 1 < periods.count && periods[index + 1].period - entry.period <= reach ? periods[index + 1] : nil
+            if before == nil, index > 0 { run += 1 }
+            // A zero is drawn where the line reaches it: beside a match, or at either end of the stretch.
+            guard entry.isCounted || before?.isCounted ?? true || after?.isCounted ?? true else { continue }
+            points.append(ChartLinePoint(period: entry.period, value: entry.isCounted ? counted[entry.period] ?? .zero : .zero,
+                                         run: run, isCounted: entry.isCounted, isAlone: before == nil && after == nil))
+        }
+        return points
+    }
+
+    /// How many days without a document a line by day crosses without breaking: those too few to show. A chart of the
+    /// whole series is 48,000 days wide, and a gap of a day in it is a fortieth of a point; without this, *sputnik*'s 106
+    /// days would be joined by some 9,000 marks. In a chart of four years or less every gap breaks the line.
+    ///
+    /// - Parameter days: The first and the last day of the chart (``PeriodNumber/day(of:)``).
+    /// - Returns: The number of days: one for each point of a chart 1,500 points wide.
+    public static func bridgedDays(across days: ClosedRange<Int>) -> Int {
+        (days.upperBound - days.lowerBound) / 1_500
+    }
+}
+
+// MARK: - PeriodNumber
+
+/// A month or a day as a whole number, one more than the month or the day before it, so that a line can tell a neighbor
+/// from a gap (``ChartLine``).
+///
+/// The numbers come from a stored day's text, and no time zone is asked, so none can move a day across midnight (#1327). A
+/// day is the count of days from January 1, 1970, in the Gregorian calendar.
+///
+/// Version history:
+///   1.0 — 2026-12-23: row L176
+public enum PeriodNumber {
+
+    /// A month's number from `yyyy-MM`, or from a day in it; `nil` for a text that names no month.
+    public static func month(of text: String) -> Int? {
+        let parts = text.split(separator: "-", maxSplits: 2)
+        guard parts.count >= 2, let year = Int(parts[0]), let month = Int(parts[1]), (1...12).contains(month)
+        else { return nil }
+        return year * 12 + month - 1
+    }
+
+    /// A day's number from `yyyy-MM-dd`; `nil` for a text that names no day.
+    public static func day(of text: String) -> Int? {
+        let parts = text.split(separator: "-")
+        guard parts.count == 3, let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]),
+              (1...12).contains(month), (1...31).contains(day) else { return nil }
+        // Years that begin in March put February's leap day last, so a month's place in the year is one sum.
+        let y = month > 2 ? year : year - 1
+        let era = (y >= 0 ? y : y - 399) / 400, yearOfEra = y - era * 400
+        let dayOfYear = (153 * (month > 2 ? month - 3 : month + 9) + 2) / 5 + day - 1
+        return era * 146_097 + yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear - 719_468
+    }
+
+    /// The first day of a month, to place it on a chart.
+    public static func components(ofMonth month: Int) -> DateComponents {
+        DateComponents(year: month / 12, month: month % 12 + 1, day: 1)
+    }
+}

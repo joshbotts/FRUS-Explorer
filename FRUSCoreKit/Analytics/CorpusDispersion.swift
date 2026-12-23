@@ -48,7 +48,8 @@ public struct CorpusDispersion: Equatable, Sendable {
     /// How many volumes contain at least one match.
     public let volumes: Int
 
-    /// How many volumes are indexed on this device.
+    /// How many volumes the search looked in: those indexed on this device, or in a scope the scope's among them (row
+    /// L176).
     ///
     /// The denominator is deliberately the device's index, not the manifest's 553 published volumes:
     /// a share of the published series would be a claim about data this device does not have.
@@ -78,9 +79,9 @@ public struct CorpusDispersion: Equatable, Sendable {
     ///   - volumeCounts: match count per volume, in any order. Volumes with no matches are ignored
     ///     whether they are absent from the array or present as zeros, so `volumes` always means
     ///     "volumes that contain the term".
-    ///   - indexedVolumeCount: volumes indexed on this device.
+    ///   - indexedVolumeCount: volumes indexed on this device, or the scope's among them.
     /// - Returns: `nil` when there is nothing to describe — no volumes with matches, or no matches at
-    ///   all. `nil` means "say nothing", never "spread across 0 volumes".
+    ///   all. `nil` means "say nothing", never "found in 0 volumes".
     public static func make(volumeCounts: [Int], indexedVolumeCount: Int) -> CorpusDispersion? {
         let positive = volumeCounts.filter { $0 > 0 }
         guard !positive.isEmpty else { return nil }

@@ -46,6 +46,9 @@ import Foundation
 ///   1.0 — R-2 PR-B: initial implementation, ahead of the occurrence unit (PR-D)
 ///   1.1 — 2026-09-25: #1374 review, round 1 — `fullCorpusTotal(_:)`, moved off `AnalyticsView`
 ///   1.2 — 2026-11-11 (FRUS Explorer Light, S24a): moved into FRUSCoreKit, public
+///   1.3 — 2026-12-23 (row L176, the owner's answer 836): the axis and the saved table's column say "Occurrences (every
+///          form)", where they named the index's stems two ways, and `fullCorpusTotal(_:)` is ``allYearsTotal(_:)``:
+///          the count is of every year in the volumes and the scope on screen, which may be far from the full corpus
 // `Codable` is synthesized from the `String` raw value, which is what makes it safe here: the
 // recursion trap recorded for this codebase is a *Codable struct* given a `rawValue` that re-encodes
 // `self` for `@AppStorage`. A raw-value enum has a real `rawValue` and needs no such shim, so it
@@ -67,10 +70,11 @@ public enum AnalyticsValueUnit: String, CaseIterable, Codable, Sendable {
         case .documents:
             return String(localized: "analytics.axis.documents", defaultValue: "Documents")
         case .occurrences:
-            // "(stems)" is not decoration. The count is of the STEM's instances, so a query for
+            // "(every form)" is not decoration. The count is of the STEM's instances, so a query for
             // "containment" counts "contains" and "container" too — the same breadth the document
-            // count has always had, but far more visible once you are counting mentions.
-            return String(localized: "analytics.axis.occurrences", defaultValue: "Occurrences (stems)")
+            // count has always had, but far more visible once you are counting mentions. It said
+            // "(stems)" until row L176: the ⓘ explains stems, and a figure travels without the ⓘ.
+            return String(localized: "analytics.axis.occurrences", defaultValue: "Occurrences (every form)")
         }
     }
 
@@ -87,9 +91,9 @@ public enum AnalyticsValueUnit: String, CaseIterable, Codable, Sendable {
             // Deliberately distinct from the word cloud's "Occurrences" column, which counts
             // NLTagger lemmas over body_text only. Two exportable tables using one word for two
             // tokenisations would leave a researcher comparing them with no way to learn why they
-            // disagree.
+            // disagree. The axis's words, so a figure and its table name one thing one way (row L176).
             return String(localized: "analytics.export.column.occurrences",
-                          defaultValue: "Occurrences (index stems)")
+                          defaultValue: "Occurrences (every form)")
         }
     }
 
@@ -125,18 +129,18 @@ public enum AnalyticsValueUnit: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// The second half of the totals footnote when the range is narrowed: "16,227 total in full
-    /// corpus", beside the in-range phrase.
+    /// The second half of the totals footnote when the range is narrowed: "16,273 in all years", beside the in-range
+    /// phrase.
     ///
-    /// It went through a `%lld` and read "16227 total in full corpus" beside a grouped
-    /// in-range count (#1374). Here rather than on `AnalyticsView` so a test can call it: no scan
-    /// sees this shape, since the word after the count is not a noun.
+    /// It went through a `%lld` and read "16227 total in full corpus" beside a grouped in-range count (#1374). Here
+    /// rather than on `AnalyticsView` so a test can call it: no scan sees this shape, since the word after the count is
+    /// not a noun. It named the full corpus until row L176 (the owner's answer 836), where the count is of the volumes
+    /// indexed on the device, and in a scope of the scope's alone.
     ///
-    /// - Parameter total: The full-corpus total for the query.
+    /// - Parameter total: The query's count over every year.
     /// - Returns: The phrase.
-    public static func fullCorpusTotal(_ total: Int) -> String {
-        String(format: String(localized: "analytics.total.all %@",
-                              defaultValue: "%@ total in full corpus"),
+    public static func allYearsTotal(_ total: Int) -> String {
+        String(format: String(localized: "analytics.total.all %@", defaultValue: "%@ in all years"),
                total.formatted())
     }
 

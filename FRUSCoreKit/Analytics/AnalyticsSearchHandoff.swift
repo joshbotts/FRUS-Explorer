@@ -27,7 +27,7 @@ import Foundation
 /// ``SearchService/matchKeys(parameters:)``, the whole match the result count counts, and the
 /// dispersion line beside it is computed from the same keys, so it describes the documents the
 /// link opens. The chart's footnote still sums its bars, which can differ from the link by the
-/// documents the two rules place differently; the link's tooltip and the manuals say why.
+/// documents the two rules place differently; Corpus Analytics' ⓘ and the manuals say why.
 ///
 /// ## Years only when the reader narrowed them
 /// The years go to Search only on a date-based axis whose range the reader moved off its default.

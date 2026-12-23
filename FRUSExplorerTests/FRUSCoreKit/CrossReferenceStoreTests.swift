@@ -934,6 +934,33 @@ struct CrossReferenceStoreTests {
         #expect(try await store.excludedBrokenCount(volumeIds: ["vol1"]) == 1)
     }
 
+    /// Every reference in a scope is counted once: by the documents' figures, among those that name no one document, or
+    /// among those that point to what the corpus doesn't hold (row L176, the owner's answer 838). Cross-Reference
+    /// Analytics left the middle ones out, 27,053 of the series' 193,162, and said nothing of them.
+    @Test("The references that name no one document are counted, in the years and the scope the figures count")
+    func referencesToNoDocument() async throws {
+        let (dir, dbURL, store) = try makeTempStore()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        // From vol1: two documents, a page, a chapter, an appendix, a whole volume, and one that points nowhere.
+        for (volume, target) in [(nil, "d5"), ("vol2", "d7"), ("vol2", "pg_12"), (nil, "ch3"), (nil, "app2"), ("vol2", ""),
+                                 (nil, "dX")] as [(String?, String)] {
+            try insertEdge(dbURL: dbURL, sourceVolumeId: "vol1", sourceDocumentId: "src", targetVolumeId: volume,
+                           targetDocumentId: target)
+        }
+        try setBroken(dbURL: dbURL, sourceVolumeId: "vol1", targetDocumentId: "dX")
+        // From vol2, one page.
+        try insertEdge(dbURL: dbURL, sourceVolumeId: "vol2", sourceDocumentId: "b", targetVolumeId: "vol1",
+                       targetDocumentId: "pg_3")
+
+        #expect(try await store.referencesToNoDocumentCount() == 5)
+        #expect(try await store.referencesToNoDocumentCount(volumeIds: ["vol1"]) == 4)
+        #expect(try await store.excludedBrokenCount(volumeIds: ["vol1"]) == 1)
+        #expect(try await store.resolvedInDegrees(volumeIds: ["vol1"]).reduce(0, +) == 2)
+        // Neither source has a date, so years chosen leave every reference out, as they do the figures'.
+        #expect(try await store.referencesToNoDocumentCount(yearRange: 1861...1992) == 0)
+        #expect(try await store.resolvedInDegrees(yearRange: 1861...1992).isEmpty)
+    }
+
     // MARK: - relatedByCitation (#308 Phase 2b find-related generator)
 
     @Test("relatedByCitation unions both ego directions, ranks by citation multiplicity, filters non-document and unindexed targets")

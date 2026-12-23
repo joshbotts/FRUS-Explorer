@@ -75,6 +75,8 @@ import FTS5Store
 ///   1.13 — L114 (#2083): every read steps through `step(_:)`, which throws `queryFailed` for a step
 ///          that neither gives a row nor ends the statement, where each read's loop took it for the
 ///          end and returned what it had read so far
+///   1.14 — 2026-12-23 (row L176): `referencesToNoDocumentCount(yearRange:volumeIds:)`, how many references the
+///          document-level figures leave out because they name no one document
 public actor CrossReferenceStore {
 
     // MARK: - SQLite handle
@@ -1360,12 +1362,32 @@ public actor CrossReferenceStore {
     ///   - volumeIds: When non-empty, count only refs whose source volume is in this set.
     /// - Returns: The count of excluded broken references.
     public func excludedBrokenCount(yearRange: ClosedRange<Int>? = nil, volumeIds: [String]? = nil) throws -> Int {
+        try referenceCount(where: "cr.is_broken = 1", yearRange: yearRange, volumeIds: volumeIds)
+    }
+
+    /// The number of references that name no one document, which every document-level figure leaves out: those to a page
+    /// the index could not place on a document, to a chapter or an appendix, and to a whole volume (row L176, the owner's
+    /// answer 838). Counted by the figures' own rule for a document (``documentTargetPredicate``), with the ranking's join
+    /// and scope, so together with the documents' references and ``excludedBrokenCount(yearRange:volumeIds:)`` it is every
+    /// reference in the scope. Over the series at index version 81: 27,053 of 193,162, beside 166,075 and 34.
+    ///
+    /// - Parameters:
+    ///   - yearRange: When non-nil, count only refs whose source document is dated in this span.
+    ///   - volumeIds: When non-empty, count only refs whose source volume is in this set.
+    /// - Returns: The count.
+    public func referencesToNoDocumentCount(yearRange: ClosedRange<Int>? = nil, volumeIds: [String]? = nil) throws -> Int {
+        try referenceCount(where: "NOT (\(Self.documentTargetPredicate)) AND \(Self.brokenExclusionPredicate)",
+                           yearRange: yearRange, volumeIds: volumeIds)
+    }
+
+    /// How many references in the scope meet `condition`, a predicate over `cr`.
+    private func referenceCount(where condition: String, yearRange: ClosedRange<Int>?, volumeIds: [String]?) throws -> Int {
         let scope = Self.normalizedScope(volumeIds)
         let sql = """
-            SELECT COUNT(*) AS broken_count
+            SELECT COUNT(*)
             FROM cross_references cr
             \(Self.sourceDateJoin(yearRange))
-            \(Self.whereClause(["cr.is_broken = 1",
+            \(Self.whereClause([condition,
                                 Self.sourceDatePredicate(yearRange),
                                 Self.volumeScopePredicate(scope, columnExpr: "cr.source_volume_id")]))
             """
@@ -1725,7 +1747,7 @@ public enum CrossReferenceError: Error, LocalizedError, CustomStringConvertible 
     case databaseOpenFailed(message: String)
     case queryFailed(message: String)
 
-    /// What a reader is shown, as the cross-reference graph's *Graph Error* shows it: what failed, in a reader's words.
+    /// What a reader is shown, under the cross-reference graphs' *The Graph Didn’t Load*: what failed, in a reader's words.
     /// It named the store and gave SQLite's message, "CrossReferenceStore: query failed — database is locked", until
     /// row Copy-6m (L114's finding); the log keeps both (`description`).
     public var errorDescription: String? {

@@ -75,7 +75,7 @@ extension RelatedDocumentsDependencies {
     /// The app's dependencies: what `AppState` holds, each read where the engine reads it (see the
     /// type's note), with the subject index from `DocumentSubjectStore`, the lexical axis's stopwords
     /// from the word cloud's, and the semantic axis over SemanticVectorsKit and the shard store
-    /// (``SemanticVectorsSimilaritySource`` over ``SemanticSimilarityHost/init(appState:)``).
+    /// (``SemanticVectorsSimilaritySource`` over ``SemanticSimilarityHost/init(appState:requestShard:)``).
     ///
     /// - Parameter appState: The app's state.
     @MainActor
@@ -103,16 +103,19 @@ extension SemanticSimilarityHost {
     /// app's. A pass that wants a shard the store lacks asks `AppState` to fetch it, for the reason the
     /// passes always gave, `.readerAskedForSemantics`, so the reader's Download With Volumes decides.
     ///
-    /// - Parameter appState: The app's state.
+    /// - Parameters:
+    ///   - appState: The app's state.
+    ///   - requestShard: Takes a volume whose shard a pass wanted, in place of the app's fetch: the semantic map's
+    ///     nearest list asks for each itself, to say whether it's on its way (row L176). `nil` fetches it.
     @MainActor
-    init(appState: AppState) {
+    init(appState: AppState, requestShard: (@MainActor @Sendable (String) -> Void)? = nil) {
         self.init(
             index: BundledSemanticVectors.index,
             corpusVectors: BundledSemanticVectors.corpusVectors,
             shardStore: appState.semanticShardStore,
             indexedVolumeIds: appState.indexedVolumeIds,
             indexingPipeline: appState.indexingPipeline,
-            requestShard: { volumeID in
+            requestShard: requestShard ?? { volumeID in
                 _ = appState.fetchSemanticShardIfNeeded(for: volumeID, reason: .readerAskedForSemantics)
             })
     }
@@ -121,8 +124,8 @@ extension SemanticSimilarityHost {
 extension SemanticSimilarityGenerator {
 
     /// The generation over the app's state: the kit's ``candidates(for:anchorYear:limit:scopeVolumeIds:host:)``
-    /// over ``SemanticSimilarityHost/init(appState:)``, under the name the semantic map's Nearest in
-    /// language calls, as it did before the generation moved into the kit.
+    /// over ``SemanticSimilarityHost/init(appState:requestShard:)``, under the name the semantic map's Nearest in
+    /// meaning calls, as it did before the generation moved into the kit.
     ///
     /// - Parameters:
     ///   - anchor: The document the neighbours are of.
@@ -130,23 +133,25 @@ extension SemanticSimilarityGenerator {
     ///   - limit: How many neighbours.
     ///   - scopeVolumeIds: The caller's volume restriction, if any.
     ///   - appState: Holds the shard store, the indexed volumes and the pipeline.
+    ///   - requestShard: Takes a volume whose shard was wanted, in place of the app's fetch; `nil` fetches it.
     /// - Returns: The axis's own candidates, best first.
     func candidates(
         for anchor: DocumentKey,
         anchorYear: Int?,
         limit: Int,
         scopeVolumeIds: Set<String>?,
-        appState: AppState
+        appState: AppState,
+        requestShard: (@MainActor @Sendable (String) -> Void)? = nil
     ) async throws -> GeneratedPool {
-        try await candidates(for: anchor, anchorYear: anchorYear, limit: limit,
-                             scopeVolumeIds: scopeVolumeIds, host: SemanticSimilarityHost(appState: appState))
+        try await candidates(for: anchor, anchorYear: anchorYear, limit: limit, scopeVolumeIds: scopeVolumeIds,
+                             host: SemanticSimilarityHost(appState: appState, requestShard: requestShard))
     }
 }
 
 extension SemanticProjectReach {
 
     /// Project Home's reach over the app's state: the kit's ``reach(seedKeys:weights:host:)`` over
-    /// ``SemanticSimilarityHost/init(appState:)``, once the bundled tiers have loaded. The gate is
+    /// ``SemanticSimilarityHost/init(appState:requestShard:)``, once the bundled tiers have loaded. The gate is
     /// read first, as it was, so a reader who has zeroed the axis never loads them here.
     ///
     /// - Parameters:

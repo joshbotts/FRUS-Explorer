@@ -302,7 +302,7 @@ extension AnnotationLayer {
                           defaultValue: "A few volumes print notes written in a document's margin, set off from its text.")
         case .printedAids:
             return String(localized: "browser.annotations.practice.printedAids",
-                          defaultValue: "Besides its documents, a volume prints front and back matter to help readers use it: a preface, lists of sources, abbreviations and persons, an index.")
+                          defaultValue: "Besides its documents, a volume prints front and back matter to help you use it: a preface; lists of sources, abbreviations, and persons; and an index.")
         }
     }
 
@@ -338,7 +338,7 @@ extension AnnotationLayer {
                           defaultValue: "The reader shows each footnote with its document.")
         case .printedAids:
             return String(localized: "browser.annotations.app.printedAids",
-                          defaultValue: "A volume's page lists them under Front Matter and Back Matter, and the reader opens each one.")
+                          defaultValue: "A volume’s page lists them under Front Matter and Back Matter, and you can open each one.")
         case .correspondents, .subjects, .participants, .excisions, .editorialOmissions, .marginalNotes:
             return String(localized: "browser.annotations.app.none",
                           defaultValue: "The reader shows these as printed. Nothing else in the app reads them yet.")

@@ -58,8 +58,8 @@ Every search the fixture records, in one export.
 ¶5 · `appendix.method.heading` · `appendix.caveat.snapshot.v2` · `appendix.caveat.zero.one` · `appendix.caveat.semantic.many %@` · `appendix.caveat.floor.one` · `appendix.caveat.unrecorded.one`
 
 > ## Where this came from
-> - FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
-> - FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
+> - FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+> - FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
 
 ¶6 · no key: values only
 
@@ -90,8 +90,8 @@ Every search the fixture records, in one export.
 > #,"One search was run in an earlier version of FRUS Explorer, which saved only its count. It did not save the search’s scope, the limit on its list, or how many volumes were indexed. Its count is marked “as reported” and cannot be checked against the others."
 > #
 > #,"Where this came from"
-> #,"FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it."
-> #,"FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record."
+> #,"FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it."
+> #,"FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record."
 > #
 > #,"Text from Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain)."
 > executed_at,query,count_basis,match_count,loaded_count,fetch_limit,reported_count,indexed_volume_count,working_corpus,project_id,scope_signature,rendered_expression
@@ -156,11 +156,11 @@ Every search the fixture records, in one export.
 
 ¶12 · no key: values only
 
-> FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
+> FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
 
 ¶13 · no key: values only
 
-> FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
+> FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
 
 ¶14 · no key: values only
 

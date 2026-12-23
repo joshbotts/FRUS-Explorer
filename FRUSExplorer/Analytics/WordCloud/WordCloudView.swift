@@ -209,7 +209,7 @@ enum WordCloudDisplayState: Equatable {
     static func comparedAsPrintedNote(_ ranking: KeynessCloud.Ranking?) -> String? {
         guard comparedAsPrinted(ranking) else { return nil }
         return String(localized: "wordcloud.keyness.comparedAsPrinted",
-                      defaultValue: "Counted and compared as printed: this device isn’t reducing words to their dictionary forms right now, so “negotiate” and “negotiated” are two words, here and in the corpus reference. A device that does reduce them (a Mac, or another iPhone or iPad) can rank these words differently.")
+                      defaultValue: "Counted and compared as printed: this device isn’t reducing words to their dictionary forms right now, so “negotiate” and “negotiated” are two words, here and in the series’ word counts. A device that does reduce them (a Mac, or another iPhone or iPad) can rank these words differently.")
     }
 
     /// The one line the header prints about printed forms: the ranking's when Distinctive compared
@@ -307,13 +307,6 @@ enum WordCloudDisplayState: Equatable {
         WordCloudAnalyticsExport.figureCaptionTerms(drawn: drawn, of: total)
     }
 
-    /// The export's Population caveat: which documents the counts cover, and what the share column
-    /// divides by (`WordCloudAnalyticsExport.populationCaveat(documentCount:totalTokens:lensLabel:locale:)`).
-    static func populationCaveat(documentCount: Int, totalTokens: Int, lensLabel: String) -> String {
-        WordCloudAnalyticsExport.populationCaveat(documentCount: documentCount, totalTokens: totalTokens,
-                                                  lensLabel: lensLabel)
-    }
-
     /// The CSV's coverage caveat for a working corpus's cloud (L65), or `nil` for any other scope
     /// (`WordCloudAnalyticsExport.coverageCaveat(_:)`).
     static func coverageCaveat(_ coverage: WorkingCorpusResolution?) -> String? {
@@ -344,7 +337,7 @@ enum WordCloudDisplayState: Equatable {
         switch lens {
         case .allTerms:
             return String(localized: "wordcloud.lens.noTerms.allTerms",
-                          defaultValue: "This scope’s documents were read, but none of their words passed the Word Cloud’s filters: the stopword lists, your hidden words, the minimum word length and the minimum count. You can change them in Settings → Word Cloud.")
+                          defaultValue: "This scope’s documents were read, but none of their words passed the Word Cloud’s filters. You can change the filters, your hidden words, the minimum word length, and the minimum occurrences in Settings → Word Cloud.")
         case .people:
             return String(localized: "wordcloud.lens.noTerms.people",
                           defaultValue: "This scope’s documents were read, but no person’s name in them passed the Word Cloud’s filters. Try a broader scope or a different lens.")
@@ -372,6 +365,92 @@ enum WordCloudDisplayState: Equatable {
         }
     }
 
+    /// Why a lens has too few words to fill a cloud: the device recognized too few names, or the scope uses too few of the
+    /// words on the app's own list (row L176, the owner's answer 837). One sentence for every lens said "There aren’t enough
+    /// sentiment in this scope", and spoke of people where the app means names it recognized.
+    ///
+    /// Only the entity lenses, Concepts and Sentiment can have too few (`WordCloudLens.isSignalDependent`); any other falls
+    /// back on what it says of finding nothing.
+    static func insufficientDetail(for lens: WordCloudLens) -> String {
+        switch lens {
+        case .people:
+            return String(localized: "wordcloud.lens.insufficient.people",
+                          defaultValue: "The app recognized too few names of people in this scope to fill a cloud. Try a broader scope or a different lens.")
+        case .places:
+            return String(localized: "wordcloud.lens.insufficient.places",
+                          defaultValue: "The app recognized too few names of places in this scope to fill a cloud. Try a broader scope or a different lens.")
+        case .organizations:
+            return String(localized: "wordcloud.lens.insufficient.organizations",
+                          defaultValue: "The app recognized too few names of organizations in this scope to fill a cloud. Try a broader scope or a different lens.")
+        case .concepts:
+            return String(localized: "wordcloud.lens.insufficient.concepts",
+                          defaultValue: "This scope uses too few words from the Concepts list to fill a cloud. Try a broader scope or a different lens.")
+        case .sentiment:
+            return String(localized: "wordcloud.lens.insufficient.sentiment",
+                          defaultValue: "This scope uses too few words from the Sentiment list to fill a cloud. Try a broader scope or a different lens.")
+        case .allTerms, .topics, .actions, .descriptors:
+            return noTermsDetail(for: lens)
+        }
+    }
+
+    /// Why Distinctive has nothing to rank, and what to do about it where the reader can do anything.
+    ///
+    /// Here, out of the view, since row L176 (the owner's answer 837), so that a test can read each. They spoke of "the
+    /// bundled corpus reference" and "a keyness ranking", and named three settings that Settings has under other names.
+    static func distinctiveUnavailableDetail(_ reason: KeynessCloud.Unavailable) -> String {
+        switch reason {
+        case .pending:
+            return String(localized: "wordcloud.keyness.unavailable.pending",
+                          defaultValue: "Loading the series’ word counts…")
+        case .noArtifact:
+            return String(localized: "wordcloud.keyness.unavailable.noArtifact",
+                          defaultValue: "The app couldn’t read its word counts for the series, so Distinctive has nothing to compare this scope with. Quit the app and open it again. If Distinctive still doesn’t work, check for an update to the app.")
+        case .lensNotPriced:
+            return String(localized: "wordcloud.keyness.unavailable.names",
+                          defaultValue: "Distinctive can’t rank names, because the app has no count of them for the whole series. Choose Frequency, or a lens that doesn’t show names.")
+        case .configurationMismatch(let mismatches):
+            let differences = WordCloudSettingNames.differences(mismatches)
+            return String(format: differences.count > 1
+                ? String(localized: "wordcloud.keyness.unavailable.mismatch.several %@",
+                         defaultValue: "Distinctive compares this scope with the series’ word counts, and your Word Cloud settings count words differently: %@. To use Distinctive, change those back in Settings → Word Cloud.")
+                : String(localized: "wordcloud.keyness.unavailable.mismatch %@",
+                         defaultValue: "Distinctive compares this scope with the series’ word counts, and your Word Cloud settings count words differently: %@. To use Distinctive, change that back in Settings → Word Cloud."),
+                differences.joined(separator: "; "))
+        case .languageAnalysisUnavailable:
+            return String(localized: "wordcloud.keyness.unavailable.languageAnalysis",
+                          defaultValue: "These words were counted as printed, because this device’s language analysis wasn’t reducing them to their dictionary forms, and the app couldn’t read its counts of printed words for the series. Choose Frequency instead. The app checks again each time you come back to it, and the cloud is counted again if the analysis recovers; if it doesn’t, quitting and reopening the app may restore it.")
+        case .noTermsAboveFloor(let minimum):
+            return CountCopy.phrase(
+                minimum,
+                one: String(localized: "wordcloud.keyness.unavailable.floor.one",
+                            defaultValue: "No word appears at least %@ time in this scope, so Distinctive ranks nothing: a word used once or twice can top a ranking while telling you nothing about the documents."),
+                many: String(localized: "wordcloud.keyness.unavailable.floor.many",
+                             defaultValue: "No word appears at least %@ times in this scope, so Distinctive ranks nothing: a word used once or twice can top a ranking while telling you nothing about the documents."))
+        case .nothingOverRepresented:
+            // What the scope is compared with is the series' bundled reference, so the line says so (row Copy-2a, the
+            // owner's answer 266: "across the corpus" read as the reader's own index).
+            return String(localized: "wordcloud.keyness.unavailable.nothingDistinctive.v2",
+                          defaultValue: "Compared with the whole series, no word is used more often in this scope. Its vocabulary is typical of the series.")
+        case .wholeSeries:
+            // The owner's words (row L137, #2239, answer 652): All Indexed Volumes on a library of every volume, or a
+            // volume scope of all of them.
+            return String(localized: "wordcloud.keyness.unavailable.wholeSeries",
+                          defaultValue: "Distinctive compares a scope with the whole series. This scope holds every document in the series, so there’s nothing to compare it with. Size words by frequency to see its most common words.")
+        case .noSeriesDocuments:
+            // The owner's words (row L137, answer 654): a page of front matter or an editors' note that opens a
+            // chapter, opened on its own, or a tag or a collection that holds only such pages.
+            return String(localized: "wordcloud.keyness.unavailable.noSeriesDocuments",
+                          defaultValue: "Distinctive counts the series’ documents alone, as the reference data does. This scope holds none of those documents, only front matter or the editors’ notes that open a chapter. Size words by frequency to see its most common words.")
+        }
+    }
+
+    /// Under "Couldn’t Build Word Cloud", for a count that failed: the index is all it reads. The system's own message, a
+    /// code included, goes to the console (row L176, the owner's answer 837).
+    static var failedDetail: String {
+        String(localized: "wordcloud.error.detail",
+               defaultValue: "The app couldn’t count these words, because the search index didn’t answer. Close this word cloud and open it again.")
+    }
+
     /// The lenses `health` can still draw, in the lens picker's order — what an unavailable lens's
     /// message offers instead (#1373 review round 3).
     ///
@@ -396,12 +475,59 @@ enum WordCloudDisplayState: Equatable {
         return lens.isEntity
             ? String(format: String(
                 localized: "wordcloud.lens.unavailable.names %@ %@",
-                defaultValue: "This device’s language analysis isn’t recognizing names right now, so the “%1$@” lens can’t be drawn. %2$@ still work. FRUS Explorer checks again each time you come back to it, and the cloud updates if it recovers; if it doesn’t, quitting and reopening FRUS Explorer may restore it."),
+                defaultValue: "This device’s language analysis isn’t recognizing names right now, so the “%1$@” lens can’t be drawn. %2$@ still work. The app checks again each time you come back to it, and the cloud updates if it recovers; if it doesn’t, quitting and reopening the app may restore it."),
                 lens.label, working)
             : String(format: String(
                 localized: "wordcloud.lens.unavailable.classes %@ %@",
-                defaultValue: "This device’s language analysis isn’t telling nouns, verbs and adjectives apart right now, so the “%1$@” lens can’t be drawn. %2$@ still work. FRUS Explorer checks again each time you come back to it, and the cloud updates if it recovers; if it doesn’t, quitting and reopening FRUS Explorer may restore it."),
+                defaultValue: "This device’s language analysis isn’t telling nouns, verbs, and adjectives apart right now, so the “%1$@” lens can’t be drawn. %2$@ still work. The app checks again each time you come back to it, and the cloud updates if it recovers; if it doesn’t, quitting and reopening the app may restore it."),
                 lens.label, working)
+    }
+}
+
+/// The Word Cloud's settings that count words unlike the series' own counts, each by the name Settings gives it and how it
+/// stands. Distinctive and Collocates both say them (row L176, the owner's answer 837): each had a copy, and three of the
+/// names were no setting's ("plural folding differs").
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L176): out of `WordCloudView` and `CollocationView`
+enum WordCloudSettingNames {
+
+    /// The shortest word the series' counts take in. Settings can go lower.
+    static let referenceMinimumLength = 3
+
+    /// How each setting stands, in the order given, each once.
+    ///
+    /// The last two are no setting: the app's own word lists and counts ship together, and it has one tokenizer, so neither
+    /// is ever found.
+    ///
+    /// - Parameter mismatches: What the counts differ in.
+    /// - Returns: "“Merge plural and singular forms” is off", and so on.
+    static func differences(_ mismatches: [KeynessBaselineFile.Configuration.Mismatch]) -> [String] {
+        mismatches.map { mismatch in
+            switch mismatch {
+            case .diplomaticLayer:
+                String(localized: "wordcloud.keyness.mismatch.boilerplate",
+                       defaultValue: "“Hide common diplomatic words” is off")
+            case .foldPlurals:
+                String(localized: "wordcloud.keyness.mismatch.plurals",
+                       defaultValue: "“Merge plural and singular forms” is off")
+            case .filterMarkings:
+                String(localized: "wordcloud.keyness.mismatch.markings",
+                       defaultValue: "“Filter classification markings” is off")
+            case .minimumLength:
+                String(format: String(localized: "wordcloud.keyness.mismatch.length %@",
+                                      defaultValue: "“Minimum word length” is below %@"),
+                       referenceMinimumLength.formatted())
+            case .lexicons, .stopwords:
+                String(localized: "wordcloud.keyness.mismatch.payload",
+                       defaultValue: "the bundled word lists have changed since the reference was built")
+            case .tokenizer:
+                String(localized: "wordcloud.keyness.mismatch.tokenizer",
+                       defaultValue: "the reference was counted by another tokenizer")
+            }
+        }
+        // `.lexicons` and `.stopwords` share one description.
+        .reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
     }
 }
 
@@ -444,13 +570,9 @@ struct WordCloudMainArea<TermsSurface: View>: View {
     /// few matching terms in the current scope to be worth displaying.
     static func insufficientSignalView(_ lens: WordCloudLens) -> some View {
         ContentUnavailableView(
-            String(localized: "wordcloud.lens.insufficient.title", defaultValue: "Not Enough Signal"),
+            String(localized: "wordcloud.lens.insufficient.title", defaultValue: "Not Enough Words"),
             systemImage: lens.systemImage,
-            description: Text(String(
-                format: String(localized: "wordcloud.lens.insufficient.detail %@",
-                               defaultValue: "There aren’t enough %@ in this scope to fill a cloud. Try a broader scope or a different lens."),
-                lens.label.lowercased()
-            ))
+            description: Text(WordCloudDisplayState.insufficientDetail(for: lens))
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -963,8 +1085,8 @@ struct WordCloudView: View {
                 // Announced as what it IS. Reusing the frequency row's "%lld occurrences" would read
                 // a log-likelihood aloud as an occurrence count.
                 .accessibilityValue(Text(String(format: String(
-                    localized: "wordcloud.keyness.row.a11y %@ %@ %@",
-                    defaultValue: "keyness %@; %@; %@"),
+                    localized: "wordcloud.keyness.row.a11y.v2 %@ %@ %@",
+                    defaultValue: "score %@; %@; %@"),
                     Self.keynessFormatter.string(from: NSNumber(value: score.logLikelihood)) ?? "",
                     foldDifference(score), countsCaption(for: score))))
                 .accessibilityHint(String(localized: "wordcloud.tap.hint",
@@ -1048,87 +1170,11 @@ struct WordCloudView: View {
     /// one the user can act on, so it names the setting; the others explain a structural limit so the
     /// reader stops looking for a control that does not exist.
     private func keynessUnavailableView(_ reason: KeynessCloud.Unavailable) -> some View {
-        let detail: String
-        switch reason {
-        case .pending:
-            detail = String(localized: "wordcloud.keyness.unavailable.pending",
-                            defaultValue: "Loading the bundled corpus reference…")
-        case .noArtifact:
-            detail = String(localized: "wordcloud.keyness.unavailable.noArtifact",
-                            defaultValue: "The bundled corpus reference could not be loaded, so there is nothing to measure this scope against.")
-        case .lensNotPriced(let lens):
-            detail = String(format: String(
-                localized: "wordcloud.keyness.unavailable.lens %@",
-                defaultValue: "The “%@” lens has no corpus reference. Names of people, places, and organizations are not counted across the whole corpus, so there is nothing to compare this scope against. Switch to another lens, or size words by frequency."),
-                lens.label)
-        case .configurationMismatch(let mismatches):
-            detail = String(format: String(
-                localized: "wordcloud.keyness.unavailable.mismatch %@",
-                defaultValue: "Your settings count words differently from the bundled corpus reference, so the two can’t be compared: %@. Restore that setting to compare this scope with the corpus."),
-                Self.mismatchDescription(mismatches))
-        case .languageAnalysisUnavailable:
-            detail = String(localized: "wordcloud.keyness.unavailable.languageAnalysis",
-                            defaultValue: "These words were counted as printed, because this device’s language analysis wasn’t reducing them to their dictionary forms. The corpus reference was counted in dictionary forms, so the two can’t be compared. Size words by frequency instead. FRUS Explorer checks again each time you come back to it, and the cloud is counted again if it recovers; if it doesn’t, quitting and reopening FRUS Explorer may restore it.")
-        case .noTermsAboveFloor(let minimum):
-            detail = CountCopy.phrase(
-                minimum,
-                one: String(localized: "wordcloud.keyness.unavailable.floor.one",
-                            defaultValue: "No word occurs at least %@ time in this scope. A word appearing once or twice can top a keyness ranking without saying anything about the documents, so nothing is ranked."),
-                many: String(localized: "wordcloud.keyness.unavailable.floor.many",
-                             defaultValue: "No word occurs at least %@ times in this scope. A word appearing once or twice can top a keyness ranking without saying anything about the documents, so nothing is ranked."))
-        case .nothingOverRepresented:
-            // What the scope is compared with is the series' bundled reference, so the line says so (row Copy-2a, the
-            // owner's answer 266: "across the corpus" read as the reader's own index).
-            detail = String(localized: "wordcloud.keyness.unavailable.nothingDistinctive.v2",
-                            defaultValue: "Compared with the whole series, no word is used more often in this scope. Its vocabulary is typical of the series.")
-        case .wholeSeries:
-            // The owner's words (row L137, #2239, answer 652): All Indexed Volumes on a library of every volume, or a
-            // volume scope of all of them.
-            detail = String(localized: "wordcloud.keyness.unavailable.wholeSeries",
-                            defaultValue: "Distinctive compares a scope with the whole series. This scope holds every document in the series, so there’s nothing to compare it with. Size words by frequency to see its most common words.")
-        case .noSeriesDocuments:
-            // The owner's words (row L137, answer 654): a page of front matter or an editors' note that opens a
-            // chapter, opened on its own, or a tag or a collection that holds only such pages.
-            detail = String(localized: "wordcloud.keyness.unavailable.noSeriesDocuments",
-                            defaultValue: "Distinctive counts the series’ documents alone, as the reference data does. This scope holds none of those documents, only front matter or the editors’ notes that open a chapter. Size words by frequency to see its most common words.")
-        }
-        return ContentUnavailableView(
-            String(localized: "wordcloud.keyness.unavailable.title", defaultValue: "No Distinctiveness Ranking"),
+        ContentUnavailableView(
+            String(localized: "wordcloud.keyness.unavailable.title", defaultValue: "No Distinctive Ranking"),
             systemImage: "chart.bar.doc.horizontal",
-            description: Text(detail)
+            description: Text(WordCloudDisplayState.distinctiveUnavailableDetail(reason))
         )
-    }
-
-    /// Names the mismatched settings in the user's own vocabulary — the Settings labels, not the
-    /// enum cases.
-    private static func mismatchDescription(
-        _ mismatches: [KeynessBaselineFile.Configuration.Mismatch]
-    ) -> String {
-        mismatches.map { mismatch in
-            switch mismatch {
-            case .diplomaticLayer:
-                String(localized: "wordcloud.keyness.mismatch.boilerplate",
-                       defaultValue: "“Hide common diplomatic words” is off")
-            case .foldPlurals:
-                String(localized: "wordcloud.keyness.mismatch.plurals",
-                       defaultValue: "plural folding differs")
-            case .filterMarkings:
-                String(localized: "wordcloud.keyness.mismatch.markings",
-                       defaultValue: "classification-marking filtering differs")
-            case .minimumLength:
-                String(localized: "wordcloud.keyness.mismatch.length",
-                       defaultValue: "your minimum word length is shorter")
-            case .lexicons, .stopwords:
-                String(localized: "wordcloud.keyness.mismatch.payload",
-                       defaultValue: "the bundled word lists have changed since the reference was built")
-            case .tokenizer:
-                String(localized: "wordcloud.keyness.mismatch.tokenizer",
-                       defaultValue: "the reference was counted by another tokenizer")
-            }
-        }
-        // Duplicates are possible: `.lexicons` and `.stopwords` share one description.
-        .reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
-        .joined(separator: "; ")
     }
 
     /// Colour key shown under the lens bar while the sentiment lens is active.
@@ -1203,7 +1249,8 @@ struct WordCloudView: View {
     /// - Returns: The caption line.
     private func cloudFigureCaption(statement: AnalyticsProvenance, drawnTerms: Int) -> String {
         WordCloudAnalyticsExport.figureCaption(
-            statement: statement, result: result, lens: lens, coverage: coverage, searchCut: searchCut,
+            statement: statement, result: result, lens: lens, lensLabel: lens.label,
+            hiddenByHand: hiddenWords.union(sessionHiddenWords).count, coverage: coverage, searchCut: searchCut,
             drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)
     }
 
@@ -1221,7 +1268,7 @@ struct WordCloudView: View {
             sentimentColors: lens.colorsBySentiment, sentimentMarks: useSentimentMarks
         ) else {
             exportError = String(localized: "analytics.export.error.render",
-                                 defaultValue: "The figure could not be rendered.")
+                                 defaultValue: "The app couldn’t draw the figure. Try again.")
             return
         }
         let filename = AnalyticsExportDelivery.filenameStem(title: title, prefix: Self.filenamePrefix,
@@ -1493,7 +1540,7 @@ struct WordCloudView: View {
             systemImage: WordCloudGlyph.symbol,
             description: Text(String(
                 localized: "wordcloud.empty.detail",
-                defaultValue: "There’s no indexed text in this scope yet. Download and index the relevant volumes, then try again."
+                defaultValue: "This scope has no indexed documents. Either it’s empty, or its volumes aren’t downloaded and indexed on this device yet."
             ))
         )
     }
@@ -1539,12 +1586,12 @@ struct WordCloudView: View {
                     FeatureInfoItem(
                         title: String(localized: "wordcloud.info.shows.title", defaultValue: "What you’re seeing"),
                         detail: String(localized: "wordcloud.info.shows.detail.v3",
-                                       defaultValue: "The meaningful terms in the chosen scope — a document, volume, subseries, collection, tag, saved search, custom volume scope, working corpus, or all the volumes you’ve indexed. “Size words by” chooses what the sizes mean.")),
+                                       defaultValue: "The meaningful terms in the chosen scope: a document, volume, subseries, collection, tag, saved search, volume scope, working corpus, subject, date range, or all the volumes you’ve indexed. A cloud counts everything printed with a document, including its source note and footnotes, so some of the words are the editors’. Frequency and Distinctive choose what the sizes mean.")),
                     FeatureInfoItem(
                         title: String(localized: "wordcloud.info.measure.title", defaultValue: "Frequency vs. Distinctive"),
                         // The owner's two sentences (row L137, #2239, answer 652) follow the detail, after a space.
                         detail: String(localized: "wordcloud.info.measure.detail",
-                                       defaultValue: "Frequency sizes each word by how often it appears here. That tends to surface the vocabulary every FRUS volume shares. Distinctive compares this scope with bundled reference data for the whole corpus. It sizes each word by how much more it is used here than across the series, measured by log-likelihood keyness, the corpus-linguistics standard. Distinctive lists only words used more here than in the corpus.")
+                                       defaultValue: "Frequency sizes each word by how often it appears here. That tends to surface the vocabulary every FRUS volume shares. Distinctive compares this scope with bundled reference data for the whole series. It sizes each word by how strong the evidence is that the word is used more here than across the series, measured by log-likelihood keyness, the corpus-linguistics standard. Distinctive lists only words used more here than in the series.")
                             + " "
                             + String(localized: "wordcloud.info.measure.seriesDocuments",
                                      defaultValue: "Distinctive counts the documents alone, as the reference data does. It leaves out each volume’s front matter and the editors’ notes that open its chapters.")),
@@ -1552,15 +1599,15 @@ struct WordCloudView: View {
                         title: String(localized: "wordcloud.info.keyness.numbers.title",
                                       defaultValue: "Reading the Distinctive list"),
                         detail: String(localized: "wordcloud.info.keyness.numbers.detail",
-                                       defaultValue: "Each row carries two numbers, and they answer different questions. The score on the right is log-likelihood (G²). It measures how strong the evidence is that the difference is real, and the list is ranked on it. “38× more often here” is the effect size: how much more often the word is used here than across the corpus, per word of text. G² grows with the amount of text, so a long volume scores higher than a short collection for the same effect. When you compare two scopes, compare the multiples. A word marked “unpriced” occurs too rarely across the corpus to be counted in the reference, so its multiple is an upper bound.")),
+                                       defaultValue: "Each row shows two numbers, and they answer different questions. The score on the right, log-likelihood (G²), measures how strong the evidence is that the difference is real, and the list is ranked by it. “38× more often here” is the effect size: how much more often the word is used here than across the whole series, per word of text. The score grows with the amount of text, so a long volume scores higher than a short collection for the same effect. When you compare two scopes, compare the multiples. A word marked “unpriced” is too rare across the series to be counted in the reference, so its multiple is an upper bound.")),
                     FeatureInfoItem(
                         title: String(localized: "wordcloud.info.lenses.title", defaultValue: "Lenses"),
                         detail: String(localized: "wordcloud.info.lenses.detail",
-                                       defaultValue: "The lens chips narrow the cloud to a kind of term — People, Places, Organizations, Topics, Actions, Descriptors, Concepts, or Sentiment — using on-device language analysis.")),
+                                       defaultValue: "Each lens narrows the cloud to one kind of word. People, Places, and Organizations show names; Topics, Actions, and Descriptors show nouns, verbs, and adjectives. This device’s language analysis picks those out, and it gets some wrong. Concepts and Sentiment show only the words on the app’s own lists.")),
                     FeatureInfoItem(
                         title: String(localized: "wordcloud.info.filters.title", defaultValue: "What’s filtered out"),
                         detail: String(localized: "wordcloud.info.filters.detail",
-                                       defaultValue: "Common stopwords are always removed. A word’s own menu can hide it from this cloud only, which lasts until you next open it. The same menu can add it to a hidden-word list, either global or for one lens. You manage those lists in Settings → Word Cloud. You can also hide diplomatic boilerplate. Use “Show hidden words” in the Options menu to bring hidden words back.")),
+                                       defaultValue: "Common words like “the” and “which” are always removed. So are diplomatic words like “telegram,” markings like “secret,” and the names of months and weekdays, unless you turn those filters off in Settings → Word Cloud. A word’s own menu can hide it from this cloud until you next open it; Show hidden words, in the Options menu, brings it back sooner. A word’s menu can also hide it from every cloud, or from one lens. A word hidden that way stays hidden until you remove it from Hidden Words, in the same settings.")),
                     FeatureInfoItem(
                         title: String(localized: "wordcloud.info.tap.title", defaultValue: "Selecting a word"),
                         detail: String(localized: "wordcloud.info.tap.detail.v2",
@@ -1645,12 +1692,13 @@ struct WordCloudView: View {
             // own, so a side-by-side comparison is always by frequency. Offering it unlabelled two
             // rows under a keyness cloud would put two contradictory answers to one question in one
             // menu. Out of scope to unify here; stated rather than left to be discovered.
-            if measure == .keyness {
+            // It takes no lens either, so from a cloud of People it shows two of all terms (row L176, the owner's answer 837).
+            if measure == .keyness || lens != .allTerms {
                 Section(String(localized: "wordcloud.compare.frequencyOnly",
-                               defaultValue: "Side-by-side compares by frequency")) { EmptyView() }
+                               defaultValue: "A comparison shows all terms, sized by frequency")) { EmptyView() }
             }
             if scope != .corpus {
-                Button(String(localized: "wordcloud.compare.corpus", defaultValue: "Corpus")) {
+                Button(String(localized: "wordcloud.compare.corpus", defaultValue: "All Indexed Volumes")) {
                     comparisonScope = .corpus
                 }
             }
@@ -1788,7 +1836,10 @@ struct WordCloudView: View {
         } catch is CancellationError {
             return
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = WordCloudDisplayState.failedDetail
+            #if DEBUG
+            print("[WordCloudView] the count failed — \(error)")
+            #endif
         }
         progressModel.fraction = nil
         isLoading = false

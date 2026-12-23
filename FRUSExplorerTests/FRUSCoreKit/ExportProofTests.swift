@@ -159,8 +159,7 @@ struct ExportCorpusStatementTests {
             ArchivalAnalyticsExport.ranking(band: band, lens: .centralFileClasses, weight: .volumes,
                                             hiddenUmbrella: nil, unitsReached: 75, bandVolumeCount: 27,
                                             scopeLabel: "1961-63", counted: counted, locale: locale),
-            ArchivalAnalyticsExport.network(focusName: "Whitman File", measure: .sharedVolumes, drawn: 6,
-                                            aboveThreshold: 20, partnersTotal: 40, counted: counted, locale: locale),
+            ArchivalAnalyticsExport.network(.byCounts(drawn: 6, strong: 20, partners: 40), counted: counted, locale: locale),
             ArchivalAnalyticsExport.flows(title: "Flows", axisLabel: "Axis", data: flows, locale: locale),
             ArchivalAnalyticsExport.collectionTimeline(collectionName: "Whitman File", counted: counted,
                                                        locale: locale),
@@ -197,6 +196,7 @@ struct ExportCorpusStatementTests {
                                              indexedVolumes: indexedVolumes, yearRange: 1861...1992,
                                              isNormalized: false, normalizationMode: .raw, unit: .documents),
             CrossReferenceAnalyticsExport.provenance(figureTitle: "Most-cited documents", axisLabel: "Axis",
+                                                     counting: .documents(unmatched: 27_053),
                                                      excludedCount: 1_214, scopeLabel: nil,
                                                      indexedVolumes: indexedVolumes, yearRange: 1861...1992),
             PersonAnalyticsExport.provenance(figureTitle: "Most-mentioned people", periodGrain: nil, valueMode: nil,
@@ -392,7 +392,7 @@ struct ArchivalCountedDayTests {
                 band: band, lens: lens, weight: weight, hiddenUmbrella: ranked.hiddenUmbrellaValue,
                 unitsReached: ranked.unitsReached, bandVolumeCount: ranked.bandVolumeCount,
                 noteCount: ranked.bandNoteCount, shownValue: ranked.shownValue, counted: ranked.seriesCount,
-                locale: host.locale)
+                umbrellaFlattensScale: ranked.hiddenUmbrellaFlattensScale, locale: host.locale)
         }
         return [
             (ranking(.namedCollections, .documents), usage),
@@ -401,8 +401,7 @@ struct ArchivalCountedDayTests {
             (ranking(.centralFileClasses, .volumes), usage),
             (ranking(.namedCollections, .unprintedPointers), externalStamp),
             (ranking(.centralFileClasses, .unprintedPointers), externalStamp),
-            (ArchivalAnalyticsExport.network(focusName: "Whitman File", measure: .sharedVolumes, drawn: 6,
-                                             aboveThreshold: 20, partnersTotal: 40, counted: authorityCount,
+            (ArchivalAnalyticsExport.network(.byCounts(drawn: 6, strong: 20, partners: 40), counted: authorityCount,
                                              locale: host.locale), authorityStamp),
             (ArchivalAnalyticsExport.flows(title: "Flows", axisLabel: "Axis",
                                            data: ArchivalFlowsData.corpusWide(index: flowIndex, authority: authority),
@@ -481,8 +480,7 @@ struct ArchivalCountedDayTests {
         let statements = [
             ArchivalAnalyticsExport.ranking(band: band, lens: .namedCollections, weight: .volumes, hiddenUmbrella: nil,
                                             unitsReached: 753, bandVolumeCount: 120, locale: Self.host.locale),
-            ArchivalAnalyticsExport.network(focusName: "Whitman File", measure: .sharedVolumes, drawn: 6,
-                                            aboveThreshold: 20, partnersTotal: 40, locale: Self.host.locale),
+            ArchivalAnalyticsExport.network(.byCounts(drawn: 6, strong: 20, partners: 40), locale: Self.host.locale),
             ArchivalAnalyticsExport.flows(title: "Flows", axisLabel: "Axis", data: flows, locale: Self.host.locale),
             ArchivalAnalyticsExport.collectionTimeline(collectionName: "Whitman File", locale: Self.host.locale),
         ]
@@ -1280,6 +1278,10 @@ struct ExportProofTests {
             appBundledURL(forResource: "administration-profiles-index", withExtension: "json")))
         let subjects = try JSONDecoder().decode(DocumentSubjectIndex.self, from: Data(contentsOf: try #require(
             appBundledURL(forResource: "document-subject-index", withExtension: "json"))))
+        let tags = try JSONDecoder().decode([TagTaxonomyEntry].self, from: Data(contentsOf: try #require(
+            appBundledURL(forResource: "volume-tag-taxonomy", withExtension: "json"))))
+        let placeRegions = Dictionary(tags.filter { $0.category == "places" }
+            .map { ($0.slug, GeographicRegion.from(subcategory: $0.subcategory)) }, uniquingKeysWith: { first, _ in first })
         let catalogued = Set(entries.map(\.volumeId))
         let kennedy = Set(entries.filter { $0.subseries == "1961-63" }.map(\.volumeId))
         let category = "Arms Control and Disarmament", subcategory = "Nuclear Weapons"
@@ -1308,7 +1310,7 @@ struct ExportProofTests {
             title: "About the Series",
             intro: [
                 "What a reader gets from the four dashboards of About the Series: each chart's figure and CSV. In each situation the first chart of a dashboard is written in full, and its other charts by what differs.",
-                "Read from the bundled files: manifest.json (\(entries.count) volumes), source-provenance-index.json (generated \(provenanceIndex.generated)), administration-profiles-index.json (generated \(administrations.generated)) and document-subject-index.json.",
+                "Read from the bundled files: manifest.json (\(entries.count) volumes), source-provenance-index.json (generated \(provenanceIndex.generated)), administration-profiles-index.json (generated \(administrations.generated)), document-subject-index.json and volume-tag-taxonomy.json.",
                 "Taken as given: FRUS Explorer read the live listing of published volumes on the day of the export, when it named the \(entries.count) volumes this version offers.",
             ],
             strings: ExportProofStrings.kit(in: Self.seriesFiles)
@@ -1347,12 +1349,22 @@ struct ExportProofTests {
                                  note: "The same chart on a device that has not read the live listing of published volumes since it launched: offline, or every read failed. Geography's corpus line moves the same way.")
             }
 
+            // Both charts of shares by decade say how few volumes their last decade has.
+            let domain = effectiveDomain(userStart: coverageYears.lowerBound, userEnd: coverageYears.upperBound,
+                                         kind: .coverage)
+
             // Geography.
+            let geographyData = SeriesGeographyData(entries: entries.filter { ids?.contains($0.volumeId) ?? true },
+                                                    placeRegions: placeRegions)
             let geography = { (title: String, axis: String, years: ClosedRange<Int>?, figure: SeriesAnalyticsExport.Figure) in
                 SeriesAnalyticsExport.geography(figureTitle: app(title), axisLabel: app(axis),
                                                 scopeLabel: situation.label, yearRange: years,
-                                                catalog: Self.seriesCatalog, figure: figure, locale: ExportProof.locale,
-                                                timeZone: ExportProof.timeZone)
+                                                catalog: Self.seriesCatalog, figure: figure,
+                                                lastDecade: figure == .regionTrend ? geographyData.lastDecade(in: domain) : nil,
+                                                decadesAreCut: figure == .regionTrend && SeriesDecades(
+                                                    geographyData.regionShareByDecade(in: domain).map(\.decade),
+                                                    for: domain).holdYearsOutside,
+                                                locale: ExportProof.locale, timeZone: ExportProof.timeZone)
             }
             let trend = geography("series.geography.trend.title", "series.export.axis.regionTrend", coverageYears,
                                   .regionTrend)
@@ -1370,13 +1382,15 @@ struct ExportProofTests {
 
             // Source provenance, with no category hidden.
             let provenanceData = SourceProvenanceData(index: provenanceIndex, scopeVolumeIds: ids)
-            let domain = effectiveDomain(userStart: coverageYears.lowerBound, userEnd: coverageYears.upperBound,
-                                         kind: .coverage)
             let provenance = { (title: String, axis: String, years: ClosedRange<Int>?, figure: SeriesAnalyticsExport.Figure) in
                 SeriesAnalyticsExport.provenance(
                     figureTitle: app(title), axisLabel: app(axis), scopeLabel: situation.label, yearRange: years,
                     counted: provenanceData.seriesCount, noteCount: provenanceData.totalSourceNotes,
-                    hiddenCategories: [], figure: figure, locale: ExportProof.locale)
+                    hiddenCategories: [], figure: figure,
+                    lastDecade: figure == .provenanceTrend ? provenanceData.lastDecade(in: domain) : nil,
+                    decadesAreCut: figure != .composition && SeriesDecades(
+                        provenanceData.notesByDecade(in: domain).map(\.decade), for: domain).holdYearsOutside,
+                    locale: ExportProof.locale)
             }
             let mix = provenance("series.provenance.trend.title", "series.export.axis.provenanceMix", domain,
                                  .provenanceTrend)
@@ -1391,7 +1405,7 @@ struct ExportProofTests {
                              provenance("series.provenance.density.title", "series.export.axis.density", domain, .density),
                              of: mix)
 
-            // Administrations, with editorial notes left out, as the dashboard opens.
+            // Administrations, with documents dated to a span left out, as the dashboard opens.
             let administrationData = AdministrationProfilesData(index: administrations, includeEditorialNotes: false,
                                                                 scopeVolumeIds: ids)
             let administration = { (title: String, axis: String, figure: SeriesAnalyticsExport.Figure) in
@@ -1459,7 +1473,8 @@ struct ExportProofTests {
                 hiddenUmbrella: ranking.hiddenUmbrellaValue, unitsReached: ranking.unitsReached,
                 bandVolumeCount: ranking.bandVolumeCount,
                 noteCount: ranking.bandNoteCount, shownValue: ranking.shownValue, scopeLabel: nil,
-                counted: ranking.seriesCount, locale: ExportProof.locale)
+                counted: ranking.seriesCount, umbrellaFlattensScale: ranking.hiddenUmbrellaFlattensScale,
+                locale: ExportProof.locale)
             document.export(entry.lens == .namedCollections
                             ? app("archival.ranking.title.collections") : app("archival.ranking.title.classes"))
             let statementPlate = document.plate(statement)
@@ -1494,10 +1509,7 @@ struct ExportProofTests {
                                                  measure: .sharedVolumes, minimumRelativeStrength: 0.25,
                                                  expansion: .collapsed)
         document.export("The network's CSV")
-        document.csv(ArchivalAnalyticsExport.network(
-            focusName: graph.focusLabel, measure: .sharedVolumes, drawn: graph.nodes.count,
-            aboveThreshold: graph.nodesAboveThreshold, partnersTotal: graph.partnersTotal,
-            counted: authorityCount, locale: ExportProof.locale))
+        document.csv(ArchivalAnalyticsExport.network(graph, counted: authorityCount, locale: ExportProof.locale))
 
         document.situation("6. The flows", ["The Flows mode across the series, both layers."])
         let handOffs = ArchivalAnalyticsExport.flows(
@@ -1588,15 +1600,15 @@ struct ExportProofTests {
             intro: [
                 "What a reader gets from Cross-Reference Analytics: the ranking's figure and CSV written in full, then what the distribution's, the matrix's and the landmarks' differ by. The landmarks draw no figure.",
                 "Cross-Reference Analytics builds its statement in the kit (`CrossReferenceAnalyticsExport.provenance`), and this proof calls that builder as the view does.",
-                "Taken as given: the device's three indexed volumes, and the count of unresolvable references its index answers, here 1,214, and 1 to show the singular.",
+                "Taken as given: the device's three indexed volumes, and the two counts its index answers of the references left out: 34 that point to what these volumes don't hold, and 27,053 that name no one document, and 1 of each to show the singular.",
             ],
             strings: ExportProofStrings.kit(in: Self.crossReferenceFiles)
                 + ExportProofAppStrings.strings(in: [ExportProofAppStrings.crossReferenceView]))
-        let situations: [(title: String, description: String, excluded: Int, years: ClosedRange<Int>,
+        let situations: [(title: String, description: String, excluded: Int, unmatched: Int, years: ClosedRange<Int>?,
                           scope: String?)] = [
-            ("1. As it opens", "No scope, over 1861–1992.", 1_214, Self.analyticsYears, nil),
+            ("1. As it opens", "No scope, and the years as they open, which the counts don't read.", 34, 27_053, nil, nil),
             ("2. A working corpus and its years", "Scoped to the working corpus “\(ExportProofSituations.workingCorpusName)”, over 1961–1963.",
-             1, 1961...1963, ExportProofSituations.workingCorpusName),
+             1, 1, 1961...1963, ExportProofSituations.workingCorpusName),
         ]
         // The heat matrix's volumes (`CrossReferenceAnalyticsView.matrixVolumeLimit`, which Xcode's run checks).
         let matrixCaveats = CrossReferenceAnalyticsExport.matrixCaveats(volumeLimit: 15)
@@ -1604,27 +1616,29 @@ struct ExportProofTests {
             document.situation(situation.title, [situation.description])
             // As `CrossReferenceAnalyticsView.crossRefProvenance` calls the kit's builder.
             let statement = { (title: String, axis: String, extra: [String],
-                               figure: CrossReferenceAnalyticsExport.Figure?) in
+                               figure: CrossReferenceAnalyticsExport.Figure?,
+                               population: CrossReferenceAnalyticsExport.Population?) in
                 CrossReferenceAnalyticsExport.provenance(
-                    figureTitle: app(title), axisLabel: app(axis), excludedCount: situation.excluded,
+                    figureTitle: app(title), axisLabel: app(axis),
+                    counting: population ?? .documents(unmatched: situation.unmatched), excludedCount: situation.excluded,
                     scopeLabel: situation.scope, indexedVolumes: Self.indexedVolumes,
                     yearRange: situation.years, extra: extra, locale: ExportProof.locale, figure: figure,
                     timeZone: ExportProof.timeZone)
             }
             let ranking = statement("crossRefAnalytics.ranking.heading", "crossRefAnalytics.export.axis.inDegree", [],
-                                    .ranking)
+                                    .ranking, nil)
             document.export(app("crossRefAnalytics.ranking.heading"))
             let rankingPlate = document.plate(ranking)
             document.csv(ranking, plate: rankingPlate)
             document.variant(app("crossRefAnalytics.distribution.heading"),
                              statement("crossRefAnalytics.distribution.heading", "crossRefAnalytics.export.axis.degree",
-                                       [], .distribution(showsOutbound: true)), of: ranking)
+                                       [], .distribution(showsOutbound: true), nil), of: ranking)
             document.variant(app("crossRefAnalytics.matrix.heading"),
                              statement("crossRefAnalytics.matrix.heading", "crossRefAnalytics.export.axis.matrix",
-                                       matrixCaveats, .matrix(volumes: 15)), of: ranking)
+                                       matrixCaveats, .matrix(volumes: 15), .volumes), of: ranking)
             document.variant(app("crossRefAnalytics.landmarks.heading"),
                              statement("crossRefAnalytics.landmarks.heading", "crossRefAnalytics.export.axis.pageRank",
-                                       [CrossReferenceAnalyticsExport.pageRankCaveat], nil),
+                                       [CrossReferenceAnalyticsExport.pageRankCaveat], nil, nil),
                              of: ranking, hasFigure: false)
         }
         ExportProof.check(document.text, file: "cross-reference-analytics.md")
@@ -1632,11 +1646,10 @@ struct ExportProofTests {
 
     /// Person Analytics' statement, as `PersonAnalyticsView.personProvenance` calls the kit's builder with no scope.
     private static func personStatement(title: String, periodGrain: String?, valueMode: String?,
-                                        extra: [String] = [],
                                         figure: PersonAnalyticsExport.Figure? = nil) -> AnalyticsProvenance {
         PersonAnalyticsExport.provenance(figureTitle: title, periodGrain: periodGrain, valueMode: valueMode,
                                          scopeLabel: nil, indexedVolumes: indexedVolumes,
-                                         yearRange: analyticsYears, extra: extra, figure: figure,
+                                         yearRange: analyticsYears, figure: figure,
                                          locale: ExportProof.locale, timeZone: ExportProof.timeZone)
     }
 
@@ -1671,16 +1684,14 @@ struct ExportProofTests {
                          of: ranking, hasFigure: false)
 
         document.situation("2. By decade, as a share of documents",
-                           ["The trajectories by decade, as a percentage of documents. The CSV carries a caveat on decade shares that the figure's plate does not."])
+                           ["The trajectories by decade, as a percentage of documents."])
         let percent = PersonTrajectoryNormalization.percentOfDocuments.pickerLabel
         let decade = app("analytics.axis.decade")
         document.export(trajectoriesTitle)
         let plate = document.plate(Self.personStatement(title: trajectoriesTitle, periodGrain: decade,
                                                         valueMode: percent,
                                                         figure: .trajectories(byDecade: true, isNormalized: true)))
-        document.csv(Self.personStatement(title: trajectoriesTitle, periodGrain: decade, valueMode: percent,
-                                          extra: PersonAnalyticsExport.decadeShareCaveat(byDecade: true,
-                                                                                         isNormalized: true)),
+        document.csv(Self.personStatement(title: trajectoriesTitle, periodGrain: decade, valueMode: percent),
                      plate: plate)
         ExportProof.check(document.text, file: "person-analytics.md")
     }
@@ -1752,6 +1763,7 @@ struct ExportProofTests {
     private static func cloudCaption(_ cloud: CloudState, drawn: Int) -> String {
         WordCloudAnalyticsExport.figureCaption(
             statement: ExportProof.stamped(cloudStatement(cloud)), result: cloud.result, lens: .allTerms,
+            lensLabel: ExportProofAppStrings.value("wordcloud.lens.all"), hiddenByHand: cloud.hidden,
             coverage: cloud.coverage, searchCut: cloud.searchCut, drawnTerms: drawn,
             offeredTerms: cloud.offeredTerms, ranking: cloud.ranking, host: ExportProof.host)
     }
@@ -1844,6 +1856,7 @@ struct ExportProofTests {
             scores: [], candidateCount: termLimit, rankedAmongTopFrequent: true,
             minimumScopeCount: KeynessCloud.minimumScopeCount(for: Self.cloudTuning),
             referenceRetained: reference.terms.count, referenceDistinct: reference.distinctTerms,
+            referenceTotal: reference.totalTokens,
             referenceCutoffCount: reference.cutoffCount, generated: baseline.generated, wordForm: .dictionary)
         distinctive.offeredTerms = overRepresented
         document.variant("By keyness (Distinctive)", Self.cloudStatement(distinctive),

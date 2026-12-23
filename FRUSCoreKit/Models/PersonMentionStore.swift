@@ -168,19 +168,21 @@ public struct PersonRollupMention: Sendable {
 
 /// One most-mentioned-person row for the Person Analytics "by era" ranking (CA-5).
 ///
-/// `mentionCount` is the number of `(person-ref × document)` mentions of any member
-/// of this rollup that fall inside the selected coverage year range **and** in a dated
-/// document (a `document_dates` row) — mentions in undated documents cannot be placed
-/// on the year axis and are excluded (and disclosed) rather than silently dropped.
+/// `mentionCount` is the number of **dated** documents (a `document_dates` row) inside the
+/// selected year range that name any member of this rollup, each counted once however often
+/// it names them — documents with no date cannot be placed on the year axis and are
+/// excluded (and disclosed) rather than silently dropped.
 ///
 /// Version history:
 ///   1.0 — CA-5 (analytics CA-track): initial implementation
+///   1.1 — 2026-12-23 (L176, the owner's answer 838): documents, each once, where two entries of one person in a
+///          document counted it twice
 public struct PersonMentionRanking: Sendable, Identifiable {
     /// The rollup identity (pairs with the People browser's `rollup_id`).
     public let rollupId: Int
     /// The rollup's canonical display name.
     public let canonicalName: String
-    /// Mentions in dated documents within the selected year range.
+    /// The dated documents within the selected year range that name the person.
     public let mentionCount: Int
 
     public var id: Int { rollupId }
@@ -621,57 +623,6 @@ public actor PersonMentionStore {
 
     // MARK: - Person Analytics Queries (CA-5)
 
-    /// Mention counts per rollup per year, for the multi-person trajectory chart (CA-5).
-    ///
-    /// For each requested rollup, returns a `year → mention count` map. The count is the
-    /// number of `person_mentions` rows (one per `(person-ref × document)`) that resolve
-    /// to that rollup and land in a **dated** document — the year is the first four
-    /// characters of `document_dates.date_iso`. Mentions in undated documents (no
-    /// `document_dates` row) cannot be placed on the year axis and are excluded (the
-    /// inner join drops them); the view discloses this as "mentions in dated documents".
-    ///
-    /// Core join: `person_mentions pm → person_rollup_member m (m.volume_id = pm.volume_id
-    /// AND m.ref = pm.person_ref) → document_dates dd (dd.volume_id = pm.volume_id AND
-    /// dd.document_id = pm.document_id)`, grouped by `rollup_id, year`.
-    ///
-    /// - Parameter rollupIds: The rollups to chart. Empty → empty result.
-    /// - Returns: `rollupId → (year → mentionCount)`. Rollups with no dated mentions are absent.
-    public func mentionTrajectories(rollupIds: [Int], volumeIds: [String]? = nil) throws -> [Int: [Int: Int]] {
-        guard !rollupIds.isEmpty else { return [:] }
-        // Deduplicate and bound the IN-list; parameterise every id (never interpolate).
-        let ids = Array(Set(rollupIds))
-        let placeholders = ids.map { _ in "?" }.joined(separator: ", ")
-        let scope = Self.normalizedScope(volumeIds)
-        let sql = """
-            SELECT m.rollup_id,
-                   CAST(substr(dd.date_iso, 1, 4) AS INTEGER) AS yr,
-                   COUNT(*)
-            FROM person_mentions pm
-            JOIN person_rollup_member m
-              ON m.volume_id = pm.volume_id AND m.ref = pm.person_ref
-            JOIN document_dates dd
-              ON dd.volume_id = pm.volume_id AND dd.document_id = pm.document_id
-            WHERE m.rollup_id IN (\(placeholders))
-              AND dd.date_iso IS NOT NULL AND length(dd.date_iso) >= 4
-              \(Self.volumeScopeClause(scope))
-            GROUP BY m.rollup_id, yr
-            """
-        let stmt = try prepare(sql)
-        defer { sqlite3_finalize(stmt) }
-        var col: Int32 = 1
-        for rid in ids { sqlite3_bind_int64(stmt, col, Int64(rid)); col += 1 }
-        col = Self.bindVolumeScope(scope, to: stmt, from: col)
-        var result: [Int: [Int: Int]] = [:]
-        while step(stmt) {
-            let rid = Int(sqlite3_column_int64(stmt, 0))
-            let year = Int(sqlite3_column_int64(stmt, 1))
-            let count = Int(sqlite3_column_int64(stmt, 2))
-            guard year > 0 else { continue }
-            result[rid, default: [:]][year] = count
-        }
-        return result
-    }
-
     // MARK: - Volume-scope helpers (Person Analytics slicing, #189-B)
 
     /// Normalises an optional volume-scope list: `nil`/empty → `nil` (whole corpus), otherwise
@@ -706,12 +657,17 @@ public actor PersonMentionStore {
 
     /// The most-mentioned rollups within a coverage year range (CA-5 "by era").
     ///
-    /// Counts `person_mentions` rows resolving to each rollup whose mentioning document
-    /// is **dated** (a `document_dates` row) with a `date_iso` year inside `range`, joins
-    /// `person_rollup` for the canonical name, and ranks descending. Uses the same dated
-    /// core join as `mentionTrajectories` — undated mentions are excluded consistently.
-    /// When `volumeIds` is non-empty, only mentions in those volumes are counted (the scope
+    /// Counts the documents that name each rollup, each once (`COUNT(DISTINCT document)`), where
+    /// the document is **dated** (a `document_dates` row) with a `date_iso` year inside `range`,
+    /// joins `person_rollup` for the canonical name, and ranks descending. Uses the same dated
+    /// core join as `mentioningDocumentTrajectories` — undated documents are excluded consistently.
+    /// When `volumeIds` is non-empty, only documents in those volumes are counted (the scope
     /// picker); `nil` counts the whole corpus.
+    ///
+    /// Until row L176 it counted `person_mentions` rows, one for each of a document's entries of the
+    /// person: 693 documents in the series tag two entries of one person, and counted twice. On an
+    /// index of the whole series (version 78, on the M5 MacBook Air) the distinct count takes 1.9 s,
+    /// and the rows took 1.5.
     ///
     /// - Parameters:
     ///   - range: Inclusive coverage-year window (from the year-range bar).
@@ -722,7 +678,8 @@ public actor PersonMentionStore {
                                     volumeIds: [String]? = nil) throws -> [PersonMentionRanking] {
         let scope = Self.normalizedScope(volumeIds)
         let sql = """
-            SELECT m.rollup_id, r.canonical_name, COUNT(*) AS cnt
+            SELECT m.rollup_id, r.canonical_name,
+                   COUNT(DISTINCT pm.volume_id || '/' || pm.document_id) AS cnt
             FROM person_mentions pm
             JOIN person_rollup_member m
               ON m.volume_id = pm.volume_id AND m.ref = pm.person_ref
@@ -1101,13 +1058,46 @@ public actor PersonMentionStore {
         return totals
     }
 
-    /// Count of **dated** documents that mention any member of each rollup, per year — the
-    /// `% of documents` numerator for the trajectory chart (CA-5).
+    /// The years some dated document is from in a volume whose editors tagged people: where a line of a person's
+    /// documents stands at zero when none names them, and breaks when there are none (`ChartLine`, row L176).
+    ///
+    /// Few volumes for the years before 1952 tag people. 18,019 documents are dated from 1940 to 1942, and none of them is
+    /// in a volume that does, so none of those years can say that no document names someone.
+    ///
+    /// - Parameter volumeIds: The scope's volumes, or `nil` for every one indexed.
+    /// - Returns: The years.
+    public func datedYearsInTaggedVolumes(volumeIds: [String]? = nil) throws -> Set<Int> {
+        let scope = Self.normalizedScope(volumeIds)
+        let sql = """
+            SELECT DISTINCT CAST(substr(date_iso, 1, 4) AS INTEGER)
+            FROM document_dates
+            WHERE date_iso IS NOT NULL AND length(date_iso) >= 4
+              AND volume_id IN (SELECT DISTINCT volume_id FROM person_mentions)
+              \(Self.volumeScopeClause(scope, alias: "document_dates"))
+            """
+        let stmt = try prepare(sql)
+        defer { sqlite3_finalize(stmt) }
+        _ = Self.bindVolumeScope(scope, to: stmt, from: 1)
+        var years: Set<Int> = []
+        while step(stmt) {
+            let year = Int(sqlite3_column_int64(stmt, 0))
+            if year > 0 { years.insert(year) }
+        }
+        return years
+    }
+
+    /// Count of **dated** documents that mention any member of each rollup, per year — what the
+    /// trajectory chart draws (CA-5), and the `% of documents` numerator.
     ///
     /// A person may be mentioned by several refs in one document; this counts each
     /// `(rollup × dated document × year)` at most once (`COUNT(DISTINCT document)`), so the
-    /// numerator is a *document* share directly comparable to `datedDocumentTotalsByYear`.
-    /// Same dated core join as `mentionTrajectories` — both dated-only, share ≤ 100%.
+    /// numerator is a *document* share directly comparable to `datedDocumentTotalsByYear` —
+    /// both dated-only, share ≤ 100%. Documents with no `document_dates` row cannot be placed on
+    /// the year axis; the inner join drops them, and the view says so.
+    ///
+    /// Core join: `person_mentions pm → person_rollup_member m (m.volume_id = pm.volume_id
+    /// AND m.ref = pm.person_ref) → document_dates dd (dd.volume_id = pm.volume_id AND
+    /// dd.document_id = pm.document_id)`, grouped by `rollup_id, year`.
     ///
     /// - Parameter rollupIds: The rollups to chart. Empty → empty result.
     /// - Returns: `rollupId → (year → distinct-dated-document count)`.
@@ -1591,11 +1581,32 @@ public actor PersonMentionStore {
 // MARK: - PersonMentionError
 
 /// Errors thrown by `PersonMentionStore`.
-public enum PersonMentionError: Error, Sendable {
+///
+/// Version history:
+///   1.0 — initial implementation
+///   1.1 — 2026-12-23 (row L176, the owner's answer 838): `errorDescription`, the reader's words, which the network of
+///         people shows. Foundation's own printed the type's name and the case's number
+public enum PersonMentionError: Error, Sendable, LocalizedError, CustomStringConvertible {
     case databaseOpenFailed(message: String)
     case sqliteError(code: Int32, message: String)
     /// The index holds no people: none of its volumes lists any, or the people have not been gathered yet (#2210).
     case noPeople
+
+    /// What a reader is shown, as `CrossReferenceError` says it of the cross-references: that the app couldn't read the
+    /// people, and what to do about it.
+    public var errorDescription: String? {
+        String(localized: "personMention.error.read",
+               defaultValue: "The app couldn’t read the people in this device’s index. Try again in a moment, or index the volumes again if this keeps happening.")
+    }
+
+    /// The store's own words and SQLite's message, for a log.
+    public var description: String {
+        switch self {
+        case .databaseOpenFailed(let message): "PersonMentionStore: database open failed — \(message)"
+        case .sqliteError(let code, let message): "PersonMentionStore: SQLite error \(code) — \(message)"
+        case .noPeople: "PersonMentionStore: the index holds no people"
+        }
+    }
 }
 
 // MARK: - Linked terms

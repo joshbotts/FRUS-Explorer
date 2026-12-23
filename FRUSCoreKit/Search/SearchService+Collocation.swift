@@ -72,7 +72,8 @@ extension SearchService {
         // The same set the concordance and the highlighter anchor on, so the words treated as
         // matches are the words the reader sees marked. For a `NEAR(a b, N)` query that set holds
         // BOTH operands, so the collocates are of the pair — the right reading of "what appears
-        // near this query", and worth stating on screen.
+        // near this query" — and each operand is one wherever it stands, near the other or not, which
+        // the note says (`WordsSoughtTogether`, row L176).
         let terms = positiveTerms(from: parameters)
         let stems = terms.map { PorterStemmer.stem($0.lowercased()) }
         guard !results.isEmpty, !stems.isEmpty else { return .unavailable(.noMatches) }
@@ -156,7 +157,8 @@ extension SearchService {
             // The form the neighbours were ACTUALLY counted in, read off the tokenizer that counted
             // them, so the ranking cannot be told one form while holding counts of the other.
             wordForm: configuration.tokenizer.wordForm,
-            reference: reference
+            reference: reference,
+            wordsSoughtTogether: WordsSoughtTogether(askedBy: parameters)
         )
     }
 

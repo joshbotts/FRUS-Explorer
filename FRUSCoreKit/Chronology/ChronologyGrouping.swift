@@ -57,7 +57,7 @@ public struct ChronologyDateGroup: Identifiable, Sendable {
 
 // MARK: - ChronologyOverflowCounts
 
-/// How the Chronology's overflow rows — the documents whose uncertain dates reach past the picked
+/// How the Chronology's overflow rows — the documents whose dates reach past the picked
 /// range — split by the way each one reaches past it, and the chip copy built from that split.
 /// `ChronologyGrouping.overflowCounts(_:startISO:endISO:locale:)` produces it (the app calls it by
 /// `ChronologyViewModel`'s name); `ChronologyView`'s chip draws its three strings and nothing else.
@@ -152,16 +152,17 @@ public struct ChronologyOverflowCounts: Equatable, Sendable {
     }
 
     /// The chip's VoiceOver label. It replaces both lines of the chip, so it speaks the breakdown
-    /// as well as the headline — "26 documents have uncertain dates that extend beyond this range:
+    /// as well as the headline — "26 documents have dates that extend beyond this range:
     /// 2 begin before, 24 reach past both ends. Toggle to show them." — with the parts joined by
-    /// commas, as a sentence lists them, rather than by the screen's middle dots.
+    /// commas, as a sentence lists them, rather than by the screen's middle dots. It called the dates
+    /// uncertain, where most of these are editorial notes that cover a span on purpose (row L176).
     public var chipAccessibilityLabel: String {
         let breakdown = parts.joined(separator: ", ")
         return CountCopy.phrase(total,
                                 one: String(localized: "chronology.overflow.chip.a11y.one",
-                                            defaultValue: "%1$@ document has an uncertain date that extends beyond this range: %2$@. Toggle to show it."),
+                                            defaultValue: "%1$@ document has dates that extend beyond this range: %2$@. Toggle to show it."),
                                 many: String(localized: "chronology.overflow.chip.a11y.many",
-                                             defaultValue: "%1$@ documents have uncertain dates that extend beyond this range: %2$@. Toggle to show them."),
+                                             defaultValue: "%1$@ documents have dates that extend beyond this range: %2$@. Toggle to show them."),
                                 then: [breakdown], locale: locale)
     }
 

@@ -31,7 +31,7 @@ import CoreGraphics
 // MARK: - PersonAnalyticsQueryTests
 
 /// Query-layer tests for the CA-5 person-analytics read path in `PersonMentionStore`:
-/// `mentionTrajectories`, `topPeopleByMentions`, `rollupsMatchingName`,
+/// `topPeopleByMentions`, `rollupsMatchingName`,
 /// `datedDocumentTotalsByYear`, and `mentioningDocumentTrajectories`.
 ///
 /// Each test builds a fresh SQLite database (schema seeded via `IndexingPipeline`) and
@@ -151,20 +151,39 @@ struct PersonAnalyticsQueryTests {
 
     // MARK: - Tests
 
-    @Test("mentionTrajectories buckets mentions by rollup and year, excluding undated documents")
-    func mentionTrajectoriesBucketsByYear() async throws {
+    /// A volume can list one person twice, and a document of it can tag both entries. That is one document that names the
+    /// person: 693 documents of the series are so, and until row L176 the ranking and the lines counted each twice (the
+    /// owner's answer 838).
+    @Test("A document that tags two entries of one person counts once, in the ranking and in the lines")
+    func twoEntriesOfOnePersonCountOnce() async throws {
+        let (dir, dbURL, store) = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        insertRollup(dbURL, rollupId: 1, canonicalName: "Johnson, Ural Alexis", mentionCount: 2,
+                     members: [("v1", "p_JUA"), ("v1", "p_JUA_1")])
+        insertDate(dbURL, volumeId: "v1", documentId: "d1", dateISO: "1969-02-15")
+        insertDate(dbURL, volumeId: "v1", documentId: "d2", dateISO: "1969-06-01")
+        for ref in ["p_JUA", "p_JUA_1"] { insertMention(dbURL, volumeId: "v1", documentId: "d1", ref: ref) }
+        insertMention(dbURL, volumeId: "v1", documentId: "d2", ref: "p_JUA")
+
+        let ranking = try await store.topPeopleByMentions(inYearRange: 1861...1992, limit: 10)
+        #expect(ranking.map(\.mentionCount) == [2], "three rows of two documents")
+        #expect(try await store.mentioningDocumentTrajectories(rollupIds: [1]) == [1: [1969: 2]])
+    }
+
+    @Test("mentioningDocumentTrajectories buckets documents by rollup and year, excluding undated ones")
+    func trajectoriesBucketByYear() async throws {
         let (dir, dbURL, store) = try makeFixture()
         defer { try? FileManager.default.removeItem(at: dir) }
         seedStandard(dbURL)
 
-        let traj = try await store.mentionTrajectories(rollupIds: [1, 2])
+        let traj = try await store.mentioningDocumentTrajectories(rollupIds: [1, 2])
 
         // Kissinger: 1969 → 2 (d1,d2), 1970 → 1 (d3), 1971 → 1 (d4). Undated dU excluded.
         #expect(traj[1] == [1969: 2, 1970: 1, 1971: 1])
         // Nixon: 1969 → 1 (d1), 1970 → 1 (d3).
         #expect(traj[2] == [1969: 1, 1970: 1])
-        // The undated Kissinger mention must not appear under any year.
-        #expect(traj[1]?.values.reduce(0, +) == 4)  // not 5 — one mention was undated
+        // The undated document that names Kissinger must not appear under any year.
+        #expect(traj[1]?.values.reduce(0, +) == 4)  // not 5 — one document was undated
     }
 
     @Test("topPeopleByMentions ranks by count and respects the year range")
@@ -216,18 +235,18 @@ struct PersonAnalyticsQueryTests {
         #expect(emptyScope.map(\.rollupId) == [1, 2])
     }
 
-    @Test("mentionTrajectories honors the volume scope")
-    func mentionTrajectoriesHonorsVolumeScope() async throws {
+    @Test("mentioningDocumentTrajectories honors the volume scope")
+    func trajectoriesHonorVolumeScope() async throws {
         let (dir, dbURL, store) = try makeFixture()
         defer { try? FileManager.default.removeItem(at: dir) }
         seedStandard(dbURL)
 
         // Scoped to v1: Kissinger keeps 1969 (d1,d2) and 1970 (d3); 1971 (v2/d4) drops out.
-        let v1 = try await store.mentionTrajectories(rollupIds: [1], volumeIds: ["v1"])
+        let v1 = try await store.mentioningDocumentTrajectories(rollupIds: [1], volumeIds: ["v1"])
         #expect(v1[1] == [1969: 2, 1970: 1])
 
         // Scoped to v2: only the 1971 mention (v2/d4) survives.
-        let v2 = try await store.mentionTrajectories(rollupIds: [1], volumeIds: ["v2"])
+        let v2 = try await store.mentioningDocumentTrajectories(rollupIds: [1], volumeIds: ["v2"])
         #expect(v2[1] == [1971: 1])
     }
 
@@ -270,6 +289,24 @@ struct PersonAnalyticsQueryTests {
         #expect(totals == [1969: 2, 1970: 1, 1971: 1])
     }
 
+    /// Where a person's line may stand at zero (row L176): 1941 has a document here, in a volume whose editors tagged no
+    /// one, so it can't say that no document names Kissinger.
+    @Test("datedYearsInTaggedVolumes leaves out the years of volumes that tag no one, and honors the scope")
+    func taggedYears() async throws {
+        let (dir, dbURL, store) = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        seedStandard(dbURL)
+        insertDate(dbURL, volumeId: "v3", documentId: "d1", dateISO: "1941-12-08")
+        // A dated document that tags no one, in a volume that tags people: its year can be a zero.
+        insertDate(dbURL, volumeId: "v2", documentId: "d9", dateISO: "1974-08-09")
+
+        #expect(try await store.datedDocumentTotalsByYear()[1941] == 1, "control: 1941 has a dated document")
+        #expect(try await store.datedYearsInTaggedVolumes() == [1969, 1970, 1971, 1974])
+        #expect(try await store.datedYearsInTaggedVolumes(volumeIds: ["v2", "v3"]) == [1971, 1974])
+        #expect(try await store.datedYearsInTaggedVolumes(volumeIds: ["v3"]).isEmpty)
+        #expect(try await store.datedYearsInTaggedVolumes(volumeIds: []) == [1969, 1970, 1971, 1974], "no scope is every volume")
+    }
+
     @Test("share numerator and denominator are both dated-only, so no share exceeds 100%")
     func shareNeverExceeds100Percent() async throws {
         let (dir, dbURL, store) = try makeFixture()
@@ -299,7 +336,6 @@ struct PersonAnalyticsQueryTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         seedStandard(dbURL)
 
-        #expect(try await store.mentionTrajectories(rollupIds: []).isEmpty)
         #expect(try await store.mentioningDocumentTrajectories(rollupIds: []).isEmpty)
     }
 
@@ -424,18 +460,12 @@ struct PersonRelationshipMathTests {
         #expect(points.first?.coMentions == 3)
     }
 
-    @Test("bucketByDecade sums co-mention counts within a decade")
+    /// Since row L176 a decade counts whole, as the lines above the bars count it: 1961 is before the years chosen here.
+    @Test("By decade, a point adds up its ten years, those outside the years chosen among them")
     func decadeSum() {
-        let points = [
-            PersonRelationshipPoint(year: 1969, coMentions: 2),
-            PersonRelationshipPoint(year: 1961, coMentions: 3),
-            PersonRelationshipPoint(year: 1972, coMentions: 4),
-        ]
-        let bucketed = PersonRelationshipMath.bucketByDecade(points)
-        let byDecade = Dictionary(uniqueKeysWithValues: bucketed.map { ($0.year, $0.coMentions) })
-        #expect(byDecade[1960] == 5)   // 2 + 3
-        #expect(byDecade[1970] == 4)
-        #expect(bucketed.map(\.year) == [1960, 1970])   // sorted
+        let points = PersonRelationshipMath.points(timeline: [1969: 2, 1961: 3, 1972: 4, 1980: 9], range: 1965...1975,
+                                                   byDecade: true)
+        #expect(points == [PersonRelationshipPoint(year: 1960, coMentions: 5), PersonRelationshipPoint(year: 1970, coMentions: 4)])
     }
 }
 
@@ -608,9 +638,9 @@ struct PersonCoMentionHoverSelectionTests {
         #expect(vm.displayedPartnerId == nil)
     }
 
-    @Test("The cap footer reads the probe's lower bound as \"(of 25+)\", with no space before the parenthesis")
-    func capFooterReadsTheLowerBound() async throws {
-        // Thirty partners: more than the probe can see, so the footer must say "25+", not 30.
+    @Test("The cap footer says that there are more people, and gives no count of them")
+    func capFooterSaysThereAreMore() async throws {
+        // Thirty partners: more than the probe can see, so the footer can give no total.
         let (dir, _, store) = try Self.makeCoMentionStore(partners: 30)
         defer { try? FileManager.default.removeItem(at: dir) }
         let vm = PersonCoMentionGraphViewModel(focusRollupId: 1, focusName: "Focus")
@@ -620,7 +650,8 @@ struct PersonCoMentionHoverSelectionTests {
         #expect(vm.totalPartnerCount == PersonCoMentionGraphViewModel.partnerLimit + 1)
         #expect(vm.capApplied)
         #expect(vm.capDisclosure
-                == "Showing the top 24 co-mentioned people (of 25+) by shared-document count.")
+                == "These are the 24 people who share the most documents with the focus person. There are more. A thicker line "
+                + "means more documents that name both people.")
     }
 
     // MARK: - Fixture
@@ -1859,53 +1890,135 @@ struct PersonCoMentionLabelTests {
 ///   1.0 — CA-5 (analytics CA-track): initial implementation
 struct PersonAnalyticsMathTests {
 
-    @Test("rawPoints flattens and filters to the year range")
-    func rawPointsFilters() {
-        let traj = [1: [1969: 3, 1970: 5, 1980: 9]]
-        let names = [1: "Kissinger"]
-        let points = PersonAnalyticsMath.rawPoints(trajectories: traj, names: names, range: 1969...1975)
-        #expect(points.count == 2)  // 1980 filtered out
-        #expect(points.contains(PersonTrajectoryPoint(rollupId: 1, name: "Kissinger", year: 1969, value: 3)))
-        #expect(!points.contains { $0.year == 1980 })
+    /// Kissinger's documents and all dated ones, by year.
+    private static let documents = [1: [1961: 3, 1969: 2, 1970: 5, 1980: 9]]
+    private static let totals = [1961: 30, 1965: 60, 1969: 10, 1970: 5]
+
+    private func points(_ documents: [Int: [Int: Int]] = documents, totals: [Int: Int] = totals, range: ClosedRange<Int>,
+                        byDecade: Bool, isShare: Bool) -> [Int: Double] {
+        let points = PersonAnalyticsMath.points(documents: documents, datedTotals: totals, names: [1: "Kissinger"],
+                                                range: range, byDecade: byDecade, isShare: isShare)
+        #expect(points.allSatisfy { $0.rollupId == 1 && $0.name == "Kissinger" })
+        #expect(points.map(\.year) == points.map(\.year).sorted())
+        return Dictionary(uniqueKeysWithValues: points.map { ($0.year, $0.value) })
     }
 
-    @Test("sharePoints divides by the year's dated total and clamps to 0...1")
-    func sharePointsClamps() {
-        let numer = [1: [1969: 2, 1970: 1]]
-        let totals = [1969: 4, 1970: 1]
-        let points = PersonAnalyticsMath.sharePoints(mentioningDocs: numer, totals: totals,
-                                                     names: [1: "K"], range: 1900...2000)
-        let byYear = Dictionary(uniqueKeysWithValues: points.map { ($0.year, $0.value) })
-        #expect(byYear[1969] == 0.5)   // 2 / 4
-        #expect(byYear[1970] == 1.0)   // 1 / 1 → exactly 100%, not more
-        for p in points { #expect(p.value <= 1.0) }
+    @Test("By year, a point is the year's documents, or their share of its dated documents, inside the chart's years")
+    func byYear() {
+        #expect(points(range: 1969...1975, byDecade: false, isShare: false) == [1969: 2, 1970: 5])
+        #expect(points(range: 1969...1975, byDecade: false, isShare: true) == [1969: 0.2, 1970: 1])
+        // 1980 has no dated document to be a share of, so it has a count and no share.
+        #expect(points(range: 1961...1980, byDecade: false, isShare: false)[1980] == 9)
+        #expect(points(range: 1961...1980, byDecade: false, isShare: true)[1980] == nil)
+        #expect(points(totals: [1969: 0], range: 1861...1992, byDecade: false, isShare: true).isEmpty)
+        // Several people, in one order.
+        let two = PersonAnalyticsMath.points(documents: [2: [1970: 1], 1: [1971: 1, 1970: 4]], datedTotals: [:],
+                                             names: [:], range: 1861...1992, byDecade: false, isShare: false)
+        #expect(two.map(\.id) == ["1/1970", "1/1971", "2/1970"])
     }
 
-    @Test("sharePoints skips years with no or zero denominator")
-    func sharePointsSkipsMissingDenominator() {
-        let numer = [1: [1969: 2, 1971: 3]]
-        let totals = [1969: 4]  // 1971 missing; simulate a zero elsewhere
-        let points = PersonAnalyticsMath.sharePoints(mentioningDocs: numer, totals: totals,
-                                                     names: [1: "K"], range: 1900...2000)
-        #expect(points.map(\.year) == [1969])  // 1971 dropped (no denominator)
+    /// The owner's answer 838. A decade's share was the average of the yearly shares, over only the years that named the
+    /// person: Gorbachev stood at 23.8% of the 1980s, where 762 of the decade's 6,212 dated documents name him, 12.3%.
+    @Test("By decade, a share is the decade's documents that name the person over all of its dated documents")
+    func byDecade() {
+        #expect(points(range: 1861...1992, byDecade: true, isShare: false) == [1960: 5, 1970: 5, 1980: 9])
+        // 1965 names no one and is in the decade all the same: 5 of 100, where the yearly shares average 15%.
+        #expect(points(range: 1861...1992, byDecade: true, isShare: true) == [1960: 0.05, 1970: 1])
+        // One document in one year of ten: 1%, and not the 10% of that year.
+        let years = Dictionary(uniqueKeysWithValues: (1980...1989).map { ($0, 10) })
+        #expect(points([1: [1985: 1]], totals: years, range: 1861...1992, byDecade: true, isShare: true) == [1980: 0.01])
     }
 
-    @Test("bucketByDecade sums raw values but averages shares")
-    func decadeBucketing() {
-        let raw = [
-            PersonTrajectoryPoint(rollupId: 1, name: "K", year: 1969, value: 2),
-            PersonTrajectoryPoint(rollupId: 1, name: "K", year: 1961, value: 3),
-        ]
-        let summed = PersonAnalyticsMath.bucketByDecade(raw, isShare: false)
-        #expect(summed.count == 1)
-        #expect(summed.first?.year == 1960)
-        #expect(summed.first?.value == 5)  // 2 + 3
+    /// The table gives both sides of a share, so what the chart draws can be worked out from the file, by decade too.
+    @Test("What a decade draws is what its two columns give")
+    func theColumnsGiveThePlottedShare() throws {
+        let years = PersonAnalyticsMath.sourceYears(forPeriod: 1960, byDecade: true)
+        let documents = years.compactMap { Self.documents[1]?[$0] }.reduce(0, +)
+        let dated = years.compactMap { Self.totals[$0] }.reduce(0, +)
+        let drawn = try #require(points(range: 1861...1992, byDecade: true, isShare: true)[1960])
+        #expect(documents == 5 && dated == 100)
+        #expect(drawn == Double(documents) / Double(dated))
+    }
 
-        let shares = [
-            PersonTrajectoryPoint(rollupId: 1, name: "K", year: 1969, value: 0.4),
-            PersonTrajectoryPoint(rollupId: 1, name: "K", year: 1961, value: 0.2),
-        ]
-        let averaged = PersonAnalyticsMath.bucketByDecade(shares, isShare: true)
-        #expect(averaged.first?.value == 0.30000000000000004)  // (0.4 + 0.2) / 2, floating point
+    /// The owner's answer 838. With the years set to 1953–1961, two years of the 1960s counted, and Khrushchev's line fell
+    /// from 961 documents in the 1950s to 821 in the 1960s. In the whole decades it rises to 1,984.
+    @Test("By decade, a decade that the years chosen cut counts whole, in a count and in both sides of a share")
+    func aCutDecadeCountsWhole() {
+        #expect(points(range: 1969...1975, byDecade: true, isShare: false) == [1960: 5, 1970: 5], "1961 is in the 1960s")
+        #expect(points(range: 1969...1975, byDecade: true, isShare: true) == [1960: 0.05, 1970: 1])
+        // By year the years chosen are the years counted.
+        #expect(points(range: 1969...1975, byDecade: false, isShare: false) == [1969: 2, 1970: 5])
+    }
+
+    /// Stalin, from 1938 to 1946: named in every year but the three whose volumes tag no one.
+    @Test("A person's line stands at zero in a year of volumes that tag people, and breaks in one of those that don't")
+    func theLine() {
+        let stalin = PersonAnalyticsMath.points(documents: [7: [1938: 16, 1939: 27, 1943: 175, 1945: 426]], datedTotals: [:],
+                                                names: [7: "Stalin"], range: 1938...1946, byDecade: false, isShare: false)
+        let tagged: Set<Int> = [1937, 1938, 1939, 1943, 1944, 1945, 1946, 1947]
+        let line = PersonAnalyticsMath.line(through: stalin, taggedYears: tagged, range: 1938...1946, byDecade: false)
+        #expect(line.map(\.period) == [1938, 1939, 1943, 1944, 1945, 1946], "the years chosen, and no other")
+        #expect(line.map(\.value) == [16, 27, 175, 0, 426, 0])
+        #expect(line.map(\.run) == [0, 0, 1, 1, 1, 1])
+        #expect(line.filter(\.isCounted).map(\.period) == stalin.map(\.year), "the points are the chart's own")
+        // By decade a decade is held when any of its years is, the years outside those chosen among them.
+        let decades = PersonAnalyticsMath.points(documents: [7: [1938: 16]], datedTotals: [:], names: [:], range: 1938...1946,
+                                                 byDecade: true, isShare: false)
+        #expect(PersonAnalyticsMath.line(through: decades, taggedYears: [1931, 1949], range: 1938...1946, byDecade: true)
+            .map(\.value) == [16, 0])
+    }
+}
+
+// MARK: - PersonTaggingTests
+
+/// That few volumes tag people for the years before 1952, which Person Analytics says under both charts, in its ⓘ and in
+/// every file it saves (the owner's answer 838), held to the shipped count of what each volume's editors annotated.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L176): initial implementation
+@Suite("The years before 1952 have few volumes that tag people")
+struct PersonTaggingTests {
+
+    @Test("Nearly every volume from 1952 on tags people, and about one in seven of those before")
+    func theShippedVolumes() throws {
+        let url = try #require(appBundledURL(forResource: "volume-annotations-index", withExtension: "json"))
+        let index = try JSONDecoder().decode(VolumeAnnotationsIndex.self, from: Data(contentsOf: url))
+        let years = Dictionary(uniqueKeysWithValues: try testManifestEntries().compactMap { entry in
+            entry.coveredYears.map { (entry.volumeId, $0.first) }
+        })
+        var tagging = (before: 0, from: 0), all = (before: 0, from: 0)
+        for (id, volume) in index.volumes {
+            let year = try #require(years[id], "\(id) is not in the manifest")
+            let tags = volume.carries(.people)
+            if year < PersonTagging.commonFrom {
+                all.before += 1; tagging.before += tags ? 1 : 0
+            } else {
+                all.from += 1; tagging.from += tags ? 1 : 0
+            }
+        }
+        #expect(all.before + all.from > 500, "read only \(all.before + all.from) volumes")
+        // "in nearly every volume for 1952 and later"
+        #expect(Double(tagging.from) / Double(all.from) > 0.95, "\(tagging.from) of \(all.from)")
+        // "in only about one in seven of the earlier volumes"
+        let one = Double(all.before) / Double(tagging.before)
+        #expect(one > 6.5 && one < 7.5, "\(tagging.before) of \(all.before): one in \(one)")
+    }
+
+    @Test("Years that reach back before 1952 are said to be thin, and later years aren't")
+    func whichYearsAreSaidToBeThin() {
+        #expect(PersonTagging.isSparse(in: 1861...1992))
+        #expect(PersonTagging.isSparse(in: 1951...1951))
+        #expect(!PersonTagging.isSparse(in: 1952...1992))
+        func statement(_ years: ClosedRange<Int>) -> AnalyticsProvenance {
+            PersonAnalyticsExport.provenance(figureTitle: "F", periodGrain: nil, valueMode: nil, scopeLabel: nil,
+                                             indexedVolumes: .device(indexed: 3, of: 553), yearRange: years,
+                                             figure: .ranking, locale: Locale(identifier: "en_US"), timeZone: .gmt)
+        }
+        let sentence = "FRUS editors tagged people in few volumes for the years before 1952, so people from those years are "
+            + "missing from these counts, or undercounted."
+        #expect(statement(1938...1946).extraCaveats.contains(sentence))
+        #expect(statement(1938...1946).plate?.paragraphs.last?.hasSuffix(sentence) == true)
+        #expect(!statement(1952...1960).extraCaveats.contains(sentence))
+        #expect(statement(1952...1960).plate?.paragraphs.last?.contains("before 1952") == false)
     }
 }

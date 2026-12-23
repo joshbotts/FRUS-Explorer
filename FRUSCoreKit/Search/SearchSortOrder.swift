@@ -13,7 +13,7 @@ import Foundation
 /// Ordering applied to search results, shared by the iOS `SearchView` and the macOS Search window
 /// (#305). `relevance` keeps the FTS5 BM25 order as returned; the date orders use the structured
 /// `dateISO` value (undated rows last, BM25 tie-break) — see ``sorted(_:)``, which
-/// `SearchViewModel.sortedResults` and `MacSearchViewModel.allSortedResults` both return.
+/// `SearchViewModel.displayedResults` and `MacSearchViewModel.displayedResults` are both in.
 ///
 /// Version history:
 ///   1.0 — #305: shared by both search surfaces, in the app's `SearchModels.swift`

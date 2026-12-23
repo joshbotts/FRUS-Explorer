@@ -34,58 +34,22 @@ import Testing
 ///   1.0 — build 42: after the 256/512 drift was found during release prep
 ///   1.1 — FRUSCoreKit, part 1: the width scan reads `FRUSCoreKit/` as well as `FRUSExplorer/`,
 ///          through `AppSourceTree`
+///   1.2 — 2026-12-23 (row L176, the owner's answer 831): the slice's caveat gives no width, so there is none to agree
+///          with the artifact's; it is held to the figure's own sentences instead
 @Suite("Semantic copy states the artifact's real numbers")
 struct SemanticCopyAccuracyTests {
 
     // MARK: - The slice caveat agrees with the artifact
 
-    @MainActor
-    @Test("The slice caveat reports the bundled shipping width, not a literal")
-    func sliceCaveatMatchesProvenance() async throws {
-        await BundledSemanticVectors.prepare()
-        let index = try #require(BundledSemanticVectors.index,
-                                 "no bundled vector index — cannot check what the copy claims")
-        let dims = index.provenance.shippingDims
-        let sentence = SemanticMapSpikeView.sliceCaveat(from: "frus1861", to: "frus1969-76v01")
-
-        #expect(sentence.contains("\(dims)-bit"), """
-            The slice caveat does not state the bundled shipping width of \(dims). It reads:
-
-            \(sentence)
-
-            This is the #933 defect exactly: the artifact's width changed and a user-facing sentence \
-            about it did not. Derive the number from BundledSemanticVectors rather than typing it.
-            """)
-        // The poles must survive into the sentence, or the reader cannot tell which end is which.
-        #expect(sentence.contains("frus1861") && sentence.contains("frus1969-76v01"),
-                "the caveat dropped a pole label, so it no longer says what the axis runs between")
-        // And it must still disclose the y-axis substitution, which is the part most likely to be
-        // misread as a document date.
-        #expect(sentence.lowercased().contains("coverage midpoint"), """
-            The caveat no longer says the vertical axis is the VOLUME's coverage midpoint rather \
-            than each document's own date. A reader who misses that will read the slice as a \
-            timeline of documents.
-            """)
-    }
-
-    /// A width the artifact does not have must fail, or the test above is satisfied by any number
-    /// that happens to appear in the sentence.
-    @MainActor
-    @Test("A width the artifact does not carry would be caught")
-    func aWrongWidthWouldFail() async throws {
-        await BundledSemanticVectors.prepare()
-        let index = try #require(BundledSemanticVectors.index)
-        let dims = index.provenance.shippingDims
-        let sentence = SemanticMapSpikeView.sliceCaveat(from: "a", to: "b")
-        // The stale literal, and the other plausible confusions: the native width and the byte count.
-        for wrong in [256, index.provenance.nativeDims, dims / 8] where wrong != dims {
-            #expect(!sentence.contains("\(wrong)-bit"), """
-                The caveat states \(wrong)-bit, which is not the bundled shipping width (\(dims)). \
-                256 is the width this sentence wrongly claimed for a whole generation; \
-                \(index.provenance.nativeDims) is the model's native width, which is not what ships; \
-                \(dims / 8) is the byte count, not the bit count.
-                """)
-        }
+    /// The number of bits told a reader nothing, and went wrong once. What stands under a slice now is what its figure
+    /// says of left to right and of how far to trust it, and then the middle-year rule.
+    @Test("The caveat under a slice is the figure's own two sentences and the rule for up and down, with no width")
+    func sliceCaveatIsTheFiguresOwn() {
+        let sentence = SemanticMapSlice.caveat(from: "FRUS, 1961–1963, vol. V", to: "vol. XIV")
+        #expect(sentence == "Left to right is how far each document leans in meaning from FRUS, 1961–1963, vol. V, toward "
+            + "vol. XIV. Positions are approximate, so a small gap means little. Up and down is the middle year each document’s "
+            + "volume covers, with later years higher, not the document’s own date.")
+        #expect(!sentence.contains("bit"))
     }
 
     // MARK: - No hand-written widths anywhere in user-facing copy

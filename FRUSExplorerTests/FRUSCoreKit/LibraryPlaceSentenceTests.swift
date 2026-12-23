@@ -436,8 +436,7 @@ struct LibraryPlaceSentenceTests {
                                               hiddenUmbrella: nil, unitsReached: 75, bandVolumeCount: 27,
                                               scopeLabel: "1961-63", counted: counted, place: $0,
                                               locale: Self.english) },
-            { ArchivalAnalyticsExport.network(focusName: "Whitman File", measure: .sharedVolumes, drawn: 6,
-                                              aboveThreshold: 20, partnersTotal: 40, counted: counted, place: $0,
+            { ArchivalAnalyticsExport.network(.byCounts(drawn: 6, strong: 20, partners: 40), counted: counted, place: $0,
                                               locale: Self.english) },
             { ArchivalAnalyticsExport.flows(title: "Flows", axisLabel: "Axis", data: flows, place: $0,
                                             locale: Self.english) },
@@ -448,8 +447,7 @@ struct LibraryPlaceSentenceTests {
             ArchivalAnalyticsExport.ranking(band: band, lens: .centralFileClasses, weight: .volumes,
                                             hiddenUmbrella: nil, unitsReached: 75, bandVolumeCount: 27,
                                             scopeLabel: "1961-63", counted: counted, locale: Self.english),
-            ArchivalAnalyticsExport.network(focusName: "Whitman File", measure: .sharedVolumes, drawn: 6,
-                                            aboveThreshold: 20, partnersTotal: 40, counted: counted,
+            ArchivalAnalyticsExport.network(.byCounts(drawn: 6, strong: 20, partners: 40), counted: counted,
                                             locale: Self.english),
             ArchivalAnalyticsExport.flows(title: "Flows", axisLabel: "Axis", data: flows, locale: Self.english),
             ArchivalAnalyticsExport.collectionTimeline(collectionName: "Whitman File", counted: counted,
@@ -461,9 +459,9 @@ struct LibraryPlaceSentenceTests {
             #expect(Self.same(builder(.device), old), "\(made.figureTitle)")
         }
         #expect(builders[0](.server).extraCaveats.contains(
-            "Scope: only the volumes in “1961-63” are counted. The derivation behind this table is corpus-wide and is not narrowed to the volumes on this server, so the same scope gives the same figures on any server or device."))
+            "Scope: only the volumes in “1961-63” are counted, and all of them are, whether or not they are on this server."))
         #expect(builders[0](.device).extraCaveats.contains(
-            "Scope: only the volumes in “1961-63” are counted. The derivation behind this table is corpus-wide and is not narrowed to what this device has downloaded, so the same scope gives the same figures on any device."),
+            "Scope: only the volumes in “1961-63” are counted, and all of them are, whether or not they are on this device."),
                 "the device's sentence, beside the server's in one switch")
         // Your Library, counted from what the server has indexed.
         let profile = { (volumes: Int) in
@@ -547,7 +545,7 @@ struct LibraryPlaceSentenceTests {
         #expect(statement(.device).extraCaveats.contains(WordCloudAnalyticsExport.coverageCaveat(partial) ?? "—"))
         let caption = { (host: AnalyticsProvenance.Host) in
             WordCloudAnalyticsExport.figureCaption(statement: server, result: cloud, lens: .allTerms,
-                                                   coverage: partial, drawnTerms: 40, offeredTerms: 1_204,
+                                                   lensLabel: "All terms", hiddenByHand: 0, coverage: partial, drawnTerms: 40, offeredTerms: 1_204,
                                                    ranking: nil, host: host)
         }
         #expect(caption(Self.server).contains(" · 2 of 5 documents indexed on this server · "), "\(caption(Self.server))")

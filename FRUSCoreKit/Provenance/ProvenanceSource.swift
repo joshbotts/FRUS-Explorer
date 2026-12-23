@@ -47,7 +47,7 @@ public enum ProvenanceTier: Int, Comparable, CaseIterable, Sendable {
 /// The eight things a value's provenance can be, and the words for each.
 ///
 /// **Eight labels rather than three tiers, by owner decision.** "Tier 2" forces a reader to look
-/// something up; "FRUS + NARA catalog" *is* the answer to what they must cite. The cost is a
+/// something up; "FRUS + NARA Catalog" *is* the answer to what they must cite. The cost is a
 /// vocabulary to learn, and it is paid once.
 ///
 /// **Three collapses are deliberate.** POCOM folds into the people data, `volume-tag-taxonomy` folds
@@ -65,6 +65,9 @@ public enum ProvenanceTier: Int, Comparable, CaseIterable, Sendable {
 ///   1.4 — 2026-11-03: the people source's words no longer claim an OH "people register", which the Office has not published
 ///   1.5 — 2026-12-22 (row L171, the owner's answer 829): `parseResidualDisclosure` counts the notes the index keeps, one a
 ///          document, with the day; it quoted a count of every tagged note, the marks before 1907 among them
+///   1.6 — 2026-12-23 (row L176, the owner's answer 836): what a match leaves unmatched is counted with the rest, where the
+///          sentence said that it was left out; and ``frusTextAmongOthers``, for a statement with more than one source.
+///          The labels say "NARA Catalog", as the rest of the screen does (answer 806), with curly apostrophes
 public enum ProvenanceSource: String, CaseIterable, Sendable {
 
     /// The volumes themselves: their text, their apparatus, and anything read from them alone.
@@ -112,7 +115,7 @@ public enum ProvenanceSource: String, CaseIterable, Sendable {
         case .frusText:
             return String(localized: "provenance.source.frusText", defaultValue: "FRUS text")
         case .naraCatalog:
-            return String(localized: "provenance.source.nara", defaultValue: "FRUS + NARA catalog")
+            return String(localized: "provenance.source.nara", defaultValue: "FRUS + NARA Catalog")
         case .ohPeopleRegister:
             return String(localized: "provenance.source.ohPeople",
                           defaultValue: "FRUS + OH people data")
@@ -124,9 +127,9 @@ public enum ProvenanceSource: String, CaseIterable, Sendable {
                           defaultValue: "FRUS + State Dept. schedule")
         case .appWordLists:
             return String(localized: "provenance.source.wordLists",
-                          defaultValue: "FRUS + this app's word lists")
+                          defaultValue: "FRUS + this app’s word lists")
         case .appModel:
-            return String(localized: "provenance.source.model", defaultValue: "This app's model")
+            return String(localized: "provenance.source.model", defaultValue: "This app’s model")
         case .yourReading:
             return String(localized: "provenance.source.yourReading", defaultValue: "Your reading")
         }
@@ -135,8 +138,11 @@ public enum ProvenanceSource: String, CaseIterable, Sendable {
     /// The sentence an export carries — what a reader may and may not claim from this value.
     ///
     /// **These reach a footnote, which is the whole point of the wave**, so they say what the
-    /// label cannot: that the app did the reading, that an unmatched record is absent rather than
-    /// wrong, and that a computed figure is the app's output rather than the record's.
+    /// label cannot: that the app did the reading, that an item it could not match is there unmatched,
+    /// and that a computed figure is the app's output rather than the record's.
+    ///
+    /// ``frusText``'s is for the volumes alone. A statement that names another source gives
+    /// ``frusTextAmongOthers`` in its place (``ProvenanceStatement/lines(for:includesCuratedResolutions:restsOnSourceNoteParse:printsCompilersLines:)``).
     public var methodSentence: String {
         switch self {
         case .frusText:
@@ -144,15 +150,22 @@ public enum ProvenanceSource: String, CaseIterable, Sendable {
                           defaultValue: "FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.")
         case .naraCatalog, .ohPeopleRegister, .ohSubjects, .stateDeptSchedule:
             return String(format: String(localized: "provenance.method.joined %@",
-                                         defaultValue: "FRUS Explorer produced this by matching the FRUS volumes to %@. The matching is FRUS Explorer's own. A record it could not match is left out rather than matched wrongly."),
+                                         defaultValue: "FRUS Explorer also matched the volumes to %@. The matching is FRUS Explorer's own. Where FRUS Explorer found no match, it left the item unmatched rather than guess."),
                           partnerName)
         case .appWordLists, .appModel:
             return String(localized: "provenance.method.computed",
-                          defaultValue: "FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.")
+                          defaultValue: "FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.")
         case .yourReading:
             return String(localized: "provenance.method.yourReading",
                           defaultValue: "Your own notes, tags, and highlights. FRUS Explorer never mixes them into the published text.")
         }
+    }
+
+    /// What ``frusText`` says in a statement that names another source too (row L176, the owner's answer 836). Its own
+    /// sentence ends "and from no other source", and the next line then named one.
+    public static var frusTextAmongOthers: String {
+        String(localized: "provenance.method.frusText.amongOthers",
+               defaultValue: "FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.")
     }
 
     /// The partner named inside a joined method sentence.

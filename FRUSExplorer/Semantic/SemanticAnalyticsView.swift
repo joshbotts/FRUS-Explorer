@@ -158,9 +158,9 @@ struct SemanticAnalyticsView: View {
 /// the corpus's language sits*: "Every document in the corpus placed by an AI model's scoring of the meaning of its
 /// language, not by citations or archival provenance", above the cross-reference graph too, which the editors'
 /// citations draw. Each map now says what it is drawn from — a model's reading, the day the editors dated a document,
-/// the citations they printed — and the counts in the two editorial lines are the bundled index's
-/// (`SeriesMapsExport.chronologySource(index:locale:)`, `graphSource(index:locale:)`), read when their map is first
-/// shown. The scope chips, *Color by* and *Export* stay the three maps' together, below and in the toolbar.
+/// the citations they printed (`SeriesMapsExport.chronologySource`, `graphSource`). The counts are in the lines under the
+/// two maps since row L176 (the owner's answer 831), which gives every one of them. The scope chips, *Color by* and
+/// *Export* stay the three maps' together, below and in the toolbar.
 ///
 /// ## The warning stays where it is true
 ///
@@ -174,12 +174,12 @@ struct SemanticAnalyticsView: View {
 ///
 /// Version history:
 ///   1.0 — 2026-12-03 (row L93): initial implementation, from `SemanticAnalyticsView`'s header
+///   1.1 — 2026-12-23 (row L176): the two editorial lines say what is drawn and give no count, so the header takes no
+///          index
 struct SeriesMapsHeader: View {
 
     /// The map shown.
     let kind: SeriesViewsModel.Kind
-    /// The bundled series maps' index, once read, whose counts the two editorial maps' lines give; `nil` before.
-    let index: SeriesMapArtifacts.Index?
 
     /// Whether *Language*'s header shows whole, or collapsed to its warning.
     ///
@@ -201,13 +201,13 @@ struct SeriesMapsHeader: View {
                     title: String(localized: "seriesMaps.header.chronology.title",
                                   defaultValue: "A timeline of the entire series"),
                     systemImage: "calendar",
-                    source: SeriesMapsExport.chronologySource(index: index))
+                    source: SeriesMapsExport.chronologySource)
             case .crossReferences:
                 editorialHeader(
                     title: String(localized: "seriesMaps.header.graph.title",
                                   defaultValue: "The entire series’ cross-references"),
                     systemImage: "point.3.connected.trianglepath.dotted",
-                    source: SeriesMapsExport.graphSource(index: index))
+                    source: SeriesMapsExport.graphSource)
             }
         }
         .accessibilityElement(children: .contain)

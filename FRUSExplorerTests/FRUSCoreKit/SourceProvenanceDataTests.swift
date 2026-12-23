@@ -280,10 +280,13 @@ struct SourceProvenanceDataTests {
         #expect(index.totalSourceNotes == 264628)
         // 523 → 478 volumes and 16 → 9 decades with it: 45 volumes of 1906 and earlier had nothing but such marks, and every
         // decade before the 1900s was theirs.
+        // 9 → 10 decades with row L176 (the owner's answer 793), which counts each volume by the years in its title:
+        // `frus1989-92v31`, START I, 1989–1991, stands in the 1990s, and its 1988 document no longer puts it in the 1980s.
+        // 25 other volumes changed decade with it, and no note was gained or lost.
         #expect(index.volumesCovered == 478)
         #expect(index.byVolume?.count == 478,
                 "schema 2 must carry one row per covered volume; got \(index.byVolume?.count ?? -1)")
-        #expect(index.byDecade.count == 9, "the 1900s to the 1980s; got \(index.byDecade.count)")
+        #expect(index.byDecade.count == 10, "the 1900s to the 1990s; got \(index.byDecade.count)")
         #expect(index.categories.count == 11)
         #expect(index.categories == SourceProvenanceCategory.ordered.map(\.rawValue),
                 "the artifact's category order is the enum's; got \(index.categories)")
@@ -324,8 +327,8 @@ struct SourceProvenanceDataTests {
             }
         }
         // 16 until index version 81: seven of them were before 1900, and held marks the volumes print and no source
-        // note (row L171, the owner's answer 795).
-        #expect(entered == 9, "read \(entered) decades")
+        // note (row L171, the owner's answer 795). The tenth is the 1990s, which one volume entered with row L176.
+        #expect(entered == 10, "read \(entered) decades")
     }
 
     /// The Central Foreign Policy File began in July 1973. No note is placed in it before the
@@ -648,17 +651,17 @@ struct SourceProvenanceDataTests {
     /// category now has a row in every decade, zero where it has no notes.
     ///
     /// The second half is that nothing else moved. The rows with notes are the rows as they were
-    /// (61 of them, 264,628 notes), each with the share its count gives, and `listed(_:)` returns
+    /// (67 of them, 264,628 notes), each with the share its count gives, and `listed(_:)` returns
     /// exactly those.
     @Test("Over the bundled index every category has a share row in every decade, zero where it has no notes")
     func bundledSharesAreDense() throws {
         let index = try bundledIndex()
         let data = SourceProvenanceData(index: index)
         let rows = data.shareByDecade
-        let decades = [1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970, 1980]
+        let decades = [1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990]
 
         // Categories × decades, each pair once, by decade and then in display order.
-        #expect(rows.count == 99, "\(rows.count) rows for 9 decades of 11 categories")
+        #expect(rows.count == 110, "\(rows.count) rows for 10 decades of 11 categories")
         let wanted = decades.flatMap { decade in
             SourceProvenanceCategory.ordered.map { "\(decade)-\($0.rawValue)" }
         }
@@ -680,12 +683,12 @@ struct SourceProvenanceDataTests {
         #expect(share(1960, .centralForeignPolicyFile) == 0)
         #expect((share(1960, .subjectNumericFile) ?? 0) > 0.27)
         // 34 → 38 at index version 81: a foreign archive holds 9 notes now, in two decades. The others were filed there by a word in a
-        // later remark (the owner's answer 796).
-        #expect(rows.filter { $0.share == 0 }.count == 38)
+        // later remark (the owner's answer 796). 38 → 43 with row L176: the 1990s, one volume, have notes of six kinds.
+        #expect(rows.filter { $0.share == 0 }.count == 43)
 
         // The rows with notes are the rows as they were, share for share.
         let before = rowsWithNotes(in: index)
-        #expect(before.count == 61)
+        #expect(before.count == 67)
         let withNotes = rows.filter { $0.share > 0 }
         #expect(withNotes.map(\.id) == before.map(\.id))
         #expect(withNotes.map(\.share) == before.map(\.share))
@@ -761,10 +764,18 @@ struct SourceProvenanceDataTests {
     @MainActor
     private func scanOfTheDrawnStack(hiding hidden: Set<SourceProvenanceCategory>) throws -> StackScan {
         let data = SourceProvenanceData(index: try bundledIndex())
-        let domain = effectiveDomain(userStart: SeriesChartKind.floorYear,
-                                     userEnd: SeriesChartKind.coverageCeilingYear, kind: .coverage)
-        let chart = SourceProvenanceDashboard.provenanceMixChart(
-            data.shareByDecade(in: domain, excluding: hidden), domain: domain)
+        return try scan(SourceProvenanceDashboard.provenanceMixChart(
+            data.shareByDecade(in: openingYears, excluding: hidden), domain: openingYears))
+    }
+
+    /// The years both pages open on.
+    private var openingYears: ClosedRange<Int> {
+        effectiveDomain(userStart: SeriesChartKind.floorYear, userEnd: SeriesChartKind.coverageCeilingYear, kind: .coverage)
+    }
+
+    /// The scan ``scanOfTheDrawnStack(hiding:)`` describes, of any chart whose bands sum to 100%.
+    @MainActor
+    private func scan(_ chart: some View) throws -> StackScan {
         let image = try RenderedText.image(of: chart, width: 700, scale: 2)
         let pixels = try RenderedText.pixels(of: image)
         let width = image.width, height = image.height
@@ -821,7 +832,7 @@ struct SourceProvenanceDataTests {
           arguments: [[], [SourceProvenanceCategory.unrecognized]])
     func drawnStackHasNoHole(hidden: [SourceProvenanceCategory]) throws {
         let scan = try scanOfTheDrawnStack(hiding: Set(hidden))
-        // The scan read a chart: the stack runs from the 1900s to the 1980s, 80 of the axis's
+        // The scan read a chart: the stack runs from the 1900s to the 1990s, 90 of the axis's
         // 132 years, on a plot some 600 points wide at 2×.
         #expect(scan.columns > 400, "the stack was read as \(scan.columns) columns wide")
         #expect(scan.worstHole == 0, """
@@ -829,6 +840,74 @@ struct SourceProvenanceDataTests {
             \(scan.worstHole * 100 / max(scan.plotHeight, 1))% of the plot's \(scan.plotHeight); \
             \(scan.columnsWithAHole) of \(scan.columns) columns have one
             """)
+    }
+
+    /// Row L176. The chart of regions drew no band past the last decade its region has, so one volume on Europe alone, the
+    /// 1990s', left a white hole beside its wedge; and South and Central Asia left one before the 1910s.
+    @Test("Drawn over the bundled volumes, the chart of regions has no hole in it")
+    @MainActor func theDrawnRegionsHaveNoHole() throws {
+        let data = try Self.regions(of: nil)
+        let scan = try scan(SeriesGeographyDashboard.regionalEmphasisChart(
+            data.regionShareByDecade(in: openingYears), domain: openingYears))
+        #expect(scan.worstHole == 0, "\(scan)")
+        #expect(scan.columns > 1_000, "\(scan)")
+    }
+
+    /// Row L176, the owner's answer 866. An area needs two decades, so under most subseries both charts were blank: here the
+    /// scan would stop at a plot of no height.
+    @Test("Under a subseries with one decade, each chart draws one bar over half of its width", arguments: ["1870", "1952-54"])
+    @MainActor func oneDecadeIsABar(_ subseries: String) throws {
+        let volumes = Set(try testManifestEntries().filter { $0.subseries == subseries }.map(\.volumeId))
+        let shares = try Self.regions(of: volumes).regionShareByDecade(in: openingYears)
+        #expect(Set(shares.map(\.decade)).count == 1 && shares.count > 1, "\(subseries): \(shares)")
+        var charts = [try scan(SeriesGeographyDashboard.regionalEmphasisChart(shares, domain: openingYears))]
+        let notes = SourceProvenanceData(index: try bundledIndex(), scopeVolumeIds: volumes).shareByDecade(in: openingYears)
+        // The volume for 1870 prints no source notes, and its page says so.
+        #expect(notes.isEmpty == (subseries == "1870"))
+        if !notes.isEmpty { charts.append(try scan(SourceProvenanceDashboard.provenanceMixChart(notes, domain: openingYears))) }
+        for scan in charts {
+            // Swift Charts draws a bar over seven tenths of the years it's given, here eight of the axis's ten: 746 of the
+            // plot's 1,330 pixels, measured on an iPhone 17 under iOS 27.0.
+            #expect((600...900).contains(scan.columns) && scan.worstHole == 0, "\(subseries): \(scan)")
+        }
+    }
+
+    /// Row L176, the owner's answer 866. Drawn 370 points wide, as an iPhone 17 draws it.
+    @Test("On an iPhone the regions' bars have room, where a legend of the names under them left the tallest a sliver")
+    @MainActor func theRegionsBarsHaveRoom() throws {
+        let totals = try Self.regions(of: nil).regionTotals
+        let withLegend = try Self.tallestBar(SeriesGeographyDashboard.regionTotalsBars(totals, hasLegend: true))
+        let without = try Self.tallestBar(SeriesGeographyDashboard.regionTotalsBars(totals, hasLegend: false))
+        #expect(without >= 80, "\(without) points, and \(withLegend) with the legend")
+        #expect(withLegend < 40, "the legend leaves room now, \(withLegend) points of it, and an iPhone could have it back")
+    }
+
+    /// The longest unbroken run of chart colour in any column of `chart`, in points.
+    @MainActor
+    private static func tallestBar(_ chart: some View) throws -> Int {
+        let image = try RenderedText.image(of: chart, width: 370, scale: 2)
+        let pixels = try RenderedText.pixels(of: image)
+        var tallest = 0
+        for x in 0..<image.width {
+            var run = 0
+            for y in 0..<image.height {
+                let i = (y * image.width + x) * 4
+                let channels = (0..<3).map { Int(pixels[i + $0]) }
+                run = (channels.max() ?? 0) - (channels.min() ?? 0) >= 40 ? run + 1 : 0
+                tallest = max(tallest, run)
+            }
+        }
+        return tallest / 2
+    }
+
+    /// The bundled volumes' regions, or some of the volumes'.
+    private static func regions(of volumes: Set<String>?) throws -> SeriesGeographyData {
+        let tags = try JSONDecoder().decode([TagTaxonomyEntry].self, from: Data(contentsOf: try #require(
+            appBundledURL(forResource: "volume-tag-taxonomy", withExtension: "json"))))
+        return SeriesGeographyData(
+            entries: try testManifestEntries().filter { volumes?.contains($0.volumeId) ?? true },
+            placeRegions: Dictionary(tags.filter { $0.category == "places" }
+                .map { ($0.slug, GeographicRegion.from(subcategory: $0.subcategory)) }, uniquingKeysWith: { first, _ in first }))
     }
 
     /// What the tests above cannot reach, read from the dashboard's source: the card draws the
@@ -846,8 +925,9 @@ struct SourceProvenanceDataTests {
         #expect(Self.calls(in: source, opening: "data.shareByDecade(") == ["in:domain,excluding:hiddenCategories"])
         #expect(Self.calls(in: source, opening: "Self.provenanceMixChart(") == ["shares,domain:domain"])
         #expect(Self.calls(in: source, opening: "ChartInspectorAdapters.provenanceMixTable(") == ["shares"])
-        // The file's one area chart is the static one.
-        #expect(source.components(separatedBy: "AreaMark(").count - 1 == 1)
+        // The file's one chart of shares is the static one.
+        #expect(source.components(separatedBy: "SeriesDecadeChart.share(").count - 1 == 1)
+        #expect(!source.contains("AreaMark("))
         #expect(source.components(separatedBy: "static func provenanceMixChart(").count - 1 == 1)
         // The rows a table lists are the rows VoiceOver is given.
         #expect(Self.calls(in: source, opening: "let listed = Set(") == ["SourceProvenanceData.listed(shares).map(\\.id)"])

@@ -26,12 +26,14 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — Analytics SA-2: initial implementation
+///   1.1 — 2026-12-23 (row L176, the owner's answer 839): what the page's introduction claims, over the shipped volumes
 struct SeriesGeographyDataTests {
 
     // MARK: - Fixtures
 
     /// Builds a manifest entry with just the fields `SeriesGeographyData`
-    /// reads (tags + date range); all others are neutral.
+    /// reads (tags, and a date range that gives the volume its years, since its
+    /// title and its subseries give none); all others are neutral.
     private func entry(
         id: String,
         earliest: String?,
@@ -41,7 +43,7 @@ struct SeriesGeographyDataTests {
         VolumeManifestEntry(
             volumeId: id,
             filename: "\(id).xml",
-            subseries: "1969-76",
+            subseries: "sideloaded",
             title: "Title \(id)",
             dateRange: DateRange(earliest: earliest, latest: latest),
             publicationDate: nil,
@@ -90,7 +92,7 @@ struct SeriesGeographyDataTests {
 
     // MARK: - Coverage decade bucketing
 
-    @Test("coverageDecade floors the coverage midpoint to a decade")
+    @Test("coverageDecade floors the middle year a volume covers to a decade")
     func decadeBucketing() {
         // 1946–1952 → midpoint 1949 → 1940s.
         #expect(SeriesGeographyData.coverageDecade(
@@ -299,5 +301,65 @@ struct SeriesGeographyDataTests {
         #expect(data.regionShareByDecade.isEmpty)
         #expect(data.regionTotals.isEmpty)
         #expect(data.topCountries.isEmpty)
+    }
+
+    // MARK: - The shipped volumes
+
+    /// The regions of the volumes that ship, by the tags that ship.
+    private static func shipped() throws -> SeriesGeographyData {
+        let url = try #require(appBundledURL(forResource: "volume-tag-taxonomy", withExtension: "json"))
+        let tags = try JSONDecoder().decode([TagTaxonomyEntry].self, from: Data(contentsOf: url))
+        let places = Dictionary(tags.filter { $0.category == "places" }
+            .map { ($0.slug, GeographicRegion.from(subcategory: $0.subcategory)) }, uniquingKeysWith: { first, _ in first })
+        return SeriesGeographyData(entries: try testManifestEntries(), placeRegions: places)
+    }
+
+    /// Row L176. A band with no point in a decade left a white hole in the chart: every region but Europe in the 1990s, whose
+    /// one volume is START I's, and South and Central Asia before the 1910s.
+    @Test("bundled manifest: the stacked chart has a row for every region in every decade, and only the zeros are added")
+    func theStackHasNoHole() throws {
+        let listed = try Self.shipped().regionShareByDecade(in: 1861...1993)
+        let bands = SeriesGeographyData.stacked(listed)
+        let decades = Dictionary(grouping: bands, by: \.decade)
+        #expect(Set(decades.keys) == Set(listed.map(\.decade)) && decades.count >= 13)
+        for (decade, rows) in decades {
+            #expect(rows.map(\.region) == GeographicRegion.ordered, "\(decade)")
+            #expect(abs(rows.reduce(0) { $0 + $1.share } - 1) < 1e-9, "\(decade)")
+        }
+        #expect(bands.map(\.decade) == bands.map(\.decade).sorted())
+        #expect(bands.filter { $0.share > 0 } == listed, "the rows with a volume are those the tables list, in their order")
+        #expect(bands.contains { $0.decade == 1990 && $0.region == .nearEast && $0.share == 0 })
+        #expect(bands.contains { $0.decade == 1900 && $0.region == .southCentralAsia && $0.share == 0 })
+    }
+
+    // MARK: - The introduction's claims
+
+    /// The page said that early volumes concentrate on Europe and the Western Hemisphere and that postwar ones "widen into
+    /// Asia", where East Asia has about a quarter of the 1910s and 17% of the 1950s (row L176, the owner's answer 839). What
+    /// it says now is read here from the volumes and the tags that ship, so a new volume that makes it false fails this.
+    @Test("bundled manifest: the introduction's claims on how the regions' shares moved hold of the shipped volumes")
+    func introductionHoldsOfTheShippedVolumes() throws {
+        let data = try Self.shipped()
+        let shares = Dictionary(grouping: data.regionShareByDecade, by: \.decade)
+            .mapValues { Dictionary($0.map { ($0.region, $0.share) }, uniquingKeysWith: +) }
+        let decades = shares.keys.sorted()
+        #expect(decades.first == 1860 && decades.count >= 13, "\(decades)")
+        func share(_ region: GeographicRegion, _ decade: Int) -> Double { shares[decade]?[region] ?? 0 }
+        let table = decades.map { decade in
+            "\(decade)s: " + GeographicRegion.ordered.map { "\($0.displayName) \(Int((share($0, decade) * 100).rounded()))" }
+                .joined(separator: ", ")
+        }.joined(separator: "\n")
+
+        // "Europe has the largest share in most decades." The bureaus' regions, since "Other" isn't a place.
+        let bureaus = GeographicRegion.ordered.filter { $0 != .other }
+        let europes = decades.count { decade in bureaus.allSatisfy { share($0, decade) <= share(.europe, decade) } }
+        #expect(europes * 2 > decades.count, "Europe leads \(europes) of \(decades.count) decades\n\(table)")
+        // "East Asia’s is highest in the 1910s."
+        #expect(decades.allSatisfy { share(.eastAsiaPacific, $0) <= share(.eastAsiaPacific, 1910) }, "\(table)")
+        // "After World War II, the shares of the Near East, South and Central Asia, and Africa grow."
+        for region in [GeographicRegion.nearEast, .southCentralAsia, .subSaharanAfrica] {
+            func mean(_ years: [Int]) -> Double { years.reduce(0) { $0 + share(region, $1) } / Double(years.count) }
+            #expect(mean([1950, 1960, 1970, 1980]) > mean([1910, 1920, 1930]) * 1.2, "\(region.displayName)\n\(table)")
+        }
     }
 }

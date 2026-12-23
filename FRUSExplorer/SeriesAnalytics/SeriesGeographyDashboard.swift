@@ -54,6 +54,13 @@ import Charts
 ///   1.9 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///          verb or pronoun a count governs agrees with it (the owner's answer 668); and the caveat's lone `%` is
 ///          doubled, where "totals 100%." drew as "totals 100."
+///   1.10 — 2026-12-23 (row L176): the regions' chart draws a zero for a region with no volume in a decade
+///          (`SeriesGeographyData.stacked(_:)`), where its band ended and left a white hole. And a line under it, and in its
+///          files, says how many volumes the last decade has until it has five (`LastDecade`, the owner's answer 865)
+///   1.11 — 2026-12-23 (row L176, the owner's answer 866): the chart by decade draws every decade that the years chosen
+///          touch, the 1860s among them, and says so where the reader's own years cut one (`SeriesDecades`); and where it
+///          has one decade it draws a bar, where it was blank. The caption over the regions' bars no longer says "across the
+///          whole series", which it said under any scope; and on an iPhone those bars have no legend to repeat their names
 struct SeriesGeographyDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead
@@ -175,7 +182,7 @@ struct SeriesGeographyDashboard: View {
     /// A short framing paragraph above the charts.
     private var intro: some View {
         Text(String(localized: "series.geography.intro",
-                    defaultValue: "Where in the world does Foreign Relations of the United States look? Every volume carries editorial place tags, which map roughly to the State Department’s six regional bureaus. These charts show how the series’ geographic emphasis shifted over time. Early volumes concentrate on Europe and the Western Hemisphere. Postwar volumes widen into Asia, the Near East, and Africa. The charts also show which regions and countries the series covers most."))
+                    defaultValue: "Where in the world does Foreign Relations of the United States look? The Office of the Historian tags volumes with the places they cover, and the app groups those by the State Department’s six regional bureaus. These charts show how the series’ geographic emphasis shifted over time. Europe has the largest share in most decades. East Asia’s is highest in the 1910s. After World War II, the shares of the Near East, South and Central Asia, and Africa grow. The charts also show which regions and countries the series covers most."))
             .font(.callout)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -197,7 +204,8 @@ struct SeriesGeographyDashboard: View {
                 yearStart = SeriesChartKind.floorYear
                 yearEnd = Self.defaultEnd
                 scope = .whole
-            }
+            },
+            resetsVolumes: true
         )
     }
 
@@ -207,12 +215,16 @@ struct SeriesGeographyDashboard: View {
     /// decade, over coverage decades. The anchor chart.
     private var regionTrendChart: some View {
         let domain = effectiveDomain(userStart: yearStart, userEnd: yearEnd, kind: .coverage)
+        let data = self.data
         let shares = data.regionShareByDecade(in: domain)
+        let lastDecade = data.lastDecade(in: domain), decades = SeriesDecades(shares.map(\.decade), for: domain)
         return chartCard(
             title: String(localized: "series.geography.trend.title",
                           defaultValue: "Regional emphasis over time"),
             caption: String(localized: "series.geography.trend.caption",
-                            defaultValue: "Each decade’s volumes divided among the regions they cover. A volume spanning several regions splits evenly between them, so every decade totals 100%. A volume’s decade is set by the midpoint of its coverage."),
+                            defaultValue: "Each decade’s volumes divided among the regions they cover. A volume spanning several regions splits evenly between them, so every decade totals 100%. Each volume counts in one decade, by the middle year it covers."),
+            notes: [decades.holdYearsOutside ? PersonAnalyticsCopy.wholeDecadesNote(outside: domain) : nil,
+                    lastDecade?.note(isScoped: scope.isNarrowed)].compactMap { $0 },
             inspector: ChartInspectorAdapters.regionTrendTable(shares),
             provenance: SeriesAnalyticsExport.geography(
                 figureTitle: String(localized: "series.geography.trend.title",
@@ -220,49 +232,54 @@ struct SeriesGeographyDashboard: View {
                 axisLabel: String(localized: "series.export.axis.regionTrend",
                                   defaultValue: "By coverage decade, share of volumes"),
                 scopeLabel: scope.label, yearRange: yearStart...yearEnd,
-                catalog: seriesCatalog, figure: .regionTrend),
+                catalog: seriesCatalog, figure: .regionTrend, lastDecade: lastDecade,
+                decadesAreCut: decades.holdYearsOutside),
             figureHeight: 280
         ) {
-            Chart {
-                ForEach(shares) { point in
-                    AreaMark(
-                        x: .value(
-                            String(localized: "series.geography.trend.x", defaultValue: "Coverage decade"),
-                            point.decade
-                        ),
-                        y: .value(
-                            String(localized: "series.geography.trend.y", defaultValue: "Share of volumes"),
-                            point.share
-                        )
-                    )
-                    .foregroundStyle(by: .value(
-                        String(localized: "series.geography.region.legend", defaultValue: "Region"),
-                        point.region.displayName
-                    ))
-                    .accessibilityLabel(Text(String(
-                        localized: "series.geography.trend.a11y.label",
-                        defaultValue: "\(point.region.displayName), \(String(point.decade))s"
-                    )))
-                    .accessibilityValue(Text(point.share, format: FloatingPointFormatStyle<Double>.Percent.percent.precision(.fractionLength(0))))
-                }
-            }
-            .chartForegroundStyleScale(domain: GeographicRegion.ordered.map(\.displayName))
-            .chartXScale(domain: domain.lowerBound...domain.upperBound)
-            .chartYScale(domain: 0...1)
-            .chartXAxis {
-                AxisMarks { value in
-                    AxisGridLine()
-                    AxisTick()
-                    AxisValueLabel(format: SeriesChartKind.yearAxisFormat)
-                }
-            }
-            .chartYAxis {
-                AxisMarks(format: FloatingPointFormatStyle<Double>.Percent.percent.precision(.fractionLength(0)))
-            }
-            .chartXAxisLabel(String(localized: "series.geography.trend.x", defaultValue: "Coverage decade"))
-            .chartYAxisLabel(String(localized: "series.geography.trend.y", defaultValue: "Share of volumes"))
-            .frame(height: 280)
+            Self.regionalEmphasisChart(shares, domain: domain)
         }
+    }
+
+    /// The trend chart itself: one band for each region over the decades, or one bar of the regions' shares where there's one
+    /// decade (`SeriesDecades.isOne`). Static and internal so a test draws the chart the card shows.
+    ///
+    /// Every region has a row in every decade, a zero where it has no volume, so that the stack has no hole in it
+    /// (`SeriesGeographyData.stacked(_:)`). VoiceOver is given the rows that the table lists.
+    ///
+    /// - Parameters:
+    ///   - shares: `SeriesGeographyData.regionShareByDecade(in:)`'s rows.
+    ///   - domain: The years chosen.
+    static func regionalEmphasisChart(_ shares: [SeriesGeographyData.RegionDecadeShare],
+                                      domain: ClosedRange<Int>) -> some View {
+        let decades = SeriesDecades(shares.map(\.decade), for: domain)
+        return Chart {
+            ForEach(SeriesGeographyData.stacked(shares)) { point in
+                SeriesDecadeChart.share(
+                    point.share, of: point.decade,
+                    x: String(localized: "series.geography.trend.x", defaultValue: "Coverage decade"),
+                    y: String(localized: "series.geography.trend.y", defaultValue: "Share of volumes"), in: decades)
+                .foregroundStyle(by: .value(
+                    String(localized: "series.geography.region.legend", defaultValue: "Region"),
+                    point.region.displayName
+                ))
+                .accessibilityLabel(Text(String(
+                    localized: "series.geography.trend.a11y.label",
+                    defaultValue: "\(point.region.displayName), \(String(point.decade))s"
+                )))
+                .accessibilityValue(Text(point.share, format: FloatingPointFormatStyle<Double>.Percent.percent.precision(.fractionLength(0))))
+                .accessibilityHidden(point.share == 0)
+            }
+        }
+        .chartForegroundStyleScale(domain: GeographicRegion.ordered.map(\.displayName))
+        .chartXScale(domain: decades.axis)
+        .chartYScale(domain: 0...1)
+        .chartXAxis { SeriesDecadeChart.axis(decades) }
+        .chartYAxis {
+            AxisMarks(format: FloatingPointFormatStyle<Double>.Percent.percent.precision(.fractionLength(0)))
+        }
+        .chartXAxisLabel(String(localized: "series.geography.trend.x", defaultValue: "Coverage decade"))
+        .chartYAxisLabel(String(localized: "series.geography.trend.y", defaultValue: "Share of volumes"))
+        .seriesChartHeight(280)
     }
 
     // MARK: - Chart 2: Overall regional emphasis
@@ -274,7 +291,7 @@ struct SeriesGeographyDashboard: View {
             title: String(localized: "series.geography.totals.title",
                           defaultValue: "Overall regional emphasis"),
             caption: String(localized: "series.geography.totals.caption",
-                            defaultValue: "How many volumes touch each region across the whole series. A volume that covers several regions counts once in each, so these totals overlap."),
+                            defaultValue: "How many volumes touch each region. A volume that covers several regions counts once in each, so these totals overlap."),
             inspector: ChartInspectorAdapters.regionTotalsTable(data.regionTotals),
             provenance: SeriesAnalyticsExport.geography(
                 figureTitle: String(localized: "series.geography.totals.title",
@@ -284,37 +301,50 @@ struct SeriesGeographyDashboard: View {
                 scopeLabel: scope.label, yearRange: nil, catalog: seriesCatalog, figure: .regionTotals),
             figureHeight: 260
         ) {
-            Chart {
-                ForEach(data.regionTotals) { total in
-                    BarMark(
-                        x: .value(
-                            String(localized: "series.geography.totals.x", defaultValue: "Region"),
-                            total.region.displayName
-                        ),
-                        y: .value(
-                            String(localized: "series.geography.totals.y", defaultValue: "Volumes"),
-                            total.volumeCount
-                        )
-                    )
-                    .foregroundStyle(by: .value(
-                        String(localized: "series.geography.region.legend", defaultValue: "Region"),
-                        total.region.displayName
-                    ))
-                    .accessibilityLabel(Text(total.region.displayName))
-                    .accessibilityValue(Text(total.volumeCount, format: .number))
-                }
-            }
-            .chartForegroundStyleScale(domain: GeographicRegion.ordered.map(\.displayName))
-            .chartXAxis {
-                AxisMarks { value in
-                    AxisValueLabel(orientation: .vertical)
-                    AxisTick()
-                }
-            }
-            .chartXAxisLabel(String(localized: "series.geography.totals.x", defaultValue: "Region"))
-            .chartYAxisLabel(String(localized: "series.geography.totals.y", defaultValue: "Volumes"))
-            .frame(height: 260)
+            Self.regionTotalsBars(data.regionTotals, hasLegend: !isCompactWidth)
         }
+    }
+
+    /// The bars themselves, one for each region with its name under it. Static and internal so a test draws the bars the card
+    /// shows.
+    ///
+    /// - Parameters:
+    ///   - totals: `SeriesGeographyData.regionTotals`.
+    ///   - hasLegend: Whether the names stand in a legend too. On an iPhone it took four lines of the chart's 260 points, and
+    ///     the names under the bars most of the rest: the tallest bar was 16 points high, with the axis's four numbers printed
+    ///     over each other (row L176, the owner's answer 866).
+    static func regionTotalsBars(_ totals: [SeriesGeographyData.RegionTotal], hasLegend: Bool) -> some View {
+        Chart {
+            ForEach(totals) { total in
+                BarMark(
+                    x: .value(
+                        String(localized: "series.geography.totals.x", defaultValue: "Region"),
+                        total.region.displayName
+                    ),
+                    y: .value(
+                        String(localized: "series.geography.totals.y", defaultValue: "Volumes"),
+                        total.volumeCount
+                    )
+                )
+                .foregroundStyle(by: .value(
+                    String(localized: "series.geography.region.legend", defaultValue: "Region"),
+                    total.region.displayName
+                ))
+                .accessibilityLabel(Text(total.region.displayName))
+                .accessibilityValue(Text(total.volumeCount, format: .number))
+            }
+        }
+        .chartForegroundStyleScale(domain: GeographicRegion.ordered.map(\.displayName))
+        .chartLegend(hasLegend ? .automatic : .hidden)
+        .chartXAxis {
+            AxisMarks { value in
+                AxisValueLabel(orientation: .vertical)
+                AxisTick()
+            }
+        }
+        .chartXAxisLabel(String(localized: "series.geography.totals.x", defaultValue: "Region"))
+        .chartYAxisLabel(String(localized: "series.geography.totals.y", defaultValue: "Volumes"))
+        .seriesChartHeight(260)
     }
 
     // MARK: - Chart 3: Most-covered countries
@@ -326,7 +356,7 @@ struct SeriesGeographyDashboard: View {
             title: String(localized: "series.geography.countries.title",
                           defaultValue: "Most-covered countries"),
             caption: String(localized: "series.geography.countries.caption",
-                            defaultValue: "The individual place tags carried by the most volumes — the concrete detail behind the regional picture."),
+                            defaultValue: "The countries and other places tagged on the most volumes."),
             inspector: ChartInspectorAdapters.topCountriesTable(
                 data.topCountries,
                 displayName: { displayName(forSlug: $0) }
@@ -376,7 +406,7 @@ struct SeriesGeographyDashboard: View {
                 }
             }
             .chartXAxisLabel(String(localized: "series.geography.countries.x", defaultValue: "Volumes"))
-            .frame(height: CGFloat(max(data.topCountries.count, 1)) * 24 + 40)
+            .seriesChartHeight(CGFloat(max(data.topCountries.count, 1)) * 24 + 40)
         }
     }
 
@@ -384,26 +414,26 @@ struct SeriesGeographyDashboard: View {
 
     /// A footer stating the honest limits of the geographic metadata.
     private var caveats: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        // The catalog's own counts, whatever the scope: a scope's were called "27 of the 27 cataloged volumes" (row L176).
+        let catalog = scope.isNarrowed ? SeriesGeographyData(entries: entries, placeRegions: placeRegions) : data
+        return VStack(alignment: .leading, spacing: 6) {
             Text(String(localized: "series.geography.caveats.title", defaultValue: "About these figures"))
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.secondary)
             if let label = scope.label {
-                Text(String(format: String(localized: "series.caveats.scope %@",
-                                           defaultValue: "Scoped to the %@ subseries — reset the scope above for the whole series."),
-                            label))
+                Text(SeriesAnalyticsCopy.scopeLine(label))
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             // R-3: the ratio is the data's own `volumesWithAnyRegion` over `totalVolumes`. Worded
             // as what it measures — a tag that MAPS to a region — not "carries a place tag".
-            Text(CountCopy.phrase(data.volumesWithAnyRegion,
+            Text(CountCopy.phrase(catalog.volumesWithAnyRegion,
                                   one: String(localized: "series.geography.caveats.body.v2.one",
                                               defaultValue: "Place tags are editorial tags on the volume, not on the document. A volume touches a region if it carries a place tag that maps to that region. These are volume counts, not document counts, and a volume commonly spans several regions. The stacked chart splits each volume across its regions. A volume covering three regions contributes a third to each, so every decade totals 100%%. The overall bars work differently: they count a multi-region volume once in every region it touches. Regions roughly follow the State Department’s six current regional bureaus, with dependencies and territories folded into “Other.” %1$@ of %2$@ carries a place tag that maps to a region. These figures cover the volumes the app currently catalogs, so the newest volumes may not appear yet."),
                                   many: String(localized: "series.geography.caveats.body.v2.many",
                                                defaultValue: "Place tags are editorial tags on the volume, not on the document. A volume touches a region if it carries a place tag that maps to that region. These are volume counts, not document counts, and a volume commonly spans several regions. The stacked chart splits each volume across its regions. A volume covering three regions contributes a third to each, so every decade totals 100%%. The overall bars work differently: they count a multi-region volume once in every region it touches. Regions roughly follow the State Department’s six current regional bureaus, with dependencies and territories folded into “Other.” %1$@ of %2$@ carry a place tag that maps to a region. These figures cover the volumes the app currently catalogs, so the newest volumes may not appear yet."),
-                                  then: [CountCopy.phrase(data.totalVolumes,
+                                  then: [CountCopy.phrase(catalog.totalVolumes,
                                                           one: String(localized: "series.geography.caveats.volumes.one",
                                                                       defaultValue: "the %@ cataloged volume"),
                                                           many: String(localized: "series.geography.caveats.volumes.many",
@@ -421,10 +451,9 @@ struct SeriesGeographyDashboard: View {
     /// available (e.g. `AppState` absent). Never a crash.
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(String(localized: "series.geography.empty.title", defaultValue: "No geographic data"))
+            Text(SeriesAnalyticsCopy.noDataTitle(.geography))
                 .font(.headline)
-            Text(String(localized: "series.geography.empty.message",
-                        defaultValue: "The bundled volume manifest or place-tag taxonomy is unavailable in this context."))
+            Text(SeriesAnalyticsCopy.noData(.geography))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -449,6 +478,7 @@ struct SeriesGeographyDashboard: View {
     private func chartCard<Content: View>(
         title: String,
         caption: String,
+        notes: [String] = [],
         inspector: ChartInspectorData?,
         provenance: AnalyticsProvenance,
         figureHeight: CGFloat = 300,
@@ -457,6 +487,7 @@ struct SeriesGeographyDashboard: View {
         SeriesChartCard(
             title: title,
             caption: caption,
+            notes: notes,
             inspector: inspector,
             onInspect: { inspectorData = $0 },
             controls: {

@@ -116,8 +116,10 @@ struct PersonCoMentionNetworkTests {
         #expect(ego.totalPartnerCount == PersonCoMentionNetwork.partnerLimit + 1)
         let partners = PersonCoMentionNetwork.partners(of: ego.nodes, focusRollupId: 1)
         #expect(PersonCoMentionNetwork.capApplied(partnerCount: partners.count, totalPartnerCount: ego.totalPartnerCount))
-        #expect(PersonCoMentionNetwork.capDisclosure(partnerCount: partners.count, totalPartnerCount: ego.totalPartnerCount)
-                == "Showing the top 24 co-mentioned people (of 25+) by shared-document count.")
+        // Thirty share a document and the probe stops at 25, so the sentence gives no total (the owner's answer 838).
+        #expect(PersonCoMentionNetwork.capDisclosure(partnerCount: partners.count)
+                == "These are the 24 people who share the most documents with the focus person. There are more. A thicker line "
+                + "means more documents that name both people.")
     }
 
     @Test("The edges join the ego's people alone, weighted by the documents each pair shares")

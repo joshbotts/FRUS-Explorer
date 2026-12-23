@@ -154,21 +154,18 @@ public enum PersonCoMentionNetwork {
         totalPartnerCount > partnerCount
     }
 
-    /// The footer sentence shown while the cap applies (#1385): "Showing the top 24 co-mentioned
-    /// people (of 25+) by shared-document count."
+    /// The footer sentence shown while the cap applies: "These are the 24 people who share the most documents with the
+    /// focus person. There are more. …"
     ///
-    /// `totalPartnerCount` is the probe's lower bound, so here it always reads `partnerLimit + 1`
-    /// and the "+" is the whole of what the view knows: that there are more.
+    /// It gives no total. The probe asks for one person past the cap and stops, so all it knows is that there are more, and
+    /// until row L176 the sentence said "of 25+" of everyone, Kissinger's 3,515 included (the owner's answer 838).
     ///
-    /// - Parameters:
-    ///   - partnerCount: The partners shown.
-    ///   - totalPartnerCount: The probe's count.
-    public static func capDisclosure(partnerCount: Int, totalPartnerCount: Int) -> String {
+    /// - Parameter partnerCount: The partners shown.
+    public static func capDisclosure(partnerCount: Int) -> String {
         CountCopy.phrase(partnerCount,
                          one: String(localized: "personCoMention.cap.disclosed.one",
-                                     defaultValue: "Showing the top %1$@ co-mentioned person (of %2$@+) by shared-document count."),
+                                     defaultValue: "This is the person who shares the most documents with the focus person. There are more. A thicker line means more documents that name both people."),
                          many: String(localized: "personCoMention.cap.disclosed.many",
-                                      defaultValue: "Showing the top %1$@ co-mentioned people (of %2$@+) by shared-document count."),
-                         then: [totalPartnerCount.formatted()])
+                                      defaultValue: "These are the %@ people who share the most documents with the focus person. There are more. A thicker line means more documents that name both people."))
     }
 }

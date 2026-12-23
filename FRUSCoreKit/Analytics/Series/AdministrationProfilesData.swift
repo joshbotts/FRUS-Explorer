@@ -416,7 +416,8 @@ public struct AdministrationProfilesData: Sendable {
     public let profiles: [Profile]
 
     /// Per-administration volume breakdowns, keyed by administration id; each
-    /// array is sorted by `documentCount` descending.
+    /// array is sorted by `documentCount` descending, and holds the volumes that the
+    /// administration's `volumeCount` counts: under the current toggle, none with no document.
     public let volumeShares: [String: [VolumeShare]]
 
     // MARK: Stats
@@ -545,8 +546,11 @@ public struct AdministrationProfilesData: Sendable {
             let volumes = scopeVolumeIds == nil
                 ? admin.volumes
                 : admin.volumes.filter { scopeVolumeIds!.contains($0.volumeId) }
-            let rows: [VolumeShare] = volumes.map { vol in
+            let rows: [VolumeShare] = volumes.compactMap { vol in
                 let numerator = vol.pointDocs + (includeEditorialNotes ? vol.rangeDocs : 0)
+                // With the toggle off, a volume whose only documents here are dated to a span has none to list. The volume
+                // count has left it out since #791, and the list gave it a row of "0 documents" and "0%" until row L176.
+                guard numerator > 0 else { return nil }
                 let totals = index.volumeTotals[vol.volumeId]
                 let denominator = (totals?.pointDocs ?? 0)
                     + (includeEditorialNotes ? (totals?.rangeDocs ?? 0) : 0)

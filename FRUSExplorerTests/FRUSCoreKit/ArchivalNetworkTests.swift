@@ -153,17 +153,18 @@ struct ArchivalNetworkBuilderTests {
         #expect(zero.sharedDocumentCount == 0)
         #expect(counted.sharedDocumentCount == 7)
 
-        let unknownText = ArchivalNetworkBuilder.cardDetail(for: unknown, in: graph, usage: index)
-        #expect(!unknownText.contains("0 documents"), "\(unknownText)")
-        #expect(unknownText.contains("No document source note resolves to this collection"),
-                "\(unknownText)")
-        let zeroText = ArchivalNetworkBuilder.cardDetail(for: zero, in: graph, usage: index)
-        #expect(zeroText.contains("jointly supplied 0 documents"), "\(zeroText)")
-        let countedText = ArchivalNetworkBuilder.cardDetail(for: counted, in: graph, usage: index)
-        #expect(countedText.contains("jointly supplied 7 documents"), "\(countedText)")
-        #expect(countedText.contains("the smaller of their two document counts"),
-                "the sentence must describe the measure, not read as a sum: \(countedText)")
-        #expect(!countedText.contains("together they supplied"), "\(countedText)")
+        // The words are the owner's (row L176, answer 834): the card said that the two "jointly supplied" their documents,
+        // and no document is counted for both.
+        let us = Locale(identifier: "en_US")
+        let cited = "Both this collection and S/P – NSC Files: Lot 62 D 1 are cited in 2 volumes. "
+        let how = ": for each of those volumes, the app takes the smaller of the two collections’ document counts, and adds these "
+            + "up. No document is counted for both."
+        #expect(ArchivalNetworkBuilder.cardDetail(for: unknown, in: graph, usage: index, locale: us)
+                == cited + "The app matched no document to this collection, so it can’t count their shared documents.")
+        #expect(ArchivalNetworkBuilder.cardDetail(for: zero, in: graph, usage: index, locale: us)
+                == cited + "Their shared documents come to 0" + how)
+        #expect(ArchivalNetworkBuilder.cardDetail(for: counted, in: graph, usage: index, locale: us)
+                == cited + "Their shared documents come to 7" + how)
     }
 
     /// When the FOCUS has no usage row, no partner has a joint count, and the sentence names the
@@ -179,8 +180,8 @@ struct ArchivalNetworkBuilderTests {
         let node = try #require(graph.nodes.first { $0.id == "p" })
         #expect(node.sharedDocumentCount == nil)
         let text = ArchivalNetworkBuilder.cardDetail(for: node, in: graph, usage: index)
-        #expect(text.contains("No document source note resolves to Whitman File"), "\(text)")
-        #expect(!text.contains("0 documents"), "\(text)")
+        #expect(text == "Both this collection and Whitman File are cited in 2 volumes. The app matched no document to Whitman File, "
+            + "so it can’t count their shared documents.")
     }
 
     /// The class branch: a class square's own row always exists, so its joint count is unknown
@@ -196,14 +197,21 @@ struct ArchivalNetworkBuilderTests {
             ("f", [0, 1], [10, 10]),
             (ArchivalCollectionsData.umbrellaCollectionId, [0, 1], [900, 900]),
         ], classes: [("763.72", [0, 1], [40, 3])])
-        func classNode(_ focus: AuthorityCollectionRecord) throws -> ArchivalNetworkNode {
+        func classNode(_ focus: AuthorityCollectionRecord) throws -> (node: ArchivalNetworkNode, card: String) {
             let graph = ArchivalNetworkBuilder.graph(
                 focus: focus, in: [focus, umbrella], usage: index, measure: .sharedVolumes,
                 minimumRelativeStrength: 0, expansion: .decimalClasses)
-            return try #require(graph.nodes.first { $0.kind == .centralFileClass })
+            let node = try #require(graph.nodes.first { $0.kind == .centralFileClass })
+            return (node, ArchivalNetworkBuilder.cardDetail(for: node, in: graph, usage: index))
         }
-        #expect(try classNode(counted).sharedDocumentCount == 13)   // min(10,40) + min(10,3)
-        #expect(try classNode(uncounted).sharedDocumentCount == nil)
+        #expect(try classNode(counted).node.sharedDocumentCount == 13)   // min(10,40) + min(10,3)
+        #expect(try classNode(uncounted).node.sharedDocumentCount == nil)
+        // A square is a class, and no collection, so its card doesn't call it one (row L176).
+        #expect(try classNode(counted).card == "Both this class and Focus are cited in 2 volumes. Their shared documents come to 13: "
+            + "for each of those volumes, the app takes the smaller of their two document counts, and adds these up. No document is "
+            + "counted for both.")
+        #expect(try classNode(uncounted).card == "Both this class and Uncounted Focus are cited in 2 volumes. The app matched no "
+            + "document to Uncounted Focus, so it can’t count their shared documents.")
     }
 
     /// Without the usage index nothing is counted, and the sentence says why rather than blaming
@@ -218,21 +226,21 @@ struct ArchivalNetworkBuilderTests {
         let node = try #require(graph.nodes.first { $0.id == "p" })
         #expect(node.sharedDocumentCount == nil)
         let text = ArchivalNetworkBuilder.cardDetail(for: node, in: graph, usage: nil)
-        #expect(text.contains("could not be loaded"), "\(text)")
-        #expect(!text.contains("0 documents"), "\(text)")
+        #expect(text == "Both this collection and Focus are cited in 2 volumes. The app couldn’t read its document counts, so it "
+            + "can’t count their shared documents.")
     }
 
     /// The export follows the card's rule: an empty cell, never "0" — which the table shows under
     /// the shared-volumes measure, where a node with an unknown count is drawn. The accessibility
-    /// detail's "not counted" is pinned too, but it is a defensive branch: under shared documents a
+    /// detail's "not known" is pinned too, but it is a defensive branch: under shared documents a
     /// node with an unknown count has strength 0 and is never drawn, and under shared volumes the
     /// detail does not read the count, so no node's accessibility value shows it today.
     @Test("The accessibility detail and the export cell leave an unknown count unstated")
     func accessibilityAndExportLeaveUnknownUnstated() {
         #expect(ArchivalEdgeMeasure.sharedDocuments.detail(shared: 13, documents: nil)
-                == "jointly supplied documents not counted")
+                == "shared documents not known")
         #expect(ArchivalEdgeMeasure.sharedDocuments.detail(shared: 13, documents: 0)
-                == "0 documents jointly supplied")
+                == "0 shared documents")
         func node(_ documents: Int?) -> ArchivalNetworkNode {
             ArchivalNetworkNode(id: "n", label: "Whitman File", name: "Whitman File",
                                 kind: .collection, category: .otherInstitution,
@@ -726,15 +734,22 @@ struct ArchivalNetworkBuilderTests {
 
         let tooWeak = graph(.decimalClasses, above: 0.4)
         #expect(tooWeak.nodes.map(\.name) == ["Papers", "Central Files"], "drew \(tooWeak.nodes.map(\.name))")
-        #expect(tooWeak == graph(.collapsed, above: 0.4), "nothing took the circle's place, so nothing was expanded")
+        let plain = graph(.collapsed, above: 0.4)
+        #expect(tooWeak.nodes == plain.nodes && tooWeak.expandedUmbrella == nil && tooWeak.expansion == .collapsed,
+                "nothing took the circle's place, so nothing was expanded")
+        // The dock says why there is no square (row L176, the owner's answer 834).
+        #expect(tooWeak.expansionNotDrawn == .decimalClasses && plain.expansionNotDrawn == .collapsed)
 
         // The class takes the circle's place as soon as the slider lets it in.
         let passing = graph(.decimalClasses, above: 0.2)
         #expect(passing.nodes.map(\.name) == ["Papers", "763.72"], "drew \(passing.nodes.map(\.name))")
         #expect(passing.expandedUmbrella?.id == umbrella.id)
+        #expect(passing.expansionNotDrawn == .collapsed)
 
         // A circle that does not pass the slider itself does not come back in the class's place.
         #expect(graph(.decimalClasses, above: 0.6).nodes.map(\.name) == ["Papers"])
+        #expect(graph(.decimalClasses, above: 0.6).expansionNotDrawn == .decimalClasses, "it says that no class is strong enough")
+        #expect(passing.measure == .sharedVolumes && passing.minimumRelativeStrength == 0.2, "a graph says what it was built with")
     }
 
     @Test("Without the usage index the umbrella cannot expand, and does not pretend to")
@@ -912,8 +927,10 @@ struct ArchivalNetworkBuilderTests {
                     let name = "\(focus.name) | \(measure.rawValue) | \(expansion.rawValue)"
                     if split.classNodeCount > 0 {
                         drawnAsClasses += 1
-                    } else if split == whole {
+                    } else if split.nodes == whole.nodes, split.expandedUmbrella == nil, split.expansion == .collapsed {
                         keptItsCircle.insert(name)
+                        // And the dock says that no class of that kind has a link strong enough (row L176).
+                        #expect(split.expansionNotDrawn == expansion, "\(name) says nothing of the classes it couldn't draw")
                     } else {
                         lost.append(name)
                     }
@@ -1840,9 +1857,9 @@ struct ArchivalNetworkCardNameTests {
         }
     }
 
-    @Test("The selected partner's card: before the sentence's own period, and before a comma")
+    @Test("The selected partner's card: inside a sentence, and before a comma")
     func partnerCard() throws {
-        // An index with no row for the focus, which is what the card's third sentence says.
+        // An index with no row for the focus, which one of the card's sentences says.
         let payload: [String: Any] = [
             "schemaVersion": 1, "generated": "2026-12-22", "volumes": ["v1", "v2"], "volumeNoteCounts": [0, 0],
             "collectionIds": ["lot0"], "classKeys": [String](), "categories": [String](),
@@ -1856,12 +1873,13 @@ struct ArchivalNetworkCardNameTests {
             return ArchivalNetworkBuilder.cardDetail(for: try #require(graph.nodes.first), in: graph, usage: usage)
         }
         for name in Self.names {
+            let cited = "Both this collection and \(name.inside) are cited in 3 volumes. "
             #expect(try detail(name.filed, documents: 31, usage: usage)
-                    == "3 volumes cite both this and \(name.atTheEnd). In those volumes the two jointly supplied 31 documents — for each volume, the smaller of their two document counts, summed.")
+                    == cited + "Their shared documents come to 31: for each of those volumes, the app takes the smaller of the two collections’ document counts, and adds these up. No document is counted for both.")
             #expect(try detail(name.filed, documents: nil, usage: usage)
-                    == "3 volumes cite both this and \(name.atTheEnd). No document source note resolves to \(name.inside), so the documents the two supplied are not counted.")
+                    == cited + "The app matched no document to \(name.inside), so it can’t count their shared documents.")
             #expect(try detail(name.filed, documents: nil, usage: nil)
-                    == "3 volumes cite both this and \(name.atTheEnd). The documents they supplied are not counted, because the document-usage index could not be loaded.")
+                    == cited + "The app couldn’t read its document counts, so it can’t count their shared documents.")
         }
     }
 }
@@ -1911,7 +1929,7 @@ struct ArchivalNetworkNodeCardTests {
     ]
 
     /// The detail sentence under the card: the counted one, as a partner of Whitman File gets it.
-    static let detail = "2 volumes cite both this and Whitman File. In those volumes the two jointly supplied 31 documents — for each volume, the smaller of their two document counts, summed."
+    static let detail = "Both this collection and Whitman File are cited in 2 volumes. Their shared documents come to 31: for each of those volumes, the app takes the smaller of the two collections’ document counts, and adds these up. No document is counted for both."
 
     /// A card for `name` with the three actions.
     private func card(_ name: String, isCompact: Bool,
@@ -2051,6 +2069,9 @@ struct ArchivalNetworkNodeCardTests {
         let detail = ArchivalNetworkBuilder.cardDetail(for: node, in: g, usage: nil)
         #expect(detail.contains(cut), "\(detail)")
         #expect(detail.count < 400, "\(detail.count) characters")
+        // A saved table's line cuts it too, and its title gives it whole (row L176).
+        let statement = ArchivalAnalyticsExport.network(g)
+        #expect(statement.figureTitle.hasSuffix(longName) && statement.extraCaveats.last?.contains(cut) == true)
     }
 }
 

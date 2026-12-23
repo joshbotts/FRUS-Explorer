@@ -16,8 +16,7 @@ import Foundation
 
 // MARK: - PersonAnalyticsExport
 
-/// The methods statement Person Analytics stamps on each chart's export, and the caveat a decade-grained share
-/// trajectory adds.
+/// The methods statement Person Analytics stamps on each chart's export.
 ///
 /// The view passes each chart's title, the period grain and value mode it shows, and what its screen holds: the scope,
 /// the volumes indexed and the year range.
@@ -36,6 +35,10 @@ import Foundation
 ///          `plate(...)`) in place of the method block, which the CSV keeps
 ///   1.4 — 2026-12-21 (row L169, the owner's answer 738): a figure's scope line gives a name that ends in a period no
 ///          second one
+///   1.5 — 2026-12-23 (row L176, the owner's answer 838): says that few volumes tag people for the years before 1952,
+///          where the years reach back that far; `decadeShareCaveat` is gone, since a decade's share is its own now and
+///          the table's columns give it. A chart by decade whose years cut one says that it counts whole decades
+///          (`decadesAreCut`)
 public enum PersonAnalyticsExport {
 
     /// Which of Person Analytics' two figures a statement is printed under, with what its short plate says of it (row
@@ -50,9 +53,9 @@ public enum PersonAnalyticsExport {
 
     /// The methods statement for a Person Analytics export.
     ///
-    /// Carries the caveat that distinguishes this view from Corpus Analytics: person mentions are counted over **dated
-    /// documents only**, with no volume-start-year fallback, so a Person figure and a Corpus figure are drawn from
-    /// different document populations and their absolute counts are not directly comparable.
+    /// Carries the caveat that distinguishes this view from Corpus Analytics: it counts **dated documents only**, where
+    /// Corpus Analytics counts a page with no date in the first year its volume covers, so a Person figure and a Corpus
+    /// figure are drawn from different document populations and their counts are not directly comparable.
     ///
     /// - Parameters:
     ///   - figureTitle: The chart's title.
@@ -63,6 +66,8 @@ public enum PersonAnalyticsExport {
     ///     the corpus caveat names their count, or says they cover the whole series as checked online, with the
     ///     reader's day of the check, or every volume this version offers when the host has not checked (row L118).
     ///   - yearRange: The year range set on screen.
+    ///   - decadesAreCut: Whether the chart is by decade and the reader's years start or end partway through one
+    ///     (`WholeDecades.areCut(by:)`): it counts all ten years of each, and the statement says so.
     ///   - extra: Any further chart-specific caveats.
     ///   - figure: The figure the statement is printed under, whose short plate it carries, or `nil` for the
     ///     relationship's CSV, which draws no figure.
@@ -71,18 +76,20 @@ public enum PersonAnalyticsExport {
     /// - Returns: The provenance to stamp on the export.
     public static func provenance(figureTitle: String, periodGrain: String?, valueMode: String?, scopeLabel: String?,
                                   indexedVolumes: AnalyticsProvenance.IndexedVolumes, yearRange: ClosedRange<Int>,
+                                  decadesAreCut: Bool = false,
                                   extra: [String] = [], figure: Figure? = nil,
                                   locale: Locale = .autoupdatingCurrent,
                                   timeZone: TimeZone = .autoupdatingCurrent) -> AnalyticsProvenance {
-        AnalyticsProvenance(
+        let cut = decadesAreCut ? yearRange : nil
+        var statement = AnalyticsProvenance(
             figureTitle: figureTitle,
             axisLabel: periodGrain ?? String(localized: "personAnalytics.export.axis.ranking",
-                                             defaultValue: "Ranked by mentions"),
+                                             defaultValue: "Ranked by documents that name them"),
             scopeLabel: scopeLabel,
             indexedVolumeCount: indexedVolumes.count,
             seriesCoverage: indexedVolumes.coverage,
             yearRange: yearRange,
-            // Person mentions are counted over DATED documents only — no volume-start-year fallback.
+            // People are counted over DATED documents only — no fallback to the volume's years.
             // `appliesDocumentDating` defaults to `true`, so every Person export has been carrying
             // `AnalyticsProvenance.datingCaveat`, which describes that fallback as applying here. The
             // very next caveat below then says it does not. A methods block that contradicts itself
@@ -91,17 +98,27 @@ public enum PersonAnalyticsExport {
             valueMode: valueMode,
             extraCaveats: [
                 String(localized: "personAnalytics.export.caveat.dated",
-                       defaultValue: "Population: person mentions are counted in dated documents only. The Corpus Analytics charts fall back to the volume’s start year for undated documents; these charts do not. Counts from the two views are therefore not directly comparable."),
+                       defaultValue: "Population: each count is of the dated documents that name the person. Corpus Analytics counts a document with no date in the first year its volume covers, and these charts leave it out. So counts from the two cannot be compared directly."),
                 String(localized: "personAnalytics.export.caveat.identity",
                        defaultValue: "Identity: FRUS Explorer groups mentions by its list of people, so the spellings and forms of one person’s name count as one person. The person id column gives each person one number."),
-            ] + extra,
+            ] + sparseTagging(in: yearRange) + extra,
             // PV-1: a person is a `person_rollup` cluster, consolidated through the Office of the Historian's people
             // register (`person-authority-index.json`) — the join is the app's, as PV-5 badges it on screen.
             sources: [.frusText, .ohPeopleRegister],
             // Row Copy-5 (D1): the short plate a figure prints in place of the method, which the CSV keeps.
-            plate: figure.map { plate(for: $0, scopeLabel: scopeLabel, indexedVolumes: indexedVolumes, locale: locale,
-                                      timeZone: timeZone) }
+            plate: figure.map { plate(for: $0, scopeLabel: scopeLabel, indexedVolumes: indexedVolumes,
+                                      yearRange: yearRange, cutYears: cut, locale: locale, timeZone: timeZone) }
         )
+        statement.wholeDecades = cut.map(WholeDecades.covering)
+        return statement
+    }
+
+    /// That FRUS's editors tagged people in few volumes for the years before 1952, where `years` reach back that far
+    /// (``PersonTagging``); nothing for later years.
+    private static func sparseTagging(in years: ClosedRange<Int>) -> [String] {
+        guard PersonTagging.isSparse(in: years) else { return [] }
+        return [String(localized: "personAnalytics.export.sparseTagging",
+                       defaultValue: "FRUS editors tagged people in few volumes for the years before 1952, so people from those years are missing from these counts, or undercounted.")]
     }
 
     /// The short plate under one of Person Analytics' figures (row Copy-5; D1, written to the guide).
@@ -109,9 +126,11 @@ public enum PersonAnalyticsExport {
     /// The first paragraph says what the figure counts and in which volumes (named as the corpus line names them), and
     /// how to read its bars or its lines. The second says how FRUS Explorer makes one person of a name's forms, which
     /// the Office of the Historian's records of people decide, and that a document with no date is left out, which is
-    /// why these counts differ from Corpus Analytics'. A scope adds what the figure counts of it.
+    /// why these counts differ from Corpus Analytics'; and, for years before 1952, that few volumes tag people then. A
+    /// scope adds what the figure counts of it.
     static func plate(for figure: Figure, scopeLabel: String?, indexedVolumes: AnalyticsProvenance.IndexedVolumes,
-                      locale: Locale, timeZone: TimeZone) -> AnalyticsProvenance.Plate {
+                      yearRange: ClosedRange<Int>, cutYears: ClosedRange<Int>? = nil, locale: Locale,
+                      timeZone: TimeZone) -> AnalyticsProvenance.Plate {
         let volumes = AnalyticsProvenance.plateVolumes(indexedVolumes, locale: locale, timeZone: timeZone)
         var reading: [String]
         switch figure {
@@ -143,15 +162,16 @@ public enum PersonAnalyticsExport {
                                       defaultValue: "A line’s height at each year is the share of that year’s dated documents that name the person."))
             case (true, true):
                 reading.append(String(localized: "personAnalytics.plate.trajectories.decade.share",
-                                      defaultValue: "A line’s height at each decade is the average of the person’s yearly shares, over only the years that name them."))
+                                      defaultValue: "A line’s height at each decade is the share of that decade’s dated documents that name the person."))
             }
+            if let cutYears { reading.append(AnalyticsProvenance.plateWholeDecades(cutYears)) }
         }
         let making = [
             String(localized: "personAnalytics.plate.identity",
                    defaultValue: "FRUS Explorer counts the forms of a person’s name as one person, by matching each volume’s list of persons to the Office of the Historian’s records of people."),
             String(localized: "personAnalytics.plate.undated",
                    defaultValue: "A document with no date is left out, so these counts differ from Corpus Analytics’."),
-        ]
+        ] + sparseTagging(in: yearRange)
         let scope = scopeLabel.flatMap { $0.isEmpty ? nil : $0 }.map {
             // A name that ends in a period takes no second one (the owner's answer 738).
             [SemanticMapPlateScope.insideQuotes(String(format: String(
@@ -160,24 +180,5 @@ public enum PersonAnalyticsExport {
         } ?? []
         return AnalyticsProvenance.Plate(paragraphs: [reading.joined(separator: " "), making.joined(separator: " ")],
                                          scope: scope)
-    }
-
-    /// The caveat a decade-grained **share** trajectory needs, and only that combination.
-    ///
-    /// A decade's plotted share is the mean of the yearly shares **for the years this person was mentioned in**. A year
-    /// with no mentions produces no point at all (the store's query groups by year and emits no zero row), so it is
-    /// dropped from the average rather than entered as a zero — while the file's `Dated documents in period` column
-    /// sums every year of the decade. The gap is not a rounding difference: someone mentioned in one year of a decade
-    /// plots that single year's share for the whole decade, which against even denominators is ten times the decade's
-    /// own share. A reader dividing this file's columns must be told exactly that.
-    ///
-    /// - Parameters:
-    ///   - byDecade: Whether the trajectories are drawn by decade.
-    ///   - isNormalized: Whether they are drawn as a share of documents.
-    /// - Returns: The caveat, or nothing for any other combination.
-    public static func decadeShareCaveat(byDecade: Bool, isNormalized: Bool) -> [String] {
-        guard byDecade, isNormalized else { return [] }
-        return [String(localized: "personAnalytics.export.caveat.decadeShare",
-                       defaultValue: "Decade shares: the share plotted for a decade is the average of the yearly shares for the years this person was tagged. Years with no tags are dropped from that average rather than counted as zero. The “Dated documents in period” column, by contrast, sums every year of the decade. So dividing this file’s columns gives the decade’s own share, which can be far lower than the plotted value. Someone tagged in one year of a decade plots that single year’s share for the whole decade. Use the columns for the decade’s share and the plotted value for the average across the tagged years. They answer different questions.")]
     }
 }

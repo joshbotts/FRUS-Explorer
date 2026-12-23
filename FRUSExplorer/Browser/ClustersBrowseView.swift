@@ -64,6 +64,7 @@ struct ClusterEraHistogramView: View {
 /// Version history:
 ///   1.0 — #1051 B-7: initial implementation
 ///   1.1 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.2 — 2026-12-23 (row L176, the owner's answer 831): one sentence for data it can't read
 struct ClustersIndexView: View {
 
     /// Opens a cluster's document drill with its id and breadcrumb label.
@@ -100,12 +101,8 @@ struct ClustersIndexView: View {
         case .pending, nil:
             return String(localized: "browser.clusters.pending",
                           defaultValue: "Loading the cluster data…")
-        case .provenanceMismatch:
-            return String(localized: "browser.clusters.mismatch",
-                          defaultValue: "The cluster data and the semantic vectors come from different releases, so the list is not shown.")
         default:
-            return String(localized: "browser.clusters.missing",
-                          defaultValue: "The app couldn’t read its data on semantic clusters. Quit the app and open it again. If this page still doesn’t load, check for an update to the app.")
+            return SemanticMapCopy.clustersUnreadable
         }
     }
 
@@ -511,8 +508,7 @@ struct ClusterDocumentsView: View {
                     String(localized: "browser.clusters.unavailable.title",
                            defaultValue: "Clusters Unavailable"),
                     systemImage: SemanticGlyph.clusters,
-                    description: Text(String(localized: "browser.clusters.drill.unavailable",
-                                             defaultValue: "This cluster’s data could not be loaded."))
+                    description: Text(SemanticMapCopy.clustersUnreadable)
                 )
             } else {
                 ProgressView()
@@ -642,19 +638,11 @@ struct ClusterDocumentsView: View {
             .disabled(keys.isEmpty)
         } footer: {
             if let savedCorpusName, let savedCapture {
-                if savedCapture.isTruncated {
-                    Text(CountCopy.phrase(savedCapture.total,
-                                          one: String(localized: "browser.clusters.saved.truncated.one",
-                                                      defaultValue: "Saved “%2$@” with the first %3$@ of %1$@ document."),
-                                          many: String(localized: "browser.clusters.saved.truncated.many",
-                                                       defaultValue: "Saved “%2$@” with the first %3$@ of %1$@ documents."),
-                                          then: [savedCorpusName, savedCapture.documentKeys.count.formatted()]))
-                        .foregroundStyle(FRUSTheme.warningText)
-                } else {
-                    Text(SemanticMapPlateScope.insideQuotes(String(
-                        localized: "browser.clusters.saved",
-                        defaultValue: "Saved “\(savedCorpusName)”.")))
-                }
+                let saved = Text(SemanticMapCopy.clusterSaved(savedCorpusName, capture: savedCapture) { volumeID in
+                    ReaderCopy.volumeName(volumeID, entry: appState.manifestStore.entry(forVolumeId: volumeID))
+                })
+                // A footer is gray already, so only the corpus cut short takes a color of its own.
+                if savedCapture.isTruncated { saved.foregroundStyle(FRUSTheme.warningText) } else { saved }
             }
         }
     }

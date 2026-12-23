@@ -170,6 +170,9 @@ private enum CompactGraphContent {
 ///          renames it (`windowSubtitle(centralDocumentId:centralVolumeId:openingEntry:volume:)`). Every document's
 ///          graph window was *Cross-References* alone, so two read alike in the Window menu
 ///   2.18 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   2.19 — 2026-12-23 (row L176, the owner's answer 838): a graph that couldn't be read is titled *The Graph Didn’t
+///          Load* (`failedTitle`), as the other two are; the ⓘ explains Depth in the control's own words (`depthHelp`),
+///          and iPhone's leaves out the advice to resize a window; VoiceOver says the reference list's *hops*
 struct CrossReferenceGraphView: View {
 
     @Environment(AppState.self) private var appState
@@ -315,7 +318,7 @@ struct CrossReferenceGraphView: View {
                 } else if let err = vm.error {
                     Spacer()
                     ContentUnavailableView(
-                        String(localized: "graph.error.title", defaultValue: "Graph Error"),
+                        Self.failedTitle,
                         systemImage: "exclamationmark.triangle",
                         description: Text(err)
                     )
@@ -400,7 +403,7 @@ struct CrossReferenceGraphView: View {
         #if os(macOS)
         .frame(minWidth: 640, minHeight: 520)
         #endif
-        .task { await vm.loadGraph() }
+        .task { await vm.loadGraph(naming: { appState.manifestStore.entry(forVolumeId: $0) }) }
         .onChange(of: vm.graphDegree) {
             vm.degreePickerChanged()
             // Deep neighbourhoods read better as a list — surface it alongside.
@@ -725,7 +728,7 @@ struct CrossReferenceGraphView: View {
             }
             if !extended.isEmpty {
                 Text(String(localized: "graph.a11y.section.extended",
-                            defaultValue: "Extended References"))
+                            defaultValue: "Further hops"))
                     .accessibilityAddTraits(.isHeader)
                 ForEach(extended) { node in
                     Button {
@@ -1591,7 +1594,7 @@ struct CrossReferenceGraphView: View {
             .frame(maxWidth: 170)
             .disabled(!vm.timelineEligible)
             .help(String(localized: "graph.layout.help",
-                         defaultValue: "Timeline arranges documents chronologically along a date axis; Network uses the spring layout. Timeline is unavailable when too few documents have dates."))
+                         defaultValue: "Timeline places each document at its date. Network places documents by their connections. Timeline is dimmed when too few documents have dates."))
 
             Divider()
                 .frame(height: 16)
@@ -1628,7 +1631,7 @@ struct CrossReferenceGraphView: View {
 
             if vm.autoExpandedSparseGraph {
                 Text(String(localized: "graph.autoExpanded.note",
-                            defaultValue: "Few direct references — showing 2 hops"))
+                            defaultValue: "Few direct references, so this shows 2 hops"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -1677,6 +1680,12 @@ struct CrossReferenceGraphView: View {
                            defaultValue: "Show or hide the reference list panel"),
             systemImage: "sidebar.trailing"
         )
+    }
+
+    /// The title over a graph whose cross-references the app couldn't read: this graph's and a volume's
+    /// (`VolumeConnectionGraphView`). The network of people has the same words (`PersonCoMentionGraphView`).
+    static var failedTitle: String {
+        String(localized: "graph.error.title", defaultValue: "The Graph Didn’t Load")
     }
 
     /// Names for the graph toolbar's icon-only controls, four since the Save As menu (#1990). Each is
@@ -1736,6 +1745,27 @@ struct CrossReferenceGraphView: View {
         #endif
     }
 
+    /// The info popover's paragraph on the Depth control, in the words of its choices (the owner's answer 838). An iPhone
+    /// has no window to resize, so its paragraph ends before that advice.
+    /// - Parameter resizesWindow: Whether the graph is in a window a reader can resize: on the Mac and iPad.
+    /// - Returns: The paragraph.
+    static func depthHelp(resizesWindow: Bool) -> String {
+        resizesWindow
+            ? String(localized: "graph.info.degree.body",
+                     defaultValue: "1 hop shows only direct references to and from the central document. 2 hops adds the neighbors of those documents. 3 hops extends one hop further. Resize the window to see denser graphs more clearly.")
+            : String(localized: "graph.info.degree.body.phone",
+                     defaultValue: "1 hop shows only direct references to and from the central document. 2 hops adds the neighbors of those documents. 3 hops extends one hop further.")
+    }
+
+    /// Whether this device gives the graph a window a reader can resize.
+    private static var resizesWindow: Bool {
+        #if os(macOS)
+        true
+        #else
+        UIDevice.current.userInterfaceIdiom != .phone
+        #endif
+    }
+
     private var graphInfoPopoverContent: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(String(localized: "graph.info.heading",
@@ -1746,13 +1776,13 @@ struct CrossReferenceGraphView: View {
                 title: String(localized: "graph.info.what.title",
                               defaultValue: "What the graph shows"),
                 body:  String(localized: "graph.info.what.body",
-                              defaultValue: "Nodes are either FRUS documents or archival locations of documents referenced in FRUS documents. Light blue nodes represent incoming cross-references from other FRUS documents. Orange nodes represent outgoing cross-references to other FRUS documents. Teal nodes with the building icon represent outgoing archival references. Gray nodes are 2nd- or 3rd-degree neighbors. Larger nodes have more connections across the corpus. Each arrow points at the document being cited.")
+                              defaultValue: "Nodes are either FRUS documents or archival locations of documents referenced in FRUS documents. Light blue nodes represent incoming cross-references from other FRUS documents. Orange nodes represent outgoing cross-references to other FRUS documents. Teal nodes with the building icon represent outgoing archival references. Gray nodes are 2nd- or 3rd-degree neighbors. Larger nodes have more connections in the volumes you’ve indexed. Each arrow points at the document being cited.")
             )
             graphInfoRow(
                 title: String(localized: "graph.info.edges.title",
                               defaultValue: "Edge context"),
                 body:  String(localized: "graph.info.edges.body",
-                              defaultValue: "Wherever feasible, lines between nodes carry the original footnote or editorial-note text that contain the reference that connects them. Hover over or tap the middle of a line to read it. A thicker line means the two documents are linked by several separate references.")
+                              defaultValue: "Wherever feasible, lines between nodes carry the original footnote or editorial-note text that contains the reference that connects them. Hover over or tap the middle of a line to read it. A thicker line means the two documents are linked by several separate references.")
             )
             graphInfoRow(
                 title: String(localized: "graph.info.timeline.title",
@@ -1762,9 +1792,8 @@ struct CrossReferenceGraphView: View {
             )
             graphInfoRow(
                 title: String(localized: "graph.info.degree.title",
-                              defaultValue: "Neighborhood degree"),
-                body:  String(localized: "graph.info.degree.body",
-                              defaultValue: "1° shows only direct references to and from the central document. 2° adds neighbors of those neighbors. 3° extends one further hop. Resize the window to see denser graphs more clearly.")
+                              defaultValue: "Depth"),
+                body:  Self.depthHelp(resizesWindow: Self.resizesWindow)
             )
             graphInfoRow(
                 title: String(localized: "graph.info.interact.title",

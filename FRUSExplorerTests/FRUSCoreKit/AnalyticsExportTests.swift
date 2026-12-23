@@ -47,18 +47,19 @@ struct AnalyticsProvenanceTests {
         )
     }
 
-    /// The dating caveat states the rule the service actually implements — including the
-    /// volume-start-year fallback, which the pre-D3 on-screen copy omitted.
+    /// The dating caveat states the rule the service actually implements — including where a page with no
+    /// date goes, which the pre-D3 on-screen copy omitted.
     ///
     /// The marker moved at #1306. It used to be `"TEI <date>"`, a phrase this caveat had kept for a
     /// release after #1299 removed it from the in-app row — so the marker for "the default dating
     /// rule is present" was itself the drift. It moved again on 2026-09-30, from `"as the editors date
-    /// it"` to `"editor-annotated date"`, when the owner reworded both surfaces' opening clause.
-    @Test("Dating caveat discloses the volume-start-year fallback")
+    /// it"` to `"editor-annotated date"`, when the owner reworded both surfaces' opening clause. With row L176 the
+    /// fallback is the first year the volume covers, where it was the first year in its file's name (answer 836).
+    @Test("Dating caveat says where a page with no date counts")
     func datingCaveatDisclosesFallback() {
         let text = sample().datingCaveat
         #expect(text.contains("editor-annotated date"))
-        #expect(text.lowercased().contains("falls back to the start year of its volume"))
+        #expect(text.contains("counts in the first year its volume covers"))
         #expect(text.lowercased().contains("denominator"))
     }
 
@@ -93,7 +94,8 @@ struct AnalyticsProvenanceTests {
         let caveat = sample().datingCaveat
         let row = try #require(FeatureInfoButton.corpusAnalytics.items
             .first { $0.title == "How dates are determined" }?.detail)
-        for claim in ["editor-annotated date", "first day", "no stored date"] {
+        for claim in ["editor-annotated date", "first day", "about 5% of the series’ documents and pages",
+                      "most often a chapter’s opening page or front matter", "the first year its volume covers"] {
             #expect(caveat.contains(claim) && row.contains(claim), """
                 Only one of the two dating surfaces states: \(claim)
                 export: \(caveat)
@@ -275,6 +277,47 @@ struct AnalyticsProvenanceTests {
         #expect(offered.paragraphs.first?.contains("in all 553 volumes this version of FRUS Explorer offers.") == true)
     }
 
+    /// Row L176 (the owner's answers 836 and 838). *Berlin* by decade with the years set to 1953–1961 counts 5,042 documents
+    /// from 1950 to 1969, and both files gave the years as "1953–1961" and no more.
+    @Test("A chart by decade whose years cut one says that it counts whole decades, in the figure and in the table")
+    func wholeDecadesAreSaid() throws {
+        let volumes = AnalyticsProvenance.IndexedVolumes.device(indexed: 3, of: 553)
+        let english = Locale(identifier: "en_US")
+        let host = AnalyticsProvenance.Host(appVersion: "1.1", locale: english, timeZone: .gmt)
+        let sentence = "The figure counts whole decades, so it includes years outside 1953–1961."
+        func corpus(_ axis: AnalyticsChartAxis, terms: [String] = ["Berlin"], cut: Bool = true) -> AnalyticsProvenance {
+            CorpusAnalyticsExport.provenance(terms: terms, axis: axis, scopeLabel: nil, indexedVolumes: volumes,
+                                             yearRange: 1953...1961, isNormalized: false, normalizationMode: .raw,
+                                             unit: .documents, decadesAreCut: cut, locale: english, timeZone: .gmt)
+        }
+        func csv(_ statement: AnalyticsProvenance) -> String { statement.csvPreambleLines(for: host).joined(separator: "\n") }
+        for terms in [["Berlin"], ["Berlin", "Moscow"]] {
+            let decade = corpus(.byDecade, terms: terms)
+            #expect(csv(decade).contains("Year range: 1953–1961, counted in whole decades (1950–1969)"))
+            // The figure's facts keep the years chosen, and its text says the rest once.
+            #expect(decade.captionLines(for: host)[1].contains("1953–1961 ·"))
+            #expect(!decade.captionLines(for: host)[1].contains("whole decades"))
+            let plate = try #require(decade.plate)
+            #expect(plate.paragraphs.joined(separator: " ").components(separatedBy: sentence).count - 1 == 1)
+        }
+        // By year, and where the years chosen are whole decades, nothing is outside them.
+        for statement in [corpus(.byYear), corpus(.byDecade, cut: false)] {
+            #expect(csv(statement).contains("Year range: 1953–1961\"\n"))
+            #expect(statement.plate?.paragraphs.joined().contains("whole decades") == false)
+        }
+
+        func people(cut: Bool) -> AnalyticsProvenance {
+            PersonAnalyticsExport.provenance(figureTitle: "Mention Trajectories", periodGrain: "Decade", valueMode: "Raw count",
+                                             scopeLabel: nil, indexedVolumes: volumes, yearRange: 1953...1961, decadesAreCut: cut,
+                                             figure: .trajectories(byDecade: true, isNormalized: false), locale: english,
+                                             timeZone: .gmt)
+        }
+        #expect(csv(people(cut: true)).contains("Year range: 1953–1961, counted in whole decades (1950–1969)"))
+        #expect(people(cut: true).plate?.paragraphs.first?.hasSuffix(sentence) == true)
+        #expect(csv(people(cut: false)).contains("Year range: 1953–1961\"\n"))
+        #expect(people(cut: false).plate?.paragraphs.joined().contains("whole decades") == false)
+    }
+
     /// Row L169 (the owner's answer 738): a list of terms sets each comma inside its closing quotation mark, and so does
     /// the comma that ends the clause, except after a term that asks a question.
     @Test("Corpus Analytics' figure lists its terms with each comma inside its closing quotation mark, in either unit")
@@ -310,7 +353,8 @@ struct AnalyticsProvenanceTests {
                 PersonAnalyticsExport.provenance(figureTitle: "F", periodGrain: nil, valueMode: nil, scopeLabel: name,
                                                  indexedVolumes: device, yearRange: years, figure: .ranking,
                                                  locale: english, timeZone: .gmt).plate,
-                CrossReferenceAnalyticsExport.provenance(figureTitle: "F", axisLabel: "A", excludedCount: 0, scopeLabel: name,
+                CrossReferenceAnalyticsExport.provenance(figureTitle: "F", axisLabel: "A", counting: .documents(unmatched: 0),
+                                                         excludedCount: 0, scopeLabel: name,
                                                          indexedVolumes: device, yearRange: years, locale: english,
                                                          figure: .ranking, timeZone: .gmt).plate,
                 ArchivalAnalyticsExport.ranking(band: ArchivalEraBand.all[2], lens: .namedCollections, weight: .volumes,
@@ -343,29 +387,72 @@ struct AnalyticsProvenanceTests {
         #expect(ranking.paragraphs.first?.hasPrefix("The figure ranks the people named most often in the dated documents in the 3 volumes this device has indexed. ") == true)
         #expect(ranking.paragraphs.count == 2)
         let share = try #require(statement(.trajectories(byDecade: true, isNormalized: true)).plate)
-        #expect(share.paragraphs.first?.hasSuffix("A line’s height at each decade is the average of the person’s yearly shares, over only the years that name them.") == true)
+        #expect(share.paragraphs.first?.hasSuffix("A line’s height at each decade is the share of that decade’s dated documents that name the person.") == true)
         #expect(statement(nil).plate == nil)
         #expect(statement(.ranking).plateLines(for: AnalyticsProvenance.Host(appVersion: "1.1"))
             .contains { $0.role == .attribution && $0.text.hasPrefix("Sources: ") })
     }
 
     /// Cross-Reference Analytics' three figures printed the whole method block until row Copy-5. Each now prints a
-    /// short plate, which says the year is the citing document's and gives the count left out only when there is one.
-    @Test("Cross-Reference Analytics' figures print a short plate, with the count left out only when there is one")
+    /// short plate, which gives each count left out only when there is one, and names the years, which are the citing
+    /// document's, only once they are narrowed (row L176).
+    @Test("Cross-Reference Analytics' figures print a short plate, with each count left out only when there is one")
     func crossReferenceFiguresPrintTheShortPlate() throws {
-        func statement(_ figure: CrossReferenceAnalyticsExport.Figure?, excluded: Int) -> AnalyticsProvenance {
-            CrossReferenceAnalyticsExport.provenance(figureTitle: "F", axisLabel: "A", excludedCount: excluded,
-                                                     scopeLabel: nil, indexedVolumes: .device(indexed: 3, of: 553),
-                                                     yearRange: 1861...1992, locale: Locale(identifier: "en_US"),
-                                                     figure: figure, timeZone: .gmt)
+        func plate(_ figure: CrossReferenceAnalyticsExport.Figure, excluded: Int, unmatched: Int?,
+                   years: ClosedRange<Int>?) throws -> [String] {
+            try #require(CrossReferenceAnalyticsExport.provenance(
+                figureTitle: "F", axisLabel: "A", counting: unmatched.map { .documents(unmatched: $0) } ?? .volumes,
+                excludedCount: excluded, scopeLabel: nil, indexedVolumes: .device(indexed: 3, of: 553), yearRange: years,
+                locale: Locale(identifier: "en_US"), figure: figure, timeZone: .gmt).plate).paragraphs
         }
-        let ranking = try #require(statement(.ranking, excluded: 1_214).plate)
-        #expect(ranking.paragraphs.first?.hasSuffix("counting the references in the 3 volumes this device has indexed. Each bar’s length is the number of those references that point to the document.") == true)
-        #expect(ranking.paragraphs.last == "A reference counts when the document that makes it is dated within the years shown. The figure leaves out 1,214 references that point to a document, page, or volume these volumes do not hold.")
-        let none = try #require(statement(.matrix(volumes: 15), excluded: 0).plate)
-        #expect(none.paragraphs.last == "A reference counts when the document that makes it is dated within the years shown.")
-        #expect(none.paragraphs.first?.contains("for the 15 volumes with the most references in and out") == true)
-        #expect(statement(nil, excluded: 1).plate == nil)
+        let dated = "A reference counts when the document that makes it is dated within the years shown."
+        let ranking = try plate(.ranking, excluded: 1_214, unmatched: 27_053, years: 1961...1963)
+        #expect(ranking.first?.hasSuffix("counting the references in the 3 volumes this device has indexed. Each bar’s length is the number of those references that point to the document.") == true)
+        #expect(ranking.last == dated + " The figure leaves out 1,214 references that point to a document, page, or volume these volumes do not hold. It also leaves out 27,053 that point to a page, a chapter, or a whole volume, not to one document.")
+        #expect(try plate(.ranking, excluded: 1, unmatched: 1, years: nil).last
+                == "The figure leaves out 1 reference that points to a document, page, or volume these volumes do not hold. It also leaves out 1 that points to a page, a chapter, or a whole volume, not to one document.")
+        // "It also" needs a sentence before it.
+        #expect(try plate(.distribution(showsOutbound: false), excluded: 0, unmatched: 27_053, years: nil).last
+                == "The figure leaves out 27,053 references that point to a page, a chapter, or a whole volume, not to one document.")
+        // The matrix counts a reference to a page or a whole volume, and says so of none.
+        let matrix = try plate(.matrix(volumes: 15), excluded: 0, unmatched: nil, years: 1861...1992)
+        #expect(matrix.last == dated)
+        #expect(matrix.first?.contains("for the 15 volumes with the most references in and out") == true)
+        #expect(try plate(.matrix(volumes: 15), excluded: 0, unmatched: nil, years: nil).count == 1,
+                "with nothing to say of what it leaves out, a figure prints no empty paragraph")
+    }
+
+    /// Until the years are narrowed, Cross-Reference Analytics reads no date, so a reference from a document with no date
+    /// counts: 3,249 of the series' 166,075. A figure and a table saved as the page opens said "1861–1992" all the same
+    /// (row L176, the owner's answer 838).
+    @Test("A cross-reference export names the years only once they are narrowed, and says what its own chart counts")
+    func crossReferenceYearsAndPopulation() {
+        func statement(_ population: CrossReferenceAnalyticsExport.Population,
+                       years: ClosedRange<Int>?) -> AnalyticsProvenance {
+            CrossReferenceAnalyticsExport.provenance(
+                figureTitle: "F", axisLabel: "A", counting: population, excludedCount: 0, scopeLabel: nil,
+                indexedVolumes: .device(indexed: 3, of: 553), yearRange: years, locale: Locale(identifier: "en_US"),
+                figure: .ranking, timeZone: .gmt)
+        }
+        let host = AnalyticsProvenance.Host(appVersion: "1.1", locale: Locale(identifier: "en_US"), timeZone: .gmt)
+        let open = statement(.documents(unmatched: 27_053), years: nil)
+        #expect(open.csvPreambleLines(for: host).joined(separator: "\n")
+            .contains("Year range: every year, and documents with no date"))
+        #expect(!open.captionLines(for: host).joined().contains("every year"))
+        let narrowed = statement(.documents(unmatched: 27_053), years: 1961...1963)
+        #expect(narrowed.csvPreambleLines(for: host).joined(separator: "\n").contains("Year range: 1961–1963"))
+        #expect(narrowed.captionLines(for: host).joined().contains("1961–1963"))
+
+        let documents = "Population: this table counts references from one document to another, in the same volume or a "
+            + "different one."
+        #expect(open.extraCaveats.contains(documents + " It leaves out 27,053 that point to a page, a chapter, or a whole "
+                                           + "volume, which FRUS Explorer could not match to one document."))
+        #expect(statement(.documents(unmatched: 0), years: nil).extraCaveats.contains(documents))
+        #expect(statement(.volumes, years: nil).extraCaveats.contains(
+            "Population: this table counts every reference from one volume to another, and leaves out references within a volume."))
+        // A chart with no years to choose keeps its own line.
+        #expect(AnalyticsProvenance(figureTitle: "F", axisLabel: "A", indexedVolumeCount: 1).yearRangeDescription
+                == "not applied, since this breakdown covers every year")
     }
 
     /// Archival Analytics' ranking prints a short plate (row Copy-5; D1): the open first era said "or earlier", the
@@ -377,17 +464,32 @@ struct AnalyticsProvenanceTests {
         let english = Locale(identifier: "en_US")
         let first = try #require(ArchivalEraBand.all.first)
         let pointers = ArchivalAnalyticsExport.ranking(
-            band: first, lens: .namedCollections, weight: .unprintedPointers, hiddenUmbrella: 1_402, unitsReached: 300,
+            band: first, lens: .namedCollections, weight: .unprintedPointers, hiddenUmbrella: nil, unitsReached: 300,
             bandVolumeCount: 1, scopeLabel: "Berlin", counted: counted, locale: english)
         let plate = try #require(pointers.plate)
         #expect(plate.paragraphs == [
-            "The figure covers the 1 volume whose middle year falls in 1947 or earlier, of the 553 volumes FRUS Explorer counted in the series on October 20, 2026. A bar’s length is the number of footnotes that point to material in its collection that the volumes do not print. A bar’s color marks its collection’s custodian, as the legend shows. The ranking leaves out the Central Files cited without years, since a bar of 1,402 footnotes would flatten the scale.",
+            "The figure covers the 1 volume whose middle year falls in 1947 or earlier, of the 553 volumes FRUS Explorer counted in the series on October 20, 2026. A bar’s length is the number of times these volumes’ footnotes cite material in its collection that the volumes do not print. A bar’s color marks its collection’s custodian, as the legend shows.",
             "These counts show how the editors annotated the volumes, not what an archive holds. FRUS Explorer matches collections by name, so two spellings can make two bars.",
         ])
         #expect(plate.scope == ["This figure only counts the volumes in “Berlin.”"])
         let facts = pointers.plateLines(for: AnalyticsProvenance.Host(appVersion: "1.1", locale: english))
             .first { $0.role == .facts }?.text
         #expect(facts?.hasPrefix("Berlin — Through 1947 · Colored by custodian · FRUS Explorer 1.1 · ") == true)
+
+        // The withheld Central Files, and the reason only where their bar would flatten the others (row L176).
+        func withheld(_ hidden: Int, _ weight: ArchivalWeight, flattens: Bool) throws -> String {
+            let plate = try #require(ArchivalAnalyticsExport.ranking(
+                band: ArchivalEraBand.all[1], lens: .namedCollections, weight: weight, hiddenUmbrella: hidden,
+                unitsReached: 698, bandVolumeCount: 122, umbrellaFlattensScale: flattens, locale: english).plate)
+            let paragraph = try #require(plate.paragraphs.first)
+            return String(paragraph[try #require(paragraph.range(of: "The ranking leaves out")).lowerBound...])
+        }
+        #expect(try withheld(12_017, .documents, flattens: true)
+                == "The ranking leaves out the Central Files cited without years, since a bar of 12,017 documents would flatten the scale.")
+        #expect(try withheld(43, .documents, flattens: false)
+                == "The ranking leaves out the Central Files cited without years, which 43 documents name.")
+        #expect(try withheld(1, .volumes, flattens: false)
+                == "The ranking leaves out the Central Files cited without years, which 1 of these volumes names.")
 
         let band = ArchivalEraBand.all[2]
         let classes = try #require(ArchivalAnalyticsExport.ranking(
@@ -401,7 +503,7 @@ struct AnalyticsProvenanceTests {
     }
 
     /// About the Series' figures print a short plate (row Copy-5; D1): the first sentence in each of the corpus
-    /// line's cases, a hidden category's sentence where the figure re-bases or drops it, and the editorial notes as
+    /// line's cases, a hidden category's sentence where the figure re-bases or drops it, and documents dated to a span as
     /// the toggle has them. A table's export passes no figure and prints the method.
     @Test("About the Series' figures print the short plate")
     func seriesFiguresPrintTheShortPlate() throws {
@@ -440,9 +542,23 @@ struct AnalyticsProvenanceTests {
             includesEditorialNotes: true, figure: .adminPerYear, locale: english).plate)
         #expect(perYear.paragraphs == [
             "The figure covers the 553 volumes FRUS Explorer counted in the series on October 20, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of volumes that cover the administration, divided by the years of its term. Its color marks the president’s party, as the legend shows.",
-            "A volume that covers two terms counts in both. Editorial notes are counted. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.",
+            "A volume that covers two terms counts in both. Documents dated to a span of days, most of them editorial notes, are counted. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.",
         ])
         #expect(perYear.coloring == "Colored by party")
+        // Only a document dated to a span can count twice, so with those left out, as the page opens, the bars add up to the
+        // documents, and the plate said that they add up to more all the same (row L176, the owner's answer 839).
+        func documents(spans: Bool) throws -> String {
+            try #require(SeriesAnalyticsExport.administration(
+                figureTitle: "F", axisLabel: "A", scopeLabel: nil, yearRange: 1861...2026, counted: counted,
+                includesEditorialNotes: spans, figure: .adminDocuments, locale: english).plate?.paragraphs.last)
+        }
+        let years = "The years shown decide which administrations appear. An administration keeps its full count even when only "
+            + "part of its term falls within those years."
+        #expect(try documents(spans: false)
+            == "Documents dated to a span of days, most of them editorial notes, are left out. " + years)
+        #expect(try documents(spans: true)
+            == "A document whose dates span two terms counts in both, so the bars add up to more than the documents. "
+            + "Documents dated to a span of days, most of them editorial notes, are counted. " + years)
         #expect(SeriesAnalyticsExport.administration(
             figureTitle: "F", axisLabel: "A", scopeLabel: nil, yearRange: 1861...2026, counted: counted,
             includesEditorialNotes: false, locale: english).plate == nil)
@@ -538,6 +654,40 @@ struct AnalyticsChartTablesTests {
                       series: [(term: "war", points: [CorpusSeriesPoint(periodLabel: "Berlin Crisis", denominatorKey: nil, count: 12)])],
                       totals: [:])
         #expect(t.rows[0].cells == ["war", "Berlin Crisis", "12", "", "", "12"])
+    }
+
+    /// Row L176, the owner's answer 866. One decimal wrote every share under 0.05% as 0, beside a count that wasn't.
+    @Test("A share under 1% keeps its first two figures, in Corpus Analytics' table and in Person Analytics'")
+    func smallShares() {
+        let us = Locale(identifier: "en_US"), german = Locale(identifier: "de_DE")
+        for (share, text) in [(0.0106, "0.011"), (0.138_2, "0.14"), (0.05, "0.05"), (0.25, "0.25"), (0.9, "0.9"), (0.996, "1"),
+                              (1.04, "1"), (1.25, "1.2"), (12.43, "12.4"), (100, "100"), (0, "0")] {
+            #expect(AnalyticsChartTables.formatShare(share, locale: us) == text, "\(share)")
+            #expect(AnalyticsChartTables.shareValue(share) == Double(text), "\(share): what VoiceOver's graph plays")
+        }
+        #expect(AnalyticsChartTables.formatShare(0.138_2, locale: german) == "0,14")
+        // *Guano* in the documents dated in the 1950s and the 1960s, read from an index of the whole series.
+        let corpus = AnalyticsChartTables.corpusSeriesTable(
+            id: "corpus.byDecade", title: "T", periodColumn: "Decade",
+            seriesByTerm: [(term: "guano", points: [CorpusSeriesPoint(periodLabel: "1950", denominatorKey: 1950, count: 5),
+                                                    CorpusSeriesPoint(periodLabel: "1960", denominatorKey: 1960, count: 1)])],
+            totals: [1950: 47_027, 1960: 29_863], isNormalized: true, locale: us)
+        #expect(corpus.rows.map { $0.cells[4] } == ["0.011", "0.0033"] && corpus.rows.map { $0.cells[5] } == ["0.011", "0.0033"])
+        let people = AnalyticsChartTables.personTrajectoryTable(
+            title: "T", periodColumn: "Year",
+            series: [(rollupId: 7, name: "Kissinger", points: [(period: 1957, documents: 1, datedTotal: 4_000, plotted: 1.0 / 4_000)])],
+            isNormalized: true, locale: us)
+        #expect(people.rows[0].cells.last == "0.025")
+    }
+
+    /// The axis of *sputnik* and *guano* by decade stepped by 0.05 and read "0.2%, 0.1%, 0%, 0%".
+    @Test("An axis of shares writes each of its numbers in full")
+    func anAxisOfShares() {
+        let us = Locale(identifier: "en_US")
+        #expect([0, 0.05, 0.1, 0.15000000000000002, 0.2].map { AnalyticsChartTables.axisShare($0, locale: us) }
+                == ["0", "0.05", "0.1", "0.15", "0.2"])
+        #expect([1.25, 2.5, 12.5, 100].map { AnalyticsChartTables.axisShare($0, locale: us) } == ["1.25", "2.5", "12.5", "100"])
+        #expect(AnalyticsChartTables.axisShare(0.05, locale: Locale(identifier: "de_DE")) == "0,05")
     }
 
     /// Nothing committed yields an empty table rather than a crash.
@@ -654,9 +804,9 @@ struct ExportedCSVTests {
     }
 
     /// A Distinctive ranking of `scores` against a reference that counts words used at least `cutoff` times.
-    private static func distinctive(_ scores: [KeynessScore], cutoff: Int = 110) -> KeynessCloud.Ranking {
+    fileprivate static func distinctive(_ scores: [KeynessScore], cutoff: Int = 110) -> KeynessCloud.Ranking {
         KeynessCloud.Ranking(scores: scores, candidateCount: scores.count, rankedAmongTopFrequent: true,
-                             minimumScopeCount: 3, referenceRetained: 20_000, referenceDistinct: 254_027,
+                             minimumScopeCount: 3, referenceRetained: 20_000, referenceDistinct: 254_027, referenceTotal: 94_682_065,
                              referenceCutoffCount: cutoff, generated: "2026-10-12", wordForm: .dictionary)
     }
 
@@ -671,7 +821,7 @@ struct ExportedCSVTests {
         let table = AnalyticsChartTables.wordCloudKeynessTable(title: "Berlin Crisis", ranking: Self.distinctive(scores))
         let cells = try StrictCSV.records(table.csv).dropFirst().map { Array($0.suffix(2)) }
         #expect(cells == [["5102", "28411"], ["64", ""]])
-        #expect(table.columns.last == "Occurrences in reference corpus", "the note says that the last column is empty")
+        #expect(table.columns.last == "Occurrences in the series", "the note says that the last column is empty")
         // A reference that leaves no word out has counted a word it lacks: none.
         let whole = AnalyticsChartTables.wordCloudKeynessTable(title: "T", ranking: Self.distinctive(scores, cutoff: 1))
         #expect(try StrictCSV.records(whole.csv).last?.last == "0")
@@ -712,7 +862,7 @@ struct ExportedCSVTests {
             AnalyticsChartTables.personTrajectoryTable(
                 title: "T", periodColumn: "Year",
                 series: [(rollupId: 7, name: "Kissinger",
-                          points: [(period: 1973, mentions: 4_200, mentioningDocs: 2_500, datedTotal: 7_000, plotted: 0.357142)])],
+                          points: [(period: 1973, documents: 2_500, datedTotal: 7_000, plotted: 0.357142)])],
                 isNormalized: true, locale: locale)
         }),
         ("Cross-Reference Analytics' landmarks", { locale in
@@ -999,9 +1149,9 @@ struct AnalyticsExportDeliveryTests {
 ///
 /// The bug this guards: in **By Decade** mode a plotted point is keyed by the decade's start, but the
 /// raw dictionaries are keyed by single year. Reading them with the decade start alone put a single
-/// year's Mentions / Documents / Dated-documents next to a whole-decade Plotted value, so a reader
+/// year's documents and dated documents next to a whole-decade Plotted value, so a reader
 /// could not recompute the plotted share from the file — which is the entire reason those columns
-/// are exported.
+/// are exported. What the chart draws for a decade is `PersonAnalyticsMathTests`' (row L176).
 ///
 /// It runs in the package too since FRUS Explorer Light's S24b (2026-11-12), `PersonAnalyticsMath`
 /// being the kit's.
@@ -1009,36 +1159,15 @@ struct PersonTrajectoryExportPeriodTests {
 
     @Test("Year mode maps a period to exactly its own year")
     func yearMode() {
-        let years = PersonAnalyticsMath.sourceYears(forPeriod: 1962, byDecade: false, range: 1861...1992)
-        #expect(years == [1962])
+        #expect(PersonAnalyticsMath.sourceYears(forPeriod: 1962, byDecade: false) == [1962])
     }
 
+    /// All ten years, whatever years the reader chose: since row L176 the plotted point counts them all (answer 838). The
+    /// columns were clipped to the years chosen while the point was.
     @Test("Decade mode spans the whole decade")
     func decadeMode() {
-        let years = PersonAnalyticsMath.sourceYears(forPeriod: 1960, byDecade: true, range: 1861...1992)
-        #expect(years == Array(1960...1969))
-    }
-
-    /// The plotted point was built from in-range years only, so a leading edge decade must not pick
-    /// up years the chart never counted — otherwise the summed columns overstate the plotted value.
-    @Test("A leading edge decade is clipped to the range start")
-    func clipsToRangeStart() {
-        let years = PersonAnalyticsMath.sourceYears(forPeriod: 1960, byDecade: true, range: 1965...1992)
-        #expect(years == Array(1965...1969))
-    }
-
-    @Test("A trailing edge decade is clipped to the range end")
-    func clipsToRangeEnd() {
-        let years = PersonAnalyticsMath.sourceYears(forPeriod: 1990, byDecade: true, range: 1861...1992)
-        #expect(years == Array(1990...1992))
-    }
-
-    /// A decade wholly outside the range cannot produce a plotted point, but the mapping must still
-    /// return something usable rather than trapping on an inverted range.
-    @Test("A decade outside the range degrades to the period itself, never an inverted range")
-    func outOfRangeDoesNotTrap() {
-        #expect(PersonAnalyticsMath.sourceYears(forPeriod: 1800, byDecade: true, range: 1861...1992) == [1800])
-        #expect(PersonAnalyticsMath.sourceYears(forPeriod: 2100, byDecade: true, range: 1861...1992) == [2100])
+        #expect(PersonAnalyticsMath.sourceYears(forPeriod: 1960, byDecade: true) == Array(1960...1969))
+        #expect(PersonAnalyticsMath.sourceYears(forPeriod: 1990, byDecade: true) == Array(1990...1999))
     }
 
     /// A decade's summed denominator has to be the sum of its years, not one year's — the concrete
@@ -1046,52 +1175,10 @@ struct PersonTrajectoryExportPeriodTests {
     @Test("Summing over the mapped years reproduces the decade, not its first year")
     func summingOverSpan() {
         let datedTotals = [1960: 100, 1961: 120, 1962: 140, 1963: 0, 1964: 90]
-        let years = PersonAnalyticsMath.sourceYears(forPeriod: 1960, byDecade: true, range: 1960...1964)
+        let years = PersonAnalyticsMath.sourceYears(forPeriod: 1960, byDecade: true)
         let total = years.compactMap { datedTotals[$0] }.reduce(0, +)
         #expect(total == 450)
         #expect(total != datedTotals[1960])
-    }
-
-    /// Pins the behaviour the decade-share caveat describes, because a first attempt at that caveat
-    /// asserted the opposite and would have shipped a false methods statement.
-    ///
-    /// A decade's plotted share averages ONLY the years that produced a point. `sharePoints` emits
-    /// nothing for a year the person was not mentioned in (the store groups by year and returns no
-    /// zero rows), so those years never reach the divisor.
-    @Test("A decade's share averages only the mentioned years, not the decade's years")
-    func decadeShareAveragesMentionedYearsOnly() {
-        // 100 dated documents in every year of the 1960s; the person appears in 50 documents in
-        // 1961 and in no other year — so exactly one point exists for the decade.
-        let totals = Dictionary(uniqueKeysWithValues: (1960...1969).map { ($0, 100) })
-        let points = PersonAnalyticsMath.sharePoints(
-            mentioningDocs: [7: [1961: 50]], totals: totals, names: [7: "A"], range: 1861...1992)
-        #expect(points.count == 1)
-
-        let decade = PersonAnalyticsMath.bucketByDecade(points, isShare: true)
-        #expect(decade.count == 1)
-        // The mean over the ONE mentioned year — 50% — not the decade's own 50/1000 = 5%.
-        #expect(abs(decade[0].value - 0.5) < 0.0001)
-
-        // What a reader recomputing from the exported columns would get instead.
-        let years = PersonAnalyticsMath.sourceYears(forPeriod: 1960, byDecade: true, range: 1861...1992)
-        let docs = years.compactMap { [1961: 50][$0] }.reduce(0, +)
-        let dated = years.compactMap { totals[$0] }.reduce(0, +)
-        #expect(dated == 1000)
-        #expect(abs(Double(docs) / Double(dated) - 0.05) < 0.0001)
-        // The two differ by 10x with IDENTICAL yearly denominators — which is why the caveat cannot
-        // blame the gap on uneven denominators.
-        #expect(decade[0].value > Double(docs) / Double(dated) * 9)
-    }
-
-    /// The raw path has no such asymmetry: a decade's raw value is a plain sum, so the exported
-    /// column and the plotted value agree exactly.
-    @Test("A decade's raw value equals the sum of its mapped years")
-    func decadeRawIsExact() {
-        let points = PersonAnalyticsMath.rawPoints(
-            trajectories: [7: [1961: 12, 1965: 7, 1969: 31]], names: [7: "A"], range: 1861...1992)
-        let decade = PersonAnalyticsMath.bucketByDecade(points, isShare: false)
-        #expect(decade.count == 1)
-        #expect(decade[0].value == 50)
     }
 }
 
@@ -1150,7 +1237,8 @@ struct AnalyticsWordCloudExportTests {
                 tuning: .standard, excludeBoilerplate: true, hiddenByHand: 0, globalStops: 0, lensStops: 0, ranking: nil,
                 indexedVolumes: device, locale: english)
             return (statement.allCaveats(for: host), WordCloudAnalyticsExport.figureCaption(
-                statement: statement, result: result, lens: .allTerms, coverage: nil, searchCut: cut, drawnTerms: 140,
+                statement: statement, result: result, lens: .allTerms, lensLabel: "All terms", hiddenByHand: 0, coverage: nil,
+                searchCut: cut, drawnTerms: 140,
                 offeredTerms: 1_000, ranking: nil, host: host))
         }
         let part = files(cut), whole = files(nil)
@@ -1163,6 +1251,57 @@ struct AnalyticsWordCloudExportTests {
                 "\(part.caption)")
         #expect(whole.caveats == part.caveats.filter { $0 != inAFile })
         #expect(!whole.caption.contains("Counts the first"))
+    }
+
+    /// Row L176 (the owner's answer 837). A picture of a scope's nouns had the caption of a picture of all its words, one of
+    /// Sentiment gave no reason for its two colors, and a table called every lens a "word list".
+    @Test("A saved cloud names its lens, the colors of Sentiment, the words hidden by hand, and who picked the words out")
+    func aSavedCloudNamesItsLens() {
+        let english = Locale(identifier: "en_US"), host = AnalyticsProvenance.Host(appVersion: "1.1.1", locale: english)
+        let volumes = AnalyticsProvenance.IndexedVolumes(
+            indexedVolumeIds: ["frus1961-63v14"],
+            catalog: AnalyticsProvenance.SeriesCatalog(offeredVolumeIds: ["frus1961-63v14"], listing: nil))
+        func files(_ lens: WordCloudLens, _ label: String, hidden: Int = 0, ranking: KeynessCloud.Ranking? = nil)
+            -> (caveats: [String], caption: String) {
+            let result = WordCloudResult(terms: [], documentCount: 963, totalTokenCount: 289_810, lens: lens,
+                                         languageAnalysis: .fullyWorking)
+            let statement = WordCloudAnalyticsExport.provenance(
+                title: "Berlin", result: result, lens: lens, lensLabel: label, coverage: nil, tuning: .standard,
+                excludeBoilerplate: true, hiddenByHand: hidden, globalStops: 0, lensStops: 0, ranking: ranking,
+                indexedVolumes: volumes, locale: english)
+            return (statement.extraCaveats, WordCloudAnalyticsExport.figureCaption(
+                statement: statement, result: result, lens: lens, lensLabel: label, hiddenByHand: hidden, coverage: nil,
+                drawnTerms: 140, offeredTerms: 1_000, ranking: ranking, host: host))
+        }
+        #expect(files(.topics, "Topics (nouns)", hidden: 3).caption.hasPrefix(
+            "963 documents · Topics (nouns) · 3 words hidden by hand · 140 of 1,000 terms drawn · sized by frequency · "))
+        #expect(files(.sentiment, "Sentiment", hidden: 1).caption.hasPrefix(
+            "963 documents · Sentiment: positive words in green, negative in red · 1 word hidden by hand · 140 of 1,000 terms drawn · "))
+        let plain = files(.allTerms, "All terms")
+        #expect(plain.caption.hasPrefix("963 documents · 140 of 1,000 terms drawn · sized by frequency · "), "\(plain.caption)")
+        #expect(!plain.caveats.contains { $0.hasPrefix("Kind of word:") }, "\(plain.caveats)")
+        #expect(files(.allTerms, "All terms", ranking: ExportedCSVTests.distinctive([])).caption.contains(
+            " · sized by how clearly each word stands out against the whole FRUS series · "))
+
+        let analysis = " the device’s language analysis picked "
+        let kinds: [WordCloudLens: String] = [
+            .topics: "only nouns, as\(analysis)them out.", .actions: "only verbs, as\(analysis)them out.",
+            .descriptors: "only adjectives, as\(analysis)them out.", .people: "only the names of people that\(analysis)out.",
+            .places: "only the names of places that\(analysis)out.", .organizations: "only the names of organizations that\(analysis)out.",
+            .concepts: "only words on FRUS Explorer’s own list of concepts, such as “sovereignty” and “deterrence.”",
+            .sentiment: "only words on FRUS Explorer’s own lists of positive and negative words, such as “peace” and “war.”",
+        ]
+        for lens in WordCloudLens.allCases where lens != .allTerms {
+            #expect(files(lens, "L").caveats.last == kinds[lens].map { "Kind of word: " + $0 }, "\(lens)")
+        }
+        // A Distinctive table has no share column, so it gives the two totals its scores come from.
+        let ranked = files(.allTerms, "All terms", hidden: 2, ranking: ExportedCSVTests.distinctive([])).caveats
+        #expect(ranked.first == "Population: these counts cover the 963 documents in this scope, with their headings, source notes, and "
+            + "footnotes. The 963 documents hold 289,810 words, counted after the filters below. The whole series holds 94,682,065, "
+            + "counted the same way.")
+        #expect(ranked.contains("Hidden words: 2 words were hidden by hand in this cloud and are absent from this export. They were "
+            + "counted before being hidden, so they remain in the total above."))
+        #expect(!ranked.contains { $0.contains("denominator") || $0.contains("share column") }, "\(ranked)")
     }
 
     /// Guards the default: every dashboard chart IS date-based and must keep both disclosures.
@@ -1193,7 +1332,7 @@ struct AnalyticsWordCloudExportTests {
             terms: [(term: "berlin", count: 250), (term: "soviet", count: 125)],
             totalTokens: 1000)
         #expect(table.columns.count == 4)
-        // #1483: the cloud's own key, not Corpus Analytics' "Occurrences (index stems)".
+        // #1483: the cloud's own key, not Corpus Analytics' "Occurrences (every form)".
         #expect(table.columns[2] == "Occurrences")
         #expect(table.columns.last?.contains("%") == true)
         #expect(table.rows[0].cells == ["1", "berlin", "250", "25"])

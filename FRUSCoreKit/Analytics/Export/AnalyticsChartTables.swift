@@ -62,6 +62,8 @@ public struct CorpusSeriesPoint: Sendable, Equatable {
 ///         when it counts occurrences, where it divided the occurrences by the documents
 ///   1.7 — 2026-12-22 (row L172, the owner's answer 837): the word cloud's Distinctive table takes the ranking, and leaves
 ///         the last cell empty for a word the reference doesn't hold, where it printed 0
+///   1.8 — 2026-12-23 (row L176, the owner's answer 866): a share under 1% keeps its first two figures, in the tables and in
+///         what VoiceOver plays, where one decimal wrote every share under 0.05% as 0; and ``axisShare(_:locale:)``
 public enum AnalyticsChartTables {
 
     /// The Corpus Analytics series table: one row per (term, period).
@@ -163,7 +165,10 @@ public enum AnalyticsChartTables {
         }
     }
 
-    /// A share formatted to one decimal place, matching the chart's axis labels.
+    /// A share to one decimal place, and a share under 1% to its first two figures: `12.4`, `0.14`, `0.0071`.
+    ///
+    /// One decimal wrote every share under 0.05% as 0, beside a count that wasn't: *guano* is in 5 of the 47,027 documents
+    /// dated in the 1950s, and its share stood as 0 (row L176, the owner's answer 866).
     ///
     /// The decimal is written for `locale`: `12.4` where decimals take a point, `12,4` where they
     /// take a comma, which the table on screen shows and the CSV does not
@@ -175,10 +180,21 @@ public enum AnalyticsChartTables {
     ///   - locale: The locale that writes the decimal; the user's own unless a test passes one.
     /// - Returns: The formatted value, e.g. `12.4`.
     public static func formatShare(_ share: Double, locale: Locale = .autoupdatingCurrent) -> String {
-        share.formatted(.number.precision(.fractionLength(0...1)).locale(locale))
+        share.formatted(.number.precision(share < 1 ? .significantDigits(1...2) : .fractionLength(0...1)).locale(locale))
     }
 
-    /// A share to the one decimal ``formatShare(_:locale:)`` prints, as a number: what VoiceOver's
+    /// A number on an axis of shares, in full. An axis steps by 0.05 or by 2.5, and one decimal wrote 0.15 as `0.2`, and
+    /// 0.05 as `0`, which then stood twice on one axis (row L176, the owner's answer 866).
+    ///
+    /// - Parameters:
+    ///   - share: A percentage in `0...100`.
+    ///   - locale: The locale that writes the decimal; the user's own unless a test passes one.
+    /// - Returns: The number, without its percent sign.
+    public static func axisShare(_ share: Double, locale: Locale = .autoupdatingCurrent) -> String {
+        share.formatted(.number.precision(.significantDigits(1...3)).locale(locale))
+    }
+
+    /// A share as ``formatShare(_:locale:)`` prints it, as a number: what VoiceOver's
     /// Audio Graph plays for a share (#1616).
     ///
     /// The descriptor used to read the Plotted cell back to a number, and its reader takes a comma
@@ -191,9 +207,11 @@ public enum AnalyticsChartTables {
     /// of 0 to n documents in n gives, n up to 400.
     ///
     /// - Parameter share: A percentage in `0...100`.
-    /// - Returns: The share rounded to one decimal.
+    /// - Returns: The share rounded to one decimal, or under 1% to two figures.
     public static func shareValue(_ share: Double) -> Double {
-        (share * 10).rounded(.toNearestOrEven) / 10
+        guard share > 0, share < 1 else { return (share * 10).rounded(.toNearestOrEven) / 10 }
+        let scale = pow(10, 1 - log10(share).rounded(.down))
+        return (share * scale).rounded(.toNearestOrEven) / scale
     }
 
     // MARK: - Person Analytics
@@ -206,36 +224,36 @@ public enum AnalyticsChartTables {
     ///
     /// - Parameters:
     ///   - title: The chart's title.
-    ///   - rows: Each ranked person's rollup id, canonical name, chart axis label, and mention count.
+    ///   - rows: Each ranked person's rollup id, canonical name, chart axis label, and how many dated documents name them.
     /// - Returns: The table backing the ranking chart.
     public static func personRankingTable(
         title: String,
-        rows: [(rollupId: Int, name: String, axisLabel: String, mentions: Int)]
+        rows: [(rollupId: Int, name: String, axisLabel: String, documents: Int)]
     ) -> ChartInspectorData {
         let columns = [
             String(localized: "analytics.export.column.rank", defaultValue: "Rank"),
             String(localized: "analytics.export.column.person", defaultValue: "Person"),
             String(localized: "analytics.export.column.chartLabel", defaultValue: "Chart label"),
             String(localized: "analytics.export.column.rollupId", defaultValue: "Person id"),
-            String(localized: "analytics.export.column.mentions", defaultValue: "Mentions in dated documents"),
+            String(localized: "analytics.export.column.mentions", defaultValue: "Dated documents that name the person"),
         ]
         let cells = rows.enumerated().map { index, row in
-            ["\(index + 1)", row.name, row.axisLabel, "\(row.rollupId)", "\(row.mentions)"]
+            ["\(index + 1)", row.name, row.axisLabel, "\(row.rollupId)", "\(row.documents)"]
         }
         return ChartInspectorData(id: "person.ranking", title: title, columns: columns, rowCells: cells)
     }
 
     /// The mention-trajectory table — the one that genuinely lets a reader check the figure.
     ///
-    /// Both numerators the view holds are carried (raw mentions **and** the distinct mentioning
-    /// documents that the share is actually computed from), alongside the dated-document
-    /// denominator, so the plotted share can be recomputed from the file rather than trusted.
+    /// A share's two sides are both carried, the dated documents that name the person and all the
+    /// dated documents of the period, so the plotted share can be recomputed from the file rather
+    /// than trusted: by decade too, since row L176.
     ///
     /// - Parameters:
     ///   - title: The chart's title.
     ///   - periodColumn: `Year` or `Decade`, matching the by-decade toggle.
     ///   - series: Each compared person with their per-period values.
-    ///   - isNormalized: Whether the chart plots shares rather than raw mention counts.
+    ///   - isNormalized: Whether the chart plots shares rather than counts of documents.
     ///   - locale: The locale that writes a share's decimal on screen; the user's own unless a test passes one.
     /// - Returns: The table backing the trajectory chart. It states the numbers the chart plots
     ///   (`ChartInspectorData.audioGraph`, #1616): one series a person, under that person's name
@@ -243,7 +261,7 @@ public enum AnalyticsChartTables {
     public static func personTrajectoryTable(
         title: String,
         periodColumn: String,
-        series: [(rollupId: Int, name: String, points: [(period: Int, mentions: Int, mentioningDocs: Int?, datedTotal: Int?, plotted: Double)])],
+        series: [(rollupId: Int, name: String, points: [(period: Int, documents: Int, datedTotal: Int?, plotted: Double)])],
         isNormalized: Bool,
         locale: Locale = .autoupdatingCurrent
     ) -> ChartInspectorData {
@@ -251,14 +269,13 @@ public enum AnalyticsChartTables {
             String(localized: "analytics.export.column.person", defaultValue: "Person"),
             String(localized: "analytics.export.column.rollupId", defaultValue: "Person id"),
             periodColumn,
-            String(localized: "analytics.export.column.mentions", defaultValue: "Mentions in dated documents"),
-            String(localized: "analytics.export.column.mentioningDocs", defaultValue: "Documents mentioning this person"),
+            String(localized: "analytics.export.column.mentions", defaultValue: "Dated documents that name the person"),
             String(localized: "analytics.export.column.datedTotal", defaultValue: "Dated documents in period"),
             String(localized: "analytics.export.column.plotted", defaultValue: "Plotted value"),
         ]
         let graphSeries = series.map { person in
             ChartAudioGraph.Series(name: person.name, points: person.points.map { point in
-                // The Plotted cell as a number: a share in percent, or a count of mentions.
+                // The Plotted cell as a number: a share in percent, or a count of documents.
                 AXChartPoint(
                     label: "\(point.period)",
                     x: Double(point.period),
@@ -267,7 +284,7 @@ public enum AnalyticsChartTables {
         }
         return ChartInspectorData(
             id: "person.trajectory", title: title, columns: columns, locale: locale,
-            audioGraph: ChartAudioGraph(xLabel: columns[2], yLabel: columns[6], series: graphSeries,
+            audioGraph: ChartAudioGraph(xLabel: columns[2], yLabel: columns[5], series: graphSeries,
                                         namesEverySeries: true)
         ) { locale in
             series.flatMap { person in
@@ -276,8 +293,7 @@ public enum AnalyticsChartTables {
                         person.name,
                         "\(person.rollupId)",
                         "\(point.period)",
-                        "\(point.mentions)",
-                        point.mentioningDocs.map(String.init) ?? "",
+                        "\(point.documents)",
                         point.datedTotal.map(String.init) ?? "",
                         isNormalized ? formatShare(point.plotted * 100, locale: locale) : "\(Int(point.plotted))",
                     ]
@@ -338,7 +354,7 @@ public enum AnalyticsChartTables {
             String(localized: "analytics.export.column.document", defaultValue: "Document"),
             String(localized: "analytics.export.column.volumeId", defaultValue: "Volume id"),
             String(localized: "analytics.export.column.documentId", defaultValue: "Document id"),
-            String(localized: "analytics.export.column.inDegree", defaultValue: "Inbound references"),
+            String(localized: "analytics.export.column.inDegree", defaultValue: "References received"),
         ]
         let cells = rows.enumerated().map { index, row in
             ["\(index + 1)", row.label, row.volumeId, row.documentId, "\(row.inDegree)"]
@@ -368,11 +384,11 @@ public enum AnalyticsChartTables {
     ) -> ChartInspectorData {
         var columns = [
             String(localized: "analytics.export.column.degreeBucket", defaultValue: "References received"),
-            String(localized: "analytics.export.column.docsInBucket", defaultValue: "Documents (inbound)"),
+            String(localized: "analytics.export.column.docsInBucket", defaultValue: "Documents that receive this many"),
         ]
         let hasOut = rows.contains { $0.outDegreeDocuments != nil }
         if hasOut {
-            columns.append(String(localized: "analytics.export.column.docsOutBucket", defaultValue: "Documents (outbound)"))
+            columns.append(String(localized: "analytics.export.column.docsOutBucket", defaultValue: "Documents that make this many"))
         }
         let cells = rows.map { row -> [String] in
             var cells = [row.bucket, "\(row.inDegreeDocuments)"]
@@ -522,7 +538,7 @@ public enum AnalyticsChartTables {
             String(localized: "analytics.export.column.scopeOccurrences",
                    defaultValue: "Occurrences in scope"),
             String(localized: "analytics.export.column.corpusOccurrences",
-                   defaultValue: "Occurrences in reference corpus"),
+                   defaultValue: "Occurrences in the series"),
         ]
         return ChartInspectorData(id: "wordcloud.keyness", title: title, columns: columns, locale: locale) { locale in
             ranking.scores.enumerated().map { index, row in

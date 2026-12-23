@@ -29,9 +29,10 @@ import SemanticVectorsKit
 ///
 /// **The map draws every document in the published series, so a reveal works for a volume the device
 /// does not hold** — the point is *there*, and showing where a document sits in the corpus's language
-/// is worth doing whether or not it can be opened. **Not every document has a point**: 2,356 of the
-/// app's display rows are chapter divs, front matter and appendix structure that were never embedded,
-/// so a reveal can legitimately fail, and the caller is told.
+/// is worth doing whether or not it can be opened. **Not every page has a point**: 7,133 of the app's
+/// 321,749 rows at index version 81, most of them front matter and chapters' opening pages, were never
+/// embedded, and so was no document published since the map was made or in a volume the reader added.
+/// So a reveal can legitimately fail, and the caller is told.
 ///
 /// Version history:
 ///   1.0 — 2026-11-24: FRUS Explorer Light's S28a — out of `SemanticMapModel` and `SemanticMapSpikeView`,
@@ -51,7 +52,7 @@ public enum SemanticMapReveal {
     public enum Outcome: Equatable, Sendable {
         /// Selected, and the camera moved to it.
         case revealed
-        /// The map is loaded and has no such document — 2,356 display rows were never embedded.
+        /// The map is loaded and has no point for it: a page that isn't a document, or a document it doesn't know.
         case notFound
         /// The map is not loaded yet. Ask again; do not record this as an answer.
         case notReady

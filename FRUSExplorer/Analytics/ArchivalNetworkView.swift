@@ -23,10 +23,9 @@ import SwiftUI
 /// a selection, pinch/pan with a double-tap reset, and `ScrollWheelZoomCatcher` on macOS.
 ///
 /// ## What a link means
-/// Volume-grain co-citation: two collections are linked when the same volumes drew on both. A
-/// document has exactly one source note, so there is no document-level co-citation to draw — the
-/// "shared documents" measure is how much material the two *jointly* supplied to the volumes they
-/// share, not documents that cite both.
+/// Two collections are linked when the same volumes cite both. The app counts each document under one
+/// collection, so no document links two: "shared documents" takes, for each volume that cites both,
+/// the smaller of their two document counts, and adds these up.
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-09: #765 stage 2
@@ -58,6 +57,9 @@ import SwiftUI
 ///   1.10 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///          verb or pronoun a count governs agrees with it (the owner's answer 668)
 ///   1.11 — 2026-12-21 (row L169, the owner's answer 738): the group card's sentence is `ArchivalCounts.networkGroup`
+///   1.12 — 2026-12-23 (row L176, the owner's answer 834): the dock's sentences are `ArchivalCounts.networkSummary`, which says
+///          what the strongest link is a share of; a network with nothing to draw says what is missing, and where to see its
+///          partners (`networkNothingToDraw`); and the list to choose from says where it stops
 struct ArchivalNetworkView: View {
 
     /// Every authority record, for the neighbourhood scan and the focus search.
@@ -604,7 +606,8 @@ struct ArchivalNetworkView: View {
             partnersTotal: graph.partnersTotal,
             strongestMeasureValue: kept.map(\.measureValue).max() ?? graph.strongestMeasureValue,
             expandedUmbrella: graph.expandedUmbrella,
-            expansion: graph.expansion)
+            expansion: graph.expansion, expansionNotDrawn: graph.expansionNotDrawn,
+            measure: graph.measure, minimumRelativeStrength: graph.minimumRelativeStrength)
     }
 
     // MARK: - Sector zones (#825f)
@@ -666,7 +669,7 @@ struct ArchivalNetworkView: View {
         showsOnlySelectedSector = false
     }
 
-    /// Whether the slider "Show links above" can go lower than it is.
+    /// Whether the slider **Show links above** can go lower than it is.
     private var canLowerThreshold: Bool { minimumStrength > 0.05 }
 
     /// The partners in the inspected sector, drawn or not.
@@ -789,7 +792,7 @@ struct ArchivalNetworkView: View {
         let partners = sectorPartners(graph)
         Text(category.displayName).font(.headline)
         Text(String(localized: "archival.network.group.caption",
-                    defaultValue: "Group — select any wedge to inspect it on its own, or a node for one collection."))
+                    defaultValue: "Select another group to see its partners, or a circle for one collection."))
             .font(.caption).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         // The whole graph's count, whatever the filter draws: `infoDock(_:)` is given the whole graph.
@@ -799,7 +802,7 @@ struct ArchivalNetworkView: View {
         if !partners.isEmpty {
             if showsOnlySelectedSector {
                 Text(String(localized: "archival.network.group.rescaled",
-                            defaultValue: "Only this group is drawn, and the rings have re-scaled to its strongest link — distances are not comparable with the full graph."))
+                            defaultValue: "Only this group is drawn, and the rings now mark shares of its own strongest link. So don’t compare these distances with the full graph’s."))
                     .font(.caption.weight(.medium)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -840,9 +843,10 @@ struct ArchivalNetworkView: View {
     @ViewBuilder
     private func dockPlaceholder(_ graph: ArchivalNetworkGraph) -> some View {
         Text(String(localized: "archival.network.dock.title",
-                    defaultValue: "Select a node to see the link"))
+                    defaultValue: "Select a circle or a square to see its link"))
             .font(.subheadline.weight(.medium))
-        Text(dockSummary(graph))
+        // The mode's whole disclosure, so it is on screen whenever nothing is selected, and behind no button.
+        Text(ArchivalCounts.networkSummary(graph))
             .font(.caption).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         HStack(spacing: 14) {
@@ -864,59 +868,6 @@ struct ArchivalNetworkView: View {
         }
     }
 
-    /// The dock's first sentence: how many of the nodes above the threshold are drawn, and how
-    /// the rings scale (#1478). Both counts are grouped ("1,204") and the noun is singular at one;
-    /// the owner's wording has no verb that has to agree with the first count.
-    ///
-    /// - Parameters:
-    ///   - drawn: Nodes on the canvas.
-    ///   - aboveThreshold: Nodes whose link clears the threshold, drawn or held back.
-    ///   - strongest: The strongest link, already formatted for the current measure.
-    ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
-    /// - Returns: The sentence.
-    static func dockSummarySentence(drawn: Int, aboveThreshold: Int, strongest: String,
-                                    locale: Locale = .autoupdatingCurrent) -> String {
-        String(format: String(
-            localized: "archival.network.dock.summary.v3 %@ %@ %@",
-            defaultValue: "%1$@ of the %2$@ above the current threshold drawn. Distance from the center shows link strength. The dashed rings mark three quarters, one half, and one quarter of the strongest link here (%3$@)."),
-            drawn.formatted(.number.locale(locale)),
-            CountCopy.phrase(aboveThreshold,
-                             one: String(localized: "archival.network.dock.nodes.one", defaultValue: "%@ node"),
-                             many: String(localized: "archival.network.dock.nodes.many", defaultValue: "%@ nodes"),
-                             locale: locale),
-            strongest)
-    }
-
-    /// The dock's standing sentence — what is drawn, what the rings mean here, and what the cap
-    /// withheld. It is the mode's whole disclosure, so it is always visible when nothing is
-    /// selected rather than tucked behind an info button.
-    private func dockSummary(_ graph: ArchivalNetworkGraph) -> String {
-        let strongest: String
-        switch measure {
-        case .sharedVolumes:
-            strongest = graph.strongestMeasureValue
-                .formatted(.percent.precision(.fractionLength(0)))
-        case .sharedDocuments:
-            strongest = Int(graph.strongestMeasureValue).formatted(.number)
-        }
-        // Numerator and denominator count the same population. The first draft put the drawn
-        // nodes — class squares included — over a count of collections only, so an expanded
-        // umbrella could report drawing more collections than were co-cited at all.
-        var text = Self.dockSummarySentence(drawn: graph.nodes.count,
-                                            aboveThreshold: graph.nodesAboveThreshold,
-                                            strongest: strongest)
-        // #1643: each of the three has a form for one, in `ArchivalCounts`, where a test can call
-        // it. With one class drawn the last read "The 1 squares are central-file classes".
-        text += " " + ArchivalCounts.networkPartners(graph.partnersTotal)
-        if graph.isCapped {
-            text += " " + ArchivalCounts.networkHeldBack(graph.withheldCount)
-        }
-        if graph.classNodeCount > 0 {
-            text += " " + ArchivalCounts.networkClassSquares(graph.classNodeCount)
-        }
-        return text
-    }
-
     // MARK: - Empty states
 
     @ViewBuilder
@@ -930,20 +881,14 @@ struct ArchivalNetworkView: View {
                     description: Text(String(localized: "archival.network.empty.detail",
                                              defaultValue: "Pick a collection to see which other bodies of records the same volumes drew on."))
                 )
-            } else if graph?.nodes.isEmpty == true {
+            } else if let graph, graph.nodes.isEmpty {
                 ContentUnavailableView(
                     String(localized: "archival.network.none.title",
-                           defaultValue: "No Co-Cited Collections"),
+                           defaultValue: "No Links to Show"),
                     systemImage: "circle.dashed",
-                    description: Text(String(format: String(
-                        localized: "archival.network.none.detail.v2 %@ %@",
-                        defaultValue: "No other collection shares two or more volumes with %1$@ above the current threshold. %2$@"),
-                        focus?.name ?? "",
-                        canLowerThreshold
-                            ? String(localized: "archival.network.none.lower",
-                                     defaultValue: "Lower the threshold, or choose a more widely cited collection.")
-                            : String(localized: "archival.network.none.floor",
-                                     defaultValue: "The threshold is already at its lowest, so this collection simply shares no volumes with another — choose a more widely cited one.")))
+                    description: Text(AttributedString(markdownBody: ArchivalCounts.networkNothingToDraw(
+                        graph.focus, partners: graph.partnersTotal,
+                        isMatched: usage?.hasRow(forCollectionId: graph.focus.id) ?? false)))
                 )
             } else {
                 ProgressView()
@@ -956,31 +901,41 @@ struct ArchivalNetworkView: View {
 
     private var focusPicker: some View {
         NavigationStack {
-            List(focusCandidates, id: \.id) { record in
-                Button {
-                    recentre(on: record)
-                    isChoosingFocus = false
-                } label: {
-                    VStack(alignment: .leading, spacing: 1) {
-                        // Three lines at most (#1468): 271 authority names run past 100
-                        // characters, up to several hundred; the whole name is the row's tooltip
-                        // and its accessibility label.
-                        Text(record.name).font(.callout)
-                            .lineLimit(3)
-                            .help(record.name)
-                            .accessibilityLabel(record.name)
-                        Text(CountCopy.phrase(record.volumeIds.count,
-                                              one: String(localized: "archival.network.picker.caption.one",
-                                                          defaultValue: "%2$@ · cited by %1$@ volume"),
-                                              many: String(localized: "archival.network.picker.caption.many",
-                                                           defaultValue: "%2$@ · cited by %1$@ volumes"),
-                                              then: [record.repository ?? ArchivalRepositoryCategory.from(record).displayName]))
-                            .font(.caption2).foregroundStyle(.secondary)
+            let candidates = focusCandidates
+            List {
+                ForEach(candidates.prefix(Self.pickerCap), id: \.id) { record in
+                    Button {
+                        recentre(on: record)
+                        isChoosingFocus = false
+                    } label: {
+                        VStack(alignment: .leading, spacing: 1) {
+                            // Three lines at most (#1468): 271 authority names run past 100
+                            // characters, up to several hundred; the whole name is the row's tooltip
+                            // and its accessibility label.
+                            Text(record.name).font(.callout)
+                                .lineLimit(3)
+                                .help(record.name)
+                                .accessibilityLabel(record.name)
+                            Text(CountCopy.phrase(record.volumeIds.count,
+                                                  one: String(localized: "archival.network.picker.caption.one",
+                                                              defaultValue: "%2$@ · cited by %1$@ volume"),
+                                                  many: String(localized: "archival.network.picker.caption.many",
+                                                               defaultValue: "%2$@ · cited by %1$@ volumes"),
+                                                  then: [record.repository ?? ArchivalRepositoryCategory.from(record).displayName]))
+                                .font(.caption2).foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
+                if candidates.count > Self.pickerCap {
+                    Text(String(localized: "archival.network.picker.stops",
+                                defaultValue: "The list stops at 200 collections, the ones that the most volumes cite. To find another, search for its name."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }.measuresLastRows()
             .searchable(text: $searchText,
                         prompt: Text(String(localized: "archival.network.picker.prompt",
@@ -1000,8 +955,8 @@ struct ArchivalNetworkView: View {
         #endif
     }
 
-    /// Collections offered as a focus: those citing enough volumes to have a neighbourhood at
-    /// all, most widely cited first, narrowed by the search field.
+    /// Collections offered as a focus: those that enough volumes cite to have a neighbourhood at
+    /// all, most widely cited first, narrowed by the search field. The list shows the first ``pickerCap``.
     private var focusCandidates: [AuthorityCollectionRecord] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return collections
@@ -1016,9 +971,11 @@ struct ArchivalNetworkView: View {
                 }
                 return a.id < b.id
             }
-            .prefix(200)
-            .map { $0 }
     }
+
+    /// How many collections the picker lists, the most widely cited first. It ended there without a word until row L176 (the
+    /// owner's answer 834); the line that says so names the number.
+    private static let pickerCap = 200
 
     // MARK: - Actions
 
@@ -1060,9 +1017,7 @@ struct ArchivalNetworkView: View {
     private func exportNeighbourhood(_ graph: ArchivalNetworkGraph) {
         let table = ChartInspectorData(
             id: "archival.network",
-            // The focus's label, which names its repository when a row carries its name (#1437).
-            title: String(format: String(localized: "archival.export.title.network %@",
-                                         defaultValue: "Co-cited with %@"), graph.focusLabel),
+            title: ArchivalAnalyticsExport.networkTitle(graph),
             columns: [
                 String(localized: "archival.table.unit", defaultValue: "Archival unit"),
                 String(localized: "archival.export.column.kind", defaultValue: "Kind"),
@@ -1070,17 +1025,14 @@ struct ArchivalNetworkView: View {
                 String(localized: "archival.export.column.sharedVolumes",
                        defaultValue: "Shared volumes"),
                 String(localized: "archival.export.column.sharedDocuments",
-                       defaultValue: "Jointly supplied documents"),
+                       defaultValue: "Shared documents"),
                 String(localized: "archival.export.column.strength",
                        defaultValue: "Share of strongest link"),
             ],
             rowCells: graph.nodes.map(ArchivalNetworkBuilder.exportCells(for:)))
         onExport(ArchivalExportRequest(
             table: table,
-            provenance: ArchivalAnalyticsExport.network(
-                focusName: graph.focusLabel, measure: measure, drawn: graph.nodes.count,
-                aboveThreshold: graph.nodesAboveThreshold, partnersTotal: graph.partnersTotal,
-                counted: CollectionAuthorityStore.seriesCount)))
+            provenance: ArchivalAnalyticsExport.network(graph, counted: CollectionAuthorityStore.seriesCount)))
     }
 
     private func rebuild() async {

@@ -6,6 +6,7 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+import Charts
 import SwiftUI
 #if canImport(Accessibility)
 import Accessibility
@@ -33,12 +34,18 @@ import Accessibility
 ///          parameters remain for a table that does not
 ///   1.3 — 2026-10-11: #1616 — the Corpus Analytics series and the mention trajectories state
 ///          their graphs too, so the modifier reads no cell of theirs
+///   1.4 — 2026-12-23 (row L176, the owner's answer 865): optional lines under the chart (`notes`); and a chart's height
+///          grows with the reader's text (`seriesChartHeight(_:)`), so that its legend no longer covers what follows it; and
+///          the marks of the charts by decade (``SeriesDecadeChart``), a bar where there's one decade (answer 866)
 struct SeriesChartCard<Controls: View, Content: View>: View {
 
     /// The chart's title, shown in the header and exposed as a VoiceOver heading.
     let title: String
     /// A one-line explanatory caption below the title.
     let caption: String
+    /// Lines under the chart, for what a reader should know of the marks just seen. They are the card's and not the chart's,
+    /// which is drawn again in the saved figure, over a plate that says the same.
+    var notes: [String] = []
     /// The chart's tabular representation; when non-nil, a "View as table" button
     /// appears in the header and invokes `onInspect` with this value.
     let inspector: ChartInspectorData?
@@ -97,6 +104,101 @@ struct SeriesChartCard<Controls: View, Content: View>: View {
                 .modifier(AXChartDescriptorModifier(inspector: inspector, title: title,
                                                     labelColumn: axLabelColumn,
                                                     valueColumn: axValueColumn))
+            ForEach(notes, id: \.self) { note in
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+// MARK: - SeriesChartHeight
+
+/// A chart's height, which grows with the reader's text.
+///
+/// The axis's labels and the legend are text inside the chart's height, and grow when the reader's text does. In a height of
+/// fixed points they took all of it at the largest size: the plot was a line across the page, and the legend was drawn on
+/// over whatever followed, the next card's title until row L176 and then the line under the chart (``SeriesChartCard/notes``).
+///
+/// The scale is read where the chart is drawn. A saved figure is drawn at the standard text size, whatever the reader's is,
+/// so its chart keeps the height its plate gives it.
+private struct SeriesChartHeight: ViewModifier {
+    /// The height at the standard text size.
+    let height: CGFloat
+    /// What 100 points come to at the reader's text size, which the labels and the legend grow by.
+    @ScaledMetric(relativeTo: .caption) private var hundred: CGFloat = 100
+
+    func body(content: Content) -> some View {
+        content.frame(height: height * max(1, hundred / 100))
+    }
+}
+
+extension View {
+    /// The height of one of the *About the Series* charts, `height` at the standard text size and more where the reader's
+    /// text is larger (``SeriesChartHeight``).
+    func seriesChartHeight(_ height: CGFloat) -> some View {
+        modifier(SeriesChartHeight(height: height))
+    }
+}
+
+// MARK: - SeriesDecadeChart
+
+/// The marks and the x-axis that the charts by decade share (`SeriesDecades`).
+@MainActor
+enum SeriesDecadeChart {
+
+    /// A decade's share: a point of its band, or its part of the one bar that a chart draws for one decade. Swift Charts stacks
+    /// either in the order the shares come.
+    ///
+    /// - Parameters:
+    ///   - share: The share, from 0 to 1.
+    ///   - decade: The decade's first year.
+    ///   - x: The x-axis's name.
+    ///   - y: The y-axis's name.
+    ///   - decades: The decades the chart draws.
+    @ChartContentBuilder
+    static func share(_ share: Double, of decade: Int, x: String, y: String, in decades: SeriesDecades) -> some ChartContent {
+        if decades.isOne {
+            BarMark(x: .value(x, WholeDecades.bar(decade)), y: .value(y, share))
+        } else {
+            AreaMark(x: .value(x, decade), y: .value(y, share))
+        }
+    }
+
+    /// A decade's count, a bar on its first year, and as wide as the bar of shares where it's the only one.
+    ///
+    /// - Parameters:
+    ///   - count: The count.
+    ///   - decade: The decade's first year.
+    ///   - x: The x-axis's name.
+    ///   - y: The y-axis's name.
+    ///   - decades: The decades the chart draws.
+    @ChartContentBuilder
+    static func count(_ count: Int, of decade: Int, x: String, y: String, in decades: SeriesDecades) -> some ChartContent {
+        if decades.isOne {
+            BarMark(x: .value(x, WholeDecades.bar(decade)), y: .value(y, count))
+        } else {
+            BarMark(x: .value(x, decade), y: .value(y, count))
+        }
+    }
+
+    /// The x-axis's lines and labels: where Swift Charts puts them, or at the one decade's first year, under its bar.
+    @AxisContentBuilder
+    static func axis(_ decades: SeriesDecades) -> some AxisContent {
+        if decades.isOne {
+            AxisMarks(values: decades.drawn) { _ in
+                AxisGridLine()
+                AxisTick()
+                AxisValueLabel(format: SeriesChartKind.yearAxisFormat)
+            }
+        } else {
+            AxisMarks { _ in
+                AxisGridLine()
+                AxisTick()
+                AxisValueLabel(format: SeriesChartKind.yearAxisFormat)
+            }
         }
     }
 }

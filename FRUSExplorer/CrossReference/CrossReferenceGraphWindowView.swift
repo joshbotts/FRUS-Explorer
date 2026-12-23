@@ -90,6 +90,8 @@ import SwiftUI
 ///   1.8 — L162: the list of volumes follows the index. It read the index once, as the window opened, so a volume
 ///          removed in Settings stayed in it, and a window opened with nothing indexed went on asking for a volume
 ///          after the reader had indexed one
+///   1.9 — 2026-12-23 (row L176, the owner's answer 838): Volume Connections says whose citations it draws, in its
+///          footer, to VoiceOver and at the pointer; with no index a volume's graph says so in the words every page has
 struct CrossReferenceGraphWindowView: View {
 
     /// Which window this is: a document's own, or the one that belongs to none (UI review M-2, #2211).
@@ -363,15 +365,15 @@ struct CrossReferenceGraphWindowView: View {
                 .buttonStyle(.plain)
                 .accessibilityHint(
                     String(localized: "xref.picker.volumeGraph.hint",
-                           defaultValue: "Shows all cross-references to and from documents in this volume, across the full corpus")
+                           defaultValue: "The volumes this one cites, and the volumes you’ve indexed that cite it.")
                 )
                 .help(String(
                     localized: "xref.picker.volumeGraph.help",
-                    defaultValue: "Show every cross-reference between this volume and other indexed volumes"
+                    defaultValue: "The volumes this one cites, and the volumes you’ve indexed that cite it."
                 ))
             } footer: {
                 Text(String(localized: "xref.picker.volumeGraph.footer",
-                            defaultValue: "Corpus-wide connections for this volume — every other volume it cross-references or is referenced by."))
+                            defaultValue: "The volumes this one cites, and the volumes you’ve indexed that cite it."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -393,15 +395,15 @@ struct CrossReferenceGraphWindowView: View {
                 .buttonStyle(.plain)
                 .accessibilityHint(
                     String(localized: "xref.picker.browseDocuments.hint",
-                           defaultValue: "Pick a specific document to view its ego-level cross-reference graph")
+                           defaultValue: "Choose a document to see what it cites and what cites it.")
                 )
                 .help(String(
                     localized: "xref.picker.browseDocuments.help",
-                    defaultValue: "Choose a specific document and see its inbound/outbound references"
+                    defaultValue: "Choose a document to see what it cites and what cites it."
                 ))
             } footer: {
                 Text(String(localized: "xref.picker.browseDocuments.footer",
-                            defaultValue: "Choose a specific document to explore its inbound and outbound cross-references."))
+                            defaultValue: "Choose a document to see what it cites and what cites it."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -467,16 +469,11 @@ struct CrossReferenceGraphWindowView: View {
 
     // MARK: - Error fallback
 
+    /// In place of a volume's graph with no index to read: that the app is starting, or that the index would not open and
+    /// what to do about it (L173's answer 799). It said *Graph Unavailable* until row L176, and to index a volume again,
+    /// which an index that won't open can't do.
     private var noStoreView: some View {
-        ContentUnavailableView(
-            String(localized: "xref.picker.noStore.title",
-                   defaultValue: "Graph Unavailable"),
-            systemImage: "exclamationmark.triangle",
-            description: Text(
-                String(localized: "xref.picker.noStore.detail",
-                       defaultValue: "The cross-reference database is not available. Try re-indexing a volume.")
-            )
-        )
+        BootPlaceholderView().givesWayToIndexFailure(in: appState)
     }
 
     // MARK: - Async loader

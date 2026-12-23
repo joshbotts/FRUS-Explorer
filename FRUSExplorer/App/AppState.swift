@@ -230,6 +230,8 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///   4.44 — L173 (the owner's answer 799): `searchIndexFailure`, a search index that would not open at the launch, where
 ///          a missing pipeline had also meant that the app was starting; and `searchIndexToRebuild()`, which opens it
 ///          again or makes a new one in its place when the reader asks for a rebuild
+///   4.45 — 2026-12-23 (row L176, the owner's answer 866): `isGatheringPeople`, whether an empty list of people is one that
+///          the app is still working to fill, and `beginGatheringPeople()`, which counts a grouping while it runs
 
 // MARK: - CloudKitSyncState
 
@@ -339,6 +341,36 @@ final class IndexWorkInFlight: Sendable {
             defer { self.end() }
             await work()
         }
+    }
+}
+
+// MARK: - PeopleGathering (L176)
+
+/// A stretch of work that ends with the index's people grouped, counted while it runs (`AppState.isGatheringPeople`).
+///
+/// It ends once, at whichever comes first: the grouping's return, or the end of the task around it. So no failure and no way
+/// out of that task leaves a list saying that the app is still gathering people when it has stopped.
+///
+/// Version history:
+///   1.0 — 2026-12-23: row L176 (the owner's answer 866)
+@MainActor
+final class PeopleGathering {
+    /// The state that counts it.
+    private weak var appState: AppState?
+    /// Whether it has ended.
+    private var isOver = false
+
+    /// Begins, and counts itself.
+    fileprivate init(in appState: AppState) {
+        self.appState = appState
+        appState.peopleGatherings += 1
+    }
+
+    /// Ends, and stops counting itself. A second call does nothing.
+    func end() {
+        guard !isOver else { return }
+        isOver = true
+        appState?.peopleGatherings -= 1
     }
 }
 
@@ -1792,6 +1824,20 @@ final class AppState {
     /// sites that could forget.
     var personRollupGeneration: Int = 0
 
+    /// How many stretches of work are running that end with the index's people grouped (``beginGatheringPeople()``).
+    fileprivate(set) var peopleGatherings = 0
+
+    /// Whether an empty list of people is one that the app is still working to fill (row L176, the owner's answer 866).
+    ///
+    /// A volume's people are stored as it's indexed, and grouped into the persons that a list shows only when its whole queue
+    /// is done, which for the first download of the series is hours. Until then Browse ▸ People said "No People Indexed", and
+    /// Person Analytics "No People in These Years". The queue alone isn't the answer: it ends before the grouping starts, and
+    /// the grouping takes up to a minute.
+    var isGatheringPeople: Bool { indexingBatch != nil || peopleGatherings > 0 }
+
+    /// Counts a stretch of work that ends with the index's people grouped, from this call until ``PeopleGathering/end()``.
+    func beginGatheringPeople() -> PeopleGathering { PeopleGathering(in: self) }
+
     // MARK: - Tag Stores
 
     /// Resolves volume-level tag slugs and provides volume-by-tag queries.
@@ -2016,7 +2062,11 @@ final class AppState {
         // change which files are on this device.
         volumeFilesDidChange()
         guard let indexingPipeline else { return }
+        // Counted from here and not from the task's first line: a queue has ended in this very turn, and a list of people
+        // drawn before the task ran would say that there are none (row L176).
+        let gathering = beginGatheringPeople()
         Task { @MainActor in
+            defer { gathering.end() }
             if await PersonRollupRefresh.afterCorpusChange(context: context,
                                                            pipeline: indexingPipeline,
                                                            appState: self) {

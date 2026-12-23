@@ -68,7 +68,7 @@ import Foundation
 /// - An interpolation followed by another interpolation is not read as a count with a runtime noun:
 ///   all four such literals in the tree are prose — a prefix and a question, a concordance line, a
 ///   byte size — and none is a count.
-/// - A count followed by a word that is not a noun — "%lld more", "%lld total in full corpus",
+/// - A count followed by a word that is not a noun — "%lld more", "%@ in all years",
 ///   "%lld in scope" — reads right at one, so only its grouping can be wrong, and a noun list cannot
 ///   find it. The ones #1374 and #1422 name have emitter tests instead (`CountCopySiteTests`).
 /// - A noun missing from `countNouns`. The list is a heuristic; `countScanRules` pins what it
@@ -2429,7 +2429,7 @@ extension CodingStandardsAuditTests {
         SettledKey(key: "source.explorer.unrecognized.explanation",
                    text: "The source note format was not recognized. Its raw text is shown under Source Note. Automated NARA Catalog resolution is unavailable for this entry.",
                    declarations: 2),
-        SettledKey(key: "analytics.export.column.occurrences", text: "Occurrences (index stems)", declarations: 1),
+        SettledKey(key: "analytics.export.column.occurrences", text: "Occurrences (every form)", declarations: 1),
         SettledKey(key: "analytics.export.column.wordcloud.occurrences", text: "Occurrences", declarations: 1),
         SettledKey(key: "archiveVisit.picker.new", text: "New Archives Visit", declarations: 2),
         SettledKey(key: "browser.volume.partial", text: "Partial", declarations: 1),
@@ -3045,14 +3045,16 @@ extension CodingStandardsAuditTests {
                         text: "All Indexed Volumes", declarations: 3),
         DeviceCountLine(row: 6, retired: nil, key: "analytics.scope.indexed",
                         text: "All indexed volumes", declarations: 1),
-        DeviceCountLine(row: 7, retired: nil, key: "analytics.scope.menu.help.indexed",
-                        text: "Restrict the analysis to a subseries or a single volume, or chart all the volumes you’ve indexed.",
+        // One text for every host since row L176: what the menu offers, on a page of the device's counts and on one of
+        // the series'. The menu's first item names the whole of what the page counts, which is row 6's rule.
+        DeviceCountLine(row: 7, retired: "analytics.scope.menu.help.indexed", key: "analytics.scope.menu.help",
+                        text: "Count only the volumes you choose: a subseries, a volume, a subject, or one of your volume scopes.",
                         declarations: 1),
         DeviceCountLine(row: 8, retired: "wordcloud.info.tap.detail", key: "wordcloud.info.tap.detail.v2",
                         text: "Charts how often that term appears across all the volumes you’ve indexed, in Corpus Analytics; the word’s menu also offers a scoped chart and a direct Search.",
                         declarations: 1),
         DeviceCountLine(row: 9, retired: "wordcloud.info.shows.detail.v2", key: "wordcloud.info.shows.detail.v3",
-                        text: "The meaningful terms in the chosen scope — a document, volume, subseries, collection, tag, saved search, custom volume scope, working corpus, or all the volumes you’ve indexed. “Size words by” chooses what the sizes mean.",
+                        text: "The meaningful terms in the chosen scope: a document, volume, subseries, collection, tag, saved search, volume scope, working corpus, subject, date range, or all the volumes you’ve indexed. A cloud counts everything printed with a document, including its source note and footnotes, so some of the words are the editors’. Frequency and Distinctive choose what the sizes mean.",
                         declarations: 1),
         DeviceCountLine(row: 9, retired: "wordcloud.window.empty.detail", key: "wordcloud.window.empty.detail.v2",
                         text: "Pick a scope above, or open a word cloud from a document, volume, collection, tag, saved search, volume scope, working corpus, or all the volumes you’ve indexed.",
@@ -3634,10 +3636,10 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `numberBaseline`. Lower it with every entry deleted.
-    static let numberBaselineCeiling = 41
+    static let numberBaselineCeiling = 33
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
-    static let numberScanExemptionsCeiling = 26
+    static let numberScanExemptionsCeiling = 24
 
     /// What a number the scan reads may be when it is not a quantity, or cannot pass 999: each is a reason.
     enum NumberKind: String, Sendable {
@@ -3674,25 +3676,18 @@ extension CodingStandardsAuditTests {
         #"Semantic/SemanticStorageReport.swift | settings.vectors.error.http.v2 %lld"#: .statusCode,
         #"../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | archival.band.through %lld"#: .year,
         #"../FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | analytics.export.range %lld %lld"#: .year,
-        #"../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.flows.unprinted.era %lld %lld"#: .year,
         #"Analytics/AdministrationPresetMenu.swift | analytics.adminPreset.item %@ %lld %lld"#: .year,
-        #"Analytics/ArchivalFlowsView.swift | archival.flows.caveats.unprinted.era %lld %lld"#: .year,
     ]
 
     /// Literals that wrote an ungrouped `%lld` when the scan was written, keyed by file and string key. **Only
     /// shrinks.**
     static let numberBaseline: [String] = [
-        #"../FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | graph.a11y.extended %@ %lld"#,
         #"../FRUSCoreKit/Models/NotesPaneSnapshot.swift | settings.notes.showing %lld %@"#,
         #"../FRUSCoreKit/RelatedDocuments/SimilarityModel.swift | related.why.cited %lld"#,
-        #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.frame.labels %lld %lld"#,
-        #"../FRUSCoreKit/Semantic/SemanticMapLens.swift | semanticMap.scope.summary.v3 %@ %lld %lld"#,
-        #"../FRUSCoreKit/Semantic/SemanticMapSlice.swift | semanticMap.caveat.slice.position.v2 %@ %@ %lld"#,
         #"../FRUSCoreKit/SourceExplorer/LotClaimantsIndex.swift | source.explorer.dividedLot.rationale %lld"#,
         #"../FRUSCoreKit/Zotero/ZoteroAPIClient.swift | zotero.status.items %lld %lld"#,
         #"Analytics/AnalyticsChartChrome.swift | analytics.scope.customScope %@ %lld %lld"#,
         #"Analytics/AnalyticsChartChrome.swift | analytics.scope.subject.indexed %@ %lld %lld"#,
-        #"Analytics/ArchivalAnalyticsView.swift | archival.families.count %lld"#,
         #"Analytics/WordCloud/WordCloudView.swift | analytics.scope.customScope %@ %lld %lld"#,
         #"App/MacCorpusBrowserWindow.swift | corpus.section.documents %lld"#,
         #"Collections/CollectionEntryRows.swift | collection.section.collapsedCount %lld"#,
@@ -3704,12 +3699,9 @@ extension CodingStandardsAuditTests {
         #"Research/ResearchView.swift | research.row.moreHighlights %lld"#,
         #"Search/SearchFilterView.swift | search.scope.selectedCount %lld"#,
         #"Search/SearchView.swift | search.page.indicator %lld %lld"#,
-        #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.lasso.truncated %lld %lld"#,
-        #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.region.saved.truncated %lld %lld"#,
         #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.slice.gutter %lld"#,
         #"SeriesAnalytics/SourceProvenanceDashboard.swift | series.provenance.filter.a11y.count %lld %lld"#,
         #"SeriesAnalytics/SourceProvenanceDashboard.swift | series.provenance.filter.label.count %lld"#,
-        #"SeriesAnalytics/TopCollectionsCard.swift | series.provenance.topCollections.umbrella.v2 %lld %lld"#,
         #"Settings/FRUSSettingsView.swift | settings.projects.related.scopes.unindexed %lld"#,
         #"Settings/SemanticStorageSection.swift | settings.vectors.download.progress %lld %lld"#,
         #"Settings/SemanticStorageSection.swift | settings.vectors.downloaded.value %lld %lld"#,
@@ -3726,7 +3718,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 470
+    static let coverageBaselineCeiling = 428
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3742,28 +3734,12 @@ extension CodingStandardsAuditTests {
         #"analytics.adminPreset.a11y"#,
         #"analytics.adminPreset.help"#,
         #"analytics.colors.help.v2"#,
-        #"analytics.day.empty.detail"#,
         #"analytics.drillIn.hint"#,
         #"analytics.empty.detail.compare"#,
         #"analytics.export.error.encode"#,
-        #"analytics.export.error.render"#,
-        #"analytics.export.menu.help"#,
-        #"analytics.export.section.help"#,
-        #"analytics.fitLine.help"#,
         #"analytics.landscapeHint"#,
-        #"analytics.month.empty.detail"#,
         #"analytics.occurrences.unavailable.noPositive"#,
-        #"analytics.options.help"#,
         #"analytics.saved.menu.help"#,
-        #"analytics.saved.star.help"#,
-        #"analytics.scope.menu.help"#,
-        #"analytics.viewMode.picker.help"#,
-        #"analytics.yearRange.categoricalNote"#,
-        #"analytics.yearRange.reset.help"#,
-        #"archival.allUnits.footer %@ %@"#,
-        #"archival.flows.block.hint.remainder"#,
-        #"archival.network.group.caption"#,
-        #"archival.network.none.lower"#,
         #"archival.network.sector.hint"#,
         #"archivalNeighbors.window.empty.detail"#,
         #"archiveVisit.editor.noMatches"#,
@@ -3786,7 +3762,6 @@ extension CodingStandardsAuditTests {
         #"browser.administrations.row.help"#,
         #"browser.archives.classes.empty"#,
         #"browser.clusters.download.help"#,
-        #"browser.clusters.drill.unavailable"#,
         #"browser.clusters.index.help"#,
         #"browser.clusters.row.help"#,
         #"browser.compilation.indexRequired.detail"#,
@@ -3842,8 +3817,6 @@ extension CodingStandardsAuditTests {
         #"chronology.chart.legend.hint"#,
         #"chronology.chart.toggle.help"#,
         #"chronology.colors.help.v2"#,
-        #"chronology.summary.capped"#,
-        #"chronology.undated.note"#,
         #"chronology.wordcloud.help"#,
         #"citation.batch.empty.detail"#,
         #"citation.error.noEngine"#,
@@ -3918,7 +3891,6 @@ extension CodingStandardsAuditTests {
         #"corpus.save.duplicate"#,
         #"corpus.section.needsIndex.detail"#,
         #"corpus.section.proseSection.detail"#,
-        #"crossRefAnalytics.landmarks.empty"#,
         #"crossRefAnalytics.matrix.table.help"#,
         #"crossRefAnalytics.ranking.subtitle"#,
         #"crossRefAnalytics.row.notDownloaded"#,
@@ -4004,11 +3976,8 @@ extension CodingStandardsAuditTests {
         #"people.mergePicker.row.hint"#,
         #"people.row.candidate.help"#,
         #"personAnalytics.comparison.noData.detail"#,
-        #"personAnalytics.decade.help"#,
-        #"personAnalytics.export.relationship.help"#,
         #"personAnalytics.relationship.empty.detail"#,
         #"personCoMention.dock.empty"#,
-        #"personCoMention.node.help"#,
         #"project.collections.manage.allAttached"#,
         #"project.collections.manage.empty.detail"#,
         #"project.focus.unavailable.detail"#,
@@ -4036,7 +4005,6 @@ extension CodingStandardsAuditTests {
         #"search.checklist.on.help"#,
         #"search.citationLookup.help"#,
         #"search.collocation.loading"#,
-        #"search.collocation.unavailable.scanFailed"#,
         #"search.corpus.save.help"#,
         #"search.corpusScope.clear.help"#,
         #"search.filters.preparing"#,
@@ -4084,19 +4052,9 @@ extension CodingStandardsAuditTests {
         #"semanticAnalytics.about.collapsed"#,
         #"semanticMap.a11y.region.hint"#,
         #"semanticMap.axis.clear"#,
-        #"semanticMap.malformed"#,
-        #"semanticMap.mismatch"#,
-        #"semanticMap.noArtifact"#,
-        #"semanticMap.noMetal"#,
-        #"semanticMap.region.eraCaveat"#,
         #"semanticMap.scope.empty"#,
         #"semanticMap.scope.notApplied"#,
-        #"semanticMap.scope.summary.v3 %@ %lld %lld"#,
         #"semanticMap.selection.notDownloaded"#,
-        #"series.admin.empty.message"#,
-        #"series.empty.message"#,
-        #"series.geography.empty.message"#,
-        #"series.provenance.empty.message"#,
         #"series.scope.reset.a11y"#,
         #"seriesMaps.header.language.restore"#,
         #"sessionLog.oldestPartial"#,
@@ -4179,8 +4137,6 @@ extension CodingStandardsAuditTests {
         #"volumeGraph.exploreConnections.help"#,
         #"volumeGraph.resetView.help"#,
         #"wordCloudWindow.empty.detail"#,
-        #"wordcloud.keyness.mismatch.boilerplate"#,
-        #"wordcloud.keyness.mismatch.length"#,
         #"wordcloud.keyness.mismatch.payload"#,
         #"wordcloud.keyness.mismatch.tokenizer"#,
         #"wordcloud.loading.subseries"#,
@@ -4189,14 +4145,8 @@ extension CodingStandardsAuditTests {
         #"wordcloud.word.hide.global"#,
         #"wordcloud.word.hide.lens"#,
         #"workingCorpus.coverage.one %@ %@"#,
-        #"xref.picker.browseDocuments.footer"#,
-        #"xref.picker.browseDocuments.help"#,
-        #"xref.picker.browseDocuments.hint"#,
         #"xref.picker.noDocs.detail"#,
-        #"xref.picker.noStore.detail"#,
         #"xref.picker.noVolumes.detail"#,
-        #"xref.picker.volumeGraph.help"#,
-        #"xref.picker.volumeGraph.hint"#,
         #"zotero.error.http %lld"#,
         #"zotero.error.invalidKey"#,
         #"zotero.error.missingCredentials"#,
@@ -4240,14 +4190,12 @@ extension CodingStandardsAuditTests {
 extension CodingStandardsAuditTests {
 
     /// Entries in `closingMarkExceptions`. Lower it with every entry deleted.
-    static let closingMarkExceptionsCeiling = 7
+    static let closingMarkExceptionsCeiling = 5
 
     /// The literals that keep a period or a comma outside a closing quotation mark, by file and string key, each with what
     /// it quotes. Row L169 left them for the rows that reach their screens: what each quotes ends in a mark or a bracket of
     /// its own, so moving a second one inside would change what the volumes print. **Only shrinks.**
     static let closingMarkExceptions: [String: String] = [
-        "Analytics/ArchivalFlowsView.swift | archival.flows.caveats.unprinted.ibid.v2 %@": "“Ibid.”",
-        "../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.flows.unprinted.ibid %@": "“Ibid.”",
         "../FRUSCoreKit/Provenance/ProvenanceStatement.swift | provenance.collection.compilersLines": "“As published:”",
         "Browser/AnnotationsAxis.swift | browser.annotations.rule.editorialOmissions": "“[Omitted here is …]”",
         "Browser/AnnotationsAxis.swift | browser.annotations.practice.excisions": "“[… not declassified]”",

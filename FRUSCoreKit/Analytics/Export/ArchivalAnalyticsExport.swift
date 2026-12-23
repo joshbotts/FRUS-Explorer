@@ -86,6 +86,10 @@ struct ArchivalExportRequest: Identifiable, Equatable {
 ///          server, as the web edition's are, they say "this server" where they said "you have indexed on this device"
 ///   2.6 — 2026-12-21 (row L169, the owner's answer 738): the ranking's scope line gives a name that ends in a period no
 ///          second one
+///   2.7 — 2026-12-23 (row L176, the owner's answer 834): a saved ranking says what its own count is, and not what all three
+///          are; whose source notes name what it ranks, and what its rows leave out of them; and each table is grouped by
+///          what a row is. `network` takes the graph itself, for how strong a link it needed; a table of unprinted material
+///          counts the volumes it can draw from; and a timeline's rows are eras, each volume in one by the years in its title
 public enum ArchivalAnalyticsExport {
 
     /// What a whole-series export covers, and when its data was counted: the ranking's, the network's, the flows' and
@@ -158,7 +162,7 @@ public enum ArchivalAnalyticsExport {
     /// export says the fold happened and the app offers the leaves.
     public static var grainCaveat: String {
         String(localized: "archival.export.caveat.grain.v2",
-               defaultValue: "Grain: central-file rows are one unit deep. A decimal file number (763.72) stands for itself; subject-numeric designators are grouped to their category and number (POL 27 VIET S and POL 27 ARAB-ISR both count under POL 27), or to their category alone when they have no number (POL US-USSR counts under POL). A grouped row’s own leaves, with their counts, are listed under the chart in the app. A volume citing two designators in one group counts once for the group.")
+               defaultValue: "Grain: the chart groups central files one level deep. A decimal file number, such as 763.72, counts as itself. A subject-numeric file counts under its category and number, so POL 27 VIET S and POL 27 ARAB-ISR both count under POL 27. A file with no number counts under its category alone, so POL US-USSR counts under POL. FRUS Explorer lists the files in each group, with their counts, under the chart. A volume that cites two files in one group counts once for that group.")
     }
 
     /// The Collections ranking's statement.
@@ -170,6 +174,8 @@ public enum ArchivalAnalyticsExport {
     ///   - hiddenUmbrella: What the umbrella filter withheld in this band, when it withheld
     ///     anything. Stated as a number, because a ranking missing its largest member without
     ///     saying so is the defect this whole caveat block exists to prevent.
+    ///   - umbrellaFlattensScale: Whether the withheld record's bar would flatten the others
+    ///     (`ArchivalRanking.hiddenUmbrellaFlattensScale`), which the figure then gives as the reason (row L176).
     ///   - unitsReached: Units the ranking ranks: every unit with a value above zero under the
     ///     weight, before the row cap, less a withheld umbrella (`ArchivalRanking.unitsReached`).
     ///   - bandVolumeCount: Volumes covering the era, within the scope when there is one.
@@ -184,16 +190,17 @@ public enum ArchivalAnalyticsExport {
                                shownValue: Int = 0, rowCapApplied: Bool = true,
                                scopeLabel: String? = nil, glossesWritten: Bool = false,
                                counted: AnalyticsProvenance.SeriesCount? = nil,
+                               umbrellaFlattensScale: Bool = false,
                                locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         ranking(band: band, lens: lens, weight: weight, hiddenUmbrella: hiddenUmbrella, unitsReached: unitsReached,
                 bandVolumeCount: bandVolumeCount, noteCount: noteCount, shownValue: shownValue,
                 rowCapApplied: rowCapApplied, scopeLabel: scopeLabel, glossesWritten: glossesWritten, counted: counted,
-                place: .device, locale: locale)
+                umbrellaFlattensScale: umbrellaFlattensScale, place: .device, locale: locale)
     }
 
     /// The ranking's statement where the host's volumes are (#2197): on a server, as the web edition's are, its corpus
     /// line says that its figures do not come from the volumes this server has indexed, and a scope's sentence that
-    /// the derivation is not narrowed to the volumes on this server. The rest of the statement is the device's.
+    /// its volumes count whether or not they are on this server. The rest of the statement is the device's.
     /// `.device` gives the device's statement, as the form without a place does.
     public static func ranking(band: ArchivalEraBand, lens: ArchivalUnitLens, weight: ArchivalWeight,
                                hiddenUmbrella: Int?, unitsReached: Int, bandVolumeCount: Int,
@@ -201,36 +208,29 @@ public enum ArchivalAnalyticsExport {
                                shownValue: Int = 0, rowCapApplied: Bool = true,
                                scopeLabel: String? = nil, glossesWritten: Bool = false,
                                counted: AnalyticsProvenance.SeriesCount? = nil,
+                               umbrellaFlattensScale: Bool = false,
                                place: LibraryPlace,
                                locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         var caveats = [weight.measuresPrintedMaterial ? baseCaveat : pointerBaseCaveat,
-                       weightCaveat, coverageCaveat]
+                       countedCaveat(lens: lens, weight: weight)]
+        // Made from source notes, so a ranking of unprinted pointers, which isn't, leaves it out (row L176).
+        if weight.measuresPrintedMaterial { caveats.append(coverageCaveat) }
         if let hiddenUmbrella {
-            // Grouped and in the weight's own words, like the sentence on screen (#1374).
-            caveats.append(String(format: String(
-                localized: "archival.export.caveat.umbrella %@",
-                defaultValue: "Withheld: this ranking leaves out the Central Files umbrella record. On its own it accounts for %@ in this era, and its bar would flatten the scale. The era-specific Central Files records are still included."),
-                weight.countPhrase(hiddenUmbrella, locale: locale)))
+            caveats.append(withheldCaveat(hiddenUmbrella, weight: weight, locale: locale))
         }
-        // #1478: verbless, so it reads right at one, and each count in its own noun, grouped. The
-        // old "carry at least one document" was false for named collections under Volumes (a
-        // front-matter mention has a volume and no document) and for both lenses under Unprinted
-        // pointers. "Ranked in all": `unitsReached` is every unit the ranking ranks, before the row
-        // cap and less a withheld umbrella, so it is not this table's row count.
-        caveats.append(String(format: String(
-            localized: "archival.export.caveat.scope.v2 %@ %@",
-            defaultValue: "Scope: %1$@ in this era, and %2$@ ranked in all under the current weight."),
-            CountCopy.volumes(bandVolumeCount, locale: locale),
-            ArchivalCounts.units(unitsReached, lens: lens, locale: locale)))
+        // The rows this table has: the ranking's first twelve, or every one of them.
+        let listed = rowCapApplied ? min(unitsReached, ArchivalCollectionsData.rowCap) : unitsReached
+        caveats.append(scopeCaveat(band: band, lens: lens, weight: weight, unitsReached: unitsReached, listed: listed,
+                                   bandVolumeCount: bandVolumeCount, locale: locale))
         if lens == .centralFileClasses {
             caveats.append(grainCaveat)
         }
         if let scopeLabel {
             let scoped = switch place {
             case .device: String(localized: "archival.export.caveat.scope.volumes %@",
-                                 defaultValue: "Scope: only the volumes in “%@” are counted. The derivation behind this table is corpus-wide and is not narrowed to what this device has downloaded, so the same scope gives the same figures on any device.")
+                                 defaultValue: "Scope: only the volumes in “%@” are counted, and all of them are, whether or not they are on this device.")
             case .server: String(localized: "archival.export.caveat.scope.volumes.server %@",
-                                 defaultValue: "Scope: only the volumes in “%@” are counted. The derivation behind this table is corpus-wide and is not narrowed to the volumes on this server, so the same scope gives the same figures on any server or device.")
+                                 defaultValue: "Scope: only the volumes in “%@” are counted, and all of them are, whether or not they are on this server.")
             }
             caveats.append(String(format: scoped, scopeLabel))
         }
@@ -238,28 +238,17 @@ public enum ArchivalAnalyticsExport {
         // count and a note total is the units error `ArchivalRanking.shownShare(weight:)`
         // refuses on screen, and a CSV outlives the screen that produced it.
         if noteCount > 0, weight == .documents {
-            // The uncapped table has no rows below a cap, so it must not blame one for the
-            // shortfall — the same sentence would be a different, false claim there. Both
-            // figures are grouped (#1374), as the screen's own denominator is.
-            caveats.append(rowCapApplied
-                ? String(format: String(
-                    localized: "archival.export.caveat.denominator %@ %@",
-                    defaultValue: "Denominator: the era’s volumes carry %1$@ in all, and the rows in this table account for %2$@ of them. The rest name a unit of the other kind, a unit below the row cap, or nothing FRUS Explorer resolves."),
-                    ArchivalCounts.sourceNotes(noteCount, locale: locale),
-                    shownValue.formatted(.number.locale(locale)))
-                : String(format: String(
-                    localized: "archival.export.caveat.denominator.uncapped %@ %@",
-                    defaultValue: "Denominator: the era’s volumes carry %1$@ in all, and this table — every unit the era reaches, uncapped — accounts for %2$@ of them. The rest name a unit of the other kind, or nothing FRUS Explorer resolves."),
-                    ArchivalCounts.sourceNotes(noteCount, locale: locale),
-                    shownValue.formatted(.number.locale(locale))))
+            caveats.append(sourceNotesCaveat(lens: lens, noteCount: noteCount, shownValue: shownValue,
+                                             bandVolumeCount: bandVolumeCount, leavesOutUmbrella: hiddenUmbrella != nil,
+                                             leavesOutUnits: listed < unitsReached, locale: locale))
         }
         return AnalyticsProvenance(
             figureTitle: String(format: String(localized: "archival.export.title.ranking %@ %@",
                                                defaultValue: "%1$@ by era — %2$@"),
                                 lens.title, band.title),
-            axisLabel: String(format: String(localized: "archival.export.axis.ranking %@ %@",
-                                             defaultValue: "Ranked by %1$@, %2$@ volumes"),
-                              weight.title.lowercased(), band.title),
+            axisLabel: lens == .namedCollections
+                ? collectionAxis
+                : String(localized: "archival.export.axis.class", defaultValue: "Central-file class"),
             // The scope, when there is one: a CSV headed only with an era would be read as the
             // whole series' era, which is a different and much larger population.
             scopeLabel: scopeLabel.map {
@@ -279,8 +268,151 @@ public enum ArchivalAnalyticsExport {
             sources: rankingSources(lens: lens, weight: weight, glossesWritten: glossesWritten),
             // Row Copy-5 (D1): the short plate the ranking's figure prints in place of the method, which the CSV keeps.
             plate: rankingPlate(band: band, lens: lens, weight: weight, hiddenUmbrella: hiddenUmbrella,
+                                umbrellaFlattensScale: umbrellaFlattensScale,
                                 bandVolumeCount: bandVolumeCount, scopeLabel: scopeLabel, counted: counted,
                                 locale: locale))
+    }
+
+    /// What each row of a table of collections is, as its file's *Grouped by* line names it (row L176, the owner's answer
+    /// 834): the ranking's, the network's, one collection's flows' and Your Library's.
+    public static var collectionAxis: String {
+        String(localized: "archival.export.axis.collection", defaultValue: "Collection")
+    }
+
+    /// What a saved ranking counts, in one line for the count it holds (row L176, the owner's answer 834). One line of 82
+    /// words explained all three.
+    ///
+    /// A class is only ever named in a source note, where a collection may be named in a volume's front matter too, so the
+    /// Volumes line isn't the same for both.
+    static func countedCaveat(lens: ArchivalUnitLens, weight: ArchivalWeight) -> String {
+        switch (lens, weight) {
+        case (.namedCollections, .documents):
+            String(localized: "archival.export.caveat.counted.documents.collections",
+                   defaultValue: "What is counted: the documents whose own source note names the collection.")
+        case (.centralFileClasses, .documents):
+            String(localized: "archival.export.caveat.counted.documents.classes",
+                   defaultValue: "What is counted: the documents whose own source note names the class.")
+        case (.namedCollections, .volumes):
+            String(localized: "archival.export.caveat.counted.volumes.collections",
+                   defaultValue: "What is counted: the volumes whose front matter or source notes name the collection. A collection can have volumes and no documents.")
+        case (.centralFileClasses, .volumes):
+            String(localized: "archival.export.caveat.counted.volumes.classes",
+                   defaultValue: "What is counted: the volumes whose source notes name the class.")
+        case (.namedCollections, .unprintedPointers):
+            String(localized: "archival.export.caveat.counted.pointers.collections",
+                   defaultValue: "What is counted: citations, in the editors’ footnotes, to material in the collection that FRUS did not print. One footnote can make several.")
+        case (.centralFileClasses, .unprintedPointers):
+            String(localized: "archival.export.caveat.counted.pointers.classes",
+                   defaultValue: "What is counted: citations, in the editors’ footnotes, to material in the class that FRUS did not print. One footnote can make several.")
+        }
+    }
+
+    /// What a saved ranking leaves out while *Central Files* is hidden, with its count in the weight's own words.
+    private static func withheldCaveat(_ hidden: Int, weight: ArchivalWeight, locale: Locale) -> String {
+        if weight == .volumes {
+            return CountCopy.phrase(
+                hidden,
+                one: String(localized: "archival.export.caveat.withheld.volumes.one",
+                            defaultValue: "Withheld: the Central Files cited without years, which %@ of these volumes names. Central Files cited with their years, such as Central Files 1964–66, are ranked like any other collection."),
+                many: String(localized: "archival.export.caveat.withheld.volumes.many",
+                             defaultValue: "Withheld: the Central Files cited without years, which %@ of these volumes name. Central Files cited with their years, such as Central Files 1964–66, are ranked like any other collection."),
+                locale: locale)
+        }
+        let format = hidden == 1
+            ? String(localized: "archival.export.caveat.withheld.counted.one %@",
+                     defaultValue: "Withheld: the Central Files cited without years, which %@ in these volumes names. Central Files cited with their years, such as Central Files 1964–66, are ranked like any other collection.")
+            : String(localized: "archival.export.caveat.withheld.counted.many %@",
+                     defaultValue: "Withheld: the Central Files cited without years, which %@ in these volumes name. Central Files cited with their years, such as Central Files 1964–66, are ranked like any other collection.")
+        return String(format: format, weight.countPhrase(hidden, locale: locale))
+    }
+
+    /// Which volumes a saved ranking covers, what they reach, and how many of those the table has: "Scope: the 122 volumes
+    /// whose middle year falls in 1948–1960. Their source notes name 698 collections, and this table has the 12 with the
+    /// most documents."
+    ///
+    /// It read "122 volumes in this era, and 698 collections ranked in all under the current weight" (row L176, the owner's
+    /// answer 834).
+    private static func scopeCaveat(band: ArchivalEraBand, lens: ArchivalUnitLens, weight: ArchivalWeight, unitsReached: Int,
+                                    listed: Int, bandVolumeCount: Int, locale: Locale) -> String {
+        let single = bandVolumeCount == 1
+        let volumes = String(format: String(localized: "archival.export.caveat.scope.v3 %@ %@",
+                                            defaultValue: "Scope: the %1$@ whose middle year falls in %2$@."),
+                             CountCopy.volumes(bandVolumeCount, locale: locale), band.inSentence)
+        let units = ArchivalCounts.units(unitsReached, lens: lens, locale: locale)
+        let reach = switch (weight, single) {
+        case (.documents, true):
+            String(localized: "archival.export.caveat.scope.notes.one %@", defaultValue: "Its source notes name %@")
+        case (.documents, false):
+            String(localized: "archival.export.caveat.scope.notes.many %@", defaultValue: "Their source notes name %@")
+        // A class is only ever named in a source note (``countedCaveat(lens:weight:)``).
+        case (.volumes, true) where lens == .centralFileClasses:
+            String(localized: "archival.export.caveat.scope.notes.one %@", defaultValue: "Its source notes name %@")
+        case (.volumes, false) where lens == .centralFileClasses:
+            String(localized: "archival.export.caveat.scope.notes.many %@", defaultValue: "Their source notes name %@")
+        case (.volumes, true):
+            String(localized: "archival.export.caveat.scope.matter.one %@",
+                   defaultValue: "Its front matter and source notes name %@")
+        case (.volumes, false):
+            String(localized: "archival.export.caveat.scope.matter.many %@",
+                   defaultValue: "Their front matter and source notes name %@")
+        case (.unprintedPointers, true):
+            String(localized: "archival.export.caveat.scope.footnotes.one %@",
+                   defaultValue: "Its footnotes cite unprinted material in %@")
+        case (.unprintedPointers, false):
+            String(localized: "archival.export.caveat.scope.footnotes.many %@",
+                   defaultValue: "Their footnotes cite unprinted material in %@")
+        }
+        let has: String
+        if listed >= unitsReached {
+            has = unitsReached == 1
+                ? String(localized: "archival.export.caveat.scope.has.it", defaultValue: "this table has it")
+                : String(localized: "archival.export.caveat.scope.has.all", defaultValue: "this table has them all")
+        } else {
+            let first = switch weight {
+            case .documents:
+                String(localized: "archival.export.caveat.scope.has.documents %@", defaultValue: "this table has the %@ with the most documents")
+            case .volumes:
+                String(localized: "archival.export.caveat.scope.has.volumes %@", defaultValue: "this table has the %@ that the most volumes name")
+            case .unprintedPointers:
+                String(localized: "archival.export.caveat.scope.has.pointers %@", defaultValue: "this table has the %@ cited most")
+            }
+            has = String(format: first, listed.formatted(.number.locale(locale)))
+        }
+        return String(format: String(localized: "archival.export.caveat.scope.v3.joined %@ %@ %@", defaultValue: "%1$@ %2$@, and %3$@."),
+                      volumes, String(format: reach, units), has)
+    }
+
+    /// How many of the era's source notes a saved ranking's rows account for, and what the rest name (row L176, the
+    /// owner's answer 834). "The rest" left out the Central Files, which the line before says are withheld.
+    private static func sourceNotesCaveat(lens: ArchivalUnitLens, noteCount: Int, shownValue: Int, bandVolumeCount: Int,
+                                          leavesOutUmbrella: Bool, leavesOutUnits: Bool, locale: Locale) -> String {
+        let account = String(format: bandVolumeCount == 1
+                                ? String(localized: "archival.export.caveat.notes.account.one %@ %@",
+                                         defaultValue: "Of the %1$@ in this volume, this table’s rows account for %2$@.")
+                                : String(localized: "archival.export.caveat.notes.account.many %@ %@",
+                                         defaultValue: "Of the %1$@ in these volumes, this table’s rows account for %2$@."),
+                             ArchivalCounts.sourceNotes(noteCount, locale: locale), shownValue.formatted(.number.locale(locale)))
+        guard shownValue < noteCount else { return account }
+        var rest: [String] = []
+        if leavesOutUmbrella {
+            rest.append(String(localized: "archival.export.caveat.notes.rest.umbrella",
+                               defaultValue: "the Central Files left out above"))
+        }
+        let further = switch lens {
+        case .namedCollections: String(localized: "archival.export.caveat.notes.rest.collection.further",
+                                       defaultValue: "a collection further down the ranking")
+        case .centralFileClasses: String(localized: "archival.export.caveat.notes.rest.class.further",
+                                         defaultValue: "a central-file class further down the ranking")
+        }
+        if leavesOutUnits { rest.append(further) }
+        rest.append(lens == .namedCollections
+            ? String(localized: "archival.export.caveat.notes.rest.class", defaultValue: "a central-file class")
+            : String(localized: "archival.export.caveat.notes.rest.collection", defaultValue: "a collection"))
+        rest.append(String(localized: "archival.export.caveat.notes.rest.nothing",
+                           defaultValue: "nothing FRUS Explorer recognizes"))
+        let names = String(format: String(localized: "archival.export.caveat.notes.rest %@", defaultValue: "The rest name %@."),
+                           rest.formatted(.list(type: .or).locale(locale)))
+        return "\(account) \(names)"
     }
 
     /// The short plate under the era ranking's figure (row Copy-5; D1, written to the guide).
@@ -288,19 +420,14 @@ public enum ArchivalAnalyticsExport {
     /// The first paragraph says which volumes the figure covers, by the middle year each covers, with the day FRUS
     /// Explorer counted the series when a data file gave one (decision 566); what a bar's length counts under the
     /// weight; under the named collections, what its color shows (a class's bars are one color); and, when the Central
-    /// Files cited without years are withheld, why, with their count. The second says what the counts show, and how FRUS
+    /// Files cited without years are withheld, their count, and the reason where it holds. The second says what the counts show, and how FRUS
     /// Explorer groups a unit: a collection by its name, a subject-numeric file by its category and number. A scope adds
     /// which volumes it counts. The era is named once in the facts line (``AnalyticsProvenance/Plate/yearsInScope``).
     /// The ranking's place among the units, how many it ranks and the source notes' denominator stay in the CSV.
     static func rankingPlate(band: ArchivalEraBand, lens: ArchivalUnitLens, weight: ArchivalWeight,
-                             hiddenUmbrella: Int?, bandVolumeCount: Int, scopeLabel: String?,
+                             hiddenUmbrella: Int?, umbrellaFlattensScale: Bool, bandVolumeCount: Int, scopeLabel: String?,
                              counted: AnalyticsProvenance.SeriesCount?, locale: Locale) -> AnalyticsProvenance.Plate {
-        // The open first band's title ("Through 1947") would not sit in the sentence, and "1861–1947" would claim an
-        // evenly covered span (`ArchivalEraBand.title`), so its last year is said "or earlier".
-        let era = band.index == 0
-            ? String(format: String(localized: "archival.plate.ranking.era.first %@",
-                                    defaultValue: "%@ or earlier"), String(band.endYear))
-            : band.title
+        let era = band.inSentence
         let volumes = CountCopy.volumes(bandVolumeCount, locale: locale)
         let covers = counted.map {
             String(format: String(localized: "archival.plate.ranking.covers.series %@ %@ %@ %@",
@@ -325,7 +452,7 @@ public enum ArchivalAnalyticsExport {
                                   unit))
         case .unprintedPointers:
             reading.append(String(format: String(localized: "archival.plate.ranking.length.pointers %@",
-                                                 defaultValue: "A bar’s length is the number of footnotes that point to material in its %@ that the volumes do not print."),
+                                                 defaultValue: "A bar’s length is the number of times these volumes’ footnotes cite material in its %@ that the volumes do not print."),
                                   unit))
         }
         if lens == .namedCollections {
@@ -333,15 +460,8 @@ public enum ArchivalAnalyticsExport {
                                   defaultValue: "A bar’s color marks its collection’s custodian, as the legend shows."))
         }
         if let hiddenUmbrella {
-            let bar = weight == .unprintedPointers
-                ? CountCopy.phrase(hiddenUmbrella,
-                                   one: String(localized: "archival.plate.count.footnotes.one", defaultValue: "%@ footnote"),
-                                   many: String(localized: "archival.plate.count.footnotes.many", defaultValue: "%@ footnotes"),
-                                   locale: locale)
-                : weight.countPhrase(hiddenUmbrella, locale: locale)
-            reading.append(String(format: String(localized: "archival.plate.ranking.umbrella %@",
-                                                 defaultValue: "The ranking leaves out the Central Files cited without years, since a bar of %@ would flatten the scale."),
-                                  bar))
+            reading.append(ArchivalCounts.umbrellaLeftOut(hiddenUmbrella, weight: weight, flattensScale: umbrellaFlattensScale,
+                                                          locale: locale))
         }
         let making = [
             weight == .unprintedPointers
@@ -424,7 +544,7 @@ public enum ArchivalAnalyticsExport {
                 localized: "archival.export.title.timeline %@",
                 defaultValue: "%@ — cited over time"), collectionName),
             axisLabel: String(localized: "archival.export.axis.timeline",
-                              defaultValue: "Citing volumes by coverage era"),
+                              defaultValue: "Era"),
             scopeLabel: collectionName,
             // Unread: the corpus statement replaces the caveat that printed it (row L118).
             indexedVolumeCount: 0,
@@ -437,7 +557,7 @@ public enum ArchivalAnalyticsExport {
                 baseCaveat,
                 String(
                     localized: "archival.export.caveat.timeline.v3",
-                    defaultValue: "What a bar counts: the volumes in one coverage era whose front matter or document source notes name this collection. It counts volumes, not documents, so a volume citing it once counts the same as a volume built on it. The eras run contiguously from the first era that cites it to the last, so an interior gap is a real gap. From 1955 on, the buckets are FRUS’s own subseries rather than decades, because a decade axis splits a published subseries across two bars. Earlier years are grouped: by decade before 1941, then 1941–1947, 1948–1950, and 1951–1954."),
+                    defaultValue: "What each row counts: the volumes of one era whose front matter or source notes name this collection. Each volume is in one era, by the years in its title. It counts volumes, not documents, so a volume citing it once counts the same as a volume built on it. Every era from the first that cites it to the last has a row, so an empty one means that no volume of that era cites it. From 1955 on, the eras are FRUS’s own subseries. Earlier years are grouped: by decade before 1941, then 1941–1947, 1948–1950, and 1951–1954."),
             ])
     }
 
@@ -523,58 +643,91 @@ public enum ArchivalAnalyticsExport {
     /// - Parameters:
     ///   - counted: The authority's count and day (`CollectionAuthorityIndex.seriesCount(countedWith:)`), row L118,
     ///     answer 260. The table writes both measures, the volumes two collections share in the authority's lists and
-    ///     the documents they jointly supplied from the usage index's, and the authority has a count only when it was
+    ///     their shared documents from the usage index's, and the authority has a count only when it was
     ///     counted on the usage index's day, so the one count covers both columns.
     ///   - locale: The locale the count and the day are written in, the reader's own by default.
-    public static func network(focusName: String, measure: ArchivalEdgeMeasure, drawn: Int,
-                               aboveThreshold: Int, partnersTotal: Int,
-                               counted: AnalyticsProvenance.SeriesCount? = nil,
+    public static func network(_ graph: ArchivalNetworkGraph, counted: AnalyticsProvenance.SeriesCount? = nil,
                                locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
-        network(focusName: focusName, measure: measure, drawn: drawn, aboveThreshold: aboveThreshold,
-                partnersTotal: partnersTotal, counted: counted, place: .device, locale: locale)
+        network(graph, counted: counted, place: .device, locale: locale)
     }
 
     /// The network's statement where the host's volumes are (#2197): on a server, as the web edition's are, its corpus line says that
     /// its figures do not come from the volumes this server has indexed. The rest of the statement is the device's.
     /// `.device` gives the device's statement, as the form without a place does.
-    public static func network(focusName: String, measure: ArchivalEdgeMeasure, drawn: Int,
-                               aboveThreshold: Int, partnersTotal: Int,
-                               counted: AnalyticsProvenance.SeriesCount? = nil,
-                               place: LibraryPlace,
-                               locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
+    public static func network(_ graph: ArchivalNetworkGraph, counted: AnalyticsProvenance.SeriesCount? = nil,
+                               place: LibraryPlace, locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         AnalyticsProvenance(
-            figureTitle: String(format: String(localized: "archival.export.title.network %@",
-                                               defaultValue: "Co-cited with %@"),
-                                focusName),
-            axisLabel: measure.title,
+            figureTitle: networkTitle(graph),
+            axisLabel: collectionAxis,
             scopeLabel: nil,
             // Unread: the corpus statement replaces the caveat that printed it (row L118).
             indexedVolumeCount: 0,
             yearRange: nil,
             appliesDocumentDating: false,
             valueMode: nil,
-            countingUnit: measure.title,
+            countingUnit: graph.measure.title,
             corpusStatement: corpusStatement(counted: counted, place: place, locale: locale),
             extraCaveats: [
                 baseCaveat,
-                String(localized: "archival.export.caveat.network.grain",
-                       defaultValue: "What a link means: two collections are linked because the same volumes drew on both. Each document carries exactly one source note, so no document can cite two collections. The shared-documents measure takes, for each volume the two share, the smaller of their two document counts, and sums them. It does not count documents citing both. A blank Jointly supplied documents cell means the count is unknown, not zero: no document source note resolves to one of the two collections, or the document-usage index could not be loaded."),
-                // Row L139 (the owner's answer 668): each count agrees with its own words, so one partner "shares".
-                CountCopy.phrase(
-                    aboveThreshold,
-                    one: String(localized: "archival.export.caveat.network.scope.one",
-                                defaultValue: "Scope: this table lists %2$@ of the %1$@ unit above the current threshold. %3$@ The graph draws at most six per custodian so each quadrant stays readable. This table lists exactly what the graph drew."),
-                    many: String(localized: "archival.export.caveat.network.scope.many",
-                                 defaultValue: "Scope: this table lists %2$@ of the %1$@ units above the current threshold. %3$@ The graph draws at most six per custodian so each quadrant stays readable. This table lists exactly what the graph drew."),
-                    then: [drawn.formatted(.number.locale(locale)),
-                           CountCopy.phrase(partnersTotal,
-                                            one: String(localized: "archival.export.caveat.network.partners.one",
-                                                        defaultValue: "In all, %@ collection shares two or more volumes with the focus."),
-                                            many: String(localized: "archival.export.caveat.network.partners.many",
-                                                         defaultValue: "In all, %@ collections share two or more volumes with the focus."),
-                                            locale: locale)],
-                    locale: locale),
+                String(localized: "archival.export.caveat.network.link",
+                       defaultValue: "What a link means: the same volumes cite both collections. It does not mean that the same documents do, since FRUS Explorer counts each document under one collection. Shared documents takes, for each volume that cites both, the smaller of the two collections’ document counts, and adds these up. A blank cell means that the count is not known, because FRUS Explorer matched no document to one of the two, or could not read its counts."),
+                networkScopeCaveat(graph, locale: locale),
             ])
+    }
+
+    /// The network's table by name, over the file and in its statement alike. It names the focus by its label, which gives
+    /// its repository when a partner has the same name (#1437).
+    public static func networkTitle(_ graph: ArchivalNetworkGraph) -> String {
+        String(format: String(localized: "archival.export.title.network.v2 %@",
+                              defaultValue: "Collections cited in the same volumes as %@"), graph.focusLabel)
+    }
+
+    /// What a saved network lists: the partners the graph drew, how strong a link they needed, and how many collections
+    /// share volumes with the one at its center (row L176, the owner's answer 834).
+    ///
+    /// The classes of the Central Files are partners when the graph draws them in place of the circle, and are none of the
+    /// collections counted in all, so a table with a class in it counts the two apart.
+    ///
+    /// - Parameters:
+    ///   - graph: The graph, whose partners are the table's rows.
+    ///   - locale: The locale the numbers are written in.
+    /// - Returns: The line.
+    private static func networkScopeCaveat(_ graph: ArchivalNetworkGraph, locale: Locale) -> String {
+        func number(_ count: Int) -> String { count.formatted(.number.locale(locale)) }
+        let share = graph.minimumRelativeStrength.formatted(.percent.precision(.fractionLength(0)).locale(locale))
+        let drawn = graph.nodes.count
+        let nameAtTheEnd = ArchivalNetworkBuilder.sentenceName(graph.focusLabel, endsSentence: true)
+        guard graph.isCapped else {
+            let lists = CountCopy.phrase(
+                drawn,
+                one: String(localized: "archival.export.caveat.network.scope.all.one",
+                            defaultValue: "Scope: this table lists the %1$@ partner that the graph drew, which is all that had a link at least %2$@ as strong as the strongest."),
+                many: String(localized: "archival.export.caveat.network.scope.all.many",
+                             defaultValue: "Scope: this table lists the %1$@ partners that the graph drew, which are all that had a link at least %2$@ as strong as the strongest."),
+                then: [share], locale: locale)
+            let inAll = CountCopy.phrase(
+                graph.partnersTotal,
+                one: String(localized: "archival.export.caveat.network.inAll.one",
+                            defaultValue: "In all, %1$@ collection shares two or more volumes with %2$@."),
+                many: String(localized: "archival.export.caveat.network.inAll.many",
+                             defaultValue: "In all, %1$@ collections share two or more volumes with %2$@."),
+                then: [nameAtTheEnd], locale: locale)
+            return "\(lists) \(inAll)"
+        }
+        guard graph.classNodeCount == 0 else {
+            return CountCopy.phrase(
+                graph.partnersTotal,
+                one: String(localized: "archival.export.caveat.network.scope.classes.one",
+                            defaultValue: "Scope: this table lists the %2$@ partners that the graph drew, six at most for each custodian and six at most of the Central Files’ classes. In all, %3$@ partners had a link at least %4$@ as strong as the strongest, and %1$@ collection shares two or more volumes with %5$@."),
+                many: String(localized: "archival.export.caveat.network.scope.classes.many",
+                             defaultValue: "Scope: this table lists the %2$@ partners that the graph drew, six at most for each custodian and six at most of the Central Files’ classes. In all, %3$@ partners had a link at least %4$@ as strong as the strongest, and %1$@ collections share two or more volumes with %5$@."),
+                then: [number(drawn), number(graph.nodesAboveThreshold), share, nameAtTheEnd], locale: locale)
+        }
+        return String(format: String(
+            localized: "archival.export.caveat.network.scope.some %@ %@ %@ %@ %@",
+            defaultValue: "Scope: this table lists the %1$@ partners that the graph drew, six at most for each custodian. Of the %2$@ collections that share two or more volumes with %3$@, %4$@ had a link at least %5$@ as strong as the strongest."),
+            number(drawn), number(graph.partnersTotal), ArchivalNetworkBuilder.sentenceName(graph.focusLabel),
+            number(graph.nodesAboveThreshold), share)
     }
 
     /// The Flows mode's statement — the one that owes the footnote sentence.
@@ -603,30 +756,20 @@ public enum ArchivalAnalyticsExport {
             caveats = [
                 String(format: String(
                     localized: "archival.export.caveat.flows.unprinted.claim %@ %@",
-                    defaultValue: "Read this first: every row is an editorial footnote naming archival material FRUS did not print. A row says the editors, working on material from one collection, told the reader that something unprinted is in another. It is not a relationship between the archives and not a count of documents held anywhere. FRUS Explorer found %1$@ citations, and matched %2$@ of them to a known collection."),
+                    defaultValue: "Read this first: each row counts citations, in the editors’ footnotes, to archival material FRUS did not print. A row says the editors, working on material from one collection, told the reader that something unprinted is in another. It is not a relationship between the archives and not a count of documents held anywhere. FRUS Explorer found %1$@ citations, and matched %2$@ of them to a known collection."),
                     facts.referencesFound.formatted(.number.locale(locale)),
                     facts.referencesJoined.formatted(.number.locale(locale))),
-                String(format: String(
-                    localized: "archival.export.caveat.flows.unprinted.scope.v2 %@ %@",
-                    defaultValue: "Scope: State Department central-file numbers (decimal and, from February 1963, Subject-Numeric), lot files, and presidential-library collections. The latter two emerged after 1945. Most central-file citations name the citing document’s own file rather than another — about three in five — so they are counted but are not movement between archives. %1$@ of the %2$@ counted contribute a row."),
-                    data.volumesWithEdges.formatted(.number.locale(locale)),
-                    CountCopy.volumes(data.volumesScanned, locale: locale)),
+                unprintedScopeCaveat(facts, volumesScanned: data.volumesScanned, locale: locale),
                 String(format: String(
                     localized: "archival.export.caveat.flows.unprinted.ibid %@",
-                    defaultValue: "Method: %@ of these citations come from an “Ibid.”, where the archive is named once and then referred back to. FRUS Explorer follows that back as a reader would, so the result is a reading, not a quotation."),
+                    defaultValue: "Method: of these citations, %@ come from an “Ibid.” that refers back to an archive named earlier. FRUS Explorer follows that back as a reader would, so the result is a reading, not a quotation."),
                     facts.inheritedShare.formatted(.percent.precision(.fractionLength(1)).locale(locale))),
             ]
-            if let span = facts.eraSpan {
-                caveats.append(String(format: String(
-                    localized: "archival.export.caveat.flows.unprinted.era %lld %lld",
-                    defaultValue: "Coverage span: the contributing volumes cover %1$lld to %2$lld."),
-                    Int64(span.lowerBound), Int64(span.upperBound)))
-            }
         } else {
             caveats = [
                 String(format: String(
                     localized: "archival.export.caveat.flows.footnotes %@",
-                    defaultValue: "Read this first: %@ of these references are footnotes. A row describes how the editors annotated. While annotating material from one collection, they pointed the reader to material from another. It is not a relationship between the archives themselves."),
+                    defaultValue: "Read this first: of these references, %@ are footnotes. A row describes how the editors annotated. While annotating material from one collection, they pointed the reader to material from another. It is not a relationship between the archives themselves."),
                     data.footnoteShare.formatted(.percent.precision(.fractionLength(1)).locale(locale))),
                 String(format: String(
                     localized: "archival.export.caveat.flows.classes.v3 %@ %@ %@",
@@ -647,13 +790,21 @@ public enum ArchivalAnalyticsExport {
             }
         }
         if data.sameUnitReferences > 0 {
-            caveats.append(CountCopy.phrase(
-                data.sameUnitReferences,
-                one: String(localized: "archival.export.caveat.flows.sameUnit.one",
-                            defaultValue: "Excluded: %@ reference from this collection to itself. A hand-off to yourself is not a hand-off, but the figure is stated so the exclusion is visible."),
-                many: String(localized: "archival.export.caveat.flows.sameUnit.many",
-                             defaultValue: "Excluded: %@ references from this collection to itself. A hand-off to yourself is not a hand-off, but the figure is stated so the exclusion is visible."),
-                locale: locale))
+            caveats.append(data.layer == .toUnprinted
+                ? CountCopy.phrase(
+                    data.sameUnitReferences,
+                    one: String(localized: "archival.export.caveat.flows.sameUnit.unprinted.one",
+                                defaultValue: "Excluded: %@ citation to unprinted material in this collection itself. This table counts only citations from one collection to another."),
+                    many: String(localized: "archival.export.caveat.flows.sameUnit.unprinted.many",
+                                 defaultValue: "Excluded: %@ citations to unprinted material in this collection itself. This table counts only citations from one collection to another."),
+                    locale: locale)
+                : CountCopy.phrase(
+                    data.sameUnitReferences,
+                    one: String(localized: "archival.export.caveat.flows.sameUnit.one",
+                                defaultValue: "Excluded: %@ reference from one document in this collection to another. This table counts only references between collections."),
+                    many: String(localized: "archival.export.caveat.flows.sameUnit.many",
+                                 defaultValue: "Excluded: %@ references from one document in this collection to another. This table counts only references between collections."),
+                    locale: locale))
         }
         return AnalyticsProvenance(
             figureTitle: title,
@@ -670,17 +821,37 @@ public enum ArchivalAnalyticsExport {
             extraCaveats: caveats)
     }
 
-    // MARK: - Shared caveats
-
-    /// Why the two Collections weights disagree — the single most misreadable thing on the surface.
+    /// What a saved table of the unprinted layer covers: the two kinds of citation it draws, and the volumes with one that
+    /// FRUS Explorer matched, with the years they cover (row L176, the owner's answer 834).
     ///
-    /// Not private, so the test requiring it can match the sentence the builder
-    /// really appends. A test quoting a fragment instead keeps passing once the wording changes,
-    /// which is a guard that has quietly stopped guarding.
-    public static var weightCaveat: String {
-        String(localized: "archival.export.caveat.weight.v2",
-               defaultValue: "The three weights count different things. A document counts only when its own source note names the collection. A volume counts when either its front matter or any document source note names the collection. So a collection named only in front matter has volumes but no documents. Unprinted pointers counts neither: it counts footnotes naming material FRUS did not print, and is never added to the other two. Switching the weight changes which collections appear in the ranking, not just their order.")
+    /// Two lines said that central-file numbers were in it, and counted the volumes that cite only those: 438 of them, from
+    /// 1900, where 287 from 1939 have a citation the table can hold.
+    private static func unprintedScopeCaveat(_ facts: ArchivalFlowsData.ExternalFacts, volumesScanned: Int,
+                                             locale: Locale) -> String {
+        let scope = String(localized: "archival.export.caveat.flows.unprinted.scope.v3",
+                           defaultValue: "Scope: citations to State Department lot files and to collections in the presidential libraries, two ways of filing that emerged after 1945. Citations to central-file numbers are not in this table.")
+        let scanned = CountCopy.volumes(volumesScanned, locale: locale)
+        let volumes = if let span = facts.eraSpan {
+            CountCopy.phrase(
+                facts.volumesMatched,
+                one: String(localized: "archival.export.caveat.flows.unprinted.volumes.one",
+                            defaultValue: "Of the %2$@ counted, %1$@ has a citation that FRUS Explorer matched, and it covers %3$@ to %4$@."),
+                many: String(localized: "archival.export.caveat.flows.unprinted.volumes.many",
+                             defaultValue: "Of the %2$@ counted, %1$@ have a citation that FRUS Explorer matched, and they cover %3$@ to %4$@."),
+                then: [scanned, String(span.lowerBound), String(span.upperBound)], locale: locale)
+        } else {
+            CountCopy.phrase(
+                facts.volumesMatched,
+                one: String(localized: "archival.export.caveat.flows.unprinted.volumes.undated.one",
+                            defaultValue: "Of the %2$@ counted, %1$@ has a citation that FRUS Explorer matched."),
+                many: String(localized: "archival.export.caveat.flows.unprinted.volumes.undated.many",
+                             defaultValue: "Of the %2$@ counted, %1$@ have a citation that FRUS Explorer matched."),
+                then: [scanned], locale: locale)
+        }
+        return "\(scope) \(volumes)"
     }
+
+    // MARK: - Shared caveats
 
     /// The methods statement a **pointers** export needs instead of `baseCaveat`.
     ///
@@ -695,8 +866,12 @@ public enum ArchivalAnalyticsExport {
     }
 
     /// The era asymmetry, which decides whether a reader should have switched lenses.
-    private static var coverageCaveat: String {
+    ///
+    /// Counted again on 2026-12-23 (row L176): through 1947, 138,092 of 150,020 source notes name a class and 6,062 a
+    /// collection. After 1976 none of 12,697 names a class, and about half name a presidential library, by the kind of
+    /// source each cites (`source-provenance-index.json`). It said that the libraries "carry" the record after 1976.
+    static var coverageCaveat: String {
         String(localized: "archival.export.caveat.coverage",
-               defaultValue: "Coverage is uneven by era. Named collections are scarce before 1948, where central-file classes carry almost the whole record. Classes all but disappear after 1976, where the presidential libraries carry it. A thin ranking usually means you have the wrong unit selected, not a thin era.")
+               defaultValue: "Coverage is uneven by era. Through 1947, nine in ten source notes name a central-file class, and few name a collection. After 1976 almost none names a class, and about half name a presidential library. A short table usually means that the era’s source notes name the other kind.")
     }
 }

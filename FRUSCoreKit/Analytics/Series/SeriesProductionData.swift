@@ -68,11 +68,11 @@ public enum CoverageEra: Int, CaseIterable, Sendable, Hashable {
 /// from the bundled volume manifest.
 ///
 /// This carries no SwiftUI and depends only on `VolumeManifestEntry`, so it is
-/// fully unit-testable and renders offline with zero index. All year parsing
-/// goes through `FRUSVolumeMetadata.firstYear(in:)`, which extracts the first
-/// four-digit run and therefore handles a bare year (`"1861"`), an ISO date
-/// (`"1861-12-31T…"`), and the one full ISO publication date in the corpus
-/// (`"2010-11-05"`) identically.
+/// fully unit-testable and renders offline with zero index. A print year is read
+/// by `FRUSVolumeMetadata.firstYear(in:)`, which extracts the first four-digit
+/// run and therefore handles a bare year (`"1861"`) and the one full ISO
+/// publication date in the corpus (`"2010-11-05"`) identically. The years a volume
+/// covers are `VolumeManifestEntry.coveredYears`, the rule every surface reads.
 ///
 /// The manifest catalogs only *published* volumes, so a pipeline-by-status
 /// chart would be trivially uniform; `cumulativeByPrintYear` substitutes the
@@ -89,23 +89,28 @@ public enum CoverageEra: Int, CaseIterable, Sendable, Hashable {
 ///   1.3 — Analytics SA (series chart refinements): `lagPoints(in:)` now filters
 ///          by publication (print) year, matching the lag chart's new x-axis
 ///   1.4 — 2026-11-12 (FRUS Explorer Light, S24b): moved into FRUSCoreKit, public
+///   1.5 — 2026-12-23 (L176, the owner's answers 793 and 839): the lag runs from the last year a volume covers
+///          (`VolumeYears.last`), and no longer from its latest document's year
 public struct SeriesProductionData: Sendable {
 
     // MARK: Point types
 
-    /// One volume's publication-lag observation, present only when both a print
-    /// year and a coverage-end year could be parsed.
+    /// One volume's publication-lag observation, present only when a print year
+    /// could be parsed and something gives the volume the years it covers.
     public struct LagPoint: Identifiable, Sendable, Hashable {
         /// The volume's stable id (also the `Identifiable` id).
         public let volumeId: String
         /// The volume's subseries identifier.
         public let subseries: String
-        /// Year of the latest document in the volume (`dateRange.latest`).
+        /// The last year the volume covers, by the one rule for a volume's years (`VolumeYears.last`): the last in its
+        /// title, or its latest document's year where that is earlier. It was the latest document's year alone until
+        /// row L176, so the volume on Guatemala, 1952–1954, published in 2003, stood 28 years late and not 49, since
+        /// its last document is from 1975.
         public let coverageEndYear: Int
         /// The TEI print year (`publicationDate`).
         public let printYear: Int
-        /// `printYear − coverageEndYear`; may be small or negative for
-        /// near-contemporaneous early volumes.
+        /// `printYear − coverageEndYear`: close to zero for the early volumes, printed within a year or two, and below
+        /// zero for no volume in the manifest.
         public let lagYears: Int
         /// Era bucket of `coverageEndYear`, used to colour the scatter.
         public let coverageEra: CoverageEra
@@ -158,9 +163,9 @@ public struct SeriesProductionData: Sendable {
     public let total: Int
     /// How many entries had a parseable print year.
     public let countWithPrintYear: Int
-    /// How many entries had a parseable coverage span (earliest + latest).
+    /// How many entries give the years they cover (`VolumeManifestEntry.coveredYears`).
     public let countWithCoverage: Int
-    /// How many entries had both a print year and a coverage-end year (lag).
+    /// How many entries had both a print year and years they cover (lag).
     public let countLagComputable: Int
     /// Minimum lag across `lagPoints`, or `nil` when none exist.
     public let lagMin: Int?
@@ -187,13 +192,12 @@ public struct SeriesProductionData: Sendable {
 
         for entry in entries {
             let printYear = FRUSVolumeMetadata.firstYear(in: entry.publicationDate)
-            let startYear = FRUSVolumeMetadata.firstYear(in: entry.dateRange.earliest)
-            let endYear = FRUSVolumeMetadata.firstYear(in: entry.dateRange.latest)
+            let endYear = entry.coveredYears?.last
 
             if printYear != nil { withPrintYear += 1 }
-            if startYear != nil && endYear != nil { withCoverage += 1 }
+            if endYear != nil { withCoverage += 1 }
 
-            // Lag needs a print year AND a coverage-end year.
+            // Lag needs a print year AND the last year the volume covers.
             if let printYear, let endYear {
                 let lagYears = printYear - endYear
                 lag.append(

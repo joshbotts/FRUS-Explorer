@@ -32,6 +32,8 @@ import Foundation
 ///         they count, or their file's count and day, where they took a volume count; still 16 in all
 ///   1.6 — 2026-12-07 (row Copy-3; D1, the owner's answers 284 and 288): a short plate keeps its sources, in one
 ///         source line for a computed set and whole for any other (`shortPlateKeepsTheSources`)
+///   1.7 — 2026-12-23 (row L176, the owner's answer 836): a statement of several sources doesn't say that there is no
+///         other, and says once what the app computed
 @Suite("Provenance statements in exports")
 struct ProvenanceStatementTests {
 
@@ -48,9 +50,27 @@ struct ProvenanceStatementTests {
     func orderedFromTheVolumesOutward() {
         let lines = ProvenanceStatement.lines(for: [.appModel, .naraCatalog, .frusText])
         #expect(lines.count == 3)
-        #expect(lines[0] == ProvenanceSource.frusText.methodSentence)
+        #expect(lines[0] == ProvenanceSource.frusTextAmongOthers)
         #expect(lines[1] == ProvenanceSource.naraCatalog.methodSentence)
         #expect(lines[2] == ProvenanceSource.appModel.methodSentence)
+    }
+
+    /// Row L176. A saved word cloud said that FRUS Explorer read it "from no other source", and the next line named the
+    /// app's own rules; a collection with a summary and a word cloud said what the app computed twice.
+    @Test("The volumes are 'no other source' only where they're the only one, and what the app computed is said once")
+    func severalSourcesReadAsOneStatement() {
+        #expect(ProvenanceStatement.lines(for: [.frusText])
+                == ["FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it."])
+        let read = "FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it."
+        let computed = "FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record."
+        #expect(ProvenanceStatement.lines(for: [.frusText, .appWordLists]) == [read, computed])
+        #expect(ProvenanceStatement.lines(for: [.frusText, .appWordLists, .appModel]) == [read, computed])
+        #expect(ProvenanceStatement.lines(for: [.frusText, .naraCatalog, .appModel])
+                == [read, "FRUS Explorer also matched the volumes to the National Archives catalog. The matching is FRUS Explorer's own. Where FRUS Explorer found no match, it left the item unmatched rather than guess.", computed])
+        // The reader's own work is another source too, and no set of two or more keeps the first sentence's claim.
+        for other in ProvenanceSource.allCases where other != .frusText {
+            #expect(!ProvenanceStatement.lines(for: [.frusText, other]).joined().contains("no other source"), "\(other)")
+        }
     }
 
     /// A joined sentence must name what it joined to — otherwise it tells a reader they may not

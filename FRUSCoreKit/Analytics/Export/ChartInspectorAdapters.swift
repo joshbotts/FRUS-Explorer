@@ -123,14 +123,14 @@ public enum ChartInspectorAdapters {
     /// The lag scatter's table: one row per in-range volume.
     ///
     /// - Parameter points: The range-filtered lag points (`data.lagPoints(in:)`).
-    /// - Returns: A `[Volume, Publication year, Latest document year, Lag (years),
+    /// - Returns: A `[Volume, Publication year, Last year covered, Lag (years),
     ///   Era]` table.
     public static func lagTable(_ points: [SeriesProductionData.LagPoint]) -> ChartInspectorData {
         let title = String(localized: "series.chart.lag.title", defaultValue: "Publication lag over time")
         let columns = [
             String(localized: "series.inspector.col.volume", defaultValue: "Volume"),
             String(localized: "series.chart.lag.x", defaultValue: "Publication year"),
-            String(localized: "series.inspector.col.latestDocYear", defaultValue: "Latest document year"),
+            String(localized: "series.inspector.col.latestDocYear", defaultValue: "Last year covered"),
             String(localized: "series.inspector.col.lagYears", defaultValue: "Lag (years)"),
             String(localized: "series.chart.era.legend", defaultValue: "Era"),
         ]
@@ -363,20 +363,20 @@ public enum ChartInspectorAdapters {
         )
     }
 
-    /// The volumes-per-administration-year bars' table: one row per populated
+    /// The Volumes per Year in Office bars' table: one row per populated
     /// administration.
     ///
     /// - Parameters:
     ///   - profiles: The derived profiles (`data.profiles`).
     ///   - locale: The locale that writes the figure on screen; the reader's own by default.
-    /// - Returns: A `[President, Party, Volumes/term-year]` table.
+    /// - Returns: A `[President, Party, Volumes per Year in Office]` table.
     public static func administrationVolumesPerYearTable(_ profiles: [AdministrationProfilesData.Profile],
                                                          locale: Locale = .autoupdatingCurrent) -> ChartInspectorData {
-        let title = String(localized: "series.admin.perYear.title", defaultValue: "Volumes per administration-year")
+        let title = String(localized: "series.admin.perYear.title", defaultValue: "Volumes per Year in Office")
         let columns = [
             String(localized: "series.admin.col.president", defaultValue: "President"),
             String(localized: "series.admin.col.party", defaultValue: "Party"),
-            String(localized: "series.admin.perYear.y", defaultValue: "Volumes per year"),
+            String(localized: "series.admin.perYear.y", defaultValue: "Volumes per Year in Office"),
         ]
         return ChartInspectorData(
             id: "sa2b.adminVolumesPerYear",

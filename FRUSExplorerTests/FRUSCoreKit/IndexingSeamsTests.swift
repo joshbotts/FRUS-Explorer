@@ -216,6 +216,48 @@ struct IndexingSeamsTests {
         }
     }
 
+    /// Row L176. The app's lists of people say that people are still being gathered until this call. A grouping that was
+    /// current, or that failed, owes it to them as well.
+    @Test("runPostIndexPasses says when the people's pass is over, whether or not it rebuilt them, and after a rebuild is published")
+    func postIndexPassesSayWhenThePeoplesIsOver() async throws {
+        try await withTempDir { dir in
+            let pipeline = try makePipeline(dir: dir)
+            let calls = CallLog()
+            #expect(await pipeline.runPostIndexPasses(afterRollupRebuild: { await calls.add("rebuilt") },
+                                                      afterRollup: { await calls.add("over") }))
+            #expect(await calls.names == ["rebuilt", "over"])
+            #expect(await pipeline.runPostIndexPasses(afterRollupRebuild: { await calls.add("rebuilt") },
+                                                      afterRollup: { await calls.add("over") }) == false)
+            #expect(await calls.names == ["rebuilt", "over", "over"])
+        }
+    }
+
+    /// Row L176. An app that's quit in the middle of a download launches with such an index.
+    @Test("An index with a volume's people stored and none of them grouped says so, until they are")
+    func peopleNotGroupedYet() async throws {
+        try await withTempDir { dir in
+            let pipeline = try makePipeline(dir: dir)
+            #expect(await !pipeline.hasUngroupedPeople(), "an empty index has no one to group")
+            try Data("""
+                <?xml version="1.0" encoding="UTF-8"?>
+                <TEI xmlns="http://www.tei-c.org/ns/1.0">
+                  <teiHeader><fileDesc><titleStmt><title>People</title></titleStmt><publicationStmt><date>1970</date></publicationStmt>
+                  <sourceDesc><p>Test fixture</p></sourceDesc></fileDesc></teiHeader>
+                  <text>
+                    <front><div type="section" subtype="index" xml:id="persons"><head>Persons</head>
+                      <list><item><persName xml:id="p_NRM1">Nixon, Richard M.</persName>, President of the United States</item></list></div></front>
+                    <body><div type="document" xml:id="d1" n="1"><head>1. Letter</head>
+                      <p><persName corresp="#p_NRM1">Nixon</persName> wrote.</p></div></body>
+                  </text>
+                </TEI>
+                """.utf8).write(to: dir.appendingPathComponent("volumes/frus1970vpeople.xml"))
+            try await pipeline.indexVolume("frus1970vpeople")
+            #expect(await pipeline.hasUngroupedPeople())
+            #expect(try await pipeline.consolidatePersonRollupIfNeeded())
+            #expect(await !pipeline.hasUngroupedPeople())
+        }
+    }
+
     @Test("The indexed documents are read for a donor page by page, in rowid order")
     func donatedDocumentsPageThroughTheCache() async throws {
         try await withTempDir { dir in
@@ -357,6 +399,12 @@ struct IndexingSeamsTests {
                 "this suite runs in a unit test's host, whose pipelines must not wait on Spotlight")
     }
     #endif
+}
+
+/// The calls made, in order.
+private actor CallLog {
+    private(set) var names: [String] = []
+    func add(_ name: String) { names.append(name) }
 }
 
 /// Counts the calls of a callback across actors.

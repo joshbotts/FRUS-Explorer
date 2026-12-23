@@ -156,7 +156,7 @@ enum ArchivesAxis {
         let share = Double(documents) / Double(sourcedDocuments)
         guard share >= 0.01 else {
             return String(format: String(localized: "browser.archives.door.counts %@ %@", defaultValue: "%1$@ · %2$@"),
-                          count, ArchivalAnalyticsView.shareText(share))
+                          count, ArchivalCounts.shareText(share))
         }
         return String(format: String(localized: "browser.archives.accessory.share %@ %@",
                                      defaultValue: "%1$@ · %2$@%%"),

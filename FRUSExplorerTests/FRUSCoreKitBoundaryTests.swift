@@ -986,8 +986,9 @@ struct SharedKitsBoundaryTests {
         core("CollectionAuthorityGeneratorCore", suites: "CollectionAuthorityGeneratorTests",
              dependencies: ["SourceNoteKit", "VolumeSourcesIndexGeneratorCore"],
              guarded: ["FoundationXML": ("canImport(FoundationXML)", false)], declares: "CollectionAuthorityRunner"),
+        // TEIHeaderKit since L176: a volume's decade goes by its years, which the app reads from the same rule.
         core("SourceProvenanceIndexGeneratorCore", suites: "SourceProvenanceIndexGeneratorTests",
-             dependencies: ["SourceNoteKit", "GeneratorKit"],
+             dependencies: ["SourceNoteKit", "GeneratorKit", "TEIHeaderKit"],
              guarded: ["FoundationXML": ("canImport(FoundationXML)", false)], declares: "SourceProvenanceIndexRunner"),
         // FRUSCoreKit since #1976 (L31): the export reads each document's year from the kit's parse, by the
         // rule the views read it by.

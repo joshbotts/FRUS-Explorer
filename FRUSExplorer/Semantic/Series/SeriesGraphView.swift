@@ -182,7 +182,7 @@ struct SeriesGraphView: View {
     private var unavailableOverlay: some View {
         if let message = model.unavailable {
             ContentUnavailableView(
-                String(localized: "seriesMaps.unavailable", defaultValue: "Series maps unavailable"),
+                SemanticMapCopy.unavailableTitle,
                 systemImage: "point.3.connected.trianglepath.dotted",
                 description: Text(message))
             .background(.regularMaterial)

@@ -38,15 +38,28 @@ import Foundation
 ///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.5 — 2026-12-21 (row L169, the owner's answer 738): a figure's scope line gives a name that ends in a period no
 ///          second one
+///   1.6 — 2026-12-23 (row L176, the owner's answer 838): a statement says what its own chart counts (``Population``),
+///          with the references to no one document that a document chart leaves out, and names the years only once they
+///          are narrowed
 public enum CrossReferenceAnalyticsExport {
+
+    /// What a chart counts, which its statement says.
+    public enum Population: Sendable, Equatable {
+        /// References from one document to another, in the same volume or a different one: the ranking's, the
+        /// distribution's and the landmarks'. `unmatched` more point to a page, a chapter or a whole volume, which the
+        /// index can match to no one document (`CrossReferenceStore.referencesToNoDocumentCount`).
+        case documents(unmatched: Int)
+        /// Every reference from one volume to another: the heat matrix's.
+        case volumes
+    }
 
     /// Which of Cross-Reference Analytics' three figures a statement is printed under, with what its short plate says
     /// of it (row Copy-5). The landmarks' export is a CSV alone and passes none.
     public enum Figure: Sendable, Equatable {
         /// Most-Referenced Documents: a bar for each document, the longest first.
         case ranking
-        /// The citation degree distribution: documents grouped by the references that point to them, with a second
-        /// bar for the references they make when the screen shows it.
+        /// References per Document: documents grouped by the references that point to them, with a second bar for the
+        /// references they make when the screen shows it.
         case distribution(showsOutbound: Bool)
         /// The volume citation heat matrix, over the `volumes` it shows.
         case matrix(volumes: Int)
@@ -60,20 +73,23 @@ public enum CrossReferenceAnalyticsExport {
     /// - Parameters:
     ///   - figureTitle: The chart's title.
     ///   - axisLabel: What the chart is ranked or grouped by.
+    ///   - population: What the chart counts.
     ///   - excludedCount: The cross-references excluded because they point to a document, page or volume not in the
     ///     corpus, over the scope and the year range.
     ///   - scopeLabel: The scope the counts are narrowed to, or `nil` for the whole index.
     ///   - indexedVolumes: The volumes indexed on the device, set against the series as the host last checked it:
     ///     the corpus caveat names their count, or says they cover the whole series as checked online, with the
     ///     reader's day of the check, or every volume this version offers when the host has not checked (row L118).
-    ///   - yearRange: The year range set on screen.
+    ///   - yearRange: The years the counts are narrowed to, or `nil` where they aren't: every reference counts then,
+    ///     whether or not the document that makes it has a date.
     ///   - extra: Any further chart-specific caveats.
-    ///   - locale: The locale that groups the excluded count; the reader's own unless a host passes one.
+    ///   - locale: The locale that groups the counts; the reader's own unless a host passes one.
     ///   - figure: The figure the statement is printed under, whose short plate it carries, or `nil` for a CSV alone.
     ///   - timeZone: The reader's time zone, in which the short plate names the day of an online check.
     /// - Returns: The provenance to stamp on the export.
-    public static func provenance(figureTitle: String, axisLabel: String, excludedCount: Int, scopeLabel: String?,
-                                  indexedVolumes: AnalyticsProvenance.IndexedVolumes, yearRange: ClosedRange<Int>,
+    public static func provenance(figureTitle: String, axisLabel: String, counting population: Population,
+                                  excludedCount: Int, scopeLabel: String?,
+                                  indexedVolumes: AnalyticsProvenance.IndexedVolumes, yearRange: ClosedRange<Int>?,
                                   extra: [String] = [],
                                   locale: Locale = .autoupdatingCurrent, figure: Figure? = nil,
                                   timeZone: TimeZone = .autoupdatingCurrent) -> AnalyticsProvenance {
@@ -86,10 +102,7 @@ public enum CrossReferenceAnalyticsExport {
             many: String(localized: "crossRefAnalytics.export.caveat.excluded.many",
                          defaultValue: "Unresolvable references: %@ cross-references in the printed volumes are left out, because they point to a document, page, or volume these volumes do not hold."),
             locale: locale)
-        let sameVolume = String(
-            localized: "crossRefAnalytics.export.caveat.sameVolume",
-            defaultValue: "Attribution: the document-level figures count same-volume references, including resolved page references, toward the document’s own volume. The volume heat matrix counts only citations between different volumes, so it leaves same-volume references out.")
-        return AnalyticsProvenance(
+        var statement = AnalyticsProvenance(
             figureTitle: figureTitle,
             axisLabel: axisLabel,
             scopeLabel: scopeLabel,
@@ -101,21 +114,48 @@ public enum CrossReferenceAnalyticsExport {
             // these CSVs have been describing a fallback that never ran.
             appliesDocumentDating: false,
             valueMode: nil,
-            extraCaveats: [excluded, sameVolume] + extra,
+            extraCaveats: [excluded, populationCaveat(population, locale: locale)] + extra,
             // Row Copy-5 (D1): the short plate a figure prints in place of the method, which the CSV keeps.
-            plate: figure.map { plate(for: $0, excludedCount: excludedCount, scopeLabel: scopeLabel,
-                                      indexedVolumes: indexedVolumes, locale: locale, timeZone: timeZone) }
+            plate: figure.map { plate(for: $0, counting: population, excludedCount: excludedCount, scopeLabel: scopeLabel,
+                                      isDated: yearRange != nil, indexedVolumes: indexedVolumes, locale: locale,
+                                      timeZone: timeZone) }
         )
+        if yearRange == nil {
+            statement.everyYear = String(localized: "crossRefAnalytics.export.range.every",
+                                         defaultValue: "every year, and documents with no date")
+        }
+        return statement
+    }
+
+    /// What a chart counts, for its CSV, with how many references a document chart leaves out when there are any.
+    private static func populationCaveat(_ population: Population, locale: Locale) -> String {
+        switch population {
+        case .volumes:
+            return String(localized: "crossRefAnalytics.export.caveat.population.volumes",
+                          defaultValue: "Population: this table counts every reference from one volume to another, and leaves out references within a volume.")
+        case let .documents(unmatched):
+            let counted = String(localized: "crossRefAnalytics.export.caveat.population.documents",
+                                 defaultValue: "Population: this table counts references from one document to another, in the same volume or a different one.")
+            guard unmatched > 0 else { return counted }
+            return counted + " " + CountCopy.phrase(
+                unmatched,
+                one: String(localized: "crossRefAnalytics.export.caveat.unmatched.one",
+                            defaultValue: "It leaves out %@ that points to a page, a chapter, or a whole volume, which FRUS Explorer could not match to one document."),
+                many: String(localized: "crossRefAnalytics.export.caveat.unmatched.many",
+                             defaultValue: "It leaves out %@ that point to a page, a chapter, or a whole volume, which FRUS Explorer could not match to one document."),
+                locale: locale)
+        }
     }
 
     /// The short plate under one of Cross-Reference Analytics' figures (row Copy-5; D1, written to the guide).
     ///
     /// The first paragraph says what the figure counts, in the volumes the corpus line names, and how to read its bars
-    /// or its cells. The second says which references count: those made in a document dated within the years shown
-    /// (the year is the citing document's, as the store filters it), and not the ones FRUS Explorer cannot match to a
-    /// document, whose count it gives. A scope adds what the figure counts of it.
-    static func plate(for figure: Figure, excludedCount: Int, scopeLabel: String?,
-                      indexedVolumes: AnalyticsProvenance.IndexedVolumes, locale: Locale,
+    /// or its cells. The second says which references count: where the years are narrowed, those made in a document dated
+    /// within them (the year is the citing document's, as the store filters it), and not the ones that point to what these
+    /// volumes don't hold, nor, for a chart of documents, those that name no one document. It gives each count left out.
+    /// A scope adds what the figure counts of it.
+    static func plate(for figure: Figure, counting population: Population, excludedCount: Int, scopeLabel: String?,
+                      isDated: Bool, indexedVolumes: AnalyticsProvenance.IndexedVolumes, locale: Locale,
                       timeZone: TimeZone) -> AnalyticsProvenance.Plate {
         let volumes = AnalyticsProvenance.plateVolumes(indexedVolumes, locale: locale, timeZone: timeZone)
         var reading: [String]
@@ -153,12 +193,13 @@ public enum CrossReferenceAnalyticsExport {
                        defaultValue: "Same-volume references are left out, so the diagonal is gray."),
             ]
         }
-        // The count of references left out is said only when there is one. The figure is the subject, so the sentence
-        // doesn't open on the count's digits (rule 19, row *1.1's copy pass*, answer 400).
-        let making = [
+        // The dates are read only once the years are narrowed, so until then the figure prints no years and says nothing of
+        // them (row L176). A count of references left out is said only when there is one. The figure is the subject, so the
+        // sentence doesn't open on the count's digits (rule 19, row *1.1's copy pass*, answer 400).
+        let making = (isDated ? [
             String(localized: "crossRefAnalytics.plate.dated",
                    defaultValue: "A reference counts when the document that makes it is dated within the years shown."),
-        ] + (excludedCount == 0 ? [] : [
+        ] : []) + (excludedCount == 0 ? [] : [
             CountCopy.phrase(
                 excludedCount,
                 one: String(localized: "crossRefAnalytics.plate.excluded.one",
@@ -166,15 +207,38 @@ public enum CrossReferenceAnalyticsExport {
                 many: String(localized: "crossRefAnalytics.plate.excluded.many",
                              defaultValue: "The figure leaves out %@ references that point to a document, page, or volume these volumes do not hold."),
                 locale: locale),
-        ])
+        ]) + unmatchedSentence(population, followsAnother: excludedCount > 0, locale: locale)
         let scope = scopeLabel.flatMap { $0.isEmpty ? nil : $0 }.map {
             // A name that ends in a period takes no second one (the owner's answer 738).
             [SemanticMapPlateScope.insideQuotes(String(format: String(
                 localized: "crossRefAnalytics.plate.scope %@",
                 defaultValue: "This figure only counts the references in “%@”."), $0))]
         } ?? []
-        return AnalyticsProvenance.Plate(paragraphs: [reading.joined(separator: " "), making.joined(separator: " ")],
+        return AnalyticsProvenance.Plate(paragraphs: [reading.joined(separator: " "), making.joined(separator: " ")]
+                                             .filter { !$0.isEmpty },
                                          scope: scope)
+    }
+
+    /// How many references a figure of documents leaves out because they name no one document, or nothing where there are
+    /// none, or for the heat matrix, which counts them.
+    ///
+    /// - Parameter followsAnother: Whether the sentence on the references these volumes don't hold comes before it, which
+    ///   it then continues ("It also leaves out …").
+    private static func unmatchedSentence(_ population: Population, followsAnother: Bool, locale: Locale) -> [String] {
+        guard case let .documents(unmatched) = population, unmatched > 0 else { return [] }
+        return [followsAnother
+            ? CountCopy.phrase(unmatched,
+                               one: String(localized: "crossRefAnalytics.plate.unmatched.also.one",
+                                           defaultValue: "It also leaves out %@ that points to a page, a chapter, or a whole volume, not to one document."),
+                               many: String(localized: "crossRefAnalytics.plate.unmatched.also.many",
+                                            defaultValue: "It also leaves out %@ that point to a page, a chapter, or a whole volume, not to one document."),
+                               locale: locale)
+            : CountCopy.phrase(unmatched,
+                               one: String(localized: "crossRefAnalytics.plate.unmatched.one",
+                                           defaultValue: "The figure leaves out %@ reference that points to a page, a chapter, or a whole volume, not to one document."),
+                               many: String(localized: "crossRefAnalytics.plate.unmatched.many",
+                                            defaultValue: "The figure leaves out %@ references that point to a page, a chapter, or a whole volume, not to one document."),
+                               locale: locale)]
     }
 
     /// The caveats every heat-matrix export carries, CSV and figure alike.

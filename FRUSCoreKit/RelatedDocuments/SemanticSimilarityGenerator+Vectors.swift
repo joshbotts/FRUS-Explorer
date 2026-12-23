@@ -48,7 +48,7 @@ extension SemanticSimilarityGenerator {
               let pipeline = host.indexingPipeline
         else { return .empty }
 
-        // The anchor needs a vector at all: 2,356 of the app's display rows are chapter divs, front
+        // The anchor needs a vector at all: 7,133 of the app's rows (version 81) are chapter divs, front
         // matter and appendix structure that were never embedded. That is ordinary, not a fault.
         guard let anchorRow = index.row(
             documentID: anchor.documentId, volumeID: anchor.volumeId) else { return .empty }

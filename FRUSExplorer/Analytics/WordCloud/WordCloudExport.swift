@@ -249,6 +249,8 @@ enum WordCloudExporter {
 ///   1.0 — Word Cloud feature: initial implementation
 ///   1.1 — the 2026-09-28 audit: the plate pins its colour scheme to light and draws its credit in an explicit ink,
 ///          so it looks the same whatever appearance the device is in
+///   1.2 — 2026-12-23 (row L176, the owner's answer 837): the facts under the title may take two lines, slightly smaller where
+///          they need it. They name the lens and the hidden words now, and a long one was cut before its date
 struct WordCloudImageContent: View {
     /// Pre-computed word placements (in the layout sub-rect above the caption).
     let placements: [PlacedWord]
@@ -299,7 +301,9 @@ struct WordCloudImageContent: View {
                             Text(provenanceLine)
                                 .font(.system(size: 12))
                                 .foregroundStyle(Color.black.opacity(0.6))
-                                .lineLimit(1)
+                                // Two fit in the band under a title of two lines. An ordinary caption takes one.
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.85)
                         }
                     }
                     Spacer()

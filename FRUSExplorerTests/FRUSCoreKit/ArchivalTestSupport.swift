@@ -37,6 +37,7 @@ import CoreGraphics
 //          moved into the kit
 //   1.1 — 2026-12-06 (row L118, the owner's answer 260): `make` passes the authority store's count and day, as the
 //          app's does
+//   1.2 — 2026-12-23 (row L176): `ArchivalNetworkGraph.byCounts`, for the tests of the network's words, in both targets
 
 #if SWIFT_PACKAGE
 extension ArchivalCollectionsData {
@@ -71,3 +72,36 @@ extension ArchivalNetworkBuilder {
     }
 }
 #endif
+
+// MARK: - A network by its counts
+
+extension ArchivalNetworkGraph {
+
+    /// A network by its counts alone, for a test of the words around it: every partner is linked as strongly as the next.
+    ///
+    /// - Parameters:
+    ///   - focus: The collection at its center.
+    ///   - drawn: The partners drawn.
+    ///   - classes: Of those, the classes of the Central Files, drawn as squares.
+    ///   - strong: The partners with a link strong enough, drawn or held back; as many as are drawn unless given.
+    ///   - partners: The collections that share two or more volumes with the focus.
+    ///   - strongest: The strongest link, in the measure's own terms.
+    ///   - measure: What the links are measured by.
+    ///   - notDrawn: The kind of class that had too weak a link to draw.
+    /// - Returns: The graph, whose links are at least a quarter as strong as the strongest.
+    static func byCounts(focus: String = "Whitman File", drawn: Int, classes: Int = 0, strong: Int? = nil, partners: Int,
+                         strongest: Double = 0.688, measure: ArchivalEdgeMeasure = .sharedVolumes,
+                         notDrawn: ArchivalUmbrellaExpansion = .collapsed) -> ArchivalNetworkGraph {
+        let nodes = (0..<drawn).map { place in
+            ArchivalNetworkNode(id: "n\(place)", label: "Partner \(place)", name: "Partner \(place)",
+                                kind: place < classes ? .centralFileClass : .collection, category: .stateDepartment,
+                                sharedVolumeCount: 2, sharedDocumentCount: 1, measureValue: strongest, relativeStrength: 1)
+        }
+        return ArchivalNetworkGraph(
+            focus: AuthorityCollectionRecord(id: "focus", name: focus, repository: "Eisenhower Library", lotFileNorm: nil,
+                                             volumeIds: ["v1", "v2"]),
+            focusCategory: .presidentialLibrary, nodes: nodes, nodesAboveThreshold: strong ?? drawn, partnersTotal: partners,
+            strongestMeasureValue: strongest, expandedUmbrella: nil, expansion: classes > 0 ? .decimalClasses : .collapsed,
+            expansionNotDrawn: notDrawn, measure: measure, minimumRelativeStrength: 0.25)
+    }
+}

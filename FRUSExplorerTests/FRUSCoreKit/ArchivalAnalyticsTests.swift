@@ -88,8 +88,8 @@ struct ArchivalEraBandTests {
             let claiming = ArchivalEraBand.all.filter { $0.contains(midpointYear: year) }
             #expect(claiming.count == 1, "year \(year) is claimed by \(claiming.count) bands")
         }
-        // The clamp is inherited from the era axis and matters: `frus1872p2v5` prints a
-        // retrospective annex reaching back to 1620, for a midpoint of 1746.
+        // The clamp is inherited from the era axis. No catalogued volume needs it since a volume stands by the
+        // years in its title (answer 793), and a side-loaded one with years of its own can.
         #expect(ArchivalEraBand.band(forMidpointYear: 1746).index == 0)
         #expect(ArchivalEraBand.band(forMidpointYear: 2100).index == ArchivalEraBand.all.count - 1)
     }
@@ -484,14 +484,14 @@ struct ArchivalCollectionsDataTests {
 
     @Test("The card's year range selects the bands it OVERLAPS")
     func cardBandSelection() {
-        // Containment would drop the first band — 261 of 552 volumes — for any range starting
+        // Containment would drop the first band — 259 of 553 volumes — for any range starting
         // after 1861, which is most of them.
         #expect(ArchivalEraBand.bands(overlapping: 1861, through: 1993).count
                 == ArchivalEraBand.all.count, "the default range must cover the whole axis")
         #expect(ArchivalEraBand.bands(overlapping: 1900, through: 1993).contains(
                     where: { $0.index == 0 }), """
             A range starting after 1861 must still include the 1861–1947 band it overlaps; \
-            dropping it would silently discard 261 volumes.
+            dropping it would silently discard 259 volumes.
             """)
 
         // A range inside one band selects exactly that band.
@@ -534,8 +534,11 @@ struct ArchivalCollectionsDataTests {
         }
         // The last band gained one when FRUS 1981–1988 vol. XVI (coverage 1981–1988, midpoint
         // 1985) joined the manifest at OH PR #460. Looked at before updating, as the message asks:
-        // the manifest changed, the coverage builder did not.
-        #expect(counts == [261, 120, 64, 66, 42], """
+        // the manifest changed, the coverage builder did not. L176 changed the builder: a volume stands by the
+        // years in its title (the owner's answer 793), which moved ten volumes between bands. Five of 1948's went
+        // from the first band to the second and three others the opposite way, `frus1952-54Guat` from the third to
+        // the second, and `frus1961-63v22` from the second to the third.
+        #expect(counts == [259, 122, 64, 66, 42], """
             The band distribution moved. Either the manifest changed or the coverage builder \
             re-dated volumes; both need a look before this number is updated.
             """)
@@ -594,6 +597,88 @@ struct ArchivalCollectionsDataTests {
             the weight changes the membership as well as the order, which is what the info \
             copy claims.
             """)
+    }
+
+    // MARK: - The files in a group (row L176)
+
+    /// The derivation as the page makes it, over the bundled files.
+    private static func shippedData() throws -> ArchivalCollectionsData {
+        let url = try #require(appBundledURL(forResource: "manifest", withExtension: "json"))
+        let entries = try JSONDecoder().decode([VolumeManifestEntry].self, from: Data(contentsOf: url))
+        return ArchivalCollectionsData.make(
+            authority: try #require(CollectionAuthorityStore.shared).collections,
+            usage: CollectionUsageIndexStore.shared, coverage: ArchivalVolumeCoverage.map(from: entries))
+    }
+
+    /// Under a bar of citations the lines still counted volumes, so `POL 27 VIET S`, which the 1961–1968 volumes' footnotes
+    /// cite 481 times, read 16, and a file that only footnotes cite had no line at all (the owner's answer 834).
+    @Test("A group's files count what its bar counts, and add up to it under every count but Volumes",
+          arguments: ArchivalWeight.allCases)
+    func filesCountWhatTheirBarCounts(weight: ArchivalWeight) throws {
+        let data = try Self.shippedData()
+        var groups = 0
+        for band in ArchivalEraBand.all {
+            for row in data.ranking(band: band, lens: .centralFileClasses, weight: weight, hidingUmbrella: false,
+                                    limit: .max).rows where row.isFamily {
+                groups += 1
+                let values = row.leaves.map { $0.value(weight: weight) }
+                #expect(values.allSatisfy { $0 > 0 }, "\(band.title), \(row.id): a file with nothing to count has a line")
+                #expect(values == values.sorted(by: >), "\(band.title), \(row.id): the largest is not first")
+                if weight == .volumes {
+                    #expect(values.allSatisfy { $0 <= row.value } && values.reduce(0, +) >= row.value, "\(band.title), \(row.id)")
+                } else {
+                    #expect(values.reduce(0, +) == row.value, "\(band.title), \(row.id): \(values) under a bar of \(row.value)")
+                }
+            }
+        }
+        #expect(groups > 20, "only \(groups) groups to read")
+        guard weight == .unprintedPointers else { return }
+        let row = try #require(data.ranking(band: ArchivalEraBand.all[2], lens: .centralFileClasses, weight: weight,
+                                            hidingUmbrella: false).rows.first { $0.id == "POL 27" })
+        let south = try #require(row.leaves.first { $0.key == "POL 27 VIET S" })
+        #expect(south.pointers > south.volumes * 10, "\(south.pointers) citations in \(south.volumes) volumes")
+        #expect(row.leaves.contains { $0.documents == 0 }, "no file that only footnotes cite has a line")
+    }
+
+    /// The line that sends a reader to the other kind compared collections with classes, and counted the Central Files as a
+    /// collection. Nearly every note that names them gives a file number too, so it said of 1961–1968 that far more notes
+    /// name a collection (the owner's answer 834).
+    @Test("The Central Files don't count as a collection when the two kinds are compared")
+    func reachLeavesTheCentralFilesOut() throws {
+        let data = try Self.shippedData()
+        // For each era: whether more than twice as many notes name a class, and whether more than twice as many name a
+        // collection.
+        let far = ArchivalEraBand.all.map { band in
+            let collections = data.reach(band: band, lens: .namedCollections)
+            let classes = data.reach(band: band, lens: .centralFileClasses)
+            return [classes > collections * 2, collections > classes * 2]
+        }
+        #expect(far == [[true, false], [true, false], [false, false], [false, true], [false, true]], "\(far)")
+        let umbrella = data.ranking(band: ArchivalEraBand.all[2], lens: .namedCollections, weight: .documents,
+                                    hidingUmbrella: true).hiddenUmbrellaValue ?? 0
+        let ranked = data.ranking(band: ArchivalEraBand.all[2], lens: .namedCollections, weight: .documents,
+                                  hidingUmbrella: true, limit: .max).rows
+        let named = ranked.reduce(0) { $0 + $1.value }
+        #expect(data.reach(band: ArchivalEraBand.all[2], lens: .namedCollections) < named, "the years' records are counted")
+        #expect(umbrella > 1_000, "the fixture's umbrella has gone")
+    }
+
+    /// The screen gave the reason in every era: over the 43 documents of 1969–1976, whose longest bar is 7,398, it said that
+    /// the Central Files' bar would flatten the scale (the owner's answer 834).
+    @Test("The hidden Central Files would flatten the scale in one era, counted in documents, and nowhere else")
+    func umbrellaFlattensOneEra() throws {
+        let data = try Self.shippedData()
+        var flattened: [String] = []
+        var hidden = 0
+        for weight in ArchivalWeight.allCases {
+            for band in ArchivalEraBand.all {
+                let ranking = data.ranking(band: band, lens: .namedCollections, weight: weight, hidingUmbrella: true)
+                if ranking.hiddenUmbrellaValue != nil { hidden += 1 }
+                if ranking.hiddenUmbrellaFlattensScale { flattened.append("\(band.title), \(weight.title)") }
+            }
+        }
+        #expect(flattened == ["1948–1960, Documents"])
+        #expect(hidden == 6, "hidden in \(hidden) rankings: three eras by documents and three by volumes")
     }
 
     // MARK: - The umbrella filter
@@ -784,19 +869,17 @@ struct ArchivalCollectionsDataTests {
             ("Analytics/ArchivalNetworkView.swift", "archival.network.class.caption.v2",
              ["a subject heading inside one of the State Department’s central filing systems, not a collection"],
              ["State Department’s filing system"]),
-            // Row L139 (#2229): the caption has a singular, so it is read at one and at many.
-            ("Analytics/ArchivalAnalyticsView.swift", "archival.library.collections.caption.v2.one",
-             ["note cites the central files, which are filing systems rather than collections"],
-             ["are a filing system rather than a collection"]),
-            ("Analytics/ArchivalAnalyticsView.swift", "archival.library.collections.caption.v2.many",
-             ["notes cite the central files, which are filing systems rather than collections"],
-             ["are a filing system rather than a collection"]),
+            // Row L139 (#2229): the caption has a singular, so it is read at one and at many. The kit's since row L176.
+            ("../FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift", "archival.library.collections.apart.central.one",
+             ["note that cites the central files, which are filing systems, not collections"], ["a filing system"]),
+            ("../FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift", "archival.library.collections.apart.central.many",
+             ["notes that cite the central files, which are filing systems, not collections"], ["a filing system"]),
             ("Theme/FRUSTheme.swift", "archival.info.library.detail.v2",
              ["notes citing the central files — the decimal file, the Subject-Numeric File and the Central Foreign Policy File — cite a filing system rather than a collection"],
              ["notes citing the central files are a filing system"]),
             ("Theme/FRUSTheme.swift", "archival.info.umbrella.detail.v4",
-             ["The era-specific Central Files records are never hidden.",
-              "Central Files 1964–66, 1967–69 and 1970–73 — are the Subject-Numeric File’s blocks of years",
+             ["Central Files cited with their years are always ranked.",
+              "Those of 1964–66, 1967–69, and 1970–73 are the Subject-Numeric File’s blocks of years",
               "Your Library counts the same citations under the Subject-Numeric File instead of listing them as collections."],
              []),
         ]
@@ -1133,13 +1216,9 @@ struct ArchivalCollectionsDataTests {
               let data = try? Data(contentsOf: url),
               let entries = try? JSONDecoder().decode([VolumeManifestEntry].self, from: data)
         else { return nil }
-        var coverage: [String: ArchivalVolumeCoverage] = [:]
-        for entry in entries {
-            let first = FRUSVolumeMetadata.firstYear(in: entry.dateRange.earliest)
-            let last = FRUSVolumeMetadata.firstYear(in: entry.dateRange.latest)
-            guard let start = first ?? last, let end = last ?? first else { continue }
-            coverage[entry.volumeId] = ArchivalVolumeCoverage(firstYear: start, lastYear: end)
-        }
+        // The page's own map, which counts a volume by the years in its title (L176). This read the documents' dates itself
+        // until then, so its eras were no longer the page's.
+        let coverage = ArchivalVolumeCoverage.map(from: entries)
         return ArchivalCollectionsData.make(authority: authority,
                                             usage: CollectionUsageIndexStore.shared,
                                             coverage: coverage)
@@ -1148,7 +1227,7 @@ struct ArchivalCollectionsDataTests {
     @Test("The default view's denominator is the measured one, end to end")
     func shippedDenominatorReproduces() throws {
         // The mode opens here: 1948–1960, named collections, documents, umbrella hidden. The
-        // whole point of R-5 is that this view draws twelve bars accounting for 9.4% of the
+        // whole point of R-5 is that this view draws twelve bars accounting for 9.8% of the
         // band's sourced documents, so the number is pinned against the shipped artifacts rather
         // than trusted — it travels through manifest coverage, band attribution, the usage
         // index and the umbrella filter, and a regression in any of them moves it.
@@ -1162,16 +1241,18 @@ struct ArchivalCollectionsDataTests {
         // 60,019 → 60,124 at index version 81: the editorial notes that print a source note of their own, which version 76
         // began to read (109 of the series' 138 fall in this band), less four documents of 1948 whose only note is a
         // mark of the book's own (the owner's answer 795).
-        #expect(data.noteCount(band: band) == 60_124, """
+        // 60,124 → 59,736 when a volume came to count under the years in its title (L176, the owner's answer 793): 122
+        // volumes where 120 did.
+        #expect(data.noteCount(band: band) == 59_736, """
             The 1948–1960 band's source-note total is \(data.noteCount(band: band) ?? -1), not \
-            60,124. That sum comes straight from volumeNoteCounts and the band attribution.
+            59,736. That sum comes straight from volumeNoteCounts and the band attribution.
             """)
         let ranking = data.ranking(band: band, lens: .namedCollections, weight: .documents,
                                    hidingUmbrella: true)
         let share = try #require(ranking.shownShare(weight: .documents))
-        #expect(abs(share - 0.094) < 0.005, """
+        #expect(abs(share - 0.098) < 0.005, """
             The opening view's twelve rows cover \(share.formatted(.percent)) of the band, not \
-            ~9.4%.
+            ~9.8%.
             """)
         // With the umbrella shown the same twelve rows cover 29.2%: the share is a function of
         // the chip, so it must be recomputed with it rather than cached per band.

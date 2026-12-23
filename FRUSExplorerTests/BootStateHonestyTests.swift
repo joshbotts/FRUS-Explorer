@@ -266,6 +266,7 @@ struct BootStateHonestyTests {
 ///   1.1 — 2026-12-22 (L166, #2320): the vectors' load runs again keeping what was loaded, where the test emptied the
 ///         loader under the suites beside it, so each caller now answers whether a load finished before it went on
 ///   1.2 — 2026-12-22 (L173, answer 799): the gate holds a window whose index would not open, until there is one
+///   1.3 — 2026-12-23 (L176): Person and Cross-Reference Analytics watch for their stores
 @Suite("Windows and the app's start", .serialized)
 struct WindowBootTests {
 
@@ -277,8 +278,8 @@ struct WindowBootTests {
 
     /// The windows that need no gate. Each came back whole when it was the only one left open, or reads nothing the
     /// boot makes: it watches for what it needs (the main window's router, the iPad's graph, Source Explorer, Related
-    /// Documents, Archival Analytics), or loads again when the boot reopens its stores, as it does at every launch
-    /// (Person and Cross-Reference Analytics), or keeps no more than its own records.
+    /// Documents, Archival Analytics, and Person and Cross-Reference Analytics, whose stores
+    /// ``analyticsLoadOnceThereIsAStore()`` reads), or keeps no more than its own records.
     private static let fillingThemselves: [CompilationBranches.Platform: Set<String>] = [
         .iOS: ["frus.main", "frus.document", "frus.sourceExplorer", "frus.crossReferenceGraph",
                "frus.archivalNeighbors", "frus.relatedDocuments", "frus.semanticAnalytics",
@@ -345,6 +346,21 @@ struct WindowBootTests {
             let start = try #require(scene.content.range(of: "bootSearchInfrastructureOnce()"))
             #expect(gate.upperBound <= environment.lowerBound && environment.upperBound <= start.lowerBound,
                     "\(target.platform): \(id)'s gate is outside what it needs")
+        }
+    }
+
+    /// Row L176. The two loaded as they appeared, and gave up where there was no store yet. A launch reopens its stores
+    /// once its work is over, which made them load again, so after a second or two they filled. But that work is the whole
+    /// library's indexing after an update, and all that while a window that came back said that the app had found no
+    /// references, or that no one is tagged in these years. Seen in a build of the Mac app over the whole library.
+    @Test("Person and Cross-Reference Analytics load as soon as there is a store, not once the launch's work is over")
+    func analyticsLoadOnceThereIsAStore() throws {
+        for (file, store) in [("Analytics/CrossReferenceAnalyticsView.swift", "crossReferenceStore"),
+                              ("Analytics/PersonAnalyticsView.swift", "personMentionStore")] {
+            let code = String(decoding: CodingStandardsAuditTests.LexedSource(try Self.source(file)).masked, as: UTF8.self)
+            #expect(code.contains(".task(id: appState.\(store) == nil) {"), "\(file) looks once, before there is a store")
+            // The page's own load, and no other: the views it draws key theirs on what they draw.
+            #expect(!code.contains(".task {"), "\(file) has a load that runs once, as it appears")
         }
     }
 

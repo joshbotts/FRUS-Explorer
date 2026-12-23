@@ -116,14 +116,19 @@ struct ClustersAxisTests {
         #expect(caption.contains(179.formatted()))
         #expect(caption.contains(88_207.formatted()))
         #expect(caption.contains("28.0"), "88,207 of 314,483 is 28.0% to one decimal")
-        #expect(caption.contains("not subject headings"),
+        #expect(caption.contains("not a subject heading"),
                 "the labels-are-sampled-terms disclosure is mandatory (A-8)")
-        #expect(caption.contains("coverage era"),
+        #expect(caption.contains("by the era each one’s volume covers, not by its own date"),
                 "the era disclosure travels with every era histogram (A-8)")
+        #expect(caption.hasPrefix("An AI model and a clustering algorithm grouped the series’ documents into"),
+                "it says who made the clusters, before anything they are (row L176, answer 831)")
+        #expect(caption.hasSuffix("Another 88,207 documents (28.0%) belong to no cluster, so they aren’t in this list."))
+        #expect(ClustersAxis.indexCaption(clusterCount: 1, unclusteredCount: 1, documentCount: 314_483)
+            .hasSuffix("Another 1 document (0.0%) belongs to no cluster, so it isn’t in this list."))
         // The map calls the same groups regions, so the list says so (row L172, the owner's answer 745), at one cluster too.
         for count in [1, 179] {
             #expect(ClustersAxis.indexCaption(clusterCount: count, unclusteredCount: 88_207, documentCount: 314_483)
-                .contains("not subject headings. The semantic map draws each cluster as a colored region."),
+                .contains("not a subject heading. The semantic map draws each cluster as a colored region."),
                     "\(count)")
         }
     }

@@ -80,9 +80,10 @@ struct ScreenProofTests {
                                      "FRUSCoreKit/Models/WorkingCorpusResolver.swift",
                                      "FRUSCoreKit/Search/SearchScopeSignature.swift"]
     /// The reader's files.
-    /// The files whose strings the reader's proof shows beside its own: the counts' nouns, and the cross-reference
-    /// store's errors, whose other strings, the graph's labels, are no sentence of the reader's.
-    static let readerCarriedFiles = ["FRUSCoreKit/Models/CountCopy.swift", "FRUSCoreKit/CrossReference/CrossReferenceStore.swift"]
+    /// The files whose strings the reader's proof shows beside its own: the counts' nouns, and the errors of the
+    /// cross-reference store and of the people's (row L176), whose other strings are no sentence of the reader's.
+    static let readerCarriedFiles = ["FRUSCoreKit/Models/CountCopy.swift", "FRUSCoreKit/CrossReference/CrossReferenceStore.swift",
+                                     "FRUSCoreKit/Models/PersonMentionStore.swift"]
     static let readerFiles = ["FRUSCoreKit/DocumentView/ReaderCopy.swift",
                               "FRUSCoreKit/DocumentView/UserTagPickerCopy.swift"]
     /// Collections' files.
@@ -206,10 +207,16 @@ struct ScreenProofTests {
                         CollocationCaveatCopy.omitted(52, locale: locale)].joined(separator: " "),
                        "the note under Collocates, where one document held more occurrences than the scan reads in one",
                        separators: Self.collocationNoteParts)
+        // Row L176 (the owner's answer 836): "Checkpoint Charlie" is a phrase, and Collocates reads each word of it.
+        document.shows(phone(loaded: 18).collocationNote(occurrences: 57, documents: 18, wordsSoughtTogether: .inPhrase),
+                       "the note under Collocates, for a phrase", separators: Self.collocationNoteParts)
+        document.shows(phone(loaded: 18).collocationNote(occurrences: 57, documents: 18, wordsSoughtTogether: .nearOneAnother),
+                       "the note under Collocates, for a proximity search", separators: Self.collocationNoteParts)
+        document.shows(CollocationCaveatCopy.score, "the note's last sentence, while the list ranks by Evidence")
         // A row of its own since #2218 (the owner's answer 618), not the note's first sentence.
         document.shows(CollocationCaveatCopy.unpriced(cutoff: 110, locale: locale),
                        "the row just above the first word Collocates marks unpriced, in the order shown, where the series' counts leave out rare words")
-        document.shows(CollocationCaveatCopy.omitted(1, locale: locale), "the note's last sentence, for one occurrence")
+        document.shows(CollocationCaveatCopy.omitted(1, locale: locale), "the note's sentence on one long document, for one occurrence")
         document.shows(CollocationCaveatCopy.rowCounts(fold: "3.4", nearby: 12, seriesWide: 3_438, locale: locale),
                        "a Collocates row's numbers")
         document.shows(CollocationCaveatCopy.rowCountsUnpriced(fold: "8.0", nearby: 6, cutoff: 110, locale: locale),
@@ -775,12 +782,14 @@ struct ScreenProofTests {
         document.shows(UserTagPickerCopy.addFailureSave,
                        "the alert's message, when the tags could not be saved")
         document.section("5. The cross-reference graph, when it can't read the index", [
-            "The graph of the document's cross-references, or of its volume's, opens while the index can't be read: SQLite reports the file locked, or the index can't be opened. Its title is the view's own, *Graph Error*.",
+            "The graph of the document's cross-references, or of its volume's, opens while the index can't be read: SQLite reports the file locked, or the index can't be opened. Its title is the view's own, *The Graph Didn’t Load*. The network of people has the same title.",
         ])
         document.shows(CrossReferenceError.queryFailed(message: "database is locked").localizedDescription,
                        "under the title, when a read fails")
         document.shows(CrossReferenceError.databaseOpenFailed(message: "unable to open database file").localizedDescription,
                        "under the title, when the index can't be opened")
+        document.shows(PersonMentionError.sqliteError(code: 5, message: "database is locked").localizedDescription,
+                       "under the title of the network of people")
         return document.text
     }
 

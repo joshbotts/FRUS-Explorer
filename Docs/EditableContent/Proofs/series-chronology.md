@@ -48,7 +48,7 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 # FRUS Explorer — analytics export
 #
 # Figure: The series’ chronology
-# Grouped by: By day, a row a decade
+# Grouped by: Decade
 # Scope: Whole corpus
 # Year range: 1860–1991
 # Counting: Documents
@@ -57,12 +57,12 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 # Method and caveats
 # Dating: each document is drawn on the day its editors dated it, and only when that date is a single day on or after January 1, 1860. A document dated earlier, or to a span of days, months, or years, is counted but not drawn.
 # Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded.
-# 303,056 documents placed on the day each is dated. Not drawn: 11,140 dated to a span of days, months or years and 420 dated before 1860.
+# The timeline draws 303,056 documents, each on the day it is dated. It leaves out 420 dated before 1860 and 11,140 dated to a span of days, months, or years.
 # How to read it: each decade has its own row, with a column for every day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so that a quiet decade still shows. A column’s colors stack its documents by the color lens. Each row shades its densest month and marks its busiest day.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
-# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -71,7 +71,7 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 | --- | --- |
 | 1 | `analytics.export.preamble.header` |
 | 3 | `analytics.export.field.figure` · `seriesMaps.chronology.export.title` |
-| 4 | `analytics.export.field.groupedBy` · `seriesMaps.chronology.export.axis` |
+| 4 | `analytics.export.field.groupedBy` · `seriesMaps.chronology.column.decade = seriesMaps.chronology.export.axis` |
 | 5 | `analytics.export.field.scope` · `analytics.export.scope.wholeCorpus` |
 | 6 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
 | 7 | `analytics.export.field.counting` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit = seriesMaps.chronology.column.documents = seriesMaps.export.unit` |
@@ -79,11 +79,11 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 | 10 | `analytics.export.preamble.method` |
 | 11 | `seriesMaps.chronology.export.dating %@` |
 | 12 | `seriesMaps.export.corpus.counted %@ %@` |
-| 13 | `seriesMaps.chronology.summary.whole %@` · `seriesMaps.chronology.unplaced.early %@ %@` · `seriesMaps.chronology.unplaced.span %@` |
+| 13 | `seriesMaps.chronology.summary.whole.many` · `seriesMaps.chronology.unplaced.early %@ %@` · `seriesMaps.chronology.unplaced %@` · `seriesMaps.chronology.unplaced.span %@` |
 | 14 | `seriesMaps.chronology.export.reading` |
 | 15 | `seriesMaps.export.lens %@` |
 | 16 | `seriesMaps.export.artifact.v2 %@` |
-| 17 | `provenance.method.frusText` |
+| 17 | `provenance.method.frusText.amongOthers` |
 | 18 | `provenance.method.computed` |
 | 20 | `analytics.export.attribution` |
 
@@ -123,7 +123,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # FRUS Explorer — analytics export
 #
 # Figure: The series’ chronology
-# Grouped by: By day, a row a decade
+# Grouped by: Decade
 # Scope: Berlin and the Soviet Union, 1961–1963
 # Year range: 1860–1991
 # Counting: Documents
@@ -132,12 +132,12 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Method and caveats
 # Dating: each document is drawn on the day its editors dated it, and only when that date is a single day on or after January 1, 1860. A document dated earlier, or to a span of days, months, or years, is counted but not drawn.
 # Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. Every count in this export is taken inside the current scope. In scope: the working corpus’s 963 documents on the map, in 3 volumes.
-# In scope: 784 documents placed on the day each is dated. Not drawn: 179 dated to a span of days, months or years.
+# In scope: the timeline draws 784 documents, each on the day it is dated. It leaves out 179 dated to a span of days, months, or years.
 # How to read it: each decade has its own row, with a column for every day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so that a quiet decade still shows. A column’s colors stack its documents by the color lens. Each row shades its densest month and marks its busiest day.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
-# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -146,7 +146,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | --- | --- |
 | 1 | `analytics.export.preamble.header` |
 | 3 | `analytics.export.field.figure` · `seriesMaps.chronology.export.title` |
-| 4 | `analytics.export.field.groupedBy` · `seriesMaps.chronology.export.axis` |
+| 4 | `analytics.export.field.groupedBy` · `seriesMaps.chronology.column.decade = seriesMaps.chronology.export.axis` |
 | 5 | `analytics.export.field.scope` |
 | 6 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
 | 7 | `analytics.export.field.counting` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit = seriesMaps.chronology.column.documents = seriesMaps.export.unit` |
@@ -154,11 +154,11 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 10 | `analytics.export.preamble.method` |
 | 11 | `seriesMaps.chronology.export.dating %@` |
 | 12 | `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.set.workingCorpus %@ %@` |
-| 13 | `seriesMaps.chronology.summary.scoped %@` · `seriesMaps.chronology.unplaced.span %@` |
+| 13 | `seriesMaps.chronology.summary.scoped.many` · `seriesMaps.chronology.unplaced %@` · `seriesMaps.chronology.unplaced.span %@` |
 | 14 | `seriesMaps.chronology.export.reading` |
 | 15 | `seriesMaps.export.lens %@` |
 | 16 | `seriesMaps.export.artifact.v2 %@` |
-| 17 | `provenance.method.frusText` |
+| 17 | `provenance.method.frusText.amongOthers` |
 | 18 | `provenance.method.computed` |
 | 20 | `analytics.export.attribution` |
 
@@ -198,7 +198,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # FRUS Explorer — analytics export
 #
 # Figure: The series’ chronology
-# Grouped by: By day, a row a decade
+# Grouped by: Decade
 # Scope: John F. Kennedy
 # Year range: 1860–1991
 # Counting: Documents
@@ -207,12 +207,12 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Method and caveats
 # Dating: each document is drawn on the day its editors dated it, and only when that date is a single day on or after January 1, 1860. A document dated earlier, or to a span of days, months, or years, is counted but not drawn.
 # Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. Every count in this export is taken inside the current scope. In scope: the 10,376 documents on the map dated in the term, January 20, 1961, to November 22, 1963, in 31 volumes. Of them, 945 are dated to a span rather than a day, and are in scope because the span overlaps the term.
-# In scope: 9,431 documents placed on the day each is dated. Not drawn: 945 dated to a span of days, months or years.
+# In scope: the timeline draws 9,431 documents, each on the day it is dated. It leaves out 945 dated to a span of days, months, or years.
 # How to read it: each decade has its own row, with a column for every day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so that a quiet decade still shows. A column’s colors stack its documents by the color lens. Each row shades its densest month and marks its busiest day.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
-# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -221,7 +221,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | --- | --- |
 | 1 | `analytics.export.preamble.header` |
 | 3 | `analytics.export.field.figure` · `seriesMaps.chronology.export.title` |
-| 4 | `analytics.export.field.groupedBy` · `seriesMaps.chronology.export.axis` |
+| 4 | `analytics.export.field.groupedBy` · `seriesMaps.chronology.column.decade = seriesMaps.chronology.export.axis` |
 | 5 | `analytics.export.field.scope` |
 | 6 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
 | 7 | `analytics.export.field.counting` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit = seriesMaps.chronology.column.documents = seriesMaps.export.unit` |
@@ -229,11 +229,11 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 10 | `analytics.export.preamble.method` |
 | 11 | `seriesMaps.chronology.export.dating %@` |
 | 12 | `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.term %@ %@ %@ %@` · `semanticMap.scope.term.spans.many %@` |
-| 13 | `seriesMaps.chronology.summary.scoped %@` · `seriesMaps.chronology.unplaced.span %@` |
+| 13 | `seriesMaps.chronology.summary.scoped.many` · `seriesMaps.chronology.unplaced %@` · `seriesMaps.chronology.unplaced.span %@` |
 | 14 | `seriesMaps.chronology.export.reading` |
 | 15 | `seriesMaps.export.lens %@` |
 | 16 | `seriesMaps.export.artifact.v2 %@` |
-| 17 | `provenance.method.frusText` |
+| 17 | `provenance.method.frusText.amongOthers` |
 | 18 | `provenance.method.computed` |
 | 20 | `analytics.export.attribution` |
 
@@ -273,7 +273,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # FRUS Explorer — analytics export
 #
 # Figure: The series’ chronology
-# Grouped by: By day, a row a decade
+# Grouped by: Decade
 # Scope: Reading list
 # Year range: 1860–1991
 # Counting: Documents
@@ -282,12 +282,12 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Method and caveats
 # Dating: each document is drawn on the day its editors dated it, and only when that date is a single day on or after January 1, 1860. A document dated earlier, or to a span of days, months, or years, is counted but not drawn.
 # Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. Every count in this export is taken inside the current scope. In scope: the collection’s 24 documents on the map, in 1 volume.
-# In scope: 20 documents placed on the day each is dated. Not drawn: 4 dated to a span of days, months or years.
+# In scope: the timeline draws 20 documents, each on the day it is dated. It leaves out 4 dated to a span of days, months, or years.
 # How to read it: each decade has its own row, with a column for every day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so that a quiet decade still shows. A column’s colors stack its documents by the color lens. Each row shades its densest month and marks its busiest day.
 # Color lens in effect when this export was taken: Era, the semantic map’s. The lens changes only how the documents are colored.
 # Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
-# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -296,7 +296,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | --- | --- |
 | 1 | `analytics.export.preamble.header` |
 | 3 | `analytics.export.field.figure` · `seriesMaps.chronology.export.title` |
-| 4 | `analytics.export.field.groupedBy` · `seriesMaps.chronology.export.axis` |
+| 4 | `analytics.export.field.groupedBy` · `seriesMaps.chronology.column.decade = seriesMaps.chronology.export.axis` |
 | 5 | `analytics.export.field.scope` |
 | 6 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
 | 7 | `analytics.export.field.counting` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit = seriesMaps.chronology.column.documents = seriesMaps.export.unit` |
@@ -304,10 +304,10 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 10 | `analytics.export.preamble.method` |
 | 11 | `seriesMaps.chronology.export.dating %@` |
 | 12 | `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.set.collection %@ %@` |
-| 13 | `seriesMaps.chronology.summary.scoped %@` · `seriesMaps.chronology.unplaced.span %@` |
+| 13 | `seriesMaps.chronology.summary.scoped.many` · `seriesMaps.chronology.unplaced %@` · `seriesMaps.chronology.unplaced.span %@` |
 | 14 | `seriesMaps.chronology.export.reading` |
 | 15 | `seriesMaps.export.lens %@` |
 | 16 | `seriesMaps.export.artifact.v2 %@` |
-| 17 | `provenance.method.frusText` |
+| 17 | `provenance.method.frusText.amongOthers` |
 | 18 | `provenance.method.computed` |
 | 20 | `analytics.export.attribution` |

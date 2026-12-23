@@ -1036,7 +1036,7 @@ final class CrossReferenceMatrixScrollTests: XCTestCase {
 /// It launches with `FRUS_UI_TEST_SEED_CROSSREF_MATRIX=1` (#1379's fixture), so the ranking's rows
 /// are mostly documents of volumes the simulator has not downloaded, each named "Document N —
 /// <volume title>" — the long labels the issue is about. It finds the bars by their VoiceOver value,
-/// "N inbound citations", which each bar carries. Swift Charts gives a bar's accessibility element
+/// "N references", which each bar carries. Swift Charts gives a bar's accessibility element
 /// the bar's ROW ACROSS THE PLOT, not the bar's own length (measured: every bar 218 pt wide on an
 /// iPhone 17, whatever its count), so the test reads the plot: every bar's element must be at least
 /// ``minimumBarRowWidth`` wide and lie inside the window. On `v2`'s chart, on that iPhone, every one
@@ -1150,9 +1150,9 @@ final class CrossReferenceRankingChartTests: XCTestCase {
         return found
     }
 
-    /// Every bar of the ranking: an element whose value is "N inbound citations".
+    /// Every bar of the ranking: an element whose value is "N references".
     private func bars(in snapshot: [Seen]) -> [Seen] {
-        snapshot.filter { $0.value.hasSuffix(" inbound citations") }
+        snapshot.filter { $0.value.hasSuffix(" references") }
     }
 
     /// Every bar has width, inside the window.

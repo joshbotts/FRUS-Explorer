@@ -76,6 +76,64 @@ struct ArchivalAnalyticsExportTests {
         #expect(older.count == many.count - 1 && !older.contains { $0.hasPrefix("Coverage:") }, "\(older)")
     }
 
+    /// Row L176 (the owner's answer 834). A saved table of citations said that central-file numbers were in it, that volumes
+    /// from 1900 on contributed, and that what it left out was a "hand-off to yourself".
+    @Test("A saved table of unprinted material says what it counts, and what it covers")
+    func unprintedFlowsStateTheirScope() throws {
+        func caveats(_ layer: ArchivalFlowLayer, sameUnit: Int, _ facts: ArchivalFlowsData.ExternalFacts? = nil) -> [String] {
+            var data = flowsData(sameUnit: sameUnit)
+            data.layer = layer
+            data.externalFacts = facts
+            return ArchivalAnalyticsExport.flows(title: "T", axisLabel: "A", data: data,
+                                                 locale: Locale(identifier: "en_US")).extraCaveats
+        }
+        let facts = { (volumes: Int, years: ClosedRange<Int>?) in
+            ArchivalFlowsData.ExternalFacts(referencesFound: 19_612, referencesJoined: 18_967, volumesMatched: volumes,
+                                            inheritedShare: 0.078, eraSpan: years)
+        }
+        let scope = "Scope: citations to State Department lot files and to collections in the presidential libraries, two ways of "
+            + "filing that emerged after 1945. Citations to central-file numbers are not in this table. Of the 552 volumes counted, "
+        let many = caveats(.toUnprinted, sameUnit: 165, facts(287, 1939...1991))
+        try #require(many.count == 4, "\(many)")
+        #expect(many[0].hasPrefix("Read this first: each row counts citations, in the editors’ footnotes, to archival material "
+            + "FRUS did not print."))
+        #expect(many[1] == scope + "287 have a citation that FRUS Explorer matched, and they cover 1939 to 1991.")
+        #expect(many[2] == "Method: of these citations, 7.8% come from an “Ibid.” that refers back to an archive named earlier. "
+            + "FRUS Explorer follows that back as a reader would, so the result is a reading, not a quotation.")
+        #expect(many[3] == "Excluded: 165 citations to unprinted material in this collection itself. This table counts only "
+            + "citations from one collection to another.")
+        #expect(caveats(.toUnprinted, sameUnit: 0, facts(1, 1961...1963))[1]
+            == scope + "1 has a citation that FRUS Explorer matched, and it covers 1961 to 1963.")
+        #expect(caveats(.toUnprinted, sameUnit: 0, facts(287, nil))[1]
+            == scope + "287 have a citation that FRUS Explorer matched.")
+        #expect(caveats(.toUnprinted, sameUnit: 1, facts(287, nil)).last == "Excluded: 1 citation to unprinted material in this "
+            + "collection itself. This table counts only citations from one collection to another.")
+        // Between printed documents.
+        #expect(caveats(.betweenPrinted, sameUnit: 5_605).last == "Excluded: 5,605 references from one document in this "
+            + "collection to another. This table counts only references between collections.")
+        #expect(caveats(.betweenPrinted, sameUnit: 1).last == "Excluded: 1 reference from one document in this collection to "
+            + "another. This table counts only references between collections.")
+        #expect(caveats(.betweenPrinted, sameUnit: 0)[0].hasPrefix("Read this first: of these references, 95.3% are footnotes."))
+    }
+
+    // MARK: - What a table is grouped by
+
+    /// "Grouped by" gave a table's order, "Ranked by documents, 1948–1960 volumes", where the line asks what a row is (row
+    /// L176, the owner's answer 834). A CSV prints it; the views' own are in `ExportProofAppStrings`.
+    @Test("Each archival table is grouped by what its rows are, and a timeline says which era a volume is in")
+    func tablesAreGroupedByTheirRows() {
+        func ranking(_ lens: ArchivalUnitLens) -> String {
+            ArchivalAnalyticsExport.ranking(band: ArchivalEraBand.all[1], lens: lens, weight: .documents, hiddenUmbrella: nil,
+                                            unitsReached: 10, bandVolumeCount: 122).axisLabel
+        }
+        #expect(ranking(.namedCollections) == "Collection" && ranking(.centralFileClasses) == "Central-file class")
+        #expect(ArchivalAnalyticsExport.network(.byCounts(drawn: 2, partners: 40)).axisLabel == "Collection")
+        let timeline = ArchivalAnalyticsExport.collectionTimeline(collectionName: "Whitman File")
+        #expect(timeline.axisLabel == "Era")
+        #expect(timeline.extraCaveats.last?.contains("Each volume is in one era, by the years in its title.") == true)
+        #expect(timeline.extraCaveats.last?.contains("so an empty one means that no volume of that era cites it.") == true)
+    }
+
     // MARK: - No figure claims a dating rule it never applied
 
     @Test("Not one archival export claims to have placed documents on a timeline")
@@ -92,8 +150,7 @@ struct ArchivalAnalyticsExportTests {
             ArchivalAnalyticsExport.collectionTimeline(collectionName: "C"),
             ArchivalAnalyticsExport.library(title: "T", axisLabel: "A", profile: profile(),
                                             indexedVolumes: .device(indexed: 5, of: 552)),
-            ArchivalAnalyticsExport.network(focusName: "F", measure: .sharedVolumes, drawn: 6,
-                                            aboveThreshold: 20, partnersTotal: 40),
+            ArchivalAnalyticsExport.network(.byCounts(focus: "F", drawn: 6, strong: 20, partners: 40)),
             ArchivalAnalyticsExport.flows(title: "T", axisLabel: "A", data: flowsData()),
         ]
         for statement in statements {
@@ -150,7 +207,7 @@ struct ArchivalAnalyticsExportTests {
             """)
         // #1478: the count went ("The 4 eras run…"). The table beside the caveat has one row per
         // era, and the chart needs two or more, so the number told the reader nothing.
-        #expect(caveats.contains("The eras run contiguously from the first era that cites it"), "\(caveats)")
+        #expect(caveats.contains("Every era from the first that cites it to the last has a row"), "\(caveats)")
         #expect(caveats.range(of: #"\d+ eras"#, options: .regularExpression) == nil,
                 "the timeline caveat states an era count again: \(caveats)")
         #expect(caveats.lowercased().contains("subseries"), """
@@ -180,10 +237,8 @@ struct ArchivalAnalyticsExportTests {
         let groupings = eras[grouped..<firstSubseries].map(\.fullLabel)
         #expect(groupings == ["1941–1947", "1948–1950", "1951–1954"], "\(groupings)")
         #expect(caveats.contains("by decade before 1941, then 1941–1947, 1948–1950, and 1951–1954."), "\(caveats)")
-        #expect(caveats.contains("From 1955 on, the buckets are FRUS’s own subseries rather than decades"),
-                "\(caveats)")
-        #expect(!caveats.contains("The buckets are FRUS’s own subseries"),
-                "the caveat again calls every bucket a subseries")
+        #expect(caveats.contains("From 1955 on, the eras are FRUS’s own subseries."), "\(caveats)")
+        #expect(!caveats.contains("The eras are FRUS’s own subseries"), "the caveat again calls every era a subseries")
     }
 
     // MARK: - The ranking states what it withheld
@@ -238,19 +293,30 @@ struct ArchivalAnalyticsExportTests {
         }
     }
 
-    @Test("Every ranking export carries the weights-count-different-populations caveat")
-    func weightCaveatIsAlwaysPresent() {
+    /// One line of 82 words explained all three counts in every file (row L176, the owner's answer 834). Each file now says
+    /// what its own count is. A class is only ever named in a source note, so "front matter" would be false of it.
+    @Test("Every ranking export says what its own count is, and no other's")
+    func rankingSaysWhatItCounts() {
+        var said: [String] = []
         for weight in ArchivalWeight.allCases {
             for lens in ArchivalUnitLens.allCases {
                 let statement = ArchivalAnalyticsExport.ranking(
                     band: ArchivalEraBand.all[2], lens: lens, weight: weight,
                     hiddenUmbrella: nil, unitsReached: 5, bandVolumeCount: 64)
-                #expect(statement.extraCaveats.contains(ArchivalAnalyticsExport.weightCaveat),
-                        "\(lens.title)/\(weight.title) omits the weight caveat")
+                let counted = statement.extraCaveats.filter { $0.hasPrefix("What is counted: ") }
+                #expect(counted == [ArchivalAnalyticsExport.countedCaveat(lens: lens, weight: weight)],
+                        "\(lens.title)/\(weight.title): \(counted)")
+                said += counted
                 #expect(statement.countingUnit == weight.title,
                         "the unit is a fact about every figure and must be stated")
+                // Made from source notes, which a ranking of footnotes is not.
+                #expect(statement.extraCaveats.contains(ArchivalAnalyticsExport.coverageCaveat) == weight.measuresPrintedMaterial)
+                if lens == .centralFileClasses {
+                    #expect(!statement.extraCaveats.joined().contains("front matter"), "\(statement.extraCaveats)")
+                }
             }
         }
+        #expect(Set(said).count == 6)
     }
 
     // MARK: - Flows leads with the sentence it owes
@@ -318,8 +384,8 @@ struct ArchivalAnalyticsExportTests {
         #expect(csv.hasPrefix("#"), "the method must precede the numbers, not follow them")
         #expect(csv.contains("Whitman File"), "the table itself must survive the stamping")
         #expect(csv.contains("Archival unit,Custodian,Documents"))
-        #expect(csv.contains(ArchivalAnalyticsExport.weightCaveat),
-                "the weight caveat reaches the file")
+        #expect(csv.contains(ArchivalAnalyticsExport.countedCaveat(lens: .namedCollections, weight: .documents)),
+                "what the count is reaches the file")
         // The one line that must NOT be there.
         #expect(!csv.contains("TEI"), """
             The dating caveat reached an archival CSV. Nothing on this surface reads a document \
@@ -499,23 +565,25 @@ struct ArchivalExportWiringTests {
             """)
     }
 
-    @Test("The uncapped export gets its own denominator sentence")
-    func uncappedExportDoesNotBlameTheRowCap() {
-        let capped = ArchivalAnalyticsExport.ranking(
-            band: ArchivalEraBand.all[1], lens: .namedCollections, weight: .documents,
-            hiddenUmbrella: nil, unitsReached: 700, bandVolumeCount: 120,
-            noteCount: 59_973, shownValue: 5_655)
-        let uncapped = ArchivalAnalyticsExport.ranking(
-            band: ArchivalEraBand.all[1], lens: .namedCollections, weight: .documents,
-            hiddenUmbrella: nil, unitsReached: 700, bandVolumeCount: 120,
-            noteCount: 59_973, shownValue: 13_238,
-            rowCapApplied: false)
-        #expect(capped.extraCaveats.joined().contains("below the row cap"))
-        #expect(!uncapped.extraCaveats.joined().contains("below the row cap"), """
-            The uncapped table listed every unit the era reaches, so "a unit below the row cap" \
-            names a population that does not exist in it.
-            """)
-        #expect(uncapped.extraCaveats.joined().contains("uncapped"))
+    /// The rest left out the Central Files, which the line before says are withheld, and blamed "a unit below the row cap"
+    /// (row L176, the owner's answer 834).
+    @Test("A saved ranking says what its rows leave out of the source notes, and only what they do")
+    func exportSaysWhatTheRestName() {
+        func rest(_ lens: ArchivalUnitLens = .namedCollections, units: Int = 698, hidden: Int? = nil, capped: Bool = true,
+                  volumes: Int = 122, shown: Int = 5_826) -> String? {
+            ArchivalAnalyticsExport.ranking(
+                band: ArchivalEraBand.all[1], lens: lens, weight: .documents, hiddenUmbrella: hidden, unitsReached: units,
+                bandVolumeCount: volumes, noteCount: 59_736, shownValue: shown, rowCapApplied: capped,
+                locale: Locale(identifier: "en_US")).extraCaveats.first { $0.hasPrefix("Of the ") }
+        }
+        let account = "Of the 59,736 source notes in these volumes, this table’s rows account for 5,826."
+        #expect(rest(hidden: 12_017) == account + " The rest name the Central Files left out above, a collection further down the ranking, a central-file class, or nothing FRUS Explorer recognizes.")
+        #expect(rest(hidden: 12_017, capped: false) == account + " The rest name the Central Files left out above, a central-file class, or nothing FRUS Explorer recognizes.")
+        #expect(rest(capped: false) == account + " The rest name a central-file class or nothing FRUS Explorer recognizes.")
+        #expect(rest(units: 9) == account + " The rest name a central-file class or nothing FRUS Explorer recognizes.")
+        #expect(rest(.centralFileClasses, units: 3_643) == account + " The rest name a central-file class further down the ranking, a collection, or nothing FRUS Explorer recognizes.")
+        #expect(rest(volumes: 1)?.hasPrefix("Of the 59,736 source notes in this volume, ") == true)
+        #expect(rest(shown: 59_736) == "Of the 59,736 source notes in these volumes, this table’s rows account for 59,736.")
     }
 
     @Test("The collection record's citing volumes open the volume (#825d)")
@@ -646,7 +714,7 @@ struct ArchivalExportWiringTests {
             """)
         let caveats = scoped.extraCaveats.joined(separator: " ")
         #expect(caveats.contains("only the volumes in"))
-        #expect(caveats.contains("not narrowed to what this device has downloaded"), """
+        #expect(caveats.contains("and all of them are, whether or not they are on this device."), """
             The scope is over the SERIES, not the library. Without that sentence a reader would \
             reasonably assume a scoped figure reflects their own downloads.
             """)

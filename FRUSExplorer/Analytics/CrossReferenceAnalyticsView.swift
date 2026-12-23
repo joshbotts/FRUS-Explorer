@@ -28,6 +28,7 @@ import Charts
 ///   1.0 — #1372: extracted from the view's `targetLabel`, keyed on membership
 ///   1.1 — #1491 (#1492's hardening): the not-downloaded form names a document number only where
 ///          the id spells one, and shows any other id whole rather than as "Document 710a-1"
+///   1.2 — 2026-12-23 (row L176, the owner's answer 838): `place(volumeId:documentId:facts:entry:)`, the line under it
 enum CrossReferenceTargetLabel {
 
     /// The label for one target.
@@ -48,6 +49,21 @@ enum CrossReferenceTargetLabel {
         }
         let prefix = String(localized: "crossRefAnalytics.row.documentPrefix", defaultValue: "Document")
         return "\(prefix) \(number) — \(volumeTitle)"
+    }
+
+    /// Where a row's document is, under its title: "FRUS, 1943, vol. I · Document 684", as the reader names a volume and a
+    /// citation numbers a document (the owner's answer 838). Until row L176 the line was the two ids, "frus1943v01 · d684".
+    ///
+    /// - Parameters:
+    ///   - volumeId: The document's volume.
+    ///   - documentId: The document's id.
+    ///   - facts: What the index holds for it, its printed number among them, or `nil` when it is not indexed.
+    ///   - entry: The catalogue's entry for the volume, or `nil` where it lists none.
+    /// - Returns: The line.
+    static func place(volumeId: String, documentId: String, facts: CrossReferenceStore.DocumentTitleFacts?,
+                      entry: VolumeManifestEntry?) -> String {
+        let document = CitableDocumentNumber.rowLabel(printed: facts?.documentNumber, documentId: documentId)
+        return "\(ReaderCopy.volumeName(volumeId, entry: entry)) · \(document)"
     }
 
     /// A row's label and membership, looked up in one batch of title facts — the whole of what
@@ -76,12 +92,15 @@ enum CrossReferenceTargetLabel {
 ///   1.1 — #1372: carries its `CrossReferenceTargetLabel` rather than a raw header
 ///   1.2 — #1473: internal, not private, so `CrossReferenceRankingChart` — and the test that draws
 ///          it — can take a ranking
+///   1.3 — 2026-12-23 (row L176): ``place``
 struct InDegreeRow: Identifiable, Equatable {
     let volumeId: String
     let documentId: String
     let inDegree: Int
     /// What the row, the chart axis, the CSV and the opened reader call this document.
     let label: String
+    /// Its volume and its number, under the label in the list (`CrossReferenceTargetLabel.place(volumeId:documentId:facts:entry:)`).
+    let place: String
     /// Whether the target is indexed locally (present in `document_cache`), independent of whether
     /// it has a `<head>` (#278).
     let isIndexed: Bool
@@ -94,12 +113,15 @@ struct InDegreeRow: Identifiable, Equatable {
 /// Version history:
 ///   1.0 — CA-6 (analytics CA-track): initial implementation
 ///   1.1 — #1372: carries its `CrossReferenceTargetLabel` rather than a raw header
+///   1.2 — 2026-12-23 (row L176): ``place``
 private struct LandmarkRow: Identifiable, Equatable {
     let volumeId: String
     let documentId: String
     let score: Double
     /// What the row, the CSV and the opened reader call this document.
     let label: String
+    /// Its volume and its number, under the label (`CrossReferenceTargetLabel.place(volumeId:documentId:facts:entry:)`).
+    let place: String
     /// Whether the target is indexed locally (present in `document_cache`), independent of whether
     /// it has a `<head>` (#278).
     let isIndexed: Bool
@@ -125,10 +147,11 @@ private struct HeatCell: Identifiable, Equatable {
 /// over the local SQLite index.
 ///
 /// ## What it shows
-/// - **Most-referenced documents** — the top-N documents by inbound citation count
+/// - **Most-referenced documents** — the top-N documents by the references they receive
 ///   (in-degree), as a ranked bar chart or table, each tappable to open the document.
-/// - **Degree distribution** — a histogram of in-degree (with an optional out-degree
-///   overlay), showing the network's skew: a few heavily-cited documents and a long tail.
+/// - **References per document** — a histogram of in-degree (with an optional second series of
+///   the references documents make), showing the network's skew: a few heavily-cited documents
+///   and a long tail.
 /// - **Volume heat matrix** — the top-N most-connected volumes as an N×N grid whose cells
 ///   are shaded by cross-volume reference count.
 /// - **Landmark documents (PageRank)** — the top-N documents by an offline PageRank
@@ -141,6 +164,11 @@ private struct HeatCell: Identifiable, Equatable {
 /// the source's own volume via `COALESCE(target_volume_id, source_volume_id)`, so within-volume
 /// citations count. The **volume heat matrix** is inherently cross-volume — it plots connections
 /// *between* volumes — so it continues to exclude same-volume edges.
+///
+/// ## What no document figure counts
+/// A reference to a page the index could not place, to a chapter or to a whole volume names no one
+/// document, so the three leave it out, 27,053 of the series' 193,162, and the caption at the top
+/// says how many (row L176). The matrix counts it.
 ///
 /// ## Scope & era slicing (#189-B)
 /// A year-range bar and a subseries/volume scope picker restrict the analysis so
@@ -195,6 +223,10 @@ private struct HeatCell: Identifiable, Equatable {
 ///   1.10 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.11 — L173 (the owner's answer 799): with no index it says that the app is starting or that the index would not
 ///          open, and no longer asks for a volume to be indexed
+///   1.12 — 2026-12-23 (row L176, the owner's answer 838): says how many references name no one document, and that a
+///          chart is empty for the years and the scope chosen; a chart whose read failed says so; an export names the
+///          years only once they are narrowed; and references are "received" and "made", never a degree. A window that
+///          comes back while the app starts loads as soon as there is a store
 ///
 /// ## An empty marker, deliberately — and the assessment that chose it
 /// This surface takes no parameters, so a window value carries no information and every value is
@@ -248,6 +280,11 @@ struct CrossReferenceAnalyticsView: View {
     @Environment(\.openWindow) private var openWindow
     #endif
 
+    /// The four charts, each of which reads the index for itself.
+    private enum ReferenceChart: Hashable {
+        case ranking, distribution, matrix, landmarks
+    }
+
     // MARK: - Tunables
 
     /// Top-N size for the in-degree ranking.
@@ -268,6 +305,11 @@ struct CrossReferenceAnalyticsView: View {
     @State private var landmarks: [LandmarkRow] = []
     /// Count of unresolvable references excluded from the current scope (#240B); drives the footnote.
     @State private var excludedBrokenCount: Int = 0
+    /// Count of the scope's references that name no one document, which the document charts leave out (row L176).
+    @State private var unmatchedCount: Int = 0
+    /// The charts whose reads threw when they were last loaded: each says so in its place, where it had said that there
+    /// were no references (row L176).
+    @State private var failedCharts: Set<ReferenceChart> = []
 
     @State private var viewMode: AnalyticsViewMode = .chart
     @State private var showOutDegree = false
@@ -372,9 +414,11 @@ struct CrossReferenceAnalyticsView: View {
         #if os(macOS)
         .frame(minWidth: 720, minHeight: 600)
         #endif
-        .task {
+        // Keyed on there being a store, as the People list is. A window that comes back while the app starts has none to
+        // read yet, and said that there were no references until the launch's work was over (row L176).
+        .task(id: appState.crossReferenceStore == nil) {
             seedDefaultYearRange()
-            guard !didLoad else { return }
+            guard !didLoad, appState.crossReferenceStore != nil else { return }
             didLoad = true
             await loadAll()
         }
@@ -495,7 +539,7 @@ struct CrossReferenceAnalyticsView: View {
                 Divider()
                 AnalyticsCollapsibleSection(
                     title: String(localized: "crossRefAnalytics.distribution.heading",
-                                  defaultValue: "Citation Degree Distribution"),
+                                  defaultValue: "References per Document"),
                     isExpanded: $distributionExpanded,
                     controls: { distributionControls },
                     content: { distributionSection }
@@ -593,16 +637,19 @@ struct CrossReferenceAnalyticsView: View {
     /// - Parameters:
     ///   - figureTitle: The chart's title.
     ///   - axisLabel: What the chart is ranked/grouped by.
+    ///   - population: What the chart counts; a chart of documents by default.
     ///   - extra: Any further chart-specific caveats.
     /// - Returns: The provenance to stamp on the export.
     private func crossRefProvenance(figureTitle: String,
                                     axisLabel: String,
+                                    counting population: CrossReferenceAnalyticsExport.Population? = nil,
                                     extra: [String] = [],
                                     figure: CrossReferenceAnalyticsExport.Figure? = nil) -> AnalyticsProvenance {
         CrossReferenceAnalyticsExport.provenance(
-            figureTitle: figureTitle, axisLabel: axisLabel, excludedCount: excludedBrokenCount,
-            scopeLabel: scopeLabel, indexedVolumes: appState.indexedVolumes,
-            yearRange: yearRangeStart...yearRangeEnd, extra: extra, figure: figure)
+            figureTitle: figureTitle, axisLabel: axisLabel, counting: population ?? .documents(unmatched: unmatchedCount),
+            excludedCount: excludedBrokenCount, scopeLabel: scopeLabel, indexedVolumes: appState.indexedVolumes,
+            // The range the counts were read with: none until the reader narrows it (row L176).
+            yearRange: effectiveYearRange, extra: extra, figure: figure)
     }
 
     /// Delivers one chart's provenance-stamped CSV.
@@ -635,7 +682,7 @@ struct CrossReferenceAnalyticsView: View {
         deliver(table, crossRefProvenance(
             figureTitle: title,
             axisLabel: String(localized: "crossRefAnalytics.export.axis.inDegree",
-                              defaultValue: "Ranked by inbound references")))
+                              defaultValue: "Ranked by references received")))
     }
 
     /// Renders one Cross-Reference chart as a publication figure and shares (iOS) or saves (macOS).
@@ -652,7 +699,7 @@ struct CrossReferenceAnalyticsView: View {
         let canvas = AnalyticsFigureCanvas(provenance: provenance, chartHeight: chartHeight, content: chart)
         guard let data = AnalyticsFigureExporter.render(canvas, format: format) else {
             exportError = String(localized: "analytics.export.error.render",
-                                 defaultValue: "The figure could not be rendered.")
+                                 defaultValue: "The app couldn’t draw the figure. Try again.")
             return
         }
         let filename = AnalyticsExportDelivery.filenameStem(title: provenance.figureTitle, date: provenance.exportDate)
@@ -671,16 +718,16 @@ struct CrossReferenceAnalyticsView: View {
                       provenance: crossRefProvenance(
                         figureTitle: title,
                         axisLabel: String(localized: "crossRefAnalytics.export.axis.inDegree",
-                                          defaultValue: "Ranked by inbound references"),
+                                          defaultValue: "Ranked by references received"),
                         figure: .ranking),
                       chartHeight: max(240, RankingChartAxis.chartHeight(rows: ranking.count))) {
             rankingChart
         }
     }
 
-    /// Exports the citation-degree distribution as a figure.
+    /// Exports References per Document as a figure.
     private func exportDistributionFigure(_ format: AnalyticsFigureFormat) {
-        let title = String(localized: "crossRefAnalytics.distribution.heading", defaultValue: "Citation Degree Distribution")
+        let title = String(localized: "crossRefAnalytics.distribution.heading", defaultValue: "References per Document")
         deliverFigure(format,
                       provenance: crossRefProvenance(
                         figureTitle: title,
@@ -692,7 +739,7 @@ struct CrossReferenceAnalyticsView: View {
         }
     }
 
-    /// Exports the citation-degree distribution, including the out-degree overlay when shown.
+    /// Exports References per Document, including the references made when shown.
     /// The distribution's tabular form — shared by CSV export and the Audio Graph (#268).
     /// The outbound column exists only while the overlay is shown, mirroring the chart.
     private var distributionInspectorTable: ChartInspectorData {
@@ -700,14 +747,14 @@ struct CrossReferenceAnalyticsView: View {
                                     uniquingKeysWith: { first, _ in first })
         return AnalyticsChartTables.crossRefDistributionTable(
             title: String(localized: "crossRefAnalytics.distribution.heading",
-                          defaultValue: "Citation Degree Distribution"),
+                          defaultValue: "References per Document"),
             rows: distribution.map { (bucket: $0.label,
                                       inDegreeDocuments: $0.documentCount,
                                       outDegreeDocuments: showOutDegree ? outByLabel[$0.label] : nil) })
     }
 
     private func exportDistributionCSV() {
-        let title = String(localized: "crossRefAnalytics.distribution.heading", defaultValue: "Citation Degree Distribution")
+        let title = String(localized: "crossRefAnalytics.distribution.heading", defaultValue: "References per Document")
         let table = distributionInspectorTable
         deliver(table, crossRefProvenance(
             figureTitle: title,
@@ -748,7 +795,7 @@ struct CrossReferenceAnalyticsView: View {
             figureTitle: title,
             axisLabel: String(localized: "crossRefAnalytics.export.axis.matrix",
                               defaultValue: "Cross-volume citation counts"),
-            extra: matrixCaveats))
+            counting: .volumes, extra: matrixCaveats))
     }
 
     /// The caveats every heat-matrix export carries, CSV and figure alike: the kit's
@@ -779,7 +826,7 @@ struct CrossReferenceAnalyticsView: View {
                         figureTitle: title,
                         axisLabel: String(localized: "crossRefAnalytics.export.axis.matrix",
                                           defaultValue: "Cross-volume citation counts"),
-                        extra: matrixCaveats,
+                        counting: .volumes, extra: matrixCaveats,
                         figure: .matrix(volumes: matrixVolumes.count)),
                       chartHeight: gridHeight + 40) {
             VStack(alignment: .leading, spacing: 12) {
@@ -813,19 +860,19 @@ struct CrossReferenceAnalyticsView: View {
             extra: [CrossReferenceAnalyticsExport.pageRankCaveat]))
     }
 
-    /// Out-degree overlay toggle for the degree distribution — moved out of the shared toolbar
+    /// The button that adds the references documents make to References per Document — moved out of the shared toolbar
     /// into this chart's section (#209). Disabled when there's no distribution to chart.
     @ViewBuilder
     private var distributionControls: some View {
         HStack {
             Toggle(isOn: $showOutDegree) {
-                Text(String(localized: "crossRefAnalytics.outDegree.toggle", defaultValue: "Out-degree"))
+                Text(String(localized: "crossRefAnalytics.outDegree.toggle", defaultValue: "References made"))
             }
             .toggleStyle(.button)
             .controlSize(.small)
             .disabled(distribution.isEmpty)
             .help(String(localized: "crossRefAnalytics.outDegree.help",
-                         defaultValue: "Overlay the out-degree distribution (how many citations documents make) on the in-degree histogram."))
+                         defaultValue: "Show how many references documents make, beside how many they receive."))
             Spacer()
             AnalyticsSectionExportControl(isEnabled: !distribution.isEmpty,
                                           exportCSV: exportDistributionCSV,
@@ -836,8 +883,7 @@ struct CrossReferenceAnalyticsView: View {
 
     private var resolvedCaption: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(String(localized: "crossRefAnalytics.resolvedCaption",
-                        defaultValue: "The most-referenced, degree, and PageRank charts count same-volume references, including resolved page references, toward the document’s own volume. Set a year range or scope and they count citations made by documents in that era or scope. The heat matrix counts only connections between different volumes, so it leaves same-volume citations out."))
+            Text(documentsCaption)
             // No accessibilityLabel override: the explanatory clause exists nowhere else in the
             // view, so VoiceOver must read the full visible caption.
             if excludedBrokenCount > 0 {
@@ -846,14 +892,43 @@ struct CrossReferenceAnalyticsView: View {
                 Text(CountCopy.phrase(
                     excludedBrokenCount,
                     one: String(localized: "crossRefAnalytics.excludedBrokenCaption.one",
-                                defaultValue: "%@ unresolvable reference is excluded from this analysis — a cross-reference in the printed volumes that points to a document, page, or volume not present in the corpus."),
+                                defaultValue: "The app also leaves out %@ reference that points to a document, page, or volume it doesn’t have."),
                     many: String(localized: "crossRefAnalytics.excludedBrokenCaption.many",
-                                 defaultValue: "%@ unresolvable references are excluded from this analysis — cross-references in the printed volumes that point to a document, page, or volume not present in the corpus.")))
+                                 defaultValue: "The app also leaves out %@ references that point to a document, page, or volume it doesn’t have.")))
             }
         }
         .font(.caption)
         .foregroundStyle(.secondary)
         .padding(.horizontal)
+    }
+
+    /// What the four charts count, with how many of the scope's references name no one document, when some do
+    /// (row L176, the owner's answer 838).
+    private var documentsCaption: String {
+        let counted = String(localized: "crossRefAnalytics.resolvedCaption",
+                             defaultValue: "Most-Referenced Documents, References per Document, and Landmark Documents count references from one document to another, in the same volume or a different one.")
+        let unmatched = unmatchedCount == 0 ? [] : [CountCopy.phrase(
+            unmatchedCount,
+            one: String(localized: "crossRefAnalytics.unmatchedCaption.one",
+                        defaultValue: "They leave out %@ that points to a page, a chapter, or a whole volume, which the app can’t match to one document."),
+            many: String(localized: "crossRefAnalytics.unmatchedCaption.many",
+                         defaultValue: "They leave out %@ that point to a page, a chapter, or a whole volume, which the app can’t match to one document."))]
+        let rest = String(localized: "crossRefAnalytics.resolvedCaption.matrix",
+                          defaultValue: "The heat matrix counts every reference from one volume to another. If you choose years or a scope, each chart counts only the references made by documents in those years and volumes.")
+        return ([counted] + unmatched + [rest]).joined(separator: " ")
+    }
+
+    /// In place of a chart whose read of the index failed. Every read dropped its error until row L176, and the chart
+    /// then said that there were no references.
+    private static var failedReadText: String {
+        String(localized: "crossRefAnalytics.failed",
+               defaultValue: "The app couldn’t count these references, because the search index didn’t answer. Close Cross-Reference Analytics and open it again.")
+    }
+
+    /// In place of a chart of documents with nothing to draw.
+    private static var noReferencesText: String {
+        String(localized: "crossRefAnalytics.empty.documents",
+               defaultValue: "The app found no references from one document to another for these years and volumes. Choose other years or another scope.")
     }
 
     // MARK: - Most-referenced documents
@@ -862,13 +937,14 @@ struct CrossReferenceAnalyticsView: View {
     private var rankingSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             sectionSubtitle(String(localized: "crossRefAnalytics.ranking.subtitle",
-                                   defaultValue: "Top documents by inbound citation count (in-degree). Select a document to open it."))
+                                   defaultValue: "The documents that the editors’ cross-references point to most often. Select one to open it."))
 
             if isLoading {
                 loadingRow
+            } else if failedCharts.contains(.ranking) {
+                emptyRow(Self.failedReadText)
             } else if ranking.isEmpty {
-                emptyRow(String(localized: "crossRefAnalytics.ranking.empty",
-                                defaultValue: "No resolved cross-references are indexed yet. Index more volumes to build the citation network."))
+                emptyRow(Self.noReferencesText)
             } else if viewMode == .chart {
                 // A bar, or its title, opens the document as its row in the list does (#1797).
                 CrossReferenceRankingChart(ranking: ranking, inspector: rankingInspectorTable) { row in
@@ -901,7 +977,7 @@ struct CrossReferenceAnalyticsView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(row.label)
                                 .font(.body).lineLimit(2)
-                            Text(verbatim: "\(row.volumeId) · \(row.documentId)")
+                            Text(verbatim: row.place)
                                 .font(.caption2).foregroundStyle(.secondary)
                             if !row.isIndexed {
                                 Text(String(localized: "crossRefAnalytics.row.notDownloaded",
@@ -924,19 +1000,20 @@ struct CrossReferenceAnalyticsView: View {
         }
     }
 
-    // MARK: - Degree distribution
+    // MARK: - References per document
 
     @ViewBuilder
     private var distributionSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             sectionSubtitle(String(localized: "crossRefAnalytics.distribution.subtitle",
-                                   defaultValue: "How many documents have each inbound-citation count — a few landmark documents and a long tail. Toggle the out-degree overlay to compare how many citations documents make."))
+                                   defaultValue: "Each bar counts the documents that receive that many references. Documents that receive none aren’t shown. Turn on References made to compare how many references documents make."))
 
             if isLoading {
                 loadingRow
+            } else if failedCharts.contains(.distribution) {
+                emptyRow(Self.failedReadText)
             } else if distribution.isEmpty {
-                emptyRow(String(localized: "crossRefAnalytics.distribution.empty",
-                                defaultValue: "No resolved cross-references to chart."))
+                emptyRow(Self.noReferencesText)
             } else {
                 distributionChart
             }
@@ -947,32 +1024,32 @@ struct CrossReferenceAnalyticsView: View {
         Chart {
             ForEach(distribution) { bucket in
                 BarMark(
-                    x: .value(String(localized: "crossRefAnalytics.axis.degree", defaultValue: "Degree"),
+                    x: .value(String(localized: "crossRefAnalytics.axis.degree", defaultValue: "References"),
                               bucket.label),
                     y: .value(String(localized: "crossRefAnalytics.axis.documentCount", defaultValue: "Documents"),
                               bucket.documentCount)
                 )
                 .foregroundStyle(by: .value(
                     String(localized: "crossRefAnalytics.axis.series", defaultValue: "Direction"),
-                    String(localized: "crossRefAnalytics.series.inDegree", defaultValue: "In-degree")))
+                    String(localized: "crossRefAnalytics.series.inDegree", defaultValue: "References received")))
                 .position(by: .value(
                     String(localized: "crossRefAnalytics.axis.series", defaultValue: "Direction"),
-                    String(localized: "crossRefAnalytics.series.inDegree", defaultValue: "In-degree")))
+                    String(localized: "crossRefAnalytics.series.inDegree", defaultValue: "References received")))
             }
             if showOutDegree {
                 ForEach(outDistribution) { bucket in
                     BarMark(
-                        x: .value(String(localized: "crossRefAnalytics.axis.degree", defaultValue: "Degree"),
+                        x: .value(String(localized: "crossRefAnalytics.axis.degree", defaultValue: "References"),
                                   bucket.label),
                         y: .value(String(localized: "crossRefAnalytics.axis.documentCount", defaultValue: "Documents"),
                                   bucket.documentCount)
                     )
                     .foregroundStyle(by: .value(
                         String(localized: "crossRefAnalytics.axis.series", defaultValue: "Direction"),
-                        String(localized: "crossRefAnalytics.series.outDegree", defaultValue: "Out-degree")))
+                        String(localized: "crossRefAnalytics.series.outDegree", defaultValue: "References made")))
                     .position(by: .value(
                         String(localized: "crossRefAnalytics.axis.series", defaultValue: "Direction"),
-                        String(localized: "crossRefAnalytics.series.outDegree", defaultValue: "Out-degree")))
+                        String(localized: "crossRefAnalytics.series.outDegree", defaultValue: "References made")))
                 }
             }
         }
@@ -981,8 +1058,8 @@ struct CrossReferenceAnalyticsView: View {
         // (the CA-5 color-scale gotcha, per ChronologyView). Keep the two series' colors fixed.
         .chartForegroundStyleScale(
             domain: [
-                String(localized: "crossRefAnalytics.series.inDegree", defaultValue: "In-degree"),
-                String(localized: "crossRefAnalytics.series.outDegree", defaultValue: "Out-degree")
+                String(localized: "crossRefAnalytics.series.inDegree", defaultValue: "References received"),
+                String(localized: "crossRefAnalytics.series.outDegree", defaultValue: "References made")
             ],
             range: [Color.accentColor, Color.orange]
         )
@@ -992,7 +1069,7 @@ struct CrossReferenceAnalyticsView: View {
         // descriptor carries the chart's primary series, and the table remains the full record.
         .axChartDescriptor(inspector: distributionInspectorTable,
                            title: String(localized: "crossRefAnalytics.distribution.heading",
-                                         defaultValue: "Citation Degree Distribution"),
+                                         defaultValue: "References per Document"),
                            labelColumn: 0, valueColumn: 1)
         .frame(height: 260)
         .padding(.horizontal)
@@ -1011,9 +1088,11 @@ struct CrossReferenceAnalyticsView: View {
 
             if isLoading {
                 loadingRow
+            } else if failedCharts.contains(.matrix) {
+                emptyRow(Self.failedReadText)
             } else if matrixVolumes.count < 2 {
                 emptyRow(String(localized: "crossRefAnalytics.matrix.empty",
-                                defaultValue: "Not enough cross-volume references are indexed to build a heat matrix. Index more volumes."))
+                                defaultValue: "The app found too few references between volumes to draw this. Choose other years or another scope."))
             } else {
                 heatMatrix
                 matrixLegend
@@ -1263,9 +1342,10 @@ struct CrossReferenceAnalyticsView: View {
 
             if isLoading {
                 loadingRow
+            } else if failedCharts.contains(.landmarks) {
+                emptyRow(Self.failedReadText)
             } else if landmarks.isEmpty {
-                emptyRow(String(localized: "crossRefAnalytics.landmarks.empty",
-                                defaultValue: "No resolved citation graph to rank yet."))
+                emptyRow(Self.noReferencesText)
             } else {
                 landmarkTable
             }
@@ -1292,7 +1372,7 @@ struct CrossReferenceAnalyticsView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(row.label)
                                 .font(.body).lineLimit(2)
-                            Text(verbatim: "\(row.volumeId) · \(row.documentId)")
+                            Text(verbatim: row.place)
                                 .font(.caption2).foregroundStyle(.secondary)
                             if !row.isIndexed {
                                 Text(String(localized: "crossRefAnalytics.row.notDownloaded",
@@ -1307,14 +1387,21 @@ struct CrossReferenceAnalyticsView: View {
                     .contentShape(Rectangle())
                     .padding(.vertical, 8)
                     .padding(.horizontal)
-                    // The exact PageRank score is kept for VoiceOver, per the design.
+                    // The exact PageRank score is kept for VoiceOver, per the design, and named (row L176).
                     .accessibilityElement(children: .combine)
-                    .accessibilityValue(Text(row.score, format: .number.precision(.significantDigits(2))))
+                    .accessibilityValue(Text(Self.spokenScore(row.score)))
                 }
                 .buttonStyle(.plain)
                 Divider()
             }
         }
+    }
+
+    /// "influence score 0.0042": a landmark's score as VoiceOver says it, where it said only the number (the owner's
+    /// answer 838). "Influence" is what the bar beside it draws.
+    static func spokenScore(_ score: Double) -> String {
+        String(format: String(localized: "crossRefAnalytics.landmarks.score.a11y %@", defaultValue: "influence score %@"),
+               score.formatted(.number.precision(.significantDigits(2))))
     }
 
     /// The largest landmark PageRank score — the denominator for the influence bars (design Win 9).
@@ -1420,6 +1507,13 @@ struct CrossReferenceAnalyticsView: View {
 
     // MARK: - Data loading
 
+    /// The line under a row's title, from the batch of title facts its label is read from.
+    private func place(_ volumeId: String, _ documentId: String,
+                       in facts: [String: CrossReferenceStore.DocumentTitleFacts]) -> String {
+        CrossReferenceTargetLabel.place(volumeId: volumeId, documentId: documentId, facts: facts["\(volumeId)/\(documentId)"],
+                                        entry: appState.manifestStore.entry(forVolumeId: volumeId))
+    }
+
     private func loadAll() async {
         guard let store = appState.crossReferenceStore else { return }
         isLoading = true
@@ -1429,11 +1523,30 @@ struct CrossReferenceAnalyticsView: View {
         let range = effectiveYearRange
         let scope = scopeVolumeIds
 
-        // Unresolvable references excluded from this scope (#240B) — disclosed in the caption.
+        // A read that throws leaves its chart empty and marks it, so that the chart says the index didn't answer and not
+        // that there are no references (row L176).
+        var failed: Set<ReferenceChart> = []
+        func read<T>(for chart: ReferenceChart, _ query: () async throws -> [T]) async -> [T] {
+            do {
+                return try await query()
+            } catch {
+                failed.insert(chart)
+                #if DEBUG
+                print("[CrossReferenceAnalyticsView] The read for \(chart) failed: \(error)")
+                #endif
+                return []
+            }
+        }
+
+        // Unresolvable references excluded from this scope (#240B), and those that name no one document (row L176) —
+        // disclosed in the caption.
         excludedBrokenCount = (try? await store.excludedBrokenCount(yearRange: range, volumeIds: scope)) ?? 0
+        unmatchedCount = (try? await store.referencesToNoDocumentCount(yearRange: range, volumeIds: scope)) ?? 0
 
         // In-degree ranking.
-        let topDocs = (try? await store.topDocumentsByInDegree(limit: Self.rankingLimit, yearRange: range, volumeIds: scope)) ?? []
+        let topDocs = await read(for: .ranking) {
+            try await store.topDocumentsByInDegree(limit: Self.rankingLimit, yearRange: range, volumeIds: scope)
+        }
         // One query answers both questions a row asks — is it indexed, and what is it called
         // (#1372): a key is present exactly when the document is in `document_cache`.
         let rankingFacts = (try? await store.documentTitleFacts(
@@ -1444,17 +1557,24 @@ struct CrossReferenceAnalyticsView: View {
                 volumeTitle: volumeTitle($0.volumeId))
             return InDegreeRow(volumeId: $0.volumeId, documentId: $0.documentId,
                                inDegree: $0.inDegree, label: target.label,
+                               place: place($0.volumeId, $0.documentId, in: rankingFacts),
                                isIndexed: target.isIndexed)
         }
 
         // Degree distributions.
-        let inDeg = (try? await store.resolvedInDegrees(yearRange: range, volumeIds: scope)) ?? []
-        let outDeg = (try? await store.resolvedOutDegrees(yearRange: range, volumeIds: scope)) ?? []
+        let inDeg = await read(for: .distribution) {
+            try await store.resolvedInDegrees(yearRange: range, volumeIds: scope)
+        }
+        let outDeg = await read(for: .distribution) {
+            try await store.resolvedOutDegrees(yearRange: range, volumeIds: scope)
+        }
         distribution = CrossReferenceStats.degreeDistribution(inDeg)
         outDistribution = CrossReferenceStats.degreeDistribution(outDeg)
 
         // Volume heat matrix (both-endpoints volume scope via limitToVolumeIds; source-anchored date).
-        let edges = (try? await store.volumeLevelConnections(limitToVolumeIds: scope, yearRange: range)) ?? []
+        let edges = await read(for: .matrix) {
+            try await store.volumeLevelConnections(limitToVolumeIds: scope, yearRange: range)
+        }
         let topVolumes = CrossReferenceStats.topVolumesByTotalDegree(edges, limit: Self.matrixVolumeLimit)
         let volumeSet = Set(topVolumes)
         let cells = edges
@@ -1465,7 +1585,9 @@ struct CrossReferenceAnalyticsView: View {
         matrixMaxCount = cells.map(\.count).max() ?? 0
 
         // PageRank landmarks — compute off the main actor (bounded/offline).
-        let citationEdges = (try? await store.resolvedCitationEdges(yearRange: range, volumeIds: scope)) ?? []
+        let citationEdges = await read(for: .landmarks) {
+            try await store.resolvedCitationEdges(yearRange: range, volumeIds: scope)
+        }
         let scored = await Task.detached(priority: .userInitiated) {
             PageRank.compute(edges: citationEdges)
         }.value
@@ -1479,9 +1601,11 @@ struct CrossReferenceAnalyticsView: View {
                 volumeTitle: volumeTitle($0.key.volumeId))
             return LandmarkRow(volumeId: $0.key.volumeId, documentId: $0.key.documentId,
                                score: $0.score, label: target.label,
+                               place: place($0.key.volumeId, $0.key.documentId, in: landmarkFacts),
                                isIndexed: target.isIndexed)
         }
 
+        failedCharts = failed
         isLoading = false
     }
 }
@@ -1575,7 +1699,7 @@ struct CrossReferenceRankingChart: View {
     private func chart(axisLabels: [String: String], labelWidth: CGFloat) -> some View {
         Chart(ranking) { row in
             BarMark(
-                x: .value(String(localized: "crossRefAnalytics.axis.inDegree", defaultValue: "Inbound citations"),
+                x: .value(String(localized: "crossRefAnalytics.axis.inDegree", defaultValue: "References received"),
                           row.inDegree),
                 y: .value(String(localized: "crossRefAnalytics.axis.document", defaultValue: "Document"),
                           row.id)
@@ -1596,7 +1720,7 @@ struct CrossReferenceRankingChart: View {
         // Highest in-degree at the top: `ranking` is sorted descending, and the first domain
         // element is placed at the top of a horizontal-bar categorical y-axis.
         .chartYScale(domain: ranking.map(\.id))
-        // #268: label = "Document", value = "Inbound references". The default (0, 1) reads
+        // #268: label = "Document", value = "References received". The default (0, 1) reads
         // (Rank, Document) — Rank parses, sonifying rank positions as values silently.
         // #1617: the table states its graph now, each bar under `axisLabels`' name for it, so
         // no cell is read. The two columns are the ones that graph is held to
@@ -1648,9 +1772,9 @@ struct CrossReferenceRankingChart: View {
     private static func inDegreeValue(_ row: InDegreeRow) -> String {
         CountCopy.phrase(row.inDegree,
                          one: String(localized: "crossRefAnalytics.axis.inDegreeValue.one",
-                                     defaultValue: "%@ inbound citation"),
+                                     defaultValue: "%@ reference"),
                          many: String(localized: "crossRefAnalytics.axis.inDegreeValue.many",
-                                      defaultValue: "%@ inbound citations"))
+                                      defaultValue: "%@ references"))
     }
 
     /// The chart's tap targets, on screen only (#1797).

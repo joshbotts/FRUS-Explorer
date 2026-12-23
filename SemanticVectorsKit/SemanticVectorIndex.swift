@@ -78,9 +78,9 @@ public struct SemanticVectorIndex: Sendable {
 
     /// The corpus row for a document, or `nil` when the artifact has no vector for it.
     ///
-    /// A `nil` here is ordinary, not an error: 2,356 of the app's 316,839 display rows are chapter
-    /// divs, front matter, and appendix structure that the harvest never embedded (measured,
-    /// `Phase3-Store-Assessment.md` §2). Callers must render that as *unavailable*, never as a
+    /// A `nil` here is ordinary, not an error: 7,133 of the app's 321,749 rows at index version 81 are
+    /// chapter divs, front matter, and appendix structure that the harvest never embedded (2,356 of
+    /// 316,839 in `Phase3-Store-Assessment.md` §2). Callers must render that as *unavailable*, never as a
     /// similarity of zero.
     ///
     /// - Parameters:

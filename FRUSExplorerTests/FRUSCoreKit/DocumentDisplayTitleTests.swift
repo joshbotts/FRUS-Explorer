@@ -138,8 +138,42 @@ struct DocumentDisplayTitleTests {
 ///
 /// Version history:
 ///   1.0 — #1372: initial implementation
+///   1.1 — 2026-12-23 (row L176, the owner's answer 838): the line under the label, and a landmark's spoken score
 @Suite("Cross-Reference Analytics target labels")
 struct CrossReferenceTargetLabelTests {
+
+    /// Row L176. The line was the two ids, "frus1943v01 · d684".
+    @Test("Under its label a row says its volume by name and its document by number, as a citation numbers it")
+    func placeNamesTheVolumeAndTheNumber() throws {
+        func entry(_ volumeId: String, subseries: String, title: String) -> VolumeManifestEntry {
+            VolumeManifestEntry(volumeId: volumeId, filename: "\(volumeId).xml", subseries: subseries, title: title,
+                                dateRange: DateRange(earliest: nil, latest: nil), publicationDate: "1963",
+                                status: .published, editors: [], generalEditor: nil, sizeBytes: 0, tags: [])
+        }
+        func numbered(_ number: String?) -> CrossReferenceStore.DocumentTitleFacts {
+            CrossReferenceStore.DocumentTitleFacts(header: "A head", documentNumber: number, isEditorialNote: false)
+        }
+        let volume = entry("frus1943v01", subseries: "1943",
+                           title: "Foreign Relations of the United States: Diplomatic Papers, 1943, General, Volume I")
+        #expect(CrossReferenceTargetLabel.place(volumeId: "frus1943v01", documentId: "d684", facts: numbered("684"), entry: volume)
+                == "FRUS, 1943, vol. I · Document 684")
+        // Not on this device: the number its id spells.
+        #expect(CrossReferenceTargetLabel.place(volumeId: "frus1943v01", documentId: "d684", facts: nil, entry: volume)
+                == "FRUS, 1943, vol. I · Document 684")
+        // A document its volume prints without a number, and one whose id spells none.
+        #expect(CrossReferenceTargetLabel.place(volumeId: "frus1943v01", documentId: "d710a-1",
+                                                facts: numbered("[Unnumbered document following Document 710 (#1)]"), entry: volume)
+                == "FRUS, 1943, vol. I · Unnumbered (d710a-1)")
+        #expect(CrossReferenceTargetLabel.place(volumeId: "frus1958-60v05mSupp", documentId: "eta_d1", facts: numbered("ETA–1"), entry: nil)
+                == "frus1958-60v05mSupp · Document ETA–1")
+    }
+
+    @Test("VoiceOver says what a landmark's number is")
+    @MainActor
+    func landmarkScoreIsNamed() {
+        #expect(CrossReferenceAnalyticsView.spokenScore(0.004213)
+                == "influence score \(0.0042.formatted(.number.precision(.significantDigits(2))))")
+    }
 
     private let title = "Foreign Relations of the United States, 1964–1968, Volume II, Vietnam"
 

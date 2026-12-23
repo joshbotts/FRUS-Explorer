@@ -1030,7 +1030,7 @@ struct ChronologyOverflowChipTests {
         #expect(c.chipTitle == "26 documents extend beyond this range")
         #expect(c.chipBreakdown == "(2 begin before · 24 reach past both ends)")
         #expect(c.chipAccessibilityLabel
-                == "26 documents have uncertain dates that extend beyond this range: 2 begin before, 24 reach past both ends. Toggle to show them.")
+                == "26 documents have dates that extend beyond this range: 2 begin before, 24 reach past both ends. Toggle to show them.")
     }
 
     @Test("The headline states the rows the section lists, over whole loads", arguments: ChronologyOverflowLoad.all)
@@ -1065,7 +1065,7 @@ struct ChronologyOverflowChipTests {
         #expect(c.chipBreakdown == "(2 begin before · 3 end after · 12,067 reach past both ends)")
         #expect(c.chipTitle == "12,072 documents extend beyond this range")
         #expect(c.chipAccessibilityLabel
-                == "12,072 documents have uncertain dates that extend beyond this range: 2 begin before, 3 end after, 12,067 reach past both ends. Toggle to show them.")
+                == "12,072 documents have dates that extend beyond this range: 2 begin before, 3 end after, 12,067 reach past both ends. Toggle to show them.")
 
         // The locale is the one the counts carry, not the host's: German groups with a period.
         let german = ChronologyOverflowCounts(beginsBeforeOnly: 2, endsAfterOnly: 3, spansWholeRange: 12_067,
@@ -1089,7 +1089,7 @@ struct ChronologyOverflowChipTests {
         #expect(c.chipTitle == "1 document extends beyond this range")
         #expect(c.chipBreakdown == "(1 reaches past both ends)")
         #expect(c.chipAccessibilityLabel
-                == "1 document has an uncertain date that extends beyond this range: 1 reaches past both ends. Toggle to show it.")
+                == "1 document has dates that extend beyond this range: 1 reaches past both ends. Toggle to show it.")
     }
 
     @Test("Counts with the same parts are equal, whatever locale each is written in")

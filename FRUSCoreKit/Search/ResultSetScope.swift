@@ -148,7 +148,9 @@ public struct SearchRunLedger: Equatable, Sendable {
 ///   2.0 — 2026-12-22 (row L170, the owner's answer 833): `narrowing(ofRowsSignedBy:route:askedOf:resources:locale:)` is
 ///         told the route, so that a corpus saved from a Meaning list says what the log says of that search, and names no
 ///         field that a keyword search looks in
-///   2.1 — 2026-12-23 (row L178): a list that holds every document its search matches is whole, though it fills its
+///   2.1 — 2026-12-23 (row L176, the owner's answer 836): the note under Collocates says that each word of a phrase, or
+///         of a proximity search, counts wherever it stands
+///   2.2 — 2026-12-23 (row L178): a list that holds every document its search matches is whole, though it fills its
 ///         ceiling (``didHitFetchLimit``)
 public struct ResultSetScope: Equatable, Sendable {
 
@@ -979,8 +981,11 @@ public struct ResultSetScope: Equatable, Sendable {
     /// - Parameters:
     ///   - occurrences: The occurrences the windows centred on (`CollocationResult.anchorCount`).
     ///   - documents: The documents that had indexed text (`CollocationResult.documentsScanned`).
+    ///   - together: How the search asked for its words to stand together (`CollocationResult.wordsSoughtTogether`). The
+    ///     sentence on that says "those documents", so it comes before the one on the documents left out.
     /// - Returns: The note's first sentences.
-    public func collocationNote(occurrences: Int, documents: Int) -> String {
+    public func collocationNote(occurrences: Int, documents: Int,
+                                wordsSoughtTogether together: WordsSoughtTogether? = nil) -> String {
         let counted = CollocationCaveatCopy.counted(occurrences: occurrences, documents: documents, locale: locale)
         var note: String
         if case .wordsInMatches = route {
@@ -997,6 +1002,7 @@ public struct ResultSetScope: Equatable, Sendable {
                                          defaultValue: "Measured over every result this search loaded, which is every matching document: %@."),
                           counted)
         }
+        if let together { note += " " + CollocationCaveatCopy.eachWordCounts(together) }
         if hiddenByChecklist > 0 {
             // #1683: one excluded document read "1 reviewed documents are excluded."
             note += CountCopy.phrase(

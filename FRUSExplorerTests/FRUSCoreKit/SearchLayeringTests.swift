@@ -1035,6 +1035,8 @@ struct SearchLayerSwapRulesTests {
 ///   1.0 — 2026-10-21: #1761
 ///   1.1 — 2026-12-05 (row Copy-1b): the time axes' headings are the kit's (`CorpusAnalyticsExport.headingTerms(_:)`),
 ///          so they are driven, and the view is read for its call of them
+///   1.2 — 2026-12-23 (row L176): so are the other two groupings', and the empty states are `CorpusAnalyticsCopy`'s,
+///          which `CorpusAnalyticsCopyTests` drives
 @Suite("A phrase is quoted once where a working corpus's query or a Corpus Analytics term is quoted (#1761)")
 struct QuotedPhraseSiteTests {
 
@@ -1059,29 +1061,34 @@ struct QuotedPhraseSiteTests {
         #expect(try #require(WorkingCorporaView.provenanceLine(word)).contains("from “telegram”"), "control")
     }
 
-    /// The By Subseries and By Volume headings and the empty state are the view's own strings, so the source is read:
-    /// each quotes `quotedTerm`, which is the rule applied to the committed term. The time axes' headings, which the
-    /// export's figure title repeats, are the kit's since row Copy-1b (`CorpusAnalyticsExport.headingTerms(_:)`), so
-    /// they are driven, and the view is read for its call of them.
-    @Test("Corpus Analytics quotes its terms by the rule in every chart heading and in its empty state")
+    /// Every heading is the kit's, and the saved figure's title is the same text (`CorpusAnalyticsExport.figureTitle`), so
+    /// they are driven, and the view is read for its one call of it and for a sentence that quotes the term as typed.
+    @Test("Corpus Analytics quotes its terms by the rule in every chart heading, which is its file's title too")
     func analyticsQuotesItsTermsByTheRule() throws {
         let source = Scan.code(try String(contentsOf: Scan.repoRoot.appending(path: "FRUSExplorer/Analytics/AnalyticsView.swift"),
                                           encoding: .utf8))
-        #expect(source.components(separatedBy: "“\\(quotedTerm)”").count - 1 == 3,
-                "the By Subseries and By Volume headings and the empty state each quote quotedTerm")
         #expect(!source.contains("“\\(committedTerm)”"), "a sentence quotes the committed term as typed")
-        for (declaration, call) in [("private var quotedTerm: String", "PinnedResultBase.quotable(committedTerm)"),
-                                    ("private var chartHeadingTerms: String",
-                                     "CorpusAnalyticsExport.headingTerms(committedTerms)")] {
-            let start = try #require(source.range(of: declaration), "\(declaration) is no longer in AnalyticsView")
-            let body = source[try #require(Scan.braceBody(in: source, after: start.upperBound))]
-            #expect(body.contains(call), "\(declaration) no longer calls \(call)")
+        #expect(source.components(separatedBy: "Text(exportFigureTitle)").count - 1 == 1, "one heading, drawn by every section")
+        #expect(source.components(separatedBy: "            chartHeading\n").count - 1 == 6, "a grouping has no heading")
+        let start = try #require(source.range(of: "private var exportFigureTitle: String"))
+        let body = source[try #require(Scan.braceBody(in: source, after: start.upperBound))]
+        #expect(body.contains("CorpusAnalyticsExport.figureTitle(terms: committedTerms, axis: chartAxis)"))
+        // One term, two, and three: curly marks, a list, and each comma inside its marks (the owner's answer 738).
+        let english = Locale(identifier: "en_US")
+        func title(_ terms: [String], _ axis: AnalyticsChartAxis) -> String {
+            CorpusAnalyticsExport.figureTitle(terms: terms, axis: axis, locale: english)
         }
-        // A phrase is quoted once and a word as typed, in the heading and in the figure title that repeats it.
-        #expect(CorpusAnalyticsExport.headingTerms(["“long telegram”", "Berlin"]) == "\"long telegram\", \"Berlin\"")
-        #expect(CorpusAnalyticsExport.figureTitle(terms: ["\"long telegram\""], axis: .byYear)
-                == "\"long telegram\" — \(AnalyticsChartAxis.byYear.pickerLabel)")
-        #expect(CorpusAnalyticsExport.headingTerms(["\"wheat\" \"embargo\""]) == "\"\"wheat\" \"embargo\"\"",
+        #expect(title(["Berlin"], .byYear) == "“Berlin” — by Year")
+        #expect(title(["Berlin", "Moscow"], .byDecade) == "“Berlin” and “Moscow” — by Decade")
+        #expect(title(["Berlin", "Moscow", "Warsaw"], .byMonth) == "“Berlin,” “Moscow,” and “Warsaw” — by Month")
+        #expect(title(["Berlin"], .byDay) == "“Berlin” — by Day")
+        #expect(title(["Berlin"], .bySubseries) == "“Berlin” — by Subseries")
+        #expect(title(["Berlin"], .byVolume) == "“Berlin” — by Volume")
+        // A phrase is quoted once and a word as typed.
+        #expect(CorpusAnalyticsExport.headingTerms(["“long telegram”", "Berlin"], locale: english)
+                == "“long telegram” and “Berlin”")
+        #expect(title(["\"long telegram\""], .byYear) == "“long telegram” — by Year")
+        #expect(CorpusAnalyticsExport.headingTerms(["\"wheat\" \"embargo\""], locale: english) == "“\"wheat\" \"embargo\"”",
                 "control: a query of two phrases keeps their marks, which say what ran")
     }
 }

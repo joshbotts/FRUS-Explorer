@@ -41,6 +41,10 @@ import Foundation
 ///          quotation marks, and its scope line gives a name that ends in a period no second one
 ///   1.5 — 2026-12-22 (row L172, the owner's answer 836): under Occurrences the statement leaves out what a share is,
 ///          since the table has none
+///   1.6 — 2026-12-23 (row L176, the owner's answer 836): the terms in a heading stand in curly marks and join as a list,
+///          “Berlin” and “Moscow”, where they stood in straight ones with commas; and ``figureTitle(terms:axis:locale:)``
+///          is the heading over the chart as well, so a file's title ends "by Year" as the screen's does. A chart by
+///          decade whose years cut one says that it counts whole decades (`decadesAreCut`)
 public enum CorpusAnalyticsExport {
 
     /// Whether the share-of-documents mode applies to `axis`: the date-based By Year and By Decade axes, which have a
@@ -81,23 +85,39 @@ public enum CorpusAnalyticsExport {
         normalizationApplies(to: axis) && showsChart && unit == .documents && mode == .percentOfDocuments
     }
 
-    /// The chart heading's quoted terms: `"term"` for one, `"a", "b"` for a comparison. A term that is one phrase is
-    /// quoted once, without its own marks (`PinnedResultBase.quotable(_:)`, #1761).
+    /// A heading's terms: “Berlin” for one, “Berlin” and “Moscow” for a comparison, and “Berlin,” “Moscow,” and
+    /// “Warsaw” for three, each comma inside its marks (answer 738). A term that is one phrase is quoted once, without
+    /// its own marks (`PinnedResultBase.quotable(_:)`, #1761).
     ///
-    /// - Parameter terms: The committed terms, in the order of their chips.
+    /// - Parameters:
+    ///   - terms: The committed terms, in the order of their chips.
+    ///   - locale: The locale that joins them.
     /// - Returns: The terms, quoted and joined.
-    public static func headingTerms(_ terms: [String]) -> String {
-        terms.map { "\"\(PinnedResultBase.quotable($0))\"" }.joined(separator: ", ")
+    public static func headingTerms(_ terms: [String], locale: Locale = .autoupdatingCurrent) -> String {
+        SemanticMapPlateScope.quotedList(terms.map { "“\(PinnedResultBase.quotable($0))”" }, locale: locale)
     }
 
-    /// The export's figure title: the quoted terms and the grouping, as the heading above the chart reads.
+    /// The heading over the chart, and the title of the figure and the table it saves: the terms and the grouping.
+    ///
+    /// One function since row L176: each section wrote its own heading, and the file took the grouping's name from its
+    /// menu, so a chart headed "by Year" was saved as "By Year".
     ///
     /// - Parameters:
     ///   - terms: The committed terms.
     ///   - axis: The chart's axis.
-    /// - Returns: The title.
-    public static func figureTitle(terms: [String], axis: AnalyticsChartAxis) -> String {
-        "\(headingTerms(terms)) — \(axis.pickerLabel)"
+    ///   - locale: The locale that joins the terms.
+    /// - Returns: The heading: “Berlin” — by Year.
+    public static func figureTitle(terms: [String], axis: AnalyticsChartAxis,
+                                   locale: Locale = .autoupdatingCurrent) -> String {
+        let format: String = switch axis {
+        case .byYear: String(localized: "analytics.chart.year.heading %@", defaultValue: "%@ — by Year")
+        case .byDecade: String(localized: "analytics.chart.decade.heading %@", defaultValue: "%@ — by Decade")
+        case .byMonth: String(localized: "analytics.chart.month.heading %@", defaultValue: "%@ — by Month")
+        case .byDay: String(localized: "analytics.chart.day.heading %@", defaultValue: "%@ — by Day")
+        case .bySubseries: String(localized: "analytics.chart.subseries.heading %@", defaultValue: "%@ — by Subseries")
+        case .byVolume: String(localized: "analytics.chart.volume.heading %@", defaultValue: "%@ — by Volume")
+        }
+        return String(format: format, headingTerms(terms, locale: locale))
     }
 
     /// The methods statement stamped onto a chart's export: what was counted, over which corpus, with which value
@@ -116,8 +136,11 @@ public enum CorpusAnalyticsExport {
     ///   - normalizationMode: The mode in effect: a comparison's own, or the reader's stored mode for one term.
     ///   - unit: What the numbers count: the EFFECTIVE unit, not the preference. A figure exported from an axis that
     ///     cannot serve occurrences contains document counts, whatever the picker still says.
-    ///   - showsFitLine: Whether a single term's bars carry the gray curve through their tops (the screen's Fit line),
+    ///   - showsFitLine: Whether a single term's bars carry the gray curve through their tops (the screen's Curve),
     ///     which the short plate then explains. The screen opens with it on.
+    ///   - decadesAreCut: Whether the reader chose years that start or end partway through a decade
+    ///     (`WholeDecades.areCut(by:)`). A chart by decade counts all ten years of each, and the statement then says so.
+    ///     Any other axis ignores it.
     ///   - locale: The locale the short plate writes its counts and the day of the online check in.
     ///   - timeZone: The reader's time zone, in which the short plate names the day of the online check.
     /// - Returns: The statement, with a short plate on the date axes, which draw a figure (row Copy-5).
@@ -127,10 +150,12 @@ public enum CorpusAnalyticsExport {
                                   normalizationMode: AnalyticsNormalizationMode,
                                   unit: AnalyticsValueUnit,
                                   showsFitLine: Bool = true,
+                                  decadesAreCut: Bool = false,
                                   locale: Locale = .autoupdatingCurrent,
                                   timeZone: TimeZone = .autoupdatingCurrent) -> AnalyticsProvenance {
-        AnalyticsProvenance(
-            figureTitle: figureTitle(terms: terms, axis: axis),
+        let cut = decadesAreCut && axis == .byDecade ? yearRange : nil
+        var statement = AnalyticsProvenance(
+            figureTitle: figureTitle(terms: terms, axis: axis, locale: locale),
             terms: terms,
             axisLabel: axis.pickerLabel,
             scopeLabel: scopeLabel,
@@ -147,11 +172,13 @@ public enum CorpusAnalyticsExport {
             countingUnit: unit.axisLabel,
             // Row Copy-5 (D1): the short plate a figure prints in place of the method, which the CSV keeps.
             plate: plate(terms: terms, axis: axis, scopeLabel: scopeLabel, indexedVolumes: indexedVolumes,
-                         isNormalized: isNormalized, showsFitLine: showsFitLine, unit: unit, locale: locale,
-                         timeZone: timeZone),
+                         isNormalized: isNormalized, showsFitLine: showsFitLine, unit: unit, cutYears: cut,
+                         locale: locale, timeZone: timeZone),
             // The table gives no share of occurrences, so the statement explains none (row L172).
             explainsShares: unit == .documents
         )
+        statement.wholeDecades = cut.map(WholeDecades.covering)
+        return statement
     }
 
     /// The short plate under a chart's figure (row Copy-5; D1, written to the guide), or `nil` on the categorical
@@ -161,13 +188,15 @@ public enum CorpusAnalyticsExport {
     /// matches, and how to read the marks the view draws: a single term's bars, colored by the volumes its documents
     /// come from, with the gray curve through their tops when it is shown; a comparison's line for each term; a single
     /// term's one line by month or day. The second says how a document is dated, which is how the editors placed it on
-    /// the axis. A scope adds what it counts of the scope.
+    /// the axis. A scope adds what it counts of the scope. By decade, a figure whose years cut a decade (`cutYears`) says
+    /// after the height of its marks that it counts whole decades.
     ///
     /// The volumes are named as ``AnalyticsProvenance/corpusCaveat(for:)`` names them
     /// (``AnalyticsProvenance/plateVolumes(_:locale:timeZone:)``).
     static func plate(terms: [String], axis: AnalyticsChartAxis, scopeLabel: String?,
                       indexedVolumes: AnalyticsProvenance.IndexedVolumes, isNormalized: Bool, showsFitLine: Bool,
-                      unit: AnalyticsValueUnit, locale: Locale, timeZone: TimeZone) -> AnalyticsProvenance.Plate? {
+                      unit: AnalyticsValueUnit, cutYears: ClosedRange<Int>? = nil, locale: Locale,
+                      timeZone: TimeZone) -> AnalyticsProvenance.Plate? {
         let period: String
         switch axis {
         case .byYear: period = String(localized: "analytics.plate.corpus.period.year", defaultValue: "year")
@@ -177,10 +206,9 @@ public enum CorpusAnalyticsExport {
         case .bySubseries, .byVolume: return nil
         }
         let volumes = AnalyticsProvenance.plateVolumes(indexedVolumes, locale: locale, timeZone: timeZone)
-        let quoted = terms.map { "“\(PinnedResultBase.quotable($0))”" }
-        let comparing = quoted.count > 1
+        let comparing = terms.count > 1
         // A comma goes inside a term's quotation marks, in the list and after it (the owner's answer 738).
-        let named = SemanticMapPlateScope.quotedList(quoted, locale: locale)
+        let named = headingTerms(terms, locale: locale)
         let counts: String = switch (unit, comparing) {
         case (.occurrences, false):
             String(format: String(localized: "analytics.plate.corpus.counts.occurrences %@ %@",
@@ -200,6 +228,7 @@ public enum CorpusAnalyticsExport {
         let forms = String(localized: "analytics.plate.corpus.forms",
                            defaultValue: "A term counts in every form FRUS Explorer’s search matches, such as a plural.")
         let share = isNormalized && normalizationApplies(to: axis)
+        let whole = cutYears.map { [AnalyticsProvenance.plateWholeDecades($0)] } ?? []
         var reading: [String]
         var coloring: String?
         if comparing {
@@ -217,7 +246,7 @@ public enum CorpusAnalyticsExport {
                        period)
             }
             reading = [String(localized: "analytics.plate.corpus.lines",
-                              defaultValue: "Each term has its own line, colored as the legend shows."), height]
+                              defaultValue: "Each term has its own line, colored as the legend shows."), height] + whole
             coloring = String(localized: "analytics.plate.corpus.coloring.term", defaultValue: "Colored by term")
         } else if axis == .byYear || axis == .byDecade {
             let height: String = if share {
@@ -233,8 +262,9 @@ public enum CorpusAnalyticsExport {
                                       defaultValue: "Each bar’s height is the number of those documents dated in its %@."),
                        period)
             }
-            reading = [height, String(localized: "analytics.plate.corpus.bar.colors",
-                                      defaultValue: "Its colors show the volumes those documents come from, as the legend names them.")]
+            reading = [height] + whole
+                + [String(localized: "analytics.plate.corpus.bar.colors",
+                          defaultValue: "Its colors show the volumes those documents come from, as the legend names them.")]
             if showsFitLine {
                 reading.append(String(localized: "analytics.plate.corpus.bar.curve",
                                       defaultValue: "A gray curve joins the bars’ tops."))
