@@ -19,8 +19,8 @@ import Foundation
 /// Version history:
 ///   1.0 — 2026-09-25: #1382 — the Most-Mentioned caption, whose years printed grouped
 ///   1.1 — 2026-09-25: #1380 — the caption says "Select a person", which reads on the Mac too
-///   1.2 — 2026-12-23: row L176 (the owner's answer 838) — the caption counts documents, and
-///          ``sparseTaggingNote(_:)``
+///   1.2 — 2026-12-23: row L176 (the owner's answer 838) — the caption counts documents,
+///          ``sparseTaggingNote(_:)``, and ``wholeDecadesNote(outside:)``
 enum PersonAnalyticsCopy {
 
     /// "The people tagged in the most dated documents, 1940–1992. …" — the caption under
@@ -37,6 +37,7 @@ enum PersonAnalyticsCopy {
         String(localized: "personAnalytics.ranking.subtitle",
                defaultValue: "The people tagged in the most dated documents, \(String(years.lowerBound))–\(String(years.upperBound)). Select a person to compare them below.")
     }
+
     /// The line under both charts whenever the years start before 1952, when few volumes tag the people they name
     /// (`PersonTagging`), or `nil`.
     ///
@@ -46,5 +47,15 @@ enum PersonAnalyticsCopy {
         guard PersonTagging.isSparse(in: years) else { return nil }
         return String(localized: "personAnalytics.sparseTagging",
                       defaultValue: "The editors tagged people in few volumes for the years before 1952, so people from those years are missing or undercounted.")
+    }
+
+    /// The line under a chart by decade when the years chosen start or end partway through one.
+    ///
+    /// - Parameter years: The years chosen.
+    /// - Returns: The line.
+    static func wholeDecadesNote(outside years: ClosedRange<Int>) -> String {
+        String(format: String(localized: "personAnalytics.wholeDecades",
+                              defaultValue: "By decade, this chart counts whole decades, so it includes years outside %@."),
+               WholeDecades.text(years))
     }
 }

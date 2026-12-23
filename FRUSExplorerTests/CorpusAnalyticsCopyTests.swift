@@ -127,6 +127,32 @@ struct CorpusAnalyticsCopyTests {
             == "The chart divides each decade’s matches by all of that decade’s documents in this scope’s indexed volumes.")
     }
 
+    /// *Berlin* by decade in 1953–1961: bars that count 5,042 documents, beside a link to 2,833.
+    @Test("By Decade says that it counts whole decades, under the chart and over the table, when the years cut one")
+    func wholeDecades() throws {
+        #expect(CorpusAnalyticsCopy.wholeDecades(outside: 1953...1961, inTable: false)
+            == "By Decade counts whole decades, so this chart includes years outside 1953–1961.")
+        #expect(CorpusAnalyticsCopy.wholeDecades(outside: 1953...1961, inTable: true)
+            == "By Decade counts whole decades, so this table includes years outside 1953–1961.")
+        #expect(CorpusAnalyticsCopy.wholeDecades(outside: 1955...1955, inTable: false).hasSuffix("years outside 1955."))
+        let view = try Self.view()
+        #expect(view.contains("chartAxis == .byDecade && yearRangeIsCustom && WholeDecades.areCut(by: chosenYears)"),
+                "the line is for years the reader chose")
+        #expect(view.components(separatedBy: "wholeDecadesNote(inTable: false)").count - 1 == 2, "one term, and a comparison")
+        #expect(view.components(separatedBy: "wholeDecadesNote(inTable: true)").count - 1 == 1)
+        #expect(view.contains("decadesAreCut: decadesAreCut"), "a saved file no longer says it")
+    }
+
+    /// On macOS 27.3 a bar whose width is a share of the step isn't drawn on an axis of plain numbers, and By Decade
+    /// asked for one, so a single term's chart was its gray curve alone. The bars take their width in years.
+    @Test("No bar asks for a share of a step the axis doesn't have, and no curve rises over the bars it joins")
+    func barsAreDrawn() throws {
+        let view = try Self.view()
+        #expect(!view.contains(".ratio("), "By Decade's bars would vanish again")
+        #expect(view.contains("BarMark(x: .value(xLabel, WholeDecades.bar(period)), y: .value(valueAxisLabel, value))"))
+        #expect(!view.contains("interpolationMethod(.catmullRom)"), "a curve would dip below zero between two years")
+    }
+
     @Test("Occurrences are called occurrences in the legend, by VoiceOver, in the table and in the file")
     func oneWordForOneThing() {
         #expect(CorpusAnalyticsCopy.legendCount(3_300, unit: .occurrences) == "\(3_300.formatted()) occurrences")

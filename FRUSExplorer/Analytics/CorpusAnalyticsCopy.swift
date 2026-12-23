@@ -181,6 +181,22 @@ enum CorpusAnalyticsCopy {
         }
     }
 
+    /// Under a chart by decade, or over its table, when the reader's years cut one: *Berlin* in 1953–1961 has bars that
+    /// count 5,042 documents from 1950 to 1969, beside a link to the 2,833 of those years.
+    ///
+    /// - Parameters:
+    ///   - years: The years chosen.
+    ///   - inTable: Whether it stands over the table.
+    /// - Returns: The line.
+    static func wholeDecades(outside years: ClosedRange<Int>, inTable: Bool) -> String {
+        String(format: inTable
+               ? String(localized: "analytics.wholeDecades.table",
+                        defaultValue: "By Decade counts whole decades, so this table includes years outside %@.")
+               : String(localized: "analytics.wholeDecades.chart",
+                        defaultValue: "By Decade counts whole decades, so this chart includes years outside %@."),
+               WholeDecades.text(years))
+    }
+
     // MARK: - The bars' colors
 
     /// A volume's count in the legend, on screen and in the figure, in the unit the bars count: "535 docs", or "3,300

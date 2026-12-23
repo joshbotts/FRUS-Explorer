@@ -317,7 +317,8 @@ public struct AnalyticsParameters: Sendable, Equatable, Codable, Hashable {
 ///          with that prefix could meet; cleared with the others by `invalidateCache()`
 ///   1.15 — 2026-12-23 (L176, the owner's answers 793 and 836): a page with no date counts in the first year its volume
 ///          covers, which the host's catalogue gives (`init(fts5Store:pipeline:firstYears:)`), and no longer in the first
-///          year of the volume's file name: `frus1969-76v37`, Energy Crisis, covers 1974–1980
+///          year of the volume's file name: `frus1969-76v37`, Energy Crisis, covers 1974–1980. And ``datedPeriods(volumeIds:)``,
+///          the months and the days that hold documents, where a line by month or by day may stand at zero
 public actor CorpusAnalyticsService {
 
     // MARK: - Dependencies
@@ -357,6 +358,8 @@ public actor CorpusAnalyticsService {
     /// (`scopedCacheKey(term:volumeIds:)` with an empty term is the whole-corpus key).
     /// Reused by `documentTotalsByDecade`, which buckets from the per-year totals.
     private var documentTotalsByYearCache: [String: [Int: Int]] = [:]
+    /// Cache for ``datedPeriods(volumeIds:)``, keyed by the volume-ID scope as the totals are.
+    private var datedPeriodsCache: [String: DatedPeriods] = [:]
     /// Cache for the `rowid → (volumeId, documentId)` map behind the occurrence numerator (PR-D).
     /// One entry for the whole index; cleared with everything else by `invalidateCache()`.
     private var rowidKeyCache: [Int64: (volumeId: String, documentId: String)]? = nil
@@ -399,6 +402,7 @@ public actor CorpusAnalyticsService {
         monthFrequencyCache.removeAll()
         dayFrequencyCache.removeAll()
         documentTotalsByYearCache.removeAll()
+        datedPeriodsCache.removeAll()
         firstYearsCache = nil
         documentDateCache = nil
         allDocumentKeysWithDatesCache = nil
@@ -919,6 +923,45 @@ public actor CorpusAnalyticsService {
             totals[decade, default: 0] += count
         }
         return totals
+    }
+
+    /// The months and the days that some indexed document is dated in: where a line by month or by day stands at zero
+    /// when none of those documents matches, and breaks when there are none (``ChartLine``).
+    ///
+    /// The population is the two charts' own, documents with a stored day; a page with no date is in neither. By year and
+    /// by decade the totals say the same (``documentTotalsByYear(volumeIds:)``).
+    public struct DatedPeriods: Equatable, Sendable {
+        /// The months, as numbers (``PeriodNumber/month(of:)``), in order.
+        public let months: [Int]
+        /// The days, as numbers (``PeriodNumber/day(of:)``), in order.
+        public let days: [Int]
+
+        /// Creates the periods, or none.
+        public init(months: [Int] = [], days: [Int] = []) {
+            self.months = months
+            self.days = days
+        }
+    }
+
+    /// The months and the days the indexed documents are dated in (``DatedPeriods``), whatever a query matches.
+    ///
+    /// - Parameter volumeIds: Optional volume-ID scope. When non-empty, only its documents' days are read, as only they
+    ///   can match.
+    /// - Returns: The periods, empty when the index is.
+    public func datedPeriods(volumeIds: Set<String>? = nil) async throws -> DatedPeriods {
+        let cacheKey = scopedCacheKey(term: "", volumeIds: volumeIds)
+        if let cached = datedPeriodsCache[cacheKey] { return cached }
+        let scope = (volumeIds?.isEmpty == false) ? volumeIds : nil
+        // Each stored day once before it is read: 321,749 documents have 41,055 of them.
+        var stored: Set<String> = []
+        for entry in try await allDocumentKeysWithDates() {
+            guard let day = entry.dateISO, scope?.contains(entry.volumeId) ?? true else { continue }
+            stored.insert(day)
+        }
+        let days = Set(stored.compactMap { PeriodNumber.day(of: $0) })
+        let periods = DatedPeriods(months: Set(stored.compactMap { PeriodNumber.month(of: $0) }).sorted(), days: days.sorted())
+        insertIntoCache(&datedPeriodsCache, key: cacheKey, value: periods)
+        return periods
     }
 
     // MARK: - Cache Helpers

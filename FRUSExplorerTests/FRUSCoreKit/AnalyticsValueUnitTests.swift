@@ -401,7 +401,7 @@ struct AnalyticsSavedOccurrencesTests {
                 isNormalized: false, normalizationMode: .raw, unit: unit
             ).methodText(for: AnalyticsProvenance.Host(appVersion: "1.1.1"))
         }
-        #expect(method(.documents).contains("A share is that period’s matching documents"))
+        #expect(method(.documents).contains("A share is the period’s matching documents divided by all of its documents in the volumes counted"))
         #expect(!method(.occurrences).contains("A share is"), "\(method(.occurrences))")
         for unit in AnalyticsValueUnit.allCases {
             #expect(method(unit).contains("Values: Raw count"), "\(unit)")

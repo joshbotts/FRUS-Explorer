@@ -37,7 +37,8 @@ import Foundation
 ///          second one
 ///   1.5 — 2026-12-23 (row L176, the owner's answer 838): says that few volumes tag people for the years before 1952,
 ///          where the years reach back that far; `decadeShareCaveat` is gone, since a decade's share is its own now and
-///          the table's columns give it
+///          the table's columns give it. A chart by decade whose years cut one says that it counts whole decades
+///          (`decadesAreCut`)
 public enum PersonAnalyticsExport {
 
     /// Which of Person Analytics' two figures a statement is printed under, with what its short plate says of it (row
@@ -65,6 +66,8 @@ public enum PersonAnalyticsExport {
     ///     the corpus caveat names their count, or says they cover the whole series as checked online, with the
     ///     reader's day of the check, or every volume this version offers when the host has not checked (row L118).
     ///   - yearRange: The year range set on screen.
+    ///   - decadesAreCut: Whether the chart is by decade and the reader's years start or end partway through one
+    ///     (`WholeDecades.areCut(by:)`): it counts all ten years of each, and the statement says so.
     ///   - extra: Any further chart-specific caveats.
     ///   - figure: The figure the statement is printed under, whose short plate it carries, or `nil` for the
     ///     relationship's CSV, which draws no figure.
@@ -73,10 +76,12 @@ public enum PersonAnalyticsExport {
     /// - Returns: The provenance to stamp on the export.
     public static func provenance(figureTitle: String, periodGrain: String?, valueMode: String?, scopeLabel: String?,
                                   indexedVolumes: AnalyticsProvenance.IndexedVolumes, yearRange: ClosedRange<Int>,
+                                  decadesAreCut: Bool = false,
                                   extra: [String] = [], figure: Figure? = nil,
                                   locale: Locale = .autoupdatingCurrent,
                                   timeZone: TimeZone = .autoupdatingCurrent) -> AnalyticsProvenance {
-        AnalyticsProvenance(
+        let cut = decadesAreCut ? yearRange : nil
+        var statement = AnalyticsProvenance(
             figureTitle: figureTitle,
             axisLabel: periodGrain ?? String(localized: "personAnalytics.export.axis.ranking",
                                              defaultValue: "Ranked by documents that name them"),
@@ -102,8 +107,10 @@ public enum PersonAnalyticsExport {
             sources: [.frusText, .ohPeopleRegister],
             // Row Copy-5 (D1): the short plate a figure prints in place of the method, which the CSV keeps.
             plate: figure.map { plate(for: $0, scopeLabel: scopeLabel, indexedVolumes: indexedVolumes,
-                                      yearRange: yearRange, locale: locale, timeZone: timeZone) }
+                                      yearRange: yearRange, cutYears: cut, locale: locale, timeZone: timeZone) }
         )
+        statement.wholeDecades = cut.map(WholeDecades.covering)
+        return statement
     }
 
     /// That FRUS's editors tagged people in few volumes for the years before 1952, where `years` reach back that far
@@ -122,7 +129,8 @@ public enum PersonAnalyticsExport {
     /// why these counts differ from Corpus Analytics'; and, for years before 1952, that few volumes tag people then. A
     /// scope adds what the figure counts of it.
     static func plate(for figure: Figure, scopeLabel: String?, indexedVolumes: AnalyticsProvenance.IndexedVolumes,
-                      yearRange: ClosedRange<Int>, locale: Locale, timeZone: TimeZone) -> AnalyticsProvenance.Plate {
+                      yearRange: ClosedRange<Int>, cutYears: ClosedRange<Int>? = nil, locale: Locale,
+                      timeZone: TimeZone) -> AnalyticsProvenance.Plate {
         let volumes = AnalyticsProvenance.plateVolumes(indexedVolumes, locale: locale, timeZone: timeZone)
         var reading: [String]
         switch figure {
@@ -156,6 +164,7 @@ public enum PersonAnalyticsExport {
                 reading.append(String(localized: "personAnalytics.plate.trajectories.decade.share",
                                       defaultValue: "A line’s height at each decade is the share of that decade’s dated documents that name the person."))
             }
+            if let cutYears { reading.append(AnalyticsProvenance.plateWholeDecades(cutYears)) }
         }
         let making = [
             String(localized: "personAnalytics.plate.identity",

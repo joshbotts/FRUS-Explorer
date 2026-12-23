@@ -96,8 +96,8 @@ import Foundation
 ///   2.4 — 2026-12-22 (row L172, the owner's answer 836): `explainsShares`, `false` for a file with no share in it, whose
 ///          method then doesn't say what one is
 ///   2.5 — 2026-12-23 (row L176): ``everyYear``, what the CSV's year line says of a chart whose years could be narrowed
-///          and haven't been; and ``valueModeCaveat`` says that a share is of the documents in the volumes counted, which
-///          in a scope are the scope's
+///          and haven't been; ``valueModeCaveat`` says that a share is of the documents in the volumes counted, which
+///          in a scope are the scope's; and ``wholeDecades``, for a chart by decade whose years cut one
 public struct AnalyticsProvenance: Sendable, Equatable {
 
     /// The figure's own title, e.g. `“sovereignty” and “independence” — by Year`.
@@ -126,6 +126,10 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     /// with no years to choose. Cross-Reference Analytics counts references from documents with no date until its years
     /// are narrowed, so its line can't name the years on the screen (row L176, the owner's answer 838).
     public var everyYear: String? = nil
+    /// The years the counts are of, where a chart by decade counts whole decades and ``yearRange`` cuts one (row L176):
+    /// 1950–1969 for 1953–1961. `nil` everywhere else. The CSV's year line gives them after the years chosen, and a
+    /// figure's plate says so in a sentence (``plateWholeDecades(_:)``).
+    public var wholeDecades: ClosedRange<Int>? = nil
     /// Whether this artifact places documents on a timeline at all.
     ///
     /// `true` for every chart in the three analytics dashboards, which is why the dating rule and the
@@ -630,15 +634,35 @@ public struct AnalyticsProvenance: Sendable, Equatable {
         return String(localized: "analytics.export.scope.wholeCorpus", defaultValue: "Whole corpus")
     }
 
-    /// The year-range line, phrased explicitly when the axis ignores the range.
+    /// The CSV's year-range line, phrased explicitly when the axis ignores the range, and with the years counted when
+    /// they're whole decades (``wholeDecades``).
     public var yearRangeDescription: String {
         guard let yearRange else {
             return everyYear ?? String(localized: "analytics.export.range.notApplied",
                                        defaultValue: "not applied, since this breakdown covers every year")
         }
-        return String(format: String(localized: "analytics.export.range %lld %lld",
-                                     defaultValue: "%lld–%lld"),
-                      Int64(yearRange.lowerBound), Int64(yearRange.upperBound))
+        let chosen = Self.years(yearRange)
+        guard let wholeDecades else { return chosen }
+        return String(format: String(localized: "analytics.export.range.decades %@ %@",
+                                     defaultValue: "%1$@, counted in whole decades (%2$@)"),
+                      chosen, Self.years(wholeDecades))
+    }
+
+    /// A range of years as the statement names it.
+    private static func years(_ range: ClosedRange<Int>) -> String {
+        String(format: String(localized: "analytics.export.range %lld %lld", defaultValue: "%lld–%lld"),
+               Int64(range.lowerBound), Int64(range.upperBound))
+    }
+
+    /// A plate's sentence where its figure counts whole decades and the years chosen cut one (row L176): "The figure
+    /// counts whole decades, so it includes years outside 1953–1961."
+    ///
+    /// - Parameter years: The years chosen.
+    /// - Returns: The sentence.
+    static func plateWholeDecades(_ years: ClosedRange<Int>) -> String {
+        String(format: String(localized: "analytics.plate.wholeDecades %@",
+                              defaultValue: "The figure counts whole decades, so it includes years outside %@."),
+               WholeDecades.text(years))
     }
 
     /// The dating rule as implemented — the surface's own where it supplied one, else the
@@ -755,7 +779,7 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     /// and the date, joined by " · ".
     private func factsLine(for host: Host, coloring: String?, namesYears: Bool) -> String {
         var facts: [String] = [scopeDescription]
-        if yearRange != nil, namesYears { facts.append(yearRangeDescription) }
+        if let yearRange, namesYears { facts.append(Self.years(yearRange)) }
         if let valueMode { facts.append(valueMode) }
         if let coloring { facts.append(coloring) }
         facts.append(Self.appCredit(for: host))

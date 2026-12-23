@@ -43,7 +43,8 @@ import Foundation
 ///          since the table has none
 ///   1.6 — 2026-12-23 (row L176, the owner's answer 836): the terms in a heading stand in curly marks and join as a list,
 ///          “Berlin” and “Moscow”, where they stood in straight ones with commas; and ``figureTitle(terms:axis:locale:)``
-///          is the heading over the chart as well, so a file's title ends "by Year" as the screen's does
+///          is the heading over the chart as well, so a file's title ends "by Year" as the screen's does. A chart by
+///          decade whose years cut one says that it counts whole decades (`decadesAreCut`)
 public enum CorpusAnalyticsExport {
 
     /// Whether the share-of-documents mode applies to `axis`: the date-based By Year and By Decade axes, which have a
@@ -135,8 +136,11 @@ public enum CorpusAnalyticsExport {
     ///   - normalizationMode: The mode in effect: a comparison's own, or the reader's stored mode for one term.
     ///   - unit: What the numbers count: the EFFECTIVE unit, not the preference. A figure exported from an axis that
     ///     cannot serve occurrences contains document counts, whatever the picker still says.
-    ///   - showsFitLine: Whether a single term's bars carry the gray curve through their tops (the screen's Fit line),
+    ///   - showsFitLine: Whether a single term's bars carry the gray curve through their tops (the screen's Curve),
     ///     which the short plate then explains. The screen opens with it on.
+    ///   - decadesAreCut: Whether the reader chose years that start or end partway through a decade
+    ///     (`WholeDecades.areCut(by:)`). A chart by decade counts all ten years of each, and the statement then says so.
+    ///     Any other axis ignores it.
     ///   - locale: The locale the short plate writes its counts and the day of the online check in.
     ///   - timeZone: The reader's time zone, in which the short plate names the day of the online check.
     /// - Returns: The statement, with a short plate on the date axes, which draw a figure (row Copy-5).
@@ -146,9 +150,11 @@ public enum CorpusAnalyticsExport {
                                   normalizationMode: AnalyticsNormalizationMode,
                                   unit: AnalyticsValueUnit,
                                   showsFitLine: Bool = true,
+                                  decadesAreCut: Bool = false,
                                   locale: Locale = .autoupdatingCurrent,
                                   timeZone: TimeZone = .autoupdatingCurrent) -> AnalyticsProvenance {
-        AnalyticsProvenance(
+        let cut = decadesAreCut && axis == .byDecade ? yearRange : nil
+        var statement = AnalyticsProvenance(
             figureTitle: figureTitle(terms: terms, axis: axis, locale: locale),
             terms: terms,
             axisLabel: axis.pickerLabel,
@@ -166,11 +172,13 @@ public enum CorpusAnalyticsExport {
             countingUnit: unit.axisLabel,
             // Row Copy-5 (D1): the short plate a figure prints in place of the method, which the CSV keeps.
             plate: plate(terms: terms, axis: axis, scopeLabel: scopeLabel, indexedVolumes: indexedVolumes,
-                         isNormalized: isNormalized, showsFitLine: showsFitLine, unit: unit, locale: locale,
-                         timeZone: timeZone),
+                         isNormalized: isNormalized, showsFitLine: showsFitLine, unit: unit, cutYears: cut,
+                         locale: locale, timeZone: timeZone),
             // The table gives no share of occurrences, so the statement explains none (row L172).
             explainsShares: unit == .documents
         )
+        statement.wholeDecades = cut.map(WholeDecades.covering)
+        return statement
     }
 
     /// The short plate under a chart's figure (row Copy-5; D1, written to the guide), or `nil` on the categorical
@@ -180,13 +188,15 @@ public enum CorpusAnalyticsExport {
     /// matches, and how to read the marks the view draws: a single term's bars, colored by the volumes its documents
     /// come from, with the gray curve through their tops when it is shown; a comparison's line for each term; a single
     /// term's one line by month or day. The second says how a document is dated, which is how the editors placed it on
-    /// the axis. A scope adds what it counts of the scope.
+    /// the axis. A scope adds what it counts of the scope. By decade, a figure whose years cut a decade (`cutYears`) says
+    /// after the height of its marks that it counts whole decades.
     ///
     /// The volumes are named as ``AnalyticsProvenance/corpusCaveat(for:)`` names them
     /// (``AnalyticsProvenance/plateVolumes(_:locale:timeZone:)``).
     static func plate(terms: [String], axis: AnalyticsChartAxis, scopeLabel: String?,
                       indexedVolumes: AnalyticsProvenance.IndexedVolumes, isNormalized: Bool, showsFitLine: Bool,
-                      unit: AnalyticsValueUnit, locale: Locale, timeZone: TimeZone) -> AnalyticsProvenance.Plate? {
+                      unit: AnalyticsValueUnit, cutYears: ClosedRange<Int>? = nil, locale: Locale,
+                      timeZone: TimeZone) -> AnalyticsProvenance.Plate? {
         let period: String
         switch axis {
         case .byYear: period = String(localized: "analytics.plate.corpus.period.year", defaultValue: "year")
@@ -218,6 +228,7 @@ public enum CorpusAnalyticsExport {
         let forms = String(localized: "analytics.plate.corpus.forms",
                            defaultValue: "A term counts in every form FRUS Explorer’s search matches, such as a plural.")
         let share = isNormalized && normalizationApplies(to: axis)
+        let whole = cutYears.map { [AnalyticsProvenance.plateWholeDecades($0)] } ?? []
         var reading: [String]
         var coloring: String?
         if comparing {
@@ -235,7 +246,7 @@ public enum CorpusAnalyticsExport {
                        period)
             }
             reading = [String(localized: "analytics.plate.corpus.lines",
-                              defaultValue: "Each term has its own line, colored as the legend shows."), height]
+                              defaultValue: "Each term has its own line, colored as the legend shows."), height] + whole
             coloring = String(localized: "analytics.plate.corpus.coloring.term", defaultValue: "Colored by term")
         } else if axis == .byYear || axis == .byDecade {
             let height: String = if share {
@@ -251,8 +262,9 @@ public enum CorpusAnalyticsExport {
                                       defaultValue: "Each bar’s height is the number of those documents dated in its %@."),
                        period)
             }
-            reading = [height, String(localized: "analytics.plate.corpus.bar.colors",
-                                      defaultValue: "Its colors show the volumes those documents come from, as the legend names them.")]
+            reading = [height] + whole
+                + [String(localized: "analytics.plate.corpus.bar.colors",
+                          defaultValue: "Its colors show the volumes those documents come from, as the legend names them.")]
             if showsFitLine {
                 reading.append(String(localized: "analytics.plate.corpus.bar.curve",
                                       defaultValue: "A gray curve joins the bars’ tops."))

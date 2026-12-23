@@ -73,7 +73,9 @@ public struct PersonTrajectoryPoint: Identifiable, Equatable, Sendable {
 ///   1.1 — 2026-11-12 (FRUS Explorer Light, S24b): out of `PersonAnalyticsView.swift`, a SwiftUI file, into
 ///          FRUSCoreKit, public
 ///   1.2 — 2026-12-23 (L176, the owner's answer 838): one function makes the chart's points,
-///          ``points(documents:datedTotals:names:range:byDecade:isShare:)``, and a decade's share is its own
+///          ``points(documents:datedTotals:names:range:byDecade:isShare:)``, and a decade's share is its own. A decade
+///          counts whole (`WholeDecades`), as Corpus Analytics counts it, where it counted the years chosen; and
+///          ``line(through:taggedYears:range:byDecade:)`` brings a line to zero, or breaks it, between a person's years
 public enum PersonAnalyticsMath {
 
     /// The points the trajectory chart draws: for each person, each period that names them, with the documents that do or
@@ -84,9 +86,9 @@ public enum PersonAnalyticsMath {
     /// one named in a single year of a decade drew that year's share for the whole of it: Gorbachev stood at 23.8% of the
     /// 1980s, where 762 of the decade's 6,212 dated documents name him, 12.3%.
     ///
-    /// Years outside `range` are dropped on both sides, so the chart matches the year-range bar without a re-query. A period
-    /// with no dated document has no share, and no point. Both sides come from the dated population, so a share never
-    /// passes 1.
+    /// Years outside `range` are dropped on both sides, so the chart matches the year-range bar without a re-query; by
+    /// decade, the range is every decade it touches (`WholeDecades`). A period with no dated document has no share, and no
+    /// point. Both sides come from the dated population, so a share never passes 1.
     ///
     /// - Parameters:
     ///   - documents: The dated documents that name each person, by rollup id and year
@@ -99,9 +101,10 @@ public enum PersonAnalyticsMath {
     /// - Returns: The points, by person and then by period.
     public static func points(documents: [Int: [Int: Int]], datedTotals: [Int: Int], names: [Int: String],
                               range: ClosedRange<Int>, byDecade: Bool, isShare: Bool) -> [PersonTrajectoryPoint] {
-        let totals = isShare ? summed(datedTotals, in: range, byDecade: byDecade) : [:]
+        let years = byDecade ? WholeDecades.covering(range) : range
+        let totals = isShare ? summed(datedTotals, in: years, byDecade: byDecade) : [:]
         return documents.flatMap { rollupId, byYear in
-            summed(byYear, in: range, byDecade: byDecade).compactMap { period, count -> PersonTrajectoryPoint? in
+            summed(byYear, in: years, byDecade: byDecade).compactMap { period, count -> PersonTrajectoryPoint? in
                 var value = Double(count)
                 if isShare {
                     guard let total = totals[period], total > 0 else { return nil }
@@ -121,26 +124,38 @@ public enum PersonAnalyticsMath {
         }
     }
 
-    /// The source years a plotted trajectory period aggregates.
+    /// The line through one person's points: at zero in a year when a volume that tags people has a dated document and
+    /// none names the person, and broken where no such volume has one (`ChartLine`).
+    ///
+    /// - Parameters:
+    ///   - points: The person's points, from ``points(documents:datedTotals:names:range:byDecade:isShare:)``.
+    ///   - taggedYears: The years with a dated document in a volume that tags people
+    ///     (`PersonMentionStore.datedYearsInTaggedVolumes`).
+    ///   - range: The chart's years.
+    ///   - byDecade: Whether a point stands for a decade.
+    /// - Returns: The line, whose counted points are `points`.
+    public static func line(through points: [PersonTrajectoryPoint], taggedYears: Set<Int>, range: ClosedRange<Int>,
+                            byDecade: Bool) -> [ChartLinePoint<Double>] {
+        let years = byDecade ? WholeDecades.covering(range) : range
+        return ChartLine.points(
+            counted: Dictionary(points.map { ($0.year, $0.value) }, uniquingKeysWith: { first, _ in first }),
+            held: taggedYears.filter(years.contains).map { byDecade ? $0 / 10 * 10 : $0 },
+            step: byDecade ? 10 : 1)
+    }
+
+    /// The source years a plotted trajectory period aggregates: the year itself, or all ten of its decade.
     ///
     /// In **By Decade** mode ``points(documents:datedTotals:names:range:byDecade:isShare:)`` keys a point by the
     /// decade's start, while the per-person dictionaries stay keyed by single year. An exporter that looks those up by the
     /// decade start alone prints the first year's numbers beside a whole-decade plotted value — a
-    /// file whose own columns contradict each other. The span is clipped to `range`, because the
-    /// plotted point was built from in-range years only, so an edge decade must not pick up years
-    /// the chart never counted.
+    /// file whose own columns contradict each other.
     ///
     /// - Parameters:
     ///   - period: The plotted point's period key (a year, or a decade's start year).
     ///   - byDecade: Whether the chart is bucketing by decade.
-    ///   - range: The chart's year range.
     /// - Returns: Every source year that period aggregates, ascending.
-    public static func sourceYears(forPeriod period: Int, byDecade: Bool, range: ClosedRange<Int>) -> [Int] {
-        guard byDecade else { return [period] }
-        let lower = max(period, range.lowerBound)
-        let upper = min(period + 9, range.upperBound)
-        guard lower <= upper else { return [period] }
-        return Array(lower...upper)
+    public static func sourceYears(forPeriod period: Int, byDecade: Bool) -> [Int] {
+        byDecade ? Array(period...(period + 9)) : [period]
     }
 }
 
@@ -188,26 +203,23 @@ public struct PersonRelationshipPoint: Identifiable, Equatable, Sendable {
 ///   1.0 — CA-8 (analytics CA-track): initial implementation
 ///   1.1 — 2026-11-12 (FRUS Explorer Light, S24b): out of `PersonAnalyticsView.swift`, a SwiftUI file, into
 ///          FRUSCoreKit, public
+///   1.2 — 2026-12-23 (L176, the owner's answer 838): ``points(timeline:range:byDecade:)`` sums a decade whole, as the
+///          lines above the chart do; `bucketByDecade(_:)`, which summed points already cut to the years chosen, is gone
 public enum PersonRelationshipMath {
 
     /// Flattens a `year → co-mention count` map into chart points inside `range`, sorted by
     /// year. Years outside `range` are dropped so the chart matches the year-range bar.
-    public static func points(timeline: [Int: Int], range: ClosedRange<Int>) -> [PersonRelationshipPoint] {
-        timeline
-            .filter { range.contains($0.key) }
-            .map { PersonRelationshipPoint(year: $0.key, coMentions: $0.value) }
-            .sorted { $0.year < $1.year }
-    }
-
-    /// Buckets year-keyed points into decades (year floored to the nearest ten), SUMMING the
-    /// co-mention counts (raw counts, so summation is correct — unlike a share).
-    public static func bucketByDecade(_ points: [PersonRelationshipPoint]) -> [PersonRelationshipPoint] {
-        var sums: [Int: Int] = [:]
-        for p in points {
-            let decade = (p.year / 10) * 10
-            sums[decade, default: 0] += p.coMentions
+    ///
+    /// By decade, a point is every decade that `range` touches, counted whole (`WholeDecades`): the counts of its ten
+    /// years added up, which is right for counts, unlike a share.
+    public static func points(timeline: [Int: Int], range: ClosedRange<Int>,
+                              byDecade: Bool = false) -> [PersonRelationshipPoint] {
+        let years = byDecade ? WholeDecades.covering(range) : range
+        return timeline.reduce(into: [Int: Int]()) { periods, entry in
+            guard years.contains(entry.key) else { return }
+            periods[byDecade ? entry.key / 10 * 10 : entry.key, default: 0] += entry.value
         }
-        return sums.map { PersonRelationshipPoint(year: $0.key, coMentions: $0.value) }
-            .sorted { $0.year < $1.year }
+        .map { PersonRelationshipPoint(year: $0.key, coMentions: $0.value) }
+        .sorted { $0.year < $1.year }
     }
 }

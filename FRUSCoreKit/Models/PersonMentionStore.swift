@@ -1058,6 +1058,34 @@ public actor PersonMentionStore {
         return totals
     }
 
+    /// The years some dated document is from in a volume whose editors tagged people: where a line of a person's
+    /// documents stands at zero when none names them, and breaks when there are none (`ChartLine`, row L176).
+    ///
+    /// Few volumes for the years before 1952 tag people. 18,019 documents are dated from 1940 to 1942, and none of them is
+    /// in a volume that does, so none of those years can say that no document names someone.
+    ///
+    /// - Parameter volumeIds: The scope's volumes, or `nil` for every one indexed.
+    /// - Returns: The years.
+    public func datedYearsInTaggedVolumes(volumeIds: [String]? = nil) throws -> Set<Int> {
+        let scope = Self.normalizedScope(volumeIds)
+        let sql = """
+            SELECT DISTINCT CAST(substr(date_iso, 1, 4) AS INTEGER)
+            FROM document_dates
+            WHERE date_iso IS NOT NULL AND length(date_iso) >= 4
+              AND volume_id IN (SELECT DISTINCT volume_id FROM person_mentions)
+              \(Self.volumeScopeClause(scope, alias: "document_dates"))
+            """
+        let stmt = try prepare(sql)
+        defer { sqlite3_finalize(stmt) }
+        _ = Self.bindVolumeScope(scope, to: stmt, from: 1)
+        var years: Set<Int> = []
+        while step(stmt) {
+            let year = Int(sqlite3_column_int64(stmt, 0))
+            if year > 0 { years.insert(year) }
+        }
+        return years
+    }
+
     /// Count of **dated** documents that mention any member of each rollup, per year — what the
     /// trajectory chart draws (CA-5), and the `% of documents` numerator.
     ///

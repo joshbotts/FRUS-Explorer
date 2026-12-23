@@ -1155,7 +1155,8 @@ struct ArchivalOneCountTests {
 ///   1.0 — 2026-09-25: #1382
 ///   1.1 — 2026-09-25: #1380 — the caption says "Select a person", which reads on the Mac too
 ///   1.2 — 2026-09-30: lane WB — the caption says "tagged mentions", the owner's wording
-///   1.3 — 2026-12-23: row L176 (answer 838) — the caption counts documents
+///   1.3 — 2026-12-23: row L176 (answer 838) — the caption counts documents, and a chart of people by decade says that it
+///          counts whole decades
 struct YearCopyTests {
 
     /// The caption's two bounds, ungrouped, with the platform's grouping proven live beside them.
@@ -1172,6 +1173,12 @@ struct YearCopyTests {
         // because the platform stopped grouping.
         #expect(String(localized: "test.year.grouped", defaultValue: "\(1940)") != "1940",
                 "if this ever equals 1940 the platform stopped grouping and the fix is moot")
+    }
+
+    @Test("The line under a chart of people by decade names the years chosen, ungrouped")
+    func wholeDecadesNote() {
+        #expect(PersonAnalyticsCopy.wholeDecadesNote(outside: 1953...1961)
+            == "By decade, this chart counts whole decades, so it includes years outside 1953–1961.")
     }
 }
 

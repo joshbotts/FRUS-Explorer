@@ -141,7 +141,9 @@ enum PersonAnalyticsMode: String, CaseIterable, Codable, Hashable {
 ///   1.11 — L173 (the owner's answer 799): with no index it says that the app is starting or that the index would not
 ///          open, and no longer asks for a volume to be indexed
 ///   1.12 — 2026-12-23 (row L176, the owner's answer 838): it counts documents and says so, a decade's share is the
-///          decade's own, and both charts say that few volumes tag people for the years before 1952
+///          decade's own, and both charts say that few volumes tag people for the years before 1952. A line stands at
+///          zero where a volume that tags people has documents and none names the person, and breaks where none has any
+///          (the kit's `ChartLine`); a decade counts whole, and the charts say so when the years chosen cut one
 struct PersonAnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -165,6 +167,8 @@ struct PersonAnalyticsView: View {
     private static let maxComparisonPeople = 5
     /// Top-N size for the "most mentioned" ranking.
     private static let rankingLimit = 15
+    /// The mark of each person's line, in the order they were added: one for each of ``maxComparisonPeople``.
+    private static let symbols: [BasicChartSymbolShape] = [.circle, .square, .triangle, .diamond, .pentagon]
 
     // MARK: - State
 
@@ -231,6 +235,9 @@ struct PersonAnalyticsView: View {
     @State private var mentioningDocs: [Int: [Int: Int]] = [:]
     /// Dated-document totals per year — the normalized denominator.
     @State private var datedTotals: [Int: Int] = [:]
+    /// The years with a dated document in a volume that tags people: where a line stands at zero, and where it breaks
+    /// (row L176).
+    @State private var taggedYears: Set<Int> = []
     @State private var isLoadingTrajectories = false
 
     /// Monotonic token identifying the most recently issued trajectory fetch. A fetch only
@@ -291,6 +298,36 @@ struct PersonAnalyticsView: View {
                                    range: yearRange, byDecade: byDecade, isShare: isNormalized)
     }
 
+    /// The points of one person's line, with its zeros and its breaks (`PersonAnalyticsMath.line`), each with an identity
+    /// of its own among everyone's.
+    private struct TrajectoryLinePoint: Identifiable {
+        let rollupId: Int
+        let name: String
+        let point: ChartLinePoint<Double>
+        var id: String { "\(rollupId)/\(point.period)" }
+        /// Its stretch of the line, apart from every other person's.
+        var stretch: String { "\(rollupId)/\(point.run)" }
+    }
+
+    /// Everyone's line, in the order they were added.
+    private var trajectoryLines: [TrajectoryLinePoint] {
+        let byPerson = Dictionary(grouping: trajectoryPoints, by: \.rollupId)
+        return selectedPeople.flatMap { person in
+            PersonAnalyticsMath.line(through: byPerson[person.rollupId] ?? [], taggedYears: taggedYears, range: yearRange,
+                                     byDecade: byDecade)
+                .map { TrajectoryLinePoint(rollupId: person.rollupId, name: person.canonicalName, point: $0) }
+        }
+    }
+
+    /// Whether the charts are by decade and the years chosen start or end partway through one: each decade counts whole,
+    /// so they then say that they hold years outside those chosen (row L176).
+    private var decadesAreCut: Bool {
+        byDecade && yearRangeIsCustom && WholeDecades.areCut(by: yearRange)
+    }
+
+    /// The x-axis of both charts: the years chosen, or whole decades with room for the marks at each end.
+    private var chartYears: ClosedRange<Int> { byDecade ? WholeDecades.axis(for: yearRange) : yearRange }
+
     /// Whether EXACTLY two people are selected — the trigger for relationship dynamics (CA-8).
     private var isTwoPersonComparison: Bool { selectedPeople.count == 2 }
 
@@ -314,14 +351,17 @@ struct PersonAnalyticsView: View {
     ///   - figureTitle: The chart's title.
     ///   - periodGrain: The period grain shown (`By Year` / `By Decade`), or `nil` for the ranking.
     ///   - valueMode: The value mode, or `nil` where normalization does not apply.
+    ///   - figure: The figure it's printed under, or `nil` for a table.
     /// - Returns: The provenance to stamp on the export.
     private func personProvenance(figureTitle: String,
                                   periodGrain: String?,
                                   valueMode: String?,
                                   figure: PersonAnalyticsExport.Figure? = nil) -> AnalyticsProvenance {
-        PersonAnalyticsExport.provenance(
+        // The ranking has no periods, and counts the years chosen.
+        let cut = periodGrain != nil && decadesAreCut
+        return PersonAnalyticsExport.provenance(
             figureTitle: figureTitle, periodGrain: periodGrain, valueMode: valueMode, scopeLabel: scopeLabel,
-            indexedVolumes: appState.indexedVolumes, yearRange: yearRangeStart...yearRangeEnd,
+            indexedVolumes: appState.indexedVolumes, yearRange: yearRangeStart...yearRangeEnd, decadesAreCut: cut,
             figure: figure)
     }
 
@@ -361,8 +401,7 @@ struct PersonAnalyticsView: View {
         let plottedByPerson = Dictionary(grouping: trajectoryPoints, by: { $0.rollupId })
         return selectedPeople.map { person in
             let points = (plottedByPerson[person.rollupId] ?? []).sorted { $0.year < $1.year }.map { point in
-                let years = PersonAnalyticsMath.sourceYears(
-                    forPeriod: point.year, byDecade: byDecade, range: yearRange)
+                let years = PersonAnalyticsMath.sourceYears(forPeriod: point.year, byDecade: byDecade)
                 // A document carries one date, so it falls in exactly one year — summing the
                 // per-year distinct-document counts across a decade cannot double-count.
                 let documents = years.reduce(0) { $0 + (mentioningDocs[person.rollupId]?[$1] ?? 0) }
@@ -464,8 +503,7 @@ struct PersonAnalyticsView: View {
 
     /// The relationship-dynamics chart points for the current year range + decade toggle (CA-8).
     private var relationshipPoints: [PersonRelationshipPoint] {
-        let base = PersonRelationshipMath.points(timeline: relationshipTimeline, range: yearRange)
-        return byDecade ? PersonRelationshipMath.bucketByDecade(base) : base
+        PersonRelationshipMath.points(timeline: relationshipTimeline, range: yearRange, byDecade: byDecade)
     }
 
     /// Stable color for a person, by their position in the selection.
@@ -762,6 +800,19 @@ struct PersonAnalyticsView: View {
         }
     }
 
+    /// Under the lines and the bars by decade, when the years chosen cut one: that each counts whole decades
+    /// (``decadesAreCut``).
+    @ViewBuilder
+    private var wholeDecadesNote: some View {
+        if decadesAreCut {
+            Text(PersonAnalyticsCopy.wholeDecadesNote(outside: yearRange))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal)
+        }
+    }
+
     /// The ranking's tabular form — ONE build shared by the CSV export and the Audio Graph
     /// descriptor (#268), so the sonified series and the exported one cannot drift.
     private func rankingInspectorTable(title: String) -> ChartInspectorData {
@@ -945,6 +996,7 @@ struct PersonAnalyticsView: View {
             } else {
                 trajectoryChart
                 trajectoryCaption
+                wholeDecadesNote
                 sparseTaggingNote
             }
 
@@ -990,6 +1042,7 @@ struct PersonAnalyticsView: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal)
+                wholeDecadesNote
             }
         }
     }
@@ -1003,7 +1056,7 @@ struct PersonAnalyticsView: View {
             )
             .foregroundStyle(Color.accentColor)
         }
-        .chartXScale(domain: yearRange.lowerBound...yearRange.upperBound)
+        .chartXScale(domain: chartYears)
         .chartXAxis {
             AxisMarks { value in
                 AxisGridLine()
@@ -1235,18 +1288,33 @@ struct PersonAnalyticsView: View {
     }
 
     private var trajectoryChart: some View {
-        Chart(trajectoryPoints) { point in
-            LineMark(
-                x: .value(String(localized: "personAnalytics.axis.year", defaultValue: "Year"), point.year),
-                y: .value(isNormalized
-                          ? String(localized: "personAnalytics.axis.share", defaultValue: "% of documents")
-                          : String(localized: "personAnalytics.axis.mentions", defaultValue: "Documents"),
-                          point.value)
-            )
-            .foregroundStyle(by: .value(
-                String(localized: "personAnalytics.axis.person", defaultValue: "Person"), point.name))
-            .symbol(by: .value(
-                String(localized: "personAnalytics.axis.person", defaultValue: "Person"), point.name))
+        let valueLabel = isNormalized
+            ? String(localized: "personAnalytics.axis.share", defaultValue: "% of documents")
+            : String(localized: "personAnalytics.axis.mentions", defaultValue: "Documents")
+        return Chart {
+            // The lines, at zero in a year when no document that could have named the person does, and broken where the
+            // editors tagged no one (row L176). The marks below are what VoiceOver reads.
+            ForEach(trajectoryLines) { entry in
+                LineMark(
+                    x: .value(String(localized: "personAnalytics.axis.year", defaultValue: "Year"), entry.point.period),
+                    y: .value(valueLabel, entry.point.value),
+                    series: .value(String(localized: "analytics.chart.line.stretch", defaultValue: "Stretch"), entry.stretch)
+                )
+                .foregroundStyle(by: .value(
+                    String(localized: "personAnalytics.axis.person", defaultValue: "Person"), entry.name))
+                .accessibilityHidden(true)
+            }
+            // A mark for each year, or decade, with documents that name the person.
+            ForEach(trajectoryPoints) { point in
+                PointMark(
+                    x: .value(String(localized: "personAnalytics.axis.year", defaultValue: "Year"), point.year),
+                    y: .value(valueLabel, point.value)
+                )
+                .foregroundStyle(by: .value(
+                    String(localized: "personAnalytics.axis.person", defaultValue: "Person"), point.name))
+                .symbol(by: .value(
+                    String(localized: "personAnalytics.axis.person", defaultValue: "Person"), point.name))
+            }
         }
         // Key the color scale explicitly by person name (the `.foregroundStyle(by:)`
         // series value) so each rendered line matches its chip color regardless of the
@@ -1258,7 +1326,10 @@ struct PersonAnalyticsView: View {
             domain: selectedPeople.map(\.canonicalName),
             range: selectedPeople.map { color(forRollupId: $0.rollupId) }
         )
-        .chartXScale(domain: yearRange.lowerBound...yearRange.upperBound)
+        // The shapes a line's own marks took, in the same order, now that the marks are points beside the line.
+        .chartSymbolScale(domain: selectedPeople.map(\.canonicalName),
+                          range: selectedPeople.indices.map { Self.symbols[$0 % Self.symbols.count] })
+        .chartXScale(domain: chartYears)
         .chartXAxis {
             AxisMarks { value in
                 AxisGridLine()
@@ -1430,14 +1501,17 @@ struct PersonAnalyticsView: View {
         isLoadingTrajectories = true
         async let docs = store.mentioningDocumentTrajectories(rollupIds: ids, volumeIds: scopeVolumeIds)
         async let totals = store.datedDocumentTotalsByYear(volumeIds: scopeVolumeIds)
+        async let tagged = store.datedYearsInTaggedVolumes(volumeIds: scopeVolumeIds)
         let docsResult = (try? await docs) ?? [:]
         let totalsResult = (try? await totals) ?? [:]
+        let taggedResult = (try? await tagged) ?? []
         // Only the latest-issued fetch may write back: a fast double-add enqueues two
         // tasks with different captured selections, and without this guard whichever
         // resumes last (not guaranteed to be the fuller one) would win (finding CA-5-2).
         guard token == trajectoryFetchToken else { return }
         mentioningDocs = docsResult
         datedTotals = totalsResult
+        taggedYears = taggedResult
         isLoadingTrajectories = false
     }
 

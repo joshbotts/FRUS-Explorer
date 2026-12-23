@@ -277,6 +277,47 @@ struct AnalyticsProvenanceTests {
         #expect(offered.paragraphs.first?.contains("in all 553 volumes this version of FRUS Explorer offers.") == true)
     }
 
+    /// Row L176 (the owner's answers 836 and 838). *Berlin* by decade with the years set to 1953–1961 counts 5,042 documents
+    /// from 1950 to 1969, and both files gave the years as "1953–1961" and no more.
+    @Test("A chart by decade whose years cut one says that it counts whole decades, in the figure and in the table")
+    func wholeDecadesAreSaid() throws {
+        let volumes = AnalyticsProvenance.IndexedVolumes.device(indexed: 3, of: 553)
+        let english = Locale(identifier: "en_US")
+        let host = AnalyticsProvenance.Host(appVersion: "1.1", locale: english, timeZone: .gmt)
+        let sentence = "The figure counts whole decades, so it includes years outside 1953–1961."
+        func corpus(_ axis: AnalyticsChartAxis, terms: [String] = ["Berlin"], cut: Bool = true) -> AnalyticsProvenance {
+            CorpusAnalyticsExport.provenance(terms: terms, axis: axis, scopeLabel: nil, indexedVolumes: volumes,
+                                             yearRange: 1953...1961, isNormalized: false, normalizationMode: .raw,
+                                             unit: .documents, decadesAreCut: cut, locale: english, timeZone: .gmt)
+        }
+        func csv(_ statement: AnalyticsProvenance) -> String { statement.csvPreambleLines(for: host).joined(separator: "\n") }
+        for terms in [["Berlin"], ["Berlin", "Moscow"]] {
+            let decade = corpus(.byDecade, terms: terms)
+            #expect(csv(decade).contains("Year range: 1953–1961, counted in whole decades (1950–1969)"))
+            // The figure's facts keep the years chosen, and its text says the rest once.
+            #expect(decade.captionLines(for: host)[1].contains("1953–1961 ·"))
+            #expect(!decade.captionLines(for: host)[1].contains("whole decades"))
+            let plate = try #require(decade.plate)
+            #expect(plate.paragraphs.joined(separator: " ").components(separatedBy: sentence).count - 1 == 1)
+        }
+        // By year, and where the years chosen are whole decades, nothing is outside them.
+        for statement in [corpus(.byYear), corpus(.byDecade, cut: false)] {
+            #expect(csv(statement).contains("Year range: 1953–1961\n"))
+            #expect(statement.plate?.paragraphs.joined().contains("whole decades") == false)
+        }
+
+        func people(cut: Bool) -> AnalyticsProvenance {
+            PersonAnalyticsExport.provenance(figureTitle: "Mention Trajectories", periodGrain: "Decade", valueMode: "Raw count",
+                                             scopeLabel: nil, indexedVolumes: volumes, yearRange: 1953...1961, decadesAreCut: cut,
+                                             figure: .trajectories(byDecade: true, isNormalized: false), locale: english,
+                                             timeZone: .gmt)
+        }
+        #expect(csv(people(cut: true)).contains("Year range: 1953–1961, counted in whole decades (1950–1969)"))
+        #expect(people(cut: true).plate?.paragraphs.first?.hasSuffix(sentence) == true)
+        #expect(csv(people(cut: false)).contains("Year range: 1953–1961\n"))
+        #expect(people(cut: false).plate?.paragraphs.joined().contains("whole decades") == false)
+    }
+
     /// Row L169 (the owner's answer 738): a list of terms sets each comma inside its closing quotation mark, and so does
     /// the comma that ends the clause, except after a term that asks a question.
     @Test("Corpus Analytics' figure lists its terms with each comma inside its closing quotation mark, in either unit")
@@ -1070,36 +1111,15 @@ struct PersonTrajectoryExportPeriodTests {
 
     @Test("Year mode maps a period to exactly its own year")
     func yearMode() {
-        let years = PersonAnalyticsMath.sourceYears(forPeriod: 1962, byDecade: false, range: 1861...1992)
-        #expect(years == [1962])
+        #expect(PersonAnalyticsMath.sourceYears(forPeriod: 1962, byDecade: false) == [1962])
     }
 
+    /// All ten years, whatever years the reader chose: since row L176 the plotted point counts them all (answer 838). The
+    /// columns were clipped to the years chosen while the point was.
     @Test("Decade mode spans the whole decade")
     func decadeMode() {
-        let years = PersonAnalyticsMath.sourceYears(forPeriod: 1960, byDecade: true, range: 1861...1992)
-        #expect(years == Array(1960...1969))
-    }
-
-    /// The plotted point was built from in-range years only, so a leading edge decade must not pick
-    /// up years the chart never counted — otherwise the summed columns overstate the plotted value.
-    @Test("A leading edge decade is clipped to the range start")
-    func clipsToRangeStart() {
-        let years = PersonAnalyticsMath.sourceYears(forPeriod: 1960, byDecade: true, range: 1965...1992)
-        #expect(years == Array(1965...1969))
-    }
-
-    @Test("A trailing edge decade is clipped to the range end")
-    func clipsToRangeEnd() {
-        let years = PersonAnalyticsMath.sourceYears(forPeriod: 1990, byDecade: true, range: 1861...1992)
-        #expect(years == Array(1990...1992))
-    }
-
-    /// A decade wholly outside the range cannot produce a plotted point, but the mapping must still
-    /// return something usable rather than trapping on an inverted range.
-    @Test("A decade outside the range degrades to the period itself, never an inverted range")
-    func outOfRangeDoesNotTrap() {
-        #expect(PersonAnalyticsMath.sourceYears(forPeriod: 1800, byDecade: true, range: 1861...1992) == [1800])
-        #expect(PersonAnalyticsMath.sourceYears(forPeriod: 2100, byDecade: true, range: 1861...1992) == [2100])
+        #expect(PersonAnalyticsMath.sourceYears(forPeriod: 1960, byDecade: true) == Array(1960...1969))
+        #expect(PersonAnalyticsMath.sourceYears(forPeriod: 1990, byDecade: true) == Array(1990...1999))
     }
 
     /// A decade's summed denominator has to be the sum of its years, not one year's — the concrete
@@ -1107,7 +1127,7 @@ struct PersonTrajectoryExportPeriodTests {
     @Test("Summing over the mapped years reproduces the decade, not its first year")
     func summingOverSpan() {
         let datedTotals = [1960: 100, 1961: 120, 1962: 140, 1963: 0, 1964: 90]
-        let years = PersonAnalyticsMath.sourceYears(forPeriod: 1960, byDecade: true, range: 1960...1964)
+        let years = PersonAnalyticsMath.sourceYears(forPeriod: 1960, byDecade: true)
         let total = years.compactMap { datedTotals[$0] }.reduce(0, +)
         #expect(total == 450)
         #expect(total != datedTotals[1960])

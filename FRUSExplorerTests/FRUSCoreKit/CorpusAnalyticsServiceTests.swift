@@ -532,6 +532,43 @@ struct CorpusAnalyticsServiceTests {
         }
     }
 
+    /// Where a line by month or by day may stand at zero (row L176): the months and the days with a document of any kind,
+    /// in the volumes counted. A page with no date is in neither chart, so it gives neither a place.
+    @Test("datedPeriods gives each month and day that holds a document, once, in the scope's volumes")
+    func datedPeriods() async throws {
+        try await withAnalyticsTempDir { dir in
+            let (pipeline, store) = try await makeAnalyticsPipeline(dir: dir)
+            let volDir = dir.appendingPathComponent("volumes")
+            try writeAnalyticsVolume(
+                to: volDir.appendingPathComponent("frus1969-76v01.xml"),
+                volumeId: "frus1969-76v01",
+                documents: [
+                    ("d1", "<head>1. Memo</head><dateline><date when=\"1971-03-01\">March 1, 1971</date></dateline><p>Alpha.</p>"),
+                    ("d2", "<head>2. Memo</head><dateline><date when=\"1971-03-01\">March 1, 1971</date></dateline><p>Beta.</p>"),
+                    ("d3", "<head>3. Memo</head><dateline><date when=\"1971-03-31\">March 31, 1971</date></dateline><p>Gamma.</p>"),
+                    ("d4", "<head>4. Memo</head><p>No date.</p>"),
+                ]
+            )
+            try writeAnalyticsVolume(
+                to: volDir.appendingPathComponent("frus1977-80v01.xml"),
+                volumeId: "frus1977-80v01",
+                documents: [
+                    ("d1", "<head>1. Memo</head><dateline><date when=\"1978-02-01\">Feb 1, 1978</date></dateline><p>Delta.</p>"),
+                ]
+            )
+            try await pipeline.indexVolume("frus1969-76v01")
+            try await pipeline.indexVolume("frus1977-80v01")
+
+            let service = CorpusAnalyticsService(fts5Store: store, pipeline: pipeline)
+            let march = try #require(PeriodNumber.month(of: "1971-03")), february = try #require(PeriodNumber.month(of: "1978-02"))
+            let days = try ["1971-03-01", "1971-03-31", "1978-02-01"].map { try #require(PeriodNumber.day(of: $0)) }
+            #expect(try await service.datedPeriods() == .init(months: [march, february], days: days))
+            #expect(try await service.datedPeriods(volumeIds: ["frus1977-80v01"]) == .init(months: [february], days: [days[2]]))
+            #expect(try await service.datedPeriods(volumeIds: []) == .init(months: [march, february], days: days),
+                    "an empty scope is every volume")
+        }
+    }
+
     /// The `% of documents` normalization (CA-4) is `matches / total * 100` per period.
     /// This proves the arithmetic the By-Year chart plots: numerator from
     /// `termFrequencyByYear`, denominator from `documentTotalsByYear`, both scoped

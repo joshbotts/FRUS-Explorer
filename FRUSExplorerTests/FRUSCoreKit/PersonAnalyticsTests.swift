@@ -289,6 +289,24 @@ struct PersonAnalyticsQueryTests {
         #expect(totals == [1969: 2, 1970: 1, 1971: 1])
     }
 
+    /// Where a person's line may stand at zero (row L176): 1941 has a document here, in a volume whose editors tagged no
+    /// one, so it can't say that no document names Kissinger.
+    @Test("datedYearsInTaggedVolumes leaves out the years of volumes that tag no one, and honors the scope")
+    func taggedYears() async throws {
+        let (dir, dbURL, store) = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        seedStandard(dbURL)
+        insertDate(dbURL, volumeId: "v3", documentId: "d1", dateISO: "1941-12-08")
+        // A dated document that tags no one, in a volume that tags people: its year can be a zero.
+        insertDate(dbURL, volumeId: "v2", documentId: "d9", dateISO: "1974-08-09")
+
+        #expect(try await store.datedDocumentTotalsByYear()[1941] == 1, "control: 1941 has a dated document")
+        #expect(try await store.datedYearsInTaggedVolumes() == [1969, 1970, 1971, 1974])
+        #expect(try await store.datedYearsInTaggedVolumes(volumeIds: ["v2", "v3"]) == [1971, 1974])
+        #expect(try await store.datedYearsInTaggedVolumes(volumeIds: ["v3"]).isEmpty)
+        #expect(try await store.datedYearsInTaggedVolumes(volumeIds: []) == [1969, 1970, 1971, 1974], "no scope is every volume")
+    }
+
     @Test("share numerator and denominator are both dated-only, so no share exceeds 100%")
     func shareNeverExceeds100Percent() async throws {
         let (dir, dbURL, store) = try makeFixture()
@@ -442,18 +460,12 @@ struct PersonRelationshipMathTests {
         #expect(points.first?.coMentions == 3)
     }
 
-    @Test("bucketByDecade sums co-mention counts within a decade")
+    /// Since row L176 a decade counts whole, as the lines above the bars count it: 1961 is before the years chosen here.
+    @Test("By decade, a point adds up its ten years, those outside the years chosen among them")
     func decadeSum() {
-        let points = [
-            PersonRelationshipPoint(year: 1969, coMentions: 2),
-            PersonRelationshipPoint(year: 1961, coMentions: 3),
-            PersonRelationshipPoint(year: 1972, coMentions: 4),
-        ]
-        let bucketed = PersonRelationshipMath.bucketByDecade(points)
-        let byDecade = Dictionary(uniqueKeysWithValues: bucketed.map { ($0.year, $0.coMentions) })
-        #expect(byDecade[1960] == 5)   // 2 + 3
-        #expect(byDecade[1970] == 4)
-        #expect(bucketed.map(\.year) == [1960, 1970])   // sorted
+        let points = PersonRelationshipMath.points(timeline: [1969: 2, 1961: 3, 1972: 4, 1980: 9], range: 1965...1975,
+                                                   byDecade: true)
+        #expect(points == [PersonRelationshipPoint(year: 1960, coMentions: 5), PersonRelationshipPoint(year: 1970, coMentions: 4)])
     }
 }
 
@@ -1920,12 +1932,40 @@ struct PersonAnalyticsMathTests {
     /// The table gives both sides of a share, so what the chart draws can be worked out from the file, by decade too.
     @Test("What a decade draws is what its two columns give")
     func theColumnsGiveThePlottedShare() throws {
-        let years = PersonAnalyticsMath.sourceYears(forPeriod: 1960, byDecade: true, range: 1861...1992)
+        let years = PersonAnalyticsMath.sourceYears(forPeriod: 1960, byDecade: true)
         let documents = years.compactMap { Self.documents[1]?[$0] }.reduce(0, +)
         let dated = years.compactMap { Self.totals[$0] }.reduce(0, +)
         let drawn = try #require(points(range: 1861...1992, byDecade: true, isShare: true)[1960])
         #expect(documents == 5 && dated == 100)
         #expect(drawn == Double(documents) / Double(dated))
+    }
+
+    /// The owner's answer 838. With the years set to 1953–1961, two years of the 1960s counted, and Khrushchev's line fell
+    /// from 961 documents in the 1950s to 821 in the 1960s. In the whole decades it rises to 1,984.
+    @Test("By decade, a decade that the years chosen cut counts whole, in a count and in both sides of a share")
+    func aCutDecadeCountsWhole() {
+        #expect(points(range: 1969...1975, byDecade: true, isShare: false) == [1960: 5, 1970: 5], "1961 is in the 1960s")
+        #expect(points(range: 1969...1975, byDecade: true, isShare: true) == [1960: 0.05, 1970: 1])
+        // By year the years chosen are the years counted.
+        #expect(points(range: 1969...1975, byDecade: false, isShare: false) == [1969: 2, 1970: 5])
+    }
+
+    /// Stalin, from 1938 to 1946: named in every year but the three whose volumes tag no one.
+    @Test("A person's line stands at zero in a year of volumes that tag people, and breaks in one of those that don't")
+    func theLine() {
+        let stalin = PersonAnalyticsMath.points(documents: [7: [1938: 16, 1939: 27, 1943: 175, 1945: 426]], datedTotals: [:],
+                                                names: [7: "Stalin"], range: 1938...1946, byDecade: false, isShare: false)
+        let tagged: Set<Int> = [1937, 1938, 1939, 1943, 1944, 1945, 1946, 1947]
+        let line = PersonAnalyticsMath.line(through: stalin, taggedYears: tagged, range: 1938...1946, byDecade: false)
+        #expect(line.map(\.period) == [1938, 1939, 1943, 1944, 1945, 1946], "the years chosen, and no other")
+        #expect(line.map(\.value) == [16, 27, 175, 0, 426, 0])
+        #expect(line.map(\.run) == [0, 0, 1, 1, 1, 1])
+        #expect(line.filter(\.isCounted).map(\.period) == stalin.map(\.year), "the points are the chart's own")
+        // By decade a decade is held when any of its years is, the years outside those chosen among them.
+        let decades = PersonAnalyticsMath.points(documents: [7: [1938: 16]], datedTotals: [:], names: [:], range: 1938...1946,
+                                                 byDecade: true, isShare: false)
+        #expect(PersonAnalyticsMath.line(through: decades, taggedYears: [1931, 1949], range: 1938...1946, byDecade: true)
+            .map(\.value) == [16, 0])
     }
 }
 
