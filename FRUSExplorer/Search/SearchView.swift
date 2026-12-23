@@ -1583,9 +1583,7 @@ struct SearchView: View {
         Button {
             vm.setChecklistMode(!vm.checklistMode)
         } label: {
-            Image(systemName: "checklist")
-                .foregroundStyle(vm.checklistMode ? Color.accentColor : Color.primary)
-                .minimumHitTarget()
+            checklistGlyph.minimumHitTarget()
         }
         .controlHelp(
             String(localized: "search.checklist.toggle", defaultValue: "Checklist Mode"),
@@ -1600,6 +1598,18 @@ struct SearchView: View {
                             ? String(localized: "search.checklist.state.on", defaultValue: "On")
                             : String(localized: "search.checklist.state.off", defaultValue: "Off"))
         .disabled(vm.results.isEmpty)
+    }
+
+    /// The Checklist button's glyph. Its colors say whether the mode is on, and would hide that the button is off: with no list
+    /// to check it takes none, and the system grays it, as it does the glyphs beside it (row L178).
+    @ViewBuilder
+    private var checklistGlyph: some View {
+        if vm.results.isEmpty {
+            Image(systemName: "checklist")
+        } else {
+            Image(systemName: "checklist")
+                .foregroundStyle(vm.checklistMode ? Color.accentColor : Color.primary)
+        }
     }
     #endif
 
@@ -2476,11 +2486,12 @@ struct SearchView: View {
             // there are likely more matching documents not visible in the list.
             // Over-cap guidance — only when the result set hit the hard limit.
             if let guidance = scope?.overCapGuidance {
-                Text(guidance)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .opacity(isWaiting ? 0 : 1)
-                .accessibilityHidden(isWaiting)
+                let advice = Text(guidance)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                // `hidden()`, as the count is. Drawn at no opacity and marked hidden from accessibility, its words were still in
+                // what a UI test reads of the screen (row L178, iOS 27.0).
+                if isWaiting { advice.hidden() } else { advice }
             }
 
             // Search → Analytics handoff (Direction B): available for any keyword
