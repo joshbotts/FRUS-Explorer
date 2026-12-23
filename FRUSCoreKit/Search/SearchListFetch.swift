@@ -88,7 +88,7 @@ extension SearchService {
     /// say (``SearchFirstPage/scopeWhenWhole(limit:locale:)``). The pipeline answers one statement at a time, so the list is
     /// whole no later for it. Nor does the page wait long: the count reads what the page's own ranking has just read. Over a full
     /// index with nothing cached, on the M5 Mac, it takes 13 to 24 ms for *Berlin* and 48 to 84 for *treaty*, inside `wait`. For
-    /// *government*, which finds 196,395 documents, it takes 300 ms, a little less than the page.
+    /// *government*, which finds 195,967 documents, it takes 300 ms, a little less than the page.
     ///
     /// A count that fails doesn't fail the search. The screen says that the total isn't known.
     ///
