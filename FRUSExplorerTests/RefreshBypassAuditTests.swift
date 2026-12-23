@@ -81,7 +81,7 @@ struct RefreshBypassAuditTests {
     @Test("Manual search still marks its results unverified")
     func manualSearchMarksResults() throws {
         let src = try Self.source
-        #expect(src.contains("fetchResults(verified: false)"),
+        #expect(src.contains("fetchResults(automatic: false)"),
                 "runManualSearch no longer flags its results as unverified")
         // Declaration-vs-use, again: a first draft asserted `src.contains(...)`, which a
         // rename to `unverifiedResultBannerUnused` satisfies as a substring while the banner

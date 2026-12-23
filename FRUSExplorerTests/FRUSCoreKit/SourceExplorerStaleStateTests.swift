@@ -332,7 +332,7 @@ struct SourceExplorerReloadWiringAuditTests {
         }
     }
 
-    @Test("Both twins set their starting value before their first await; macOS clears its live results too")
+    @Test("Both twins set their starting value before their first await, and disown the last document's requests")
     func loadClearsStaleState() throws {
         var swept = 0
         for path in Self.twins {
@@ -347,11 +347,17 @@ struct SourceExplorerReloadWiringAuditTests {
             #expect(beforeAwait.contains("resolution?.resolvingAgain()")
                         && beforeAwait.contains("SourceExplorerResolution(rawSourceNote: rawSourceNote)"),
                     "\(path) load() does not choose its start by the document it shows")
+            // Row L175: what NARA answered for the last document goes with it, and an answer still to come is disowned
+            // (`CatalogSearchState`, whose suite plays the sequences). No view writes an answer in any other way.
+            #expect(beforeAwait.contains(path.contains("Mac") ? "catalog.beginLoad()"
+                                         : "catalog.beginLoad(keepingAnswer: resolvedDocument == document)"),
+                    "\(path) load() does not disown the last document's requests before its first await")
+            let source = try Self.code(path)
+            #expect(source.components(separatedBy: "catalog.finish(request, with: outcome)").count - 1 == 1
+                        && source.components(separatedBy: "catalog.beginRequest(").count - 1 == 1,
+                    "\(path) asks NARA in more than one place, or keeps an answer without its request's number")
             if path.contains("Mac") {
-                for cleared in ["catalogResults = []", "loadError = nil", "manualQuery = \"\""] {
-                    #expect(beforeAwait.contains(cleared),
-                            "load() does not reset `\(cleared)` before fetching the new document")
-                }
+                #expect(beforeAwait.contains("manualQuery = \"\""), "load() does not clear the search field for the new document")
             }
             swept += 1
         }

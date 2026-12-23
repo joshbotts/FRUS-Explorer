@@ -1,0 +1,113 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+import Testing
+import Foundation
+// Compiled twice: into the app's test target by Xcode, and against FRUSCoreKit alone by the
+// package's FRUSCoreKitTests, where whatever needs the app sits inside `#if !SWIFT_PACKAGE`.
+#if SWIFT_PACKAGE
+@testable import FRUSCoreKit
+#else
+@testable import FRUSExplorer
+#endif
+
+// MARK: - CatalogSearchStateTests
+
+/// The NARA Catalog's answer stays with the document it was asked for (row L175, the owner's answer 821).
+///
+/// Source Explorer's Mac window stays open while its document changes. A record found for one document could stand under the next
+/// one, and so could the word "cancelled", since the view kept whatever came back last. Each test below plays one such
+/// sequence, in the order the view would run it.
+///
+/// Version history:
+///   1.0 — 2026-12-23: row L175
+@Suite("NARA Catalog answers (L175)")
+struct CatalogSearchStateTests {
+
+    private func record(_ id: String) -> NARACatalogResult {
+        NARACatalogResult(naId: id, title: "Series \(id)", catalogURL: URL(string: "https://catalog.archives.gov/id/\(id)")!,
+                          scopeNote: nil, recordGroupNumber: "59", seriesTitle: nil, dateRange: nil)
+    }
+
+    private struct Cancelled: LocalizedError { var errorDescription: String? { "cancelled" } }
+
+    @Test("An answer that comes after another document is opened is dropped")
+    func lateAnswerIsDropped() {
+        var state = CatalogSearchState()
+        state.beginLoad()
+        let first = state.beginRequest()
+        #expect(state.isSearching)
+        // Another document is opened before the answer comes.
+        state.beginLoad()
+        #expect(!state.isSearching && state.results.isEmpty)
+        state.finish(first, with: .success([record("1")]))
+        #expect(state.results.isEmpty, "the first document's record stands under the second")
+        // The second document's own request is unaffected, even with the first one's answer coming while it is out.
+        let second = state.beginRequest()
+        state.finish(first, with: .success([record("1")]))
+        #expect(state.isSearching && state.results.isEmpty, "the second document's search is still running")
+        state.finish(second, with: .success([record("2")]))
+        #expect(state.results.map(\.naId) == ["2"] && !state.isSearching)
+    }
+
+    @Test("A request that was cancelled says nothing under the next document")
+    func lateErrorIsDropped() {
+        var state = CatalogSearchState()
+        state.beginLoad()
+        let first = state.beginRequest()
+        state.beginLoad()
+        state.finish(first, with: .failure(Cancelled()))
+        #expect(state.error == nil, "\(state.error ?? "")")
+        // The control: an error of the document on screen is shown, and its next request clears it.
+        let second = state.beginRequest()
+        state.finish(second, with: .failure(Cancelled()))
+        #expect(state.error == "cancelled" && !state.isSearching)
+        _ = state.beginRequest()
+        #expect(state.error == nil && state.isSearching)
+    }
+
+    /// The reader's own search runs in a task that nothing cancels, and it can also be started while the app's lookup is out.
+    @Test("A search the reader typed is dropped with its document, and takes the place of the app's own lookup")
+    func typedSearch() {
+        var state = CatalogSearchState()
+        state.beginLoad()
+        let automatic = state.beginRequest()
+        let typed = state.beginRequest(automatic: false)
+        state.finish(typed, with: .success([record("7")]))
+        #expect(state.results.map(\.naId) == ["7"] && !state.isAutomatic)
+        state.finish(automatic, with: .success([record("1")]))
+        #expect(state.results.map(\.naId) == ["7"] && !state.isAutomatic, "the app's own lookup came later and replaced the reader's answer")
+        let again = state.beginRequest(automatic: false)
+        state.beginLoad()
+        state.finish(again, with: .success([record("8")]))
+        #expect(state.results.isEmpty && state.isAutomatic, "the reader's search landed on the next document")
+    }
+
+    /// A failed search leaves what an earlier one found, marked as it was.
+    @Test("A failure leaves the records that are there, and what they are")
+    func failureKeepsTheRecords() {
+        var state = CatalogSearchState()
+        state.beginLoad()
+        state.finish(state.beginRequest(), with: .success([record("1")]))
+        state.finish(state.beginRequest(automatic: false), with: .failure(Cancelled()))
+        #expect(state.results.map(\.naId) == ["1"] && state.isAutomatic)
+    }
+
+    /// iPhone and iPad keep what is on screen when the document is the same: a page was pushed over the sheet, or the index came up.
+    @Test("Loading the same document again keeps its answer, and still drops a late one")
+    func sameDocumentKeepsItsAnswer() {
+        var state = CatalogSearchState()
+        state.beginLoad()
+        state.finish(state.beginRequest(), with: .success([record("1")]))
+        let pending = state.beginRequest()
+        state.beginLoad(keepingAnswer: true)
+        #expect(state.results.map(\.naId) == ["1"] && !state.isSearching)
+        state.finish(pending, with: .failure(Cancelled()))
+        #expect(state.error == nil && state.results.map(\.naId) == ["1"])
+    }
+}

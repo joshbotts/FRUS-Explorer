@@ -165,9 +165,12 @@ struct MacSourceExplorerView: View {
     /// Up to five ranked NARA Catalog candidates for the current source note.
     /// Replaces the former single-result `catalogResult`, bringing macOS to parity
     /// with the iOS Source Explorer (which already shows a candidate list).
-    @State private var catalogResults: [NARACatalogResult] = []
-    @State private var isLoading = false
-    @State private var loadError: String? = nil
+    private var catalogResults: [NARACatalogResult] { catalog.results }
+    private var isLoading: Bool { catalog.isSearching }
+    private var loadError: String? { catalog.error }
+    /// The NARA Catalog's answer, the newest request's alone: this window stays open while the document in it changes, and an answer
+    /// that came late stood under the next one (`CatalogSearchState`, row L175).
+    @State private var catalog = CatalogSearchState()
     @State private var hasAPIKey: Bool = false
     @State private var manualQuery: String = ""
     /// Same-collection document discovery results.
@@ -196,7 +199,7 @@ struct MacSourceExplorerView: View {
     /// filter and no acceptance test, so its results are not the same kind of claim as the
     /// automatic lookup's. They land in the same array and are read by the same Copy and
     /// Export actions, so the array has to remember which it is holding.
-    @State private var resultsAreVerified: Bool = true
+    private var resultsAreVerified: Bool { catalog.isAutomatic }
 
     /// What the *automatic* lookup's results are evidence of (#681).
     ///
@@ -1952,8 +1955,7 @@ struct MacSourceExplorerView: View {
             : SourceExplorerResolution(rawSourceNote: rawSourceNote)
         resolution = start
         resolvedDocument = document
-        catalogResults = []
-        loadError = nil
+        catalog.beginLoad()
         manualQuery = ""
         let note = start.parsed
 
@@ -2038,17 +2040,16 @@ struct MacSourceExplorerView: View {
 
     /// Executes a NARA Catalog API operation and stores up to five ranked candidates
     /// (or an error message). Mirrors the iOS Source Explorer's multi-candidate list.
-    private func fetchResults(verified: Bool = true,
+    private func fetchResults(automatic: Bool = true,
                               _ operation: @Sendable () async throws -> [NARACatalogResult]) async {
-        isLoading = true
-        loadError = nil
+        let request = catalog.beginRequest(automatic: automatic)
+        let outcome: Result<[NARACatalogResult], any Error>
         do {
-            catalogResults = try await operation()
-            resultsAreVerified = verified
+            outcome = .success(try await operation())
         } catch {
-            loadError = error.localizedDescription
+            outcome = .failure(error)
         }
-        isLoading = false
+        catalog.finish(request, with: outcome)
     }
 
     // MARK: - Manual Search Action
@@ -2057,7 +2058,7 @@ struct MacSourceExplorerView: View {
         let query = manualQuery.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return }
         manualSearchRan = true
-        await fetchResults(verified: false) {
+        await fetchResults(automatic: false) {
             (try await client.searchCatalog(query: query)).map { [$0] } ?? []
         }
     }

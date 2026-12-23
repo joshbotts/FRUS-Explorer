@@ -202,9 +202,11 @@ struct SourceExplorerView: View {
     /// The parsed note, `nil` until `load()` starts.
     private var parsed: ParsedSourceNote? { resolution?.parsed }
     /// Up to 5 NARA Catalog results; replaces the old single-result `catalogResult`.
-    @State private var catalogResults: [NARACatalogResult] = []
-    @State private var isLoading = false
-    @State private var loadError: String? = nil
+    private var catalogResults: [NARACatalogResult] { catalog.results }
+    private var isLoading: Bool { catalog.isSearching }
+    private var loadError: String? { catalog.error }
+    /// The NARA Catalog's answer, the newest request's alone (`CatalogSearchState`, row L175).
+    @State private var catalog = CatalogSearchState()
     /// What the live catalogue results are evidence of (#681). Set alongside the
     /// query so the heading and the caveat cannot describe a query never issued.
     @State private var catalogEvidence: CatalogQueryEvidence? = nil
@@ -2262,6 +2264,7 @@ struct SourceExplorerView: View {
         let start = resolvedDocument == document
             ? resolution?.resolvingAgain() ?? SourceExplorerResolution(rawSourceNote: rawSourceNote)
             : SourceExplorerResolution(rawSourceNote: rawSourceNote)
+        catalog.beginLoad(keepingAnswer: resolvedDocument == document)
         resolution = start
         resolvedDocument = document
 
@@ -2341,15 +2344,14 @@ struct SourceExplorerView: View {
 
     /// Executes an API operation and stores the results (or an error message).
     private func fetchResults(_ operation: @Sendable () async throws -> [NARACatalogResult]) async {
-        isLoading = true
-        loadError = nil
+        let request = catalog.beginRequest()
+        let outcome: Result<[NARACatalogResult], any Error>
         do {
-            let results = try await operation()
-            catalogResults = results
+            outcome = .success(try await operation())
         } catch {
-            loadError = error.localizedDescription
+            outcome = .failure(error)
         }
-        isLoading = false
+        catalog.finish(request, with: outcome)
     }
 
     /// A short description of *why* the related documents are neighbors, shown atop the
