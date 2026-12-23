@@ -232,7 +232,7 @@ struct DataExportSections: View {
             } footer: {
                 Text(String(
                     localized: "settings.export.appendix.footer",
-                    defaultValue: "Every search the app recorded, in a Markdown table and a CSV. Each row lists the scope the search ran under and how many volumes were indexed at the time. If the app couldn’t count every document a search found, the table says “at least 7,500,” for example, so a partial count is never printed as a total."
+                    defaultValue: "Every search the app recorded, in a Markdown table and a CSV. Each row lists the scope the search ran under and how many volumes were indexed at the time. If the app couldn’t count every document a search found, the table says “at least 15,000,” for example, so a partial count is never printed as a total."
                 ))
             }
 

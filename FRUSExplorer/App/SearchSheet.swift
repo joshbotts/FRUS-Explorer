@@ -191,6 +191,9 @@ import SwiftUI
 ///         the panel behind Advanced… is told the engine the window searches with
 ///   1.44 — 2026-12-23 (row L170): the Type and Front matter filters over the results show their value, which a borderless
 ///         menu had left out
+///   1.45 — 2026-12-23 (row L178, the owner's answer 862): a long list's first page takes the last search's place while the
+///         rest is read, in the list it becomes (`MacSearchViewModel.listOnScreen`), and a page's lines are cut when it's
+///         shown; Facets waits for the list
 struct MacSearchWindowView: View {
 
     @Environment(AppState.self) private var appState
@@ -527,7 +530,9 @@ struct MacSearchWindowView: View {
                 concordancePanel
             } else if showTimeline {
                 timelineView
-            } else if searchVM.isSearching, searchVM.results.isEmpty {
+            } else if searchVM.isSearching, searchVM.results.isEmpty, !searchVM.isShowingFirstPage {
+                // Under a first page the list shows (row L178), unless a date order chosen meanwhile has put it away.
+                //
                 // A dedicated branch, NOT a background on `resultsList`.
                 //
                 // The first attempt attached the cloud as `.background` of the List and it
@@ -630,6 +635,7 @@ struct MacSearchWindowView: View {
                 },
                 // #1577 lane 5: a layer's preamble says what its list is.
                 layerRoute: searchVM.facetLayerRoute)
+                .awaitingTheList(searchVM.firstPage != nil)
                 .inspectorColumnWidth(min: 240, ideal: 300, max: 420)
         }
         // Which tags there are, once the store holds them all, so that a filter by one that was deleted says so (L174).
@@ -639,6 +645,7 @@ struct MacSearchWindowView: View {
         .task(id: searchVM.searchTrigger) {
             searchVM.semanticBackend = makeSemanticBackend()
             searchVM.personMentionStore = appState.personMentionStore
+            searchVM.readsAsAList = activeReading == .list
             // A run a later one replaced records nothing and leaves the facets alone: nothing it
             // found reached the window (#1648). This task is the window's only search: every change
             // that runs one changes the trigger.
@@ -771,6 +778,8 @@ struct MacSearchWindowView: View {
         .onChange(of: searchVM.offersReadings) { _, offered in
             if !offered { readingSelection.wrappedValue = .list }
         }
+        // Row L178: a reading chosen while a search runs has no first page to show.
+        .onChange(of: activeReading) { _, reading in searchVM.readsAsAList = reading == .list }
         // A11Y-2: every finished search is announced, what it found, where #1577 lane 5 announced a layer's
         // alone; a failed one says its error, which a refused query sets with no search run.
         .modifier(SearchFinishAnnouncer(version: searchVM.executedSearchVersion,
@@ -1883,7 +1892,7 @@ struct MacSearchWindowView: View {
     private var resultCountLabel: some View {
         // `loaded` = how many results are currently shown — the checklist-filtered count
         // (#189-D) when checklist mode is on, else the materialised set (capped at
-        // `MacSearchViewModel.searchHardLimit`). The paging math below pages over the same
+        // `MacSearchViewModel.listLimit`). The paging math below pages over the same
         // `displayedResults`, so the start–end range and page count stay in sync.
         // `total`  = the true uncapped match count returned by FTS5 COUNT(*) (unaffected by
         // the client-side reviewed filter, as the advisory's tooltip is, which gives what was fetched).
@@ -2180,7 +2189,7 @@ struct MacSearchWindowView: View {
     private var resultSetScope: ResultSetScope { searchVM.resultSetScope }
 
     /// Advisory banner shown directly below the results header when the underlying
-    /// match count exceeds what was loaded (capped at `searchHardLimit`).
+    /// match count exceeds what was loaded (capped at `MacSearchViewModel.listLimit`).
     ///
     /// Encourages the user to constrain with date filters rather than scrolling
     /// through a partial set unknowingly.
@@ -2191,43 +2200,50 @@ struct MacSearchWindowView: View {
     @ViewBuilder
     private var overCapAdvisory: some View {
         if searchVM.isResultSetTruncated, !resultSetScope.route.isLayer {
-            let loaded = searchVM.results.count
-            let total  = searchVM.totalMatchCount
-            HStack(alignment: .top, spacing: 6) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.subheadline)
-                    .foregroundStyle(FRUSTheme.warningText)
-                VStack(alignment: .leading, spacing: 1) {
-                    // The warning must survive an unavailable count — that combination is
-                    // exactly the case that used to render as "complete".
-                    // Row L139: through CountCopy, so one match reads "match" and a count past 999 is grouped.
-                    Text(total.map {
-                        CountCopy.phrase($0,
-                                         one: String(localized: "search.overCap.loaded.one",
-                                                     defaultValue: "Showing %2$@ of %1$@ match"),
-                                         many: String(localized: "search.overCap.loaded.many",
-                                                      defaultValue: "Showing %2$@ of %1$@ matches"),
-                                         then: [loaded.formatted()])
-                    } ?? CountCopy.phrase(loaded,
-                                          one: String(localized: "search.overCap.firstLoaded.one",
-                                                      defaultValue: "Showing the first %@ match — the total is unavailable"),
-                                          many: String(localized: "search.overCap.firstLoaded.many",
-                                                       defaultValue: "Showing the first %@ matches — the total is unavailable")))
-                        .font(.subheadline.weight(.medium))
-                    Text("Narrow your search with a date range, volume filter, or more specific terms to load every match.")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-                // The "Visualize in Corpus Analytics" handoff now lives in the result-count
-                // header (available for every keyword search, not only over-cap ones).
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(Color.orange.opacity(0.08))
-            .overlay(alignment: .top) { Divider() }
-            .overlay(alignment: .bottom) { Divider() }
+            overCapBanner(loaded: searchVM.results.count, total: searchVM.totalMatchCount)
+        } else if let coming = searchVM.scopeWhenWhole, coming.didHitFetchLimit {
+            // Row L178: over the first page of a list that will be cut, its place is kept and nothing is said, since it isn't
+            // so yet. The rows would otherwise move down as the rest arrives, under a pointer on its way to one of them.
+            overCapBanner(loaded: coming.loaded, total: coming.totalMatchCount).hidden()
         }
+    }
+
+    /// The advisory's banner: how much of the match the list holds, and what to do about it.
+    private func overCapBanner(loaded: Int, total: Int?) -> some View {
+        HStack(alignment: .top, spacing: 6) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.subheadline)
+                .foregroundStyle(FRUSTheme.warningText)
+            VStack(alignment: .leading, spacing: 1) {
+                // The warning must survive an unavailable count — that combination is
+                // exactly the case that used to render as "complete".
+                // Row L139: through CountCopy, so one match reads "match" and a count past 999 is grouped.
+                Text(total.map {
+                    CountCopy.phrase($0,
+                                     one: String(localized: "search.overCap.loaded.one",
+                                                 defaultValue: "Showing %2$@ of %1$@ match"),
+                                     many: String(localized: "search.overCap.loaded.many",
+                                                  defaultValue: "Showing %2$@ of %1$@ matches"),
+                                     then: [loaded.formatted()])
+                } ?? CountCopy.phrase(loaded,
+                                      one: String(localized: "search.overCap.firstLoaded.one",
+                                                  defaultValue: "Showing the first %@ match — the total is unavailable"),
+                                      many: String(localized: "search.overCap.firstLoaded.many",
+                                                   defaultValue: "Showing the first %@ matches — the total is unavailable")))
+                    .font(.subheadline.weight(.medium))
+                Text("Narrow your search with a date range, volume filter, or more specific terms to load every match.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            // The "Visualize in Corpus Analytics" handoff now lives in the result-count
+            // header (available for every keyword search, not only over-cap ones).
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(Color.orange.opacity(0.08))
+        .overlay(alignment: .top) { Divider() }
+        .overlay(alignment: .bottom) { Divider() }
     }
 
     /// The checklist's strip, shown whenever Checklist Mode is on (#189-D, #1576 lane 1): how many
@@ -2550,7 +2566,10 @@ struct MacSearchWindowView: View {
         // page changes, as iPhone and iPad re-identify theirs on a page. The window keeps the last
         // search's rows on screen while the next runs, so the list was never rebuilt, and *Berlin
         // blockade* opened on its sixth row because the list had been scrolled two searches before.
-        .id([searchVM.executedSearchVersion, searchVM.currentPage])
+        // A first page and the whole list it begins are one list (row L178), so the rest arrives under the reader's place.
+        .id([searchVM.listOnScreen, searchVM.currentPage])
+        // Row L178: a page's lines are cut when it's shown, and the next page's after them.
+        .task(id: searchVM.pageOnScreen) { await searchVM.cutLines() }
         // ↩ opens the selected result (A7) — same navigation as a row click. Fires
         // only while focus is inside the List, so the search field's own Return
         // (`.onSubmit` → submitSearch) is untouched; `.ignored` hands anything
@@ -2797,8 +2816,8 @@ struct MacSearchWindowView: View {
     /// Builds the concordance for the page on screen (R-3b).
     ///
     /// The macOS twin of `SearchView.rebuildConcordance()`. Deliberately concordances
-    /// `pagedResults` rather than `results`: this window retains up to 7,500 results, and fetching
-    /// body text for all of them would be ~37 MB for a view showing twenty lines.
+    /// `pagedResults` rather than `results`: this window retains up to 15,000 results, and fetching
+    /// body text for all of them would be tens of megabytes for a view showing twenty lines.
     private func rebuildConcordance() async {
         guard showConcordance, let service = appState.searchService else { return }
         let page = searchVM.pagedResults
@@ -2816,7 +2835,7 @@ struct MacSearchWindowView: View {
     /// Recomputes the collocation over the whole retained result set.
     ///
     /// `displayedResults`, not `pagedResults`: a measure over one page cannot clear its own floor.
-    /// This window retains up to 7,500 results, so the scan is bounded by a match budget rather than
+    /// This window retains up to 15,000 results, so the scan is bounded by a match budget rather than
     /// by document count — see `SearchService.collocationMatchBudget`.
     private func rebuildCollocation() async {
         guard showCollocates, let service = appState.searchService else { return }
@@ -3039,12 +3058,20 @@ private struct SearchResultRow: View {
             // dateline (A10b). Clamped to the user's chosen line count
             // (#189-C) — the global default, or this window's Result Preview override — so readers
             // can widen or tighten the preview just as on iOS.
-            SnippetView(snippet: result.snippet, isOnHighlight: isHighlighted)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .lineSpacing(2)
-                .lineLimit(SearchDefaults.effectiveSnippetLineCount(global: globalSnippetLines, override: snippetOverride))
-                .fixedSize(horizontal: false, vertical: true)
+            // Until they're cut, a moment after the page is shown, their place is kept (row L178).
+            if result.awaitsSnippet {
+                AwaitedSnippetLines(count: SearchDefaults.effectiveSnippetLineCount(global: globalSnippetLines,
+                                                                                    override: snippetOverride))
+                    .font(.callout)
+                    .lineSpacing(2)
+            } else {
+                SnippetView(snippet: result.snippet, isOnHighlight: isHighlighted)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineSpacing(2)
+                    .lineLimit(SearchDefaults.effectiveSnippetLineCount(global: globalSnippetLines, override: snippetOverride))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             // One chip per stored id the reader's tag list names (#1591): an id it does not name
             // was printed as itself, a raw UUID.

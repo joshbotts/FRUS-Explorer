@@ -45,8 +45,8 @@ import SwiftData
 /// legitimate case as a volume scope naming an undownloaded volume, and *not* the dangling-reference
 /// hazard of #406, which was `UUID`s pointing at deleted model rows.
 ///
-/// **A working corpus is bounded by the result set that produced it**, so at most 7,500 keys
-/// (macOS's search cap) — around 190 KB as a value array, well inside a CloudKit record.
+/// **A working corpus is bounded by what its record can sync** (`SemanticMapPicking.corpusCaptureLimit`): at most 15,000
+/// keys since row L178, which take 521,000 to 624,000 bytes, and 7,500 before it.
 ///
 /// Enrolled in `frusModelTypes` (**a new CloudKit record type: deploy the schema to Production
 /// before shipping**).

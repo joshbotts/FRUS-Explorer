@@ -205,11 +205,13 @@ struct ClustersAxisTests {
 
     @Test("A cluster's capture is capped at the record's budget, counts the whole, and is named as the map names it")
     func captureIsCappedAndNamed() {
-        let region = cluster(id: 5, count: 9_000, terms: ["shah", "iran", "iranian", "mosadeq"])
-        let keys = (0..<9_000).map { "v/d\($0)" }
+        // More documents than a corpus holds, whatever its limit is: the fixture's 9,000 were over 7,500 and under 15,000 (L178).
+        let count = SemanticMapPicking.corpusCaptureLimit + 1_500
+        let region = cluster(id: 5, count: count, terms: ["shah", "iran", "iranian", "mosadeq"])
+        let keys = (0..<count).map { "v/d\($0)" }
         let capture = ClustersAxis.capture(keys: keys, cluster: region)
         #expect(capture.documentKeys == Array(keys.prefix(SemanticMapPicking.corpusCaptureLimit)))
-        #expect(capture.total == 9_000)
+        #expect(capture.total == count)
         #expect(capture.isTruncated)
         #expect(capture.regionNames == ["shah iran iranian"])
         #expect(!ClustersAxis.capture(keys: ["v/d1"], cluster: region).isTruncated)

@@ -242,17 +242,17 @@ Save as Working Corpus?
 
 #### `workingCorpus.capture.truncated %@ %@`
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | WorkingCorpusCapture.truncationLine(locale:) | lines: 487–488 | key: workingCorpus.capture.truncated %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | WorkingCorpusCapture.truncationLine(locale:) | lines: 504–505 | key: workingCorpus.capture.truncated %@ %@ -->
 
 Saving the first %1$@ of %2$@.
 
 <!-- END SOURCE: workingCorpus.capture.truncated %@ %@ -->
 
-*In the question, when a capture holds more than a working corpus keeps (7,500 documents). No graph the records name comes near it.*
+*In the question, when a capture holds more than a working corpus keeps (15,000 documents). No graph the records name comes near it.*
 
 #### `workingCorpus.capture.saved %@`
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | WorkingCorpusCapture.outcome(savedName:) | lines: 543–544 | key: workingCorpus.capture.saved %@ -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | WorkingCorpusCapture.outcome(savedName:) | lines: 560–561 | key: workingCorpus.capture.saved %@ -->
 
 Saved as the working corpus “%@”
 
@@ -262,7 +262,7 @@ Saved as the working corpus “%@”
 
 #### `workingCorpus.capture.failed`
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | WorkingCorpusCapture.outcome(savedName:) | lines: 540–541 | key: workingCorpus.capture.failed -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | WorkingCorpusCapture.outcome(savedName:) | lines: 557–558 | key: workingCorpus.capture.failed -->
 
 The working corpus could not be saved.
 
@@ -796,7 +796,7 @@ Chronology, %@
 
 <!-- END SOURCE: chronology.save.subject %@ -->
 
-*The corpus’s name, before ` — ` and the capture’s stamp: “Chronology, Oct 1 – 31, 1962 — Nov 27, 2026 at 5:22 PM”. The %@ is the range’s two days in the reader’s own date format; over 7,500 documents it is the shorter range the save names.*
+*The corpus’s name, before ` — ` and the capture’s stamp: “Chronology, Oct 1 – 31, 1962 — Nov 27, 2026 at 5:22 PM”. The %@ is the range’s two days in the reader’s own date format; over 15,000 documents it is the shorter range the save names.*
 
 #### `chronology.save.source %@`
 
@@ -876,7 +876,7 @@ Chronology, %@: every document whose dates overlap the range
 
 <!-- END SOURCE: chronology.save.cut %@ %@ %@ %@ %@ -->
 
-*Said before a save of a range that holds more than a corpus keeps, after the coverage line: the range the screen shows, its count, the budget, the day the save ends on and the day after it. “Jan 1 – Dec 31, 1945 holds 12,030 documents, more than the 7,500 a working corpus keeps, so the save ends on Aug 14, 1945, …” on a device with the whole series.*
+*Said before a save of a range that holds more than a corpus keeps, after the coverage line: the range the screen shows, its count, the budget, the day the save ends on and the day after it. “Jan 1, 1944 – Dec 31, 1945 holds 20,927 documents, more than the 15,000 a working corpus keeps, so the save ends on …” on a device with the whole series, where any one year fits.*
 
 #### `chronology.save.legendFilter`
 
@@ -2074,13 +2074,13 @@ Coverage: %@. These counts cover those documents alone. The working corpus’s o
 
 *Your answers 740 and 786. A saved search's cloud counts the search's first 1,000 results. Where it has more, the cloud says so on a second line under its title, below “100 terms from 1,000 documents”, and so does a comparison's column; its files say it in the words of the second block, in the CSV after Population and in an exported image's caption, where the sentence goes without its period. `%1$@` is how many results are counted and `%2$@` how many there are, each grouped: “Counts the first 1,000 of this search’s 6,987 results.” A search with 1,000 results or fewer has no such line.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | SavedSearchCut.sentence(locale:) | lines: 729–730 | key: wordcloud.scope.searchCut %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | SavedSearchCut.sentence(locale:) | lines: 733–734 | key: wordcloud.scope.searchCut %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Counts the first %1$@ of this search’s %2$@ results.
 
 <!-- END SOURCE: wordcloud.scope.searchCut %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | SavedSearchCut.exportSentence(locale:) | lines: 739–740 | key: wordcloud.export.caveat.searchCut %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | SavedSearchCut.exportSentence(locale:) | lines: 743–744 | key: wordcloud.export.caveat.searchCut %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Counts the first %1$@ of the saved search’s %2$@ results.
 
@@ -3315,9 +3315,9 @@ Nearest in meaning
 
 <!-- END SOURCE: semanticMap.nearest.header -->
 
-#### A region or a selection of more than 7,500 documents
+#### A region or a selection of more than 15,000 documents
 
-*(L176, your answer 831. The numbers are what a corpus holds and the whole, and the last is a volume, “FRUS, 1923, vol. I.”)*
+*(L176, your answer 831. The numbers are what a corpus holds and the whole, and the last is a volume, “FRUS, 1933, vol. III.”)*
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
@@ -3678,7 +3678,7 @@ Your Research
 #### A saved search with no name, in its list
 *As the Word Cloud's scope menu names one.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudScopeResolver.swift | SemanticMapScopeReader.name(of:) | lines: 440–440 | key: semanticMap.scope.research.untitled | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudScopeResolver.swift | SemanticMapScopeReader.name(of:) | lines: 441–441 | key: semanticMap.scope.research.untitled | shared: iOS+macOS (single edit point) -->
 
 Untitled
 
@@ -3736,7 +3736,7 @@ Untitled
 <!-- END SOURCE: semanticMap.scope.set.unplaced.one/.many -->
 
 #### What a search reached
-*For a saved search, and a collection linked to one, which run on the device over the volumes indexed there. `%@` in the second is a count of volumes with its noun, and in the third a number of results, 1,000, Search's own limit.*
+*For a saved search, and a collection linked to one, which run on the device over the volumes indexed there. `%@` in the second is a count of volumes with its noun, and in the third a number of results, 1,000: the most of a saved search the map places.*
 
 <!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:locale:) | lines: 780–789 | keys: semanticMap.scope.set.searchedNone, semanticMap.scope.set.searched %@, semanticMap.scope.set.keptFirst %@ | shared: iOS+macOS (single edit point) -->
 
@@ -3784,7 +3784,7 @@ Running the saved search…
 #### The four kinds: the menu's lists, and a set's name when its record has gone
 *The titles of the four lists under *Your Research*, as the Word Cloud's scope menu names them (decision 354), each shown when the reader has a set of its kind; and the scope chip's name for a map continued from another device whose set this device no longer holds, when the other device sent no name.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudScopeResolver.swift | SemanticMapScopeReader.kindName | lines: 451–455 | keys: semanticMap.scope.set.kind.tag, semanticMap.scope.set.kind.collection, semanticMap.scope.set.kind.workingCorpus, semanticMap.scope.set.kind.savedSearch | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudScopeResolver.swift | SemanticMapScopeReader.kindName | lines: 452–456 | keys: semanticMap.scope.set.kind.tag, semanticMap.scope.set.kind.collection, semanticMap.scope.set.kind.workingCorpus, semanticMap.scope.set.kind.savedSearch | shared: iOS+macOS (single edit point) -->
 
 **A tag:** Tag
 

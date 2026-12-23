@@ -113,7 +113,7 @@ struct ScreenProofTests {
             title: "Search",
             intro: [
                 "What a reader reads on the Search screens: the results' count, the notice over an empty library, a search that finds nothing, the Query Inspector, Facets, Checklist Mode, saving results as a working corpus, searching within results, and what VoiceOver says when a search finishes.",
-                "iPhone and iPad head their results with one line (`ResultSetScope.headerDescription`), and the Mac with a count line of its own (`MacResultCountCopy.countLine`), with the rows on its page. Each is printed under its platform's name. iPhone and iPad fetch up to 1,000 results for a search with words, and hold no count of the whole match; the Mac fetches up to 7,500, counts the whole match, and shows 20 results to a page, its default.",
+                "iPhone and iPad head their results with one line (`ResultSetScope.headerDescription`), and the Mac with a count line of its own (`MacResultCountCopy.countLine`), with the rows on its page. Each is printed under its platform's name. On each, a search lists up to 15,000 results, and the app counts the whole match. The Mac shows 20 results to a page, its default.",
                 "Taken as given: a device that has indexed 553 volumes, the counts its searches find, and the reader's words and choices below.",
             ],
             strings: ScreenProofStrings.strings(in: searchFiles + searchCarriedFiles))
@@ -125,19 +125,22 @@ struct ScreenProofTests {
         return document.text
     }
 
-    /// A keyword search's scope on iPhone and iPad: up to 1,000 fetched, 25 to a page, no whole-match count.
-    private static func phone(loaded: Int, shown: Int? = nil, truncation: CorpusCaptureTruncation? = nil,
-                              route: ExecutedSearchRoute = .keywords, fetchLimit: Int = 1_000) -> ResultSetScope {
+    /// A keyword search's scope on iPhone and iPad: up to 15,000 fetched, 25 to a page, with the whole match's count,
+    /// which is what was fetched unless `total` says otherwise; `counted` false where the count did not come back.
+    private static func phone(loaded: Int, shown: Int? = nil, total: Int? = nil, counted: Bool = true,
+                              truncation: CorpusCaptureTruncation? = nil,
+                              route: ExecutedSearchRoute = .keywords, fetchLimit: Int = 15_000) -> ResultSetScope {
         let shown = shown ?? loaded
-        return ResultSetScope(loaded: loaded, shown: shown, fetchLimit: fetchLimit, totalMatchCount: nil,
+        return ResultSetScope(loaded: loaded, shown: shown, fetchLimit: fetchLimit,
+                              totalMatchCount: counted && route == .keywords ? total ?? loaded : nil,
                               documentsOnPage: min(shown, 25), pageCount: max(1, (shown + 24) / 25),
                               appliedCorpusTruncation: truncation, route: route, locale: locale)
     }
 
-    /// A keyword search's scope on the Mac: up to 7,500 fetched, 20 to a page, with the whole match's count.
+    /// A keyword search's scope on the Mac: up to 15,000 fetched, 20 to a page, with the whole match's count.
     private static func mac(loaded: Int, shown: Int? = nil, total: Int?,
                             truncation: CorpusCaptureTruncation? = nil, route: ExecutedSearchRoute = .keywords,
-                            fetchLimit: Int = 7_500) -> ResultSetScope {
+                            fetchLimit: Int = 15_000) -> ResultSetScope {
         let shown = shown ?? loaded
         return ResultSetScope(loaded: loaded, shown: shown, fetchLimit: fetchLimit, totalMatchCount: total,
                               documentsOnPage: min(shown, 20), pageCount: max(1, (shown + 19) / 20),
@@ -234,7 +237,7 @@ struct ScreenProofTests {
         for parameters in narrowings {
             let narrowing = ResultSetScope.narrowing(ofRowsSignedBy: SearchScopeSignature.signature(for: parameters),
                                                      route: .keywords, askedOf: nil, resources: .none, locale: locale)
-            let scope = ResultSetScope(loaded: 96, shown: 96, fetchLimit: 1_000, totalMatchCount: nil,
+            let scope = ResultSetScope(loaded: 96, shown: 96, fetchLimit: 15_000, totalMatchCount: 96,
                                        documentsOnPage: 25, pageCount: 4, narrowing: narrowing, locale: locale)
             document.shows(scope.captureProvenanceDescription,
                            "the record, for a search narrowed beyond its words", separators: ["; ", " (", ")"])
@@ -368,32 +371,39 @@ struct ScreenProofTests {
     /// Sections 5 to 7: a search cut at its ceiling, Checklist Mode, and a search inside a capped capture.
     private static func searchCappedChecklistAndCorpus(_ document: inout ScreenProofDocument) {
         document.section("5. A keyword search cut at its ceiling", [
-            "“Soviet” matches 195,519 documents. iPhone and iPad fetch the highest-scoring 1,000 and cannot count the rest; the Mac fetches 7,500 and counts every match, or, when that count does not come back, cannot.",
+            "“Soviet” matches 195,519 documents. The app lists the highest-scoring 15,000 and counts every match, or, when that count does not come back, cannot. A search that finds 15,000 documents is listed whole.",
         ])
-        let soviet = phone(loaded: 1_000)
-        let sovietMac = mac(loaded: 7_500, total: 195_519)
-        let uncounted = mac(loaded: 7_500, total: nil)
+        let limit = 15_000
+        let soviet = phone(loaded: limit, total: 195_519)
+        let uncountedPhone = phone(loaded: limit, counted: false)
+        let sovietMac = mac(loaded: limit, total: 195_519)
+        let uncounted = mac(loaded: limit, total: nil)
         document.shows(soviet.headerDescription, "the results' header, on iPhone and iPad")
         document.shows(soviet.overCapGuidance ?? "", "the advice under it, on iPhone and iPad")
-        document.shows(macLine(sovietMac, loaded: 7_500, total: 195_519), "the count line, on the Mac")
-        document.shows(macLine(sovietMac, loaded: 7_500, total: 195_519, first: 7_481),
+        document.shows(uncountedPhone.headerDescription,
+                       "the results' header when the whole match could not be counted, on iPhone and iPad")
+        document.shows(phone(loaded: limit).headerDescription, "the results' header over 15,000 documents found, on iPhone and iPad")
+        document.shows(macLine(sovietMac, loaded: limit, total: 195_519), "the count line, on the Mac")
+        document.shows(macLine(sovietMac, loaded: limit, total: 195_519, first: limit - 19),
                        "the count line on the last page, on the Mac")
-        document.shows(MacResultCountCopy.capTooltip(loaded: 7_500, total: 195_519, locale: locale),
+        document.shows(MacResultCountCopy.capTooltip(loaded: limit, total: 195_519, locale: locale),
                        "the tooltip of the mark beside it, on the Mac")
-        document.shows(macLine(uncounted, loaded: 7_500, total: nil),
+        document.shows(macLine(uncounted, loaded: limit, total: nil),
                        "the count line when the whole match could not be counted, on the Mac")
-        document.shows(MacResultCountCopy.capTooltip(loaded: 7_500, total: nil, locale: locale),
+        document.shows(MacResultCountCopy.capTooltip(loaded: limit, total: nil, locale: locale),
                        "the tooltip of the mark beside it, on the Mac")
+        document.shows(macLine(mac(loaded: limit, total: limit), loaded: limit, total: limit),
+                       "the count line over 15,000 documents found, on the Mac")
         document.shows(macLine(mac(loaded: 12, total: nil), loaded: 12, total: nil),
                        "the count line of a short list whose count did not come back, on the Mac")
         document.note("The Mac also draws a banner under the count line of a search cut at its ceiling. Its sentences are still the window's own (`SearchSheet.overCapAdvisory`).")
         document.shows(soviet.timelineBiasCaption ?? "", "under the timeline")
         document.shows(soviet.collocationNote(occurrences: 4_861, documents: 1_000),
                        "the note under Collocates, its first sentences", separators: Self.collocationNoteParts)
-        document.shows(soviet.captureTruncationWarning ?? "", "the warning as it is saved as a working corpus, on iPhone and iPad")
-        document.shows(soviet.captureProvenanceDescription, "the working corpus's record, on iPhone and iPad")
-        document.shows(sovietMac.captureTruncationWarning ?? "", "the warning as it is saved as a working corpus, on the Mac")
-        document.shows(sovietMac.captureProvenanceDescription, "the working corpus's record, on the Mac")
+        document.shows(soviet.captureTruncationWarning ?? "", "the warning as it is saved as a working corpus")
+        document.shows(soviet.captureProvenanceDescription, "the working corpus's record")
+        document.shows(uncountedPhone.captureTruncationWarning ?? "", "the warning when the whole match could not be counted")
+        document.shows(uncountedPhone.captureProvenanceDescription, "the record when the whole match could not be counted")
 
         document.section("6. Checklist Mode", [
             "Checklist Mode is on, and the reader has marked 32 of the 412 results for “Berlin” reviewed, which it hides, and 3 of the 18 for “Checkpoint Charlie”. Its strip's buttons:",
@@ -406,7 +416,7 @@ struct ScreenProofTests {
                        "the count line, on the Mac")
         document.shows(macLine(mac(loaded: 18, shown: 15, total: 18), loaded: 15, total: 18),
                        "the count line, on the Mac, over the 18 results for “Checkpoint Charlie”, 3 of them marked reviewed")
-        document.shows(phone(loaded: 1_000, shown: 968).headerDescription,
+        document.shows(phone(loaded: limit, shown: limit - 32, total: 195_519).headerDescription,
                        "the results' header over a search cut at its ceiling, on iPhone and iPad")
         document.shows(ChecklistCopy.hidden(32, locale: locale), "the strip's count")
         document.shows(ChecklistCopy.nothingHidden, "the strip's count, before any result is marked")
@@ -426,20 +436,20 @@ struct ScreenProofTests {
         }
 
         document.section("7. A search inside a working corpus that was itself cut", [
-            "The search runs inside a working corpus saved from the search for “Soviet”, which was cut at its ceiling. Saved on the Mac, the corpus records the 195,519 matches it was cut from. Saved on iPhone or iPad, which don't count the whole match, it records only that it was cut. Inside it, “Berlin” finds 267 of the corpus's documents, and a narrower search finds 18.",
+            "The search runs inside a working corpus saved from the search for “Soviet”, which was cut at its ceiling. The corpus records the 195,519 matches it was cut from, or, where the app could not count them, only that it was cut. Inside it, “Berlin” finds 267 of the corpus's documents, and a narrower search finds 18.",
         ])
         let cut = CorpusCaptureTruncation.truncated(total: 195_519)
         let partial = CorpusCaptureTruncation.truncated(total: nil)
         document.shows(phone(loaded: 267, truncation: cut).headerDescription,
-                       "the results' header in the corpus saved on the Mac, on iPhone and iPad")
+                       "the results' header in the corpus, on iPhone and iPad")
         document.shows(macLine(mac(loaded: 267, total: 267, truncation: cut), loaded: 267, total: 267),
-                       "the count line in the corpus saved on the Mac, on the Mac")
+                       "the count line in the corpus, on the Mac")
         document.shows(macLine(mac(loaded: 18, total: 18, truncation: cut), loaded: 18, total: 18),
                        "the count line over one page, on the Mac")
         document.shows(phone(loaded: 267, truncation: partial).headerDescription,
-                       "the results' header in the corpus saved on iPhone or iPad, on iPhone and iPad")
+                       "the results' header in a corpus whose match was not counted, on iPhone and iPad")
         document.shows(macLine(mac(loaded: 267, total: 267, truncation: partial), loaded: 267, total: 267),
-                       "the count line in the corpus saved on iPhone or iPad, on the Mac")
+                       "the count line in a corpus whose match was not counted, on the Mac")
         document.note("The notes under the timeline and Collocates are those of a search cut at its ceiling (section 5).")
     }
 
@@ -512,7 +522,7 @@ struct ScreenProofTests {
             (0, true, "the header"), (0, false, "the header, sorted by date"), (12, true, "the header, with 12 not ranked"),
         ]
         for ranking in rankings {
-            let scope = ResultSetScope(loaded: 412, shown: 412, fetchLimit: 1_000, totalMatchCount: nil,
+            let scope = ResultSetScope(loaded: 412, shown: 412, fetchLimit: 15_000, totalMatchCount: 412,
                                        documentsOnPage: 25, pageCount: 17,
                                        route: .rankedByMeaning(unranked: ranking.unranked),
                                        listIsInRankOrder: ranking.inRankOrder, layerBaseLabel: "“Berlin”", locale: locale)
@@ -528,30 +538,30 @@ struct ScreenProofTests {
                            count == nil ? "Facets' first line, when the list was not counted" : "Facets' first line")
         }
         for base in ["“Berlin”", nil] as [String?] {
-            let scope = ResultSetScope(loaded: 412, shown: 412, fetchLimit: 1_000, totalMatchCount: nil,
+            let scope = ResultSetScope(loaded: 412, shown: 412, fetchLimit: 15_000, totalMatchCount: 412,
                                        documentsOnPage: 25, pageCount: 17, route: .rankedByMeaning(unranked: 0),
                                        layerBaseLabel: base, locale: locale)
             document.shows(scope.captureProvenanceDescription,
                            base == nil ? "the record, where the list's words are not known" : "the working corpus's record")
         }
 
-        document.note("**A whole match ranked by a question.** The search for “Soviet”, cut at its ceiling, is ranked by the question across all 195,519 matches, and the closest 1,000 are listed. Then 30 more that could not be ranked follow them; then filters chosen since leave 4,210 matches to rank; then nothing could be ranked, and the list's own rows stay, without filters and with them. Last, a cut search of 1,204 matches in which only one document could be ranked.")
+        document.note("**A whole match ranked by a question.** The search for “Soviet”, cut at its ceiling, is ranked by the question across all 195,519 matches, and the closest 15,000 are listed. Then a search that finds 15,400, of which 1,000 cannot be ranked: the closest 14,400 are listed, and 600 of the others after them. Then filters chosen since leave 42,100 of the matches for “Soviet” to rank; then nothing could be ranked, and the list's own rows stay, without filters and with them. Last, a cut search of 18,204 matches in which only one document could be ranked.")
         let wholeMatches: [(ranking: WholeMatchRanking, loaded: Int, unranked: Int, role: String)] = [
-            (WholeMatchRanking(size: 195_519, notRanked: 0, closest: 1_000, isCut: true), 1_000, 0, "the header"),
-            (WholeMatchRanking(size: 195_519, notRanked: 30, closest: 1_000, isCut: true), 1_030, 30,
-             "the header, with 30 that could not be ranked"),
-            (WholeMatchRanking(size: 4_210, filteredOut: 191_309, notRanked: 0, closest: 1_000, isCut: true), 1_000, 0,
+            (WholeMatchRanking(size: 195_519, notRanked: 0, closest: 15_000, isCut: true), 15_000, 0, "the header"),
+            (WholeMatchRanking(size: 15_400, notRanked: 1_000, closest: 14_400, isCut: true), 15_000, 600,
+             "the header, with 1,000 that could not be ranked"),
+            (WholeMatchRanking(size: 42_100, filteredOut: 153_419, notRanked: 0, closest: 15_000, isCut: true), 15_000, 0,
              "the header, under filters chosen since"),
-            (WholeMatchRanking(size: 195_519, notRanked: 195_519, closest: 0, isCut: true), 1_000, 0,
+            (WholeMatchRanking(size: 195_519, notRanked: 195_519, closest: 0, isCut: true), 15_000, 0,
              "the header, when nothing could be ranked"),
-            (WholeMatchRanking(size: 4_210, filteredOut: 191_309, notRanked: 4_210, closest: 0, isCut: true), 1_000, 0,
+            (WholeMatchRanking(size: 42_100, filteredOut: 153_419, notRanked: 42_100, closest: 0, isCut: true), 15_000, 0,
              "the header, when nothing that passes the filters could be ranked"),
-            (WholeMatchRanking(size: 1_204, notRanked: 1_203, closest: 1, isCut: true), 1, 0,
+            (WholeMatchRanking(size: 18_204, notRanked: 18_203, closest: 1, isCut: true), 1, 0,
              "the header, when one document could be ranked"),
         ]
         for whole in wholeMatches {
             let loaded = whole.loaded
-            let scope = ResultSetScope(loaded: loaded, shown: loaded, fetchLimit: 1_000, totalMatchCount: nil,
+            let scope = ResultSetScope(loaded: loaded, shown: loaded, fetchLimit: 15_000, totalMatchCount: whole.ranking.size,
                                        documentsOnPage: 25, pageCount: (loaded + 24) / 25,
                                        route: .rankedByMeaning(unranked: whole.unranked, wholeMatch: whole.ranking),
                                        layerBaseLabel: "“Soviet”", locale: locale)
@@ -567,7 +577,7 @@ struct ScreenProofTests {
         let helps: [(direction: SearchLayerDirection?, holding: Bool, cutAt: Int?, role: String)] = [
             (.wordsInMatches, false, nil, "over a Meaning search's matches"),
             (.rankByMeaning, false, nil, "over keyword results"),
-            (.rankByMeaning, false, 7_500, "over keyword results cut at their ceiling"),
+            (.rankByMeaning, false, 15_000, "over keyword results cut at their ceiling"),
             (nil, true, nil, "while a list is held"),
             (nil, false, nil, "when no layer can start"),
         ]

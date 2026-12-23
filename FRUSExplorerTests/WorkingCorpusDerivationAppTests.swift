@@ -117,11 +117,12 @@ struct WorkingCorpusDerivationAppTests {
         #expect(savedWhole.name == "Graph")
         #expect(savedWhole.wasTruncatedAtCapture == false)
         #expect(savedWhole.totalMatchCountAtCapture == 2)
-        let over = WorkingCorpusCapture(name: "Lasso", keys: (1...7_501).map { "v1/d\($0)" },
+        let budget = SemanticMapPicking.corpusCaptureLimit
+        let over = WorkingCorpusCapture(name: "Lasso", keys: (1...budget + 1).map { "v1/d\($0)" },
                                         sourceDescription: "Semantic map selection")
         let savedOver = try over.save(in: container.mainContext, indexedVolumeCount: 3)
-        #expect(savedOver.documentKeys.count == 7_500)
+        #expect(savedOver.documentKeys.count == budget)
         #expect(savedOver.wasTruncatedAtCapture == true)
-        #expect(savedOver.totalMatchCountAtCapture == 7_501)
+        #expect(savedOver.totalMatchCountAtCapture == budget + 1)
     }
 }

@@ -123,22 +123,25 @@ public enum SemanticMapPicking {
         public var id: Int { row }
     }
 
-    /// The most documents a lasso will put in a working corpus.
+    /// The most documents a working corpus holds, whatever it's made from: a search, a lasso on the map, a cluster, a range
+    /// of days or other corpora. 15,000 since row L178 (the owner's answer 862), and 7,500 until then.
     ///
-    /// **This is the record's size budget, not a search cap.** `WorkingCorpus` sizes itself against
-    /// exactly this number — "at most 7,500 keys … around 190 KB as a value array, well inside a
-    /// CloudKit record" — because until now the only capture path was a search result set and
-    /// macOS's `searchHardLimit` is 7,500. A lasso has no such natural bound: it can enclose the
-    /// whole corpus. Capturing more would make the map the first writer to break the assumption the
-    /// synced record was designed under.
+    /// **This is the record's size budget, not a search cap.** A corpus's list of documents syncs inside its own record, and
+    /// Core Data's exporter keeps a value in the record's plain field only while the record is at most 700,000 bytes with it.
+    /// Past that it sends the list as a file, in a field of its own (`CD_documentKeys_ckAsset`) that this app's CloudKit
+    /// schema does not have, and a device with such a corpus would stop syncing. 15,000 documents take 521,000 to 624,000
+    /// bytes, by the length of their ids, so every corpus of 15,000 fits. Of the longest ids, 16,900 do not. So a higher
+    /// limit needs that field in Production first.
     ///
-    /// It is not spelled `MacSearchViewModel.searchHardLimit` because that type is macOS-only and
-    /// this surface builds on both platforms — and because the constraint genuinely belongs to the
-    /// record, not to a search view model that happens to share the number.
+    /// Measured on December 23, 2026, by running the exporter's own serializer over corpora of real ids, offline: the same
+    /// bytes and the same edge on macOS 27.3 and in the iOS 26.3.1, 26.4.1, 26.5, 27.0 and 27.2 simulators.
+    ///
+    /// A search lists as many documents (`SearchViewModel.searchHardLimit`), so whatever is listed can be saved whole. A
+    /// lasso has no such bound: it can enclose the whole series.
     ///
     /// Exceeding it is not an error. The capture records `wasTruncatedAtCapture` and the full count,
     /// which is the model's existing vocabulary for precisely this situation.
-    public static let corpusCaptureLimit = 7_500
+    public static let corpusCaptureLimit = 15_000
 
     /// How close a tap must land, in view points, to select a document.
     ///

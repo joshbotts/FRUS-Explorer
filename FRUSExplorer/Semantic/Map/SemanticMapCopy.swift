@@ -57,7 +57,7 @@ enum SemanticMapCopy {
 
     // MARK: - A capture cut short
 
-    /// What a region's card adds once a region of more than 7,500 documents is saved: where the corpus stops. A capture
+    /// What a region's card adds once a region of more than 15,000 documents is saved: where the corpus stops. A capture
     /// takes documents in order by volume, so "the first" are those of the earliest volumes, and nothing said so.
     ///
     /// - Parameters:
@@ -70,7 +70,7 @@ enum SemanticMapCopy {
                  capture, volumeName: volumeName)
     }
 
-    /// What a lasso's card says before a selection of more than 7,500 documents is saved.
+    /// What a lasso's card says before a selection of more than 15,000 documents is saved.
     static func lassoCutShort(_ capture: SemanticMapPicking.LassoResult, volumeName: (String) -> String) -> String {
         cutShort(String(localized: "semanticMap.lasso.cutShort %@ %@ %@",
                         defaultValue: "A working corpus can hold %1$@ documents. This one would have the first %1$@ of these %2$@, in order by volume, and stop in %3$@."),
@@ -78,7 +78,7 @@ enum SemanticMapCopy {
     }
 
     /// What a cluster's page in Browse says once the cluster is saved: its corpus's name, and, for a cluster of more than
-    /// 7,500 documents, where the corpus stops.
+    /// 15,000 documents, where the corpus stops.
     ///
     /// - Parameters:
     ///   - name: The corpus's name.

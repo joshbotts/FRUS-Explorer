@@ -331,7 +331,7 @@ struct ConcordanceRebuildKey: Equatable {
     ///
     /// This was the page *index*, which is not the same thing. Two things change which documents
     /// a page holds without re-running a search or moving the page: **changing the sort order**
-    /// (`sortedResults` re-orders `results` in place) and **marking a document reviewed** in
+    /// (`displayedResults` is `results` in another order) and **marking a document reviewed** in
     /// checklist mode (`displayedResults` drops it and everything after shifts up). Neither moved
     /// `page` or `version`, so neither rebuilt, and the concordance went on showing lines from
     /// documents that were no longer on screen.

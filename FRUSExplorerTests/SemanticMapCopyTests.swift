@@ -45,8 +45,8 @@ struct SemanticMapCopyTests {
 
     // MARK: - A capture cut short
 
-    /// The region *nanking shanghai chinese*, 37,899 documents in order by volume, whose 7,500th is in `frus1923v01`.
-    private static func capture(kept: Int = 7_500, total: Int = 37_899, last: String = "frus1923v01/d12")
+    /// The region *nanking shanghai chinese*, 37,899 documents in order by volume, whose 15,000th is in `frus1933v03`.
+    private static func capture(kept: Int = 15_000, total: Int = 37_899, last: String = "frus1933v03/d12")
         -> SemanticMapPicking.LassoResult {
         SemanticMapPicking.LassoResult(documentKeys: Array(repeating: "frus1862/d1", count: kept - 1) + [last], total: total,
                                        regionNames: [])
@@ -54,21 +54,21 @@ struct SemanticMapCopyTests {
 
     /// The catalogue's name for a volume, as the views pass it.
     private static func name(_ volumeID: String) -> String {
-        ["frus1923v01": "FRUS, 1923, vol. I", "frus1950v04": "FRUS, 1950, Central and Eastern Europe; The U.S.S.R."][volumeID] ?? volumeID
+        ["frus1933v03": "FRUS, 1933, vol. III", "frus1950v04": "FRUS, 1950, Central and Eastern Europe; The U.S.S.R."][volumeID] ?? volumeID
     }
 
     @Test("A corpus cut short names the volume it stops in, on a region's card, on a lasso's, and on a cluster's page")
     func capturesCutShort() {
         #expect(SemanticMapCopy.regionCutShort(Self.capture(), volumeName: Self.name)
-            == "It has the first 7,500 of the region’s 37,899 documents, in order by volume, so it stops in FRUS, 1923, "
-            + "vol. I. A working corpus can hold no more.")
+            == "It has the first 15,000 of the region’s 37,899 documents, in order by volume, so it stops in FRUS, 1933, "
+            + "vol. III. A working corpus can hold no more.")
         #expect(SemanticMapCopy.lassoCutShort(Self.capture(), volumeName: Self.name)
-            == "A working corpus can hold 7,500 documents. This one would have the first 7,500 of these 37,899, in order by "
-            + "volume, and stop in FRUS, 1923, vol. I.")
+            == "A working corpus can hold 15,000 documents. This one would have the first 15,000 of these 37,899, in order by "
+            + "volume, and stop in FRUS, 1933, vol. III.")
         let saved = SemanticMapCopy.clusterSaved("nanking shanghai chinese — Dec 22, 2026 at 9:41 AM", capture: Self.capture(),
                                                  volumeName: Self.name)
-        #expect(saved == "Saved “nanking shanghai chinese — Dec 22, 2026 at 9:41 AM.” It has the first 7,500 of the cluster’s "
-            + "37,899 documents, in order by volume, so it stops in FRUS, 1923, vol. I. A working corpus can hold no more.")
+        #expect(saved == "Saved “nanking shanghai chinese — Dec 22, 2026 at 9:41 AM.” It has the first 15,000 of the cluster’s "
+            + "37,899 documents, in order by volume, so it stops in FRUS, 1933, vol. III. A working corpus can hold no more.")
         // A whole cluster says that it is saved and no more.
         #expect(SemanticMapCopy.clusterSaved("salmon", capture: Self.capture(kept: 300, total: 300), volumeName: Self.name)
             == "Saved “salmon.”")
@@ -76,7 +76,7 @@ struct SemanticMapCopyTests {
         let ussr = Self.capture(last: "frus1950v04/d1")
         #expect(SemanticMapCopy.regionCutShort(ussr, volumeName: Self.name).contains("The U.S.S.R. A working corpus"))
         #expect(SemanticMapCopy.lassoCutShort(ussr, volumeName: Self.name).hasSuffix("The U.S.S.R."))
-        #expect(SemanticMapPicking.corpusCaptureLimit == 7_500)
+        #expect(SemanticMapPicking.corpusCaptureLimit == 15_000)
     }
 
     // MARK: - The nearest documents

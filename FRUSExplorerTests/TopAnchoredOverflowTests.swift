@@ -275,17 +275,20 @@ struct SearchResultsColumnWiringTests {
     /// The layout lays each of its views from the top over the others, so a branch of two
     /// siblings would be drawn one on the other. This holds the results branch, which was three
     /// siblings, to one view; the other branches were each one view already and are not checked.
+    ///
+    /// Since row L178 it comes first, for a search's first page and for its whole list alike, so that the list on screen is
+    /// one list, and stays where the reader has scrolled it, when the rest arrives.
     @Test("The results branch is one view: the column")
     func resultsBranchIsTheColumn() throws {
         let section = Self.squeezedCode(try Self.declaration("private var resultsSection: some View {",
                                                              in: try Self.source(Self.view)))
         #expect(section.contains(Self.squeezed("""
-            } else if !vm.results.isEmpty {
-                resultsColumn
-            } else {
-                initialPromptView
-            }
+            private var resultsSection: some View {
+                if showsRows {
+                    resultsColumn
+                } else if vm.isSearching {
             """)))
+        #expect(section.components(separatedBy: "resultsColumn").count == 2, "one branch shows the column")
         #expect(!section.contains("resultCountHeader") && !section.contains("checklistHiddenBanner"),
                 "the header and the strip belong to the column, not to the section's own stack")
     }

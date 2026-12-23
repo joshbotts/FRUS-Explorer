@@ -98,7 +98,9 @@ struct MacSearchWithinResultsWiringTests {
         let hold = Self.squeezedCode(try Self.declaration(
             "func holdBase(meaningAvailable: Bool) -> PinnedResultBase? {", in: Self.model))
         for call in ["guard let direction = layerDirection(meaningAvailable: meaningAvailable) else { return nil }",
-                     "let members = PinnedResultBase.members(of: results, shown: displayedResults)",
+                     // The rows with the lines cut for them so far (row L178): a list's lines are read a page at a time.
+                     "let listed = lines.filling(results, ofList: executedSearchVersion)",
+                     "let members = PinnedResultBase.members(of: listed, shown: displayedResults)",
                      "PinnedResultBase.kind(route: executedRoute, query: query, ran: ran,",
                      "browseName: PinnedResultBase.browseName(of: ran ?? parameters))",
                      "let ran = userTagCountScope?.ranParameters",
@@ -283,14 +285,17 @@ struct MacSearchWithinResultsWiringTests {
             "private func performSearch(run: Int, service: SearchService?) async -> Bool {", in: Self.model))
         #expect(perform.contains(Self.squeezed("let filtersNarrowed = base?.filtersNarrow(parameters) ?? false")))
         #expect(perform.contains(Self.squeezed("""
+            let rows = base.map { LayeredResultComposer.wordsInMatches(keywordRows: fetched.rows, base: $0) } ?? fetched.rows
+            """)))
+        #expect(perform.contains(Self.squeezed("""
             if let base {
-                results = LayeredResultComposer.wordsInMatches(keywordRows: fetched, base: base)
+                results = rows
                 executedRoute = .wordsInMatches(base: base.members.count)
                 endSelecting()
                 lastLayerFiltersNarrowed = filtersNarrowed
             } else {
             """)))
-        #expect(perform.contains(Self.squeezed("if base != nil { totalMatchCount = nil } else if let total = counted {")),
+        #expect(perform.contains(Self.squeezed("if base != nil { totalMatchCount = nil } else if let total = fetched.total {")),
                 "a layer records the whole match's count, which a capture would read back as its own")
         #expect(perform.contains(Self.squeezed(
             "lastRenderedExpression = base.map { inside in expression.map { $0 + inside.renderedExpressionSuffix } } ?? expression")))
@@ -549,7 +554,7 @@ struct MacSearchWithinResultsWiringTests {
 
     // MARK: A list cut at its ceiling (#1577 lane 6)
 
-    /// A question over a list held at its 7,500-row ceiling ranks the list's whole match, as on iPhone and iPad, where
+    /// A question over a list held at its ceiling ranks the list's whole match, as on iPhone and iPad, where
     /// `WholeMatchViewModelTests` runs the twin: the branch is the held list's own rule, the ranking is handed the
     /// parameters outside the list and its ceiling, its rows are written with the ranking's route and the list keeps the
     /// match's keys, and the trail signs the set ranked inside. The toolbar's help says so over a cut list.

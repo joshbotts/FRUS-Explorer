@@ -82,12 +82,12 @@ info:
     | `GET /corpus/vocabulary` | D-1a/D-1b — showing which real words a stemmed index term stands for | `fts5vocab` has no index behind `doc`/`cnt`, so any ranked browse is a full scan of 274,927 stems; the shipped fallback derives variants from the app's English lexicon and must therefore say "words with this root **include**…", never "are" |
     | `POST /corpus/term-statistics` | The reference side of keyness and collocation, untruncated and under the caller's own tokenisation | `keyness-baseline.json` is a 20,000-term-per-lens head fixed at `WordCloudTuning.standard`; below the cut a term is unpriced, and a settings change makes the whole measure unavailable |
     | `POST /analysis/term-ranking` | S-1 keyness and the word cloud over any scope, including scopes the library does not hold | Scope vectors are bundled at top-50 per scope, and a date-range cloud silently keeps only the earliest 5,000 documents (`WordCloudScopeResolver.dateRangeKeyLimit`) |
-    | `POST /analysis/collocates` | S-2 collocation over a whole result set rather than a retained page of it | The scan is capped at 200,000 window tokens (~2.5 s of `NLTagger` work at the measured 80,124 tokens/sec) over a result set itself retained at 1,000 (iOS) / 7,500 (macOS); the plan's own scope note concedes "the whole corpus is not" affordable |
+    | `POST /analysis/collocates` | S-2 collocation over a whole result set rather than a retained page of it | The scan is capped at 200,000 window tokens (~2.5 s of `NLTagger` work at the measured 80,124 tokens/sec) over a result set itself retained at 15,000; the plan's own scope note concedes "the whole corpus is not" affordable |
     | `GET /analysis/term-distribution` | R-2 occurrence, dispersion and normalised time series | Instance-mode counting is honest for a single-word query only (`OccurrenceAvailability`): exact-word is impossible from a stemmed index, and phrase/prefix/`NEAR`/boolean shapes have no single honest total. A `the`-class term costs 2.03 s and returns 314,609 rows, and the iPhone case was never measured |
-    | `GET /search/concordance` | R-3b KWIC reading across the whole match, sorted on left or right context | `SearchService.concordance` deliberately takes *the displayed page*: the retained macOS set would be a 37 MB body-text fetch for a view showing twenty lines. Local alignment also uses the Swift `PorterStemmer` where the index used SQLite's, so some matched documents contribute no line at all |
+    | `GET /search/concordance` | R-3b KWIC reading across the whole match, sorted on left or right context | `SearchService.concordance` deliberately takes *the displayed page*: the retained set would be tens of megabytes of body text for a view showing twenty lines. Local alignment also uses the Swift `PorterStemmer` where the index used SQLite's, so some matched documents contribute no line at all |
     | `GET /volumes/{id}/documents/{id}/similar` | The lexical-neighbour axis withdrawn on 2026-08-01 | An all-pairs pass over ~314k documents is not an on-device computation, a top-10-per-document index is ~40–45 MB of JSON, and the thresholded alternative measured 3.9–4.6 MB against a 3.5 MB bar. The fatal objection was coverage, not size: neighbours are reserved ≥80% cross-volume, every local path drops a candidate with no `document_cache` row, and at a 40-volume library that leaves 7.5–13% effective document coverage |
     | `GET /volumes/{id}/documents/{id}/reprints` | The piece of that assessment that survived: "also printed as Doc 412 in vol. VIII" | Same all-pairs cost, and the payoff is precisely the case the device cannot reach — the citation is the deliverable *because* the other volume is not downloaded |
-    | `facets` on `GET /search` | R-1 facets over the whole match, and #586's reachability of a slice | Facet counts are computed over the whole local match while the result list is capped at 1,000/7,500 — a difference surfaces must state rather than smooth over — and reordering buckets means fetching every bucket and sorting client-side |
+    | `facets` on `GET /search` | R-1 facets over the whole match, and #586's reachability of a slice | Facet counts are computed over the whole local match while the result list is capped at 15,000 — a difference surfaces must state rather than smooth over — and reordering buckets means fetching every bucket and sorting client-side |
 
     Three properties are worth stating once, because every endpoint in the
     group depends on them:
@@ -1076,7 +1076,7 @@ paths:
             R-1-2, "otherwise the denominator shifts under the researcher as they
             triage". Two limits are the reason to want them served: the counts
             describe the whole local match while the result list is separately
-            capped at 1,000 (iOS) / 7,500 (macOS), and the match itself covers
+            capped at 15,000, and the match itself covers
             only downloaded volumes.
 
             Every bucket in a requested section is returned, sorted descending by
@@ -1614,10 +1614,10 @@ paths:
         - **The match budget.** `collocationTokenBudget = 200_000` surviving
           window tokens, about 2.5 s of tagging at the measured 80,124 tokens/sec.
           The bound is on matches rather than bytes because the `NLTagger` pass is
-          the cost: a dense query over a full macOS result set is 6.4 s of tagging
+          the cost: a dense query over 7,500 results is 6.4 s of tagging
           against 4.2 s of everything else.
-        - **The set it can even see.** It takes the *retained* result set — 1,000
-          results on iOS, 7,500 on macOS — not the whole match, and the whole match
+        - **The set it can even see.** It takes the *retained* result set — at
+          most 15,000 results — not the whole match, and the whole match
           covers only downloaded volumes.
         - **200 matches per document.** `CollocationWindow.maxAnchorsPerDocument`,
           with the dropped count reported as `omittedAnchorCount` rather than
@@ -1826,10 +1826,10 @@ paths:
         **Current implementation:** `KWICBuilder` + `KWICLine` (R-3b part 1),
         surfaced on both search surfaces by R-3b part 2.
         `SearchService.concordance` takes **the displayed page** and says why:
-        passing the whole retained set "would fetch body text for up to 7,500
-        documents — 37 MB on macOS, for a view showing twenty lines", and
-        `SearchResult` deliberately carries no `bodyText` because 1,000 (iOS) or
-        7,500 (macOS) retained results each holding a body is a permanent memory
+        passing the whole retained set "would fetch body text for up to 15,000
+        documents — tens of megabytes, for a view showing twenty lines", and
+        `SearchResult` deliberately carries no `bodyText` because 15,000
+        retained results each holding a body is a permanent memory
         cost paid by every search for a mode most searches never open. R-3a's
         two-phase fetch — rank narrow, hydrate the window — is the same economy
         applied to the result list.
@@ -3457,8 +3457,8 @@ components:
           description: |
             A query in the inline syntax `/search` accepts, for `type: query`. The
             scope is its **whole match**, which is the part a client cannot
-            reproduce: its own result set is retained at 1,000 (iOS) or 7,500
-            (macOS) rows.
+            reproduce: its own result set is retained at no more than
+            15,000 rows.
         documentKeys:
           type: array
           items:

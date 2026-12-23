@@ -409,7 +409,7 @@ struct ClusterDrillState {
 ///
 /// The map card's behaviors travel: the labels-are-sampled-terms and era-midpoint
 /// sentences render above the list, Save as Working Corpus captures materialized
-/// document keys with the 7,500 truncation disclosure, and "See on map" opens the
+/// document keys with the 15,000 truncation disclosure, and "See on map" opens the
 /// semantic map focused on this cluster — the focus request carries the artifact's
 /// provenance digest beside the id, so a request restored against a regenerated
 /// artifact is refused rather than landing on whatever re-minted cluster now wears
@@ -857,7 +857,7 @@ struct ClusterDocumentsView: View {
 
     /// Saves the cluster's membership as a working corpus — materialized document
     /// keys, never the cluster id (the WorkingCorpus pattern), capped at the record's
-    /// 7,500 budget with the truncation said out loud.
+    /// 15,000 budget with the truncation said out loud.
     private func saveAsWorkingCorpus(_ cluster: SemanticMapArtifacts.Cluster) {
         let capture = ClustersAxis.capture(keys: keys, cluster: cluster)
         // The map's naming rule (`SemanticMapCapture.corpusName`): names are looked up BY NAME

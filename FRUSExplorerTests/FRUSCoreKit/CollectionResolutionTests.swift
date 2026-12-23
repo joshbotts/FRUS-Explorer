@@ -900,14 +900,11 @@ struct CollectionValuesTests {
         #expect(snapshot.entries.allSatisfy { !sources.contains($0.id) }, "a carried block keeps its source's id")
     }
 
-    #if !SWIFT_PACKAGE // `SearchViewModel` is the app's
-    /// The kit's limit is the one the app passes, the iOS search's ceiling, so a change to either fails here.
-    @Test("A smart collection resolves at the iOS search's ceiling, which the app passes")
-    @MainActor
-    func resultLimitIsTheSearchCeiling() {
-        #expect(SmartCollectionSnapshot.resultLimit == SearchViewModel.searchHardLimit)
+    /// 1,000, where Search lists 15,000: the owner's answer 862 raised one and left the other (row L178).
+    @Test("A smart collection takes the first 1,000 results of its search")
+    func aSmartCollectionTakesAThousand() {
+        #expect(SmartCollectionSnapshot.resultLimit == 1_000)
     }
-    #endif
 
     @Test("A .fruscollection file writes from values and imports back into values")
     func nativeFileRoundTrip() throws {

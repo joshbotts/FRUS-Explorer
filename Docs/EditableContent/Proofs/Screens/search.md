@@ -4,7 +4,7 @@
 
 What a reader reads on the Search screens: the results' count, the notice over an empty library, a search that finds nothing, the Query Inspector, Facets, Checklist Mode, saving results as a working corpus, searching within results, and what VoiceOver says when a search finishes.
 
-iPhone and iPad head their results with one line (`ResultSetScope.headerDescription`), and the Mac with a count line of its own (`MacResultCountCopy.countLine`), with the rows on its page. Each is printed under its platform's name. iPhone and iPad fetch up to 1,000 results for a search with words, and hold no count of the whole match; the Mac fetches up to 7,500, counts the whole match, and shows 20 results to a page, its default.
+iPhone and iPad head their results with one line (`ResultSetScope.headerDescription`), and the Mac with a count line of its own (`MacResultCountCopy.countLine`), with the rows on its page. Each is printed under its platform's name. On each, a search lists up to 15,000 results, and the app counts the whole match. The Mac shows 20 results to a page, its default.
 
 Taken as given: a device that has indexed 553 volumes, the counts its searches find, and the reader's words and choices below.
 
@@ -326,65 +326,77 @@ The reader types `Berlin negotiations -Khrushchev "Checkpoint Charlie"` and open
 
 ## 5. A keyword search cut at its ceiling
 
-“Soviet” matches 195,519 documents. iPhone and iPad fetch the highest-scoring 1,000 and cannot count the rest; the Mac fetches 7,500 and counts every match, or, when that count does not come back, cannot.
+“Soviet” matches 195,519 documents. The app lists the highest-scoring 15,000 and counts every match, or, when that count does not come back, cannot. A search that finds 15,000 documents is listed whole.
 
-> 1,000 loaded · total unavailable
+> 15,000 loaded · 195,519 total
 
-¶1 · the results' header, on iPhone and iPad · `search.count.loaded %@` · `search.count.total.unavailable`
+¶1 · the results' header, on iPhone and iPad · `search.count.loaded %@` · `search.count.total %@`
 
 > Add more keywords or filters to see more specific results.
 
 ¶2 · the advice under it, on iPhone and iPad · `search.capped.guidance`
 
-> 1–20 of 7,500 loaded · 195,519 total
+> 15,000 loaded · total unavailable
 
-¶3 · the count line, on the Mac · `search.count.loaded %@` · `search.count.total %@`
+¶3 · the results' header when the whole match could not be counted, on iPhone and iPad · `search.count.loaded %@` · `search.count.total.unavailable`
 
-> 7,481–7,500 of 7,500 loaded · 195,519 total
+> 15,000 results
 
-¶4 · the count line on the last page, on the Mac · `search.count.loaded %@` · `search.count.total %@`
+¶4 · the results' header over 15,000 documents found, on iPhone and iPad · `search.count %@`
 
-> The app loaded 7,500 of 195,519 matches. Narrow your search with a date range, volume filter, or more specific terms to see every result.
+> 1–20 of 15,000 loaded · 195,519 total
 
-¶5 · the tooltip of the mark beside it, on the Mac · `search.cap.tooltip.many`
+¶5 · the count line, on the Mac · `search.count.loaded %@` · `search.count.total %@`
 
-> 1–20 of 7,500 loaded · total unavailable
+> 14,981–15,000 of 15,000 loaded · 195,519 total
 
-¶6 · the count line when the whole match could not be counted, on the Mac · `search.count.loaded %@` · `search.count.total.unavailable`
+¶6 · the count line on the last page, on the Mac · `search.count.loaded %@` · `search.count.total %@`
 
-> The app loaded the first 7,500 matches. It couldn’t count the total, so there may be many more. Narrow your search with a date range, volume filter, or more specific terms.
+> The app loaded 15,000 of 195,519 matches. Narrow your search with a date range, volume filter, or more specific terms to see every result.
 
-¶7 · the tooltip of the mark beside it, on the Mac · `search.cap.tooltip.unknownTotal.many`
+¶7 · the tooltip of the mark beside it, on the Mac · `search.cap.tooltip.many`
+
+> 1–20 of 15,000 loaded · total unavailable
+
+¶8 · the count line when the whole match could not be counted, on the Mac · `search.count.loaded %@` · `search.count.total.unavailable`
+
+> The app loaded the first 15,000 matches. It couldn’t count the total, so there may be many more. Narrow your search with a date range, volume filter, or more specific terms.
+
+¶9 · the tooltip of the mark beside it, on the Mac · `search.cap.tooltip.unknownTotal.many`
+
+> 1–20 of 15,000 results
+
+¶10 · the count line over 15,000 documents found, on the Mac · `search.count.page %1$@ %2$@ %3$@`
 
 > 12 loaded · total unavailable
 
-¶8 · the count line of a short list whose count did not come back, on the Mac · `search.count.loaded %@` · `search.count.total.unavailable`
+¶11 · the count line of a short list whose count did not come back, on the Mac · `search.count.loaded %@` · `search.count.total.unavailable`
 
 The Mac also draws a banner under the count line of a search cut at its ceiling. Its sentences are still the window's own (`SearchSheet.overCapAdvisory`).
 
 > These are the highest-scoring matches, not a sample across time, so the whole match may fall differently over the years.
 
-¶9 · under the timeline · `search.timeline.bias`
+¶12 · under the timeline · `search.timeline.bias`
 
 > Measured over every result this search loaded, not the page on screen: 4,861 occurrences of your terms, in 1,000 documents that had indexed text. Those are the highest-scoring matches, not a sample of all of them.
 
-¶10 · the note under Collocates, its first sentences · `search.collocation.caveat.measured.capped %@` · `search.collocation.caveat.occurrences.many` · `search.collocation.caveat.counted %@ %@`
+¶13 · the note under Collocates, its first sentences · `search.collocation.caveat.measured.capped %@` · `search.collocation.caveat.occurrences.many` · `search.collocation.caveat.counted %@ %@`
 
-> These 1,000 documents are the highest-scoring of a larger match, not all of it. Counts you take inside this corpus cover only these documents.
+> These 15,000 documents are the highest-scoring of 195,519 matching documents. Counts you take inside this corpus cover only these documents.
 
-¶11 · the warning as it is saved as a working corpus, on iPhone and iPad · `corpus.save.truncated.unknown %@`
+¶14 · the warning as it is saved as a working corpus · `corpus.save.truncated.total %@ %@`
 
-> Search results — the highest-scoring 1,000 of a larger match
+> Search results — the highest-scoring 15,000 of 195,519 matches
 
-¶12 · the working corpus's record, on iPhone and iPad · `corpus.save.source.truncated.unknown %@`
+¶15 · the working corpus's record · `corpus.save.source.truncated.total %@ %@`
 
-> These 7,500 documents are the highest-scoring of 195,519 matching documents. Counts you take inside this corpus cover only these documents.
+> These 15,000 documents are the highest-scoring of a larger match, not all of it. Counts you take inside this corpus cover only these documents.
 
-¶13 · the warning as it is saved as a working corpus, on the Mac · `corpus.save.truncated.total %@ %@`
+¶16 · the warning when the whole match could not be counted · `corpus.save.truncated.unknown %@`
 
-> Search results — the highest-scoring 7,500 of 195,519 matches
+> Search results — the highest-scoring 15,000 of a larger match
 
-¶14 · the working corpus's record, on the Mac · `corpus.save.source.truncated.total %@ %@`
+¶17 · the record when the whole match could not be counted · `corpus.save.source.truncated.unknown %@`
 
 ## 6. Checklist Mode
 
@@ -409,9 +421,9 @@ Checklist Mode is on, and the reader has marked 32 of the 412 results for “Ber
 
 ¶3 · the count line, on the Mac, over the 18 results for “Checkpoint Charlie”, 3 of them marked reviewed · `search.count.ofTotal %1$@ %2$@`
 
-> 968 shown · 1,000 loaded · total unavailable
+> 14,968 shown · 15,000 loaded · 195,519 total
 
-¶4 · the results' header over a search cut at its ceiling, on iPhone and iPad · `search.count.shown %@` · `search.count.loaded %@` · `search.count.total.unavailable`
+¶4 · the results' header over a search cut at its ceiling, on iPhone and iPad · `search.count.shown %@` · `search.count.loaded %@` · `search.count.total %@`
 
 > 32 reviewed hidden
 
@@ -467,15 +479,15 @@ Checklist Mode is on, and the reader has marked 32 of the 412 results for “Ber
 
 ## 7. A search inside a working corpus that was itself cut
 
-The search runs inside a working corpus saved from the search for “Soviet”, which was cut at its ceiling. Saved on the Mac, the corpus records the 195,519 matches it was cut from. Saved on iPhone or iPad, which don't count the whole match, it records only that it was cut. Inside it, “Berlin” finds 267 of the corpus's documents, and a narrower search finds 18.
+The search runs inside a working corpus saved from the search for “Soviet”, which was cut at its ceiling. The corpus records the 195,519 matches it was cut from, or, where the app could not count them, only that it was cut. Inside it, “Berlin” finds 267 of the corpus's documents, and a narrower search finds 18.
 
 > 267 in this corpus · captured from 195,519 matches
 
-¶1 · the results' header in the corpus saved on the Mac, on iPhone and iPad · `search.count.inTruncatedCorpus %@ %@` · `search.corpus.capturedFrom %@`
+¶1 · the results' header in the corpus, on iPhone and iPad · `search.count.inTruncatedCorpus %@ %@` · `search.corpus.capturedFrom %@`
 
 > 1–20 of 267 in this corpus · captured from 195,519 matches
 
-¶2 · the count line in the corpus saved on the Mac, on the Mac · `search.count.inTruncatedCorpus %@ %@` · `search.corpus.capturedFrom %@`
+¶2 · the count line in the corpus, on the Mac · `search.count.inTruncatedCorpus %@ %@` · `search.corpus.capturedFrom %@`
 
 > 18 in this corpus · captured from 195,519 matches
 
@@ -483,11 +495,11 @@ The search runs inside a working corpus saved from the search for “Soviet”, 
 
 > 267 in this corpus · a partial capture
 
-¶4 · the results' header in the corpus saved on iPhone or iPad, on iPhone and iPad · `search.count.inTruncatedCorpus %@ %@` · `search.corpus.partialCapture`
+¶4 · the results' header in a corpus whose match was not counted, on iPhone and iPad · `search.count.inTruncatedCorpus %@ %@` · `search.corpus.partialCapture`
 
 > 1–20 of 267 in this corpus · a partial capture
 
-¶5 · the count line in the corpus saved on iPhone or iPad, on the Mac · `search.count.inTruncatedCorpus %@ %@` · `search.corpus.partialCapture`
+¶5 · the count line in a corpus whose match was not counted, on the Mac · `search.count.inTruncatedCorpus %@ %@` · `search.corpus.partialCapture`
 
 The notes under the timeline and Collocates are those of a search cut at its ceiling (section 5).
 
@@ -683,41 +695,41 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶31 · the record, where the list's words are not known · `corpus.save.source.rankedByMeaning.unlabelled`
 
-**A whole match ranked by a question.** The search for “Soviet”, cut at its ceiling, is ranked by the question across all 195,519 matches, and the closest 1,000 are listed. Then 30 more that could not be ranked follow them; then filters chosen since leave 4,210 matches to rank; then nothing could be ranked, and the list's own rows stay, without filters and with them. Last, a cut search of 1,204 matches in which only one document could be ranked.
+**A whole match ranked by a question.** The search for “Soviet”, cut at its ceiling, is ranked by the question across all 195,519 matches, and the closest 15,000 are listed. Then a search that finds 15,400, of which 1,000 cannot be ranked: the closest 14,400 are listed, and 600 of the others after them. Then filters chosen since leave 42,100 of the matches for “Soviet” to rank; then nothing could be ranked, and the list's own rows stay, without filters and with them. Last, a cut search of 18,204 matches in which only one document could be ranked.
 
-> Closest 1,000 of 195,519 results
+> Closest 15,000 of 195,519 results
 
 ¶32 · the header · `search.count.rankedWholeMatch %@ %@`
 
-> These 1,000 documents are the closest to your question of 195,519 matching documents, not all of them. Counts you take inside this corpus cover only these documents.
+> These 15,000 documents are the closest to your question of 195,519 matching documents, not all of them. Counts you take inside this corpus cover only these documents.
 
 ¶33 · the warning as it is saved as a working corpus · `corpus.save.rankedWholeMatch %@ %@`
 
-> Search results for “Soviet,” ranked by a question — the closest 1,000 of 195,519 matches
+> Search results for “Soviet,” ranked by a question — the closest 15,000 of 195,519 matches
 
 ¶34 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.rankedWholeMatch %@ %@`
 
-> Closest 1,000 of 195,519 results · 30 not ranked
+> Closest 14,400 of 15,400 results · 1,000 not ranked
 
-¶35 · the header, with 30 that could not be ranked · `search.count.rankedWholeMatch %@ %@` · `search.count.rankedWholeMatch.notRanked %@`
+¶35 · the header, with 1,000 that could not be ranked · `search.count.rankedWholeMatch %@ %@` · `search.count.rankedWholeMatch.notRanked %@`
 
-> These 1,030 documents are the 1,000 closest to your question of 195,519 matching documents, and 30 that it could not rank. Counts you take inside this corpus cover only these documents.
+> These 15,000 documents are the 14,400 closest to your question of 15,400 matching documents, and 600 that it could not rank. Counts you take inside this corpus cover only these documents.
 
 ¶36 · the warning as it is saved as a working corpus · `corpus.save.rankedWholeMatch.unranked %@ %@ %@ %@`
 
-> Search results for “Soviet,” ranked by a question — the closest 1,000 of 195,519 matches, and 30 not ranked
+> Search results for “Soviet,” ranked by a question — the closest 14,400 of 15,400 matches, and 600 not ranked
 
 ¶37 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.rankedWholeMatch.unranked %@ %@ %@`
 
-> Closest 1,000 of the 4,210 results that pass your filters
+> Closest 15,000 of the 42,100 results that pass your filters
 
 ¶38 · the header, under filters chosen since · `search.count.rankedWholeMatch.filtered %@ %@`
 
-> These 1,000 documents are the closest to your question of 4,210 matching documents, not all of them. Counts you take inside this corpus cover only these documents.
+> These 15,000 documents are the closest to your question of 42,100 matching documents, not all of them. Counts you take inside this corpus cover only these documents.
 
 ¶39 · the warning as it is saved as a working corpus · `corpus.save.rankedWholeMatch %@ %@`
 
-> Search results for “Soviet,” ranked by a question — the closest 1,000 of 4,210 matches
+> Search results for “Soviet,” ranked by a question — the closest 15,000 of 42,100 matches
 
 ¶40 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.rankedWholeMatch %@ %@`
 
@@ -725,35 +737,35 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶41 · the header, when nothing could be ranked · `search.count.rankedWholeMatch.noneRanked %@`
 
-> These 1,000 documents are the highest-scoring of 195,519 matching documents. Counts you take inside this corpus cover only these documents.
+> These 15,000 documents are the highest-scoring of 195,519 matching documents. Counts you take inside this corpus cover only these documents.
 
 ¶42 · the warning as it is saved as a working corpus · `corpus.save.truncated.total %@ %@`
 
-> Search results for “Soviet,” ranked by a question — the highest-scoring 1,000 of 195,519 matches
+> Search results for “Soviet,” ranked by a question — the highest-scoring 15,000 of 195,519 matches
 
 ¶43 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.truncated.total %@ %@`
 
-> None of the 4,210 results that pass your filters could be ranked
+> None of the 42,100 results that pass your filters could be ranked
 
 ¶44 · the header, when nothing that passes the filters could be ranked · `search.count.rankedWholeMatch.noneRanked.filtered %@`
 
-> These 1,000 documents are the highest-scoring of 4,210 matching documents. Counts you take inside this corpus cover only these documents.
+> These 15,000 documents are the highest-scoring of 42,100 matching documents. Counts you take inside this corpus cover only these documents.
 
 ¶45 · the warning as it is saved as a working corpus · `corpus.save.truncated.total %@ %@`
 
-> Search results for “Soviet,” ranked by a question — the highest-scoring 1,000 of 4,210 matches
+> Search results for “Soviet,” ranked by a question — the highest-scoring 15,000 of 42,100 matches
 
 ¶46 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.truncated.total %@ %@`
 
-> Closest 1 of 1,204 results · 1,203 not ranked
+> Closest 1 of 18,204 results · 18,203 not ranked
 
 ¶47 · the header, when one document could be ranked · `search.count.rankedWholeMatch %@ %@` · `search.count.rankedWholeMatch.notRanked %@`
 
-> This document is the closest to your question of 1,204 matching documents, not all of them. Counts you take inside this corpus cover only this document.
+> This document is the closest to your question of 18,204 matching documents, not all of them. Counts you take inside this corpus cover only this document.
 
 ¶48 · the warning as it is saved as a working corpus · `corpus.save.rankedWholeMatch.one %@`
 
-> Search results for “Soviet,” ranked by a question — the closest 1 of 1,204 matches
+> Search results for “Soviet,” ranked by a question — the closest 1 of 18,204 matches
 
 ¶49 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.rankedWholeMatch %@ %@`
 
@@ -774,7 +786,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶51 · the toolbar button's help, over keyword results · `search.layer.toolbar.help.rankByMeaning`
 
-> Rank every result of this search by a question, not only those loaded. The closest 7,500 are listed.
+> Rank every result of this search by a question, not only those loaded. The closest 15,000 are listed.
 
 ¶52 · the toolbar button's help, over keyword results cut at their ceiling · `search.layer.toolbar.help.rankWholeMatch %@`
 

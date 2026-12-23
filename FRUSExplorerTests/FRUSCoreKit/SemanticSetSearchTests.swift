@@ -1232,9 +1232,8 @@ struct SemanticSetRecordAndCopyTests {
     /// Matched on the call inside the condition, not on a window of text: each view model records
     /// the keyword line where the executed parameters carry a set, and nowhere else.
     ///
-    /// Since #1648 a run writes what it found only after its last wait, so the total's time is taken
-    /// into `totalTime` as the count comes back, the moment `clock.now - sent` was read at before, and
-    /// the iPhone counts the rows it fetched (`rows`) before they are assigned to `results`.
+    /// The rows' time and the total's are the fetch's own, taken as each comes back (`SearchListFetch`, since row L178), and
+    /// the rows counted are the ones it brought, whatever a held list leaves of them.
     @Test("Both view models time a keyword search only where it ran inside a set")
     func bothViewModelsTimeAGatedKeywordSearch() throws {
         let iOS = Self.squeezed(try Self.source("FRUSExplorer/Search/SearchViewModel.swift"))
@@ -1242,24 +1241,25 @@ struct SemanticSetRecordAndCopyTests {
         #expect(iOS.contains(Self.squeezed("""
             if let documentSet = params.documentIds {
                 SearchTimingLog.record(SearchTimingLog.GatedKeyword(
-                    setSize: documentSet.count, rowCount: rows.count,
-                    rows: rowsTime, total: totalTime))
+                    setSize: documentSet.count, rowCount: fetched.rows.count,
+                    rows: fetched.rowsTime, total: fetched.totalTime))
             }
             """)))
         #expect(mac.contains(Self.squeezed("""
             if let documentSet = frozenParams.documentIds {
                 SearchTimingLog.record(SearchTimingLog.GatedKeyword(
-                    setSize: documentSet.count, rowCount: fetched.count,
-                    rows: rowsTime, total: totalTime))
+                    setSize: documentSet.count, rowCount: fetched.rows.count,
+                    rows: fetched.rowsTime, total: fetched.totalTime))
             }
             """)))
-        // The total's time is taken as the count comes back, on both.
-        #expect(iOS.contains(Self.squeezed("""
-            let total = await counted
-            let totalTime = clock.now - sent
+        // The total's time is taken as the count comes back, for both: beside the rows, and where there's a first page
+        // before the rest of them.
+        let fetch = Self.squeezed(try Self.source("FRUSCoreKit/Search/SearchListFetch.swift"))
+        #expect(fetch.contains(Self.squeezed("""
+            return SearchListFetch(rows: rows, total: await counted, rowsTime: rowsTime, totalTime: clock.now - sent)
             """)))
-        #expect(mac.contains(Self.squeezed("""
-            let counted = try? await countTask
+        #expect(fetch.contains(Self.squeezed("""
+            let page = SearchFirstPage(rows: first, total: await total(of: parameters))
             let totalTime = clock.now - sent
             """)))
         for source in [iOS, mac] {

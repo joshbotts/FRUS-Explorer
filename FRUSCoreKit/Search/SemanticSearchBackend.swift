@@ -84,6 +84,7 @@ import Foundation
 ///         actor
 ///   2.1 — 2026-12-22 (row L170, the owner's answer 833): ``Disclosure/filtersAskedOf``, how many of the closest matches a
 ///         run's filters were applied to, which the search log says; a whole match's signature names its filters too
+///   2.2 — 2026-12-23 (row L178): ``leavesLinesToThePage``, which the app sets
 @MainActor
 public struct SemanticSearchBackend {
 
@@ -96,6 +97,10 @@ public struct SemanticSearchBackend {
     public let manifestEntry: (String) -> VolumeManifestEntry?
     /// Read live at run time — the indexed set grows as volumes index.
     public let indexedVolumeIds: () -> Set<String>
+    /// Whether a ranking of a whole match leaves the lines of the rows it fetches anew to be cut a page at a time
+    /// (`SearchService.snippets(for:parameters:)`), as the app's own lists do since row L178. `false` unless a host sets
+    /// it: every row then comes with the keyword search's lines, as before.
+    var leavesLinesToThePage = false
 
     /// Creates the engine.
     ///
@@ -498,8 +503,8 @@ public struct SemanticSearchBackend {
     ///
     /// ## Why the whole match
     ///
-    /// A keyword list held at its ceiling (1,000 rows on iPhone and iPad, 7,500 on the Mac) is the highest-scoring
-    /// slice of its match by the keyword engine's measure, a different slice on each platform, and
+    /// A keyword list held at its ceiling (15,000 rows since row L178; until then 1,000 on iPhone and iPad and 7,500 on
+    /// the Mac) is the highest-scoring slice of its match by the keyword engine's measure, and
     /// ``rerank(query:base:parameters:)`` ranked the slice. Here every document of the match is scored, by the one
     /// path a search inside a set takes (`SemanticQuerySearcher.search(_:within:limit:)`, exact scoring of each
     /// member, with no threshold), and the best `limit` are listed. A document the keyword engine ranked below the
@@ -515,9 +520,10 @@ public struct SemanticSearchBackend {
     /// 3. **The rows**: the closest, and where fewer than `limit` could be ranked, the list's own unranked rows after
     ///    them (`LayeredResultComposer.wholeMatchSelection(ranked:members:admitted:limit:)`), those in the set ranked.
     ///    A row the list holds is its
-    ///    own; the rest come from the list's keyword search run again with them as its gate, so every row keeps its
-    ///    keyword snippet, where `SearchService.semanticResultRows(forKeys:)` would give none. That gate holds at
-    ///    most `limit` keys, so no statement binds more than the 7,500 the Mac's ceiling allows (rule 8).
+    ///    own; the rest come from the list's keyword search run again with them as its gate, so every row has the
+    ///    keyword search's lines, where `SearchService.semanticResultRows(forKeys:)` would give none. In the app they are
+    ///    cut when a page shows them, as the list's own are (``leavesLinesToThePage``). That
+    ///    gate holds at most `limit` keys, so no statement binds more than a list's ceiling allows (rule 8).
     ///
     /// ## The filters narrow the match, not the closest rows
     ///
@@ -599,7 +605,9 @@ public struct SemanticSearchBackend {
         if !unheld.isEmpty {
             var again = ran
             again.documentIds = DocumentScopeGate.combine(corpus: ran.documentIds, projectGate: nil, pin: unheld)
-            for row in try await searchService.search(parameters: again, limit: unheld.count) {
+            for row in leavesLinesToThePage
+                ? try await searchService.searchRows(parameters: again, limit: unheld.count)
+                : try await searchService.search(parameters: again, limit: unheld.count) {
                 rows[row.id] = row
             }
         }

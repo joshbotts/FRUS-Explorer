@@ -61,12 +61,9 @@ import SwiftData
     /// How many documents the search matched, at the time it was executed. Captured for
     /// display only — it is not refreshed if the index changes later.
     ///
-    /// The two producers derive it differently, and the difference shows only on very broad
-    /// queries. macOS records the true uncapped total from `SearchService.searchCount`, which
-    /// `MacSearchViewModel.performSearch` already fetches in parallel for its truncation
-    /// banner. iOS records `SearchViewModel.results.count`, capped at
-    /// `SearchViewModel.searchHardLimit` (1,000), because that view model runs no count query
-    /// and adding one would cost a second FTS5 `COUNT(*)` on every search.
+    /// Both producers record the true uncapped total from `SearchService.searchCount`, which each search fetches beside its
+    /// rows, and the number of rows it listed where that count failed. A row an older iPhone or iPad wrote may hold the
+    /// listed number alone, at most 1,000: ``matchCount`` says which it is.
     var resultCount: Int = 0
 
     // MARK: - Project Context
@@ -98,9 +95,10 @@ import SwiftData
     /// stand-in as a total is the defect the whole wave removed.
     var matchCount: Int?
 
-    /// The fetch ceiling in force — 1,000 on iOS, 7,500 on macOS.
+    /// The fetch ceiling in force: 15,000 on every device since row L178, and before it 1,000 on iOS (7,500 for a browse)
+    /// and 7,500 on macOS.
     ///
-    /// Two jobs. It distinguishes a `loadedCount` of exactly 1,000 that *is* the answer from one
+    /// Two jobs. It distinguishes a `loadedCount` of exactly 15,000 that *is* the answer from one
     /// that is a floor. And it is the **legacy discriminator**: `nil` if and only if the row was
     /// written before M-2, which is what lets an appendix caveat those rows specifically rather
     /// than hedging every row it prints. Load-bearing because one synced trail mixes platforms

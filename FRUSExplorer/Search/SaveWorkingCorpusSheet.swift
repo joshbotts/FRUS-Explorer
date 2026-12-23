@@ -51,9 +51,9 @@ struct SaveWorkingCorpusSheet: View {
     /// Which set these results are, so the capture can say what it is a capture OF.
     ///
     /// A working corpus is the one artifact here that is durable, synced and cited. Its
-    /// `documentCount` becomes the denominator of a claim, and the same query captured on an
-    /// iPhone and a Mac at the same instant against the same index yields 1,000 keys and 7,500 —
-    /// with nothing on either record to say so.
+    /// `documentCount` becomes the denominator of a claim, and a search can find more than the 15,000 a list and a corpus
+    /// hold. (Until row L178 the same query captured on an iPhone and on a Mac gave 1,000 keys and 7,500, with nothing on
+    /// either record to say so but this.)
     let scope: ResultSetScope
 
     @Environment(\.dismiss) private var dismiss

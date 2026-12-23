@@ -1058,17 +1058,17 @@ struct FilterOnlyBodyTextTests {
 
 // MARK: - BrowseCeilingTests
 
-/// Pins that a browse and a keyword search are fetched under different ceilings, and that the
-/// "is this capped" reporting follows the one actually used.
+/// Pins what a browse is, that it and a search for words are listed to one ceiling, and that what is said of a cut list
+/// follows the ceiling the list was fetched at.
 ///
-/// A browse row carries no `body_text`, so it costs a fraction of a keyword row — measured,
-/// 7,694,772 bytes per thousand rows before that change and 0 after. Raising the browse ceiling is
-/// what makes that saving reach the reader: at the shipped subject index, 1,000 returns every
-/// document for 69% of subjects and 7,500 does so for 95%.
+/// A browse had a higher ceiling of its own on iPhone and iPad, 7,500 against 1,000, because its rows carried no document
+/// text, 7,694,772 bytes per thousand rows, which a keyword search's did. Since row L178 no list's rows carry it, and
+/// every search lists 15,000: 486 of the 491 subjects whole, where it was 468.
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-21: from the #1040 review
-@Suite("Browse fetches under its own ceiling")
+///   1.1 — 2026-12-23 (row L178, the owner's answer 862): one ceiling, where a browse's was the higher
+@Suite("A browse and a search for words are listed to one ceiling")
 struct BrowseCeilingTests {
 
     @Test("The shared rule identifies a browse, and only a browse")
@@ -1095,27 +1095,19 @@ struct BrowseCeilingTests {
         #expect(!SearchParameters().runsAsFilterOnly)
     }
 
-    /// The ceilings differ on iOS and that difference has to be real, or the browse gains nothing.
-    @MainActor
-    @Test("iOS fetches a browse deeper than a keyword search")
-    func iOSCeilingsDiffer() {
-        #expect(SearchViewModel.filterOnlyHardLimit > SearchViewModel.searchHardLimit, """
-            The browse ceiling must exceed the keyword one — that is the entire point of not \
-            selecting body_text on the browse path.
-            """)
-        #expect(SearchViewModel.searchHardLimit == 1_000)
-        #expect(SearchViewModel.filterOnlyHardLimit == 7_500)
+    /// The owner's number for every device (answer 862), and a corpus's: what a search lists can be saved whole.
+    @Test("A search lists 15,000 results, which is what a working corpus holds")
+    func theLimits() {
+        #expect(SearchViewModel.searchHardLimit == 15_000)
+        #expect(SemanticMapPicking.corpusCaptureLimit == SearchViewModel.searchHardLimit)
     }
 
-    /// The reporting must follow the ceiling actually used. Before this, `isResultsCapped`
-    /// compared against the keyword ceiling, so a 7,500-row browse would have read "not capped"
-    /// at exactly the point it was.
-    ///
     /// Drives the real view model rather than checking a constant, because the failure this
-    /// guards against is the fetch and the report disagreeing about which ceiling applied.
+    /// guards against is the fetch and the report disagreeing about which ceiling applied. Both kinds of search, with
+    /// one document under the ceiling, exactly as many, and one over.
     @MainActor
-    @Test("The cap report keys on the ceiling the fetch used, not the keyword one")
-    func capReportFollowsTheFetch() async throws {
+    @Test("A list says it was cut when it left something out, and only then", arguments: [5, 6, 7])
+    func capReportFollowsTheFetch(limit: Int) async throws {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("FRUSCeiling-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -1139,28 +1131,26 @@ struct BrowseCeilingTests {
         }
         _ = try await pipeline.applyDocumentSubjects(
             rows: subjectRows, digest: "d1", volumeIds: ["vol1"])
-        let vm = SearchViewModel(searchService: SearchService(fts5Store: fts5, pipeline: pipeline))
+        let service = SearchService(fts5Store: fts5, pipeline: pipeline)
+        // The app's own view model lists every search to the one ceiling.
+        let asShipped = SearchViewModel(searchService: service)
+        #expect(asShipped.listLimit == SearchViewModel.searchHardLimit)
+        #expect(asShipped.lastFetchLimit == SearchViewModel.searchHardLimit)
 
-        // Before any search: the keyword ceiling.
-        #expect(vm.lastFetchLimit == SearchViewModel.searchHardLimit)
-
-        // A keyword search keeps it.
-        vm.keywords = "containment"
-        await vm.search()
-        #expect(vm.results.count == 6, "the keyword search must return the fixture")
-        #expect(vm.lastFetchLimit == SearchViewModel.searchHardLimit,
-                "a keyword search hydrates body_text and stays under the smaller ceiling")
-
-        // A browse raises it.
-        vm.keywords = ""
-        vm.subjectBucket = 2
-        await vm.search()
-        #expect(vm.results.count == 6, "the browse must return the same documents")
-        #expect(vm.lastFetchLimit == SearchViewModel.filterOnlyHardLimit, """
-            A subject-only browse was fetched under the keyword ceiling. The deeper ceiling is the \
-            payoff for not selecting body_text; without it the saving reaches nobody.
-            """)
-        #expect(!vm.isResultsCapped, "6 of 7,500 is not capped")
+        // Six documents hold the word and the subject.
+        let vm = SearchViewModel(searchService: service, listLimit: limit)
+        for browses in [false, true] {
+            vm.keywords = browses ? "" : "containment"
+            vm.subjectBucket = browses ? 2 : nil
+            await vm.search()
+            #expect(vm.results.count == min(6, limit) && vm.totalMatchCount == 6, "browse: \(browses)")
+            #expect(vm.lastFetchLimit == limit)
+            let scope = vm.resultSetScope
+            #expect(scope.didHitFetchLimit == (limit < 6))
+            #expect(scope.headerDescription == (limit < 6 ? "5 loaded · 6 total" : "6 results"))
+            #expect((scope.overCapGuidance != nil) == (limit < 6))
+            #expect(scope.isCapturePartial == (limit < 6), "a corpus saved from it is every document unless some were left out")
+        }
     }
 }
 

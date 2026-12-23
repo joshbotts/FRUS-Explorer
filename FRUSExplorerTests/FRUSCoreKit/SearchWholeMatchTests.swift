@@ -417,7 +417,15 @@ struct WholeMatchRulesTests {
         #expect(UITestSearchCeiling.requested(in: ["FRUS_UI_TEST_MODE": "1", key: "0"]) == nil)
         #expect(UITestSearchCeiling.requested(in: ["FRUS_UI_TEST_MODE": "1", key: "four"]) == nil)
         // The unit tests' host asks for none, so the ceiling is the app's own.
-        #expect(SearchViewModel.keywordFetchCeiling == SearchViewModel.searchHardLimit)
+        #expect(SearchViewModel.listCeiling == SearchViewModel.searchHardLimit)
+        // Nor does it ask for the rest of a list to be held back (row L178).
+        let hold = UITestListHold.environmentKey
+        #expect(UITestListHold.requested(in: ["FRUS_UI_TEST_MODE": "1", hold: "15"]) == .seconds(15))
+        #expect(UITestListHold.requested(in: [hold: "15"]) == nil, "outside a UI test, nothing")
+        for value in ["0", "-1", "soon"] {
+            #expect(UITestListHold.requested(in: ["FRUS_UI_TEST_MODE": "1", hold: value]) == nil)
+        }
+        #expect(SearchViewModel.listHold == nil)
     }
     #endif
 
@@ -544,6 +552,15 @@ struct WholeMatchRankingTests {
                     "each row has its keyword snippet")
             #expect(whole.outcome.results.contains { !base.memberKeys.contains($0.id) },
                     "fixture guard: a closest document the list did not hold is listed, its row fetched again")
+            // As the app asks (row L178), the rows fetched again wait for their lines, which a page has cut: the same ones.
+            var byThePage = backend
+            byThePage.leavesLinesToThePage = true
+            let paged = try await byThePage.rankWholeMatch(query: "q", base: base, match: Self.talks,
+                                                           parameters: SearchParameters(), limit: 10).outcome.results
+            #expect(paged.map(\.id) == whole.outcome.results.map(\.id))
+            #expect(paged.map(\.awaitsSnippet) == paged.map { !base.memberKeys.contains($0.id) })
+            let cut = try await service.snippets(for: paged, parameters: Self.talks)
+            #expect(paged.allSatisfy { cut[$0.id] == snippets[$0.id] })
             #expect(whole.ranking == WholeMatchRanking(size: 24, notRanked: 6, closest: 10, isCut: true))
             #expect(Set(whole.matchKeys) == Set(match))
             #expect(whole.outcome.disclosure.rankedWithin == 24)
@@ -866,7 +883,7 @@ private final class WholeMatchEngine: MeaningSearchRunning {
 #if !SWIFT_PACKAGE
 // The iPhone and iPad view model is the app's.
 /// A list cut at its ceiling ranked whole through the iPhone and iPad view model (#1577 lane 6), on a real index of
-/// one document more than the 1,000-row keyword ceiling, with a stand-in engine: the call it makes, what it writes with
+/// 1,001 documents and a view model that lists 1,000, with a stand-in engine: the call it makes, what it writes with
 /// the rows, the keys it keeps, the record, leaving, and a replaced ranking.
 ///
 /// Version history:
@@ -875,6 +892,9 @@ private final class WholeMatchEngine: MeaningSearchRunning {
 @MainActor
 struct WholeMatchViewModelTests {
 
+    /// The most results the fixture's view model lists, one fewer than its documents. The app lists 15,000 (row L178).
+    private static let listLimit = 1_000
+
     /// A view model over 1,001 documents that all hold "containment", and its folder, which the test removes.
     private func makeViewModel() async throws -> (dir: URL, vm: SearchViewModel) {
         let dir = FileManager.default.temporaryDirectory
@@ -882,7 +902,7 @@ struct WholeMatchViewModelTests {
         let volDir = dir.appendingPathComponent("volumes")
         try FileManager.default.createDirectory(at: volDir, withIntermediateDirectories: true)
         var xml = "<?xml version=\"1.0\"?>\n<TEI><text><body>\n"
-        for index in 0...SearchViewModel.searchHardLimit {
+        for index in 0...Self.listLimit {
             xml += "<div type=\"document\" xml:id=\"d\(index)\"><head>\(index + 1). Item</head>"
                 + "<p>The doctrine of containment shaped policy.</p></div>\n"
         }
@@ -893,7 +913,8 @@ struct WholeMatchViewModelTests {
         let pipeline = try IndexingPipeline(fts5Store: fts5, databaseURL: dbURL,
                                             volumesDirectory: volDir, concurrencyLimit: 1)
         try await pipeline.indexVolume("vol1")
-        return (dir, SearchViewModel(searchService: SearchService(fts5Store: fts5, pipeline: pipeline)))
+        return (dir, SearchViewModel(searchService: SearchService(fts5Store: fts5, pipeline: pipeline),
+                                     listLimit: Self.listLimit))
     }
 
     /// The view model with "containment" listed, cut at 1,000 of 1,001, held for a question, and the engine.
@@ -901,10 +922,10 @@ struct WholeMatchViewModelTests {
         let (dir, vm) = try await makeViewModel()
         vm.keywords = "containment"
         await vm.search()
-        try #require(vm.results.count == SearchViewModel.searchHardLimit && vm.totalMatchCount == 1_001,
+        try #require(vm.results.count == Self.listLimit && vm.totalMatchCount == 1_001,
                      "precondition: a list of 1,000 cut from a match of 1,001")
         let engine = WholeMatchEngine()
-        engine.matchKeys = (0...SearchViewModel.searchHardLimit).map { "vol1/d\($0)" }
+        engine.matchKeys = (0...Self.listLimit).map { "vol1/d\($0)" }
         vm.semanticBackend = engine
         let held = try #require(vm.holdBase(meaningAvailable: true))
         try #require(held.ranksWholeMatch)
@@ -923,14 +944,14 @@ struct WholeMatchViewModelTests {
         #expect(engine.calls.count == 1 && engine.reranks == 0, "the whole match is ranked, not the rows held")
         let call = try #require(engine.calls.first)
         #expect(call.query == "how was containment argued" && call.ran.keywords == "containment" && !call.hadKeys)
-        #expect(call.limit == SearchViewModel.searchHardLimit)
+        #expect(call.limit == Self.listLimit)
         #expect(call.gate == nil, "handed the parameters outside the list, whose gate is not the list's rows")
         #expect(vm.executedRoute == .rankedByMeaning(unranked: 0, wholeMatch: WholeMatchRanking(
             size: 1_001, notRanked: 0, closest: 1_000, isCut: true)))
         #expect(vm.resultSetScope.headerDescription == "Closest 1,000 of 1,001 results")
         #expect(vm.results.count == 1_000 && vm.results.first?.semanticScore == 0.9)
         #expect(vm.pinnedBase?.wholeMatch == engine.matchKeys, "the match's keys are kept with the list")
-        #expect(vm.totalMatchCount == 1_001 && vm.lastFetchLimit == SearchViewModel.searchHardLimit)
+        #expect(vm.totalMatchCount == 1_001 && vm.lastFetchLimit == Self.listLimit)
         #expect(vm.lastRenderedExpression?.hasSuffix("; ranked=1001; top=1000; base=keywords:1001:containment") == true,
                 "\(vm.lastRenderedExpression ?? "nil")")
 

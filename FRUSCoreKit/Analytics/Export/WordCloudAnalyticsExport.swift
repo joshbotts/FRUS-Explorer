@@ -705,6 +705,10 @@ public enum WordCloudAnalyticsExport {
 ///   1.0 — 2026-12-22 (row L172): initial implementation
 public struct SavedSearchCut: Equatable, Sendable {
 
+    /// The most of a saved search's results its word cloud counts, and the semantic map places: 1,000. It was the length of
+    /// Search's own list on iPhone and iPad, which row L178 raised to 15,000. This stayed (the owner's answer 862).
+    public static let limit = 1_000
+
     /// How many of the search's results the cloud counts, its first.
     public let counted: Int
     /// How many results the search has.

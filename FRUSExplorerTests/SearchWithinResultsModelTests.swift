@@ -220,7 +220,9 @@ struct SearchWithinResultsModelTests {
         let listScores = Dictionary(uniqueKeysWithValues: LayerFixture.meaningRows.map { ($0.documentId, $0.semanticScore) })
         #expect(vm.results.map(\.semanticScore) == ["d7", "d4", "d1"].map { listScores[$0] ?? nil },
                 "each row keeps the list's score")
-        #expect(vm.results.allSatisfy { $0.snippet.contains("<b>") }, "each row keeps its keyword snippet")
+        // The page's lines, which come with the list: a row off the page has none until its page is shown (row L178).
+        #expect(vm.pagedResults.map(\.documentId) == ["d7", "d4", "d1"])
+        #expect(vm.pagedResults.allSatisfy { $0.snippet.contains("<b>") }, "each row shows its keyword line")
         #expect(vm.executedRoute == .wordsInMatches(base: LayerFixture.count))
         #expect(vm.totalMatchCount == nil, "a capture would read the layer's count back as a total")
         #expect(vm.resultSetScope.headerDescription == "3 of your 10 closest matches contain these words")

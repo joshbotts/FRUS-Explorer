@@ -16,7 +16,7 @@ import XCTest
 
 // MARK: - BulkActionsScreen
 
-/// What the two suites in this file share: the launch on the thirty-document volume, the search
+/// What the suites in this file share: the launch on the thirty-document volume, the search
 /// that lists it, and the selection's controls by identifier (#1576 lane 3).
 ///
 /// Controls are found by identifier, because iOS 27 reorders the XCUI tree and a label query can
@@ -46,8 +46,10 @@ struct BulkActionsScreen {
     static let patience: TimeInterval = 30
 
     /// A launch on the Search tab with the bulk volume and the seeded collection; with `iCloudOff`, as a reader with
-    /// iCloud off sees it (``UITestLaunch/iCloudOffEnvironment``, L152).
-    static func launch(contentSizeCategory: String? = nil, iCloudOff: Bool = false) -> XCUIApplication {
+    /// iCloud off sees it (``UITestLaunch/iCloudOffEnvironment``, L152); and with a list's rest held back `listHold` seconds
+    /// after its first page, where one is given (`UITestListHold`, row L178).
+    static func launch(contentSizeCategory: String? = nil, iCloudOff: Bool = false,
+                       listHold: Int? = nil, listCeiling: Int? = nil) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
@@ -57,6 +59,8 @@ struct BulkActionsScreen {
         app.launchEnvironment["FRUS_UI_TEST_SEED_BULK_VOLUME"] = "1"
         app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = "1"
         if iCloudOff { app.launchEnvironment.merge(UITestLaunch.iCloudOffEnvironment) { _, named in named } }
+        if let listHold { app.launchEnvironment["FRUS_UI_TEST_LIST_HOLD"] = String(listHold) }
+        if let listCeiling { app.launchEnvironment["FRUS_UI_TEST_SEARCH_CEILING"] = String(listCeiling) }
         app.launchArguments = UITestLaunch.arguments(startingOn: .search,
                                                      contentSizeCategory: contentSizeCategory)
         app.launch()
@@ -763,5 +767,209 @@ final class ResultSelectionBarFitTests: XCTestCase {
         app = BulkActionsScreen.launch(contentSizeCategory: category, iCloudOff: true)
         XCTAssertTrue(navigator.select(.search, resolveTimeout: 15).tapped,
                       "Could not open the Search tab, so this suite would read another screen")
+    }
+}
+
+// MARK: - SearchFirstPageScreenTests (row L178)
+
+/// A long list's first page, on iPhone and iPad: what the screen shows and dims until the whole list is in.
+///
+/// ## What this is the only test of
+/// `SearchFirstPageTests` runs the rules in the view model. This suite looks at the screen they give: the rows under
+/// *Searching…* with no count and no page turner, the controls that wait for a list dimmed, and looking it, the sort offered,
+/// and the rows standing where they were when the count comes. On an iPad it opens Facets, which waits for the list too.
+///
+/// ## Fixture
+/// The thirty-document volume: a first page of twenty-five and five more. `FRUS_UI_TEST_LIST_HOLD` reads the five a number
+/// of seconds after the page, where the app reads them at once and shows no first page for so short a list. The hold is
+/// long, because each look is a tree XCTest reads anew, and every wait for its end is longer. For a list that is cut, as one
+/// of more than 15,000 is, `FRUS_UI_TEST_SEARCH_CEILING` lists twenty-eight of the thirty.
+///
+/// ## Devices
+/// An iPhone and an iPad. The test of Facets is the iPad's alone, and skips on an iPhone, whose Facets is a sheet that no
+/// search runs under.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L178): initial implementation
+@MainActor
+final class SearchFirstPageScreenTests: XCTestCase {
+
+    /// How long the rest of the list is held back, in seconds.
+    private static let hold = 30
+
+    private var app: XCUIApplication!
+    private var screen: BulkActionsScreen { BulkActionsScreen(app: app) }
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    override func tearDown() async throws {
+        app?.terminate()
+        app = nil
+    }
+
+    /// Launches the app and runs the search, whose first page then stands for `hold` seconds.
+    ///
+    /// The query's own strip, **MATCH**, comes in a third of a second after the last keystroke and moves the rows down by its
+    /// height, whatever the list is doing. So it's waited for before anything looks at a row's place.
+    ///
+    /// - Parameters:
+    ///   - ceiling: The most results the list holds, or `nil` for the app's own.
+    ///   - hold: How long the rest of the list is held back, in seconds.
+    private func showAFirstPage(ceiling: Int? = nil, hold: Int = SearchFirstPageScreenTests.hold) {
+        app = BulkActionsScreen.launch(listHold: hold, listCeiling: ceiling)
+        XCTAssertTrue(navigator.select(.search, resolveTimeout: 15).tapped,
+                      "Could not open the Search tab, so this suite would read another screen")
+        screen.runTheSearch()
+        XCTAssertTrue(searching.exists, "The first page is up and the header does not say that the search goes on")
+        XCTAssertTrue(app.buttons["Show term detail"].firstMatch.waitForExistence(timeout: BulkActionsScreen.patience),
+                      "The strip that says what the query became never came")
+    }
+
+    private var searching: XCUIElement { app.staticTexts["Searching…"].firstMatch }
+    private var count: XCUIElement { app.staticTexts["30 results"].firstMatch }
+
+    /// The rows in sight, whole: each one's label, and where its top is.
+    ///
+    /// Read from one snapshot of the screen. Asked for one by one, a dozen rows take seconds of the hold. And only those in
+    /// sight, since a list makes a few rows more than it shows, and not always as many.
+    private func rowTops() -> [String: CGFloat] {
+        guard let whole = try? app.snapshot() else { return [:] }
+        var tops: [String: CGFloat] = [:]
+        var stack = [whole]
+        while let element = stack.popLast() {
+            if element.elementType == .button, element.label.contains(BulkActionsScreen.titlePrefix),
+               whole.frame.contains(element.frame) {
+                tops[element.label] = element.frame.minY
+            }
+            stack.append(contentsOf: element.children)
+        }
+        return tops
+    }
+
+    /// Requires every row that was on screen to be where it was.
+    private func assertNoRowMoved(from before: [String: CGFloat], file: StaticString = #filePath, line: UInt = #line) {
+        let after = rowTops()
+        print("[L178] \(before.count) rows before, \(after.count) after; the first at \(before.values.min() ?? -1) and \(after.values.min() ?? -1)")
+        XCTAssertEqual(Set(after.keys), Set(before.keys), "Other rows are on screen", file: file, line: line)
+        for (title, top) in before {
+            XCTAssertEqual(after[title] ?? .nan, top, accuracy: 1, "\(title) moved when the rest of the list arrived", file: file, line: line)
+        }
+    }
+
+    /// How far apart the darkest and the lightest points of a control's picture are, from 0 to 1. It's what a reader tells a
+    /// dimmed glyph by, and `isEnabled` doesn't say it: a glyph with a color of its own is drawn in it, on or off.
+    private func contrast(_ identifier: String) throws -> Double {
+        let picture = try XCTUnwrap(screen.element(identifier).screenshot().image.cgImage, "\(identifier) has no picture")
+        var gray = [UInt8](repeating: 0, count: picture.width * picture.height)
+        gray.withUnsafeMutableBytes { bytes in
+            let context = CGContext(data: bytes.baseAddress, width: picture.width, height: picture.height, bitsPerComponent: 8,
+                                    bytesPerRow: picture.width, space: CGColorSpaceCreateDeviceGray(),
+                                    bitmapInfo: CGImageAlphaInfo.none.rawValue)
+            context?.draw(picture, in: CGRect(x: 0, y: 0, width: picture.width, height: picture.height))
+        }
+        return Double((gray.max() ?? 0) - (gray.min() ?? 0)) / 255
+    }
+
+    /// The page stands under *Searching…*, with what needs the whole list dimmed, until the list is in. Its rows are then
+    /// where they were, under the count, and the controls are back.
+    func testTheFirstPageStandsUntilTheListIsWhole() throws {
+        showAFirstPage()
+        XCTAssertFalse(count.exists, "A count is given before the list is whole")
+        XCTAssertFalse(app.buttons["Next page"].firstMatch.exists, "There is a page to turn to before the list is whole")
+        let page = rowTops()
+        XCTAssertFalse(page.isEmpty)
+        XCTAssertFalse(screen.element("search.actions.examine").isEnabled, "The readings have no list to read yet")
+        XCTAssertFalse(screen.element("search.actions.checklist").isEnabled, "Checklist Mode has no list yet")
+        let dimmed = try contrast("search.actions.examine"), checklist = try contrast("search.actions.checklist")
+        XCTAssertEqual(checklist, dimmed, accuracy: 0.15, "Checklist is off and doesn't look it, beside Examine, which does")
+        XCTAssertTrue(screen.element("search.actions.sort").isEnabled, "An order can be chosen already")
+        XCTAssertTrue(searching.exists, "fixture: the list came before the looks were over, so raise the hold")
+
+        XCTAssertTrue(count.waitForExistence(timeout: Double(Self.hold) + BulkActionsScreen.patience), "The list never came")
+        XCTAssertFalse(searching.exists, "The header still says that the search goes on")
+        assertNoRowMoved(from: page)
+        XCTAssertTrue(app.buttons["Next page"].firstMatch.waitForExistence(timeout: BulkActionsScreen.patience))
+        XCTAssertTrue(screen.element("search.actions.examine").isEnabled && screen.element("search.actions.checklist").isEnabled)
+        let offered = try contrast("search.actions.checklist")
+        print("[L178] contrast: Examine off \(dimmed); Checklist off \(checklist), and on offer \(offered)")
+        XCTAssertGreaterThan(offered, checklist + 0.3, "Checklist is on offer and still looks off")
+    }
+
+    /// What the More menu does with a whole list is off over the first page, and comes on as the list does.
+    ///
+    /// The menu stays open from the one to the other, so that nothing has to close it. Under iOS 27 a touch outside an open menu
+    /// closes it and goes on: on a row it opened the document, and on the header's words the link just under them.
+    func testTheMoreMenuWaitsForTheWholeList() throws {
+        showAFirstPage()
+        screen.element("search.actions.more").tap()
+        let save = app.buttons["Save as Working Corpus…"].firstMatch, select = app.buttons["Select Results"].firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: BulkActionsScreen.patience), "The More menu has no Save as Working Corpus…")
+        XCTAssertFalse(save.isEnabled || select.isEnabled, "The More menu offers a list that isn't whole")
+        let comesOn = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: save)
+        XCTAssertEqual(XCTWaiter.wait(for: [comesOn], timeout: Double(Self.hold) + BulkActionsScreen.patience), .completed,
+                       "Save as Working Corpus… never comes on")
+        XCTAssertTrue(select.isEnabled, "Select Results stays off over a whole list")
+    }
+
+    /// Facets stands beside the list on an iPad, so a search can run while it's open. Over the first page it's out of sight and
+    /// out of reach, behind a progress indicator, since what it says is of the last search's list. It comes back with the new one.
+    func testFacetsWaitForTheWholeList() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad-only: an iPhone's Facets is a sheet that no search runs under")
+        let hold = 12
+        showAFirstPage(hold: hold)
+        XCTAssertTrue(count.waitForExistence(timeout: Double(hold) + BulkActionsScreen.patience), "The list never came")
+        screen.element("search.actions.examine").tap()
+        let facets = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Facets")).firstMatch
+        XCTAssertTrue(facets.waitForExistence(timeout: BulkActionsScreen.patience), "The Examine menu has no Facets")
+        facets.tap()
+        let years = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Years")).firstMatch
+        XCTAssertTrue(years.waitForExistence(timeout: BulkActionsScreen.patience) && years.isHittable, "Facets did not open")
+
+        let field = app.searchFields.firstMatch
+        field.tap()
+        field.typeText("\n")
+        XCTAssertTrue(searching.waitForExistence(timeout: BulkActionsScreen.patience), "The same search again shows no first page")
+        XCTAssertFalse(years.isHittable, "Facets offers the last search's sections over a first page")
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.name = "Facets over a first page"
+        picture.lifetime = .keepAlways
+        add(picture)
+        XCTAssertTrue(searching.exists, "fixture: the list came before the looks were over, so raise the hold")
+
+        XCTAssertTrue(count.waitForExistence(timeout: Double(hold) + BulkActionsScreen.patience), "The list never came")
+        XCTAssertTrue(years.isHittable, "Facets did not come back with the list")
+    }
+
+    /// A list cut at its limit gets a line of advice under its count. The line's place is kept over the first page, empty, so
+    /// that no row moves under a finger when it comes.
+    func testNoRowMovesWhenAListThatWasCutArrives() throws {
+        showAFirstPage(ceiling: 28)
+        let advice = app.staticTexts["Add more keywords or filters to see more specific results."].firstMatch
+        let cut = app.staticTexts["28 loaded · 30 total"].firstMatch
+        XCTAssertFalse(advice.exists || cut.exists, "The header says what isn't so yet")
+        let page = rowTops()
+        XCTAssertFalse(page.isEmpty)
+        XCTAssertTrue(searching.exists, "fixture: the list came before the looks were over, so raise the hold")
+
+        XCTAssertTrue(cut.waitForExistence(timeout: Double(Self.hold) + BulkActionsScreen.patience), "The list never came")
+        XCTAssertTrue(advice.exists, "A list that was cut comes with no advice")
+        assertNoRowMoved(from: page)
+    }
+
+    /// A date order chosen over a first page puts it away, and the whole list comes in that order.
+    func testADateOrderPutsTheFirstPageAway() throws {
+        showAFirstPage()
+        screen.element("search.actions.sort").tap()
+        let byDate = app.buttons["Date ↑"].firstMatch
+        XCTAssertTrue(byDate.waitForExistence(timeout: BulkActionsScreen.patience), "The Sort menu has no Date ↑")
+        byDate.tap()
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 0"), object: screen.rows)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: BulkActionsScreen.patience), .completed,
+                       "The page of best matches is still up under a date order")
+        XCTAssertTrue(count.waitForExistence(timeout: Double(Self.hold) + BulkActionsScreen.patience), "The list never came")
+        XCTAssertFalse(rowTops().isEmpty)
     }
 }

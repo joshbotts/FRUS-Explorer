@@ -374,13 +374,13 @@ public struct PinnedResultBase: Sendable {
                    uniquingKeysWith: { first, _ in first })
     }
 
-    /// Whether the base's fetch stopped short of the whole match: a keyword list at its ceiling, or
-    /// one whose total is larger than what it loaded. A Meaning list never is (#1595).
+    /// Whether the base's fetch stopped short of the whole match: a keyword list whose total is larger than what it
+    /// loaded or, with no total, one that filled its ceiling (``ResultSetScope/didHitFetchLimit``'s rule). A Meaning
+    /// list never is (#1595).
     public var wasCut: Bool {
         guard kind != .meaning else { return false }
-        if rows.count >= fetchLimit { return true }
         if let totalMatchCount { return totalMatchCount > rows.count }
-        return false
+        return rows.count >= fetchLimit
     }
 
     // MARK: - The row that names the base
@@ -989,7 +989,7 @@ public enum ExecutedSearchRoute: Equatable, Sendable {
 /// What a question ranked when the list it ranked had been cut at its ceiling (#1577 lane 6), for the sentences
 /// that describe the rows.
 ///
-/// A keyword list or a browse held at its ceiling (1,000 rows on iPhone and iPad, 7,500 on the Mac) is the
+/// A keyword list or a browse held at its ceiling (15,000 rows since row L178) is the
 /// highest-scoring slice of a larger match. Lane 4 ranked the slice. Since lane 6 the question ranks the whole
 /// match and lists the closest rows up to the ceiling, so the header names the match the rows were chosen from as
 /// well as the rows: "Closest 1,000 of 35,275 results". A ranking that could list every document of the match, a
@@ -1134,7 +1134,8 @@ extension SearchResult {
             userTagIds: userTagIds,
             isEditorialNote: isEditorialNote,
             isFrontMatter: isFrontMatter,
-            indexedClassification: indexedClassification)
+            indexedClassification: indexedClassification,
+            awaitsSnippet: awaitsSnippet)
     }
 }
 
@@ -1176,6 +1177,38 @@ extension SearchResult {
             userTagIds: tagIds.map(\.uuidString).sorted(),
             isEditorialNote: isEditorialNote,
             isFrontMatter: isFrontMatter,
-            indexedClassification: indexedClassification)
+            indexedClassification: indexedClassification,
+            awaitsSnippet: awaitsSnippet)
+    }
+}
+
+// MARK: - A row with its lines
+
+extension SearchResult {
+
+    /// This result with its lines cut and nothing else changed (row L178).
+    ///
+    /// - Parameter snippet: The lines, from `SearchService.snippets(for:parameters:)`.
+    /// - Returns: The same result, which no longer awaits them.
+    public func replacingSnippet(_ snippet: String) -> SearchResult {
+        SearchResult(
+            documentId: documentId,
+            volumeId: volumeId,
+            documentNumber: documentNumber,
+            header: header,
+            dateline: dateline,
+            dateISO: dateISO,
+            dateISOMax: dateISOMax,
+            datePrecision: datePrecision,
+            sourceNote: sourceNote,
+            snippet: snippet,
+            bm25Score: bm25Score,
+            semanticScore: semanticScore,
+            subjectTagIds: subjectTagIds,
+            userTagIds: userTagIds,
+            isEditorialNote: isEditorialNote,
+            isFrontMatter: isFrontMatter,
+            indexedClassification: indexedClassification,
+            awaitsSnippet: false)
     }
 }

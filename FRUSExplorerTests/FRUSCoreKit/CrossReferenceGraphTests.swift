@@ -2561,14 +2561,20 @@ struct CrossReferenceGraphCaptureTests {
         #expect(taken.pageCount == 1)
     }
 
-    @Test("A working corpus keeps the first 7,500 documents and says so before the save")
+    @Test("A working corpus keeps the first 15,000 documents and says so before the save")
     func boundsAWorkingCorpusAndSaysSo() {
-        let keys = (0..<7_501).map { "v/d\($0)" }
+        let keys = (0..<15_001).map { "v/d\($0)" }
         let capture = WorkingCorpusCapture(name: "N", keys: keys + ["v/d0"], sourceDescription: "Source")
-        #expect(capture.documentKeys == Array(keys.prefix(7_500)))
-        #expect(capture.total == 7_501, "a key given twice counts once")
+        #expect(capture.documentKeys == Array(keys.prefix(15_000)))
+        #expect(capture.total == 15_001, "a key given twice counts once")
         #expect(capture.isTruncated)
-        #expect(capture.truncationLine(locale: Self.english) == "Saving the first 7,500 of 7,501.")
+        #expect(capture.truncationLine(locale: Self.english) == "Saving the first 15,000 of 15,001.")
+        // Exactly as many, and one fewer, are kept whole and say nothing.
+        for count in [14_999, 15_000] {
+            let fits = WorkingCorpusCapture(name: "N", keys: Array(keys.prefix(count)), sourceDescription: "Source")
+            #expect(fits.documentKeys.count == count && !fits.isTruncated)
+            #expect(fits.truncationLine(locale: Self.english) == nil)
+        }
         let whole = WorkingCorpusCapture(name: "N", keys: ["v/d1", "w/d2"], sourceDescription: "Source")
         #expect(!whole.isTruncated)
         #expect(whole.truncationLine(locale: Self.english) == nil)

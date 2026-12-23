@@ -408,6 +408,24 @@ struct WorkingCorpusRulesTests {
         #expect(resolver.resolve(documentKeys: ["v1/d1", "v3/d2"]).isComplete)
     }
 
+    /// Row L178 reads a key's volume where it stands and asks about each volume once. The answers are those of the plain
+    /// reading it replaced: split at the slash, and looked up a key at a time.
+    @Test("A corpus of many volumes resolves as it would a key at a time, and so does a key of no shape")
+    func resolvesAsAKeyAtATimeWould() {
+        let volumes = (0..<40).map { "frus19\(40 + $0)v\($0)" }
+        let resolver = WorkingCorpusResolver(indexedVolumeIds: Set(volumes.enumerated().filter { $0.offset % 3 != 0 }.map(\.element)))
+        var keys = (0..<2_000).map { "\(volumes[($0 * 17) % 40])/d\($0 % 300)" }
+        keys += ["", "/", "/d1", "frus1941v1", "frus1941v1/", "//frus1941v1/d2", "frus1941v1/d1/x", "é/d1", "e\u{301}/d2"]
+        var indexed: [String] = [], missing: Set<String> = []
+        for key in keys {
+            guard let volume = key.split(separator: "/").first.map(String.init) else { continue }
+            if resolver.indexedVolumeIds.contains(volume) { indexed.append(key) } else { missing.insert(volume) }
+        }
+        let resolution = resolver.resolve(documentKeys: keys)
+        #expect(resolution.indexedKeys == indexed && !indexed.isEmpty)
+        #expect(resolution.missingVolumeIds == missing.sorted() && resolution.totalCount == keys.count)
+    }
+
     @Test("The gate intersects what was asked for, and an empty intersection stays an empty array")
     func gate() {
         #expect(DocumentScopeGate.combine(corpus: nil, projectGate: nil) == nil)

@@ -1502,8 +1502,8 @@ struct WordCloudView: View {
     /// Three tiers rather than two: the corpus is the one that takes minutes and is worth warning
     /// about explicitly; a subseries is heavy enough to deserve more than "building"; everything
     /// else is quick and should not be made to sound slow. A working corpus can hold as many
-    /// documents as a large subseries (L65): measured at its budget of 7,500, its count took 19 s
-    /// on the Mac and 136 s in the iPhone 17 simulator, so it is told as a subseries is.
+    /// documents as a large subseries (L65): of 7,500 documents, its count took 19 s on the Mac and 136 s in
+    /// the iPhone 17 simulator, and 15,000 (row L178) take twice as long, so it is told as a subseries is.
     ///
     /// A range of dates counts every document dated in it, so a long one is warned about as the corpus
     /// is (row L172): over the full library, 1961 to 1963 took 83 s on the Mac and 107 s in the iPhone 17

@@ -490,7 +490,8 @@ struct ChecklistStripTests {
                                            in: mac)
         #expect(keyword.contains("settleChecklist(for: ChecklistAnchor(query: query, parameters: params))"))
         let settleAt = try #require(keyword.range(of: "settleChecklist(for:"))
-        let fetchAt = try #require(keyword.range(of: "service.search(parameters: frozenParams"))
+        // The list, its first page and its count, in one call since row L178.
+        let fetchAt = try #require(keyword.range(of: "service.fetchList(parameters: frozenParams"))
         let paramsAt = try #require(keyword.range(of: "params.keywords = query.isEmpty ? nil : query"))
         #expect(paramsAt.upperBound < settleAt.lowerBound, "the anchor is built after the parameters are")
         #expect(settleAt.upperBound < fetchAt.lowerBound, "and before the search is sent")

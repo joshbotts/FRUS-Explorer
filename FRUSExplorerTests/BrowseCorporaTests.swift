@@ -74,6 +74,21 @@ struct BrowseCorporaTests {
         #expect(ordered.map(\.documentId) == ["dA", "dZ"])
     }
 
+    /// The documents of one day go by number, 9 before 10 (row L178, the owner's answer 856), and so do a volume's
+    /// documents before their dates are read, all of which stand at the volume's own first date.
+    @Test func orderedListsOneDaysDocumentsByNumber() {
+        let refs = ["d100", "d9", "d10", "d2", "d9a", "appendix"].map {
+            CorporaAxis.DocumentRef(key: "v/\($0)", volumeId: "v", documentId: $0)
+        }
+        // By the text of their ids: appendix, d10, d100, d2, d9, d9a.
+        let byNumber = ["appendix", "d2", "d9", "d9a", "d10", "d100"]
+        #expect(CorporaAxis.ordered(refs, dates: [:], volumeEarliest: "1950-01-01").map(\.documentId) == byNumber)
+        #expect(CorporaAxis.ordered(refs, dates: [:], volumeEarliest: nil).map(\.documentId) == byNumber)
+        // A document of an earlier day still comes first.
+        #expect(CorporaAxis.ordered(refs, dates: ["v/d100": "1949-12-31"], volumeEarliest: "1950-01-01").map(\.documentId)
+                == ["d100", "appendix", "d2", "d9", "d9a", "d10"])
+    }
+
     @Test func datelessDocumentsSinkBehindDatedOnes() {
         let refs = [
             CorporaAxis.DocumentRef(key: "v/dA", volumeId: "v", documentId: "dA"),

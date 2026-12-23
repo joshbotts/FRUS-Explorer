@@ -1768,7 +1768,7 @@ struct SemanticMapSurfaceTests {
         let result = SemanticMapPicking.LassoResult(
             documentKeys: (0..<capped.rows.count).map { "v/d\($0)" },
             total: capped.total, regionNames: [])
-        #expect(result.isTruncated, "a capture that kept 7,500 of 314,483 is truncated")
+        #expect(result.isTruncated, "a capture that kept 15,000 of 314,483 is truncated")
 
         // And a capture inside the limit must NOT claim truncation — `wasTruncatedAtCapture` is a
         // three-state read where a wrong `true` is as misleading as a wrong `false`.

@@ -135,9 +135,9 @@ enum WordCloudLoader {
     /// Whether a count of `scope` tells the reader how far it has come: every scope kept on disk, and a working corpus.
     ///
     /// A working corpus is held in memory and not on disk, as a collection is, and reports its progress as a subseries
-    /// does (L65): a corpus at the record's budget of 7,500 documents (1945's first 7,500 by date, on a full index at
-    /// version 76) counted in 19 s on the Mac and in 136 s in the iPhone 17 simulator, long enough to want the bar. The
-    /// plan's L65 record has the measurement. The series' own count always reports its progress.
+    /// does (L65): one of 7,500 documents (1945's first 7,500 by date, on a full index at
+    /// version 76) counted in 19 s on the Mac and in 136 s in the iPhone 17 simulator, long enough to want the bar. A corpus
+    /// can hold 15,000 since row L178, and takes longer still. The series' own count always reports its progress.
     static func reportsProgress(_ scope: WordCloudScope) -> Bool {
         if case .workingCorpus = scope { return true }
         return keepsOnDisk(scope)

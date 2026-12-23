@@ -219,7 +219,7 @@ struct ExamineMenuAuditTests {
         let bar = try Self.declaration("private var searchActionsBar: some View {", in: source)
         for (menu, items, gate) in [
             ("private var examineMenu: some View {", "examineMenuItems", "!examineOffered && !showFacetSheet"),
-            ("private var sortMenu: some View {", "sortMenuItems", "vm.results.isEmpty"),
+            ("private var sortMenu: some View {", "sortMenuItems", "!sortOffered"),
         ] {
             let declaration = try Self.declaration(menu, in: source)
             #expect(declaration.contains(".disabled(\(gate))"), "`\(menu)` is no longer off by `\(gate)`")
@@ -313,8 +313,11 @@ struct ExamineMenuAuditTests {
     func saveKeepsItsGate() throws {
         let source = try Self.source("FRUSExplorer/Search/SearchView.swift")
         let more = try Self.declaration("private var moreMenuItems: some View {", in: source)
-        #expect(more.contains(".disabled(vm.displayedResults.isEmpty)"),
-                "Save must gate on displayedResults, not results — it captures what is retained")
+        #expect(more.contains(".disabled(vm.displayedResults.isEmpty || vm.isSearching)"),
+                """
+                Save must gate on displayedResults, not results — it captures what is retained — and on no search running \
+                (row L178), while the rows it would save are another search's.
+                """)
     }
 
     // MARK: - The glyph

@@ -426,7 +426,7 @@ public struct ProvenanceCoverage: Sendable, Equatable {
 /// ## Computed over the match, never over the page
 /// Decision R-1-2: facets describe the **whole match**, not the fetched page and not the
 /// checklist-filtered subset. Otherwise the denominator shifts under the researcher as they
-/// triage. The result list is separately capped (1,000 iOS / 7,500 macOS) while these counts
+/// triage. The result list is separately capped (15,000) while these counts
 /// are not, which is a difference surfaces must state rather than smooth over.
 ///
 /// Version history:

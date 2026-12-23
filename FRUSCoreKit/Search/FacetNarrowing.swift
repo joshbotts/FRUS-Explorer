@@ -19,12 +19,12 @@ import Foundation
 /// type (`documentTypeFilter`) — and two of those already read back in the macOS filter row
 /// for free, because that row is driven from the same parameters.
 
-/// ## Subjects adds a field, deliberately, and the reason is a hard limit
+/// ## Subjects adds a field, deliberately, and the reason is its size
 /// #308's section is the one exception, and it is not a relaxation of the rule so much as a case
 /// the rule did not anticipate. The obvious existing-field route is `documentIds`: resolve the
-/// bucket to its documents and pass them in. That works up to a point and then stops working —
-/// `documentIds` binds one SQL parameter per id, SQLite's `SQLITE_MAX_VARIABLE_NUMBER` is 32,766,
-/// and the largest bucket (*Warfare · General*) holds 65,958 documents. The break would show up
+/// bucket to its documents and pass them in. But `documentIds` binds one SQL parameter per id, and the
+/// largest bucket (*Warfare · General*) holds 65,958 documents. The app's systems take 500,000 in a
+/// statement, and SQLite's own default, which a server may have, is 32,766: there it would fail,
 /// only on broad searches over big buckets, which is precisely what a facet is for. So
 /// `subjectBucket` is a real predicate: one integer, constant cost at any bucket size. The
 /// no-disagreement property the rule protects is preserved the same way the others get it — the

@@ -572,7 +572,7 @@ struct SavedSearchCloudTests {
                 return (loaded.result.documentCount, loaded.searchCut)
             }
             let cut = try await cloud(.savedSearch(id: long.id))
-            #expect(cut.documents == SearchViewModel.searchHardLimit)
+            #expect(cut.documents == SavedSearchCut.limit)
             #expect(cut.cut == SavedSearchCut(counted: 1_000, total: 5_000))
             let whole = try await cloud(.savedSearch(id: short.id))
             #expect(whole.documents == 20 && whole.cut == nil)

@@ -23,6 +23,7 @@ import Foundation
 /// Version history:
 ///   1.0 — 2026-11-24: FRUS Explorer Light's S27a — the engine's initialiser and its three rendered expressions as
 ///          they were, over the kit's
+///   1.1 — 2026-12-23 (row L178): the engine leaves a page's lines to the view models
 extension SemanticSearchBackend {
 
     /// Creates the engine over the app's manifest store.
@@ -37,6 +38,8 @@ extension SemanticSearchBackend {
         self.init(searcher: searcher, searchService: searchService,
                   manifestEntry: { manifestStore.entry(forVolumeId: $0) },
                   indexedVolumeIds: indexedVolumeIds)
+        // The view models cut a page's lines when it's shown (row L178).
+        leavesLinesToThePage = true
     }
 
     /// What a Meaning search records as its rendered expression, naming the bundled generation's model
