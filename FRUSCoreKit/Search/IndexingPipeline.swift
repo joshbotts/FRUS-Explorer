@@ -721,14 +721,14 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///  5.06 — 2026-12-22 (plan of record row L173, the owner's answer 830): `vacuumIndex()` writes the log back and
 ///         empties it, or the smaller index was in the log alone, and the file kept its size and what was deleted
 ///         from it. No index version
-///  5.07 — 2026-12-22 (plan of record row L172, the owner's answer 747): `datesByDocumentKey(_:)`,
+///  5.07 — 2026-12-22 (plan of record row L168): `printedDate(from:)`, what a document's own `<date>` says of the hour, for
+///         a document dated on a day the presidency changed (`PresidentialHandovers`). Nothing stored changes
+///  5.08 — 2026-12-22 (plan of record row L172, the owner's answer 747): `datesByDocumentKey(_:)`,
 ///         `dateMetadataByDocumentKey(_:)`, `documentSourcesByKey(_:)` and `externalCitationsByKey(_:)` find each
 ///         document by its table's key, where they read the whole table for every batch. The rows are the same, but that a
 ///         document asked for twice no longer has its citations twice when the two fall in different batches.
 ///         `textsFoundAlone(among:userContentMatch:corpusMatch:exactTerms:corpusColumns:)` (the owner's answer 823) says
 ///         which results a reader's own note or summary found alone
-///  5.08 — 2026-12-22 (plan of record row L168): `printedDate(from:)`, what a document's own `<date>` says of the hour, for
-///         a document dated on a day the presidency changed (`PresidentialHandovers`). Nothing stored changes
 ///  5.09 — 2026-12-23 (plan of record row L175, the owner's answer 820): `canShow(_:of:)`, whether the index has a volume's
 ///         list of persons or of sources, which a pass stores last. No index version
 public actor IndexingPipeline {

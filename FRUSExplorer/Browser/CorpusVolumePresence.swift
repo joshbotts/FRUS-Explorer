@@ -136,6 +136,8 @@ enum CorpusVolumePagePhase: Equatable, Sendable {
 ///   1.0 — L132 (#2230): initial implementation
 ///   1.1 — L162: an update the index has taken in is read again (#2312), and a cancelled download takes the
 ///          page off "Downloading…" (#2313)
+///   1.2 — row L172 (the owner's answer 857): ``afterAPass(over:onPageOf:withCardUp:)``, which keeps the page's card up
+///          when another volume finishes
 enum CorpusVolumePageFollow: Equatable, Sendable {
     /// Nothing changes on the page.
     case nothing
@@ -187,6 +189,32 @@ enum CorpusVolumePageFollow: Equatable, Sendable {
             let wasRead = new.finishedPasses != old.finishedPasses || !old.isIndexed
             return new.isIndexed && wasRead ? .reloadContents : .nothing
         }
+    }
+
+    /// What the page does when an indexing pass ends while it is in its indexing phase.
+    enum PassEnd: Equatable, Sendable {
+        /// The pass was over the page's volume: its summary card comes up.
+        case showCard
+        /// It was over another, or gave no figures, and the page has no card up: it shows its volume's contents.
+        case loadContents
+        /// The page's card is up. It loads the contents itself when it goes.
+        case nothing
+    }
+
+    /// What the page does when a pass ends while it is in its indexing phase, which it stays in while its card is up.
+    ///
+    /// The app keeps the figures of one volume at a time, the last to finish. So a second volume that finishes within the
+    /// card's six seconds reads as a pass that was not the page's, and until row L172 the page loaded its contents then,
+    /// which took the card away.
+    ///
+    /// - Parameters:
+    ///   - finished: The volume whose figures the app holds, or `nil` where it holds none.
+    ///   - volumeId: The page's own volume.
+    ///   - hasCard: Whether the page's card is up.
+    /// - Returns: What the page does.
+    static func afterAPass(over finished: String?, onPageOf volumeId: String, withCardUp hasCard: Bool) -> PassEnd {
+        if finished == volumeId { return .showCard }
+        return hasCard ? .nothing : .loadContents
     }
 
     /// Whether the page opens the volume again after asking for its download, because nothing is coming:

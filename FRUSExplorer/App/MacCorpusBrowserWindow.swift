@@ -1611,11 +1611,11 @@ private struct CorpusVolumeDetailView: View {
             if let progress, progress.volumeId == volume.volumeId {
                 liveProgress = progress
             } else if progress == nil {
-                // Indexing ended — show the summary card if it was our volume, else load directly.
-                if let finished = appState.completedIndexingMetadata, finished.volumeId == volume.volumeId {
-                    summary = finished
-                } else {
-                    Task { await loadStructure() }
+                switch CorpusVolumePageFollow.afterAPass(over: appState.completedIndexingMetadata?.volumeId,
+                                                         onPageOf: volume.volumeId, withCardUp: summary != nil) {
+                case .showCard: summary = appState.completedIndexingMetadata
+                case .loadContents: Task { await loadStructure() }
+                case .nothing: break
                 }
             }
         }

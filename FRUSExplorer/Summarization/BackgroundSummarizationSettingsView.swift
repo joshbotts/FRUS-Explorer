@@ -279,8 +279,8 @@ struct BackgroundSummarizationSettingsView: View {
     private func countSelectedSearch() async {
         savedSearchTotal = nil
         guard let id = selectedSavedSearchId, let search = allSavedSearches.first(where: { $0.id == id }) else { return }
-        let total = await BatchSavedSearch.total(of: search.searchParameters, in: appState.searchService,
-                                                 people: appState.personMentionStore)
+        let total = await BatchSavedSearch.total(
+            of: search.searchParameters.findingPerson(using: appState.personMentionStore), in: appState.searchService)
         if !Task.isCancelled { savedSearchTotal = total }
     }
 
