@@ -240,7 +240,7 @@ public enum ParisPeaceRecords {
 
     /// The series that answers an Archives Visit's target of the Commission's file (L72): ``series``, the General
     /// Records, as the packet names a resolved series, so the target's records line reads "RG 256 · General Records ·
-    /// NAID 638859".
+    /// NAID 638859 · 1918–1931".
     public static let generalRecordsResolution = ArchivalResolution(
         naId: series.naId, catalogURL: "https://catalog.archives.gov/id/\(series.naId)", title: series.title,
         recordGroup: "256", matchType: "manual", hmsMlrEntryNumbers: nil, levelOfDescription: "series",

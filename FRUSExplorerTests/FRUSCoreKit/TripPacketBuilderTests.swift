@@ -1525,7 +1525,7 @@ struct TripPacketBuilderTests {
         #expect(target.form.rawValue == "parisPeaceConference")
         #expect(target.drawnFrom.count == 2)
         #expect(target.resolution?.naId == "638859" && target.resolution?.recordGroup == "256")
-        #expect(target.recordsLine?.contains("General Records") == true, "\(target.recordsLine ?? "no records line")")
+        #expect(target.recordsLine == "RG 256 · General Records · NAID 638859 · 1918–1931")
         #expect(byKey["class|861.00"]?.label == "Central Decimal File 861.00")
         let rows = TripPacketExporter(model: model, projectName: "Paris").targetRows(target).joined(separator: "\n")
         #expect(rows.contains("638858") && rows.contains("M820"), "\(rows)")
@@ -1551,6 +1551,26 @@ struct TripPacketBuilderTests {
         #expect(target.form.rawValue == "numericalFileCase")
         #expect(target.drawnFrom.count == 2)
         #expect(target.resolution?.naId == "654171")
+        // The whole line, which gave the years twice once the series' facts had them (row L175). 2,431 documents of 1907 to 1911
+        // have such a target.
+        #expect(target.recordsLine == "RG 59 · Numerical File, 1906–1910 · NAID 654171")
+        #expect(model.groups.map(\.recordsLine) == [target.recordsLine], "a group's line is the target's")
+    }
+
+    /// The years are left off only where the title ends with them. A host that has no facts for the series gives none, and the title
+    /// still has its own.
+    @MainActor
+    @Test("A records line gives a series' years once")
+    func recordsLineGivesTheYearsOnce() {
+        let numerical = TripPacketBuilder.numericalFileResolution
+        let line = "RG 59 · Numerical File, 1906–1910 · NAID 654171"
+        #expect(TripPacketModel.recordsLine(resolution: numerical, seriesYears: "1906–1910") == line)
+        #expect(TripPacketModel.recordsLine(resolution: numerical, seriesYears: nil) == line)
+        // Years other than the title's are worth saying, and so are those of a title that has none.
+        #expect(TripPacketModel.recordsLine(resolution: numerical, seriesYears: "1906–1912") == line + " · 1906–1912")
+        #expect(TripPacketModel.recordsLine(resolution: ParisPeaceRecords.generalRecordsResolution, seriesYears: "1918–1931")
+                == "RG 256 · General Records · NAID 638859 · 1918–1931")
+        #expect(TripPacketModel.recordsLine(resolution: nil, seriesYears: "1906–1910") == nil)
     }
 
     /// A plan row stored on a class's old spelling answers for the class's one spelling (L72, the owner's answer of

@@ -272,20 +272,10 @@ public struct TripPacketModel: Equatable, Sendable {
         public var canHeadChapter: Bool { facility.chapterHeading != nil }
 
         /// A3's four-field records line — RG · entry · series title · NAID — or `nil`
-        /// when the citation resolved to no series. Composed here so chapter 2 and
-        /// chapter 3 cannot format the same fields differently.
+        /// when the citation resolved to no series. ``TripPacketModel/recordsLine(resolution:seriesYears:)``
+        /// composes it, so no two surfaces can format the same fields differently.
         public var recordsLine: String? {
-            guard let resolution else { return nil }
-            var parts: [String] = []
-            if let rg = resolution.recordGroup { parts.append("RG \(rg)") }
-            let entries = resolution.seriesHmsMlrEntryNumbers ?? resolution.hmsMlrEntryNumbers
-            if let entries, !entries.isEmpty {
-                parts.append("Entry \(entries.joined(separator: ", "))")
-            }
-            parts.append(resolution.displaySeriesTitle ?? resolution.title)
-            parts.append("NAID \(resolution.seriesNaId ?? resolution.naId)")
-            if let seriesYears { parts.append(seriesYears) }
-            return parts.joined(separator: " · ")
+            TripPacketModel.recordsLine(resolution: resolution, seriesYears: seriesYears)
         }
     }
 
@@ -849,6 +839,10 @@ public struct TripPacketModel: Equatable, Sendable {
 
     /// A3's four-field records line, shared by ``Group`` and ``Target`` so no surface can
     /// compose the same fields differently.
+    ///
+    /// It closes with the series' years, but not where the title already does: the Numerical File's is
+    /// `Numerical File, 1906–1910`, and its line would give the years twice since the facts have them (index version 81,
+    /// row L175). The title keeps them, since they'd be lost wherever a host has no facts for the series.
     public static func recordsLine(resolution: ArchivalResolution?, seriesYears: String?) -> String? {
         guard let resolution else { return nil }
         var parts: [String] = []
@@ -857,9 +851,10 @@ public struct TripPacketModel: Equatable, Sendable {
         if let entries, !entries.isEmpty {
             parts.append("Entry \(entries.joined(separator: ", "))")
         }
-        parts.append(resolution.displaySeriesTitle ?? resolution.title)
+        let title = resolution.displaySeriesTitle ?? resolution.title
+        parts.append(title)
         parts.append("NAID \(resolution.seriesNaId ?? resolution.naId)")
-        if let seriesYears { parts.append(seriesYears) }
+        if let seriesYears, !title.hasSuffix(" " + seriesYears) { parts.append(seriesYears) }
         return parts.joined(separator: " · ")
     }
 
