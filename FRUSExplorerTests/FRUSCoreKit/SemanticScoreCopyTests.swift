@@ -109,7 +109,7 @@ struct SemanticScoreCopyTests {
                                        showsAPercentage: rows())
         _ = SemanticScoreCopy.listNote(inMeaningMode: true, route: .meaning, page: 2, rankedWithin: nil,
                                        showsAPercentage: rows())
-        #expect(asked == 0, "the Mac's keyword list, of up to 7,500 rows, is read at every redraw for a line it never shows")
+        #expect(asked == 0, "the Mac's keyword list, of up to 15,000 rows, is read at every redraw for a line it never shows")
     }
 
     @Test("The caption under an empty keyword search says it after how the matches are ranked")

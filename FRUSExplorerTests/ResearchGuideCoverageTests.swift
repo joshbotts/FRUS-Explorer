@@ -136,7 +136,7 @@ struct ResearchGuideCoverageTests {
             let manual = try Self.source(path)
             #expect(manual.contains("method appendix"),
                     "\(path) never mentions the method appendix")
-            #expect(manual.contains("count_basis") || manual.contains("at least 7,500"),
+            #expect(manual.contains("count_basis") || manual.contains("at least 15,000"),
                     """
                     \(path) documents the query log without the floor-versus-total rule. That rule \
                     is the whole reason the export is trustworthy; omitting it invites a reader to \

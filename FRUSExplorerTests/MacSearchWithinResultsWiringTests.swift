@@ -554,7 +554,7 @@ struct MacSearchWithinResultsWiringTests {
 
     // MARK: A list cut at its ceiling (#1577 lane 6)
 
-    /// A question over a list held at its 7,500-row ceiling ranks the list's whole match, as on iPhone and iPad, where
+    /// A question over a list held at its ceiling ranks the list's whole match, as on iPhone and iPad, where
     /// `WholeMatchViewModelTests` runs the twin: the branch is the held list's own rule, the ranking is handed the
     /// parameters outside the list and its ceiling, its rows are written with the ranking's route and the list keeps the
     /// match's keys, and the trail signs the set ranked inside. The toolbar's help says so over a cut list.
