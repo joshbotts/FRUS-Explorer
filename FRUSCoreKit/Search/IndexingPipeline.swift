@@ -729,6 +729,11 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         document asked for twice no longer has its citations twice when the two fall in different batches.
 ///         `textsFoundAlone(among:userContentMatch:corpusMatch:exactTerms:corpusColumns:)` (the owner's answer 823) says
 ///         which results a reader's own note or summary found alone
+///  5.08 — 2026-12-22 (plan of record row L170, #2321, the owner's answer 726): a phrase stops at both ends of a document's
+///         heading. `corpusHalf(_:)` finds the documents that hold one only across an end (`PhraseAcrossHeading`) and asks
+///         them again without it, for a search's rows, count, keys, facets and tag counts alike. Nothing stored changes
+///  5.09 — 2026-12-22 (L170, the owner's answer 822): *Documents only* leaves out front matter that a volume's editors wrote,
+///         and the Document type facet counts it apart (`ResultSetFacets.editorsFrontMatterCount`)
 ///  5.10 — 2026-12-23 (plan of record row L178, the owner's answer 856): a search with filters and no words, such as
 ///         Find all mentions of a person, lists its documents by volume and number, 9 before 10, where it went by the
 ///         text of their ids (`documentNumberOrderSQL(of:)`). No index version
@@ -2210,6 +2215,10 @@ public actor IndexingPipeline {
     ///     (`POL S VIET`).
     public static let currentDateIndexVersion: Int = 81
 
+    /// The first index version that tells front matter which is a historical text from a page the volume's editors wrote
+    /// (`DocumentCacheRow.frontMatterMark`), as *Documents only* needs (the owner's answer 822).
+    public static let historicalFrontMatterIndexVersion = 81
+
     /// UserDefaults key under which the installed date-index version is persisted.
     public static let dateIndexVersionKey = "frusExplorer.dateIndexVersion"
 
@@ -3208,6 +3217,7 @@ public actor IndexingPipeline {
             }
         }
         Self.registerExactWordFunction(h)
+        PhraseAcrossHeading.register(on: h)
         SearchStatementStop.install(on: h)
         auxDb = h
 
@@ -5022,7 +5032,8 @@ public actor IndexingPipeline {
         gateByKeyForParity: Bool = false
     ) throws -> [IndexedSearchRow] {
         guard let (sql, binds) = try Self.searchDocumentsStatement(
-            corpusMatch: corpusMatch, userContentMatch: userContentMatch, filters: filters,
+            corpusMatch: try stoppingWhenCancelled { try corpusHalf(corpusMatch) },
+            userContentMatch: userContentMatch, filters: filters,
             limit: limit, offset: offset, singlePhaseForParity: singlePhaseForParity,
             gateByKeyForParity: gateByKeyForParity)
         else { return [] }
@@ -5067,7 +5078,7 @@ public actor IndexingPipeline {
     /// than a copy of it (#1577 lane 4), as `materializeMatchSetSQL` is.
     ///
     /// - Parameters:
-    ///   - corpusMatch: The MATCH expression for `frus_documents`, or `nil`.
+    ///   - corpusMatch: The match on `frus_documents`, or `nil`.
     ///   - userContentMatch: The MATCH expression for `user_content`, or `nil`.
     ///   - filters: The filters.
     ///   - limit: The window's size.
@@ -5077,7 +5088,7 @@ public actor IndexingPipeline {
     ///     parity tests alone.
     /// - Returns: The statement and its binds.
     private static func searchDocumentsStatement(
-        corpusMatch: String?,
+        corpusMatch: CorpusMatch?,
         userContentMatch: String?,
         filters: SearchSQLFilters,
         limit: Int,
@@ -5307,7 +5318,8 @@ public actor IndexingPipeline {
         gateByKeyForParity: Bool = false
     ) throws -> Int {
         guard let (sql, binds) = try Self.searchDocumentsCountStatement(
-            corpusMatch: corpusMatch, userContentMatch: userContentMatch, filters: filters,
+            corpusMatch: try stoppingWhenCancelled { try corpusHalf(corpusMatch) },
+            userContentMatch: userContentMatch, filters: filters,
             gateByKeyForParity: gateByKeyForParity)
         else { return 0 }
         // Stops when the calling task is cancelled, as `searchDocuments` does (#1680).
@@ -5329,14 +5341,14 @@ public actor IndexingPipeline {
     /// (#1577 lane 4).
     ///
     /// - Parameters:
-    ///   - corpusMatch: The MATCH expression for `frus_documents`, or `nil`.
+    ///   - corpusMatch: The match on `frus_documents`, or `nil`.
     ///   - userContentMatch: The MATCH expression for `user_content`, or `nil`.
     ///   - filters: The filters.
     ///   - gateByKeyForParity: The document gate as the key test it was before decision 53, for its
     ///     parity tests alone.
     /// - Returns: The statement and its binds.
     private static func searchDocumentsCountStatement(
-        corpusMatch: String?,
+        corpusMatch: CorpusMatch?,
         userContentMatch: String?,
         filters: SearchSQLFilters,
         gateByKeyForParity: Bool
@@ -5542,7 +5554,7 @@ public actor IndexingPipeline {
     /// alone, are read by the row's key, so they are tested on the index's entries as the others are.
     ///
     /// - Parameters:
-    ///   - corpusMatch: The MATCH expression for `frus_documents`, or `nil`.
+    ///   - corpusMatch: The match on `frus_documents`, or `nil`.
     ///   - userContentMatch: The MATCH expression for `user_content`, or `nil`.
     ///   - filters: The filters.
     /// - Returns: The keys. None for a search with no words and no filter, which runs nothing, as
@@ -5553,7 +5565,8 @@ public actor IndexingPipeline {
         corpusMatch: String?, userContentMatch: String?, filters: SearchSQLFilters
     ) throws -> [String] {
         guard let (sql, binds) = try Self.documentKeysMatchingStatement(
-            corpusMatch: corpusMatch, userContentMatch: userContentMatch, filters: filters)
+            corpusMatch: try stoppingWhenCancelled { try corpusHalf(corpusMatch) },
+            userContentMatch: userContentMatch, filters: filters)
         else { return [] }
         return try stoppingWhenCancelled {
             let stmt = try auxPrepare(sql)
@@ -5576,12 +5589,12 @@ public actor IndexingPipeline {
     /// statement (#1577 lane 6).
     ///
     /// - Parameters:
-    ///   - corpusMatch: The MATCH expression for `frus_documents`, or `nil`.
+    ///   - corpusMatch: The match on `frus_documents`, or `nil`.
     ///   - userContentMatch: The MATCH expression for `user_content`, or `nil`.
     ///   - filters: The filters.
     /// - Returns: The statement and its binds.
     private static func documentKeysMatchingStatement(
-        corpusMatch: String?, userContentMatch: String?, filters: SearchSQLFilters
+        corpusMatch: CorpusMatch?, userContentMatch: String?, filters: SearchSQLFilters
     ) throws -> (sql: String, binds: [String])? {
         if corpusMatch == nil, userContentMatch == nil {
             // A browse with no words: the filters alone, as `searchDocuments`' filter-only path runs them.
@@ -5637,10 +5650,108 @@ public actor IndexingPipeline {
         return (sql, matchBinds + gate.binds + rows.binds)
     }
 
+    /// The corpus half of a search, as its statements run it (#2321).
+    struct CorpusMatch: Equatable, Sendable {
+        /// The words' MATCH expression for `frus_documents`.
+        let expression: String
+        /// The documents in which one of its phrases stands only across an end of their heading, which counts as not standing
+        /// there: grouped by which phrases do, each group with the expression it is asked again. Empty for an expression
+        /// with no phrase, and wherever each phrase stands whole.
+        var acrossHeading: [Asked] = []
+
+        /// Some documents, and the expression that says whether the search finds them.
+        struct Asked: Equatable, Sendable {
+            /// The search's expression, with the phrases that stand across these documents' headings true of none.
+            let expression: String
+            /// The documents' rowids.
+            let rowids: [Int64]
+        }
+    }
+
+    /// The corpus half of a search for `expression`, by the rule that a phrase stops at the ends of a document's heading
+    /// (#2321, ``PhraseAcrossHeading``), or `nil` for none.
+    ///
+    /// Every statement that runs a search's words on the corpus takes its half from here: the rows, their count, the whole
+    /// match's keys, and the facets and tag counts. So they follow the rule alike, and Corpus Analytics with them, which
+    /// asks for the keys.
+    ///
+    /// ## What a phrase that doesn't count changes
+    /// The database decides it. A document whose phrase stands only across its heading is asked again with a word in the
+    /// phrase's place that no document holds (`FTS5MatchExpression.expression(_:withNoDocumentHolding:)`). One that only the
+    /// phrase found is gone; one that the other side of an `OR` finds stays; and one that `-"long telegram"` had left out
+    /// comes back. Each is scored by the rest of the expression, as any other document the rest finds, so a list's order is
+    /// the same from one run to the next.
+    ///
+    /// A reader's notes and summaries have no heading. Their half of a search is asked as it was, and a document that a note
+    /// finds stays found, whatever its own text holds.
+    ///
+    /// - Parameter expression: The search's MATCH expression for `frus_documents`.
+    /// - Returns: The half, whose statements are the ones they were unless a phrase stands across a heading somewhere.
+    private func corpusHalf(_ expression: String?) throws -> CorpusMatch? {
+        guard let expression else { return nil }
+        let phrases = FTS5MatchExpression.phrases(in: expression)
+        var phrasesOfDocument: [Int64: [Int]] = [:]
+        for (index, phrase) in phrases.enumerated() {
+            for rowid in try documentsHoldingAcrossHeading(phrase) { phrasesOfDocument[rowid, default: []].append(index) }
+        }
+        let groups = Dictionary(grouping: phrasesOfDocument.keys) { phrasesOfDocument[$0] ?? [] }
+        return CorpusMatch(
+            expression: expression,
+            acrossHeading: groups.sorted { $0.key.lexicographicallyPrecedes($1.key) }.map { indexes, rowids in
+                CorpusMatch.Asked(
+                    expression: FTS5MatchExpression.expression(
+                        expression, withNoDocumentHolding: Set(indexes.map { phrases[$0] })),
+                    rowids: rowids.sorted())
+            })
+    }
+
+    /// The rowids of the documents that hold `phrase` only across an end of their heading (``PhraseAcrossHeading``).
+    ///
+    /// A search asks this for its rows, for their count and for each facet it breaks down, so the last few answers are kept
+    /// while the index stands as it did.
+    private func documentsHoldingAcrossHeading(_ phrase: FTS5MatchExpression.Phrase) throws -> [Int64] {
+        guard let expression = PhraseAcrossHeading.expression(finding: phrase) else { return [] }
+        let state = try indexState()
+        if acrossHeading.state != state { acrossHeading = (state, [:]) }
+        if let kept = acrossHeading.rowids[phrase] { return kept }
+        let stmt = try auxPrepare(PhraseAcrossHeading.statement)
+        defer { sqlite3_finalize(stmt) }
+        sqlite3_bind_text(stmt, 1, expression, -1, SQLITE_TRANSIENT_IP)
+        var rowids: [Int64] = []
+        while try auxStep(stmt) { rowids.append(sqlite3_column_int64(stmt, 0)) }
+        if acrossHeading.rowids.count >= 8 { acrossHeading.rowids = [:] }
+        acrossHeading.rowids[phrase] = rowids
+        return rowids
+    }
+
+    /// The last phrases ``documentsHoldingAcrossHeading(_:)`` was asked for, and the state of the index it read.
+    private var acrossHeading: (state: IndexState, rowids: [FTS5MatchExpression.Phrase: [Int64]]) = (IndexState(), [:])
+
+    /// How many rows this connection has written to temporary tables, which are no change to the index.
+    private var temporaryChanges: Int64 = 0
+
+    /// What changes whenever the index does.
+    private struct IndexState: Equatable {
+        /// The rows this connection has written to it.
+        var written: Int64 = -1
+        /// SQLite's count of the commits other connections have made, as FRUS Explorer Light's indexing job makes them beside
+        /// the connections that search.
+        var version = -1
+    }
+
+    /// The index's state now.
+    private func indexState() throws -> IndexState {
+        IndexState(written: (auxDb.map(sqlite3_total_changes64) ?? 0) - temporaryChanges,
+                   version: try auxScalarInt("PRAGMA data_version"))
+    }
+
     /// Builds the `WITH merged(docrowid, score)` CTE for the requested match scopes.
     ///
     /// One scope yields a single MATCH subquery; both scopes yield a `UNION ALL`
     /// grouped by rowid taking the better (minimum) BM25 score.
+    ///
+    /// The corpus half is one MATCH unless a phrase stands across some documents' headings (``corpusHalf(_:)``). Then those
+    /// documents are taken out of it, and asked again by a MATCH of their own for each group of them.
     ///
     /// The user half is `userSource`'s (S17a). The index's `user_content` is keyed by `document_cache`'s
     /// rowid, as the corpus table is. An attached store's `user_search` holds a user's text by key, so its
@@ -5654,11 +5765,24 @@ public actor IndexingPipeline {
     /// the index, most of them empty, so a note's or a summary's score, and its place among the other
     /// matches, is not the app's.
     private static func matchCTE(
-        corpusMatch: String?,
+        corpusMatch: CorpusMatch?,
         userContentMatch: String?,
         userSource: SearchUserSource
     ) throws -> (sql: String, binds: [String]) {
-        let corpusSelect = "SELECT rowid AS docrowid, bm25(frus_documents) AS score FROM frus_documents WHERE frus_documents MATCH ?"
+        var corpusSelect = "SELECT rowid AS docrowid, bm25(frus_documents) AS score FROM frus_documents WHERE frus_documents MATCH ?"
+        var corpusBinds = corpusMatch.map { [$0.expression] } ?? []
+        if let asked = corpusMatch?.acrossHeading, !asked.isEmpty {
+            /// The rowids as `json_each` reads them: one bind for a list of any length.
+            func list(_ rowids: some Sequence<Int64>) -> String { "[" + rowids.map(String.init).joined(separator: ",") + "]" }
+            let matching = corpusSelect
+            corpusSelect += " AND rowid NOT IN (SELECT value FROM json_each(?))"
+            corpusBinds.append(list(asked.lazy.flatMap(\.rowids)))
+            for group in asked {
+                // The `+` has SQLite test each match's rowid, where it would otherwise run the MATCH again for each rowid.
+                corpusSelect += "\nUNION ALL\n\(matching) AND +rowid IN (SELECT value FROM json_each(?))"
+                corpusBinds += [group.expression, list(group.rowids)]
+            }
+        }
         let userSelect: String
         // The user half's binds after its MATCH expression's.
         let userBinds: [String]
@@ -5678,8 +5802,8 @@ public actor IndexingPipeline {
         switch (corpusMatch, userContentMatch) {
         case (nil, nil):
             throw FTS5Error.emptyQuery
-        case (let corpus?, nil):
-            return ("WITH merged(docrowid, score) AS (\(corpusSelect))", [corpus])
+        case (.some, nil):
+            return ("WITH merged(docrowid, score) AS (\(corpusSelect))", corpusBinds)
         case (nil, let user?) where userSource == .index:
             return ("WITH merged(docrowid, score) AS (\(userSelect))", [user])
         case (nil, let user?):
@@ -5691,7 +5815,7 @@ public actor IndexingPipeline {
                 WITH user_matches AS MATERIALIZED (\(userSelect)),
                 merged(docrowid, score) AS (SELECT docrowid, MIN(score) FROM user_matches GROUP BY docrowid)
                 """, [user] + userBinds)
-        case (let corpus?, let user?):
+        case (.some, let user?):
             let sql = """
                 WITH merged(docrowid, score) AS (
                   SELECT docrowid, MIN(score) FROM (
@@ -5701,7 +5825,7 @@ public actor IndexingPipeline {
                   ) GROUP BY docrowid
                 )
                 """
-            return (sql, [corpus, user] + userBinds)
+            return (sql, corpusBinds + [user] + userBinds)
         }
     }
 
@@ -5894,17 +6018,22 @@ public actor IndexingPipeline {
 
         let documentTypes = try section(
             .documentType,
-            sql: """
-                SELECT CAST(dc.is_editorial_note AS TEXT) AS k, COUNT(*) AS c
-                FROM temp.facet_mset ms
-                CROSS JOIN document_cache dc ON dc.rowid = ms.docrowid
-                GROUP BY k ORDER BY c DESC
-                """,
+            sql: Self.documentTypeFacetSQL,
             distinctSQL: """
                 SELECT COUNT(DISTINCT dc.is_editorial_note)
                 FROM temp.facet_mset ms
                 CROSS JOIN document_cache dc ON dc.rowid = ms.docrowid
+                WHERE NOT (\(Self.editorsFrontMatterCondition))
                 """)
+        // In neither of those rows, and reported beside them, as the undated are beside the years.
+        let editorsFrontMatter = request.sections.contains(.documentType)
+            ? try scalar("""
+                SELECT COUNT(*)
+                FROM temp.facet_mset ms
+                CROSS JOIN document_cache dc ON dc.rowid = ms.docrowid
+                WHERE \(Self.editorsFrontMatterCondition)
+                """)
+            : 0
 
         // Archival provenance (#2224): the categories Browse ▸ Archives names, each a stored citation form read with its
         // repository, since the one form `structured` is a presidential library, the CIA or the National Archives.
@@ -5989,6 +6118,7 @@ public actor IndexingPipeline {
         return ResultSetFacets(
             matchCount: matchCount, years: years, undatedCount: undated,
             volumes: volumes, people: people, documentTypes: documentTypes,
+            editorsFrontMatterCount: editorsFrontMatter,
             provenance: provenance, provenanceCoverage: coverage,
             subjects: subjects, subjectCoverage: subjectCoverage,
             subjectsPrepared: subjectsPrepared, bounds: bounds)
@@ -6136,6 +6266,9 @@ public actor IndexingPipeline {
         try auxExec("CREATE TEMP TABLE facet_mset (docrowid INTEGER PRIMARY KEY)")
         guard !keys.isEmpty else { return 0 }
 
+        // As in `materializeMatchSet`: these are no change to the index.
+        let before = auxDb.map(sqlite3_total_changes64) ?? 0
+        defer { temporaryChanges += (auxDb.map(sqlite3_total_changes64) ?? 0) - before }
         let stmt = try auxPrepare("""
             INSERT OR IGNORE INTO temp.facet_mset(docrowid)
             SELECT rowid FROM document_cache WHERE volume_id = ? AND document_id = ?
@@ -6166,10 +6299,13 @@ public actor IndexingPipeline {
         try auxExec("CREATE TEMP TABLE facet_mset (docrowid INTEGER PRIMARY KEY)")
 
         guard let (sql, binds) = try Self.materializeMatchSetSQL(
-            corpusMatch: corpusMatch, userContentMatch: userContentMatch, filters: filters,
+            corpusMatch: try corpusHalf(corpusMatch), userContentMatch: userContentMatch, filters: filters,
             joinedMaterializationForParity: joinedMaterializationForParity)
         else { return 0 }
 
+        // The rows written here are a temporary table's, and no change to the index (`indexState()`).
+        let before = auxDb.map(sqlite3_total_changes64) ?? 0
+        defer { temporaryChanges += (auxDb.map(sqlite3_total_changes64) ?? 0) - before }
         let stmt = try auxPrepare(sql)
         defer { sqlite3_finalize(stmt) }
         for (i, bind) in binds.enumerated() {
@@ -6185,7 +6321,7 @@ public actor IndexingPipeline {
     /// Returns `nil` for the one case that runs no statement at all: a filter-only search with no
     /// filters, which would be the whole corpus rather than a result set.
     private static func materializeMatchSetSQL(
-        corpusMatch: String?, userContentMatch: String?, filters: SearchSQLFilters,
+        corpusMatch: CorpusMatch?, userContentMatch: String?, filters: SearchSQLFilters,
         joinedMaterializationForParity: Bool
     ) throws -> (sql: String, binds: [String])? {
         let sql: String
@@ -6296,6 +6432,17 @@ public actor IndexingPipeline {
         return buckets
     }
 
+    /// Document type's rows (the owner's answer 822): the match's editorial notes, keyed `1`, and its documents, keyed `0`,
+    /// each counted by the rule the filter keeps it by (`filterConditions`), so that a row's count is what choosing it
+    /// gives. Front matter that the volumes' editors wrote is in neither.
+    private static let documentTypeFacetSQL = """
+        SELECT CAST(dc.is_editorial_note AS TEXT) AS k, COUNT(*) AS c
+        FROM temp.facet_mset ms
+        CROSS JOIN document_cache dc ON dc.rowid = ms.docrowid
+        WHERE NOT (\(editorsFrontMatterCondition))
+        GROUP BY k ORDER BY c DESC
+        """
+
     /// The match's source notes by stored citation form and repository, the pairs Archival provenance's rows are folded
     /// from (#2224). Driven from the match set, as every facet aggregate is.
     ///
@@ -6392,12 +6539,8 @@ public actor IndexingPipeline {
                     GROUP BY k ORDER BY c DESC
                     """
             case .documentType:
-                sql = """
-                    SELECT CAST(dc.is_editorial_note AS TEXT) AS k, COUNT(*) AS c
-                    FROM temp.facet_mset ms
-                    CROSS JOIN document_cache dc ON dc.rowid = ms.docrowid
-                    GROUP BY k ORDER BY c DESC
-                    """
+                // The statement itself, so there is no copy of it to keep close.
+                sql = Self.documentTypeFacetSQL
             case .provenance:
                 // The statement itself (#2224): its rows are folded in Swift, so there is no copy of it to keep close.
                 sql = Self.provenanceFacetSQL
@@ -6435,7 +6578,7 @@ public actor IndexingPipeline {
         joinedMaterializationForParity: Bool = false
     ) throws -> String {
         guard let (sql, _) = try Self.materializeMatchSetSQL(
-            corpusMatch: corpusMatch, userContentMatch: userContentMatch, filters: filters,
+            corpusMatch: try corpusHalf(corpusMatch), userContentMatch: userContentMatch, filters: filters,
             joinedMaterializationForParity: joinedMaterializationForParity)
         else { return "" }
         // The statement is an INSERT into the temp table, so the table has to exist for SQLite to
@@ -6526,7 +6669,7 @@ public actor IndexingPipeline {
         limit: Int, offset: Int, gateByKeyForParity: Bool = false
     ) throws -> String {
         guard let (sql, _) = try Self.searchDocumentsStatement(
-            corpusMatch: corpusMatch, userContentMatch: userContentMatch, filters: filters,
+            corpusMatch: try corpusHalf(corpusMatch), userContentMatch: userContentMatch, filters: filters,
             limit: limit, offset: offset, singlePhaseForParity: false,
             gateByKeyForParity: gateByKeyForParity)
         else { return "" }
@@ -6542,7 +6685,7 @@ public actor IndexingPipeline {
         corpusMatch: String?, userContentMatch: String?, filters: SearchSQLFilters
     ) throws -> String {
         guard let (sql, _) = try Self.documentKeysMatchingStatement(
-            corpusMatch: corpusMatch, userContentMatch: userContentMatch, filters: filters)
+            corpusMatch: try corpusHalf(corpusMatch), userContentMatch: userContentMatch, filters: filters)
         else { return "" }
         return try queryPlanForTesting(sql)
     }
@@ -6554,7 +6697,7 @@ public actor IndexingPipeline {
         gateByKeyForParity: Bool = false
     ) throws -> String {
         guard let (sql, _) = try Self.searchDocumentsCountStatement(
-            corpusMatch: corpusMatch, userContentMatch: userContentMatch, filters: filters,
+            corpusMatch: try corpusHalf(corpusMatch), userContentMatch: userContentMatch, filters: filters,
             gateByKeyForParity: gateByKeyForParity)
         else { return "" }
         return try queryPlanForTesting(sql)
@@ -6570,7 +6713,7 @@ public actor IndexingPipeline {
         corpusMatch: String?, userContentMatch: String?
     ) throws -> Int {
         let (matchCTE, matchBinds) = try Self.matchCTE(
-            corpusMatch: corpusMatch, userContentMatch: userContentMatch, userSource: .index)
+            corpusMatch: try corpusHalf(corpusMatch), userContentMatch: userContentMatch, userSource: .index)
         let sql = """
             \(matchCTE)
             SELECT COUNT(*)
@@ -6797,6 +6940,19 @@ public actor IndexingPipeline {
         let readsUnindexedColumns: Bool
     }
 
+    /// What *Documents only* keeps (the owner's answer 822): neither an editorial note nor front matter that a volume's
+    /// editors wrote.
+    ///
+    /// Until 1.1.1 it left out editorial notes alone, so a search for *covert action* listed one *Note on U.S. Covert Actions*
+    /// after another. Front matter that is a historical text, such as a President's message to Congress, stays
+    /// (`DocumentCacheRow.frontMatterMark` is 2 for it), unless **Include front matter** is off, which leaves out both
+    /// sorts. An index made before version 81 has 1 for both, and leaves out both here until it is made again.
+    private static let documentsOnlyCondition = "dc.is_front_matter <> 1 AND dc.is_editorial_note = 0"
+
+    /// The front matter that *Documents only* leaves out and *Editorial notes only* doesn't find: what a volume's editors
+    /// wrote, but for the four pages of it that are editorial notes too.
+    private static let editorsFrontMatterCondition = "dc.is_front_matter = 1 AND dc.is_editorial_note = 0"
+
     /// Renders `filters` to a `WHERE` clause and its bind values.
     ///
     /// Tag conditions wrap the space-separated tag-ID columns in spaces and use
@@ -7018,7 +7174,7 @@ public actor IndexingPipeline {
 
         switch filters.documentTypeFilter {
         case .documentsOnly:
-            conditions.append("dc.is_editorial_note = 0")
+            conditions.append(Self.documentsOnlyCondition)
         case .editorialNotesOnly:
             conditions.append("dc.is_editorial_note = 1")
         case .all:

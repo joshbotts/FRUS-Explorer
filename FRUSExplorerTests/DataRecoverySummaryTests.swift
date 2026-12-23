@@ -428,3 +428,47 @@ struct FixICloudSyncWaitingTests {
         #expect(reset.contains("showRelaunchNotice = true"))
     }
 }
+
+// MARK: - DataRecoveryPageMarginsTests (L170)
+
+/// Each page that Data & Recovery opens has margins on the Mac, where it's a sheet (the owner's answer 860).
+///
+/// On the Mac a `Form` takes the style of columns unless it's told otherwise, which in a sheet has no margins and doesn't
+/// scroll. The Sync Log had that one, so its words and buttons touched the sheet's edge, and the log's last line was cut. No
+/// test target draws the Mac's views, so this reads their source.
+///
+/// Version history:
+///   1.0 — 2026-12-23: L170
+@Suite("Data & Recovery's pages have margins on the Mac (L170)")
+struct DataRecoveryPageMarginsTests {
+
+    @Test("Each page it opens gives its form the grouped style")
+    func everyFormIsGrouped() throws {
+        let hub = try DebugStoreSeparationTests.appSource("FRUSExplorer/Settings/DataRecoveryView.swift")
+        let opens = try #require(DebugStoreSeparationTests.functionBody("private func subScreen(_ screen: SubScreen)", in: hub))
+        let pages = opens.matches(of: /case \.\w+:\s+(\w+)\(\)/).map { String($0.1) }
+        #expect(pages.count == 5 && pages.contains("SyncDiagnosticsView"), "the pages it opens: \(pages)")
+
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let sources = try AppSourceTree.swiftFiles(in: root).map { try String(contentsOf: $0, encoding: .utf8) }
+        for page in pages {
+            let source = try #require(sources.first { $0.contains("\nstruct \(page): View {") }, "no \(page) in the app")
+            let start = try #require(source.range(of: "\nstruct \(page): View {")).upperBound
+            let end = try #require(source.range(of: "\n}\n", range: start..<source.endIndex)).lowerBound
+            let view = source[start..<end]
+            let forms = view.components(separatedBy: "Form {").count - 1
+            #expect(forms > 0, "\(page) has no form, and this test says nothing of it")
+            #expect(view.components(separatedBy: ".formStyle(.grouped)").count - 1 == forms, "\(page)")
+        }
+    }
+
+    /// The Sync Log opens in the status bar's popover too, from **Sync Error** and **Sync Stopped**. A grouped form scrolls and has
+    /// no height of its own, so there the popover has to make the room, or the log is out of sight under its introduction.
+    @Test("The status bar's popover makes room for the log while it's on it")
+    func thePopoverMakesRoom() throws {
+        let bar = try DebugStoreSeparationTests.appSource("FRUSExplorer/App/SupportingViews.swift")
+        let popover = try #require(DebugStoreSeparationTests.functionBody("private func syncDetailPopover(", in: bar))
+        #expect(popover.contains("minHeight: popoverShowsSyncLog ? InfoPopoverScrolling<EmptyView>.macMaximumHeight : 160"))
+        #expect(popover.contains(".onAppear { popoverShowsSyncLog = true }") && popover.contains(".onDisappear { popoverShowsSyncLog = false }"))
+    }
+}

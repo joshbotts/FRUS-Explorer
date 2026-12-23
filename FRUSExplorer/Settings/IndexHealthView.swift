@@ -38,6 +38,7 @@ import SwiftUI
 ///   1.2 — L173 (the owner's answer 799): an index that would not open is said, where the row read "Index up to date"
 ///   1.3 — L174 (the owner's answer 801): the status row no longer gives the index's format version; and where a row has no
 ///         room for the status and both buttons, the buttons stand under it (the owner's answer 852)
+///   1.4 — L170: that layout and the buttons' words moved to `FlowLayout.swift`, for a headnote's buttons and All Notes' filters
 struct IndexHealthView: View {
 
     @Environment(AppState.self) private var appState
@@ -86,7 +87,7 @@ struct IndexHealthView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            StatusAndButtons {
+            LineOrColumn(line: .statusFirst(clearance: 28), spacing: 10, rowSpacing: 10) {
                 statusLine
                 integrityButton
                 researchStateButton
@@ -306,102 +307,5 @@ struct IndexHealthView: View {
             integrityCheckResult = [error.localizedDescription]
         }
         integrityCheckRunning = false
-    }
-}
-
-// MARK: - ButtonWords (L174)
-
-/// The words of one of the index's buttons, behind its icon.
-///
-/// At the accessibility text sizes the icon is part of the text. A list draws a `Label`'s icon into its first line by itself at
-/// those sizes, and where the words wrap it leaves that line too little room: "Check" lost the end of its "k" on an iPhone.
-///
-/// Version history:
-///   1.0 — L174: initial implementation
-private struct ButtonWords: View {
-
-    /// What the button says.
-    let title: String
-    /// The icon's SF Symbol.
-    let systemImage: String
-
-    @Environment(\.dynamicTypeSize) private var textSize
-
-    /// The words `title` behind the symbol `systemImage`, as a `Label` takes them.
-    init(_ title: String, systemImage: String) {
-        self.title = title
-        self.systemImage = systemImage
-    }
-
-    var body: some View {
-        if textSize.isAccessibilitySize {
-            Text("\(Image(systemName: systemImage)) \(title)")
-        } else {
-            Label(title, systemImage: systemImage)
-        }
-    }
-}
-
-// MARK: - StatusAndButtons (L174)
-
-/// The index's status and its two buttons: on one line where there's room for all three whole, and one below the other where
-/// there isn't (the owner's answer 852).
-///
-/// It goes by room, not by device. An iPhone has none for all three, and broke the buttons' words every two or three letters
-/// until L174; a narrow iPad window and a large text size have none either.
-///
-/// **It isn't `ViewThatFits`,** which asks each view for its ideal width. In a form's row a button's `Label` answers with its
-/// narrowest, 40 points for Check Integrity where its words take 150 (iOS 27.0 and 27.2), so the one line always seemed to
-/// fit, and the words were crushed. Asked in endless room, as here, the button answers with its words' own width.
-///
-/// Version history:
-///   1.0 — L174: initial implementation
-private struct StatusAndButtons: Layout {
-
-    /// Between two views, side by side or one below the other.
-    private let spacing: CGFloat = 10
-    /// The least room between the status and the first button on one line.
-    private let clearance: CGFloat = 28
-
-    /// A view's place in the row, and the room it was measured in. It's placed in that same room, so that it's drawn as it was
-    /// measured: asked again in the width it answered with, a button whose words wrap can answer with a narrower one.
-    private struct Place {
-        let frame: CGRect
-        let room: ProposedViewSize
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let frames = places(of: subviews, in: proposal.width).map(\.frame)
-        return CGSize(width: max(proposal.width ?? 0, frames.map(\.maxX).max() ?? 0), height: frames.map(\.maxY).max() ?? 0)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (view, place) in zip(subviews, places(of: subviews, in: bounds.width)) {
-            view.place(at: CGPoint(x: bounds.minX + place.frame.minX, y: bounds.minY + place.frame.minY), proposal: place.room)
-        }
-    }
-
-    /// Where each view goes in `width`, from the row's own corner. The first is the status, which has what the buttons leave.
-    private func places(of views: Subviews, in width: CGFloat?) -> [Place] {
-        guard let status = views.first else { return [] }
-        let endless = ProposedViewSize(width: .infinity, height: nil), buttons = views.dropFirst().map { $0.sizeThatFits(endless) }
-        let taken = buttons.map(\.width).reduce(clearance + spacing * CGFloat(max(0, buttons.count - 1)), +)
-        let least = status.sizeThatFits(.unspecified).width + taken, width = width ?? least
-        guard width >= least else {
-            let room = ProposedViewSize(width: width, height: nil)
-            var y: CGFloat = 0
-            return views.map { view in
-                let size = view.sizeThatFits(room)
-                defer { y += size.height + spacing }
-                return Place(frame: CGRect(origin: CGPoint(x: 0, y: y), size: size), room: room)
-            }
-        }
-        let left = ProposedViewSize(width: width - taken, height: nil), first = status.sizeThatFits(left)
-        let height = buttons.map(\.height).reduce(first.height, max)
-        var x = width - taken + clearance
-        return [Place(frame: CGRect(origin: CGPoint(x: 0, y: (height - first.height) / 2), size: first), room: left)] + buttons.map { size in
-            defer { x += size.width + spacing }
-            return Place(frame: CGRect(origin: CGPoint(x: x, y: (height - size.height) / 2), size: size), room: endless)
-        }
     }
 }

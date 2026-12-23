@@ -1016,6 +1016,12 @@ FTS5 query syntax is available in full: `"phrase match"`, `NEAR(containment alli
 `header : telegram` for column-scoped matching, `AND`/`OR`/`NOT`, and `term*` prefixes
 (matched against stems — see [§7.1](#71-the-index-stores-stems-not-words)).
 
+**A phrase can match across two parts of `body_text`,** which holds a document's heading, its dateline and its text one after
+another: `"long telegram"` finds the telegrams headed *The Secretary of State to Minister Long*, whose text opens with
+*Telegram*. From version 1.1.1 the app's Search and Corpus Analytics leave such a document out, and a plain `MATCH` does not,
+so a phrase you count here can come out higher than in the app. For this one it is 136 documents against 123, over all 553
+volumes at index version 81.
+
 ### 6.3 Corpus frequency without scanning the corpus
 
 ```sql
@@ -3546,6 +3552,9 @@ terms are here because they appear in the outputs.
 
 *Version history*
 
+- 1.65 — 2026-12-22: §6.2 says that a phrase can match across the end of a document's heading, where the app's own searches
+  now stop, so that a count made here can be higher than the app's (plan of record row L170, #2321). No change of version or
+  floor.
 - 1.64 — 2026-12-22: the app's own names, as FRUS Explorer 1.1.1 has them (plan of record row L174). §13: the index
   version comes from the Research-State Record, since the index's status line no longer prints it. §A.1 and §A.7: the
   sections of Settings are **Match Files** and **Meaning Search**. No change of version or floor.

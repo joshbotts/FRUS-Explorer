@@ -243,7 +243,8 @@ struct SearchLayeringTests {
         let keywordBase = base(direction: .rankByMeaning, kind: .keywords, query: "offset agreement",
                                rows: keywordRows(212), route: .keywords, fetchLimit: 1_000)
         let ranked = try #require(SearchScopeSignature.layered(
-            SearchScopeSignature.semanticSignature(for: gated), parameters: gated, base: keywordBase))
+            SearchScopeSignature.semanticSignature(for: gated, route: .rankedByMeaning(unranked: 0), askedOf: nil),
+            parameters: gated, base: keywordBase))
         #expect(ranked.hasPrefix("route=semantic"), "an earlier build must still read a Meaning row as one")
         let rankedProse = try #require(SearchScopeSignature.describe(ranked))
         #expect(rankedProse.contains("ranked inside a set of 2 documents, not across the whole series"))
@@ -613,6 +614,24 @@ struct SearchLayerHoldingRulesTests {
         #expect(foundDated.filtersNarrow(datedAndScoped), "a filter set since does")
     }
 
+    /// *Find Documents on This Subject*, in Browse, sets one subject, which no signature recorded until 1.1.1. A list found
+    /// under one was then taken for one found without it, so the Mac's window, left with the Subject token cleared, put the
+    /// subject's rows back and ran no search (`MacSearchViewModel.leaveBase()`).
+    @Test("A list found under one subject was not found without it, nor under another")
+    func wasFoundUnderASubject() {
+        let words = SearchParameters(keywords: "containment")
+        let aerial = SearchParameters(keywords: "containment", subjectRef: "t-12", subjectName: "Aerial reconnaissance")
+        let security = SearchParameters(keywords: "containment", subjectRef: "t-13", subjectName: "Collective Security")
+        let held = base(rows: keywordRows(3), filterSignature: SearchScopeSignature.signature(for: aerial))
+        #expect(held.wasFound(under: aerial))
+        #expect(!held.wasFound(under: words), "the subject has been cleared since")
+        #expect(!held.wasFound(under: security), "another has been set since")
+        #expect(!held.filtersNarrow(aerial) && !held.filtersNarrow(words) && held.filtersNarrow(security))
+        // And a subject set since the list was found narrows a search inside it.
+        let foundWithout = base(rows: keywordRows(3), filterSignature: SearchScopeSignature.signature(for: words))
+        #expect(!foundWithout.wasFound(under: aerial) && foundWithout.filtersNarrow(aerial))
+    }
+
     @Test("Any filter counts as one, a document set, a scope toggle and a topic among them; the words do not")
     func whatSetsAFilter() {
         #expect(!PinnedResultBase.setsAFilter(SearchParameters()))
@@ -623,7 +642,7 @@ struct SearchLayerHoldingRulesTests {
         #expect(PinnedResultBase.setsAFilter(SearchParameters(documentTypeFilter: .documentsOnly)))
         #expect(PinnedResultBase.setsAFilter(SearchParameters(booleanMode: .or)))
         #expect(PinnedResultBase.setsAFilter(SearchParameters(subjectRef: "t-12", subjectName: "Aerial reconnaissance")),
-                "a topic, which the scope signature does not record")
+                "one subject")
     }
 
     @Test("A list is found under a document set whatever the order its keys are given in")
@@ -752,7 +771,8 @@ struct SearchLayerHoldingRulesTests {
         #expect(whole.signaturePart == "base=keywords:212:%22offset%20agreement%22", "recorded as typed")
         #expect(whole.query == "\"offset agreement\"", "and leaving gives the field the words as typed")
         let ranked = try #require(SearchScopeSignature.layered(
-            SearchScopeSignature.semanticSignature(for: gated), parameters: gated, base: whole))
+            SearchScopeSignature.semanticSignature(for: gated, route: .rankedByMeaning(unranked: 0), askedOf: nil),
+            parameters: gated, base: whole))
         #expect(SearchScopeSignature.describe(ranked)?.last
                 == "inside the results of a keyword search for “offset agreement” (212 documents)")
 
@@ -795,7 +815,8 @@ struct SearchLayerHoldingRulesTests {
         #expect(beside.accessibilityLabel == "Searching within 18 results for “\"offset agreement\" wheat”")
         #expect(beside.captureLabel == "“\"offset agreement\" wheat”")
         let besideRanked = try #require(SearchScopeSignature.layered(
-            SearchScopeSignature.semanticSignature(for: gated), parameters: gated, base: beside))
+            SearchScopeSignature.semanticSignature(for: gated, route: .rankedByMeaning(unranked: 0), askedOf: nil),
+            parameters: gated, base: beside))
         #expect(SearchScopeSignature.describe(besideRanked)?.last
                 == "inside the results of a keyword search for “\"offset agreement\" wheat” (18 documents)")
     }

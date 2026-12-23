@@ -36,6 +36,10 @@ import Testing
 /// Version history:
 ///   1.0 — filter-panel collapse: initial implementation
 ///   1.1 — 2026-12-13: L124 — ``FilterPersonFieldTests``, which types into the panel itself
+///   1.2 — 2026-12-22 (row L170, the owner's answer 789): ``FilterSearchScopeTests``, *Search Scope* in a Keywords search
+///         alone
+///   1.3 — 2026-12-23 (row L170, the owner's answer 857): ``FilterDateHelpTests``, the help under the date filter's two days
+///   1.4 — 2026-12-23 (row L170, the owner's answer 860): ``FilterDocumentTypeTests``, *Document Type*'s names, each whole
 @Suite("Filter panel collapse and ordering")
 struct FilterPanelCollapseTests {
 
@@ -209,6 +213,147 @@ struct FilterPanelCollapseTests {
     }
 }
 
+// MARK: - FilterSearchScopeTests
+
+/// Filters offers *Search Scope* only where a Keywords search will read it (the owner's answer 789).
+///
+/// Until 1.1.1 the section stood in a Meaning search as well, with four choices that search never reads, and with
+/// document text off it said *Results will match only in summaries and/or research notes*, which was untrue there. The
+/// panel is hosted for real on iPhone, by `Form`'s own count of its sections and rows; which engine each host passes is
+/// read in its source, since no test can open the Mac's window.
+///
+/// Version history:
+///   1.0 — 2026-12-22: L170
+@Suite("Filters ▸ Search Scope, in a Keywords search alone") @MainActor
+struct FilterSearchScopeTests {
+
+    /// A view model over an index with nothing in it, which is all these tests need of one.
+    private static func viewModel() async throws -> (vm: SearchViewModel, remove: () -> Void) {
+        let fixture = try await PersonIndexFixture()
+        return (SearchViewModel(searchService: fixture.service), { fixture.remove() })
+    }
+
+    @Test("What a search reads counts as a filter in a Keywords search, and in a Meaning search it doesn't: the glyph stays unlit and Clear isn't offered")
+    func whatASearchReadsCountsInKeywordsAlone() async throws {
+        let (vm, remove) = try await Self.viewModel()
+        defer { remove() }
+        vm.documentTypeFilter = .all
+        let choices: [(name: String, turnOff: () -> Void, turnOn: () -> Void)] = [
+            ("document text", { vm.includeDocumentText = false }, { vm.includeDocumentText = true }),
+            ("summaries", { vm.includeSummaries = false }, { vm.includeSummaries = true }),
+            ("research notes", { vm.includeNotes = false }, { vm.includeNotes = true }),
+            ("front matter", { vm.includeFrontMatter = false }, { vm.includeFrontMatter = true }),
+        ]
+        for choice in choices { choice.turnOn() }
+        for choice in choices {
+            choice.turnOff()
+            vm.searchMode = .keywords
+            #expect(vm.hasActiveFilters, "\(choice.name) is off, and a Keywords search reads it")
+            vm.searchMode = .meaning
+            #expect(!vm.hasActiveFilters, "\(choice.name) is off, and a Meaning search never reads it")
+            choice.turnOn()
+        }
+        // A filter both engines read counts in both.
+        vm.documentTypeFilter = .editorialNotesOnly
+        for mode in SearchMode.allCases {
+            vm.searchMode = mode
+            #expect(vm.hasActiveFilters, "the document type narrows a \(mode.rawValue) search")
+        }
+    }
+
+    /// The compiler makes each host pass an engine. Only its source says that it's the window's own: the Mac's panel has a
+    /// view model of its own, whose engine nothing sets.
+    @Test("Both hosts pass the engine their own search runs on")
+    func hostsPassTheirOwnEngine() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+        for (path, engine) in [("FRUSExplorer/Search/SearchView.swift", "searchMode: vm.searchMode"),
+                               ("FRUSExplorer/App/SearchSheet.swift", "searchMode: searchVM.searchMode")] {
+            let source = try String(contentsOf: root.appending(path: path), encoding: .utf8)
+            let calls = source.components(separatedBy: "SearchFilterView(").dropFirst()
+            #expect(calls.count == 1, "\(path) makes the panel \(calls.count) times")
+            for call in calls { #expect(call.prefix(300).contains(engine), "\(path) doesn't pass \(engine)") }
+        }
+    }
+
+    /// The Mac's body can't be hosted by this target, so its source says that the section waits for the same question.
+    @Test("Each platform's body asks for the engine before it draws Search Scope")
+    func bothBodiesAskForTheEngine() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appending(path: "FRUSExplorer/Search/SearchFilterView.swift"),
+                                encoding: .utf8)
+        let drawn = source.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { $0.contains("{ scopeSection }") || $0 == "scopeSection" }
+        #expect(drawn.count == 2, "the two bodies draw it on \(drawn.count) lines: \(drawn)")
+        for line in drawn { #expect(line.hasPrefix("if searchMode == .keywords"), "\(line)") }
+    }
+
+    #if os(iOS)
+    @Test("In a Meaning search Filters has every section but Search Scope, and with document text off says nothing of it")
+    func searchScopeIsLeftOutOfAMeaningSearch() async throws {
+        let (vm, remove) = try await Self.viewModel()
+        defer { remove() }
+        vm.includeDocumentText = true
+        let keywords = try await Self.form(vm, in: .keywords)
+        let meaning = try await Self.form(vm, in: .meaning)
+        #expect(keywords.sections - meaning.sections == 1, "keywords \(keywords), meaning \(meaning)")
+        #expect(keywords.rows - meaning.rows == 4, "its four choices: keywords \(keywords), meaning \(meaning)")
+
+        // The held list's two directions run the engine the field runs, so each has what that engine has.
+        #expect(try await Self.form(vm, in: SearchLayerDirection.wordsInMatches.fieldEngine) == keywords)
+        #expect(try await Self.form(vm, in: SearchLayerDirection.rankByMeaning.fieldEngine) == meaning)
+
+        // With document text off, a Keywords search gains the sentence that says so, and the Clear Filters row.
+        vm.includeDocumentText = false
+        let narrowed = try await Self.form(vm, in: .keywords)
+        #expect(narrowed.rows - keywords.rows == 2, "the sentence and Clear Filters: \(narrowed)")
+        #expect(try await Self.form(vm, in: .meaning) == meaning, "a Meaning search doesn't say it")
+        #expect(!vm.includeDocumentText, "the choice is kept for the next Keywords search")
+    }
+
+    /// Filters hosted in a window of the test host's, and what its form counts.
+    private static func form(_ vm: SearchViewModel, in mode: SearchMode) async throws -> Counts {
+        let container = try ModelContainer(
+            for: Schema(ModelContainer.frusModelTypes),
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let scene = try #require(
+            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+            "The test host has no window scene to host Filters in")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 700)
+        window.rootViewController = UIHostingController(
+            rootView: SearchFilterView(vm: vm, searchMode: mode).environment(AppState()).modelContainer(container))
+        window.isHidden = false
+        window.layoutIfNeeded()
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        func form() -> UICollectionView? { all(UICollectionView.self, in: window).first }
+        let deadline = ContinuousClock.now.advanced(by: .seconds(20))
+        while form().map({ $0.numberOfSections == 0 }) ?? true, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        let drawn = try #require(form(), "Filters drew no form")
+        return Counts(sections: drawn.numberOfSections,
+                      rows: (0..<drawn.numberOfSections).reduce(0) { $0 + drawn.numberOfItems(inSection: $1) })
+    }
+
+    /// How many sections and rows a form has.
+    private struct Counts: Equatable, CustomStringConvertible {
+        let sections: Int
+        let rows: Int
+        var description: String { "\(sections) sections, \(rows) rows" }
+    }
+
+    /// Every view of one kind in `view`'s tree, `view` included, outermost first.
+    private static func all<Kind: UIView>(_ kind: Kind.Type, in view: UIView) -> [Kind] {
+        [view as? Kind].compactMap(\.self) + view.subviews.flatMap { all(kind, in: $0) }
+    }
+    #endif
+}
+
 #if os(iOS)
 // MARK: - FilterPersonFieldTests
 
@@ -238,7 +383,7 @@ struct FilterPersonFieldTests {
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 390, height: 520)
         window.rootViewController = UIHostingController(
-            rootView: SearchFilterView(vm: SearchViewModel(searchService: fixture.service))
+            rootView: SearchFilterView(vm: SearchViewModel(searchService: fixture.service), searchMode: .keywords)
                 .environment(appState).modelContainer(container))
         window.isHidden = false
         window.layoutIfNeeded()
@@ -297,3 +442,178 @@ struct FilterPersonFieldTests {
     }
 }
 #endif
+
+#if os(iOS)
+// MARK: - FilterDocumentTypeTests
+
+/// *Document Type* shows each of its names whole: as a menu in a narrow window, and as segments in a wide one (the owner's
+/// answer 860).
+///
+/// ## The defect it stops
+/// The three were segments at every width. A segment on an iPhone 17 has room for 105 points of text, and *Editorial notes
+/// only* takes about 119, so at the usual text size it read "Editorial notes…".
+///
+/// ## What it measures
+/// Filters is hosted at an iPhone's width and at an iPad's sheet's. Each segment is chosen in turn, since the chosen one is
+/// drawn heavier, and its label says how wide its words are and how much room they have.
+///
+/// Version history:
+///   1.0 — 2026-12-23: L170
+@Suite("Filters ▸ Document Type, each name whole") @MainActor
+struct FilterDocumentTypeTests {
+
+    /// 402 points is an iPhone 17's screen, and 375 the narrowest the app runs on.
+    @Test("In a narrow window the choice is a menu, where segments would cut a name", arguments: [402, 375] as [CGFloat])
+    func inANarrowWindow(_ width: CGFloat) async throws {
+        #expect(try await Self.segments(windowIsCompact: true, width: width).names.isEmpty, "Filters still has segments")
+        let segments = try await Self.segments(windowIsCompact: false, width: width)
+        #expect(segments.cut.contains("Editorial notes only"), "the control: as segments the name is whole here, so this test can't fail")
+    }
+
+    /// 540 points is the sheet's width on an iPad, whose own size class is compact over the widest window.
+    @Test("In a wide window the choice is three segments, each name whole")
+    func inAWideWindow() async throws {
+        let segments = try await Self.segments(windowIsCompact: false, width: 540)
+        #expect(segments.names == ["All", "Documents only", "Editorial notes only"])
+        #expect(segments.cut.isEmpty, "cut: \(segments.cut)")
+    }
+
+    /// The window's own width is what Filters is told: in the sheet the size class says compact on every iPad.
+    @Test("Search tells Filters how wide its window is")
+    func theHostSaysHowWideItsWindowIs() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appending(path: "FRUSExplorer/Search/SearchView.swift"), encoding: .utf8)
+        #expect(source.contains("windowIsCompact: windowIsCompact,"))
+    }
+
+    /// Filters hosted in a window `width` points wide, tall enough to draw every row: the names of its segments, and those it cuts.
+    private static func segments(windowIsCompact: Bool, width: CGFloat) async throws -> (names: [String], cut: Set<String>) {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let container = try ModelContainer(
+            for: Schema(ModelContainer.frusModelTypes),
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let scene = try #require(
+            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+            "The test host has no window scene to host Filters in")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: width, height: 2_000)
+        window.rootViewController = UIHostingController(
+            rootView: SearchFilterView(vm: SearchViewModel(searchService: fixture.service), searchMode: .keywords,
+                                       windowIsCompact: windowIsCompact)
+                .environment(AppState()).modelContainer(container))
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        /// Whether every row of the form is drawn, so that a control that isn't there isn't one still to come.
+        func isDrawn() -> Bool {
+            guard let form = all(UICollectionView.self, in: window).first, form.numberOfSections > 0 else { return false }
+            return form.visibleCells.count == (0..<form.numberOfSections).reduce(0) { $0 + form.numberOfItems(inSection: $1) }
+        }
+        let deadline = ContinuousClock.now.advanced(by: .seconds(20))
+        repeat {
+            window.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(50))
+        } while !isDrawn() && ContinuousClock.now < deadline
+        try #require(isDrawn(), "Filters didn't draw every row")
+
+        let controls = all(UISegmentedControl.self, in: window)
+        var cut: Set<String> = []
+        for control in controls {
+            for chosen in 0..<control.numberOfSegments {
+                control.selectedSegmentIndex = chosen
+                control.setNeedsLayout()
+                control.layoutIfNeeded()
+                for label in all(UILabel.self, in: control) where label.intrinsicContentSize.width > label.bounds.width + 0.5 {
+                    cut.insert(label.text ?? "")
+                }
+            }
+        }
+        return (controls.flatMap { control in (0..<control.numberOfSegments).compactMap(control.titleForSegment(at:)) }, cut)
+    }
+
+    /// Every view of one kind in `view`'s tree, `view` included, outermost first.
+    private static func all<Kind: UIView>(_ kind: Kind.Type, in view: UIView) -> [Kind] {
+        [view as? Kind].compactMap(\.self) + view.subviews.flatMap { all(kind, in: $0) }
+    }
+}
+#endif
+
+// MARK: - FilterDateHelpTests
+
+/// The help under *Limit by date* says what its two days find (the owner's answer 857).
+///
+/// Until 1.1.1 it said that a document with only a month or a year in its dateline is treated as January 1 of that period.
+/// That was so before the index's version 5. Since then a document has a first day and a last, and the filter finds it by any
+/// day between them. So the filter is run here over one document of each kind, in the forms the series itself uses.
+///
+/// Version history:
+///   1.0 — 2026-12-23: L170
+@Suite("Filters ▸ Limit by date, and the help under its two days") @MainActor
+struct FilterDateHelpTests {
+
+    private static let volume = "frus1961-63v05"
+
+    /// A telegram of one day, a memorandum of "October 1962", one of "1962", an editorial note dated to its volume's years,
+    /// and a document with no date.
+    private static let documents = """
+        <div type="document" xml:id="d1" n="1" frus:doc-dateTime-min="1962-10-22T19:00:00-05:00" frus:doc-dateTime-max="1962-10-22T19:00:00-05:00">
+          <head>Telegram</head><dateline>Washington, <date when="1962-10-22">October 22, 1962</date>.</dateline><p>The talks began.</p></div>
+        <div type="document" xml:id="d2" n="2" frus:doc-dateTime-min="1962-09-30T23:00:00-05:00" frus:doc-dateTime-max="1962-10-31T23:59:59-05:00">
+          <head>Memorandum</head><dateline>Washington, <date notBefore="1962-10-01T00:00:00-04:00" notAfter="1962-10-31T23:59:59-05:00" when="1962-10">October 1962</date>.</dateline><p>The talks went on.</p></div>
+        <div type="document" xml:id="d3" n="3" frus:doc-dateTime-min="1962-01-01T00:00:00-05:00" frus:doc-dateTime-max="1962-12-31T23:59:59-05:00">
+          <head>Paper</head><dateline>Washington, <date when="1962">1962</date>.</dateline><p>The talks of the year.</p></div>
+        <div type="document" subtype="editorial-note" xml:id="d4" n="4" frus:doc-dateTime-min="1960-12-01T00:00:00-05:00" frus:doc-dateTime-max="1963-12-31T23:59:59-05:00">
+          <head>Editorial Note</head><p>The talks are described elsewhere.</p></div>
+        <div type="document" xml:id="d5" n="5"><head>Draft</head><p>Talks, with no date.</p></div>
+        """
+
+    private static func makeFixture() async throws -> PhraseAcrossHeadingTests.Fixture {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSFilterDateHelp-\(UUID().uuidString)", isDirectory: true)
+        let volumes = dir.appendingPathComponent("volumes")
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        let xml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TEI xmlns="http://www.tei-c.org/ns/1.0" xmlns:frus="http://history.state.gov/frus/ns/1.0">
+              <teiHeader><fileDesc><titleStmt><title>\(volume)</title></titleStmt>
+              <publicationStmt><date>1998</date></publicationStmt>
+              <sourceDesc><p>Test fixture</p></sourceDesc></fileDesc></teiHeader>
+              <text><body><div type="compilation" xml:id="comp1">\(documents)</div></body></text>
+            </TEI>
+            """
+        try Data(xml.utf8).write(to: volumes.appendingPathComponent("\(volume).xml"))
+        let database = dir.appendingPathComponent("index.db")
+        let store = try FTS5Store(databaseURL: database)
+        let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: database, volumesDirectory: volumes,
+                                            resources: .none, defaults: InMemoryIndexingStampStore())
+        try await pipeline.indexVolume(volume)
+        return PhraseAcrossHeadingTests.Fixture(
+            dir: dir, volumes: volumes, store: store, pipeline: pipeline,
+            service: SearchService(fts5Store: store, pipeline: pipeline),
+            analytics: CorpusAnalyticsService(fts5Store: store, pipeline: pipeline))
+    }
+
+    @Test("A document is found by any day of its span, one with no date by none, and the help says so")
+    func theHelpSaysWhatTheTwoDaysFind() async throws {
+        let fixture = try await Self.makeFixture()
+        defer { fixture.remove() }
+        func found(_ from: String?, _ to: String?) async throws -> [String] {
+            let range = from.map { DateRange(earliest: $0, latest: to) }
+            return try await PhraseAcrossHeadingTests.found(SearchParameters(keywords: "talks", dateRange: range), by: fixture.service)
+        }
+        #expect(try await found(nil, nil) == ["d1", "d2", "d3", "d4", "d5"])
+        // The month, the year and the volume's years each hold October 22, and so does the last day of October.
+        #expect(try await found("1962-10-22", "1962-10-22") == ["d1", "d2", "d3", "d4"])
+        #expect(try await found("1962-10-31", "1962-10-31") == ["d2", "d3", "d4"])
+        // January 1 is a day of the year 1962 and of the volume's years. It's no day of October.
+        #expect(try await found("1962-01-01", "1962-01-01") == ["d3", "d4"])
+        #expect(try await found("1963-06-01", "1963-06-30") == ["d4"])
+
+        let help = SearchFilterView.dateRangeNote
+        #expect(help.contains("any of its days") && help.contains("no date") && help.contains("editorial notes"), "\(help)")
+        #expect(!help.contains("January 1"), "a month or a year isn't treated as its first day: \(help)")
+    }
+}

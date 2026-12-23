@@ -138,9 +138,10 @@ struct WholeMatchRulesTests {
                 .hasSuffix("; ranked=35262; top=1000"))
         // The trail signs the set ranked inside as a search inside that set signs it.
         let keys = ["vol/d3", "vol/d1", "vol/d2"]
-        let signed = SearchScopeSignature.semanticSignature(rankingInside: keys)
-        #expect(signed == SearchScopeSignature.semanticSignature(for: SearchParameters(documentIds: keys)))
-        #expect(signed.hasPrefix("route=semantic;engine=on-device;docs=3/"))
+        let signed = SearchScopeSignature.semanticSignature(rankingInside: keys, filteredBy: SearchParameters())
+        #expect(signed == SearchScopeSignature.semanticSignature(
+            for: SearchParameters(documentIds: keys), route: .rankedByMeaning(unranked: 0), askedOf: nil))
+        #expect(signed.hasPrefix("route=semantic;engine=on-device;docs=3/") && signed.hasSuffix(";filters=none"))
         let layered = try #require(SearchScopeSignature.layered(signed, parameters: SearchParameters(), base: held))
         #expect(layered.hasPrefix("route=semantic;"), "an earlier build still reads it as a Meaning row")
         let prose = try #require(SearchScopeSignature.describe(layered))
@@ -549,7 +550,9 @@ struct WholeMatchRankingTests {
             #expect(whole.outcome.disclosure.unscoredCandidates == SemanticSetFixture.absentPositives.count)
             #expect(whole.outcome.disclosure.withoutVector == 0 && whole.outcome.disclosure.notIndexedHere == 0)
             #expect(whole.outcome.beyondLibrary.isEmpty)
-            #expect(whole.setSignature == SearchScopeSignature.semanticSignature(rankingInside: match))
+            #expect(whole.setSignature == SearchScopeSignature.semanticSignature(rankingInside: match,
+                                                                                 filteredBy: SearchParameters()))
+            #expect(whole.outcome.disclosure.filtersAskedOf == nil, "filters would have narrowed the match before it was ranked")
         }
     }
 
@@ -660,7 +663,10 @@ struct WholeMatchRankingTests {
             #expect(scoped.outcome.disclosure.filtersApplied && scoped.outcome.disclosure.filteredOut == 0,
                     "no hit is removed after the ranking")
             #expect(scoped.outcome.disclosure.rankedWithin == 6)
-            #expect(scoped.setSignature == SearchScopeSignature.semanticSignature(rankingInside: passing))
+            #expect(scoped.setSignature == SearchScopeSignature.semanticSignature(
+                rankingInside: passing, filteredBy: SearchParameters(volumeIds: twins)))
+            #expect(scoped.setSignature.contains(";filters=set;vols=2/") && !scoped.setSignature.contains("top="),
+                    "the row names the volumes, and no number of matches they were asked of: \(scoped.setSignature)")
             #if !SWIFT_PACKAGE
             // `ResultSetScope` is the app's.
             let scope = ResultSetScope(loaded: 4, shown: 4, fetchLimit: 4, totalMatchCount: 24, documentsOnPage: 4,

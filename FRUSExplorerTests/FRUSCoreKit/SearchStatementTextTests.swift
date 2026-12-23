@@ -47,7 +47,8 @@ import Crypto
 /// Version history:
 ///   1.0 — FRUS Explorer Light S17a: initial implementation
 ///   1.1 — index version 72: the pin re-taken for the rows' stored classification marking
-///   1.2 — 2026-12-23 (row L178): the pin re-taken for the number order of a search with filters and no words, whose own
+///   1.2 — 2026-12-22 (row L170): the pin re-taken for *Documents only*, which leaves out the editors' own front matter
+///   1.3 — 2026-12-23 (row L178): the pin re-taken for the number order of a search with filters and no words, whose own
 ///         tests are `FilterOnlySearchOrderTests`, below
 @Suite("FRUSCoreKit — the app's search statements on its user half, by their text")
 struct SearchStatementTextTests {
@@ -196,10 +197,13 @@ struct SearchStatementTextTests {
         // statements, `c80c2976…`) and this one differ in 85 statements, each the rows' select list
         // gaining `ds.classification` and a `LEFT JOIN document_sources ds` on the row's
         // `(volume_id, document_id)`, and in nothing else. The user half reads as it did.
-        // Re-taken for row L178, when a search with filters and no words began to list its documents by number (the
-        // owner's answer 856). Twelve of the statements changed, each of them that search's: its `ORDER BY`, and the
-        // index it names. With both put back as they were, the record is the one pinned before (`ab7a4ce9…`).
-        let pinned = (count: 365, sha256: "a61913946caba51da9fdaf5d48f230135c3a17891900436dfbd65c1713113464")
+        // Re-taken twice for version 1.1.1. Row L170: *Documents only* began leaving out the front matter that a volume's editors
+        // wrote (the owner's answer 822), and its condition stands 12 times in the record, where `dc.is_editorial_note = 0`
+        // stood alone. Row L178: a search with filters and no words began to list its documents by number (the owner's answer
+        // 856), and twelve statements changed, each of them that search's, in its `ORDER BY` and in the index it names. With
+        // both put back, the record's digest is the one it had (`ab7a4ce9…`), so nothing else in it moved. None of these
+        // searches asks for a phrase, so L170's rule for one (`PhraseAcrossHeading`) left them as they were.
+        let pinned = (count: 365, sha256: "e76d32228b4a82abdb22b426e4f68d58223ccc35a0696e574f7de59931d7891a")
         if statements.count != pinned.count || digest != pinned.sha256 {
             let record = FileManager.default.temporaryDirectory
                 .appendingPathComponent("SearchStatementText-\(digest.prefix(12)).txt")

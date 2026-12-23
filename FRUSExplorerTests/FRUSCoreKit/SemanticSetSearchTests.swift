@@ -475,6 +475,28 @@ struct SemanticSetBackendTests {
         #expect(outcome.disclosure.withoutVector == 0)
     }
 
+    /// The log ends a filtered search with "filters applied only to the 100 closest matches" (the owner's answer 833), which
+    /// is false of a set of 150 that only 80 of can be ranked: every one that could be was asked.
+    @Test("The run says how many matches its filters were applied to, by what it ranked and not by the size of the set")
+    func theRunSaysHowFarTheFiltersReached() async throws {
+        let directory = try makeSetDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (backend, _) = try await makeBackend(in: directory)
+        /// `ranked` documents that can be ranked, and as many that can't as make the set of `size`.
+        func set(of size: Int, ranked: Int) -> [String] {
+            (1...ranked).map { "\(SemanticSetFixture.crowd)/d\($0)" }
+                + (ranked..<size).map { "\(SemanticSetFixture.crowd)/chapter\($0)" }
+        }
+        for (documents, ranked, askedOf) in [(nil, nil, 100), (set(of: 150, ranked: 80), 80, nil),
+                                             (set(of: 150, ranked: 120), 120, 100)] as [([String]?, Int?, Int?)] {
+            let outcome = try await backend.run(query: "q", parameters: SearchParameters(
+                volumeIds: [SemanticSetFixture.held], documentIds: documents))
+            #expect(outcome.disclosure.rankedCount == ranked)
+            #expect(outcome.disclosure.filtersAskedOf == askedOf)
+            #expect(outcome.disclosure.filtersApplied && outcome.results.isEmpty, "the volume filter took every row")
+        }
+    }
+
     @Test("An empty set lists nothing, says so, and asks nothing of the encoder")
     func emptySetListsNothing() async throws {
         let directory = try makeSetDirectory()
@@ -615,7 +637,8 @@ struct SemanticSetBackendTests {
         #expect(signature.hasPrefix("route=semantic;engine=on-device;docs="),
                 "the trail row must sign the set; it signed \(signature)")
         #expect(signature == SearchScopeSignature.semanticSignature(
-            for: SearchParameters(documentIds: SemanticSetFixture.documentSet)))
+            for: SearchParameters(documentIds: SemanticSetFixture.documentSet), route: .meaning, askedOf: nil))
+        #expect(signature.hasSuffix(";filters=none"), "and says that no filter was set; it signed \(signature)")
         _ = container
     }
     #endif
@@ -660,28 +683,31 @@ struct SemanticSetRecordAndCopyTests {
 
     // MARK: The signature
 
-    @Test("With no set the Meaning signature is the route signature, byte for byte")
-    func ungatedSignatureIsUnchanged() {
-        #expect(SearchScopeSignature.semanticSignature(for: SearchParameters(keywords: "q"))
-                == SearchScopeSignature.semanticRouteSignature)
+    /// Until 1.1.1 this was the route signature alone, whatever the filters, so a row of 1.0 or 1.1 can't be told from a
+    /// search with none. Since the owner's answer 833 every row says which it is (`SearchLogFiltersTests`).
+    @Test("With no set and no filter, the Meaning signature is the route signature, and says that there was no filter")
+    func ungatedSignatureSaysThereIsNoFilter() {
+        #expect(SearchScopeSignature.semanticSignature(for: SearchParameters(keywords: "q"), route: .meaning, askedOf: 100)
+                == SearchScopeSignature.semanticRouteSignature + ";filters=none")
         #expect(SearchScopeSignature.semanticRouteSignature == "route=semantic;engine=on-device")
     }
 
     @Test("Inside a set the signature names the set, whatever order its keys came in")
     func gatedSignatureNamesTheSet() throws {
-        let one = SearchScopeSignature.semanticSignature(
-            for: SearchParameters(documentIds: ["v1/d1", "v2/d7"]))
-        let permuted = SearchScopeSignature.semanticSignature(
-            for: SearchParameters(documentIds: ["v2/d7", "v1/d1"]))
-        let other = SearchScopeSignature.semanticSignature(
-            for: SearchParameters(documentIds: ["v1/d1", "v2/d8"]))
+        let one = Self.signature(inside: ["v1/d1", "v2/d7"])
+        let permuted = Self.signature(inside: ["v2/d7", "v1/d1"])
+        let other = Self.signature(inside: ["v1/d1", "v2/d8"])
 
-        let shape = #/route=semantic;engine=on-device;docs=2/[0-9a-f]{12}/#
+        let shape = #/route=semantic;engine=on-device;docs=2/[0-9a-f]{12};filters=none/#
         #expect(one.wholeMatch(of: shape) != nil, "unexpected signature: \(one)")
         #expect(one == permuted, "member order carries no scope meaning")
         #expect(one != other, "two different sets of one size must not sign alike")
-        #expect(SearchScopeSignature.semanticSignature(for: SearchParameters(documentIds: []))
-                == "route=semantic;engine=on-device;docs=empty")
+        #expect(Self.signature(inside: []) == "route=semantic;engine=on-device;docs=empty;filters=none")
+    }
+
+    /// The signature of a Meaning search inside `keys`, with no filter.
+    private static func signature(inside keys: [String]) -> String {
+        SearchScopeSignature.semanticSignature(for: SearchParameters(documentIds: keys), route: .meaning, askedOf: nil)
     }
 
     /// The set's part is the keyword grammar's own, so one set signs the same way on both routes.
@@ -690,25 +716,25 @@ struct SemanticSetRecordAndCopyTests {
         let parameters = SearchParameters(keywords: "q", documentIds: ["v1/d1", "v2/d7"])
         let keyword = SearchScopeSignature.signature(for: parameters)
         let part = try #require(keyword.split(separator: ";").first { $0.hasPrefix("docs=") })
-        #expect(SearchScopeSignature.semanticSignature(for: parameters).hasSuffix(";\(part)"))
+        #expect(SearchScopeSignature.semanticSignature(for: parameters, route: .meaning, askedOf: nil)
+            .contains(";\(part);"))
     }
 
     #if !SWIFT_PACKAGE
     // The appendix's one-argument `describe(_:)` reads the app's bundled data files.
     @Test("The appendix says a Meaning search ran inside a set, and how large")
     func describeNamesTheSet() throws {
-        let ungated = try #require(SearchScopeSignature.describe(SearchScopeSignature.semanticRouteSignature))
-        #expect(ungated.count == 1, "a corpus-wide Meaning row reads as it always has")
+        let ungated = try #require(SearchScopeSignature.describe(
+            SearchScopeSignature.semanticSignature(for: SearchParameters(), route: .meaning, askedOf: 100)))
+        #expect(ungated.count == 1, "a corpus-wide Meaning row with no filter reads as it always has")
 
-        let gated = try #require(SearchScopeSignature.describe(
-            SearchScopeSignature.semanticSignature(for: SearchParameters(documentIds: ["v1/d1", "v2/d7"]))))
+        let gated = try #require(SearchScopeSignature.describe(Self.signature(inside: ["v1/d1", "v2/d7"])))
         #expect(gated.count == 2)
         #expect(gated[0] == ungated[0], "the method sentence is the same one")
         #expect(gated[1].contains("2 documents"))
         #expect(gated[1].contains("inside"))
 
-        let empty = try #require(SearchScopeSignature.describe(
-            SearchScopeSignature.semanticSignature(for: SearchParameters(documentIds: []))))
+        let empty = try #require(SearchScopeSignature.describe(Self.signature(inside: [])))
         #expect(empty.count == 2)
         #expect(empty[1].contains("no documents"))
     }
@@ -722,8 +748,7 @@ struct SemanticSetRecordAndCopyTests {
             queryText: "why did the talks fail", resultCount: 0,
             executedAt: Date(timeIntervalSince1970: 20),
             loadedCount: 0, matchCount: nil, fetchLimit: 100, indexedVolumeCount: 12,
-            scopeSignature: SearchScopeSignature.semanticSignature(
-                for: SearchParameters(documentIds: ["v1/d1", "v2/d7"])))
+            scopeSignature: Self.signature(inside: ["v1/d1", "v2/d7"]))
         let appendix = QueryMethodAppendix.make(
             searches: [gatedZero], corpusNames: [:], projectName: nil, researchQuestion: nil,
             generatedAt: Date(timeIntervalSince1970: 1_000))
@@ -736,30 +761,32 @@ struct SemanticSetRecordAndCopyTests {
 
     #if !SWIFT_PACKAGE
     // It reads the app's view models.
-    /// `submittedSearchParameters` freezes the query text and reads the rest live, for a Meaning
-    /// row as for a keyword row, so the set signed is the one applied when the row is recorded,
-    /// which is in the same turn as the run's completion.
-    @Test("Both view models sign a Meaning run with the set in the parameters they record")
-    func bothViewModelsSignTheSet() throws {
+    /// A Meaning run's signature is made as its rows arrive, from the parameters it ran with, which are read before the
+    /// run: since the owner's answer 833 it names the run's filters, and a filter can change while a question is answered.
+    /// `MeaningRowViewModelTests` drives the iPhone and iPad half.
+    @Test("Both view models sign a Meaning run with the set and the filters of the parameters it ran with")
+    func bothViewModelsSignTheRun() throws {
         // Both hand the signature to `SearchScopeSignature.layered(_:parameters:base:)`, which adds a held list's
-        // `base=` part to a layer's row and returns any other row's signature as it is (#1577 lanes 4 and 5). Since
-        // lane 6 they read it through `meaningSignature`, which signs a ranking of a list's whole match by the set it
-        // ranked inside (`rankedSetSignature`, which `WholeMatchViewModelTests` drives) and every other Meaning run by
-        // the set in its parameters, as before.
-        let signing = Self.squeezed("""
+        // `base=` part to a layer's row and returns any other row's signature as it is (#1577 lanes 4 and 5). A ranking of
+        // a list's whole match brings its own (`WholeMatchViewModelTests` drives it, lane 6).
+        let lines = ["""
             signatureOverride: SearchScopeSignature.layered(
                 lastRunWasSemantic ? meaningSignature : nil,
-            """)
-        let signature = Self.squeezed("""
-            private var meaningSignature: String {
-                if case .rankedByMeaning(_, _?) = executedRoute, let rankedSetSignature { return rankedSetSignature }
-                return SearchScopeSignature.semanticSignature(for: submittedSearchParameters)
-            }
-            """)
-        for path in ["FRUSExplorer/Search/SearchViewModel.swift", "FRUSExplorer/App/MacSearchViewModel.swift"] {
+            """, """
+            meaningSignature = SearchScopeSignature.semanticSignature(for: ran, route: .meaning,
+                                                                      askedOf: outcome.disclosure.filtersAskedOf)
+            """,
+            "meaningSignature = SearchScopeSignature.semanticSignature(for: ran, route: executedRoute, askedOf: nil)",
+            "meaningSignature = whole.setSignature"]
+        for (path, reads) in [
+            ("FRUSExplorer/Search/SearchViewModel.swift", [("let ran = searchParameters", 2)]),
+            ("FRUSExplorer/App/MacSearchViewModel.swift",
+             [("let ran = parameters", 1), ("let ran = LayeredResultComposer.gating(parameters, inside: base)", 1)]),
+        ] {
             let source = Self.squeezed(try Self.source(path))
-            #expect(source.contains(signing), "\(path) must sign a Meaning run through its Meaning signature")
-            #expect(source.contains(signature), "\(path) must sign a Meaning run through semanticSignature(for:)")
+            for (line, times) in lines.map({ ($0, 1) }) + reads {
+                #expect(source.components(separatedBy: Self.squeezed(line)).count - 1 == times, "\(path): `\(line)`")
+            }
         }
     }
     #endif
@@ -1066,8 +1093,9 @@ struct SemanticSetRecordAndCopyTests {
     func engineIsHandedTheParametersTheStripCounts() throws {
         let iOS = Self.squeezed(try Self.source("FRUSExplorer/Search/SearchViewModel.swift"))
         let mac = Self.squeezed(try Self.source("FRUSExplorer/App/MacSearchViewModel.swift"))
+        #expect(iOS.contains(Self.squeezed("let ran = searchParameters")))
         #expect(iOS.contains(Self.squeezed(
-            "let outcome = try await backend.run(query: submittedQuery, parameters: searchParameters)")))
+            "let outcome = try await backend.run(query: submittedQuery, parameters: ran)")))
         // While a list cut at its ceiling is held a question ranks its whole match, not the parameters' set, and the
         // strip counts that match where it is known (#1577 lane 6; `WholeMatchRulesTests.theSetSizeAhead`).
         #expect(iOS.contains(Self.squeezed("""
@@ -1076,8 +1104,9 @@ struct SemanticSetRecordAndCopyTests {
                 return searchParameters.documentIds?.count
             }
             """)))
+        #expect(mac.contains(Self.squeezed("let ran = parameters")))
         #expect(mac.contains(Self.squeezed(
-            "let outcome = try await backend.run(query: query, parameters: parameters)")))
+            "let outcome = try await backend.run(query: query, parameters: ran)")))
         // A plain Meaning run holds no list, so its parameters are the window's; while a list is held a question
         // ranks it, with the list joined to the gate, and the strip counts that set (#1577 lane 5), or its whole match
         // (lane 6).

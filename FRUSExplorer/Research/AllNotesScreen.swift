@@ -45,6 +45,8 @@ import SwiftData
 ///   1.4 — R6a (F4): follows the pane's snapshot while open, so another device's notes show without a
 ///          relaunch; its own read is kept only until the pane's next snapshot
 ///   1.5 — L173 (the owner's answer 794): *Delete Note?* points at the note's own row, where it pointed at the page
+///   1.6 — L170 (the owner's answer 860): on iPhone and iPad the two filters stand one under the other where they don't fit
+///          side by side, where each broke its words
 struct AllNotesScreen: View {
 
     /// Where this screen is being shown, which decides only its chrome.
@@ -181,7 +183,9 @@ struct AllNotesScreen: View {
         // Stacked, not a row: three controls side by side do not fit an iPhone's width, and the
         // menu labels are the only thing telling the two pickers apart.
         VStack(spacing: 10) {
-            HStack(spacing: 12) {
+            // Each in the middle of its half where both are whole there, and one under the other where they aren't: at a large
+            // text size, or with a long name chosen.
+            LineOrColumn(line: .shares(upTo: [220, 200]), spacing: 12, rowSpacing: 10) {
                 projectPicker
                 tagPicker
             }
@@ -215,7 +219,9 @@ struct AllNotesScreen: View {
                 Text(project.name).tag(NotesPaneSnapshot.ProjectFilter.id(project.id))
             }
         }
+        #if os(macOS)
         .frame(maxWidth: 220)
+        #endif
     }
 
     private var tagPicker: some View {
@@ -227,7 +233,9 @@ struct AllNotesScreen: View {
                 Text(tag.name).tag(UUID?.some(tag.id))
             }
         }
+        #if os(macOS)
         .frame(maxWidth: 200)
+        #endif
     }
 
     private var searchField: some View {

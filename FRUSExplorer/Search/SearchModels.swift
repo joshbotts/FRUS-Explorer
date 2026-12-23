@@ -190,6 +190,54 @@ enum SearchMode: String, CaseIterable {
     }
 }
 
+// MARK: - DocumentTypeFilter + its names in Search
+
+extension DocumentTypeFilter {
+
+    /// The choice's name in Search, the same wherever it is offered or shown: Filters and its chip on iPhone and iPad, and
+    /// the Type menu and its token on the Mac (the owner's answers 822 and 832). Settings writes the three in its own
+    /// capitals.
+    ///
+    /// Until 1.1.1 the Mac had names of its own, *Both*, *Primary documents* and *Editorial notes*, and a chip said
+    /// *Documents*, which is the name of a row in Facets.
+    var searchName: String {
+        switch self {
+        case .all:
+            return String(localized: "search.doctype.all", defaultValue: "All")
+        case .documentsOnly:
+            return String(localized: "search.doctype.documents", defaultValue: "Documents only")
+        case .editorialNotesOnly:
+            return String(localized: "search.doctype.editorial", defaultValue: "Editorial notes only")
+        }
+    }
+
+    /// What *Documents only* leaves out, in one sentence, which Filters has under the three names on iPhone and iPad. The
+    /// Mac says it in the help of its Type token (`MacSearchWindowView.editorHelpText(for:)`).
+    static var documentsOnlyNote: String {
+        String(localized: "search.doctype.documents.note",
+               defaultValue: "Documents only leaves out editorial notes and the front matter that a volume’s editors wrote, such as its preface.")
+    }
+
+    /// The choice's name in Settings, under Default Document Type (``SearchDefaultsView``): Search's own, in the capitals
+    /// that Settings gives its choices.
+    var settingsName: String {
+        switch self {
+        case .all:
+            return String(localized: "settings.search.typeFilter.all.v2", defaultValue: "All")
+        case .documentsOnly:
+            return String(localized: "settings.search.typeFilter.documentsOnly", defaultValue: "Documents Only")
+        case .editorialNotesOnly:
+            return String(localized: "settings.search.typeFilter.editorialNotes.v2", defaultValue: "Editorial Notes Only")
+        }
+    }
+
+    /// ``documentsOnlyNote`` with the name as Settings writes it, for the foot of that section.
+    static var documentsOnlySettingsNote: String {
+        String(localized: "settings.search.typeFilter.footer",
+               defaultValue: "Documents Only leaves out editorial notes and the front matter that a volume’s editors wrote, such as its preface.")
+    }
+}
+
 // MARK: - SearchDefaults
 
 /// User-configurable default search scope, persisted by the Settings

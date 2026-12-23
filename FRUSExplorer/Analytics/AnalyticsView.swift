@@ -498,7 +498,7 @@ struct AnalyticsView: View {
     /// `=soviet` in another are both named.
     ///
     /// Non-empty means the frequency functions returned nothing **by design** — see
-    /// `CorpusAnalyticsService.makeQuery(from:)`. Checked before the No-Results branch so the state
+    /// `CorpusAnalyticsService.makeExpression(from:)`. Checked before the No-Results branch so the state
     /// explains itself; a bare "No Results" would tell the researcher their word never appears when
     /// in fact it appears and Analytics simply cannot count it exactly.
     private var unsupportedExactTerms: [String] {

@@ -2442,9 +2442,11 @@ fixture is the spoken-row volume (`FRUS_UI_TEST_SEED_SPOKEN_VOLUME`, which `Sear
 describes): a keyword search for "xylograph" lists three rows, its document, its editorial note and its preface. Each
 test chooses Filters ▸ Document Type ▸ Editorial notes only and closes the sheet, by Done in two tests and in one by a
 drag from its navigation bar to the window's foot, and requires "1 result" and the note's row alone. The second test
-then chooses Clear and Done, and requires "3 results" and all three rows. **The Document Type section is below the
-sheet's fold on both devices.** So the test first raises the sheet to its full height by a drag on its own navigation
-bar, then swipes the app up until the segment is hittable. Two ways failed on the iPad Pro 13-inch, each at "offers no
+then chooses Clear and Done, and requires "3 results" and all three rows. **Document Type is a menu on the iPhone and three
+segments on the iPad** (row L170, the owner's answer 860), and a test fails where the device shows the other. On the
+iPhone it requires the row to read *Document type, Editorial notes only* once that is chosen. **The Document Type section
+is below the sheet's fold on both devices.** So the test first raises the sheet to its full height by a drag on its own
+navigation bar, then swipes the app up until the control is hittable. Two ways failed on the iPad Pro 13-inch, each at "offers no
 Editorial notes only segment after 8 swipes". A drag from just below the sheet's bar moved nothing in all three tests,
 probably because it began on the Limit by date switch. A swipe at the app's centre, which landed at the medium sheet's
 top edge, moved nothing in two of three; the recording shows eight swipes and a sheet that never moved.
@@ -2483,8 +2485,8 @@ Measured on 2026-11-27 under iOS 27.0, each device alone under the heavy-job loc
 passed (95 and 35 s)**; **iPad Pro 13-inch (M5) (`9AB3A0C9`): each test alone on a fresh boot, 1 passed and 1 passed (73 and
 112 s)**. **The control** (the hand-off's read, the search's two days and the chip put back in GMT, as before the fix,
 iPhone 17): 2 tests, 2 failed, the first at From showing Sep 30, 1962 and the second at From showing Sep 5, 1962 under the
-chip *1962-09-06 to 1962-10-31*: a pick keeps the time of day of the date the picker held, there 20:00 EDT, which is the
-next day in GMT. **On the iPad, run each test alone on a fresh boot.** In one run of both on one boot the first passed, and
+chip *1962-09-06 to 1962-10-31* (the chip has named its days in words since row L170): a pick keeps the time of day of the
+date the picker held, there 20:00 EDT, which is the next day in GMT. **On the iPad, run each test alone on a fresh boot.** In one run of both on one boot the first passed, and
 then `backboardd` aborted in Metal as the second launched the app (`-[MTLTextureDescriptorInternal validateWithDevice:]`
 under `CA::OGL::FlattenNode::retain_surface`, #1620's frames), and the test "crashed with signal kill". Each alone, booted
 afresh with the app removed, passed. **On the iPhone, leave the app installed.** With the app removed, its first launch
@@ -2505,7 +2507,9 @@ compact pickers are set a month at a time through their calendars and the manife
 iPhone Chronology is a sheet over Browse, on an iPad a window. The mark that the range loaded is the range bar's *Search in
 this range*, which is in the tree at every text size, where the list's first row is not at the largest.
 - *The hand-offs.* `testSearchInThisRangeHandsSearchTheDaysTheScreenShows` runs the app in Tokyo's zone (`TZ=Asia/Tokyo`)
-  and requires Search's *Narrowed by* chip, *Remove the 1962-01-01 to 1962-03-31 filter*, after *Search in this range*.
+  and requires Search's *Narrowed by* chip, *Remove the Jan 1, 1962 – Mar 31, 1962 filter*, after *Search in this
+  range*. (The chip has named its days in words since row L170; the control below read it as it was, with the days as
+  they are stored. `SearchDateChip`, in the same file, finds it for this class and for `FilterDateRangeHandOffTests`.)
   `testSearchInThisRangeNamesTheLoadedRangeAfterThePickersMove` runs it in New York's, moves From to the 5th through its
   calendar without Show (L57's route: a tap fixed at the picker's place closes the calendar), and requires the same chip.
 - *What is on screen after a hand-off* (L148). `testSearchInThisRangeBringsTheMainWindowToTheFront` and

@@ -104,6 +104,42 @@ enum ChronologyRangeFixture {
     }
 }
 
+// MARK: - SearchDateChip
+
+/// Search's *Narrowed by* chip for a range of days, as a UI test finds it: by its accessibility label, "Remove the Jan 1,
+/// 1962 – Mar 31, 1962 filter". `ChronologyRangeHandOffTests` and `FilterDateRangeHandOffTests` read it.
+///
+/// The chip names its days in words since row L170 (the owner's answer 849), and a range of one day once. Before that it
+/// printed them as they are stored, "1962-01-01 to 1962-03-31".
+///
+/// Version history:
+///   1.0 — row L170 (2026-12-23): initial implementation
+@MainActor
+enum SearchDateChip {
+
+    /// The chip for the days from `first` to `last`, each a `yyyy-MM-dd` day, and not the same one.
+    static func naming(_ first: String, to last: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons["Remove the \(inWords(first)) – \(inWords(last)) filter"]
+    }
+
+    /// The date chip on screen, whatever days it names.
+    static func shown(in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label MATCHES %@", "^Remove the [A-Z][a-z]+ [0-9]{1,2}, [0-9]{4}.* filter$"))
+            .firstMatch
+    }
+
+    /// A `yyyy-MM-dd` day as the chip writes it ("Jan 5, 1962"), or the string itself when it names no day.
+    static func inWords(_ day: String) -> String {
+        let stored = DateFormatter()
+        stored.locale = Locale(identifier: "en_US_POSIX")
+        stored.dateFormat = "yyyy-MM-dd"
+        let written = DateFormatter()
+        written.locale = Locale(identifier: "en_US")
+        written.setLocalizedDateFormatFromTemplate("MMM d, yyyy")
+        return stored.date(from: day).map(written.string(from:)) ?? day
+    }
+}
+
 // MARK: - ChronologyRangeHandOffTests (#2012, L56)
 
 /// Chronology's *Search in this range* hands Search the two days the screen shows: the range it loaded, in any zone.
@@ -117,8 +153,8 @@ enum ChronologyRangeFixture {
 ///   Show; after that they named a range the screen was not showing. This suite moves From's day and runs the hand-off
 ///   in New York's zone, west of UTC, where the first defect cannot show.
 ///
-/// Both read the *Narrowed by* chip Search draws for the hand-off's filter, whose accessibility label names its two days
-/// as they were handed (`SearchView.narrowedByRow`).
+/// Both read the *Narrowed by* chip Search draws for the hand-off's filter, whose accessibility label names the two days
+/// it was handed (`SearchView.narrowedByRow`; `SearchDateChip` finds it).
 ///
 /// ## What is on screen after a hand-off (L148)
 /// On an iPad each hand-off brings the main window to the front, and iPadOS refuses the close that follows (#1368 asks
@@ -141,6 +177,7 @@ enum ChronologyRangeFixture {
 ///   1.0 — #2012 (L56): initial implementation
 ///   1.1 — L148: after each hand-off the main window is on screen and Chronology is not
 ///   1.2 — L148: the teardown closes Chronology only for a test that stopped before its hand-off
+///   1.3 — row L170 (2026-12-23, the owner's answer 849): the chip names its days in words
 @MainActor
 final class ChronologyRangeHandOffTests: XCTestCase {
 
@@ -201,8 +238,7 @@ final class ChronologyRangeHandOffTests: XCTestCase {
         app = ChronologyRangeFixture.launch(zone: nil)
         try ChronologyRangeFixture.openChronology(in: app, through: navigator)
         searchInThisRange()
-        let range = "\(ChronologyRangeFixture.firstDay) to \(ChronologyRangeFixture.lastDay)"
-        let chip = app.buttons["Remove the \(range) filter"]
+        let chip = SearchDateChip.naming(ChronologyRangeFixture.firstDay, to: ChronologyRangeFixture.lastDay, in: app)
         assertOnScreen(chip, "Search's chip for the range", after: "Search in this range")
         assertChronologyIsOffScreen(after: "Search in this range")
     }
@@ -294,9 +330,9 @@ final class ChronologyRangeHandOffTests: XCTestCase {
     /// instead in the failure.
     private func assertSearchIsNarrowed(from first: String, to last: String, _ message: String,
                                         file: StaticString = #filePath, line: UInt = #line) {
-        let expected = app.buttons["Remove the \(first) to \(last) filter"]
+        let expected = SearchDateChip.naming(first, to: last, in: app)
         if expected.waitForExistence(timeout: ChronologyRangeFixture.patience) { return }
-        let shown = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Remove the 19")).firstMatch
+        let shown = SearchDateChip.shown(in: app)
         let reads = shown.exists ? "Search's date chip reads \"\(shown.label)\"" : "Search shows no date chip"
         XCTFail("\(message). \(reads). Buttons on screen: \(ChronologyRangeFixture.buttonLabels(in: app))",
                 file: file, line: line)

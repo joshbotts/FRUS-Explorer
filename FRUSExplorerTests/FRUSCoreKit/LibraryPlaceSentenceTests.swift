@@ -583,7 +583,7 @@ struct LibraryPlaceSentenceTests {
                                               timeZone: Self.utc)
         let device = QueryMethodAppendix.Host(appVersion: "1.1", resources: .none, locale: Self.english,
                                               calendar: Calendar(identifier: .gregorian), timeZone: Self.utc)
-        let snapshot = "Each count is what the search found when it ran, in the volumes indexed on the server or device that ran it at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more."
+        let snapshot = "Each count is what the search found when it ran, in the volumes indexed on the server or device that ran it at the time. FRUS Explorer does not run the search again. Run today, in other volumes or a newer version of FRUS Explorer, the same search may give a different count."
         let one = appendix(1).markdown(for: server)
         for sentence in [
             "Coverage counts the documents in each working corpus that you opened, annotated, or placed in a collection, as this server records them. It does not count what the searches found.",

@@ -8,6 +8,7 @@
 
 import Foundation
 import SwiftData
+import SwiftUI
 import Testing
 @testable import FRUSExplorer
 
@@ -1102,3 +1103,70 @@ struct TitleOverridePlaceholderTests {
                 == "frus1865p1 — eta_d1")
     }
 }
+
+#if os(iOS)
+// MARK: - HeadnoteButtonsTests (L170)
+
+/// The buttons under a headnote keep their words whole at every text size (the owner's answer 860).
+///
+/// ## The defect it stops
+/// On an iPhone all three stayed on one line however large the text was. At the large sizes each was squeezed and its words
+/// broke, side by side: at the largest, Edit took two lines, Regenerate three and Write Your Own four.
+///
+/// ## What it measures
+/// The buttons in a form, as a document's settings have them. A list draws a button's label in a way of its own, and outside a
+/// list the old row stood whole. They're compared with the same three in a stack of the system's own, pixel for pixel.
+///
+/// Version history:
+///   1.0 — 2026-12-23: L170
+@Suite("The buttons under a headnote keep their words whole (L170)") @MainActor
+struct HeadnoteButtonsTests {
+
+    /// Every button the card can show, with nothing for them to do.
+    private var buttons: HeadnoteButtons {
+        HeadnoteButtons(hasHeadnote: true, offersBlankStart: true, offersDraft: true, canDraft: true, isDrafting: false,
+                        edit: {}, writeYourOwn: {}, draft: {})
+    }
+
+    /// `row` in a form `width` points wide with the card's margins around it: drawn, and how tall it is.
+    private func drawn(_ row: some View, in width: CGFloat, at size: DynamicTypeSize) async throws -> (picture: DrawnView, height: CGFloat) {
+        let frames = SampleFrames()
+        let form = Form {
+            Section {
+                VStack(alignment: .leading, spacing: 8) {
+                    row.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.frames["row"] = $0 }
+                }.padding(12)
+            }
+        }.frame(width: width).dynamicTypeSize(size)
+        let picture = try await DrawnView(form, in: .init(style: .light, contrast: .normal))
+        return (picture, try #require(frames.frames["row"], "the form drew no row").height)
+    }
+
+    /// 402 points is an iPhone 17's screen.
+    @Test("At large text sizes on an iPhone they're drawn as a stack of the three would be",
+          arguments: [.xxxLarge, .accessibility1, .accessibility3, .accessibility5] as [DynamicTypeSize])
+    func atLargeSizes(_ size: DynamicTypeSize) async throws {
+        let words = [(title: "Edit", image: "pencil"), (title: "Write Your Own", image: "square.and.pencil"),
+                     (title: "Regenerate", image: "sparkles")]
+        let byHand = VStack(alignment: .leading, spacing: 8) {
+            ForEach(words, id: \.title) { word in
+                Button {} label: {
+                    if size.isAccessibilitySize { Text("\(Image(systemName: word.image)) \(word.title)") }
+                    else { Label(word.title, systemImage: word.image) }
+                }.buttonStyle(.borderless)
+            }
+        }.font(.caption)
+        let (row, stack) = (try await drawn(buttons, in: 402, at: size), try await drawn(byHand, in: 402, at: size))
+        #expect(row.height == stack.height, "the row is \(row.height) points tall, and a stack of the three \(stack.height)")
+        #expect(row.picture.isSame(as: stack.picture))
+    }
+
+    /// 640 points is wider than an iPhone's screen, so there's no picture of it.
+    @Test("Where there's room, all three share a line")
+    func withRoom() async throws {
+        let edit = Button {} label: { Label("Edit", systemImage: "pencil") }.buttonStyle(.borderless).font(.caption)
+        let (row, one) = (try await drawn(buttons, in: 640, at: .large).height, try await drawn(edit, in: 640, at: .large).height)
+        #expect(row < one * 1.5, "the row is \(row) points tall, and one button \(one)")
+    }
+}
+#endif
