@@ -687,6 +687,37 @@ struct CompilationDocumentLoadingTests {
         }
     }
 
+    /// Persons and Sources drew at once, whatever the index held: an unindexed volume's Persons said that its editors had
+    /// published none, and its Sources said to index it, beside no button (row L175, the owner's answer 820).
+    @Test("The persons and sources lists wait for the index, as a chapter's documents do", arguments: [true, false])
+    func theTwoListsWaitForTheIndex(_ persons: Bool) {
+        func drawn(isIndexing: Bool, isIndexed: Bool) -> CompilationDocumentsPresentation {
+            CompilationDocumentsPresentation.resolve(canReadDirectly: false, isPersonsList: persons, isSourcesList: !persons,
+                                                     isIndexing: isIndexing, isIndexed: isIndexed, loadState: .notStarted)
+        }
+        #expect(drawn(isIndexing: false, isIndexed: false) == .indexRequired)
+        #expect(drawn(isIndexing: true, isIndexed: false) == .indexingProgress)
+        #expect(drawn(isIndexing: false, isIndexed: true) == (persons ? .personsList : .sourcesList), "and then the list itself")
+    }
+
+    /// Every Persons section of the series has a list, and so does every Sources section, so each says that the volume has one.
+    @Test("What a section says until its volume is indexed")
+    func whatASectionSaysUntilItsVolumeIsIndexed() {
+        #expect(SectionNeedsIndex.persons.detail == "This volume has a list of persons. Index the volume to see it here.")
+        #expect(SectionNeedsIndex.sources.detail == "This volume lists its sources. Index the volume to see them here.")
+        #expect(SectionNeedsIndex.persons.macDetail
+                == "This volume has a list of persons. Index the volume from its page to see it here.")
+        #expect(SectionNeedsIndex.sources.macDetail
+                == "This volume lists its sources. Index the volume from its page to see them here.")
+        for need in SectionNeedsIndex.allCases {
+            #expect(!need.detail.contains("did not publish") && !need.macDetail.contains("did not publish"))
+        }
+        for (kind, need) in [("persons", SectionNeedsIndex.persons), ("sources", .sources), ("chapter", .documents), ("preface", .documents)] {
+            let section = VolumeSection(sectionId: "s", divType: kind, title: "A section", documentIds: [], subsections: [])
+            #expect(SectionNeedsIndex(section) == need, "\(kind)")
+        }
+    }
+
     @Test("Indexing in progress outranks the index check")
     func indexingProgressOutranksIndexRequired() {
         #expect(

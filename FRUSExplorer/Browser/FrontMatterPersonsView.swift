@@ -61,10 +61,6 @@ struct FrontMatterPersonsView: View {
     /// per child/row — multiple presenters over one binding ping-pong after dismissal.
     @Binding var selectedPerson: PersonIndexEntry?
 
-    /// Whether this volume has been indexed, which is what separates "nothing loaded yet" from
-    /// "the editors published no list".
-    private var isIndexed: Bool { appState.indexedVolumeIds.contains(volumeId) }
-
     /// Persons filtered by `searchText` (case-insensitive name or description match).
     private var displayPersons: [PersonEntry] {
         guard !searchText.isEmpty else { return persons }
@@ -95,21 +91,16 @@ struct FrontMatterPersonsView: View {
                             Text(String(localized: "browser.persons.empty.title",
                                         defaultValue: "No Persons Listed"))
                                 .font(.headline)
-                            Text(isIndexed
-                                 ? String(localized: "browser.persons.empty.noEditorList",
-                                          defaultValue: "This volume’s editors did not publish a list of persons. Roughly half the corpus has none — they are most common from 1940 onward.")
-                                 : String(localized: "browser.persons.empty.detail",
-                                          defaultValue: "Index this volume to load its persons list."))
+                            Text(String(localized: "browser.persons.empty.noEditorList",
+                                        defaultValue: "This volume’s editors did not publish a list of persons. Roughly half the corpus has none — they are most common from 1940 onward."))
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
-                            if isIndexed {
-                                // The people the volume DOES name are still reachable; the front
-                                // matter is just not where they are.
-                                Text(String(localized: "browser.persons.empty.stillSearchable",
-                                            defaultValue: "People named in its documents are still found by searching."))
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
+                            // The people the volume DOES name are still reachable; the front
+                            // matter is just not where they are.
+                            Text(String(localized: "browser.persons.empty.stillSearchable",
+                                        defaultValue: "People named in its documents are still found by searching."))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
                         }
                         .padding(.vertical, 6)
                     } else {

@@ -15,7 +15,7 @@ import XCTest
 /// volumes. R-9 lived precisely in that blind spot: `BrowserViewModel.indexingPipeline` was
 /// captured once from `.onAppear`, which under `FRUS_UI_TEST_MODE` runs before
 /// `bootDownloadManager()` assigns it, so the view model held `nil` for the session,
-/// `isIndexed(_:)` answered `false` for every volume, `CompilationView` showed "Index Required"
+/// `isIndexed(_:)` answered `false` for every volume, `CompilationView` showed "Not Indexed Yet"
 /// for a fully indexed one, and its "Index Now" button did nothing at all — no progress, no
 /// error, no log line.
 ///
@@ -221,11 +221,11 @@ final class CompilationDocumentsTests: XCTestCase {
     /// is in memory under `FRUS_UI_TEST_MODE`):
     ///
     ///  - **Cold** (first run, or after erasing the simulator): the seeded volume is on disk but
-    ///    unindexed, so "Index Required" is correct and the test taps "Index Now". Pre-fix that
+    ///    unindexed, so "Not Indexed Yet" is correct and the test taps "Index Now". Pre-fix that
     ///    tap is inert and the documents never arrive.
     ///  - **Warm** (a later run): the volume is already indexed, so documents should render with
     ///    no tap at all. Pre-fix `isIndexed` still answers `false` — this is the reported symptom
-    ///    verbatim, "Index Required" on a fully indexed volume — and the test again falls to the
+    ///    verbatim, "Not Indexed Yet" on a fully indexed volume — and the test again falls to the
     ///    button, which is again inert.
     ///
     /// So the test discriminates the fix in both states, which is why it does not force one.
@@ -255,7 +255,7 @@ final class CompilationDocumentsTests: XCTestCase {
         XCTAssertTrue(
             documentRow.waitForExistence(timeout: 60),
             "No document rows rendered at the compilation level. If '\(Self.firstDocumentTitle)' "
-                + "never appears while 'Index Required' is still on screen, this is R-9: "
+                + "never appears while 'Not Indexed Yet' is still on screen, this is R-9: "
                 + "BrowserViewModel captured a nil indexingPipeline at .onAppear and was never "
                 + "back-filled, so isIndexed() answers false for every volume and 'Index Now' "
                 + "returns without doing anything."
@@ -264,8 +264,8 @@ final class CompilationDocumentsTests: XCTestCase {
         // And the banner it replaces must be gone: a run where both were somehow on screen would
         // mean the list rendered for a reason other than a working pipeline.
         XCTAssertFalse(
-            app.staticTexts["Index Required"].exists,
-            "Document rows rendered but the 'Index Required' banner is still displayed"
+            app.staticTexts["Not Indexed Yet"].exists,
+            "Document rows rendered but the 'Not Indexed Yet' banner is still displayed"
         )
     }
 

@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §7, §16, §17, §18.1, §18.7, §18.8, §19, §20, §21, §22, §23. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 660 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 664 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -3285,7 +3285,7 @@ and does not need to — what they can act on is the button. Do not promise that
 and do not name a cause the app has not established.*
 
 ### Could not load this section's documents.
-<!-- SOURCE: FRUSExplorer/Browser/CompilationView.swift | lines: 588–589 | key: browser.compilation.loadFailed -->
+<!-- SOURCE: FRUSExplorer/Browser/CompilationView.swift | lines: 591–592 | key: browser.compilation.loadFailed -->
 
 Could not load this section’s documents.
 
@@ -3305,7 +3305,7 @@ FRUS Explorer could not read this section from its search index. Retry below; if
 <!-- A button label on the row above, beside a circular-arrow icon. Keep it a verb the reader can
      act on — it asks for the same section's documents again, and it is the only way out of the
      error row: this screen has no pull-to-refresh. -->
-<!-- SOURCE: FRUSExplorer/Browser/CompilationView.swift | lines: 600–601 | key: browser.compilation.loadFailed.retry -->
+<!-- SOURCE: FRUSExplorer/Browser/CompilationView.swift | lines: 603–604 | key: browser.compilation.loadFailed.retry -->
 
 Retry
 
@@ -3632,6 +3632,42 @@ You can browse this volume’s contents now. Index it to search inside it and op
 
 <!-- END SOURCE: corpus.volume.indexRequired.detail -->
 
+#### A volume’s Persons, before the volume is indexed — iPhone and iPad
+
+*Under *Not Indexed Yet*, over **Index Now**. The page said that the volume has no list of persons.*
+
+<!-- SOURCE: FRUSExplorer/Browser/CompilationDocumentsPresentation.swift | SectionNeedsIndex.detail | lines: 388–389 | key: browser.compilation.indexRequired.persons | shared: iOS only -->
+
+This volume has a list of persons. Index the volume to see it here.
+
+<!-- END SOURCE: browser.compilation.indexRequired.persons -->
+
+#### A volume’s Sources, before the volume is indexed — iPhone and iPad
+
+<!-- SOURCE: FRUSExplorer/Browser/CompilationDocumentsPresentation.swift | SectionNeedsIndex.detail | lines: 391–392 | key: browser.compilation.indexRequired.sources | shared: iOS only -->
+
+This volume lists its sources. Index the volume to see them here.
+
+<!-- END SOURCE: browser.compilation.indexRequired.sources -->
+
+#### A volume’s Persons, before the volume is indexed — Mac
+
+*The button is at the top of the volume’s own page.*
+
+<!-- SOURCE: FRUSExplorer/Browser/CompilationDocumentsPresentation.swift | SectionNeedsIndex.macDetail | lines: 403–404 | key: corpus.section.needsIndex.persons | shared: macOS only -->
+
+This volume has a list of persons. Index the volume from its page to see it here.
+
+<!-- END SOURCE: corpus.section.needsIndex.persons -->
+
+#### A volume’s Sources, before the volume is indexed — Mac
+
+<!-- SOURCE: FRUSExplorer/Browser/CompilationDocumentsPresentation.swift | SectionNeedsIndex.macDetail | lines: 406–407 | key: corpus.section.needsIndex.sources | shared: macOS only -->
+
+This volume lists its sources. Index the volume from its page to see them here.
+
+<!-- END SOURCE: corpus.section.needsIndex.sources -->
+
 #### Indexing will begin automatically when the download completes.
 <!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDownloadingView.body | lines: 1388–1388 | key: corpus.volume.downloading | shared: macOS only -->
 
@@ -3957,7 +3993,7 @@ Filter volumes by research topic — select one or more tags to narrow the list 
 <!-- END SOURCE: browser.catalogue.coverage.one/.many -->
 
 #### Tooltip — Archival Neighbors beside a source, where the count is 0
-<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | VolumeSourcesView.sourceNodeRow | lines: 445–446 | key: browser.sources.archivalNeighbors.zero.help -->
+<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | VolumeSourcesView.sourceNodeRow | lines: 441–442 | key: browser.sources.archivalNeighbors.zero.help -->
 
 No document in your indexed volumes cites this source as it’s listed here. The list also tries any other names the app knows for it.
 
@@ -3965,7 +4001,7 @@ No document in your indexed volumes cites this source as it’s listed here. The
 
 #### Listed in 131 volumes — what VoiceOver adds to the button
 
-<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | VolumeSourcesView.sourceNodeRow | lines: 519–520 | key: browser.sources.crossVolume.hint | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | VolumeSourcesView.sourceNodeRow | lines: 515–516 | key: browser.sources.crossVolume.hint | shared: iOS+macOS (single edit point) -->
 
 Shows the volumes whose Sources have this heading
 
@@ -4028,7 +4064,7 @@ Shows this subject’s reach across the whole series, and finds the documents on
 <!-- END SOURCE: browser.editors.coverage -->
 
 #### This volume’s editors did not publish a list of persons.…
-<!-- SOURCE: FRUSExplorer/Browser/FrontMatterPersonsView.swift | FrontMatterPersonsView.body | lines: 99–100 | key: browser.persons.empty.noEditorList -->
+<!-- SOURCE: FRUSExplorer/Browser/FrontMatterPersonsView.swift | FrontMatterPersonsView.body | lines: 94–95 | key: browser.persons.empty.noEditorList -->
 
 This volume’s editors did not publish a list of persons. Roughly half the corpus has none — they are most common from 1940 onward.
 

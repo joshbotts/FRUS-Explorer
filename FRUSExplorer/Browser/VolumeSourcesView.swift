@@ -201,16 +201,12 @@ struct VolumeSourcesView: View {
                 }
             } else if sources.isEmpty {
                 Section {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(String(localized: "browser.sources.empty.title",
-                                    defaultValue: "No Sources Listed"))
-                            .font(.headline)
-                        Text(String(localized: "browser.sources.empty.detail",
-                                    defaultValue: "Index this volume to load its archival sources list."))
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 6)
+                    // Its host draws this view for an indexed volume alone (`SectionNeedsIndex`), and every Sources section of
+                    // the series has a list.
+                    Text(String(localized: "browser.sources.empty.title",
+                                defaultValue: "No Sources Listed"))
+                        .font(.headline)
+                        .padding(.vertical, 6)
                 }
             } else {
                 // The section's narrative introduction, then the nested outline of the
