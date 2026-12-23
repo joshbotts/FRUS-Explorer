@@ -145,6 +145,26 @@ struct IndexHealthRowTests {
         #expect(try await row(in: 1_032, at: .accessibility5).height > 200, "an iPad at the largest text size")
     }
 
+    /// Against the same three views in a stack of the system's own. A button's words wrap here, and the row's layout placed each
+    /// button in the width it had answered with, at first, which clipped the "k" of "Check".
+    @Test("At the largest text size on an iPhone the row is drawn as a stack of the three would be")
+    func nothingIsClipped() async throws {
+        func drawn(_ row: some View) async throws -> DrawnView {
+            try await DrawnView(Form { Section { row } }.environment(AppState()).dynamicTypeSize(.accessibility5),
+                                in: .init(style: .light, contrast: .normal))
+        }
+        let byHand = VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: "checkmark.seal").foregroundStyle(.green)
+                Text("Index up to date").font(.callout)
+            }
+            // With no index open there's nothing to check, and the button is dimmed.
+            Button { } label: { Label("Check Integrity", systemImage: "stethoscope").font(.callout) }.buttonStyle(.bordered).disabled(true)
+            Button { } label: { Label("Copy Research-State Record", systemImage: "doc.on.clipboard").font(.callout) }.buttonStyle(.bordered)
+        }
+        #expect(try await drawn(IndexHealthView()).isSame(as: drawn(byHand)))
+    }
+
     /// An index that an earlier version built has a sentence under its status, longer than the row's other words together.
     @Test("The sentence under the status wraps, and doesn't send the buttons under it where there's room")
     func aPendingUpdate() async throws {

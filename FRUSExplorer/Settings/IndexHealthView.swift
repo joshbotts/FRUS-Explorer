@@ -319,37 +319,45 @@ private struct StatusAndButtons: Layout {
     /// The least room between the status and the first button on one line.
     private let clearance: CGFloat = 28
 
+    /// A view's place in the row, and the room it was measured in. It's placed in that same room: put in the width it answered
+    /// with, a button whose words wrap clipped the first line of them, at the largest text size on an iPhone.
+    private struct Place {
+        let frame: CGRect
+        let room: ProposedViewSize
+    }
+
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let frames = frames(of: subviews, in: proposal.width)
+        let frames = places(of: subviews, in: proposal.width).map(\.frame)
         return CGSize(width: max(proposal.width ?? 0, frames.map(\.maxX).max() ?? 0), height: frames.map(\.maxY).max() ?? 0)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (view, frame) in zip(subviews, frames(of: subviews, in: bounds.width)) {
-            view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        for (view, place) in zip(subviews, places(of: subviews, in: bounds.width)) {
+            view.place(at: CGPoint(x: bounds.minX + place.frame.minX, y: bounds.minY + place.frame.minY), proposal: place.room)
         }
     }
 
     /// Where each view goes in `width`, from the row's own corner. The first is the status, which has what the buttons leave.
-    private func frames(of views: Subviews, in width: CGFloat?) -> [CGRect] {
+    private func places(of views: Subviews, in width: CGFloat?) -> [Place] {
         guard let status = views.first else { return [] }
-        let buttons = views.dropFirst().map { $0.sizeThatFits(ProposedViewSize(width: .infinity, height: nil)) }
+        let endless = ProposedViewSize(width: .infinity, height: nil), buttons = views.dropFirst().map { $0.sizeThatFits(endless) }
         let taken = buttons.map(\.width).reduce(clearance + spacing * CGFloat(max(0, buttons.count - 1)), +)
         let least = status.sizeThatFits(.unspecified).width + taken, width = width ?? least
         guard width >= least else {
+            let room = ProposedViewSize(width: width, height: nil)
             var y: CGFloat = 0
             return views.map { view in
-                let size = view.sizeThatFits(ProposedViewSize(width: width, height: nil))
+                let size = view.sizeThatFits(room)
                 defer { y += size.height + spacing }
-                return CGRect(origin: CGPoint(x: 0, y: y), size: size)
+                return Place(frame: CGRect(origin: CGPoint(x: 0, y: y), size: size), room: room)
             }
         }
-        let first = status.sizeThatFits(ProposedViewSize(width: width - taken, height: nil))
+        let left = ProposedViewSize(width: width - taken, height: nil), first = status.sizeThatFits(left)
         let height = buttons.map(\.height).reduce(first.height, max)
         var x = width - taken + clearance
-        return [CGRect(origin: CGPoint(x: 0, y: (height - first.height) / 2), size: first)] + buttons.map { size in
+        return [Place(frame: CGRect(origin: CGPoint(x: 0, y: (height - first.height) / 2), size: first), room: left)] + buttons.map { size in
             defer { x += size.width + spacing }
-            return CGRect(origin: CGPoint(x: x, y: (height - size.height) / 2), size: size)
+            return Place(frame: CGRect(origin: CGPoint(x: x, y: (height - size.height) / 2), size: size), room: endless)
         }
     }
 }
