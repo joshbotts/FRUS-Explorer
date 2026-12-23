@@ -634,20 +634,20 @@ The app leaves these words out only in the lens you chose. Use it for a word the
 
 <!-- S-5b. Two branches of `WordCloudBench.provenance`, chosen by whether a cached cloud was found. -->
 
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudBench.swift | WordCloudBench.provenance | lines: 205–206 | key: settings.wordcloud.bench.source.cached | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudBench.swift | WordCloudBench.provenance | lines: 210–211 | key: settings.wordcloud.bench.source.cached | shared: iOS+macOS (single edit point) -->
 
-Sampled from the last word cloud the app counted for a subseries, a subject, or all your indexed volumes, with All terms chosen.
+Sampled from the last word cloud the app counted for a subseries, a subject, a date range, or all your indexed volumes, with All terms chosen.
 
 <!-- END SOURCE: settings.wordcloud.bench.source.cached -->
 
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudBench.swift | WordCloudBench.provenance | lines: 207–208 | key: settings.wordcloud.bench.source.canned | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudBench.swift | WordCloudBench.provenance | lines: 212–213 | key: settings.wordcloud.bench.source.canned | shared: iOS+macOS (single edit point) -->
 
-These are example words. Open a word cloud of a subseries, a subject, or all your indexed volumes, with All terms chosen, and the sample comes from it instead.
+These are example words. Open a word cloud of a subseries, a subject, a date range, or all your indexed volumes, with All terms chosen, and the sample comes from it instead.
 
 <!-- END SOURCE: settings.wordcloud.bench.source.canned -->
 
 #### Word cloud bench — the terms a sample keeps
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudBench.swift | lines: 195–198 | keys: settings.wordcloud.bench.keeps.one, settings.wordcloud.bench.keeps.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudBench.swift | lines: 197–200 | keys: settings.wordcloud.bench.keeps.one, settings.wordcloud.bench.keeps.many -->
 
 *Interpolated with the sample’s terms, which choose the form, and the number kept.*
 
