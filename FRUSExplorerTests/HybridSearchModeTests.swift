@@ -274,6 +274,18 @@ struct HybridSearchModeTests {
         #expect(SemanticModeStrip.drawsRow(at: .accessibility1, onPhone: false))
         #expect(SemanticModeStrip.drawsRow(at: .accessibility5, onPhone: false))
     }
+
+    /// Where the strip is that row, its sheet says what the percentages mean, which the list says at every other size (row
+    /// L172). `MeaningStripFitTests` reads both on an iPhone's screen.
+    @Test("The row's sheet says what the percentages mean after its opening, and only where a row on screen has one")
+    @MainActor
+    func theSheetSaysWhatThePercentagesMean() {
+        let caption = ["how the matches are ranked", "what the run could not do"]
+        #expect(SemanticModeStrip.parts(caption, sayingWhatThePercentagesMean: "what they mean")
+                == ["how the matches are ranked", "what they mean", "what the run could not do"])
+        #expect(SemanticModeStrip.parts(caption, sayingWhatThePercentagesMean: nil) == caption)
+        #expect(SemanticModeStrip.parts([], sayingWhatThePercentagesMean: "what they mean") == ["what they mean"])
+    }
     #endif
 
     // MARK: - Twin-surface parity pins

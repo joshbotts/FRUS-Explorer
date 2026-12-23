@@ -61,6 +61,60 @@ struct RISExporterTests {
         #expect(!ris.contains("N1  - "))
     }
 
+    // MARK: - A page with no number (row L172, the owner's answer 823)
+
+    /// A chapter opener, a front matter section, and a document FRUS prints without a number, by their ids.
+    private static let unnumbered = ["ch7", "preface", "d1101a"]
+
+    private static func page(_ id: String, number: String?) -> FRUSDocumentMetadata {
+        FRUSDocumentMetadata(documentId: id, documentNumber: number, header: "The Conference of Berlin", dateline: nil)
+    }
+
+    @Test("A page the volume gives no number has no number's line in RIS or BibTeX, and the rest of its record")
+    func noNumberNoLine() {
+        for id in Self.unnumbered {
+            for number in [nil, ""] {
+                let page = Self.page(id, number: number)
+                let url = "https://history.state.gov/historicaldocuments/frus1969-76v01/\(id)"
+                let ris = RISExporter().export(document: page, volume: volume, year: "1972", url: url)
+                #expect(!ris.contains("M2  - ") && !ris.contains("FRUS Document"), "\(ris)")
+                #expect(ris.hasSuffix("PY  - 1972\nUR  - \(url)\nER  - "), "\(ris)")
+                #expect(ris.contains("TI  - The Conference of Berlin"))
+
+                let bibtex = BibtexExporter().export(volumeId: "frus1969-76v01", document: page, volume: volume,
+                                                     year: "1972", url: url)
+                #expect(!bibtex.contains("note "), "\(bibtex)")
+                #expect(bibtex.hasPrefix("@incollection{frus1969-76v01_\(id),\n"), "the page's id still names the record")
+                #expect(bibtex.hasSuffix("  year      = {1972},\n  url       = {\(url)}\n}"), "\(bibtex)")
+                // With no address either, the last field has no comma after it.
+                let bare = BibtexExporter().export(volumeId: "frus1969-76v01", document: page, volume: volume,
+                                                   year: "1972", url: nil)
+                #expect(bare.hasSuffix("  year      = {1972}\n}"), "\(bare)")
+            }
+        }
+    }
+
+    @Test("A numbered document's number is still said, in both")
+    func aNumberIsSaid() {
+        let page = Self.page("d45", number: "45")
+        #expect(RISExporter().export(document: page, volume: volume, year: "1972", url: nil)
+            .contains("\nM2  - FRUS Document 45\nER  - "))
+        #expect(BibtexExporter().export(volumeId: "frus1969-76v01", document: page, volume: volume, year: "1972", url: nil)
+            .hasSuffix("  note      = {Document 45}\n}"))
+    }
+
+    @Test("A collection's records, and the Zotero send's, say nothing of a page's id either")
+    func theItemsSayNoId() {
+        for id in Self.unnumbered {
+            let item = ZoteroJSONExporter.makeItem(document: Self.page(id, number: nil), volume: volume, year: "1972",
+                                                   url: nil, isEditorialNote: false, tags: [], notes: [])
+            #expect(item.extra?.contains(id) != true && !item.title.contains(id))
+            #expect(!RISExporter().export(zoteroItem: item).contains(id))
+            #expect(!BibtexExporter().export(zoteroItem: item, volumeId: "frus1969-76v01", documentId: id)
+                .replacingOccurrences(of: "@incollection{frus1969-76v01_\(id),", with: "").contains(id))
+        }
+    }
+
     // MARK: - export(zoteroItem:)
 
     @Test("export(zoteroItem:) maps Item fields onto RIS tags including editor, tags, and notes")

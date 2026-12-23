@@ -66,6 +66,9 @@ struct WordCloudComparisonView: View {
 ///   1.3 — 2026-11-29: L65 — a working corpus's column says how many of its documents are indexed on this device,
 ///          under its count, as the Word Cloud's header does
 ///   1.4 — L131 (#2235): the list VoiceOver reads in place of the cloud groups each word's count
+///   1.5 — 2026-12-22: L172 — the column asks for the count the Word Cloud asks for and shows its first 80 words, so the
+///          cloud a comparison is opened from is not counted again: a date range now counts every document in it; and a
+///          saved search counted in part says so under its count, as the Word Cloud's header does
 struct ComparativeCloudColumn: View {
 
     /// The scope this column visualises.
@@ -84,6 +87,8 @@ struct ComparativeCloudColumn: View {
     @State private var title: String = ""
     /// What a working corpus amounts to on this device (L65); `nil` for every other scope.
     @State private var coverage: WorkingCorpusResolution?
+    /// How much of a saved search is counted (L172); `nil` for every other scope, and for a search counted whole.
+    @State private var searchCut: SavedSearchCut?
     @State private var isLoading = false
     @State private var placements: [PlacedWord] = []
 
@@ -94,6 +99,10 @@ struct ComparativeCloudColumn: View {
 
     /// Fewer words than the full view — these columns are smaller.
     private static let termLimit = 80
+    /// The words the column shows, the first ``termLimit`` of the count. The count itself is the Word Cloud's, of
+    /// `WordCloudLoader.standardTermLimit` terms: the number asked for is part of what a count is kept under, in memory
+    /// and on disk, so a column that asked for 80 had the scope counted again from its first document (L172).
+    private var shownTerms: [TermCount] { Array(result.terms.prefix(Self.termLimit)) }
 
     private static let palette: [Color] = [
         .blue, .teal, .indigo, .purple, .pink, .orange, .green, .red, .cyan, .mint
@@ -127,7 +136,7 @@ struct ComparativeCloudColumn: View {
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
             // The Word Cloud's own count line, so the two say it the same way (#1374).
-            Text(WordCloudDisplayState.countLine(terms: result.terms.count,
+            Text(WordCloudDisplayState.countLine(terms: shownTerms.count,
                                                  documents: result.documentCount))
             .font(.caption2)
             .foregroundStyle(.secondary)
@@ -136,6 +145,12 @@ struct ComparativeCloudColumn: View {
                 Text(coverage.coverageDescription)
                     .font(.caption2)
                     .foregroundStyle(coverage.isComplete ? Color.secondary : FRUSTheme.warningText)
+            }
+            if let searchCut {
+                Text(searchCut.sentence())
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             // The column is always All terms (`WordCloudLoader.load`'s default lens).
             if let printed = WordCloudDisplayState.countedAsPrintedNote(result, lens: .allTerms) {
@@ -161,17 +176,17 @@ struct ComparativeCloudColumn: View {
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .task(id: LayoutKey(width: geo.size.width, height: geo.size.height,
-                                signature: scope.signature, termCount: result.terms.count,
+                                signature: scope.signature, termCount: shownTerms.count,
                                 fontDesign: fontDesign, density: density)) {
                 placements = WordCloudLayout.place(
-                    terms: result.terms, in: geo.size,
+                    terms: shownTerms, in: geo.size,
                     maxWords: Self.termLimit, minFontSize: 11, maxFontSize: 46,
                     spacingScale: density.spacingScale, widthFactor: fontDesign.widthFactor
                 )
             }
         }
         .accessibilityRepresentation {
-            List(Array(result.terms.enumerated()), id: \.element.id) { index, term in
+            List(Array(shownTerms.enumerated()), id: \.element.id) { index, term in
                 Text(verbatim: "\(index + 1). \(term.term) — \(term.count.formatted())")
             }.measuresLastRows()
         }
@@ -181,14 +196,15 @@ struct ComparativeCloudColumn: View {
         isLoading = true
         let hidden = WordCloudOverrides.hidden(for: scope.signature)
         do {
-            let (computed, loadedTitle, loadedCoverage) = try await WordCloudLoader.load(
+            let (computed, loadedTitle, loadedCoverage, loadedCut) = try await WordCloudLoader.load(
                 scope: scope, excludeBoilerplate: excludeBoilerplate,
-                hiddenWords: hidden, limit: Self.termLimit,
+                hiddenWords: hidden, limit: WordCloudLoader.standardTermLimit,
                 appState: appState, modelContext: modelContext
             )
             if Task.isCancelled { return }
             title = loadedTitle
             coverage = loadedCoverage
+            searchCut = loadedCut
             result = computed
         } catch {
             result = .empty

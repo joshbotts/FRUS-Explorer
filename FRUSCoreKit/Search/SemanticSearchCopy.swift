@@ -26,6 +26,8 @@ import Foundation
 ///   1.0 — #1577 lane 3: initial implementation
 ///   1.1 — 2026-11-24: FRUS Explorer Light's S27a — moved into FRUSCoreKit from `SemanticSearchSharedViews.swift`,
 ///         with the chip's words, ``chipLabel(for:)``, which `SemanticScoreChip` draws
+///   1.2 — row L172 (the owner's answer 744): what the percentage means, ``explanation(insideASet:)``, and the list it is
+///         said over, ``listNote(inMeaningMode:route:page:rankedWithin:showsAPercentage:)``
 public enum SemanticScoreCopy {
 
     /// The chip's words: "Semantic match · 65%".
@@ -48,6 +50,58 @@ public enum SemanticScoreCopy {
         String(format: String(localized: "search.semantic.row.score.a11y %lld",
                               defaultValue: "Semantic match %lld percent"),
                Int64(percent(for: score)))
+    }
+
+    // MARK: - What the percentage means (row L172)
+
+    /// What the percentage on a Meaning search's matches means, in the owner's words (answer 744): the first row of a Meaning
+    /// list, and part of the caption over the matches under a keyword search that found nothing.
+    ///
+    /// ## Where the two ranges come from
+    /// `Planning/semantic-vectors/eg2-b4-move-2026-10-15/calibration.json` has the best match, over the whole series, of
+    /// each of 90 questions, and the build's offset for a question (`ScoreCalibration.queryOffset`, 0.47) turns it into the
+    /// percentage the app shows. The series covers the subject of 69: their best match reads 47% to 74%, and 50% to 70% for
+    /// 59 of them. It doesn't cover the subject of 21: 21% to 52%, and 20% to 40% for 19. Another model or another offset
+    /// owes another reading. `SemanticScoreCopyTests` takes it again through the offset the build ships.
+    ///
+    /// - Parameter insideASet: Whether the question ranked a set of documents and not the series: a working corpus, a
+    ///   History scope, or a list held on screen. The ranges are left out there, since the set may hold nothing on a subject
+    ///   the series covers.
+    /// - Returns: The sentences.
+    public static func explanation(insideASet: Bool) -> String {
+        let meaning = String(
+            localized: "search.semantic.score.meaning",
+            defaultValue: "The percentage is how close a match’s meaning is to your question, not a probability.")
+        guard !insideASet else { return meaning }
+        // Joined to the sentence before it by a space.
+        return meaning + " " + String(
+            localized: "search.semantic.score.ranges",
+            defaultValue: "The best match is usually 50% to 70% if the series covers your subject, and 20% to 40% if it doesn’t.")
+    }
+
+    /// ``explanation(insideASet:)`` where a result list says it, as its first row, or `nil` where it doesn't: only over rows
+    /// that a question ranked, on their first page, and with a percentage on one of them. A keyword list held for a question
+    /// to rank shows its own rows until the question has run, and they have none.
+    ///
+    /// - Parameters:
+    ///   - inMeaningMode: Whether the search field asks for a question. Words looked for in a held Meaning list keep its rows
+    ///     and their percentages, under the word search's own header.
+    ///   - route: What produced the rows on screen.
+    ///   - page: The page on screen, counted from 0.
+    ///   - rankedWithin: The size of the document set the question ranked inside (`Disclosure.rankedWithin`), or `nil` for
+    ///     the series.
+    ///   - showsAPercentage: Whether a row on the page, or a match in a volume not downloaded, has a score. Asked last.
+    /// - Returns: The sentences, or `nil`.
+    public static func listNote(inMeaningMode: Bool, route: ExecutedSearchRoute, page: Int, rankedWithin: Int?,
+                                showsAPercentage: @autoclosure () -> Bool) -> String? {
+        guard inMeaningMode, page == 0 else { return nil }
+        let ranksASet: Bool
+        switch route {
+        case .keywords, .wordsInMatches: return nil
+        case .meaning: ranksASet = rankedWithin != nil
+        case .rankedByMeaning: ranksASet = true
+        }
+        return showsAPercentage() ? explanation(insideASet: ranksASet) : nil
     }
 }
 
@@ -443,9 +497,10 @@ public enum SemanticUnscoredCopy {
 /// Version history:
 ///   1.0 — 2026-11-24: FRUS Explorer Light's S27a — moved into FRUSCoreKit unchanged from
 ///          `SemanticSearchFallbackView.disclosureCaption`, which calls it
+///   1.1 — row L172 (the owner's answer 744): and what the percentage on each match means
 public enum SemanticFallbackCopy {
 
-    /// The honesty block: meaning-based, filter-blind, and what was dropped.
+    /// The honesty block: meaning-based, what the percentage means, filter-blind, and what was dropped.
     ///
     /// - Parameters:
     ///   - unscored: Candidates dropped for want of a match file.
@@ -459,6 +514,8 @@ public enum SemanticFallbackCopy {
         var parts: [String] = [String(
             localized: "search.semantic.results.caption",
             defaultValue: "Ranked by meaning, not keywords, across the whole series, so your exact words may not appear.")]
+        // Beside the sentence that says how the matches are ranked, and before the two that say what this list leaves out.
+        parts.append(SemanticScoreCopy.explanation(insideASet: false))
         if filtersActive {
             parts.append(String(localized: "search.semantic.results.filters",
                                 defaultValue: "Your filters aren’t applied here."))

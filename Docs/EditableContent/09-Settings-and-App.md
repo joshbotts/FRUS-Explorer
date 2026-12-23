@@ -1696,7 +1696,7 @@ Copies what the language check has found since the app opened, with the app’s 
 ### Background Summarization
 
 #### Continue-in-background footer
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.backgroundContinuationSection footer | lines: 111–112 | key: bg.summarizer.continue.hint.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.backgroundContinuationSection footer | lines: 115–116 | key: bg.summarizer.continue.hint.v2 | shared: iOS+macOS (single edit point) -->
 
 When this is on, the app keeps summarizing after you leave it, a few documents at a time, when the system gives it time. It uses the on-device model and some battery.
 
@@ -1712,7 +1712,7 @@ Tag
 
 #### New Batch Run — the Tag scope, with no tags
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.userTagPicker | lines: 205–206 | key: bg.summarizer.scope.userTag.empty | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.userTagPicker | lines: 209–210 | key: bg.summarizer.scope.userTag.empty | shared: iOS+macOS (single edit point) -->
 
 No tags yet. Tag some documents first.
 
@@ -1720,7 +1720,7 @@ No tags yet. Tag some documents first.
 
 #### New Batch Run — the Saved Search scope, with none saved
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.savedSearchPicker | lines: 233–234 | key: bg.summarizer.scope.savedSearch.empty | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.savedSearchPicker | lines: 237–238 | key: bg.summarizer.scope.savedSearch.empty | shared: iOS+macOS (single edit point) -->
 
 No saved searches yet. Run a search, then choose “Save this search.”
 
@@ -1728,7 +1728,7 @@ No saved searches yet. Run a search, then choose “Save this search.”
 
 #### New Batch Run — with no prompts
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.promptSection | lines: 446–447 | key: bg.summarizer.prompt.empty | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.promptSection | lines: 467–468 | key: bg.summarizer.prompt.empty | shared: iOS+macOS (single edit point) -->
 
 No prompts yet. Create one with New Prompt… on the Summarization screen.
 
@@ -3348,15 +3348,24 @@ None of this corpus’s documents are in a downloaded volume. Summarization requ
 
 <!-- END SOURCE: bg.summarizer.blocked.workingCorpusNotDownloaded -->
 
+#### A saved search with more results than a run takes
+<!-- SOURCE: FRUSExplorer/Summarization/BatchRunReadiness.swift | BatchSavedSearch.cutLine | key: bg.summarizer.scope.savedSearch.cut %@ %@ -->
+
+*Under the picker, when a run is scoped to a saved search with more than 10,000 results. The numbers are the run's limit and the search's own count, with commas. The first results are the ones the search lists first.*
+
+Summarizes the first %1$@ of this search’s %2$@ results.
+
+<!-- END SOURCE: bg.summarizer.scope.savedSearch.cut %@ %@ -->
+
 #### The run's form, a working corpus — none saved yet (L65)
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 345–346 | key: bg.summarizer.scope.workingCorpus.empty -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 366–367 | key: bg.summarizer.scope.workingCorpus.empty -->
 
 No working corpora yet. Save one from Search’s results with “Save as Working Corpus” first.
 
 <!-- END SOURCE: bg.summarizer.scope.workingCorpus.empty -->
 
 #### The run's form, a working corpus with no document in a downloaded volume (L65)
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 372–373 | key: bg.summarizer.scope.workingCorpus.noneDownloaded -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 393–394 | key: bg.summarizer.scope.workingCorpus.noneDownloaded -->
 
 None of this corpus’s documents are in a downloaded volume. Summarization requires the volume text, so download at least one of its volumes to proceed.
 
@@ -3366,7 +3375,7 @@ None of this corpus’s documents are in a downloaded volume. Summarization requ
 
 *Added by row L174 (your answer 811). A run over years takes whole volumes, not documents by their dates. Until then it also left out every volume that begins in the last year entered.*
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | dateRangePickers | lines: 287–288 | key: bg.summarizer.scope.dateRange.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | dateRangePickers | lines: 308–309 | key: bg.summarizer.scope.dateRange.caption | shared: iOS+macOS (single edit point) -->
 
 Summarizes every document in your downloaded volumes that cover any of these years, including documents dated outside them.
 
@@ -3583,7 +3592,7 @@ The app couldn’t finish syncing with iCloud. Your changes are kept on this dev
 
 #### Mac status bar — a volume's indexing counts (#1478)
 
-*Added 2026-09-30 (lane WB). The Mac status bar's line after a volume indexes, "Indexed <title> · 12,067 docs · 1 person · 78 links", and its detail while indexing, "56 persons · 78 links · 1,200/1,234 dated". They were plain strings that printed "1 persons" and ungrouped numbers; the docs count uses the shared `count.docs.one`/`.many` forms.*
+*Added 2026-09-30 (lane WB). The Mac status bar's line after a volume indexes, "Indexed <title> · 12,067 docs · 1 person · 78 links" (after a queue of several, since L172, "Indexed 27 volumes · 10,544 docs"), and its detail while indexing, "56 persons · 78 links · 1,200/1,234 dated". They were plain strings that printed "1 persons" and ungrouped numbers; the docs count uses the shared `count.docs.one`/`.many` forms.*
 
 <!-- SOURCE: FRUSCoreKit/Models/CountCopy.swift | StatusBarCopy.indexedSummary | key: statusBar.indexed %@ -->
 
@@ -3659,13 +3668,13 @@ Preparing to summarize…
 
 <!-- END SOURCE: liveactivity.summarizing.preparing -->
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.indexingState | lines: 5502–5502 | key: liveactivity.optimizing -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.indexingState | lines: 5522–5522 | key: liveactivity.optimizing -->
 
 Finalizing index…
 
 <!-- END SOURCE: liveactivity.optimizing -->
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.summarizationState | lines: 5544–5545 | key: liveactivity.summarizing.title -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.summarizationState | lines: 5564–5565 | key: liveactivity.summarizing.title -->
 
 Summarizing FRUS documents
 

@@ -192,6 +192,25 @@ struct SemanticMultiProbeScanTests {
         #expect(reach.probeCuts[0] >= 0 && reach.probeCuts[0] <= a.vectors.dims)
     }
 
+    @Test("A copy of a held document is neither counted nor taken a cut from")
+    func aCopyOfAHeldDocumentIsNeither() throws {
+        guard let a = try Self.shipped() else { return }
+        let starts = Self.groupStarts(a)
+        var held = Self.heldMask(a, everyNthVolume: 10)
+        let before = SemanticMultiProbeScan.reach(
+            probeRows: [1_000, 150_000], in: a.vectors, held: held, cutRank: 120, groupStarts: starts)
+        // The volume the pass finds the most in, marked as another edition of what is held.
+        let most = try #require(before.groups.max { $0.documentCount < $1.documentCount })
+        let volume = try #require(a.index.volumes.first { $0.rowOffset == starts[most.slot] })
+        for row in volume.rowOffset..<(volume.rowOffset + volume.documentCount) { held[row] = 2 }
+
+        let after = SemanticMultiProbeScan.reach(
+            probeRows: [1_000, 150_000], in: a.vectors, held: held, cutRank: 120, groupStarts: starts)
+        #expect(after.probeCuts == before.probeCuts)
+        #expect(after.admittedRows == before.admittedRows - most.documentCount)
+        #expect(after.groups == before.groups.filter { $0.slot != most.slot })
+    }
+
     @Test("reachingProbes counts distinct probes, not admitted rows")
     func reachingProbesIsProbeGrain() {
         let group = SemanticMultiProbeScan.Reach.Group(

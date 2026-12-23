@@ -248,6 +248,19 @@ struct SearchResultAccessibilityTests {
         #expect(SearchResultAccessibility.moreContent(for: Self.minutes(snippet: "", semanticScore: 0.5)) == nil)
     }
 
+    /// A row found by the reader's own note or a summary (row L172, the owner's answer 823): what VoiceOver reads says whose
+    /// words they are, as the row does.
+    @Test("More Content of a row the reader's note found begins with whose words they are")
+    func moreContentOfAnOwnNote() throws {
+        let note = try #require(SearchResultAccessibility.moreContent(for: Self.minutes(
+            snippet: "In your note: … compare what he says of the <b>corridor</b> in the memoirs.")))
+        #expect(note == SearchResultAccessibility.MoreContent(
+            label: "Matched text", text: "In your note: … compare what he says of the corridor in the memoirs."))
+        let summary = try #require(SearchResultAccessibility.moreContent(for: Self.minutes(
+            snippet: "In its summary: The President weighs the <b>corridor</b> question.")))
+        #expect(summary.text == "In its summary: The President weighs the corridor question.")
+    }
+
     @Test("A keyword row whose words are only in its heading offers its opening prose, as a Meaning row does")
     func keywordOpeningProse() throws {
         // Since A10b the service shows such a row the document's opening prose, unmarked (decision 74),

@@ -133,6 +133,7 @@ public enum RelatedDocumentsRanker {
 ///          for a host that keeps each reader's writing apart from the index it serves; the default,
 ///          `.index`, reads it from the index by the statement the fetch has always run, so the app's
 ///          calls are unchanged
+///   1.4 — row L172 (the owner's answer 747): ``anchorYears(of:in:)``, the years of a caller's several anchors
 public enum RelatedDocumentsEngine {
 
     /// The bounded candidate producers. Archival is listed first, so on a key a candidate is produced
@@ -165,11 +166,33 @@ public enum RelatedDocumentsEngine {
     /// own first `limit` reordered. The engine fetches `max(displayLimit, candidatePoolFloor)`.
     static let candidatePoolFloor = 120
 
+    /// The year of each of `anchors`, from the index's date for it: the `anchorYear` a caller that ranks several documents
+    /// passes with each, read for all of them at once (row L172).
+    ///
+    /// The archival axis needs it. A decimal file's number was given again in later filing periods, with another meaning
+    /// after 1950, and a number that says no year is told apart by its document's. Without one the axis matches the number
+    /// alone: `frus1941v01` d877, of May 1941, is filed 611.61/27b, and the 137 other documents of the series under 611.61
+    /// date from 1950 to 1963. *Suggested Next* passed no year until then, where Related Documents reads its anchor's.
+    ///
+    /// - Parameters:
+    ///   - anchors: The documents to be ranked from.
+    ///   - pipeline: The index they are in.
+    /// - Returns: Their years. A document the index gives no date is absent, and ranks as it did, on the number alone: none
+    ///   of the series' 112,763 documents filed under a decimal number with no year in it, on 2026-12-22.
+    public static func anchorYears(of anchors: [DocumentKey], in pipeline: IndexingPipeline?) async -> [DocumentKey: Int] {
+        guard let pipeline, !anchors.isEmpty else { return [:] }
+        let dates = (try? await pipeline.documentDates(for: anchors.map(\.tuple))) ?? [:]
+        return Dictionary(anchors.compactMap { anchor in
+            dates[anchor.compositeString].flatMap { Int($0.prefix(4)) }.map { (anchor, $0) }
+        }, uniquingKeysWith: { year, _ in year })
+    }
+
     /// Computes the ranked related documents for an anchor.
     ///
     /// - Parameters:
     ///   - anchor: The seed document.
-    ///   - anchorYear: The seed's coverage year, if known, threaded to date-sensitive generators.
+    ///   - anchorYear: The seed's coverage year, if known, threaded to date-sensitive generators
+    ///     (``anchorYears(of:in:)`` reads it for several).
     ///   - weights: The user's per-axis tuning. A scorer whose axis weight is 0 is skipped entirely
     ///     (its query never runs).
     ///   - scopeVolumeIds: The volume set to restrict candidates to (`nil` = all indexed).

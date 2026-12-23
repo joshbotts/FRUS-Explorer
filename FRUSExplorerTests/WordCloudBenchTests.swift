@@ -270,12 +270,15 @@ struct WordCloudBenchTests {
     /// The provenance line must distinguish the user's own terms from the stand-in, or the
     /// numbers read as a corpus statistic when they are not.
     @Test("Provenance distinguishes real terms from the stand-in")
-    func provenanceWording() {
+    @MainActor func provenanceWording() {
         let mine = WordCloudBench(kept: [], sampleSize: 1, isFromUserCorpus: true)
         let canned = WordCloudBench(kept: [], sampleSize: 1, isFromUserCorpus: false)
         #expect(mine.provenance != canned.provenance)
-        // It names the clouds that can supply the sample (L174): a volume's or a collection's never does.
-        #expect(mine.provenance.contains("the last word cloud the app counted for a subseries, a subject, or all your indexed volumes"))
-        #expect(canned.provenance.hasPrefix("These are example words."))
+        // Both name the clouds that can supply the sample (L174): a volume's or a collection's never does, and a date
+        // range's can since its count is kept (row L172).
+        let kinds = "a subseries, a subject, a date range, or all your indexed volumes"
+        #expect(WordCloudLoader.keepsOnDisk(.dateRange(startISO: "1961-01-01", endISO: "1963-12-31")))
+        #expect(mine.provenance.contains("the last word cloud the app counted for \(kinds)"))
+        #expect(canned.provenance.hasPrefix("These are example words. Open a word cloud of \(kinds)"))
     }
 }

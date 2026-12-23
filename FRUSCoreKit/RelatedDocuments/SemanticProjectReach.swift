@@ -126,6 +126,9 @@ public struct ProjectReach: Sendable, Equatable {
 ///          ``SemanticSimilarityHost``'s tiers and indexed volumes where it read the app's
 ///          `BundledSemanticVectors` and `AppState`; the app's `reach(seedKeys:weights:appState:)`
 ///          loads the bundled tiers, after the gate, as this did, and then calls this
+///   1.2 — row L172 (the owner's answer 739): a document the reader holds in one edition of its volume isn't counted in the
+///          other (``rowsHeldInAnotherEdition(held:index:corpus:pipeline:)``). A reader with the first edition of
+///          `frus1951-54Iran` alone was told that its second had some 350 documents beyond their library; it has two
 @MainActor
 public enum SemanticProjectReach {
 
@@ -187,9 +190,11 @@ public enum SemanticProjectReach {
         let eligible = SemanticSimilarityGenerator.eligibleVolumeIDs(
             indexed: host.indexedVolumeIds, scope: nil)
         let order = Self.slotOrder(index.volumes)
+        let copies = await Self.rowsHeldInAnotherEdition(
+            held: eligible, index: index, corpus: corpus, pipeline: host.indexingPipeline)
 
         let scan = await runScan(probeRows: probeRows, corpus: corpus, index: index,
-                                 eligible: eligible, groupStarts: order.starts)
+                                 eligible: eligible, copies: copies, groupStarts: order.starts)
         guard !scan.groups.isEmpty else { return .none }
 
         var leads: [ProjectReach.VolumeLead] = []
@@ -205,6 +210,33 @@ public enum SemanticProjectReach {
             volumes: rank(leads),
             documentCount: scan.admittedRows,
             seedsProbed: probeSeeds.count)
+    }
+
+    /// The rows of volumes the reader doesn't hold that print a document they hold in the volume's other edition, so
+    /// that no surface calls it beyond their library (row L172).
+    ///
+    /// A held page that was withheld doesn't count (``WithheldPage``): the other edition may print it, as the second edition of
+    /// `frus1951-54Iran` prints documents 148 and 149. What that edition prints can't be read on this device, but its vector
+    /// can: a page withheld in both has the same vector in both, and is the same page. Measured on 2026-12-22 over the bundled
+    /// vectors: 0 bits of 512 between the two for each of the 13 pages withheld in both editions, and 153 and 156 for
+    /// documents 148 and 149.
+    ///
+    /// - Parameters:
+    ///   - held: The volumes the reader holds.
+    ///   - index: The bundled index.
+    ///   - corpus: The bundled corpus tier.
+    ///   - pipeline: The index the held pages are read from; without it, each held page counts.
+    /// - Returns: The rows, none for a reader who holds neither or both of each pair.
+    nonisolated static func rowsHeldInAnotherEdition(
+        held: Set<String>, index: SemanticVectorIndex, corpus: SemanticCorpusVectors, pipeline: IndexingPipeline?
+    ) async -> [Int] {
+        let copies = index.editionCopies(ofHeld: held)
+        guard !copies.isEmpty else { return [] }
+        let withheld = await WithheldPage.keys(among: Set(copies.map { "\($0.heldVolumeID)/\($0.documentID)" }), in: pipeline)
+        return copies.filter { copy in
+            !withheld.contains("\(copy.heldVolumeID)/\(copy.documentID)")
+                || SemanticRetrievalKernel.binarySimilarity(copy.row, copy.heldRow, in: corpus) == 1
+        }.map(\.row)
     }
 
     /// The volumes in row order, as the two parallel arrays the scan partitions by.
@@ -246,11 +278,12 @@ public enum SemanticProjectReach {
     ///   - corpus: The mapped bundled tier.
     ///   - index: The bundled index, for the volume row blocks.
     ///   - eligible: Volume ids the reader holds.
+    ///   - copies: Rows of other volumes that print a document they hold (``rowsHeldInAnotherEdition(held:index:corpus:pipeline:)``).
     ///   - groupStarts: Volume row offsets, ascending.
     /// - Returns: The raw finding.
     nonisolated private static func runScan(
         probeRows: [Int], corpus: SemanticCorpusVectors, index: SemanticVectorIndex,
-        eligible: Set<String>, groupStarts: [Int]
+        eligible: Set<String>, copies: [Int], groupStarts: [Int]
     ) async -> SemanticMultiProbeScan.Reach {
         var held = [UInt8](repeating: 0, count: index.documentCount)
         for volume in index.volumes where eligible.contains(volume.volumeID) {
@@ -258,6 +291,7 @@ public enum SemanticProjectReach {
                 held[row] = 1
             }
         }
+        for row in copies { held[row] = 2 }
         return SemanticMultiProbeScan.reach(
             probeRows: probeRows, in: corpus, held: held,
             cutRank: cutRank, groupStarts: groupStarts,

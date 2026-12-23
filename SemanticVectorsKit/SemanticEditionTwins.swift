@@ -76,3 +76,45 @@ public enum SemanticEditionTwins {
         return folded
     }
 }
+
+extension SemanticVectorIndex {
+
+    /// A document's row in a volume that isn't held, beside the row the held edition has for the same document.
+    public struct EditionCopy: Sendable, Equatable {
+        /// The document's TEI `xml:id`, the same in both editions.
+        public let documentID: String
+        /// The row in the edition that isn't held.
+        public let row: Int
+        /// The held edition's volume id.
+        public let heldVolumeID: String
+        /// The row in the held edition.
+        public let heldRow: Int
+    }
+
+    /// The rows that are copies of documents the held volumes hold, in another edition that isn't held (row L172).
+    ///
+    /// Matched by document id, as `SemanticEditionTwins` matches them. Measured on the series on 2026-12-22, at two pairs of
+    /// editions: the same id has the same heading for 377 of `frus1951-54Iran`'s 377 pages and 346 of `frus1969-76ve15p2`'s 346,
+    /// where the heading and the date together match only 369 and 331, since a second edition corrects some dates. A
+    /// document only one edition has, such as `frus1969-76ve15p2Ed2` d344, is no copy.
+    ///
+    /// Only a volume with another edition is walked, so an ordinary library costs one pass over the volumes' ids.
+    ///
+    /// - Parameter held: The held volumes' ids.
+    /// - Returns: The copies, in row order within each volume.
+    public func editionCopies(ofHeld held: Set<String>) -> [EditionCopy] {
+        var heldByEdition: [String: String] = [:]
+        for volumeID in held { heldByEdition[SemanticEditionTwins.baseVolumeID(volumeID)] = volumeID }
+        var copies: [EditionCopy] = []
+        for volume in volumes where !held.contains(volume.volumeID) {
+            guard let heldVolumeID = heldByEdition[SemanticEditionTwins.baseVolumeID(volume.volumeID)],
+                  let documentIDs = documentIDs(forVolume: volume.volumeID) else { continue }
+            for (offset, documentID) in documentIDs.enumerated() {
+                guard let heldRow = row(documentID: documentID, volumeID: heldVolumeID) else { continue }
+                copies.append(EditionCopy(documentID: documentID, row: volume.rowOffset + offset,
+                                          heldVolumeID: heldVolumeID, heldRow: heldRow))
+            }
+        }
+        return copies
+    }
+}

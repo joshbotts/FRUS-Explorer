@@ -1470,6 +1470,8 @@ private struct CorpusVolumeDownloadingView: View {
 ///          reader's own file (the owner's answer 738)
 ///   1.17 — L173 (the owner's answer 799): the banner says that the index would not open, where it said the volume
 ///          was not indexed
+///   1.18 — 2026-12-23 (row L172, the owner's answer 857): keeps its own volume's card, where the next volume's took
+///          its place if that one finished within the card's six seconds
 private struct CorpusVolumeDetailView: View {
     let volume: VolumeManifestEntry
     /// The window's detail-column path; opening a section pushes onto it.
@@ -1487,7 +1489,9 @@ private struct CorpusVolumeDetailView: View {
 
     @State private var phase: Phase = .notDownloaded
     @State private var liveProgress: IndexingProgressUpdate? = nil
-    @State private var showingSummaryCard = false
+    /// The figures of this volume's own pass while its card is up, and `nil` otherwise. Held here since the app keeps
+    /// one volume's at a time, and takes the next one's as soon as that one finishes (row L172).
+    @State private var summary: VolumeMetadataDiscovered?
     /// Whether the downloaded volume has been indexed, and whether a prior indexing pass was
     /// interrupted. These drive a non-blocking status banner (#214): the structure itself is
     /// now browsable regardless, at parity with iOS, so indexing is offered — not required —
@@ -1607,11 +1611,11 @@ private struct CorpusVolumeDetailView: View {
             if let progress, progress.volumeId == volume.volumeId {
                 liveProgress = progress
             } else if progress == nil {
-                // Indexing ended — show the summary card if it was our volume, else load directly.
-                if appState.completedIndexingMetadata?.volumeId == volume.volumeId {
-                    showingSummaryCard = true
-                } else {
-                    Task { await loadStructure() }
+                switch CorpusVolumePageFollow.afterAPass(over: appState.completedIndexingMetadata?.volumeId,
+                                                         onPageOf: volume.volumeId, withCardUp: summary != nil) {
+                case .showCard: summary = appState.completedIndexingMetadata
+                case .loadContents: Task { await loadStructure() }
+                case .nothing: break
                 }
             }
         }
@@ -1633,8 +1637,8 @@ private struct CorpusVolumeDetailView: View {
             }
         case .downloading:      CorpusVolumeDownloadingView()
         case .indexing:
-            if showingSummaryCard, let meta = appState.completedIndexingMetadata {
-                summaryCardView(meta)
+            if let summary {
+                summaryCardView(summary)
             } else {
                 indexingView
             }
@@ -1708,10 +1712,10 @@ private struct CorpusVolumeDetailView: View {
         case .awaitIndexing:
             phase = .indexing
             liveProgress = nil
-            showingSummaryCard = false
+            summary = nil
         case .reopen:
             liveProgress = nil
-            showingSummaryCard = false
+            summary = nil
             Task { await determinePhase() }
         case .reloadContents:
             Task { await loadStructure() }
@@ -1827,20 +1831,21 @@ private struct CorpusVolumeDetailView: View {
     private func summaryCardView(_ meta: VolumeMetadataDiscovered) -> some View {
         let title = appState.manifestStore.entry(forVolumeId: meta.volumeId)?.displayTitle
         IndexingSummaryCard(
-            metadata: meta,
-            volumeTitle: title,
-            onSearchVolume: { volumeId in
+            subject: .volume(meta, title: title),
+            onSearch: { volumeIds in
                 // Open the Search window DIRECTLY (the MainWindowView relay is retired —
                 // provenance PR 2); it inherits this browser's provenance. The browser
                 // stays where it is (this view is pushed, not a sheet to dismiss).
-                appState.openSearch(SearchParameters(volumeIds: [volumeId]), from: nil)
+                appState.openSearch(SearchParameters(volumeIds: volumeIds), from: nil)
                 appState.bindTool(.search, to: appState.provenance(of: .corpusBrowser))
                 openWindow.fronting(id: "frus.search")
-                appState.completedIndexingMetadata = nil
             },
             onDismiss: {
-                showingSummaryCard = false
-                appState.completedIndexingMetadata = nil
+                summary = nil
+                // This volume's alone: one that finished since is the status bar's to show.
+                if appState.completedIndexingMetadata?.volumeId == meta.volumeId {
+                    appState.completedIndexingMetadata = nil
+                }
                 Task { await loadStructure() }
             }
         )

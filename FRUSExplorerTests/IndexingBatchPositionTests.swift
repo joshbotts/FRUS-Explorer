@@ -135,6 +135,7 @@ struct IndexingBatchPositionTests {
 ///
 /// Version history:
 ///   1.0 — #1757: initial implementation
+///   1.1 — 2026-12-23 (row L172, the owner's answer 857): what a queue made searchable, for the card it leaves
 @Suite("Indexing — the queue counts each of its volumes once (#1757)")
 struct IndexingBatchCountTests {
 
@@ -208,6 +209,30 @@ struct IndexingBatchCountTests {
         #expect(!droppedFinished, "its pass is among the finished, whatever a later download of it does")
         #expect(batch.total == 2)
         #expect(batch.volumeIds == ["a", "b"])
+    }
+
+    @Test("What a queue made searchable is its finished volumes in order, with their own documents added up (row L172)")
+    func whatTheQueueMadeSearchable() {
+        var batch = Self.batch()
+        batch.count(["c", "a", "b"])
+        #expect(batch.finished == nil, "nothing has finished")
+        batch.completedVolumeIds = ["a"]
+        batch.documentCounts = ["a": 123]
+        #expect(batch.finished == nil, "one volume's card gives the volume's own figures")
+        // “b” couldn't be indexed, so it's neither counted nor searched.
+        batch.failedVolumeIds = ["b"]
+        batch.completedVolumeIds = ["a", "c"]
+        batch.documentCounts = ["a": 123, "c": 336]
+        #expect(batch.finished == FinishedIndexingQueue(volumeIds: ["c", "a"], documentCount: 459))
+        // A volume indexed again by hand meanwhile is ready too, though the queue never met it.
+        batch.completedVolumeIds.insert("z")
+        batch.documentCounts["z"] = 10
+        #expect(batch.finished == FinishedIndexingQueue(volumeIds: ["c", "a", "z"], documentCount: 469))
+        // A pass over the whole index ends once, and names no volume.
+        var whole = Self.batch(total: 3, completed: 1, volumeIds: ["a", "b", "c"])
+        whole.completedVolumeIds = [""]
+        whole.documentCounts = ["": 900]
+        #expect(whole.finished == nil)
     }
 
     @Test("The total never falls below the volumes already finished")
