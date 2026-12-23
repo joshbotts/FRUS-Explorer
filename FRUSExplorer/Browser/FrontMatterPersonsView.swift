@@ -20,16 +20,15 @@ import SwiftUI
 /// The view is embedded inside `CompilationView` when the browser navigates to a
 /// `<div type="persons">` structural section.
 ///
-/// ## Indexing Dependency
-/// The persons table is populated during indexing — volumes that have not been indexed yet
-/// will show an empty list with a prompt to index the volume.
+/// ## It is drawn once the index has the list
+/// The persons table is filled at the end of an indexing pass. Until the index has the volume's list, the page says that the
+/// volume has one and asks for the index (`SectionNeedsIndex`, row L175), and this view isn't drawn.
 ///
-/// ## Two different empty states (#736)
-/// "Index this volume to load its persons list" is only true of an *unindexed* volume. **266 of
-/// the 553 volumes have no editor-published person list at all** — every volume from the 1860s
-/// and 1880s, 42 of 58 from the 1900s, 67 of 72 from the 1920s — and telling their reader to
-/// index a volume they have already indexed sends them to do something that will change nothing.
-/// The two cases are distinguished through `AppState.indexedVolumeIds`.
+/// ## The empty state (#736)
+/// **266 of the 553 volumes have no editor-published person list at all** — every volume from the 1860s
+/// and 1880s, 42 of 58 from the 1900s, 67 of 72 from the 1920s — and no Persons section either. Every
+/// Persons section that the series has, 284 at index version 81, has a list. So the state is for a volume
+/// of the reader's own, whose section has no list that the index reads.
 ///
 /// The count moved at #1321 (2026-09-19) and not because OH published anything: 36 volumes whose
 /// lists are grouped by initial letter parsed to zero entries and showed this empty state, so the
@@ -41,6 +40,8 @@ import SwiftUI
 ///   1.1 — Session 2026-07-03: `selectedPerson` hoisted to a `@Binding`; the detail
 ///          sheet anchors on the parent's List (presentation modifiers in section-
 ///          emitting list content apply per row — the Archival Neighbors loop class)
+///   1.2 — 2026-12-23 (row L175, the owner's answer 820): drawn only once the index has the list, so it no longer asks for the
+///          index itself
 struct FrontMatterPersonsView: View {
 
     /// The volume whose persons list is being shown.

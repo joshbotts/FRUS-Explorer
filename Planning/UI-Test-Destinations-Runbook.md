@@ -43,10 +43,13 @@ which passes with or without the per-level memory; only its lens-switch step can
 being the same in both layouts. `testLevelStateSurvivesTheTwoPaneGate` carries the root's search
 and a narrowed Archives across the 820 pt gate and back, so it needs an iPad whose portrait is below
 the gate: **iPad mini**. On the iPad Pro 13-inch portrait is already two panes and it skips, naming
-the width. Both iPad tests put the device back in the orientation they found. Expect **11 tests
-with 3 skipped on iPad Pro 13-inch** and **11 with 4 skipped on iPhone**, so the honest pair is the
-first two commands; the third is the gate. Measured on iOS 26.5 and on iOS 27.0 (the iPad Pro
-13-inch suite, the phone's control and the gate on iPad mini, each with the flags below):
+the width. Both iPad tests put the device back in the orientation they found. **L175 adds two**, a
+volume's Persons and its Sources before the volume is indexed (`FRUS_UI_TEST_SEED_FRONT_LISTS=1`
+gives the fixture both lists, over the cold seam): each page says that the volume has the list, and
+the list takes its place once **Index Now** has run, with the page still open. They run on either
+device. Expect **13 tests with 3 skipped on iPad Pro 13-inch** and **13 with 4 skipped on iPhone**, so
+the honest pair is the first two commands; the third is the gate. Measured on iOS 26.5 and on iOS 27.0
+(the iPad Pro 13-inch suite, the phone's control and the gate on iPad mini, each with the flags below):
 
 ```bash
 xcodebuild test \
@@ -80,8 +83,8 @@ pipeline had attached and the volume was indexed before either test looked, and 
 own premise, on `v2` @ `af64ceae` as on a branch. Now `FRUS_UI_TEST_HOLD_PIPELINE=1` and
 `FRUS_UI_TEST_FINISH_SEEDED_DOWNLOAD_ON_SIGNAL=1` hold each seam until the test posts a Darwin
 notification (`notify_post`, which crosses from the runner to the app in one simulator), and each
-test posts it once it has seen "Preparing your index…" ("Search Index Unavailable" until L173) or "Index
-Required". `BrowseSeamSignalTests`
+test posts it once it has seen "Preparing your index…" ("Search Index Unavailable" until L173) or "Not
+Indexed Yet" ("Index Required" until L175). `BrowseSeamSignalTests`
 (unit target) holds the names the two sides share. **Give the suite 600 seconds a test on the
 iPhone, not 300, and 1,500 on the iPad:**
 `testLevelStateSurvivesBackOnPushPath`, the phone's control, took 368 and 358 seconds in two runs

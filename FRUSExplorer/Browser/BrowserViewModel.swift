@@ -108,6 +108,8 @@ import Observation
 ///          The owner's answer 732: a volume's contents and its sections' documents are read again once an indexing
 ///          pass over it has ended, so that an update shows without a relaunch, and `section(openedAs:in:)` gives a
 ///          section's page the section as the update left it
+///   1.19 — 2026-12-23 (row L175, the owner's answer 820): `isIndexed(_:of:)`, whether the index can show a section, since a pass
+///          stores a volume's lists of persons and of sources last
 @Observable
 @MainActor
 public final class BrowserViewModel {
@@ -1000,6 +1002,15 @@ public final class BrowserViewModel {
         guard let pipeline = indexingPipeline else { return false }
         _ = appIsVolumeIndexed?(volumeId)
         return (try? pipeline.isVolumeIndexed(volumeId)) ?? false
+    }
+
+    /// Whether the index can show `section` of the volume: a chapter from the volume's first documents on, and its list of persons or
+    /// of sources once that list is there, which a pass stores last (row L175). A page that draws the answer hears it change, as it
+    /// does ``isIndexed(_:)``'s.
+    public func isIndexed(_ section: VolumeSection, of volumeId: String) -> Bool {
+        guard let pipeline = indexingPipeline else { return false }
+        _ = appIsVolumeIndexed?(volumeId)
+        return SectionNeedsIndex(section).isMet(by: pipeline, for: volumeId)
     }
 
     /// Whether nothing of the volume is on the device, neither its file nor its documents in the index, as after a

@@ -9462,6 +9462,68 @@ struct UnfinishedStoreTests {
         }
     }
 
+    /// What a page of the volume's front matter would be told from inside a pass.
+    private struct Told: Equatable, Sendable { var isIndexed, persons, sources: Bool }
+
+    /// Keeps what the hook saw after each batch.
+    private actor Seen {
+        private(set) var told: [Told] = []
+        func keep(_ one: Told) { told.append(one) }
+    }
+
+    /// A volume reads as indexed from its first stored documents on, and a pass stores its lists of persons and of sources at its
+    /// end. A page that drew them by `isVolumeIndexed(_:)` said in between that the editors had published none (row L175).
+    @Test("A volume's lists of persons and of sources can be shown once they are there, and not from its first documents on (row L175)")
+    func frontMatterListsWaitForTheirOwnRows() async throws {
+        try await withTempDir { dir in
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            let volDir = dir.appendingPathComponent("volumes")
+            func write(_ volumeId: String, front: String) throws {
+                let documents = (1...3).map { "<div type=\"document\" xml:id=\"d\($0)\"><head>Paper \($0)</head><p>Text.</p></div>" }
+                try """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <TEI xmlns="http://www.tei-c.org/ns/1.0" xml:id="\(volumeId)">
+                      <teiHeader><fileDesc><titleStmt><title>\(volumeId)</title></titleStmt></fileDesc></teiHeader>
+                      <text><front>\(front)</front><body>\(documents.joined())</body></text>
+                    </TEI>
+                    """.write(to: volDir.appendingPathComponent("\(volumeId).xml"), atomically: true, encoding: .utf8)
+            }
+            try write("fruslists", front: """
+                <div type="section" subtype="sources" xml:id="sources"><head>Sources</head>
+                  <list type="sources"><item><hi rend="strong">Department of State</hi>
+                    <list><item>Conference Files: Lot 66 D 110</item></list></item></list></div>
+                <div type="section" subtype="persons" xml:id="persons"><head>Persons</head>
+                  <list type="names"><item><hi rend="strong"><persName xml:id="p_RD1">Rusk, Dean</persName>,</hi> Secretary of State</item></list></div>
+                """)
+            try write("frusnolists", front: "")
+
+            let seen = Seen()
+            await pipeline.setTestBatchSize(2)
+            await pipeline.setDocumentBatchStoredTestHook { [unowned pipeline] volumeId, _ in
+                await seen.keep(Told(isIndexed: (try? pipeline.isVolumeIndexed(volumeId)) == true,
+                                     persons: (try? pipeline.canShow(.persons, of: volumeId)) == true,
+                                     sources: (try? pipeline.canShow(.sources, of: volumeId)) == true))
+            }
+            #expect(try !pipeline.canShow(.persons, of: "fruslists") && !pipeline.canShow(.sources, of: "fruslists"), "before any pass")
+
+            try await pipeline.indexVolume("fruslists")
+            #expect(await seen.told == [Told](repeating: Told(isIndexed: true, persons: false, sources: false), count: 2),
+                    "the volume reads as indexed after each batch of its documents, and neither list is there yet")
+            #expect(try pipeline.canShow(.persons, of: "fruslists") && pipeline.canShow(.sources, of: "fruslists"))
+            #expect(try await pipeline.volumeSources(forVolumeId: "fruslists").isEmpty == false, "the fixture prints a list the index reads")
+
+            // Indexed again: its lists stand until the new ones take their place, though its pass isn't finished.
+            try await pipeline.indexVolume("fruslists")
+            #expect(await Array(seen.told.suffix(2)) == [Told](repeating: Told(isIndexed: true, persons: true, sources: true), count: 2))
+
+            // A volume that prints neither: once its pass has finished there is nothing to wait for.
+            try await pipeline.indexVolume("frusnolists")
+            #expect(await Array(seen.told.suffix(2)) == [Told](repeating: Told(isIndexed: true, persons: false, sources: false), count: 2))
+            #expect(try pipeline.canShow(.persons, of: "frusnolists") && pipeline.canShow(.sources, of: "frusnolists"))
+            await pipeline.setDocumentBatchStoredTestHook(nil)
+        }
+    }
+
     @Test("A volume the sentinel names is left for the reader, and a volume with no documents in the index is still taken")
     func sentinelNamedVolumeIsNotRetriedAtLaunch() async throws {
         try await withTempDir { dir in

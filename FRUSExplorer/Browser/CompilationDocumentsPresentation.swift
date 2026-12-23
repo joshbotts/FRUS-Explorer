@@ -378,6 +378,17 @@ public enum SectionNeedsIndex: Equatable, CaseIterable {
         self = section.isPersonsList ? .persons : section.isSourcesList ? .sources : .documents
     }
 
+    /// Whether `index` can show the section now: a chapter from the volume's first documents on, and a list once the list itself is
+    /// there, which a pass stores last (`IndexingPipeline.canShow(_:of:)`). A page asks as it is drawn, so a read that fails is a no.
+    public func isMet(by index: IndexingPipeline, for volumeId: String) -> Bool {
+        let met = switch self {
+        case .documents: try? index.isVolumeIndexed(volumeId)
+        case .persons: try? index.canShow(.persons, of: volumeId)
+        case .sources: try? index.canShow(.sources, of: volumeId)
+        }
+        return met == true
+    }
+
     /// The sentence on an iPhone and an iPad, over **Index Now**.
     public var detail: String {
         switch self {

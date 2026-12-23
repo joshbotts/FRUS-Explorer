@@ -721,6 +721,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///  5.06 — 2026-12-22 (plan of record row L173, the owner's answer 830): `vacuumIndex()` writes the log back and
 ///         empties it, or the smaller index was in the log alone, and the file kept its size and what was deleted
 ///         from it. No index version
+///  5.07 — 2026-12-23 (plan of record row L175, the owner's answer 820): `canShow(_:of:)`, whether the index has a volume's
+///         list of persons or of sources, which a pass stores last. No index version
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -4583,6 +4585,46 @@ public actor IndexingPipeline {
             SELECT 1 FROM document_cache
              WHERE volume_id = ?1
                AND NOT EXISTS (SELECT 1 FROM volume_structures WHERE volume_id = ?1)
+             LIMIT 1
+            """
+        var stmt: OpaquePointer?
+        let rc = sqlite3_prepare_v2(auxDb, sql, -1, &stmt, nil)
+        guard rc == SQLITE_OK, let s = stmt else {
+            let msg = auxDb.map { String(cString: sqlite3_errmsg($0)) } ?? "unknown"
+            throw IndexingError.sqliteError(code: rc, message: msg)
+        }
+        defer { sqlite3_finalize(s) }
+        sqlite3_bind_text(s, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
+        return sqlite3_step(s) == SQLITE_ROW
+    }
+
+    /// A list that a volume's front matter prints, which the index keeps in a table of its own.
+    public enum FrontMatterList: Sendable {
+        /// The volume's list of persons.
+        case persons
+        /// The volume's list of sources.
+        case sources
+    }
+
+    /// Whether the index can show `list` of `volumeId`: it has the list, or the volume's last pass finished and found none
+    /// (row L175).
+    ///
+    /// `isVolumeIndexed(_:)` can't say. It is `true` from a pass's first documents on, and a pass stores the two lists at its
+    /// end, so a page that asked it would draw an empty list in between, and say that the volume's editors published none.
+    ///
+    /// A volume that is indexed again keeps its earlier list until the new one takes its place, and its page can go on showing
+    /// it, where `isStoreUnfinished(_:)` would take it away. One whose first pass was cut short has no list to show.
+    ///
+    /// nonisolated: reads `auxDb` directly, as `isVolumeIndexed` does — a read-only query.
+    public nonisolated func canShow(_ list: FrontMatterList, of volumeId: String) throws -> Bool {
+        let table = switch list {
+        case .persons: "persons"
+        case .sources: "volume_sources"
+        }
+        let sql = """
+            SELECT 1 FROM \(table) WHERE volume_id = ?1
+            UNION ALL
+            SELECT 1 FROM volume_structures WHERE volume_id = ?1
              LIMIT 1
             """
         var stmt: OpaquePointer?

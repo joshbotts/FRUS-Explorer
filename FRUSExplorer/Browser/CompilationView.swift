@@ -512,7 +512,7 @@ struct CompilationView: View {
             isSourcesList: section.isSourcesList,
             // A list that is ready is drawn whatever else is being indexed.
             isIndexing: section.isPersonsList || section.isSourcesList ? vm.indexingVolumeId == volumeId : vm.isIndexing,
-            isIndexed: vm.isIndexed(volumeId),
+            isIndexed: vm.isIndexed(section, of: volumeId),
             loadState: loadState
         ).rowKind {
         case .readDirectly:

@@ -2293,12 +2293,12 @@ private struct CorpusSectionDocumentView: View {
         // back, starts it too.
         .task(id: LoadKey(finishedPasses: appState.finishedIndexingPasses[volumeId, default: 0], isGone: isGone)) {
             await findSection()
-            // Skip the document-list fetch for sections handled by dedicated views. The two lists are in the index, so
-            // whether the volume has one is asked for them too (row L175, the owner's answer 820).
+            // Skip the document-list fetch for sections handled by dedicated views. The two lists are in the index, which
+            // is asked whether it has this one (row L175, the owner's answer 820).
             if canReadSectionDirectly {
                 isLoading = false
             } else if isPersonsSection || isSourcesSection {
-                volumeIndexed = (try? appState.indexingPipeline?.isVolumeIndexed(volumeId)) == true
+                volumeIndexed = appState.indexingPipeline.map { SectionNeedsIndex(section).isMet(by: $0, for: volumeId) } == true
                 isLoading = false
             } else {
                 await loadDocuments()

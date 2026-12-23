@@ -700,6 +700,35 @@ struct CompilationDocumentLoadingTests {
         #expect(drawn(isIndexing: false, isIndexed: true) == (persons ? .personsList : .sourcesList), "and then the list itself")
     }
 
+    /// A volume whose pass is still storing it reads as indexed, and so do its chapters, whose documents come in first. Its two lists
+    /// come in last, so their pages go on asking for the index until then, on an iPhone and an iPad by the view model and on the Mac by
+    /// the same rule (row L175).
+    @Test("While a volume is being stored, its chapters can be shown and its lists of persons and of sources can't")
+    func theTwoListsAreShownOnceThePassHasStoredThem() async throws {
+        struct CutShort: Error {}
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("frus-lists-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let (pipeline, _) = try await makeTestPipeline(dir: dir)
+        let volumeId = "frus1961-63v98"
+        try UITestVolumeSeeder.fixtureXML(volumeId: volumeId, withFrontLists: true)
+            .write(to: dir.appendingPathComponent("volumes/\(volumeId).xml"), atomically: true, encoding: .utf8)
+        await pipeline.setTestBatchSize(2)
+        await pipeline.setDocumentBatchStoredTestHook { _, _ in throw CutShort() }
+        await #expect(throws: CutShort.self) { try await pipeline.indexVolume(volumeId) }
+
+        let vm = makeViewModel(pipeline: pipeline)
+        func section(_ kind: String) -> VolumeSection {
+            VolumeSection(sectionId: kind, divType: kind, title: kind, documentIds: [], subsections: [])
+        }
+        #expect(vm.isIndexed(volumeId) && vm.isIndexed(section("chapter"), of: volumeId), "the first documents are in")
+        #expect(!vm.isIndexed(section("persons"), of: volumeId) && !vm.isIndexed(section("sources"), of: volumeId))
+
+        await pipeline.setDocumentBatchStoredTestHook(nil)
+        try await pipeline.indexVolume(volumeId)
+        #expect(vm.isIndexed(section("persons"), of: volumeId) && vm.isIndexed(section("sources"), of: volumeId))
+        #expect(!makeViewModel(pipeline: nil).isIndexed(section("persons"), of: volumeId), "with no index there is nothing to show")
+    }
+
     /// Every Persons section of the series has a list, and so does every Sources section, so each says that the volume has one.
     @Test("What a section says until its volume is indexed")
     func whatASectionSaysUntilItsVolumeIsIndexed() {

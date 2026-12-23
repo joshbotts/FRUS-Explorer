@@ -313,6 +313,8 @@ Row L175 of the plan of record from 2026-12-12 rewrites the words of Source Expl
 
 **A visit.** `TripPacket/ArchiveVisitCopy.swift`, new and public, has the plan's own sentences by state. `RefSeeding` carries `noteOrdinal`, a parameter its initialiser requires, so that `footnoteCount` counts a footnote once however many times it cites the file. `TripPacketBuilder.build` takes `indexedVolumeIds`, `nil` by default, and counts a document of a volume the host hasn't indexed neither as read nor as one with no source note; `ArchiveVisitDerivation.derive` passes them. `TripPacketExporter.stateDepartmentTargets` are listed under their own heading and left out of the email to an archive, and with targets excluded the access block counts the rest and says so first (`RestrictionTriage.limited(to:)`).
 
+**A volume's lists of persons and of sources.** `IndexingPipeline.canShow(_:of:)`, new and public, says whether the index has either. `isVolumeIndexed(_:)` is `true` from a pass's first documents on, and a pass stores the two lists at its end, so a page that goes by it draws an empty list while the pass runs. A volume that is indexed again keeps its earlier lists until the new ones take their place.
+
 **What stayed as it was:** every key a stored plan is kept by, the packet's file format, and the classifier's homes for a letter before 1906, but for the films that run backward.
 
 ## Access, suites and checks
