@@ -13658,6 +13658,9 @@ public actor IndexingPipeline {
     /// derivation the batched three-state counts use — so the per-tap result and the
     /// row's count badge agree on which key family a source entry resolves through
     /// (Source Explorer Phase 5). The queries and `basis` strings are unchanged.
+    ///
+    /// A name that finds nothing as it's printed is looked for again without its last mark (``withoutLastMark(_:)``, row L175), as
+    /// the counts look for it.
     private func directArchivalNeighbors(
         forLotFile lotFile: String?,
         recordGroup: String?,
@@ -13672,6 +13675,18 @@ public actor IndexingPipeline {
             repository: repository, decimalClass: decimalClass, jobNumber: jobNumber) else {
             return ([], 0, nil)
         }
+        let asPrinted = try directArchivalNeighbors(for: key, lotFile: lotFile, decimalClass: decimalClass, jobNumber: jobNumber,
+                                                    limit: limit)
+        guard asPrinted.totalCount == 0, let bare = Self.withoutLastMark(key) else { return asPrinted }
+        let again = try directArchivalNeighbors(for: bare, lotFile: lotFile, decimalClass: decimalClass, jobNumber: jobNumber,
+                                                limit: limit)
+        return again.totalCount > 0 ? again : asPrinted
+    }
+
+    /// The documents one key matches, and what the list says it matched on.
+    private func directArchivalNeighbors(
+        for key: ArchivalNeighborCountKey, lotFile: String?, decimalClass: String?, jobNumber: String?, limit: Int
+    ) throws -> (documents: [RelatedDocument], totalCount: Int, basis: String?) {
         switch key {
         case .jobNumber:
             let job = (jobNumber ?? "").trimmingCharacters(in: .whitespaces)
@@ -13842,6 +13857,46 @@ public actor IndexingPipeline {
         return nil
     }
 
+    /// The key without the last mark of its name — the colon, comma, semicolon or period a volume's list of sources prints after
+    /// it — or `nil` where the name ends in none (row L175, the owner's answer 820).
+    ///
+    /// The index stores what a source note names without the mark, so "National Security File:" (`frus1961-63v05`) showed 0 while
+    /// 4,086 documents cite the file. The name is looked for as it's printed first, since a period can be its own. At index
+    /// version 81 it gives 22 of the series' 17,665 sources their number.
+    nonisolated static func withoutLastMark(_ key: ArchivalNeighborCountKey) -> ArchivalNeighborCountKey? {
+        func bare(_ name: String) -> String? {
+            let name = name.trimmingCharacters(in: .whitespaces)
+            guard let last = name.last, ":,;.".contains(last) else { return nil }
+            let rest = name.dropLast().trimmingCharacters(in: .whitespaces)
+            return rest.isEmpty ? nil : rest
+        }
+        switch key {
+        case .presidentialLibrary(let repository, let collection):
+            return bare(collection).map { .presidentialLibrary(repository: repository, collection: $0) }
+        case .collection(let recordGroup, let series):
+            return bare(series).map { .collection(recordGroup: recordGroup, series: $0) }
+        case .lotFile, .decimalClass, .jobNumber:
+            return nil
+        }
+    }
+
+    /// Resolves neighbor **counts** for a whole volume's keyed source entries: each name as it's printed, then the ones that
+    /// find nothing again without their last mark (``withoutLastMark(_:)``), so that the number beside a source and the list
+    /// its button opens agree.
+    ///
+    /// - Parameter keys: The derived keys (`neighborCountKey`) of the volume's keyed entries; duplicates collapse.
+    /// - Returns: A count for **every** input key (0 when nothing in the user's index matches).
+    public func archivalNeighborCounts(
+        forKeys keys: [ArchivalNeighborCountKey]
+    ) throws -> [ArchivalNeighborCountKey: Int] {
+        var counts = try archivalNeighborCountsAsNamed(forKeys: keys)
+        let unmarked = counts.filter { $0.value == 0 }.keys.compactMap { key in Self.withoutLastMark(key).map { (key, $0) } }
+        guard !unmarked.isEmpty else { return counts }
+        let again = try archivalNeighborCountsAsNamed(forKeys: unmarked.map(\.1))
+        for (key, bare) in unmarked { counts[key] = again[bare] ?? 0 }
+        return counts
+    }
+
     /// Resolves neighbor **counts** for a whole volume's keyed source entries in a
     /// fixed number of SQL round-trips — the batched query behind the three-state
     /// affordance in `VolumeSourcesView` (no key / keyed-zero / keyed-N), replacing
@@ -13875,7 +13930,7 @@ public actor IndexingPipeline {
     ///   entries; duplicates collapse.
     /// - Returns: A count for **every** input key (0 when nothing in the user's index
     ///   matches), so callers can distinguish "loaded, zero" from "not yet loaded".
-    public func archivalNeighborCounts(
+    private func archivalNeighborCountsAsNamed(
         forKeys keys: [ArchivalNeighborCountKey]
     ) throws -> [ArchivalNeighborCountKey: Int] {
         var counts: [ArchivalNeighborCountKey: Int] = [:]

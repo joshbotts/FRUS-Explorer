@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §7, §16, §17, §18.1, §18.7, §18.8, §19, §20, §21, §22, §23. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 659 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 658 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -3956,23 +3956,16 @@ Filter volumes by research topic — select one or more tags to narrow the list 
 
 <!-- END SOURCE: browser.catalogue.coverage.one/.many -->
 
-#### Tooltip — No documents in your indexed volumes cite this collection…
-<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | VolumeSourcesView.sourceNodeRow | lines: 443–444 | key: browser.sources.archivalNeighbors.zero.help -->
+#### Tooltip — Archival Neighbors beside a source, where the count is 0
+<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | VolumeSourcesView.sourceNodeRow | lines: 445–446 | key: browser.sources.archivalNeighbors.zero.help -->
 
-No documents in your indexed volumes cite this collection — indexing more volumes may surface some
+No document in your indexed volumes cites this source as it’s listed here. The list also tries any other names the app knows for it.
 
 <!-- END SOURCE: browser.sources.archivalNeighbors.zero.help -->
 
-#### Archival Neighbors — no documents in your indexed volumes…
-<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | VolumeSourcesView.neighborsAccessibilityLabel | lines: 548–549 | key: browser.sources.archivalNeighbors.zero.accessibility -->
-
-Archival Neighbors — no documents in your indexed volumes cite this collection; indexing more volumes may surface some
-
-<!-- END SOURCE: browser.sources.archivalNeighbors.zero.accessibility -->
-
 #### Listed in 131 volumes — what VoiceOver adds to the button
 
-<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | VolumeSourcesView.sourceNodeRow | lines: 517–518 | key: browser.sources.crossVolume.hint | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | VolumeSourcesView.sourceNodeRow | lines: 519–520 | key: browser.sources.crossVolume.hint | shared: iOS+macOS (single edit point) -->
 
 Shows the volumes whose Sources have this heading
 

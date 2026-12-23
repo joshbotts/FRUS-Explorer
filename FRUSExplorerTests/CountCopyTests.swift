@@ -218,8 +218,8 @@ struct CountCopySiteTests {
                 == "Archival Neighbors, \(Self.big) indexed documents")
         // The two states with no count to say keep their words.
         #expect(VolumeSourcesView.neighborsAccessibilityLabel(count: nil) == "Archival Neighbors")
-        #expect(VolumeSourcesView.neighborsAccessibilityLabel(count: 0)
-                == "Archival Neighbors — no documents in your indexed volumes cite this collection; indexing more volumes may surface some")
+        #expect(VolumeSourcesView.neighborsAccessibilityLabel(count: 0) == "Archival Neighbors, 0 indexed documents",
+                "none is said as any other count is (row L175)")
     }
 
     /// The semantic map's region list, to VoiceOver (row L110): its header's three counts went through `%lld`, which

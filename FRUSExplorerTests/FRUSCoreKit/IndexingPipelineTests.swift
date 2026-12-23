@@ -3957,6 +3957,26 @@ struct VolumeSourceMatcherTests {
         #expect(rgTarget?.recordGroup == "84" && rgTarget?.series == "Moscow Embassy Files")
         #expect(rgTarget?.repository == nil)
 
+        // A bureau's file is matched by its own words, not by the bureau's name, which the parser gives it for a series: it showed
+        // the documents of the bureau's other files (row L175). The bureau's own entry, and a series that a bureau is part of, keep
+        // theirs, and so does a file with a lot number, which is matched on that.
+        let india = "India political files for 1970, maintained by the Office of India, Nepal, and Sri Lanka Affairs, Bureau of Near "
+            + "Eastern and South Asian Affairs"
+        for (series, text, lot, expected) in [
+            ("Bureau of Near Eastern and South Asian Affairs", india, nil, india),
+            ("Department of State", "Files of the Office of Public Opinion Studies, Bureau of Public Affairs, Department of State", nil,
+             "Files of the Office of Public Opinion Studies, Bureau of Public Affairs, Department of State"),
+            ("Bureau of Intelligence and Research", "Bureau of Intelligence and Research, INR/IL Historical Files", nil,
+             "Bureau of Intelligence and Research"),
+            ("Records of the Bureau of Intelligence and Research", "Entry 5339, Records of the Bureau of Intelligence and Research", nil,
+             "Records of the Bureau of Intelligence and Research"),
+            ("Bureau of Near Eastern and South Asian Affairs", india, "74 D 17", "Bureau of Near Eastern and South Asian Affairs"),
+        ] as [(String, String, String?, String)] {
+            let entry = VolumeSourceEntry(kind: .item, depth: 2, repository: "Department of State", recordGroup: "59", lotFile: lot,
+                                          seriesName: series, rawText: text)
+            #expect(VolumeSourcesView.makeNeighborsTarget(for: entry, volumeId: "frus1969-76v11")?.series == expected, "\(text)")
+        }
+
         // No key on any path → no affordance.
         let keyless = VolumeSourceEntry(kind: .item, rawText: "Miscellaneous records")
         #expect(VolumeSourcesView.makeNeighborsTarget(for: keyless, volumeId: "frus1969-76v01") == nil)
@@ -8763,6 +8783,52 @@ struct BatchedNeighborCountTests {
                 #expect(counts[key] == direct.totalCount,
                         "badge and sheet must agree for \(key); \(String(describing: counts[key])) vs \(direct.totalCount)")
             }
+        }
+    }
+
+    /// A volume's list prints a mark after a source's name, and the index stores what a note names without it (row L175, the
+    /// owner's answer 820). The number beside the source and the list its button opens look again without the mark, where the name
+    /// as printed finds nothing.
+    @Test("A source whose name the list prints with a mark after it finds its documents")
+    func lastMarkIsTakenOffWhereTheNameFindsNothing() async throws {
+        try await withTempDir { dir in
+            let pipeline = try await indexAllFamiliesFixture(dir: dir)
+            for (series, repository, recordGroup, expected, basis) in [
+                ("National Security File:", "Johnson Library", nil, 2, "Johnson Library: National Security File"),
+                ("Moscow Embassy Files.", nil, "84", 2, "RG 84: Moscow Embassy Files"),
+                ("Moscow Embassy Files,", nil, "84", 2, "RG 84: Moscow Embassy Files"),
+                ("Moscow Embassy Files;", nil, "84", 2, "RG 84: Moscow Embassy Files"),
+                // No mark, or one that is not the last: as before.
+                ("Moscow Embassy Files", nil, "84", 2, "RG 84: Moscow Embassy Files"),
+                ("Files: Moscow", nil, "84", 0, "RG 84: Files: Moscow"),
+                ("Warnke Papers,", "Johnson Library", nil, 0, "Johnson Library: Warnke Papers,"),
+            ] as [(String, String?, String?, Int, String)] {
+                let key = try #require(IndexingPipeline.neighborCountKey(
+                    forLotFile: nil, recordGroup: recordGroup, series: series, repository: repository))
+                let counts = try await pipeline.archivalNeighborCounts(forKeys: [key])
+                #expect(counts == [key: expected], "\(series)")
+                let list = try await pipeline.archivalNeighbors(forLotFile: nil, recordGroup: recordGroup, series: series,
+                                                                repository: repository)
+                #expect(list.totalCount == expected && list.basis == basis, "\(series): \(list.totalCount), \(list.basis ?? "nil")")
+            }
+        }
+    }
+
+    /// The name as printed comes first: a document whose note names a series with the mark is found by it, and the series without
+    /// it isn't counted in.
+    @Test("A name that finds documents as it is printed is left as it is")
+    func lastMarkStaysWhereTheNameFindsSomething() async throws {
+        try await withTempDir { dir in
+            let pipeline = try await indexAllFamiliesFixture(dir: dir)
+            var db: OpaquePointer?
+            try #require(sqlite3_open(dir.appendingPathComponent("test.sqlite").path, &db) == SQLITE_OK)
+            defer { sqlite3_close_v2(db) }
+            try #require(sqlite3_exec(db, "UPDATE document_sources SET series_name = 'Moscow Embassy Files.' WHERE document_id = 'd7'",
+                                      nil, nil, nil) == SQLITE_OK && sqlite3_changes(db) == 1)
+            let key = try #require(IndexingPipeline.neighborCountKey(forLotFile: nil, recordGroup: "84", series: "Moscow Embassy Files."))
+            #expect(try await pipeline.archivalNeighborCounts(forKeys: [key]) == [key: 1])
+            let list = try await pipeline.archivalNeighbors(forLotFile: nil, recordGroup: "84", series: "Moscow Embassy Files.")
+            #expect(list.documents.map(\.documentId) == ["d7"])
         }
     }
 
