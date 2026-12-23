@@ -145,6 +145,8 @@ enum PersonAnalyticsMode: String, CaseIterable, Codable, Hashable {
 ///          zero where a volume that tags people has documents and none names the person, and breaks where none has any
 ///          (the kit's `ChartLine`); a decade counts whole, and the charts say so when the years chosen cut one. A window
 ///          that comes back while the app starts loads as soon as there is a store
+///   1.13 — 2026-12-23 (row L176, the owner's answer 866): while volumes are being indexed or their people grouped, a
+///          ranking of an index that lists no one says so (`StillGatheringPeople`), where it read "No People in These Years"
 struct PersonAnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -180,6 +182,11 @@ struct PersonAnalyticsView: View {
     @State private var ranking: [PersonMentionRanking] = []
     @State private var viewMode: AnalyticsViewMode = .chart
     @State private var isLoadingRanking = false
+    /// Whether the index lists no person at all, in any year, as of the last reading of an empty ranking.
+    @State private var listsNoOne = false
+    /// The grouping that the ranking was last read from (`AppState.personRollupGeneration`), or `nil` before the first
+    /// reading. An empty ranking from an older one is about to be read again.
+    @State private var rankedGeneration: Int?
 
     /// Trends vs Network top-level mode (CA-8). The network takes the full frame.
     ///
@@ -768,10 +775,12 @@ struct PersonAnalyticsView: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal)
 
-            if isLoadingRanking {
+            if isLoadingRanking || (ranking.isEmpty && rankedGeneration != appState.personRollupGeneration) {
                 ProgressView()
                     .frame(maxWidth: .infinity)
                     .padding()
+            } else if ranking.isEmpty, listsNoOne, appState.isGatheringPeople {
+                StillGatheringPeople()
             } else if ranking.isEmpty {
                 ContentUnavailableView(
                     String(localized: "personAnalytics.ranking.empty.title", defaultValue: "No People in These Years"),
@@ -1484,8 +1493,12 @@ struct PersonAnalyticsView: View {
     private func loadRanking() async {
         guard let store = appState.personMentionStore else { return }
         isLoadingRanking = true
-        let range = yearRange
+        let range = yearRange, generation = appState.personRollupGeneration
         ranking = (try? await store.topPeopleByMentions(inYearRange: range, limit: Self.rankingLimit, volumeIds: scopeVolumeIds)) ?? []
+        // No one in these years and volumes, or no one yet? Asked only where the ranking is empty.
+        let anyone = ranking.isEmpty ? (try? await store.topPeopleByMentions(inYearRange: 1...9_999, limit: 1)) ?? [] : ranking
+        listsNoOne = anyone.isEmpty
+        rankedGeneration = generation
         isLoadingRanking = false
     }
 

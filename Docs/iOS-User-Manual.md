@@ -519,7 +519,7 @@ An **Analysis Tools** menu (a chart icon) in the Browse toolbar gathers the corp
 
 ### 6.5 The People Browser
 
-Near the top of the Browse root, below the search field, is a **People** row: a reconciled, corpus-wide index of everyone named across the volumes you've indexed — one alphabetical list, not a per-volume one.
+Near the top of the Browse root, below the search field, is a **People** row: a reconciled, corpus-wide index of everyone named across the volumes you've indexed — one alphabetical list, not a per-volume one. The app fills it when a whole download has been indexed. Until your first one is, it says **Still Gathering People**.
 
 A line at the top says how many volumes tag their people, *People are tagged in 288 of 553 volumes*: only those volumes' people appear here. A figure who appears only in untagged volumes, such as those of the 1890s, is not missing from the record; search for the name instead. **Volumes that tag people** opens the list of them on the Editors’ Annotations axis (Section 6.1i).
 

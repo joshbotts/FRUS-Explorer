@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §7, §16, §17, §18.1, §18.7, §18.8, §19, §20, §21, §22, §23. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 701 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 703 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -2869,7 +2869,7 @@ Search tips
 <!-- END SOURCE: search.tips.link -->
 
 ##### Find menu item (iPadOS and macOS)
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4724–4724, 5327–5327| key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4737–4737, 5340–5340| key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
 
 *On iPad it switches to the Search tab and opens the sheet; on the Mac it brings the Search window forward with the Tips panel open. The key appears twice in the file with the same text — keep them the same.*
 
@@ -4390,7 +4390,7 @@ Appointed \(from)
 <!-- END SOURCE: pocom.appointed -->
 
 #### Footer — From the Department’s Principal Officers and Chiefs…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.careerSection | lines: 623–624 | key: people.detail.career.source -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.careerSection | lines: 636–637 | key: people.detail.career.source -->
 
 *Under the person sheet’s Career section, above the source chip. The register keeps one title for a Department post and one name for a country, usually the latest, so some older posts are listed under a title or a name that came later (L173; the owner’s words, answer 777).*
 
@@ -4412,35 +4412,35 @@ until \(end, format: plain)
 
 #### Volume-level: subjects characteristic of the volumes where…
 <!-- The app shows the subject data's caption (`subjects.caption`, §16.4) after this sentence (#1905). -->
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 747–748 | key: people.detail.subjects.note -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 760–761 | key: people.detail.subjects.note -->
 
 Volume-level: subjects characteristic of the volumes where this person is mentioned — not per-document tags.
 
 <!-- END SOURCE: people.detail.subjects.note -->
 
 #### This person has no indexed document mentions to open — they…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 783–784 | key: people.detail.findMentions.noMentions -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 796–797 | key: people.detail.findMentions.noMentions -->
 
 This person has no indexed document mentions to open — they appear only in a volume’s front-matter person list.
 
 <!-- END SOURCE: people.detail.findMentions.noMentions -->
 
 #### Footer — Use this when one person appears under different names and…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 831–832 | key: people.detail.mergeManual.footer -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 844–845 | key: people.detail.mergeManual.footer -->
 
 Use this when one person appears under different names and the app kept them apart. The change syncs across your devices and can be undone from Corrections.
 
 <!-- END SOURCE: people.detail.mergeManual.footer -->
 
 #### “%1$@” and “%2$@” will become a single identity. Merging is…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1065–1066 | key: people.detail.mergeConfirm.message %1$@ %2$@ -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1078–1079 | key: people.detail.mergeConfirm.message %1$@ %2$@ -->
 
 “%1$@” and “%2$@” will become a single identity. Merging is transitive — if you later merge a third record with either one, all three become one identity. You can undo this from Corrections.
 
 <!-- END SOURCE: people.detail.mergeConfirm.message %1$@ %2$@ -->
 
 #### These records match different entries in the bundled…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1069–1070 | key: people.detail.mergeConfirm.authorityWarning -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1082–1083 | key: people.detail.mergeConfirm.authorityWarning -->
 
 These records match different entries in the bundled name-authority data, so they may be distinct. Merge only if you’re sure.
 
@@ -5471,6 +5471,20 @@ People are tagged in %@, and only those volumes' people appear here. In the othe
 Volumes that tag people
 
 <!-- END SOURCE: people.tagging.link -->
+
+*In place of a list with no one in it, in Browse ▸ People and in Person Analytics, while volumes are being indexed or their people grouped. New with L176, your answer 866.*
+
+<!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxisViews.swift | StillGatheringPeople | lines: 490–490 | key: people.gathering.title | shared: iOS+macOS (single edit point) -->
+
+Still Gathering People
+
+<!-- END SOURCE: people.gathering.title -->
+
+<!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxisViews.swift | StillGatheringPeople | lines: 492–493 | key: people.gathering.detail | shared: iOS+macOS (single edit point) -->
+
+The app is indexing your volumes. When it has finished, it lists the people in them here.
+
+<!-- END SOURCE: people.gathering.detail -->
 
 ## 21. Browse — what a new version brings (L133)
 

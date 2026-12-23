@@ -3088,6 +3088,10 @@ struct FRUSExplorerApp: App {
             // which counts it from here to its last line, the stamps and the passes after the index
             // pass included. A run of the iOS background task started none of them, and waits for
             // them before it completes its task, since iOS may suspend the app once it has.
+            //
+            // L176: an app that was quit in the middle of a download has people in its index and none grouped. The task
+            // started below groups them, and the lists of people say so until it has (`AppState.isGatheringPeople`).
+            let gathering = await pipeline.hasUngroupedPeople() ? appState.beginGatheringPeople() : nil
             if dateReindexNeeded {
                 #if os(iOS)
                 // #1642: said before the pass starts, so a Live Activity the last process left is
@@ -3095,6 +3099,7 @@ struct FRUSExplorerApp: App {
                 appState.launchIndexPassWillBegin()
                 #endif
                 appState.indexWorkInFlight.start {
+                    defer { gathering?.end() }
                     #if DEBUG
                     print("[FRUSExplorer] Background re-index triggered (dateReindex=true, ftsRebuild=\(ftsRebuildNeeded)).")
                     #endif
@@ -3116,6 +3121,8 @@ struct FRUSExplorerApp: App {
                             // A launch-time rebuild renumbers every rollup id, and the People browser
                             // and analytics can already be on screen by the time it finishes (#747).
                             PersonRollupRefresh.published(appState: appState)
+                        } afterRollup: { @MainActor in
+                            gathering?.end()
                         }
                         // W-9 step 1: re-donate Spotlight items once per donated-shape bump
                         // (v2 adds textContent, the field semantic search matches against).
@@ -3135,6 +3142,7 @@ struct FRUSExplorerApp: App {
                 appState.launchIndexPassWillBegin()
                 #endif
                 appState.indexWorkInFlight.start {
+                    defer { gathering?.end() }
                     #if DEBUG
                     print("[FRUSExplorer] FTS rebuild from document_cache triggered.")
                     #endif
@@ -3151,6 +3159,8 @@ struct FRUSExplorerApp: App {
                         // A launch-time rebuild renumbers every rollup id, and the People browser
                         // and analytics can already be on screen by the time it finishes (#747).
                         PersonRollupRefresh.published(appState: appState)
+                    } afterRollup: { @MainActor in
+                        gathering?.end()
                     }
                     // W-9 step 1: re-donate Spotlight items once per donated-shape bump
                     // (v2 adds textContent, the field semantic search matches against).
@@ -3166,6 +3176,7 @@ struct FRUSExplorerApp: App {
                 // Normal launch: rebuild the person rollup if its version was bumped or the
                 // member set has drifted (volumes added/removed). Cheap no-op when up to date.
                 appState.indexWorkInFlight.start {
+                    defer { gathering?.end() }
                     // The kit's post-index passes: the rollup, then the cross_references.is_broken
                     // backfill for already-indexed volumes (#240B), then (#308) the subject facet
                     // table for any newly indexed volumes. Each is gated and idempotent, a no-op
@@ -3175,6 +3186,8 @@ struct FRUSExplorerApp: App {
                         // A launch-time rebuild renumbers every rollup id, and the People browser
                         // and analytics can already be on screen by the time it finishes (#747).
                         PersonRollupRefresh.published(appState: appState)
+                    } afterRollup: { @MainActor in
+                        gathering?.end()
                     }
                     // W-9 step 1: re-donate Spotlight items once per donated-shape bump
                     // (v2 adds textContent, the field semantic search matches against).

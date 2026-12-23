@@ -477,6 +477,23 @@ struct AnnotationCategoryView: View {
     }
 }
 
+// MARK: - StillGatheringPeople
+
+/// What Browse ▸ People and Person Analytics show in place of a list with no one in it, while the app is still indexing volumes
+/// or grouping their people (`AppState.isGatheringPeople`; row L176, the owner's answer 866).
+///
+/// Version history:
+///   1.0 — 2026-12-23: row L176
+struct StillGatheringPeople: View {
+    var body: some View {
+        ContentUnavailableView(
+            String(localized: "people.gathering.title", defaultValue: "Still Gathering People"),
+            systemImage: "person.2",
+            description: Text(String(localized: "people.gathering.detail",
+                                     defaultValue: "The app is indexing your volumes. When it has finished, it lists the people in them here.")))
+    }
+}
+
 // MARK: - PeopleTaggingCaption
 
 /// The line the People browser and Person analytics carry (the design's §6, lane D): how many volumes

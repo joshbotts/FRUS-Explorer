@@ -325,7 +325,7 @@ Two toolbar buttons narrow the sidebar: an arrow that flips the subseries list b
 
 ### 6.3 The People Browser
 
-The Corpus Browser toolbar includes a **People** button (a two-person icon): a reconciled, corpus-wide index of everyone named across the volumes you've indexed — one alphabetical list, not a per-volume one.
+The Corpus Browser toolbar includes a **People** button (a two-person icon): a reconciled, corpus-wide index of everyone named across the volumes you've indexed — one alphabetical list, not a per-volume one. The app fills it when a whole download has been indexed. Until your first one is, it says **Still Gathering People**.
 
 A line at the top says how many volumes tag their people, *People are tagged in 288 of 553 volumes*: only those volumes' people appear here. A figure who appears only in untagged volumes, such as those of the 1890s, is not missing from the record; search for the name instead. **Volumes that tag people** brings the Corpus Browser forward on the list of them, on its Editors’ Annotations axis (Section 6.1).
 

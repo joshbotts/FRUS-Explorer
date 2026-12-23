@@ -363,12 +363,16 @@ extension IndexingPipeline {
     ///   - overrides: The user's person-cluster corrections, applied by the rollup.
     ///   - afterRollupRebuild: Called when the rollup was rebuilt, before the next pass starts, so a
     ///     host can publish the renumbered ids as soon as they exist (#747).
+    ///   - afterRollup: Called when the rollup's pass is over, rebuilt or not or failed, and before the
+    ///     next pass starts, so that a host can stop saying that people are still being gathered (row L176).
     /// - Returns: Whether the rollup was rebuilt.
     @discardableResult
     public nonisolated func runPostIndexPasses(overrides: [PersonClusterOverrideData] = [],
-                                               afterRollupRebuild: (@Sendable () async -> Void)? = nil) async -> Bool {
+                                               afterRollupRebuild: (@Sendable () async -> Void)? = nil,
+                                               afterRollup: (@Sendable () async -> Void)? = nil) async -> Bool {
         let rebuilt = (try? await consolidatePersonRollupIfNeeded(overrides: overrides)) == true
         if rebuilt, let afterRollupRebuild { await afterRollupRebuild() }
+        if let afterRollup { await afterRollup() }
         try? await applyBrokenRefsIndexIfNeeded()
         try? await applyDocumentSubjectsIfNeeded()
         return rebuilt
