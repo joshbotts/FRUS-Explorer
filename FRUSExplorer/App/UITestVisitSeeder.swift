@@ -12,7 +12,7 @@ import SwiftData
 
 // MARK: - The visit's volume (row L175)
 
-/// One side-loaded volume of twelve documents from one lot, for the UI suite that opens an Archives Visit.
+/// One side-loaded volume, twelve of whose documents are from one lot, for the UI suite that opens an Archives Visit.
 ///
 /// ## Why no other fixture carries it
 /// A plan's targets come from source notes and footnotes, and no other fixture volume has either. A target's rows open on
@@ -21,6 +21,9 @@ import SwiftData
 /// ## Its shape
 /// Twelve documents, `d1` to `d12`. Each has a source note that cites Lot 63 D 351, and one footnote that cites Lot 66 D 95,
 /// which FRUS doesn't print. So a plan of the twelve has two targets, one with twelve documents and one with twelve citations.
+///
+/// Two more, `d13` and `d14`, are of 1915, from the Central Decimal File's class 763.72. NARA has digitized that class from its
+/// 72nd paper on, so the first, 763.72/1700, has a digitized copy, and the second, 763.72/40, has none.
 ///
 /// ## Contract
 /// The bulk volume's (`UITestBulkVolumeSeeder.swift`): `#if DEBUG`, and inert unless `FRUS_UI_TEST_SEED_VISIT` is `1`. A launch
@@ -36,8 +39,11 @@ extension UITestVolumeSeeder {
     /// The volume's id. Not a catalogue volume's, so Browse lists it only as a side-load.
     static let visitVolumeId = "uitest-visit-01"
 
-    /// How many documents it holds: a target's first eight and four more.
+    /// How many of its documents are from the lot: a target's first eight and four more.
     static let visitDocumentCount = 12
+
+    /// The file numbers of the documents after those, one digitized and one not (`digitized-ranges-index.json`).
+    static let visitFileNumbers = ["763.72/1700", "763.72/40"]
 
     /// Whether this launch asked for the visit.
     private static var visitIsRequested: Bool { ProcessInfo.processInfo.environment[visitEnvironmentKey] == "1" }
@@ -57,9 +63,9 @@ extension UITestVolumeSeeder {
         }
     }
 
-    /// The volume's TEI: a header the side-load catalogue can read a title from, and twelve documents in one compilation.
+    /// The volume's TEI: a header the side-load catalogue can read a title from, and its documents in one compilation.
     static func visitVolumeXML() -> String {
-        let documents = (1...visitDocumentCount).map { number in
+        let fromTheLot = (1...visitDocumentCount).map { number in
             """
                   <div type="document" xml:id="d\(number)" n="\(number)">
                     <head>\(String(format: "UI Test Visit Document %02d", number))<note n="1" type="source" xml:id="d\(number)fn1">Source: \
@@ -69,7 +75,19 @@ extension UITestVolumeSeeder {
             Lot 66 D 95, folder \(number))</note></p>
                   </div>
             """
-        }.joined(separator: "\n")
+        }
+        let fromTheDecimalFile = visitFileNumbers.enumerated().map { offset, fileNumber in
+            let number = visitDocumentCount + 1 + offset
+            return """
+                  <div type="document" xml:id="d\(number)" n="\(number)">
+                    <head>UI Test Visit Document \(number)</head>
+                    <opener><note type="source" xml:id="d\(number)fn1">File No. \(fileNumber)</note>
+                    <dateline>Washington, June \(number), 1915.</dateline></opener>
+                    <p>Archives Visit fixture, paragraph \(number).</p>
+                  </div>
+            """
+        }
+        let documents = (fromTheLot + fromTheDecimalFile).joined(separator: "\n")
         return """
         <?xml version="1.0" encoding="UTF-8"?>
         <TEI xmlns="http://www.tei-c.org/ns/1.0">
@@ -103,8 +121,8 @@ extension UITestVolumeSeeder {
 
 /// Seeds one Archives Visit over the visit's volume (row L175).
 ///
-/// The plan holds the twelve documents, two priority tiers, and two stored rows: one gives the documents' own lot the first
-/// tier, and the other is for a lot that none of them leads to, with a tier and a note, so the plan lists it under
+/// The plan holds the volume's fourteen documents, two priority tiers, and two stored rows: one gives the lot of the twelve the
+/// first tier, and the other is for a lot that none of them leads to, with a tier and a note, so the plan lists it under
 /// *Stored targets*. A second plan, empty, gives the list of plans another row.
 ///
 /// ## Contract
@@ -139,7 +157,7 @@ enum UITestVisitSeeder {
         context.insert(plan)
         let tiers = tierNames.enumerated().map { ArchiveVisitTier(label: $0.element, order: $0.offset) }
         plan.tiers = tiers
-        plan.documents = (1...UITestVolumeSeeder.visitDocumentCount).map {
+        plan.documents = (1...UITestVolumeSeeder.visitDocumentCount + UITestVolumeSeeder.visitFileNumbers.count).map {
             ArchiveVisitDocument(planId: plan.id, documentKey: "\(UITestVolumeSeeder.visitVolumeId)/d\($0)")
         }
         let own = ArchiveVisitTarget(planId: plan.id, targetKey: "lot|63D351")

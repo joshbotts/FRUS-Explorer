@@ -57,6 +57,14 @@ struct ArchiveVisitCopyTests {
         #expect(ArchiveVisitCopy.showAllDocuments(1_063) == "Show all 1,063 documents")
     }
 
+    /// The mark is an arrow for the eye, and VoiceOver would read its name aloud.
+    @Test("A digitized document's mark, and what VoiceOver reads of it")
+    func digitizedMark() {
+        #expect(ArchiveVisitCopy.digitized == "⇄ Digitized or on microfilm")
+        #expect(ArchiveVisitCopy.spoken(ArchiveVisitCopy.digitized) == "Digitized or on microfilm")
+        #expect(ArchiveVisitCopy.spoken("Lot 63 D 351 ⇄") == "Lot 63 D 351 ⇄", "only a mark that opens the line is left out")
+    }
+
     // MARK: - A target the plan no longer leads to
 
     /// A stored target's row showed the key's own text after its first bar, "54D423" among them. Each kind of key names its target,

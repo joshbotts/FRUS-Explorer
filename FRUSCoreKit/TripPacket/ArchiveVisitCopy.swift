@@ -77,6 +77,19 @@ public enum ArchiveVisitCopy {
                                 many: String(localized: "archiveVisit.seedings.citations.many", defaultValue: "%@ citations")))
     }
 
+    // MARK: - A digitized copy
+
+    /// The line under a document in a plan whose own file NARA has digitized or filmed. The target's line says that some of its
+    /// records are, and what NARA requires; this says which.
+    public static var digitized: String {
+        String(localized: "archiveVisit.seeding.digitized", defaultValue: "⇄ Digitized or on microfilm")
+    }
+
+    /// `line` as VoiceOver reads it: its words, without the ⇄ that marks it for the eye.
+    public static func spoken(_ line: String) -> String {
+        line.hasPrefix("⇄ ") ? String(line.dropFirst(2)) : line
+    }
+
     // MARK: - A target the plan no longer leads to
 
     /// What a stored target is called on a device that derives none for it: the name its key gives.

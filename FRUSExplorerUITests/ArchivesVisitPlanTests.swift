@@ -14,9 +14,10 @@ import XCTest
 /// (row L175, the owner's answers 794 and 819).
 ///
 /// ## The fixture
-/// `FRUS_UI_TEST_SEED_VISIT` seeds a volume of twelve documents and a plan over them (`UITestVisitSeeder`). Each document's source
-/// note cites Lot 63 D 351, and its one footnote cites Lot 66 D 95, so the plan has two targets, one with twelve documents and one
-/// with twelve citations. It has two priority tiers, and a stored target that none of its documents leads to.
+/// `FRUS_UI_TEST_SEED_VISIT` seeds a volume and a plan over its documents (`UITestVisitSeeder`). Twelve have a source note that
+/// cites Lot 63 D 351 and one footnote that cites Lot 66 D 95, so the plan has a target with twelve documents and one with twelve
+/// citations. Two more are from the decimal file's class 763.72, and NARA has digitized the first's file and not the second's. The plan
+/// has two priority tiers, and a stored target that none of its documents leads to.
 ///
 /// ## Every document behind a target
 /// A target opens on its first eight documents. Until L175 the plan said how many more there were and gave no way to see them, and the
@@ -81,6 +82,25 @@ final class ArchivesVisitPlanTests: XCTestCase {
         try openThePlan()
         try expand("Lot 66 D 95")
         try requireShowAll("citations", listing: "folder 12", named: "Show all 12 citations")
+    }
+
+    // MARK: - A digitized copy
+
+    /// Of the two documents from class 763.72, the plan marks the one whose file NARA has digitized, and VoiceOver reads the mark
+    /// without its arrow. Until L175 the plan said only that some of the target's records were digitized.
+    func testOnlyTheDigitizedDocumentIsMarked() throws {
+        try openThePlan()
+        try expand("763.72")
+        scrollTo(text(containing: "763.72/40"), "the document with no digitized copy")
+        let marks = app.staticTexts.matching(NSPredicate(format: "label == 'Digitized or on microfilm'"))
+        XCTAssertTrue(marks.firstMatch.waitForExistence(timeout: Self.patience), "no document is marked. Texts: \(texts())")
+        XCTAssertEqual(marks.count, 1, "the document whose file has no digitized copy is marked too")
+        let mark = marks.firstMatch.frame.midY, digitized = text(containing: "763.72/1700").frame.midY
+        let other = text(containing: "763.72/40").frame.midY
+        XCTAssertTrue(digitized < mark && (mark < other || other < digitized),
+                      "the mark is at \(mark), and not under the digitized document at \(digitized); the other is at \(other)")
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '⇄'")).count, 0, "VoiceOver reads the arrow")
+        keepScreenshot(named: "A digitized document, marked")
     }
 
     // MARK: - The four questions

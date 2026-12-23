@@ -1053,7 +1053,7 @@ struct ArchiveVisitEditorView: View {
                            derived: ArchiveVisitDerivation.Derived) -> some View {
         let excluded = derived.overlay.excludedKeys.contains(target.key)
         DisclosureGroup {
-            seedingRows(target)
+            seedingRows(target, derived: derived)
         } label: {
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
@@ -1070,11 +1070,13 @@ struct ArchiveVisitEditorView: View {
                 Text(claimCountsLine(target))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                if hasSubstitute(target, derived: derived) {
-                    Text(String(localized: "archiveVisit.target.substitute",
-                                defaultValue: "⇄ Some of these records are digitized or on microfilm. NARA requires you to read those copies instead of the originals."))
+                if target.drawnFrom.contains(where: { hasSubstitute($0, derived: derived) }) {
+                    let line = String(localized: "archiveVisit.target.substitute",
+                                      defaultValue: "⇄ Some of these records are digitized or on microfilm. NARA requires you to read those copies instead of the originals.")
+                    Text(line)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
+                        .accessibilityLabel(ArchiveVisitCopy.spoken(line))
                 }
                 // DELIBERATE: the access line renders the PACKET's own English sentence
                 // (`restrictionLines`), unlocalized — it quotes NARA status vocabulary and
@@ -1119,9 +1121,10 @@ struct ArchiveVisitEditorView: View {
     }
 
     /// The expanded row: the seedings, itemized under their claims with verbatim context —
-    /// the two groups visibly distinct, each opening on the packet's first eight with a button for the rest.
+    /// the two groups visibly distinct, each opening on the packet's first eight with a button for the rest. A document with a
+    /// digitized or filmed copy says so, since the target's line says only that some have one (row L175).
     @ViewBuilder
-    private func seedingRows(_ target: TripPacketModel.Target) -> some View {
+    private func seedingRows(_ target: TripPacketModel.Target, derived: ArchiveVisitDerivation.Derived) -> some View {
         if !target.drawnFrom.isEmpty {
             Text(CountCopy.phrase(target.drawnFrom.count,
                                   one: String(localized: "archiveVisit.claim.drawnFrom.header.one",
@@ -1141,6 +1144,12 @@ struct ArchiveVisitEditorView: View {
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    if hasSubstitute(doc, derived: derived) {
+                        Text(ArchiveVisitCopy.digitized)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel(ArchiveVisitCopy.spoken(ArchiveVisitCopy.digitized))
+                    }
                 }
             }
             if list.hasMore {
@@ -1192,11 +1201,10 @@ struct ArchiveVisitEditorView: View {
             .accessibilityIdentifier("archiveVisit.seedings.showAll.\(kind.rawValue)")
     }
 
-    private func hasSubstitute(_ target: TripPacketModel.Target,
+    /// Whether the file that `document`'s source note names is in a range NARA has digitized, or on a filmed roll.
+    private func hasSubstitute(_ document: TripPacketModel.Group.DocumentRef,
                                derived: ArchiveVisitDerivation.Derived) -> Bool {
-        target.drawnFrom.contains {
-            derived.model.substitutes.matchesByDocument[$0.id] != nil
-        }
+        derived.model.substitutes.matchesByDocument[document.id] != nil
     }
 
     /// The row's claim-count line, LOCALIZED, in the packet's words with grouped counts —
