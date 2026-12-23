@@ -219,3 +219,128 @@ struct CollectionPagePDFTests {
         #expect(ExportFormat.allCases.filter(\.printsOnPaper) == [.pdf, .docx])
     }
 }
+
+// MARK: - CollectionHighlightPDFTests
+
+/// A highlight's color in an exported PDF stands behind its own words (row L172, the owner's answer 739).
+///
+/// The exporter paints the color itself, since Core Text draws no background, and left out where the text's box stands on
+/// the page: the color was 72 points to the left of its words and 92 below them, about six lines down, over words the
+/// reader never marked. PDFKit gives a page's words and where they stand, and nothing of the color behind them, so each
+/// page is drawn and its pixels are read against its words.
+///
+/// Version history:
+///   1.0 — 2026-12-22: row L172 — initial implementation
+@MainActor
+@Suite("A collection PDF draws a highlight's color behind its own words (L172)")
+struct CollectionHighlightPDFTests {
+
+    /// A page of the PDF as it is seen: its lines of text, where each stands, and which pixels are yellow.
+    private struct DrawnPage {
+        /// The page's lines, each with the box its words stand in, in points from the page's lower left.
+        let lines: [(words: String, box: CGRect)]
+        private let width: Int, height: Int, pixels: [UInt8]
+        private static let scale = 2.0
+
+        init(_ page: PDFPage) throws {
+            let bounds = page.bounds(for: .mediaBox)
+            lines = (page.selection(for: bounds)?.selectionsByLine() ?? []).map {
+                (($0.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines), $0.bounds(for: page))
+            }
+            // Constants of their own, since a closure may not read the page's before every one of them is set.
+            let width = Int(bounds.width * Self.scale), height = Int(bounds.height * Self.scale)
+            var bytes = [UInt8](repeating: 255, count: width * height * 4)
+            let drawn: Bool = bytes.withUnsafeMutableBytes { buffer in
+                guard let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                              bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+                      let content = page.pageRef else { return false }
+                context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+                context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+                context.scaleBy(x: Self.scale, y: Self.scale)
+                context.drawPDFPage(content)
+                return true
+            }
+            try #require(drawn, "the page could not be drawn")
+            self.width = width
+            self.height = height
+            pixels = bytes
+        }
+
+        /// The share of a line across `box`'s middle that is yellow or ink, from its left edge to its right: 1 where the
+        /// color stands behind the whole of it, and only the letters' own share where none does.
+        func covered(_ box: CGRect) -> Double { share(of: box) { $0.yellow || $0.ink } }
+
+        /// The share of the same line that is yellow.
+        func yellow(_ box: CGRect) -> Double { share(of: box) { $0.yellow } }
+
+        private func share(of box: CGRect, _ counts: ((yellow: Bool, ink: Bool)) -> Bool) -> Double {
+            let row = height - 1 - Int(box.midY * Self.scale)
+            let columns = Int((box.minX + 1) * Self.scale)..<Int((box.maxX - 1) * Self.scale)
+            let hits = columns.filter { column in
+                let at = (row * width + column) * 4
+                let red = Int(pixels[at]), blue = Int(pixels[at + 2])
+                return counts((yellow: red - blue > 40, ink: red < 200))
+            }
+            return Double(hits.count) / Double(columns.count)
+        }
+    }
+
+    /// The pages of a collection of one document, `paragraphs`, whose words `marked` are highlighted in yellow.
+    private func pages(_ paragraphs: [String], marking marked: String) async throws -> [DrawnPage] {
+        let model = try await ListShapeFixtures.renderModel(
+            "<div type=\"document\" n=\"1\" xml:id=\"d1\"><head>1. Memorandum</head>"
+                + paragraphs.map { "<p>\($0)</p>" }.joined() + "</div>")
+        let flat = buildFlatText(from: model)
+        let range = try #require(flat.range(of: marked), "the document does not hold the words to mark")
+        let start = flat.utf16.distance(from: flat.startIndex, to: range.lowerBound)
+        var options = CollectionExportOptions()
+        options.applyHighlights = true
+        let url = try await PDFCollectionExporter().export(
+            metadata: CollectionExportMetadata(name: "Highlights", note: nil),
+            items: [.document(CollectionExportDocument(
+                documentId: "d1", volumeId: "frus1961-63v05", sortOrder: 1, title: "Memorandum", bodyText: flat,
+                renderModel: model,
+                highlights: [ExportHighlight(startOffset: start, endOffset: start + marked.utf16.count, color: .yellow)]))],
+            options: options)
+        let pdf = try #require(PDFDocument(url: url))
+        return try (0..<pdf.pageCount).map { try DrawnPage(try #require(pdf.page(at: $0))) }
+    }
+
+    @Test("A highlight of one line colors that line from its first word to its last, and no other")
+    func oneLine() async throws {
+        let lines = ["The delegation arrived.", "The Ambassador agreed at once.", "Nothing more was said."]
+        let pages = try await pages(lines + (1...12).map { "The record goes on, item \($0)." }, marking: lines[1])
+        let printed = pages.flatMap { page in page.lines.map { (page, $0.words, $0.box) } }
+        let marked = printed.filter { $0.1 == lines[1] }
+        try #require(marked.count == 1, "the marked line is printed \(marked.count) times: \(printed.map(\.1))")
+        #expect(marked[0].0.covered(marked[0].2) > 0.99, "the color covers \(marked[0].0.covered(marked[0].2)) of its line")
+        for (page, words, box) in printed where words != lines[1] && box.width > 4 {
+            #expect(page.yellow(box) == 0, "“\(words)” is colored, and was never marked")
+        }
+        #expect(printed.count > 14, "the page's other lines were not read: \(printed.map(\.1))")
+    }
+
+    @Test("A highlight that runs over a page break colors each of its lines on both pages, and none of the rest")
+    func acrossAPageBreak() async throws {
+        let sentence = { (number: Int) in "In article \(number) the parties undertake to consult one another without delay." }
+        let marked = (1...90).map(sentence).joined(separator: " ")
+        let pages = try await pages(["The text opens here.", marked, "The text closes here."], marking: marked)
+        var colored = 0, plain = 0, across = 0
+        for page in pages {
+            // A marked line's words are the marked text's own, down to a last line of one word. A page's number is shorter.
+            let ofTheMarked = page.lines.filter { $0.words.count > 3 && marked.contains($0.words) }
+            if !ofTheMarked.isEmpty { across += 1 }
+            for line in ofTheMarked {
+                colored += 1
+                #expect(page.covered(line.box) > 0.98, "“\(line.words)” is colored over \(page.covered(line.box)) of its width")
+            }
+            for line in page.lines where line.box.width > 4 && !ofTheMarked.contains(where: { $0.box == line.box }) {
+                plain += 1
+                #expect(page.yellow(line.box) == 0, "“\(line.words)” is colored, and was never marked")
+            }
+        }
+        #expect(across >= 2, "the marked words fit on \(across) page, so nothing crosses a break")
+        #expect(colored > 50 && plain >= 4, "\(colored) marked lines and \(plain) others were read")
+    }
+}

@@ -38,6 +38,8 @@ import SwiftData
 ///   1.5 — 2026-12-12: #2210 (L124) — a saved search by person finds its person in the index as it stands
 ///   1.6 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.7 — L174 (the owner's answer 811): under the two years, what a run over them takes
+///   1.8 — 2026-12-22: row L172 (the owner's answer 789) — a saved search with more results than a run takes says so
+///          (`BatchSavedSearch`)
 struct BackgroundSummarizationSettingsView: View {
 
     @Environment(AppState.self) private var appState
@@ -58,6 +60,8 @@ struct BackgroundSummarizationSettingsView: View {
     @State private var selectedSubseries: String = ""
     @State private var selectedUserTagId: UUID? = nil
     @State private var selectedSavedSearchId: UUID? = nil
+    /// How many results the chosen saved search has, once counted; `nil` until then, and where it can't be counted.
+    @State private var savedSearchTotal: Int? = nil
     @State private var selectedCustomScopeId: UUID? = nil
     @State private var selectedCorpusId: UUID? = nil
     @State private var dateRangeEarliest: String = ""
@@ -252,6 +256,8 @@ struct BackgroundSummarizationSettingsView: View {
                     selectedSavedSearchId = first.id
                 }
             }
+            // Once for each search chosen, and not at each redraw. Choosing another cancels the count, which SQLite stops.
+            .task(id: selectedSavedSearchId) { await countSelectedSearch() }
             if let id = selectedSavedSearchId,
                let search = allSavedSearches.first(where: { $0.id == id }),
                let kw = search.searchParameters.keywords, !kw.isEmpty {
@@ -260,7 +266,22 @@ struct BackgroundSummarizationSettingsView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
+            if let total = savedSearchTotal, let line = BatchSavedSearch.cutLine(total: total) {
+                Text(line)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+    }
+
+    /// Counts the chosen saved search's results, for the line that says a run takes the first of them.
+    private func countSelectedSearch() async {
+        savedSearchTotal = nil
+        guard let id = selectedSavedSearchId, let search = allSavedSearches.first(where: { $0.id == id }) else { return }
+        let total = await BatchSavedSearch.total(
+            of: search.searchParameters.findingPerson(using: appState.personMentionStore), in: appState.searchService)
+        if !Task.isCancelled { savedSearchTotal = total }
     }
 
     @ViewBuilder
@@ -783,13 +804,13 @@ struct BackgroundSummarizationSettingsView: View {
                   let searchService = appState.searchService else {
                 return .savedSearch(documentKeys: [])
             }
-            // Use a high explicit limit so the scope covers all matching documents,
-            // not just the default page of 20. Saved-search summarization should
-            // enqueue every document the query matches, not just the first page.
+            // A high explicit limit, so the scope covers the documents the query matches and
+            // not just the default page of 20. Where it matches more, the run takes the first,
+            // and the form says so under the picker (row L172).
             // Its person is found in the index as it stands, as Search finds them (#2210).
             let results = (try? await searchService.search(
                 parameters: savedSearch.searchParameters.findingPerson(using: appState.personMentionStore),
-                limit: 10_000)) ?? []
+                limit: BatchSavedSearch.limit)) ?? []
             let keys = Set(results.map { "\($0.volumeId)/\($0.documentId)" })
             #if DEBUG
             print("[BgSummarizer] Saved search '\(savedSearch.name)' resolved \(keys.count) documents")

@@ -297,6 +297,24 @@ struct SearchUserSourceTests {
         #expect(try await index.searchCount(parameters: both) == 0)
     }
 
+    /// The passage of a note or a summary that found a result (row L172, the owner's answer 823) is read from the index's own
+    /// columns, which are empty where a host keeps its readers' texts in a store. Such a row stays as it was.
+    @Test("The app's rows show the note or summary that found them, and a store's rows their heading again")
+    func thePassageIsTheIndexsOwn() async throws {
+        let fixture = try await Self.makeFixture()
+        defer { fixture.close() }
+        let both = Self.search("zanzibar", documents: false)
+        let app = try await fixture.app.search(parameters: both, limit: 50)
+        let store = try await fixture.service(Self.reader).search(parameters: both, limit: 50)
+        #expect(Set(Self.keys(app)) == Set(Self.keys(store)) && app.count == 3)
+        #expect(app.allSatisfy { $0.snippet.hasPrefix("In your note: ") || $0.snippet.hasPrefix("In its summary: ") },
+                "\(app.map(\.snippet))")
+        #expect(app.allSatisfy { $0.snippet.contains("<b>") })
+        #expect(store.allSatisfy { row in
+            row.snippet == [row.header, row.dateline].compactMap(\.self).filter { !$0.isEmpty }.joined(separator: " · ")
+        }, "\(store.map(\.snippet))")
+    }
+
     @Test("Through the store, every route answers as the app's index answers over the same notes, summaries and tags")
     func theStoreAnswersAsTheIndexsOwnColumns() async throws {
         let fixture = try await Self.makeFixture()

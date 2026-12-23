@@ -53,6 +53,8 @@ import Foundation
 ///   1.1 — #1373 review round 3: ``loadSample()`` skips a cached cloud whose tagger stamp
 ///          `WordFrequencyService.isReusable` rejects
 ///   1.2 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.3 — 2026-12-23 (row L172, the owner's answer 811): both lines on where the sample comes from name a date range,
+///          whose cloud is kept since then
 struct WordCloudBench: Equatable, Sendable {
 
     /// The terms the current criteria keep, in the sample's own order (descending count).
@@ -200,11 +202,14 @@ extension WordCloudBench {
     }
 
     /// Where the sample came from, so the numbers above are not mistaken for a corpus statistic.
+    ///
+    /// Both lines name each kind of cloud whose count is kept on disk (`WordCloudLoader.keepsOnDisk(_:)`), since any of
+    /// them can supply the sample. A range of dates is one since row L172.
     var provenance: String {
         isFromUserCorpus
             ? String(localized: "settings.wordcloud.bench.source.cached",
-                     defaultValue: "Sampled from the last word cloud the app counted for a subseries, a subject, or all your indexed volumes, with All terms chosen.")
+                     defaultValue: "Sampled from the last word cloud the app counted for a subseries, a subject, a date range, or all your indexed volumes, with All terms chosen.")
             : String(localized: "settings.wordcloud.bench.source.canned",
-                     defaultValue: "These are example words. Open a word cloud of a subseries, a subject, or all your indexed volumes, with All terms chosen, and the sample comes from it instead.")
+                     defaultValue: "These are example words. Open a word cloud of a subseries, a subject, a date range, or all your indexed volumes, with All terms chosen, and the sample comes from it instead.")
     }
 }

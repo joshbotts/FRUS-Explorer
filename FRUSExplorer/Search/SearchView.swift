@@ -734,7 +734,7 @@ struct SearchView: View {
                             if !vm.isShowingBase {
                                 SemanticModeStrip(disclosure: vm.semanticDisclosure,
                                                   beyondCount: vm.beyondLibraryHits.count,
-                                                  pendingSetSize: vm.documentSetSize)
+                                                  pendingSetSize: vm.documentSetSize, scoreNote: vm.scoreNote)
                             }
                         } else {
                             queryInspectorCard
@@ -2657,6 +2657,7 @@ struct SearchView: View {
 
     private var resultsList: some View {
         List {
+            if let note = vm.scoreNote { SemanticScoreNote(text: note) }
             resultRows
             // Meaning mode's beyond-library stratum (#262 rows); empty — and absent — in
             // Keywords mode by construction (the Section renders nothing when empty).

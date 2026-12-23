@@ -120,6 +120,12 @@ struct ClustersAxisTests {
                 "the labels-are-sampled-terms disclosure is mandatory (A-8)")
         #expect(caption.contains("coverage era"),
                 "the era disclosure travels with every era histogram (A-8)")
+        // The map calls the same groups regions, so the list says so (row L172, the owner's answer 745), at one cluster too.
+        for count in [1, 179] {
+            #expect(ClustersAxis.indexCaption(clusterCount: count, unclusteredCount: 88_207, documentCount: 314_483)
+                .contains("not subject headings. The semantic map draws each cluster as a colored region."),
+                    "\(count)")
+        }
     }
 
     @Test("A zero-document artifact cannot divide by zero")

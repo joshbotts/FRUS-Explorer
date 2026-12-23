@@ -119,13 +119,14 @@ import SwiftData
     ///
     /// A blank line, because that is how the notes read when a reader sees them listed — and
     /// because FTS5's `unicode61` tokenizer treats it as a token boundary, so no word is joined to
-    /// its neighbour across it. It is never displayed: result snippets are cut from the TEI body
-    /// (`SearchService.makeContextSnippet`), never from this column.
+    /// its neighbour across it. It is never displayed as one: a search row shows a passage of this column
+    /// where only the note matched (`SearchService.ownTextSnippet(_:in:stemTiers:)`, row L172), with each run
+    /// of white space read as a space.
     ///
     /// **One residue, accepted deliberately.** Adjacent token POSITIONS survive the separator, so a
     /// quoted phrase whose first word ends one note and whose second word begins the next can match.
     /// Suppressing that needs a sentinel token in the text, which would itself be searchable and
-    /// would surface in any future snippet built from this column. The false positive returns a
+    /// would surface in the passage a search row shows. The false positive returns a
     /// document the reader annotated twice, on words they themselves wrote — the cheapest possible
     /// kind of wrong answer, and cheaper than the cure.
     static let indexedTextSeparator = "\n\n"

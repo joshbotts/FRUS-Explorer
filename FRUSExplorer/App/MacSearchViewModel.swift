@@ -1228,6 +1228,15 @@ final class MacSearchViewModel {
         lastLayerFiltersNarrowed = false
     }
 
+    /// What the percentage on the rows means, which the list says as its first row, or `nil` where it doesn't
+    /// (`SemanticScoreCopy.listNote(inMeaningMode:route:page:rankedWithin:showsAPercentage:)`, row L172).
+    var scoreNote: String? {
+        SemanticScoreCopy.listNote(
+            inMeaningMode: searchMode == .meaning, route: executedRoute, page: currentPage,
+            rankedWithin: semanticDisclosure?.rankedWithin,
+            showsAPercentage: !beyondLibraryHits.isEmpty || pagedResults.contains { $0.semanticScore != nil })
+    }
+
     /// Where a ranking's unranked rows begin in the list as shown, and how many it shows: the line
     /// that counts them goes above the first (`LayeredResultComposer.unrankedTail(of:route:sortOrder:)`).
     var unrankedTail: (firstId: String, count: Int)? {
