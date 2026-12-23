@@ -74,6 +74,23 @@ struct SeriesAnalyticsCopyTests {
         #expect(page.contains("inspector: ChartInspectorAdapters.regionTrendTable(shares),"))
     }
 
+    /// Row L176, the owner's answer 865: the same line under each of the two charts of shares by decade, and in what it saves.
+    @Test("Both charts of shares by decade say under them how few volumes the last decade has, and pass it to their files")
+    func aLastDecadeWithFewVolumes() throws {
+        for (name, files) in [("SeriesGeographyDashboard", "figure: .regionTrend, lastDecade: lastDecade)"),
+                              ("SourceProvenanceDashboard", "figure: .provenanceTrend, lastDecade: lastDecade)")] {
+            let page = try Self.source("FRUSExplorer/SeriesAnalytics/\(name).swift")
+            #expect(page.contains("let lastDecade = data.lastDecade(in: domain)"), "\(name)")
+            #expect(page.contains("note: lastDecade?.note(isScoped: scope.isNarrowed),"), "\(name)")
+            #expect(page.contains(files), "\(name)")
+            #expect(page.contains("            note: note,\n"), "\(name): its card helper hands the line on")
+        }
+        // Under the chart, and not in it: the chart is drawn again in the saved figure, whose plate has the line.
+        let card = try Self.source("FRUSExplorer/SeriesAnalytics/SeriesChartCard.swift")
+        let chart = try #require(card.range(of: "            content()\n")), line = try #require(card.range(of: "Text(note)"))
+        #expect(chart.upperBound < line.lowerBound)
+    }
+
     // MARK: - An administration
 
     /// Kennedy's documents in the file that ships, as row L168 counted them.

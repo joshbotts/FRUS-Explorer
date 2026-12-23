@@ -169,6 +169,10 @@ public struct SeriesGeographyData: Sendable {
     /// from a decade simply has no row.
     public let regionShareByDecade: [RegionDecadeShare]
 
+    /// How many volumes count in each decade, by its first year, those with no region among them. The shares leave those
+    /// out, so a decade's shares can rest on fewer.
+    public let volumesByDecade: [Int: Int]
+
     /// Overall region overlap counts, in stable region display order (only
     /// regions with at least one volume are included).
     public let regionTotals: [RegionTotal]
@@ -214,6 +218,7 @@ public struct SeriesGeographyData: Sendable {
         // region-bearing volumes (the divisor).
         var contributionByDecadeRegion: [Int: [GeographicRegion: Double]] = [:]
         var regionBearingVolumesByDecade: [Int: Int] = [:]
+        var everyVolumeByDecade: [Int: Int] = [:]
 
         // Overlap counts per region.
         var overlapByRegion: [GeographicRegion: Int] = [:]
@@ -226,6 +231,9 @@ public struct SeriesGeographyData: Sendable {
         var withoutRegion = 0
 
         for entry in entries {
+            let coverageDecade = Self.coverageDecade(for: entry)
+            if let coverageDecade { everyVolumeByDecade[coverageDecade, default: 0] += 1 }
+
             // The distinct regions this volume touches, via its place-tag slugs.
             var regions: Set<GeographicRegion> = []
             for slug in entry.tags {
@@ -246,7 +254,7 @@ public struct SeriesGeographyData: Sendable {
             withAnyRegion += 1
 
             // Fractional attribution needs a coverage decade.
-            guard let decade = Self.coverageDecade(for: entry) else { continue }
+            guard let decade = coverageDecade else { continue }
             regionBearingVolumesByDecade[decade, default: 0] += 1
             let fraction = 1.0 / Double(regions.count)
             for region in regions {
@@ -256,6 +264,7 @@ public struct SeriesGeographyData: Sendable {
 
         volumesWithAnyRegion = withAnyRegion
         volumesWithoutRegion = withoutRegion
+        volumesByDecade = everyVolumeByDecade
 
         // ── Region shares by decade ─────────────────────────────────────────
         var shares: [RegionDecadeShare] = []
@@ -329,6 +338,16 @@ public struct SeriesGeographyData: Sendable {
                 rows.first { $0.region == region } ?? RegionDecadeShare(decade: decade, region: region, share: 0)
             }
         }
+    }
+
+    /// The last decade that the chart of regions draws for `domain`, with every volume that counts in it, or `nil` where it
+    /// draws none (``LastDecade``).
+    ///
+    /// - Parameter domain: The years the chart draws, as ``regionShareByDecade(in:)`` takes them.
+    public func lastDecade(in domain: ClosedRange<Int>) -> LastDecade? {
+        guard let decade = regionShareByDecade(in: domain).last?.decade else { return nil }
+        return LastDecade(decade: decade, volumes: volumesByDecade[decade] ?? 0, counting: .volumes,
+                          isNewest: decade == regionShareByDecade.last?.decade)
     }
 
     /// The decade of the middle year one volume covers, or `nil` when nothing

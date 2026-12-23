@@ -76,7 +76,8 @@ import Charts
 ///         the scope's volumes with source notes as the series' and the stamp for a second line
 ///   1.13 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.14 — 2026-12-23 (row L176, the owner's answer 839): a scope whose volumes print no source notes says so and keeps
-///         its menu, where the page said that its data was unavailable and took the menu away
+///         its menu, where the page said that its data was unavailable and took the menu away. And a line under the chart by
+///         decade, and in its files, says how many volumes the last decade has until it has five (`LastDecade`, answer 865)
 struct SourceProvenanceDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead of
@@ -390,8 +391,12 @@ struct SourceProvenanceDashboard: View {
     /// The hidden-category list is the part that matters: hiding a category **re-bases every
     /// share** over what is left (#236), so a table exported under a filter is not a table of
     /// shares of all source notes, and only the preamble can say so.
+    ///
+    /// - Parameter lastDecade: For the chart by decade, the last one it draws. Its files say how many volumes that has, where
+    ///   they are few.
     private func provenanceStatement(figureTitle: String, axisLabel: String, yearRange: ClosedRange<Int>?,
-                                     figure: SeriesAnalyticsExport.Figure) -> AnalyticsProvenance {
+                                     figure: SeriesAnalyticsExport.Figure,
+                                     lastDecade: LastDecade? = nil) -> AnalyticsProvenance {
         SeriesAnalyticsExport.provenance(
             figureTitle: figureTitle,
             axisLabel: axisLabel,
@@ -399,7 +404,7 @@ struct SourceProvenanceDashboard: View {
             yearRange: yearRange,
             counted: data.seriesCount,
             noteCount: data.totalSourceNotes,
-            hiddenCategories: hiddenCategories.map(\.displayName), figure: figure)
+            hiddenCategories: hiddenCategories.map(\.displayName), figure: figure, lastDecade: lastDecade)
     }
 
     // MARK: - Chart 1: Provenance mix over time (stacked area, the anchor)
@@ -408,19 +413,22 @@ struct SourceProvenanceDashboard: View {
     /// notes, over coverage decades from 1900. The anchor chart.
     private var mixOverTimeChart: some View {
         let domain = effectiveDomain(userStart: yearStart, userEnd: yearEnd, kind: .coverage)
+        let data = self.data
         let shares = data.shareByDecade(in: domain, excluding: hiddenCategories)
+        let lastDecade = data.lastDecade(in: domain)
         return chartCard(
             title: String(localized: "series.provenance.trend.title",
                           defaultValue: "Archival provenance over time"),
             caption: String(localized: "series.provenance.trend.caption",
                             defaultValue: "Each decade’s source notes divided among the archival collections they cite, so every decade totals 100%. Each volume counts in one decade, by the middle year it covers. The trend begins in 1900 because earlier volumes carry no archival source notes."),
+            note: lastDecade?.note(isScoped: scope.isNarrowed),
             inspector: ChartInspectorAdapters.provenanceMixTable(shares),
             provenance: provenanceStatement(
                 figureTitle: String(localized: "series.provenance.trend.title",
                                     defaultValue: "Archival provenance over time"),
                 axisLabel: String(localized: "series.export.axis.provenanceMix",
                                   defaultValue: "By coverage decade, share of source notes"),
-                yearRange: domain.lowerBound...domain.upperBound, figure: .provenanceTrend),
+                yearRange: domain.lowerBound...domain.upperBound, figure: .provenanceTrend, lastDecade: lastDecade),
             figureHeight: 300
         ) {
             Self.provenanceMixChart(shares, domain: domain)
@@ -736,6 +744,7 @@ struct SourceProvenanceDashboard: View {
     private func chartCard<Content: View>(
         title: String,
         caption: String,
+        note: String? = nil,
         inspector: ChartInspectorData?,
         provenance: AnalyticsProvenance,
         figureHeight: CGFloat = 300,
@@ -744,6 +753,7 @@ struct SourceProvenanceDashboard: View {
         SeriesChartCard(
             title: title,
             caption: caption,
+            note: note,
             inspector: inspector,
             onInspect: { inspectorData = $0 },
             controls: {

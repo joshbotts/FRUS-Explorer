@@ -33,12 +33,16 @@ import Accessibility
 ///          parameters remain for a table that does not
 ///   1.3 — 2026-10-11: #1616 — the Corpus Analytics series and the mention trajectories state
 ///          their graphs too, so the modifier reads no cell of theirs
+///   1.4 — 2026-12-23 (row L176, the owner's answer 865): an optional line under the chart (`note`)
 struct SeriesChartCard<Controls: View, Content: View>: View {
 
     /// The chart's title, shown in the header and exposed as a VoiceOver heading.
     let title: String
     /// A one-line explanatory caption below the title.
     let caption: String
+    /// A line under the chart, for what a reader should know of the marks just seen, or `nil` for none. It is the card's and
+    /// not the chart's, which is drawn again in the saved figure, over a plate that says the same.
+    var note: String? = nil
     /// The chart's tabular representation; when non-nil, a "View as table" button
     /// appears in the header and invokes `onInspect` with this value.
     let inspector: ChartInspectorData?
@@ -97,6 +101,12 @@ struct SeriesChartCard<Controls: View, Content: View>: View {
                 .modifier(AXChartDescriptorModifier(inspector: inspector, title: title,
                                                     labelColumn: axLabelColumn,
                                                     valueColumn: axValueColumn))
+            if let note {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 }

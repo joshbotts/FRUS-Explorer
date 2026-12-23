@@ -185,3 +185,118 @@ struct SeriesAxisRangeTests {
         #expect(Set(data.shareByDecade(in: 1900...1955).map(\.decade)) == [1910, 1950])
     }
 }
+
+// MARK: - LastDecadeTests
+
+/// The line under a chart of shares whose last decade has fewer than five volumes (row L176, the owner's answer 865).
+///
+/// Version history:
+///   1.0 — 2026-12-23: row L176
+@Suite("LastDecade")
+struct LastDecadeTests {
+
+    private static let english = Locale(identifier: "en_US")
+
+    private static func line(_ volumes: Int, in decade: Int = 1990, counting: LastDecade.Counting = .volumes,
+                             isNewest: Bool = true, isScoped: Bool = false) -> String? {
+        LastDecade(decade: decade, volumes: volumes, counting: counting, isNewest: isNewest)
+            .note(isScoped: isScoped, locale: english)
+    }
+
+    @Test("The whole series: a line at one volume and at four, and none at five", arguments: [LastDecade.Counting.volumes,
+                                                                                            .volumesWithSourceNotes])
+    func wholeSeries(_ counting: LastDecade.Counting) {
+        #expect(Self.line(1, counting: counting) == "The 1990s have one volume so far.")
+        #expect(Self.line(2, counting: counting) == "The 1990s have 2 volumes so far.")
+        #expect(Self.line(4, counting: counting) == "The 1990s have 4 volumes so far.")
+        #expect(Self.line(5, counting: counting) == nil)
+        #expect(Self.line(1_200, counting: counting) == nil)
+    }
+
+    /// More volumes are to come for the series' newest decade. Those of the 1870s are all published, and there are 19.
+    @Test("Under a scope the line says whose volumes it counts, and leaves “so far” out")
+    func aScope() {
+        #expect(Self.line(1, in: 1870, isScoped: true) == "In this scope, the 1870s have one volume.")
+        #expect(Self.line(4, in: 1870, isScoped: true) == "In this scope, the 1870s have 4 volumes.")
+        #expect(Self.line(5, in: 1870, isScoped: true) == nil)
+        #expect(Self.line(1, in: 1910, counting: .volumesWithSourceNotes, isScoped: true)
+                == "In this scope, the 1910s have one volume with source notes.")
+        #expect(Self.line(4, in: 1900, counting: .volumesWithSourceNotes, isScoped: true)
+                == "In this scope, the 1900s have 4 volumes with source notes.")
+        #expect(Self.line(5, in: 1900, counting: .volumesWithSourceNotes, isScoped: true) == nil)
+        // The years chosen can end a scope's chart too, and the line is as true of the decade they end it in.
+        #expect(Self.line(1, in: 1870, isNewest: false, isScoped: true) == "In this scope, the 1870s have one volume.")
+    }
+
+    @Test("The whole series' chart has no line where the years chosen end it before the newest decade")
+    func yearsThatEndTheChart() {
+        #expect(Self.line(4, in: 1900, isNewest: false) == nil)
+    }
+
+    // MARK: The shipped volumes
+
+    /// The volumes that ship, and the regions of the tags that ship.
+    private static func shipped() throws -> (entries: [VolumeManifestEntry], regions: [String: GeographicRegion],
+                                             notes: SourceProvenanceIndex) {
+        let tags = try JSONDecoder().decode([TagTaxonomyEntry].self, from: Data(contentsOf: try #require(
+            appBundledURL(forResource: "volume-tag-taxonomy", withExtension: "json"))))
+        return (try testManifestEntries(),
+                Dictionary(tags.filter { $0.category == "places" }
+                    .map { ($0.slug, GeographicRegion.from(subcategory: $0.subcategory)) }, uniquingKeysWith: { first, _ in first }),
+                try SourceProvenanceIndex(contentsOf: try #require(
+                    appBundledURL(forResource: "source-provenance-index", withExtension: "json"))))
+    }
+
+    @Test("bundled volumes: the whole series' two charts end on the 1990s, and say that they have one volume so far")
+    func theWholeSeries() throws {
+        let (entries, regions, notes) = try Self.shipped()
+        let geography = SeriesGeographyData(entries: entries, placeRegions: regions)
+        let provenance = SourceProvenanceData(index: notes)
+        #expect(geography.volumesByDecade.values.reduce(0, +) == entries.count, "every volume has a decade")
+
+        // Whatever years are chosen, a line that says "so far" is about the newest decade, and gives its volumes.
+        for end in 1861...SeriesChartKind.coverageCeilingYear {
+            for last in [geography.lastDecade(in: 1861...end), provenance.lastDecade(in: 1861...end)] {
+                guard let last, let line = last.note(isScoped: false, locale: Self.english) else { continue }
+                #expect(end >= 1990 && last.decade == 1990 && last.volumes == geography.volumesByDecade[1990], "\(end): \(line)")
+            }
+        }
+        // As the pages open. When a second volume of the 1990s ships, this reads "2 volumes".
+        #expect(geography.lastDecade(in: 1861...1993)?.note(isScoped: false, locale: Self.english)
+                == "The 1990s have one volume so far.")
+        #expect(provenance.lastDecade(in: 1861...1993)?.note(isScoped: false, locale: Self.english)
+                == "The 1990s have one volume so far.")
+        // Cut at 1909, the source notes' chart ends in the 1900s, where 4 of the 15 volumes have source notes.
+        let cut = try #require(provenance.lastDecade(in: 1861...1909))
+        #expect(cut.volumes < LastDecade.enoughVolumes && cut.volumes < geography.volumesByDecade[1900] ?? 0)
+        #expect(cut.note(isScoped: false, locale: Self.english) == nil)
+    }
+
+    /// Every subseries, each number counted here from the volumes themselves.
+    @Test("bundled volumes: under every subseries, both charts name their last decade and its volumes in the subseries")
+    func everySubseries() throws {
+        let (entries, regions, notes) = try Self.shipped()
+        let withNotes = Set(try #require(notes.byVolume).filter { $0.totalNotes > 0 }.map(\.volumeId))
+        var lines = (regions: 0, notes: 0)
+        for (name, volumes) in Dictionary(grouping: entries, by: \.subseries) {
+            func expected(_ last: LastDecade?, of counted: [VolumeManifestEntry], with source: String) -> String? {
+                guard let last else { return nil }
+                let inDecade = counted.count { SeriesGeographyData.coverageDecade(for: $0) == last.decade }
+                #expect(last.volumes == inDecade, "\(name), the \(last.decade)s")
+                guard inDecade < 5 else { return nil }
+                return "In this scope, the \(last.decade)s have \(inDecade == 1 ? "one volume" : "\(inDecade) volumes")\(source)."
+            }
+            let region = SeriesGeographyData(entries: volumes, placeRegions: regions).lastDecade(in: 1861...1993)
+            let regionLine = region?.note(isScoped: true, locale: Self.english)
+            #expect(regionLine == expected(region, of: volumes, with: ""), "\(name)")
+            let note = SourceProvenanceData(index: notes, scopeVolumeIds: Set(volumes.map(\.volumeId)))
+                .lastDecade(in: 1861...1993)
+            let noteLine = note?.note(isScoped: true, locale: Self.english)
+            #expect(noteLine == expected(note, of: volumes.filter { withNotes.contains($0.volumeId) }, with: " with source notes"),
+                    "\(name)")
+            lines.regions += regionLine == nil ? 0 : 1
+            lines.notes += noteLine == nil ? 0 : 1
+        }
+        #expect(lines.regions > 20 && lines.notes > 10, "\(lines)")
+    }
+}

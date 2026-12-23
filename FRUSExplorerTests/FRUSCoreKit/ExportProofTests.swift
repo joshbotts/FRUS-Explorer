@@ -1278,6 +1278,10 @@ struct ExportProofTests {
             appBundledURL(forResource: "administration-profiles-index", withExtension: "json")))
         let subjects = try JSONDecoder().decode(DocumentSubjectIndex.self, from: Data(contentsOf: try #require(
             appBundledURL(forResource: "document-subject-index", withExtension: "json"))))
+        let tags = try JSONDecoder().decode([TagTaxonomyEntry].self, from: Data(contentsOf: try #require(
+            appBundledURL(forResource: "volume-tag-taxonomy", withExtension: "json"))))
+        let placeRegions = Dictionary(tags.filter { $0.category == "places" }
+            .map { ($0.slug, GeographicRegion.from(subcategory: $0.subcategory)) }, uniquingKeysWith: { first, _ in first })
         let catalogued = Set(entries.map(\.volumeId))
         let kennedy = Set(entries.filter { $0.subseries == "1961-63" }.map(\.volumeId))
         let category = "Arms Control and Disarmament", subcategory = "Nuclear Weapons"
@@ -1306,7 +1310,7 @@ struct ExportProofTests {
             title: "About the Series",
             intro: [
                 "What a reader gets from the four dashboards of About the Series: each chart's figure and CSV. In each situation the first chart of a dashboard is written in full, and its other charts by what differs.",
-                "Read from the bundled files: manifest.json (\(entries.count) volumes), source-provenance-index.json (generated \(provenanceIndex.generated)), administration-profiles-index.json (generated \(administrations.generated)) and document-subject-index.json.",
+                "Read from the bundled files: manifest.json (\(entries.count) volumes), source-provenance-index.json (generated \(provenanceIndex.generated)), administration-profiles-index.json (generated \(administrations.generated)), document-subject-index.json and volume-tag-taxonomy.json.",
                 "Taken as given: FRUS Explorer read the live listing of published volumes on the day of the export, when it named the \(entries.count) volumes this version offers.",
             ],
             strings: ExportProofStrings.kit(in: Self.seriesFiles)
@@ -1345,12 +1349,19 @@ struct ExportProofTests {
                                  note: "The same chart on a device that has not read the live listing of published volumes since it launched: offline, or every read failed. Geography's corpus line moves the same way.")
             }
 
+            // Both charts of shares by decade say how few volumes their last decade has.
+            let domain = effectiveDomain(userStart: coverageYears.lowerBound, userEnd: coverageYears.upperBound,
+                                         kind: .coverage)
+
             // Geography.
+            let geographyData = SeriesGeographyData(entries: entries.filter { ids?.contains($0.volumeId) ?? true },
+                                                    placeRegions: placeRegions)
             let geography = { (title: String, axis: String, years: ClosedRange<Int>?, figure: SeriesAnalyticsExport.Figure) in
                 SeriesAnalyticsExport.geography(figureTitle: app(title), axisLabel: app(axis),
                                                 scopeLabel: situation.label, yearRange: years,
-                                                catalog: Self.seriesCatalog, figure: figure, locale: ExportProof.locale,
-                                                timeZone: ExportProof.timeZone)
+                                                catalog: Self.seriesCatalog, figure: figure,
+                                                lastDecade: figure == .regionTrend ? geographyData.lastDecade(in: domain) : nil,
+                                                locale: ExportProof.locale, timeZone: ExportProof.timeZone)
             }
             let trend = geography("series.geography.trend.title", "series.export.axis.regionTrend", coverageYears,
                                   .regionTrend)
@@ -1368,13 +1379,13 @@ struct ExportProofTests {
 
             // Source provenance, with no category hidden.
             let provenanceData = SourceProvenanceData(index: provenanceIndex, scopeVolumeIds: ids)
-            let domain = effectiveDomain(userStart: coverageYears.lowerBound, userEnd: coverageYears.upperBound,
-                                         kind: .coverage)
             let provenance = { (title: String, axis: String, years: ClosedRange<Int>?, figure: SeriesAnalyticsExport.Figure) in
                 SeriesAnalyticsExport.provenance(
                     figureTitle: app(title), axisLabel: app(axis), scopeLabel: situation.label, yearRange: years,
                     counted: provenanceData.seriesCount, noteCount: provenanceData.totalSourceNotes,
-                    hiddenCategories: [], figure: figure, locale: ExportProof.locale)
+                    hiddenCategories: [], figure: figure,
+                    lastDecade: figure == .provenanceTrend ? provenanceData.lastDecade(in: domain) : nil,
+                    locale: ExportProof.locale)
             }
             let mix = provenance("series.provenance.trend.title", "series.export.axis.provenanceMix", domain,
                                  .provenanceTrend)

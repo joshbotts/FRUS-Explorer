@@ -360,6 +360,54 @@ struct SeriesAnalyticsExportTests {
         #expect(!csv.contains(withoutOverrides(statement).corpusCaveat))
         #expect(!csv.contains(withoutOverrides(statement).datingCaveat))
     }
+
+    // MARK: - A last decade with few volumes (row L176, the owner's answer 865)
+
+    /// The two charts of shares by decade, for a scope or for the whole series.
+    private static func byDecade(_ scope: String?, _ last: (Int, LastDecade.Counting) -> LastDecade?) -> [AnalyticsProvenance] {
+        [SeriesAnalyticsExport.geography(
+            figureTitle: "Regional emphasis over time", axisLabel: "A", scopeLabel: scope, yearRange: 1861...1993,
+            catalog: catalog, figure: .regionTrend, lastDecade: last(1, .volumes), locale: Locale(identifier: "en_US")),
+         SeriesAnalyticsExport.provenance(
+            figureTitle: "Archival provenance over time", axisLabel: "A", scopeLabel: scope, yearRange: 1900...1993,
+            counted: provenanceCount, noteCount: 268_757, hiddenCategories: ["Lot Files"], figure: .provenanceTrend,
+            lastDecade: last(1, .volumesWithSourceNotes), locale: Locale(identifier: "en_US"))]
+    }
+
+    @Test("A figure of shares by decade says how few volumes its last decade has at the end of what it covers, and its table in the note on decades")
+    func fewVolumesInTheFiles() throws {
+        let line = "The 1990s have one volume so far."
+        for statement in Self.byDecade(nil, { LastDecade(decade: 1990, volumes: $0, counting: $1, isNewest: true) }) {
+            let plate = try #require(statement.plate)
+            #expect(plate.paragraphs.first?.hasSuffix(". " + line) == true, "\(plate.paragraphs)")
+            #expect(plate.scope.isEmpty)
+            #expect(statement.datingRule?.hasPrefix("Dating: ") == true && statement.datingRule?.hasSuffix(". " + line) == true)
+            #expect(statement.csvPreambleLines.filter { $0.contains(line) }.count == 1)
+        }
+    }
+
+    @Test("Under a scope the figure says it after the sentence that names the scope")
+    func fewVolumesInAScopesFiles() throws {
+        let lines = ["In this scope, the 1980s have one volume.", "In this scope, the 1980s have one volume with source notes."]
+        let statements = Self.byDecade("Mexico", { LastDecade(decade: 1980, volumes: $0, counting: $1, isNewest: true) })
+        for (statement, line) in zip(statements, lines) {
+            let plate = try #require(statement.plate)
+            #expect(plate.scope == ["This figure only counts the volumes in “Mexico.”", line])
+            #expect(!plate.paragraphs.joined().contains("In this scope"))
+            #expect(statement.datingRule?.hasSuffix(". " + line) == true)
+            #expect(statement.csvPreambleLines.filter { $0.contains(line) }.count == 1)
+        }
+    }
+
+    @Test("With enough volumes, or with no last decade passed, neither file has the line")
+    func enoughVolumesInTheFiles() throws {
+        for last in [nil, LastDecade(decade: 1990, volumes: 5, counting: .volumes, isNewest: true)] {
+            for statement in Self.byDecade(nil, { _, _ in last }) {
+                let text = (try #require(statement.plate).paragraphs + statement.csvPreambleLines).joined(separator: "\n")
+                #expect(!text.contains("The 1990s have"), "\(text)")
+            }
+        }
+    }
 }
 
 #if !SWIFT_PACKAGE // the four dashboards are the app's views, read from its sources

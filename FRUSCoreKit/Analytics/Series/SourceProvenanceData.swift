@@ -604,6 +604,17 @@ public struct SourceProvenanceData: Sendable {
         notesByDecade.filter { domain.contains($0.decade) }
     }
 
+    /// The last decade that the chart of source notes draws for `domain`, with the volumes whose notes it counts, or `nil`
+    /// where it draws none (``LastDecade``). Hiding a kind of collection changes a decade's shares, and not its volumes.
+    ///
+    /// - Parameter domain: The years the chart draws, as ``shareByDecade(in:)`` takes them.
+    public func lastDecade(in domain: ClosedRange<Int>) -> LastDecade? {
+        guard let decade = shareByDecade(in: domain).last?.decade,
+              let last = notesByDecade.last(where: { $0.decade == decade }) else { return nil }
+        return LastDecade(decade: decade, volumes: last.volumeCount, counting: .volumesWithSourceNotes,
+                          isNewest: decade == shareByDecade.last?.decade)
+    }
+
     // MARK: Category filtering
 
     /// `shareByDecade(in:)` with `hidden` categories removed and each decade's shares

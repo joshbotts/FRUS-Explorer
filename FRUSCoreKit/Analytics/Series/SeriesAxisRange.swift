@@ -101,3 +101,91 @@ public func effectiveDomain(
     // (e.g. userStart 2000, kind .coverage → upper 1993 < 2000). Keep it valid.
     return min(lower, upper)...max(lower, upper)
 }
+
+// MARK: - LastDecade
+
+/// The last decade that a chart of shares draws, and how many volumes it rests on.
+///
+/// Every decade of such a chart totals 100%, so a decade with one volume looks as sure as one with a hundred. The 1990s have
+/// one, *START I, 1989–1991*, since a volume counts by the years in its title (row L176), and *Regional emphasis over time*
+/// climbs there from a third to 100% Europe. So a line under the chart, and in what it saves, gives the number until the
+/// decade has five (the owner's answer 865).
+///
+/// **"So far" is true of the series' newest decade alone,** which the Office of the Historian is still publishing. A scope
+/// can end in the 1870s: 69 of the 107 subseries end in a decade with fewer than five volumes, and one of the 69 in the
+/// 1990s. "The 1870s have one volume so far" would be false of a series with 19 of them, so under a scope the line says
+/// whose volumes it counts and leaves "so far" out. And a year range that ends the whole series' chart in an older decade
+/// brings no line: the source notes' chart, cut at 1909, ends in a decade of 15 volumes, 4 of which have source notes.
+///
+/// Version history:
+///   1.0 — 2026-12-23: row L176 (the owner's answer 865)
+public struct LastDecade: Equatable, Sendable {
+
+    /// Which volumes a chart counts.
+    public enum Counting: Sendable {
+        /// Every volume of the decade.
+        case volumes
+        /// The volumes with source notes. Those for 1906 and earlier print none.
+        case volumesWithSourceNotes
+    }
+
+    /// The decade's first year.
+    public let decade: Int
+    /// How many volumes count in it, in the scope where there is one.
+    public let volumes: Int
+    /// Which volumes those are.
+    public let counting: Counting
+    /// Whether the data end here too. Where they go on, the years chosen are why the chart doesn't.
+    public let isNewest: Bool
+
+    /// How many volumes a decade has when its shares need no line.
+    public static let enoughVolumes = 5
+
+    /// - Parameters:
+    ///   - decade: The decade's first year.
+    ///   - volumes: How many volumes count in it.
+    ///   - counting: Which volumes those are.
+    ///   - isNewest: Whether the data have no later decade.
+    public init(decade: Int, volumes: Int, counting: Counting, isNewest: Bool) {
+        self.decade = decade
+        self.volumes = volumes
+        self.counting = counting
+        self.isNewest = isNewest
+    }
+
+    /// The line, or `nil` where the decade has enough volumes, or where none would be true.
+    ///
+    /// - Parameters:
+    ///   - isScoped: Whether the chart counts a scope's volumes, not the whole series'.
+    ///   - locale: The locale that writes the number, the reader's own unless a host passes one.
+    public func note(isScoped: Bool, locale: Locale = .autoupdatingCurrent) -> String? {
+        guard volumes < Self.enoughVolumes else { return nil }
+        guard isScoped else {
+            guard isNewest else { return nil }
+            return sentence(
+                one: String(localized: "series.lastDecade.one %@", defaultValue: "The %@s have one volume so far."),
+                many: String(localized: "series.lastDecade.many %@ %@", defaultValue: "The %2$@s have %1$@ volumes so far."),
+                locale: locale)
+        }
+        switch counting {
+        case .volumes:
+            return sentence(
+                one: String(localized: "series.lastDecade.scoped.one %@", defaultValue: "In this scope, the %@s have one volume."),
+                many: String(localized: "series.lastDecade.scoped.many %@ %@", defaultValue: "In this scope, the %2$@s have %1$@ volumes."),
+                locale: locale)
+        case .volumesWithSourceNotes:
+            return sentence(
+                one: String(localized: "series.lastDecade.scoped.notes.one %@",
+                            defaultValue: "In this scope, the %@s have one volume with source notes."),
+                many: String(localized: "series.lastDecade.scoped.notes.many %@ %@",
+                             defaultValue: "In this scope, the %2$@s have %1$@ volumes with source notes."),
+                locale: locale)
+        }
+    }
+
+    /// The form for the count. `one` takes the decade alone, and `many` the count and then the decade.
+    private func sentence(one: String, many: String, locale: Locale) -> String {
+        volumes == 1 ? String(format: one, String(decade))
+            : CountCopy.phrase(volumes, one: many, many: many, then: [String(decade)], locale: locale)
+    }
+}
