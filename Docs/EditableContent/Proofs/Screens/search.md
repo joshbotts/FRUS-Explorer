@@ -156,6 +156,10 @@ Saved as a working corpus, the search warns of nothing: it holds every match. Th
 
 ¶26 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `corpus.save.narrowing.documents.one`
 
+> Meaning search — the 7 closest matches (years 1961; filters applied only to the 100 closest matches)
+
+¶24 · the record, for a Meaning search with a filter · `corpus.save.source.meaning %@` · `appendix.scope.years %@` · `appendix.scope.semantic.filters.askedOf.many`
+
 ## 3. Facets, over the same search
 
 The Facets panel describes the 412 documents “Berlin” finds. Its section names and controls are the view's own.
@@ -196,53 +200,77 @@ The Facets panel describes the 412 documents “Berlin” finds. Its section nam
 
 ¶9 · under Volumes, when three volumes hold most of the match · `facets.concentration`
 
+> Another 106 matches are front matter that the volumes’ editors wrote, such as prefaces. Choosing Documents leaves them out.
+
+¶10 · under Document type, when some matches are the editors' own front matter · `facets.type.editorsFrontMatter.leftOut.many`
+
+> Another match is front matter that a volume’s editors wrote, such as a preface. Choosing Documents leaves it out.
+
+¶11 · under Document type, when one match is · `facets.type.editorsFrontMatter.leftOut.one`
+
+> Another 12 matches are front matter that the volumes’ editors wrote, such as prefaces.
+
+¶12 · under Document type, with no Documents row to choose · `facets.type.editorsFrontMatter.many`
+
+> Another match is front matter that a volume’s editors wrote, such as a preface.
+
+¶13 · under Document type, with no Documents row and one such match · `facets.type.editorsFrontMatter.one`
+
+> All 208 matches are front matter that the volumes’ editors wrote, such as prefaces.
+
+¶14 · under Document type, when every match is · `facets.type.editorsFrontMatter.all.many`
+
+> The one match is front matter that a volume’s editors wrote, such as a preface.
+
+¶15 · under Document type, when the only match is · `facets.type.editorsFrontMatter.all.one`
+
 > Showing 1–25 of 96
 
-¶10 · a section's page · `facets.page.range`
+¶16 · a section's page · `facets.page.range`
 
 > 1–12 of 12 matching, 96 in all
 
-¶11 · a section's page, with its filter field set · `facets.page.rangeFiltered`
+¶17 · a section's page, with its filter field set · `facets.page.rangeFiltered`
 
 > No row matches your filter. Clear it to see all 1,240.
 
-¶12 · a section whose filter field matches no row · `facets.filter.noMatches`
+¶18 · a section whose filter field matches no row · `facets.filter.noMatches`
 
 > This breakdown stops at 500 of its 1,204 rows.
 
-¶13 · a section cut at the fetch's ceiling · `facets.bound.many`
+¶19 · a section cut at the fetch's ceiling · `facets.bound.many`
 
 > Subject data covers 371 of 412 matches.
 
-¶14 · under Subjects · `facets.subjects.coverage.many`
+¶20 · under Subjects · `facets.subjects.coverage.many`
 
 > The app is still preparing subjects for your library, so this breakdown isn’t complete yet.
 
-¶15 · under Subjects, while subjects are still being prepared · `facets.subjects.preparing`
+¶21 · under Subjects, while subjects are still being prepared · `facets.subjects.preparing`
 
 > Subject data covers 1 of 1 match.
 
-¶16 · under Subjects, over one match · `facets.subjects.coverage.one`
+¶22 · under Subjects, over one match · `facets.subjects.coverage.one`
 
 > The app read the source notes of 380 of 412 matches. Of those, 301 name a record group.
 
-¶17 · under Provenance · `facets.provenance.coverage.many` · `facets.provenance.coverage.recordGroup.many`
+¶23 · under Provenance · `facets.provenance.coverage.many` · `facets.provenance.coverage.recordGroup.many`
 
 > The app read the source notes of 1 of 1 match. Of those, 1 names a record group.
 
-¶18 · under Provenance, over one match whose source note names a record group · `facets.provenance.coverage.one` · `facets.provenance.coverage.recordGroup.one`
+¶24 · under Provenance, over one match whose source note names a record group · `facets.provenance.coverage.one` · `facets.provenance.coverage.recordGroup.one`
 
 > These rows describe the match but can’t narrow it: Search has no provenance filter.
 
-¶19 · under Provenance, the second line · `facets.provenance.descriptiveOnly`
+¶25 · under Provenance, the second line · `facets.provenance.descriptiveOnly`
 
 > 1–20 of 96 results
 
-¶20 · the count line after Facets narrowed the search to 1961, on the Mac · `search.count.page %1$@ %2$@ %3$@`
+¶26 · the count line after Facets narrowed the search to 1961, on the Mac · `search.count.page %1$@ %2$@ %3$@`
 
 > · narrowed from 412
 
-¶21 · beside it, while Facets is open, on the Mac · `search.narrowedFrom`
+¶27 · beside it, while Facets is open, on the Mac · `search.narrowedFrom`
 
 ## 4. The Query Inspector
 

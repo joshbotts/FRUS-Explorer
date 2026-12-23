@@ -1939,7 +1939,7 @@ struct ExportProofTests {
         var document = ExportProofDocument(
             title: "the method appendix",
             intro: [
-                "What a researcher gets when an export lists the searches behind it, in the three places it prints: the research export's query log, as Markdown and as CSV, and the appendix that a collection's PDF and Word exports print. The trail is the appendix suite's own fixture (`QueryMethodAppendixFixtureTests.appendix()`): a project's searches, among them searches over a working corpus of 1,200 documents and one search by meaning.",
+                "What a researcher gets when an export lists the searches behind it, in the three places it prints: the research export's query log, as Markdown and as CSV, and the appendix that a collection's PDF and Word exports print. The trail is the appendix suite's own fixture (`QueryMethodAppendixFixtureTests.appendix()`): a project's searches, among them one over a working corpus of 1,200 documents and three by meaning, the last of them as FRUS Explorer 1.0 and 1.1 recorded it.",
                 "Each paragraph is a block of the text between blank lines. The collection's appendix prints one line to a paragraph, and the CSV prints as one block.",
                 "Taken as given: the searches the trail records, with their counts and times, and the day the fixture made the appendix (October 25, 2026, not the proofs' export day); the subject vocabulary, which the package's run does not read, so a scope prints its subject as recorded.",
             ],

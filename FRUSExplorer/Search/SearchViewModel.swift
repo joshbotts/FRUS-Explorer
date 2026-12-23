@@ -138,6 +138,10 @@ import Observation
 ///   2.22 — L129 (#2223): `workingCorpusNameAlone`, the name the last line under No Results gives a search the applied
 ///          working corpus alone narrowed, on both platforms
 ///   2.23 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   2.24 — 2026-12-22 (row L170, the owner's answers 789, 832 and 833): `hasActiveFilters(in:)` counts the fields a search
+///          looks in for a Keywords search alone; a document type's chip has its name in Filters; and a Meaning run is
+///          recorded by the filters it was sent with
+///   2.25 — 2026-12-23 (row L170, the owner's answer 849): the date chip names its days in words, and one day once
 @Observable
 @MainActor
 final class SearchViewModel {
@@ -525,9 +529,10 @@ final class SearchViewModel {
     /// exact word. `nil` while none is under way.
     @ObservationIgnored private var wholeMatchRankingUnderWay: Task<SemanticSearchBackend.WholeMatchOutcome, any Error>?
 
-    /// The trail's signature of the documents the last ranking of a whole match ranked inside, written with its rows
-    /// (#1577 lane 6) and read only while ``executedRoute`` is that ranking's (``meaningSignature``).
-    @ObservationIgnored private var rankedSetSignature: String?
+    /// The trail's signature of the last Meaning run, written with its rows from the parameters it ran under, so that a
+    /// filter changed while it ran is not recorded as one it used (the owner's answer 833). A ranking of a list's whole
+    /// match brings its own, of the documents it ranked inside, which no parameter value holds (#1577 lane 6).
+    @ObservationIgnored private var meaningSignature = SearchScopeSignature.semanticRouteSignature
 
     /// What a keyword run's fetch brings back: its rows, its total, and how long each took.
     struct KeywordFetch: Sendable {
@@ -1774,18 +1779,19 @@ final class SearchViewModel {
         searchSetAsideByModeSwitch = false
         semanticNeedsModel = false
         lastRunWasSemantic = true
-        // The checklist's anchor is of the search that ran: read here, before the await, as the
-        // engine's parameters are on the next line.
-        let checklistAnchorOfThisRun = ChecklistAnchor(query: submittedQuery, parameters: searchParameters)
+        // The parameters it runs with, read once, before the await: the row it writes to the trail names their filters.
+        let ran = searchParameters
+        // The checklist's anchor is of the search that ran.
+        let checklistAnchorOfThisRun = ChecklistAnchor(query: submittedQuery, parameters: ran)
         // And the filters it runs under, which a list held from it compares a layer's with (#1577 lane 4).
-        let filterSignatureOfThisRun = SearchScopeSignature.signature(for: searchParameters)
+        let filterSignatureOfThisRun = SearchScopeSignature.signature(for: ran)
         do {
             // Inside a held keyword list or browse this run ranks it by the question (#1577 lane 4). Its
             // failures are this function's, in the `catch`es below.
             if let base = pinnedBase {
                 return try await rankHeldList(run: run, base: base, backend: backend)
             }
-            let outcome = try await backend.run(query: submittedQuery, parameters: searchParameters)
+            let outcome = try await backend.run(query: submittedQuery, parameters: ran)
             // A Meaning run a later search replaced writes nothing: the case #1648 was filed for, a
             // Meaning list landing over the keyword rows of the search that followed it. Nor does
             // such a run's failure, below.
@@ -1795,6 +1801,8 @@ final class SearchViewModel {
             filterSignatureOfTheRows = filterSignatureOfThisRun
             beyondLibraryHits = outcome.beyondLibrary
             semanticDisclosure = outcome.disclosure
+            meaningSignature = SearchScopeSignature.semanticSignature(for: ran, route: .meaning,
+                                                                      askedOf: outcome.disclosure.filtersAskedOf)
             totalMatchCount = nil
             lastFetchLimit = SemanticSearchBackend.hitLimit
             // Printed in the method appendix's CSV verbatim — the honest record of what ran.
@@ -1816,6 +1824,7 @@ final class SearchViewModel {
             semanticDisclosure = nil
             totalMatchCount = nil
             lastRenderedExpression = nil
+            meaningSignature = SearchScopeSignature.semanticSignature(for: ran, route: .meaning, askedOf: nil)
             semanticNeedsModel = true
             executedSearchVersion &+= 1
             userTagCountScope = nil
@@ -1872,12 +1881,14 @@ final class SearchViewModel {
         if base.ranksWholeMatch, let ran = base.ranParameters {
             return try await rankWholeMatch(run: run, base: base, match: ran, backend: backend)
         }
-        let ranking = try await backend.rerank(query: submittedQuery, base: base.members, parameters: searchParameters)
+        let ran = searchParameters
+        let ranking = try await backend.rerank(query: submittedQuery, base: base.members, parameters: ran)
         guard searchRuns.isLatest(run) else { return false }
         results = ranking.results
         executedRoute = .rankedByMeaning(unranked: ranking.results.filter { $0.semanticScore == nil }.count)
         beyondLibraryHits = ranking.beyondLibrary
         semanticDisclosure = ranking.disclosure
+        meaningSignature = SearchScopeSignature.semanticSignature(for: ran, route: executedRoute, askedOf: nil)
         totalMatchCount = base.totalMatchCount
         lastFetchLimit = base.fetchLimit
         lastRenderedExpression = SemanticSearchBackend.renderedExpression(rankingAll: base.members.count)
@@ -1901,7 +1912,7 @@ final class SearchViewModel {
     /// and fetching rows go through the kit, whose statements stop when it is cancelled, and the searcher stops between
     /// its steps. The match's keys are kept with
     /// the held list, so a second question does not read them again. And the trail signs the documents it ranked
-    /// inside (``rankedSetSignature``), which the parameters a search runs with do not hold: their gate is the list's
+    /// inside (``meaningSignature``), which the parameters a search runs with do not hold: their gate is the list's
     /// rows.
     ///
     /// - Parameters:
@@ -1929,7 +1940,7 @@ final class SearchViewModel {
                                          wholeMatch: whole.ranking)
         beyondLibraryHits = whole.outcome.beyondLibrary
         semanticDisclosure = whole.outcome.disclosure
-        rankedSetSignature = whole.setSignature
+        meaningSignature = whole.setSignature
         totalMatchCount = base.totalMatchCount
         lastFetchLimit = base.fetchLimit
         // The held list as it is now, with its match's keys, so that its part counts the match (`signaturePart`).
@@ -2062,7 +2073,8 @@ final class SearchViewModel {
                        appliedCorpusTruncation: appliedWorkingCorpusTruncation,
                        route: executedRoute,
                        // #1758: the filters the rows were found under, not the sheet's, which wait for a search.
-                       narrowing: ResultSetScope.narrowing(ofRowsSignedBy: filterSignatureOfTheRows))
+                       narrowing: ResultSetScope.narrowing(ofRowsSignedBy: filterSignatureOfTheRows, route: executedRoute,
+                                                           askedOf: semanticDisclosure?.filtersAskedOf))
             // #1577 lane 4: what a layer's sentences owe, by the rule the Mac's window says them by (lane 5).
             .describingLayer(over: pinnedBase, filtersNarrowed: lastLayerFiltersNarrowed, sortOrder: sortOrder)
     }
@@ -2122,8 +2134,9 @@ final class SearchViewModel {
                 // A Meaning run must not be stamped with an FTS-shaped scope signature — the
                 // appendix would decode it into "searched document text" claims. The route
                 // signature has no `mode=` key, so the fails-closed decoder prints it verbatim.
-                // Inside a document set it names the set as well (#1577 lane 1), and a layer adds
-                // its base (`base=`, #1577 lane 4), which an earlier build passes over.
+                // It names the set it ranked inside (#1577 lane 1) and the filters it ran under (the
+                // owner's answer 833), and a layer adds its base (`base=`, #1577 lane 4). An earlier
+                // build passes over each.
                 signatureOverride: SearchScopeSignature.layered(
                     lastRunWasSemantic ? meaningSignature : nil,
                     parameters: submittedSearchParameters, base: layer),
@@ -2137,13 +2150,6 @@ final class SearchViewModel {
         #else
         _ = outcome
         #endif
-    }
-
-    /// The Meaning signature the trail records for the rows on screen: the documents a ranking of a whole match
-    /// ranked inside (#1577 lane 6), which ``submittedSearchParameters`` does not hold, or the set the parameters hold.
-    private var meaningSignature: String {
-        if case .rankedByMeaning(_, _?) = executedRoute, let rankedSetSignature { return rankedSetSignature }
-        return SearchScopeSignature.semanticSignature(for: submittedSearchParameters)
     }
 
     func clearFilters() {
@@ -2799,8 +2805,8 @@ final class SearchViewModel {
         if dateRangeEnabled {
             out.append(ActiveNarrowing(
                 id: "date",
-                label: String(localized: "search.narrowing.date",
-                              defaultValue: "\(dateRangeStartDay) to \(dateRangeEndDay)")))
+                // In words, one day once, as the Mac's filter has it (the owner's answer 849).
+                label: WordCloudScope.dateRangeTitle(startISO: dateRangeStartDay, endISO: dateRangeEndDay)))
         }
         if let years = facetYearKeys {
             out.append(ActiveNarrowing(
@@ -2860,11 +2866,7 @@ final class SearchViewModel {
                                                       defaultValue: "%@ tags")))))
         }
         if documentTypeFilter != .all {
-            out.append(ActiveNarrowing(
-                id: "type",
-                label: documentTypeFilter == .editorialNotesOnly
-                    ? String(localized: "search.narrowing.notes", defaultValue: "Editorial notes")
-                    : String(localized: "search.narrowing.documents", defaultValue: "Documents")))
+            out.append(ActiveNarrowing(id: "type", label: documentTypeFilter.searchName))
         }
         if let bucket = subjectBucketKey
             .flatMap({ DocumentSubjectStore.shared?.bucketVocabulary.id(forKey: $0) }) ?? subjectBucket {
@@ -2910,7 +2912,20 @@ final class SearchViewModel {
         // Caller re-runs the search, matching this view model's existing convention.
     }
 
-    var hasActiveFilters: Bool {
+    /// Whether a filter is set that this view model's own search reads, for the filter glyph:
+    /// ``hasActiveFilters(in:)`` for the engine that search runs on.
+    var hasActiveFilters: Bool { hasActiveFilters(in: searchMode) }
+
+    /// Whether a filter is set that a search on `mode`'s engine reads: what lights the filter glyph and puts **Clear** in
+    /// Filters.
+    ///
+    /// What a search reads (document text, summaries, research notes and front matter) counts in a Keywords search alone.
+    /// A Meaning search reads none of it, and Filters leaves the section out then (the owner's answer 789), so counting it
+    /// lit the glyph and offered Clear with nothing in the panel to clear.
+    ///
+    /// - Parameter mode: The engine the search runs on: the Mac's window passes its own, since the view model behind its
+    ///   filter panel doesn't hold it.
+    func hasActiveFilters(in mode: SearchMode) -> Bool {
         if documentTypeFilter != .all { return true }
         if personRollupId != nil { return true }
         if !personRefText.trimmingCharacters(in: .whitespaces).isEmpty { return true }
@@ -2928,8 +2943,10 @@ final class SearchViewModel {
         if !excludedTermsText.isEmpty { return true }
         if !phrase.isEmpty { return true }
         if !prefixWildcard.isEmpty { return true }
-        if !includeDocumentText || !includeSummaries || !includeNotes { return true }
-        if !includeFrontMatter { return true }
+        if mode == .keywords {
+            if !includeDocumentText || !includeSummaries || !includeNotes { return true }
+            if !includeFrontMatter { return true }
+        }
         if projectScope != .off { return true }
         // An applied working corpus gates every row, so the filter glyph must say so. It was
         // missing here because a corpus is applied through its own field rather than through the

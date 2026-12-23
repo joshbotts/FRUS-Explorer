@@ -126,6 +126,8 @@ import SwiftData
 ///          chosen" stored there by 1.1 prints the file's passages too (`choosesNoHighlight(_:)`); the caption over such
 ///          an entry's highlights says so (`collection.inspector.highlight.passagesCaption.fileKept`)
 ///   1.25 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.26 — L170 (the owner's answer 860): the headnote card's buttons are ``HeadnoteButtons``, and on an iPhone they stand one
+///          under another where they don't fit on one line, where they stayed on it and broke their words
 struct CollectionEntryInspector: View {
 
     /// One highlight row offered for excerpt insertion (Authoring Phase 5).
@@ -1345,16 +1347,25 @@ struct CollectionEntryInspector: View {
     /// available locally. (Composer redesign 2c-2c Regenerate.) Where they do not fit on one line, as at
     /// a large text size, they stand one under another.
     @ViewBuilder private func headnoteActionRow(summary: GeneratedSummary?) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 14) {
-                headnoteActions(summary: summary)
-                Spacer(minLength: 0)
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                headnoteActions(summary: summary)
-            }
-        }
-        .font(.caption)
+        HeadnoteButtons(
+            hasHeadnote: summary != nil,
+            // L83: offered where Edit's save keeps Apple Intelligence's part, so a headnote of the compiler's own can be begun
+            // over the model's text; over a person's headnote, or none, Edit's save is already theirs.
+            offersBlankStart: Self.headnoteSaveAuthorship(seedAuthorship: Self.headnoteSeedAuthorship(summary),
+                                                          startedBlank: false) == .aiEdited,
+            offersDraft: aiSummarizationAvailable,
+            canDraft: documentTextAvailableLocally,
+            isDrafting: isRegenerating,
+            edit: { openHeadnoteEditor(on: summary, blank: false) },
+            writeYourOwn: { openHeadnoteEditor(on: summary, blank: true) },
+            draft: {
+                // L94 (D5): over a headnote the reader wrote or edited, ask first; an untouched draft regenerates at once.
+                if Self.regenerateAsksFirst(seedAuthorship: Self.headnoteSeedAuthorship(summary)) {
+                    isAskingToReplaceHeadnote = true
+                } else {
+                    Task { await regenerateHeadnote() }
+                }
+            })
 
         if let regenError {
             Label(regenError, systemImage: "exclamationmark.triangle")
@@ -1365,63 +1376,6 @@ struct CollectionEntryInspector: View {
                         defaultValue: "Download this document’s volume to generate a summary."))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
-        }
-    }
-
-    /// The headnote card's actions, which ``headnoteActionRow(summary:)`` lays out on one line or one under another.
-    @ViewBuilder private func headnoteActions(summary: GeneratedSummary?) -> some View {
-        Button {
-            openHeadnoteEditor(on: summary, blank: false)
-        } label: {
-            Label(String(localized: "collection.inspector.headnote.edit", defaultValue: "Edit"),
-                  systemImage: "pencil")
-        }
-        .buttonStyle(.borderless)
-        .disabled(isRegenerating)
-        .accessibilityIdentifier("collection.inspector.headnote.edit")
-
-        // L83: offered where Edit's save keeps Apple Intelligence's part, so a headnote of the compiler's own can be begun
-        // over the model's text; over a person's headnote, or none, Edit's save is already theirs.
-        if Self.headnoteSaveAuthorship(seedAuthorship: Self.headnoteSeedAuthorship(summary),
-                                       startedBlank: false) == .aiEdited {
-            Button {
-                openHeadnoteEditor(on: summary, blank: true)
-            } label: {
-                Label(String(localized: "collection.inspector.headnote.writeYourOwn", defaultValue: "Write Your Own"),
-                      systemImage: "square.and.pencil")
-            }
-            .buttonStyle(.borderless)
-            .disabled(isRegenerating)
-            .accessibilityIdentifier("collection.inspector.headnote.blankStart")
-        }
-
-        if aiSummarizationAvailable {
-            Button {
-                // L94 (D5): over a headnote the reader wrote or edited, ask first; an untouched draft regenerates at once.
-                if Self.regenerateAsksFirst(seedAuthorship: Self.headnoteSeedAuthorship(summary)) {
-                    isAskingToReplaceHeadnote = true
-                } else {
-                    Task { await regenerateHeadnote() }
-                }
-            } label: {
-                if isRegenerating {
-                    HStack(spacing: 5) {
-                        ProgressView().controlSize(.small)
-                        Text(String(localized: "collection.inspector.headnote.regenerating",
-                                    defaultValue: "Generating…"))
-                    }
-                } else {
-                    Label(summary == nil
-                          ? String(localized: "collection.inspector.headnote.generate",
-                                   defaultValue: "Generate")
-                          : String(localized: "collection.inspector.headnote.regenerate",
-                                   defaultValue: "Regenerate"),
-                          systemImage: "sparkles")
-                }
-            }
-            .buttonStyle(.borderless)
-            .disabled(isRegenerating || !documentTextAvailableLocally)
-            .accessibilityIdentifier("collection.inspector.headnote.regenerate")
         }
     }
 
@@ -2016,6 +1970,83 @@ enum CollectionOpeningDrawing {
 
     /// A `_…_` span on one line, the web page's italics (`CollectionItemHTMLRenderer`'s `markdownItalics`).
     private static let italics = try? NSRegularExpression(pattern: "_([^_\\n]+)_")
+}
+
+// MARK: - The headnote card's buttons (L170)
+
+/// The buttons under a headnote: **Edit**, **Write Your Own** and **Generate** or **Regenerate**, on one line where they all fit,
+/// and one under another where they don't, so that each keeps its words whole.
+///
+/// Until L170 they stayed on one line at every text size on an iPhone, and at the large ones their words broke, side by side:
+/// the row asked each for its ideal width, which in a form is its narrowest, so the line always seemed to fit (the owner's
+/// answer 860; ``LineOrColumn``).
+///
+/// Version history:
+///   1.0 — L170: moved out of ``CollectionEntryInspector``, which still decides what they offer and do
+struct HeadnoteButtons: View {
+
+    /// Whether the card shows a headnote, which a new draft would replace: the last button is *Regenerate* then, and *Generate*
+    /// where there's none.
+    let hasHeadnote: Bool
+    /// Whether *Write Your Own* is offered.
+    let offersBlankStart: Bool
+    /// Whether this device can write a draft at all; the last button is there only if it can.
+    let offersDraft: Bool
+    /// Whether the document's text is on the device to write one from.
+    let canDraft: Bool
+    /// Whether a draft is being written, when all three wait.
+    let isDrafting: Bool
+    /// Opens the card's editor on the text it shows.
+    let edit: () -> Void
+    /// Opens the card's editor blank.
+    let writeYourOwn: () -> Void
+    /// Starts a new draft, or asks first.
+    let draft: () -> Void
+
+    var body: some View {
+        LineOrColumn(line: .fromTheStart, spacing: 14, rowSpacing: 8) {
+            Button(action: edit) {
+                ButtonWords(String(localized: "collection.inspector.headnote.edit", defaultValue: "Edit"),
+                            systemImage: "pencil")
+            }
+            .buttonStyle(.borderless)
+            .disabled(isDrafting)
+            .accessibilityIdentifier("collection.inspector.headnote.edit")
+
+            if offersBlankStart {
+                Button(action: writeYourOwn) {
+                    ButtonWords(String(localized: "collection.inspector.headnote.writeYourOwn", defaultValue: "Write Your Own"),
+                                systemImage: "square.and.pencil")
+                }
+                .buttonStyle(.borderless)
+                .disabled(isDrafting)
+                .accessibilityIdentifier("collection.inspector.headnote.blankStart")
+            }
+
+            if offersDraft {
+                Button(action: draft) {
+                    if isDrafting {
+                        HStack(spacing: 5) {
+                            ProgressView().controlSize(.small)
+                            Text(String(localized: "collection.inspector.headnote.regenerating",
+                                        defaultValue: "Generating…"))
+                        }
+                    } else {
+                        ButtonWords(hasHeadnote
+                                    ? String(localized: "collection.inspector.headnote.regenerate",
+                                             defaultValue: "Regenerate")
+                                    : String(localized: "collection.inspector.headnote.generate",
+                                             defaultValue: "Generate"),
+                                    systemImage: "sparkles")
+                    }
+                }
+                .buttonStyle(.borderless)
+                .disabled(isDrafting || !canDraft)
+                .accessibilityIdentifier("collection.inspector.headnote.regenerate")
+            }
+        }
+        .font(.caption)
+    }
 }
 
 // MARK: - Whose headnote it is (L69)

@@ -429,6 +429,7 @@ struct HostedView {
 ///   1.0 — L164 (#2317): initial implementation
 ///   1.1 — L164: `inks(in:on:)`, the color of each line of real text, and so a picture at the screen's own scale
 ///   1.2 — L174: `bands(in:on:)`, where each thing stands, `inkRuns(along:in:on:)`, where its ink is, and `isSame(as:)`
+///   1.3 — L170: a failed expectation prints a picture's size and not its pixels
 @MainActor
 struct DrawnView {
 
@@ -578,6 +579,13 @@ struct DrawnView {
         let index = (y * width + x) * 4
         return UInt32(bytes[index]) << 16 | UInt32(bytes[index + 1]) << 8 | UInt32(bytes[index + 2])
     }
+}
+
+/// What a failed expectation prints of a picture. Swift Testing writes each value of the expression through its mirror, twice
+/// over, and an iPhone's screen is 12 million bytes: one test of two pictures, failing at four text sizes, wrote a gigabyte
+/// to the log and four to the result bundle.
+extension DrawnView: CustomReflectable {
+    nonisolated var customMirror: Mirror { Mirror(self, children: ["width": width, "height": height]) }
 }
 
 /// Where a test's samples were laid out, by name, in the window's points.

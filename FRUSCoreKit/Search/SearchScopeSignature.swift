@@ -69,15 +69,17 @@ import FTS5Store
 ///   1.7 — 2026-12-13: L124 (#2210) — `describe(_:)` says both faults of a filter by one volume's code for a person,
 ///          where it called the code a spelling of the name
 ///   1.8 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.9 — 2026-12-22 (row L170, the owner's answers 822 and 832): a *Documents only* search records that it left out
+///          front matter the volumes' editors wrote (`edfront=0`), and `describe(_:)` says what each such search left out;
+///          the reader's notes are "research notes"
+///   2.0 — 2026-12-22 (row L170, the owner's answer 833): every filter is recorded and named. A Meaning key has a part
+///          for each filter that is set, how many of the closest matches they were applied to, and `filters=set` or
+///          `filters=none`, which tells it from a row 1.0 or 1.1 wrote; `describe(_:)` says of such a row that its filters
+///          were not recorded. A search for one subject records it (`topic=`), and a subject area is named as one
 public enum SearchScopeSignature {
 
-    /// The signature for `parameters`.
-    ///
-    /// - Parameter parameters: the executed search's parameters — not the live filter state, which
-    ///   may have moved since.
-    /// - Returns: a key such as
-    ///   `"dates=1949-01-01..1952-12-31;docs=none;front=1;mode=and;notes=1;…"`.
-    /// The Meaning mode's scope signature (V-5 hybrid page). Deliberately carries NO `mode=`
+    /// The beginning of every Meaning signature, and the whole of one that 1.0 or 1.1 recorded for a search across the
+    /// series (V-5 hybrid page). Deliberately carries NO `mode=`
     /// key: `describe` handles it explicitly below, and any OTHER decoder that only knows the
     /// keyword grammar fails closed and prints it verbatim rather than paraphrasing a semantic
     /// run as a keyword scope.
@@ -95,41 +97,95 @@ public enum SearchScopeSignature {
         signature?.hasPrefix("route=semantic") == true
     }
 
-    /// The signature a Meaning search records (#1577 lane 1).
+    /// The signature a Meaning search, or a ranking of a held list by a question, records (#1577 lane 1).
     ///
-    /// With no document set this is ``semanticRouteSignature``, byte for byte, so every row
-    /// written before the change still compares equal to one written after it. Inside a set — an
-    /// applied working corpus, a project's History scope — it adds the set as `docs=`, in the
-    /// keyword grammar's own form (`<count>/<digest>`, or `empty`): two Meaning searches of one
-    /// question inside different sets ranked different documents, and must not sign alike.
+    /// It begins with ``semanticRouteSignature``. Inside a set — an applied working corpus, a project's History scope, a
+    /// held list — it adds the set as `docs=`, in the keyword grammar's own form (`<count>/<digest>`, or `empty`): two
+    /// Meaning searches of one question inside different sets ranked different documents, and must not sign alike. Then
+    /// come the filters (the owner's answer 833), which until 1.1.1 no Meaning row recorded: `filters=none`, or
+    /// `filters=set` and a part for each filter that is set (``filterParts(of:route:askedOf:)``).
     ///
-    /// It still begins `route=semantic`, which is what `QueryMethodAppendix` and
-    /// ``describe(_:)`` read, in this build and in every earlier one. An earlier build therefore
-    /// prints such a row as a Meaning search and ignores the set, which is true as far as it goes;
-    /// it never reads the row as a keyword search, whose zero would mean a term is absent.
+    /// Every row has the `filters` part, so a row without it was written by 1.0 or 1.1, on this device or on another that
+    /// syncs with it, and ``describe(_:)`` says that its filters were not recorded.
     ///
-    /// Only the set is signed. The other filters narrow a Meaning list after ranking and are not
-    /// recorded for a Meaning row today, with or without a set.
+    /// The beginning is what `QueryMethodAppendix` and ``describe(_:)`` read, in this build and in every earlier one. An
+    /// earlier build therefore prints such a row as a Meaning search and passes over the parts it does not know, which is
+    /// true as far as it goes; it never reads the row as a keyword search, whose zero would mean a term is absent.
     ///
-    /// - Parameter parameters: The executed search's parameters.
+    /// - Parameters:
+    ///   - parameters: The executed search's parameters.
+    ///   - route: The route that produced the rows: a search by meaning, or a ranking of a held list.
+    ///   - askedOf: How many of the closest matches the filters were applied to, where the ranking held more
+    ///     (`SemanticSearchBackend.Disclosure.filtersAskedOf`), or `nil` where they were applied to all of it.
     /// - Returns: The signature.
-    public static func semanticSignature(for parameters: SearchParameters) -> String {
-        guard parameters.documentIds != nil else { return semanticRouteSignature }
-        return semanticRouteSignature + ";docs=\(idComponent(parameters.documentIds))"
+    public static func semanticSignature(for parameters: SearchParameters, route: ExecutedSearchRoute,
+                                         askedOf: Int?) -> String {
+        let set = parameters.documentIds.map { ["docs=\(idComponent($0))"] } ?? []
+        return ([semanticRouteSignature] + set + filterParts(of: parameters, route: route, askedOf: askedOf))
+            .joined(separator: ";")
     }
 
-    /// The signature a ranking of a held list's whole match records (#1577 lane 6): the Meaning route, and the
-    /// documents it ranked inside as `docs=`, in the form ``semanticSignature(for:)`` gives a set.
+    /// The signature a ranking of a held list's whole match records (#1577 lane 6): the Meaning route, the documents it
+    /// ranked inside as `docs=`, in the form ``semanticSignature(for:route:askedOf:)`` gives a set, and the filters, in its
+    /// form too. The filters narrowed the match before it was ranked, so there is no count of matches they were asked of.
     ///
     /// The set is the list's whole match, which no parameter value holds: the gate a search runs with holds the
     /// list's rows, and a whole match of some 200,000 keys there would be read and intersected at every glance at
     /// the parameters. So the ranking signs the set it ranked, once, off the main actor, since the digest sorts the
     /// keys.
     ///
-    /// - Parameter keys: The documents the ranking ranked inside.
+    /// - Parameters:
+    ///   - keys: The documents the ranking ranked inside.
+    ///   - parameters: The parameters whose filters narrowed the match. Their own document set is not read.
     /// - Returns: The signature.
-    public static func semanticSignature(rankingInside keys: [String]) -> String {
-        semanticRouteSignature + ";docs=\(idComponent(keys))"
+    public static func semanticSignature(rankingInside keys: [String], filteredBy parameters: SearchParameters) -> String {
+        ([semanticRouteSignature, "docs=\(idComponent(keys))"]
+            + filterParts(of: parameters, route: .rankedByMeaning(unranked: 0), askedOf: nil))
+            .joined(separator: ";")
+    }
+
+    /// The parts a Meaning key records its filters by (the owner's answer 833): `filters=none`, or `filters=set`, a part for
+    /// each filter that is set, in the keyword key's own form, and `top=` where the filters met only the closest matches.
+    ///
+    /// **Only what can narrow such a list.** A Meaning search reads neither the fields a keyword search looks in nor its
+    /// phrase, prefix and excluded words, and it finds no front matter, which has no vector, so none of those is recorded.
+    /// A ranking of a held list is told apart here: it keeps the list's front matter, last, so what became of that is
+    /// recorded as it is for a keyword search. Nor is a filter that narrows nothing: an empty exclusion, an empty set of
+    /// volumes, or the retired subject tags. A set of documents is what was ranked, not a filter, and is recorded apart.
+    ///
+    /// **`top=` says how far the filters reached.** The engine ranks first, and the filters are applied to the matches it
+    /// lists, so "years 1973" beside a count of 3 means three of the closest hundred, not that three documents of 1973 are
+    /// close. The number is the run's own, so a row stays true should the length of the list ever change.
+    ///
+    /// - Parameters:
+    ///   - parameters: The parameters whose filters ran.
+    ///   - route: The route that produced the rows.
+    ///   - askedOf: How many of the closest matches the filters were applied to, or `nil` where they were applied to every
+    ///     document ranked.
+    /// - Returns: The parts, in the order they are written.
+    private static func filterParts(of parameters: SearchParameters, route: ExecutedSearchRoute,
+                                    askedOf: Int?) -> [String] {
+        var parts: [String] = []
+        if parameters.dateRange != nil { parts.append("dates=\(dateComponent(parameters.dateRange))") }
+        if parameters.yearKeys != nil { parts.append("years=\(yearComponent(parameters.yearKeys))") }
+        if parameters.volumeIds?.isEmpty == false { parts.append("vols=\(idComponent(parameters.volumeIds))") }
+        if parameters.excludeDocumentIds?.isEmpty == false {
+            parts.append("exdocs=\(idComponent(parameters.excludeDocumentIds))")
+        }
+        let area = subjectAreaComponent(parameters)
+        if area != "any" { parts.append("subj=\(area)") }
+        if let topic = topicPart(parameters) { parts.append(topic) }
+        if !parameters.userTagIds.isEmpty { parts.append("utags=\(idComponent(parameters.userTagIds))") }
+        if parameters.documentTypeFilter != .all { parts.append("type=\(parameters.documentTypeFilter.signatureToken)") }
+        let person = personComponent(parameters)
+        if person != "none" { parts.append("person=\(person)") }
+        if case .rankedByMeaning = route {
+            if !parameters.includeFrontMatter { parts.append("front=0") }
+            if leavesOutEditorsFrontMatter(parameters) { parts.append(editorsFrontMatterPart) }
+        }
+        guard !parts.isEmpty else { return ["filters=none"] }
+        if let askedOf { parts.append("top=\(askedOf)") }
+        return ["filters=set"] + parts
     }
 
     /// The signature a search inside a held base records (#1577 lane 4), or `signature` itself
@@ -158,6 +214,12 @@ public enum SearchScopeSignature {
         return (signature ?? self.signature(for: parameters)) + ";" + basePart
     }
 
+    /// The signature for `parameters`.
+    ///
+    /// - Parameter parameters: the executed search's parameters — not the live filter state, which
+    ///   may have moved since.
+    /// - Returns: a key such as
+    ///   `"mode=and;dates=1949-01-01..1952-12-31;years=any;vols=none;docs=none;…"`.
     public static func signature(for parameters: SearchParameters) -> String {
         // Fixed order, written out rather than derived, so a reordering is a visible diff.
         var parts: [String] = []
@@ -167,7 +229,7 @@ public enum SearchScopeSignature {
         // differently, or the trail records one row for both and the exported methods appendix
         // describes a scope the numbers did not come from. `nil` and `[]` are distinct: no filter
         // versus a filter that matches nothing.
-        parts.append("years=\(parameters.yearKeys.map { $0.isEmpty ? "none" : $0.sorted().joined(separator: ",") } ?? "any")")
+        parts.append("years=\(yearComponent(parameters.yearKeys))")
         parts.append("vols=\(idComponent(parameters.volumeIds))")
         parts.append("docs=\(idComponent(parameters.documentIds))")
         parts.append("exdocs=\(idComponent(parameters.excludeDocumentIds))")
@@ -176,7 +238,10 @@ public enum SearchScopeSignature {
         // Signed by the DURABLE key where there is one. Signing the position would make two
         // identical scopes sign differently either side of a data drop, and — worse — two
         // different scopes sign the SAME across one.
-        parts.append("subj=\(parameters.subjectBucketKey ?? parameters.subjectBucket.map(String.init) ?? "any")")
+        parts.append("subj=\(subjectAreaComponent(parameters))")
+        // One subject, which *Find Documents on This Subject* sets. No key recorded it until 1.1.1 (the owner's answer 833).
+        // Written only when it is set, so every other search signs as it did.
+        if let topic = topicPart(parameters) { parts.append(topic) }
         parts.append("stags=\(idComponent(parameters.subjectTagIds))")
         parts.append("utags=\(idComponent(parameters.userTagIds))")
         parts.append("type=\(parameters.documentTypeFilter.signatureToken)")
@@ -188,6 +253,11 @@ public enum SearchScopeSignature {
         parts.append("summ=\(parameters.includeSummaries ? "1" : "0")")
         parts.append("notes=\(parameters.includeNotes ? "1" : "0")")
         parts.append("front=\(parameters.includeFrontMatter ? "1" : "0")")
+        // The owner's answer 822: from 1.1.1 *Documents only* leaves out front matter that the volumes' editors wrote. The
+        // key says so, because a row is worded when it is printed, and one that 1.0 or 1.1 recorded left out editorial
+        // notes alone. Only such a search has the part, so every other search signs as it did; an earlier build passes over
+        // it, as it passes over any part it doesn't know. With front matter excluded, `front=0` has said it already.
+        if leavesOutEditorsFrontMatter(parameters) { parts.append(editorsFrontMatterPart) }
         parts.append("proj=\(parameters.projectId?.uuidString ?? "none")")
         return parts.joined(separator: ";")
     }
@@ -205,6 +275,34 @@ public enum SearchScopeSignature {
     private static func idComponent(_ ids: [String]) -> String {
         ids.isEmpty ? "empty" : "\(ids.count)/\(digest(of: ids))"
     }
+
+    /// The Years facet's set, sorted: `any` with no year chosen, and `none` for a set that holds none, which matches nothing.
+    private static func yearComponent(_ years: [String]?) -> String {
+        years.map { $0.isEmpty ? "none" : $0.sorted().joined(separator: ",") } ?? "any"
+    }
+
+    /// The subject area, by its durable key where it has one, or `any`.
+    private static func subjectAreaComponent(_ parameters: SearchParameters) -> String {
+        parameters.subjectBucketKey ?? parameters.subjectBucket.map(String.init) ?? "any"
+    }
+
+    /// The part that records one subject: `topic=<ref>:<name>`, or `nil` with none. Both halves, because the search finds it
+    /// by the ref and then by the name (`SearchService.makeFilters`), and because the name is what the log prints. They are
+    /// percent-encoded, as a base's words are, so that nothing in them reads as the key's own punctuation.
+    private static func topicPart(_ parameters: SearchParameters) -> String? {
+        parameters.subjectRef.map {
+            "topic=\(PinnedResultBase.percentEncoded($0)):\(PinnedResultBase.percentEncoded(parameters.subjectName ?? ""))"
+        }
+    }
+
+    /// Whether a search leaves out the front matter that the volumes' editors wrote and keeps the historical texts:
+    /// *Documents only*, with **Include front matter** on.
+    private static func leavesOutEditorsFrontMatter(_ parameters: SearchParameters) -> Bool {
+        parameters.documentTypeFilter == .documentsOnly && parameters.includeFrontMatter
+    }
+
+    /// The part such a search records.
+    private static let editorsFrontMatterPart = "edfront=0"
 
     /// ISO strings straight from the model — never a `DateFormatter`, which honours the locale's
     /// calendar and would give two devices different keys for one range.
@@ -265,26 +363,8 @@ public enum SearchScopeSignature {
     ///   scope the search did not run under, which is worse than an ugly line.
     public static func describe(_ signature: String, resources: IndexingResources,
                                 locale: Locale) -> [String]? {
-        // The Meaning route, stated as method rather than decoded as a keyword scope: what the
-        // reader must know is that this was NOT a term search, so a zero is not term absence.
         if signature.hasPrefix("route=semantic") {
-            var phrases = [String(localized: "appendix.scope.semantic",
-                                  defaultValue: "ranked by meaning, not by keywords; the search’s words did not have to appear")]
-            // #1577 lane 1: the set a Meaning search ranked inside. A part this decoder does not
-            // know is passed over, as an earlier build passes over this one.
-            let documents = signature.split(separator: ";")
-                .first { $0.hasPrefix("docs=") }
-                .map { String($0.dropFirst("docs=".count)) }
-            phrases += countPhrase(documents,
-                                   some: { Self.rankedInsidePhrase(documents: $0, locale: locale) },
-                                   empty: String(localized: "appendix.scope.semantic.within.empty",
-                                                 defaultValue: "ranked inside a set that held no documents"))
-            // #1577 lane 4: the held list a ranking ran inside.
-            if let base = signature.split(separator: ";").first(where: { $0.hasPrefix("base=") }),
-               let phrase = basePhrase(String(base.dropFirst("base=".count)), locale: locale) {
-                phrases.append(phrase)
-            }
-            return phrases
+            return meaningPhrases(signature, resources: resources, locale: locale)
         }
         var pairs: [String: String] = [:]
         for part in signature.split(separator: ";") {
@@ -302,7 +382,8 @@ public enum SearchScopeSignature {
         let fields = [
             (pairs["text"], String(localized: "appendix.scope.field.text", defaultValue: "document text")),
             (pairs["summ"], String(localized: "appendix.scope.field.summaries", defaultValue: "summaries")),
-            (pairs["notes"], String(localized: "appendix.scope.field.notes", defaultValue: "notes")),
+            // The name Filters has for the notes a reader writes. "Notes" beside "editorial notes only" read as FRUS's own.
+            (pairs["notes"], String(localized: "appendix.scope.field.researchNotes", defaultValue: "research notes")),
             (pairs["front"], String(localized: "appendix.scope.field.frontMatter", defaultValue: "front matter"))
         ].compactMap { $0.0 == "1" ? $0.1 : nil }
         if fields.isEmpty {
@@ -316,6 +397,117 @@ public enum SearchScopeSignature {
         if pairs["mode"] == "or" {
             phrases.append(String(localized: "appendix.scope.mode.or", defaultValue: "any term matches"))
         }
+        phrases += filterPhrases(pairs, resources: resources, locale: locale)
+        if pairs["phrase"] == "1" {
+            phrases.append(String(localized: "appendix.scope.phrase", defaultValue: "phrase search"))
+        }
+        if pairs["prefix"] == "1" {
+            phrases.append(String(localized: "appendix.scope.prefix", defaultValue: "words matched by their beginnings"))
+        }
+        if pairs["excl"] == "1" {
+            phrases.append(String(localized: "appendix.scope.excluded", defaultValue: "with excluded terms"))
+        }
+        if pairs["proj"] != nil, pairs["proj"] != "none" {
+            // A search's project limits which of the reader's tags its tag filter offers, and nothing else.
+            phrases.append(String(localized: "appendix.scope.project", defaultValue: "your tags limited to one project"))
+        }
+        // #1577 lane 4: the held list words were found in.
+        if let base = pairs["base"], let phrase = basePhrase(base, locale: locale) {
+            phrases.append(phrase)
+        }
+        return phrases
+    }
+
+    /// What a Meaning key says: the method, the set it ranked inside, each filter, how far the filters reached, and the held
+    /// list it ranked.
+    ///
+    /// The method comes first, stated rather than decoded as a keyword scope: what the reader must know is that this was not
+    /// a term search, so a zero is no term's absence. A part this decoder does not know is passed over, as an earlier build
+    /// passes over the ones added since it. A row with no `filters` part was written by 1.0 or 1.1, whenever it was made: it
+    /// says that its filters were not recorded, because its silence would read as a search that had none.
+    ///
+    /// - Parameters:
+    ///   - signature: The key.
+    ///   - resources: The host's data files.
+    ///   - locale: The locale that formats the counts.
+    /// - Returns: The phrases, in that order.
+    private static func meaningPhrases(_ signature: String, resources: IndexingResources, locale: Locale) -> [String] {
+        var pairs: [String: String] = [:]
+        for part in signature.split(separator: ";") {
+            guard let split = part.firstIndex(of: "=") else { continue }
+            pairs[String(part[part.startIndex..<split])] = String(part[part.index(after: split)...])
+        }
+        var phrases = [String(localized: "appendix.scope.semantic",
+                              defaultValue: "ranked by meaning, not by keywords; the search’s words did not have to appear")]
+        // #1577 lane 1: the set a Meaning search ranked inside.
+        phrases += countPhrase(pairs["docs"],
+                               some: { Self.rankedInsidePhrase(documents: $0, locale: locale) },
+                               empty: String(localized: "appendix.scope.semantic.within.empty",
+                                             defaultValue: "ranked inside a set that held no documents"))
+        if pairs["filters"] == nil {
+            phrases.append(String(localized: "appendix.scope.semantic.filters.unrecorded",
+                                  defaultValue: "its filters, if any, were not recorded"))
+        } else {
+            let filters = meaningFilterPhrases(pairs, resources: resources, locale: locale)
+            phrases += filters
+            if !filters.isEmpty, let askedOf = pairs["top"].flatMap(Int.init) {
+                phrases.append(askedOfPhrase(askedOf, locale: locale))
+            }
+        }
+        // #1577 lane 4: the held list a ranking ran inside.
+        if let base = pairs["base"], let phrase = basePhrase(base, locale: locale) { phrases.append(phrase) }
+        return phrases
+    }
+
+    /// The filters of a Meaning list, in the keyword row's own words. The log says a row's by this, and a working corpus
+    /// saved from the list says them by it too (`ResultSetScope.narrowing`), so that the two describe one search alike.
+    ///
+    /// - Parameters:
+    ///   - pairs: The key's parts. The set it ranked inside is not read: each caller has its own words for that.
+    ///   - resources: The host's data files.
+    ///   - locale: The locale that formats the counts.
+    /// - Returns: The phrases; none when no filter was set.
+    static func meaningFilterPhrases(_ pairs: [String: String], resources: IndexingResources,
+                                     locale: Locale) -> [String] {
+        var filters = pairs
+        filters["docs"] = nil
+        var phrases = filterPhrases(filters, resources: resources, locale: locale)
+        // Only a ranking of a held list records this. *Documents only* has said it already.
+        if pairs["front"] == "0", pairs["type"] != DocumentTypeFilter.documentsOnly.signatureToken {
+            phrases.append(String(localized: "appendix.scope.semantic.noFrontMatter",
+                                  defaultValue: "leaving out all front matter"))
+        }
+        return phrases
+    }
+
+    /// "filters applied only to the 100 closest matches" (the owner's answer 833), which ends the filters of a Meaning search
+    /// that ranked more than it listed.
+    ///
+    /// - Parameters:
+    ///   - count: How many of the closest matches the filters were applied to.
+    ///   - locale: The locale that groups the count.
+    /// - Returns: The phrase.
+    static func askedOfPhrase(_ count: Int, locale: Locale) -> String {
+        CountCopy.phrase(
+            count,
+            one: String(localized: "appendix.scope.semantic.filters.askedOf.one",
+                        defaultValue: "filters applied only to the closest match"),
+            many: String(localized: "appendix.scope.semantic.filters.askedOf.many",
+                         defaultValue: "filters applied only to the %@ closest matches"),
+            locale: locale)
+    }
+
+    /// Each filter of a key, in the log's words and order: a keyword row's, and since 1.1.1 a Meaning row's (the owner's
+    /// answer 833), which has a part only for a filter that is set.
+    ///
+    /// - Parameters:
+    ///   - pairs: The key's parts.
+    ///   - resources: The host's data files, which name a subject area.
+    ///   - locale: The locale that formats the days and the counts.
+    /// - Returns: The phrases; none when no filter was set.
+    private static func filterPhrases(_ pairs: [String: String], resources: IndexingResources,
+                                      locale: Locale) -> [String] {
+        var phrases: [String] = []
         if let dates = pairs["dates"], dates != "none" {
             phrases.append(datesPhrase(dates, locale: locale))
         }
@@ -334,14 +526,20 @@ public enum SearchScopeSignature {
         // id because that is what makes two scopes comparable, but an appendix exists to let
         // someone REPRODUCE the search, and a positional index into an artifact they do not have
         // is not reproducible. Falls back to the id only when the vocabulary cannot name it.
-        if let subject = pairs["subj"], subject != "any" {
+        // A subject AREA, and named as one since 1.1.1, because 45 of the 106 areas have the name of a subject in them, and
+        // the log names one subject too.
+        if let area = pairs["subj"], area != "any" {
             let vocabulary = resources.documentSubjects()?.bucketVocabulary
             // The component is a durable pair key on anything recent, and a bare position only on
             // a signature written before this shipped.
-            let named = (vocabulary?.id(forKey: subject) ?? Int(subject))
+            let named = (vocabulary?.id(forKey: area) ?? Int(area))
                 .flatMap { vocabulary?.label(at: $0) }
-            phrases.append(String(localized: "appendix.scope.subject %@",
-                                  defaultValue: "subject \(named ?? subject)"))
+            phrases.append(String(localized: "appendix.scope.subjectArea %@",
+                                  defaultValue: "subject area \(named ?? area)"))
+        }
+        if let topic = pairs["topic"] {
+            phrases.append(String(localized: "appendix.scope.oneSubject %@",
+                                  defaultValue: "subject \(topicName(topic, resources: resources))"))
         }
         phrases += countPhrase(pairs["vols"],
                                some: { CountCopy.phrase($0,
@@ -382,14 +580,7 @@ public enum SearchScopeSignature {
                                               defaultValue: "\($0) of your tags", locale: locale) },
                                empty: nil)
 
-        switch pairs["type"] {
-        case "documents":
-            phrases.append(String(localized: "appendix.scope.type.documents", defaultValue: "documents only"))
-        case "editorial":
-            phrases.append(String(localized: "appendix.scope.type.editorial",
-                                  defaultValue: "editorial notes only"))
-        default: break
-        }
+        if let type = typePhrase(pairs) { phrases.append(type) }
         if let person = pairs["person"], person != "none" {
             phrases.append(person.hasPrefix("rollup:")
                            ? String(localized: "appendix.scope.person.rollup",
@@ -397,24 +588,41 @@ public enum SearchScopeSignature {
                            : String(localized: "appendix.scope.person.ref",
                                     defaultValue: "filtered by one volume’s code for a person, which can miss that person in other volumes and include other people"))
         }
-        if pairs["phrase"] == "1" {
-            phrases.append(String(localized: "appendix.scope.phrase", defaultValue: "phrase search"))
-        }
-        if pairs["prefix"] == "1" {
-            phrases.append(String(localized: "appendix.scope.prefix", defaultValue: "words matched by their beginnings"))
-        }
-        if pairs["excl"] == "1" {
-            phrases.append(String(localized: "appendix.scope.excluded", defaultValue: "with excluded terms"))
-        }
-        if pairs["proj"] != nil, pairs["proj"] != "none" {
-            // A search's project limits which of the reader's tags its tag filter offers, and nothing else.
-            phrases.append(String(localized: "appendix.scope.project", defaultValue: "your tags limited to one project"))
-        }
-        // #1577 lane 4: the held list words were found in.
-        if let base = pairs["base"], let phrase = basePhrase(base, locale: locale) {
-            phrases.append(phrase)
-        }
         return phrases
+    }
+
+    /// The name of the one subject a `topic` part records: the name it was searched by, or for a part without one, the name
+    /// the host's vocabulary has for its ref, or the ref.
+    private static func topicName(_ component: String, resources: IndexingResources) -> String {
+        let halves = component.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+            .map { String($0).removingPercentEncoding ?? String($0) }
+        if halves.count == 2, !halves[1].isEmpty { return halves[1] }
+        let ref = halves.first ?? component
+        return resources.documentSubjects()?.subjectVocabulary.first { $0.ref == ref }?.name ?? ref
+    }
+
+    /// What a filter by document type kept, from the signature's `type` part and the two that say what became of front
+    /// matter; `nil` with no such filter.
+    ///
+    /// *Documents only* says what it left out, because that differs from one version to the next (the owner's answers 822
+    /// and 832): editorial notes alone in 1.0 and 1.1, which record no `edfront`, and the editors' own front matter as well
+    /// since. The text a reader meets a year later has to be true of the search that ran.
+    private static func typePhrase(_ pairs: [String: String]) -> String? {
+        switch pairs["type"] {
+        case "documents" where pairs["front"] == "0":
+            return String(localized: "appendix.scope.type.documents.noFrontMatter",
+                          defaultValue: "documents only, leaving out editorial notes and all front matter")
+        case "documents" where pairs["edfront"] == "0":
+            return String(localized: "appendix.scope.type.documents.noEditorsFrontMatter",
+                          defaultValue: "documents only, leaving out editorial notes and the front matter that the volumes’ editors wrote")
+        case "documents":
+            return String(localized: "appendix.scope.type.documents.noEditorialNotes",
+                          defaultValue: "documents only, leaving out editorial notes")
+        case "editorial":
+            return String(localized: "appendix.scope.type.editorial", defaultValue: "editorial notes only")
+        default:
+            return nil
+        }
     }
 
     /// The date filter's days, written out ("dated June 1, 1948, to May 31, 1949", the owner's wording in row *1.1's

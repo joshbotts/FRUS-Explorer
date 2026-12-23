@@ -146,7 +146,10 @@ public struct SearchRunLedger: Equatable, Sendable {
 ///         the app's overload passes
 ///   1.9 — 2026-12-21 (row L169, the owner's answer 738): the record of a keyword list ranked by a question sets its
 ///         comma inside the query's quotation marks
-///   1.10 — 2026-12-23 (row L176, the owner's answer 836): the note under Collocates says that each word of a phrase, or
+///   2.0 — 2026-12-22 (row L170, the owner's answer 833): `narrowing(ofRowsSignedBy:route:askedOf:resources:locale:)` is
+///         told the route, so that a corpus saved from a Meaning list says what the log says of that search, and names no
+///         field that a keyword search looks in
+///   2.1 — 2026-12-23 (row L176, the owner's answer 836): the note under Collocates says that each word of a phrase, or
 ///         of a proximity search, counts wherever it stands
 public struct ResultSetScope: Equatable, Sendable {
 
@@ -234,7 +237,8 @@ public struct ResultSetScope: Equatable, Sendable {
     // MARK: - What narrowed it (#1758)
 
     /// What narrowed the list beyond its words, as phrases a working corpus saved from it records:
-    /// ``narrowing(ofRowsSignedBy:)`` of the filters the rows were found under. Empty when nothing did.
+    /// ``narrowing(ofRowsSignedBy:route:askedOf:resources:locale:)`` of the filters the rows were found under. Empty when
+    /// nothing did.
     ///
     /// A corpus saved from *"long telegram"* narrowed by Facets to 1945 recorded the query alone, so
     /// neither the sheet nor the corpus said how its five documents had been chosen (#1758).
@@ -815,26 +819,34 @@ public struct ResultSetScope: Equatable, Sendable {
     ///
     /// In the method appendix's words for a search's scope (`SearchScopeSignature.describe(_:)`), so a
     /// corpus and the trail's row for the search it came from describe one scope alike: "years 1945",
-    /// "dated January 1, 1945, to December 31, 1945", "documents only", "filtered to one person". The fields searched are
-    /// said only when they are not every field, since every field narrows nothing. And two phrases are
+    /// "dated January 1, 1945, to December 31, 1945", "editorial notes only", "filtered to one person". The fields searched
+    /// are said only when they are not every field, since every field narrows nothing. And two phrases are
     /// the capture's own: a set of volumes or of documents (an applied working corpus, a project's
     /// History) is "within 12 volumes" or "within a set of 312 documents", where the appendix's bare
     /// "12 volumes" and "312 documents" would read, after "Search results", as counts of the corpus
     /// itself, and its "1 volumes" has no singular. Like the appendix it names no person and no volume,
     /// which the signature keeps as digests.
     ///
+    /// **A Meaning list is described as the log describes it** (the owner's answer 833), from the same signature, since the
+    /// rows' filters are signed one way whatever the engine: by its filters alone, and by how far they reached. Until
+    /// 1.1.1 it was described as a keyword list, so a corpus saved from one named the fields a keyword search looks in, which
+    /// a Meaning search reads none of. A ranking of a held list keeps the words of the keyword list it ranked.
+    ///
     /// The app's overload with no `resources` or `locale` passes its bundled data files and the reader's locale
     /// (`ResultSetScope+App.swift`).
     ///
     /// - Parameters:
     ///   - signature: The rows' filter signature, or `nil` when no rows have arrived.
+    ///   - route: The route that produced the rows.
+    ///   - askedOf: How many of a Meaning search's closest matches the filters were applied to, where the ranking held more
+    ///     (`SemanticSearchBackend.Disclosure.filtersAskedOf`). Read for a Meaning list alone.
     ///   - resources: The host's data files, whose subject vocabulary names a `subj=` part
     ///     (`SearchScopeSignature.describe(_:resources:locale:)`).
     ///   - locale: The locale that formats the appendix's counts and its list of fields.
     /// - Returns: The phrases, in the appendix's order with the sets last, or none when nothing narrowed
     ///   the list or the signature does not decode.
-    public static func narrowing(ofRowsSignedBy signature: String?, resources: IndexingResources,
-                                 locale: Locale) -> [String] {
+    public static func narrowing(ofRowsSignedBy signature: String?, route: ExecutedSearchRoute, askedOf: Int?,
+                                 resources: IndexingResources, locale: Locale) -> [String] {
         guard let signature else { return [] }
         var parts: [String: String] = [:]
         for part in signature.split(separator: ";") {
@@ -849,15 +861,25 @@ public struct ResultSetScope: Equatable, Sendable {
         let volumes = counted("vols")
         let documents = counted("docs")
         // The appendix's phrases with those two left out ("none" is no set).
-        let others = signature.split(separator: ";").map { part -> String in
-            if part.hasPrefix("vols="), volumes != nil { return "vols=none" }
-            if part.hasPrefix("docs="), documents != nil { return "docs=none" }
-            return String(part)
-        }.joined(separator: ";")
-        guard var phrases = SearchScopeSignature.describe(others, resources: resources, locale: locale),
-              !phrases.isEmpty else { return [] }
-        if ["text", "summ", "notes", "front"].allSatisfy({ parts[$0] == "1" }) {
-            phrases.removeFirst()
+        var phrases: [String]
+        if route == .meaning {
+            // What narrows no Meaning list, and so is in no key the log has for one: what became of front matter, which a
+            // Meaning search never finds, the retired subject tags, and an empty set of volumes.
+            for part in ["front", "edfront", "stags"] { parts[part] = nil }
+            if volumes != nil || parts["vols"] == "empty" { parts["vols"] = nil }
+            phrases = SearchScopeSignature.meaningFilterPhrases(parts, resources: resources, locale: locale)
+        } else {
+            let others = signature.split(separator: ";").map { part -> String in
+                if part.hasPrefix("vols="), volumes != nil { return "vols=none" }
+                if part.hasPrefix("docs="), documents != nil { return "docs=none" }
+                return String(part)
+            }.joined(separator: ";")
+            guard let described = SearchScopeSignature.describe(others, resources: resources, locale: locale),
+                  !described.isEmpty else { return [] }
+            phrases = described
+            if ["text", "summ", "notes", "front"].allSatisfy({ parts[$0] == "1" }) {
+                phrases.removeFirst()
+            }
         }
         if let volumes {
             phrases.append(CountCopy.phrase(
@@ -865,6 +887,10 @@ public struct ResultSetScope: Equatable, Sendable {
                 one: String(localized: "corpus.save.narrowing.volumes.one", defaultValue: "within %@ volume"),
                 many: String(localized: "corpus.save.narrowing.volumes %@", defaultValue: "within %@ volumes"),
                 locale: locale))
+        }
+        // After the filters, the volumes among them, and before the set, which was ranked and is no filter.
+        if route == .meaning, !phrases.isEmpty, let askedOf {
+            phrases.append(SearchScopeSignature.askedOfPhrase(askedOf, locale: locale))
         }
         if let documents {
             phrases.append(CountCopy.phrase(

@@ -129,6 +129,9 @@ public enum SearchLayerDirection: Equatable, Sendable {
 ///          sets aside with the list (``setAside``), read back as `historyAnchor` and `completedSearchAnchor` and
 ///          given by the app's initialiser of the same labels (`SearchLayering+App.swift`); `browseName(of:)`,
 ///          which reads the app's subject store, stays the app's
+///   1.6 — 2026-12-22 (row L170): ``wasFound(under:)`` tells a list found under one subject from one found without it,
+///          since the scope signature records the subject. The Mac's window put such a list back with no search once the
+///          subject had been cleared
 public struct PinnedResultBase: Sendable {
 
     /// What kind of list the base is, for the row that names it and the record.
@@ -668,16 +671,15 @@ extension PinnedResultBase {
         SearchScopeSignature.signature(for: parameters) == filterSignature
     }
 
-    /// Whether `parameters` filter a search at all: a topic, or anything the scope signature records away from its
-    /// default, a document set, a scope toggle off and a document type among them. The same set as
+    /// Whether `parameters` filter a search at all: anything the scope signature records away from its default, one
+    /// subject, a document set, a scope toggle off and a document type among them. The same set as
     /// `SearchViewModel.hasActiveFilters`, read from a parameter value, which the Mac's window holds and iPhone and
     /// iPad build from their fields.
     ///
     /// - Parameter parameters: The parameters.
     /// - Returns: Whether any filter is set.
     public static func setsAFilter(_ parameters: SearchParameters) -> Bool {
-        parameters.subjectRef != nil
-            || SearchScopeSignature.signature(for: parameters) != unfilteredSignature
+        SearchScopeSignature.signature(for: parameters) != unfilteredSignature
     }
 
     /// The scope signature of a search with no filter set.

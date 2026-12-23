@@ -315,7 +315,11 @@ public struct AnalyticsParameters: Sendable, Equatable, Codable, Hashable {
 ///          dictionary of its own, `yearVolumeOccurrenceCache`, keyed as the documents series is, where it
 ///          shared `yearVolumeFrequencyCache` under an `occ:` prefix that a documents query for a term spelt
 ///          with that prefix could meet; cleared with the others by `invalidateCache()`
-///   1.15 — 2026-12-23 (L176, the owner's answers 793 and 836): a page with no date counts in the first year its volume
+///   1.15 — 2026-12-22 (row L170, #2321): the documents a term matches come from the pipeline's
+///          `documentKeysMatching`, which lists a search's whole match, where they came from `FTS5Store`'s bare
+///          `MATCH`. So a phrase stops at the ends of a document's heading here as it does in Search. `makeQuery(from:)`
+///          is `makeExpression(from:)`
+///   1.16 — 2026-12-23 (L176, the owner's answers 793 and 836): a page with no date counts in the first year its volume
 ///          covers, which the host's catalogue gives (`init(fts5Store:pipeline:firstYears:)`), and no longer in the first
 ///          year of the volume's file name: `frus1969-76v37`, Energy Crisis, covers 1974–1980. And ``datedPeriods(volumeIds:)``,
 ///          the months and the days that hold documents, where a line by month or by day may stand at zero
@@ -461,7 +465,7 @@ public actor CorpusAnalyticsService {
         return keys
     }
 
-    /// Builds the FTS5 query for an analytics term using the **same** inline-syntax
+    /// Renders the MATCH expression for an analytics term using the **same** inline-syntax
     /// parser as the main Search box (`FTS5InlineQueryParser`).
     ///
     /// This is what keeps Corpus Analytics and Search in agreement: a quoted
@@ -482,16 +486,16 @@ public actor CorpusAnalyticsService {
     /// A query the parser approximates is charted as its expression, as Search runs it: `cold OR -korea`
     /// charts `cold`. Search's Query Inspector reports what was left out and this service has no such
     /// surface, which is why the Multiple words help text (`analytics.info.multiword.body.v3`) says so.
-    nonisolated private static func makeQuery(from term: String) -> FTS5Query? {
+    nonisolated private static func makeExpression(from term: String) -> String? {
         let parsed = FTS5InlineQueryParser.parseDetailed(term)
         guard let expression = parsed.expression else { return nil }
         // Refuse exact-word queries rather than answer a different question.
         //
         // `=word` is a POST-filter: the MATCH expression is the stem, and Search narrows the
         // matched rows afterwards with the `frus_exact_word` SQL function
-        // (`IndexingPipeline.swift`). This service goes straight to `FTS5Store.matchedDocumentKeys`,
-        // a bare MATCH with nowhere to apply that filter — so charting the expression would count
-        // every document containing the STEM. `=containment` would plot "containment", "contains"
+        // (`IndexingPipeline.swift`). This service asks for the expression's documents with no
+        // filter (`matchedKeys(_:in:)`), so charting the expression would count every document
+        // containing the STEM. `=containment` would plot "containment", "contains"
         // and "container" together, while the chart's own "View N documents" hand-off sends the
         // researcher to Search, which filters, and shows fewer. Two numbers for one query, both
         // presented as authoritative, differing by an amount nobody could predict.
@@ -501,14 +505,39 @@ public actor CorpusAnalyticsService {
         // chart becomes an argument. `nil` propagates to an explicit, explained empty state in
         // `AnalyticsView` — see `unsupportedExactTerms`.
         guard parsed.exactTerms.isEmpty else { return nil }
-        return FTS5Query(keywordExpression: expression)
+        return expression
+    }
+
+    /// The documents whose text `expression` matches, as Search finds them (#2321).
+    ///
+    /// They come from the statement that lists a search's whole match (`IndexingPipeline.documentKeysMatching`), asked
+    /// of the documents' text with no filter. So a phrase counts here where it counts in Search, and stops at the ends of
+    /// a document's heading in both. `FTS5Store.matchedDocumentKeys` answered this until then: a `MATCH` alone, which
+    /// can't know a document's heading, and which looked each document up in the index's largest table. For *government*
+    /// that took 0.75 s, and this takes 0.07.
+    ///
+    /// - Parameters:
+    ///   - expression: A MATCH expression (``makeExpression(from:)``).
+    ///   - volumeIds: The volumes to keep, or `nil` or none for every volume.
+    /// - Returns: The documents, each once.
+    private func matchedKeys(_ expression: String, in volumeIds: Set<String>?) async throws
+        -> [(documentId: String, volumeId: String)] {
+        let keys = try await pipeline.documentKeysMatching(corpusMatch: expression, userContentMatch: nil,
+                                                           filters: SearchSQLFilters())
+        let scope = volumeIds?.isEmpty == false ? volumeIds : nil
+        return keys.compactMap { key in
+            guard let slash = key.firstIndex(of: "/") else { return nil }
+            let volumeId = String(key[..<slash])
+            guard scope?.contains(volumeId) ?? true else { return nil }
+            return (documentId: String(key[key.index(after: slash)...]), volumeId: volumeId)
+        }
     }
 
     /// The words in `term` that Search would filter to the literal word, which this service cannot honour —
     /// one per word, in the spelling of its first applied mark.
     ///
     /// Only the marks that apply, as the parser decides them (`ParsedOperand.isExactApplied`, parser 6.5;
-    /// `ParsedQuery.exactTerms` names the words of exactly those operands, and ``makeQuery(from:)`` refuses on
+    /// `ParsedQuery.exactTerms` names the words of exactly those operands, and ``makeExpression(from:)`` refuses on
     /// the same list): a mark applies where every match must contain the word through a marked operand — a
     /// required mark, or a mark in every `OR` alternative, as in `=containment OR =containment alliance` —
     /// and then on every positive mark on that word (D4). Wherever a match need not contain it — when only
@@ -524,7 +553,7 @@ public actor CorpusAnalyticsService {
     /// refused and lists `Containment.`. The view prefixes each with `=`.
     ///
     /// Non-empty means every frequency function will return no data for `term`, by the deliberate
-    /// refusal in ``makeQuery(from:)``. Callers use this to explain the empty result instead of
+    /// refusal in ``makeExpression(from:)``. Callers use this to explain the empty result instead of
     /// showing a bare "No Results", which would read as "this word never appears" — the opposite of
     /// what an exact-word query with matches actually means.
     ///
@@ -545,11 +574,8 @@ public actor CorpusAnalyticsService {
     private func matchedDocsAndDates(term: String, volumeIds: Set<String>? = nil) async throws
         -> (keys: [(documentId: String, volumeId: String)], dates: [String: String])?
     {
-        guard let query = Self.makeQuery(from: term) else { return nil }
-        var keys = try await fts5Store.matchedDocumentKeys(query: query)
-        if let volumeIds, !volumeIds.isEmpty {
-            keys = keys.filter { volumeIds.contains($0.volumeId) }
-        }
+        guard let expression = Self.makeExpression(from: term) else { return nil }
+        let keys = try await matchedKeys(expression, in: volumeIds)
         let dates = try await resolvedDocumentDates()
         return (keys, dates)
     }
@@ -808,11 +834,8 @@ public actor CorpusAnalyticsService {
         let cacheKey = scopedCacheKey(term: term, volumeIds: volumeIds)
         if let cached = subseriesFrequencyCache[cacheKey] { return cached }
 
-        guard let query = Self.makeQuery(from: term) else { return [] }
-        var keys = try await fts5Store.matchedDocumentKeys(query: query)
-        if let volumeIds, !volumeIds.isEmpty {
-            keys = keys.filter { volumeIds.contains($0.volumeId) }
-        }
+        guard let expression = Self.makeExpression(from: term) else { return [] }
+        let keys = try await matchedKeys(expression, in: volumeIds)
 
         var counts: [String: Int] = [:]
         for key in keys {
@@ -845,11 +868,8 @@ public actor CorpusAnalyticsService {
         let cacheKey = scopedCacheKey(term: term, volumeIds: volumeIds)
         if let cached = volumeFrequencyCache[cacheKey] { return cached }
 
-        guard let query = Self.makeQuery(from: term) else { return [] }
-        var keys = try await fts5Store.matchedDocumentKeys(query: query)
-        if let volumeIds, !volumeIds.isEmpty {
-            keys = keys.filter { volumeIds.contains($0.volumeId) }
-        }
+        guard let expression = Self.makeExpression(from: term) else { return [] }
+        let keys = try await matchedKeys(expression, in: volumeIds)
 
         var counts: [String: Int] = [:]
         for key in keys {

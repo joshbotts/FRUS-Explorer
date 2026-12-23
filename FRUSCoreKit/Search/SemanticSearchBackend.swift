@@ -82,6 +82,8 @@ import Foundation
 ///         routes are unchanged; `MeaningSearchRunning`, the app's view models' seam, stays the app's. The
 ///         rendered expressions and ``hitLimit`` are `nonisolated`, so a host formats a trail's expression off the main
 ///         actor
+///   2.1 — 2026-12-22 (row L170, the owner's answer 833): ``Disclosure/filtersAskedOf``, how many of the closest matches a
+///         run's filters were applied to, which the search log says; a whole match's signature names its filters too
 @MainActor
 public struct SemanticSearchBackend {
 
@@ -218,6 +220,28 @@ public struct SemanticSearchBackend {
         /// before the filters are applied, so it is never part of ``filteredOut``.
         public var notIndexedHere: Int = 0
 
+        /// How many of the closest matches the filters were applied to, where the ranking held more than the run listed, or
+        /// `nil` where they were applied to every document ranked (the owner's answer 833).
+        ///
+        /// A run ranks first and filters after. Across the series, which always holds more than a list shows, that leaves
+        /// every document past the closest ``SemanticSearchBackend/hitLimit`` unasked. Inside a set it does so only where
+        /// more of the set's members were ranked than that: a set of 150 of which 80 have a vector was asked whole. The
+        /// number is the matches listed, which is fewer than the limit where few match files are on the device. The log says
+        /// it of a filtered search (`SearchScopeSignature.semanticSignature(for:route:askedOf:)`), whose count of 3 would
+        /// otherwise read as all there is.
+        public var filtersAskedOf: Int? = nil
+
+        /// ``filtersAskedOf`` by what a run did, and not by the size of the set it ranked inside.
+        ///
+        /// - Parameters:
+        ///   - listed: The matches its ranking listed, before the filters.
+        ///   - ranked: The documents it ranked, or `nil` for a search across the series, which holds more than any list shows.
+        /// - Returns: `listed` where the ranking held more, or `nil`: where it held no more, or listed nothing to filter.
+        static func filtersAskedOf(listed: Int, ranked: Int?) -> Int? {
+            guard listed > 0, (ranked ?? .max) > listed else { return nil }
+            return listed
+        }
+
         /// Members of the set that were scored, or `nil` for a run across the series: the set less
         /// its members without a vector and those without their match file. It is the number
         /// ranked, not the number listed, which the list's length and the other filters cut.
@@ -237,9 +261,10 @@ public struct SemanticSearchBackend {
         ///   - rankedWithin: The size of the set ranked inside, or `nil` for the whole series.
         ///   - withoutVector: Members of that set with no vector.
         ///   - notIndexedHere: Ranked hits in indexed volumes that the index holds no row for.
+        ///   - filtersAskedOf: How many of the closest matches the filters were applied to, where the ranking held more.
         public init(unscoredCandidates: Int, unscoredVolumes: Int, downloadingVolumes: Int, filtersApplied: Bool,
                     filteredOut: Int, beyondUncheckedByFilters: Bool, rankedWithin: Int? = nil,
-                    withoutVector: Int = 0, notIndexedHere: Int = 0) {
+                    withoutVector: Int = 0, notIndexedHere: Int = 0, filtersAskedOf: Int? = nil) {
             self.unscoredCandidates = unscoredCandidates
             self.unscoredVolumes = unscoredVolumes
             self.downloadingVolumes = downloadingVolumes
@@ -249,6 +274,7 @@ public struct SemanticSearchBackend {
             self.rankedWithin = rankedWithin
             self.withoutVector = withoutVector
             self.notIndexedHere = notIndexedHere
+            self.filtersAskedOf = filtersAskedOf
         }
     }
 
@@ -281,8 +307,8 @@ public struct SemanticSearchBackend {
         public var matchKeys: [String]
         /// What the header and a capture say of the ranking.
         public var ranking: WholeMatchRanking
-        /// The trail's signature of the documents the ranking ranked inside
-        /// (`SearchScopeSignature.semanticSignature(rankingInside:)`), made with the set.
+        /// The trail's signature of the documents the ranking ranked inside, and of the filters that narrowed them
+        /// (`SearchScopeSignature.semanticSignature(rankingInside:filteredBy:)`), made with the set.
         public var setSignature: String
 
         /// Creates an outcome of a ranking of a whole match.
@@ -395,19 +421,18 @@ public struct SemanticSearchBackend {
                 isDownloadable: entry?.downloadUrl != nil)
         }
 
-        return Outcome(
-            results: results,
-            beyondLibrary: beyond,
-            disclosure: Disclosure(
-                unscoredCandidates: searched.unscoredCandidates,
-                unscoredVolumes: searched.unscoredVolumes,
-                downloadingVolumes: searched.downloadingVolumes,
-                filtersApplied: filterKeys != nil,
-                filteredOut: filteredOut,
-                beyondUncheckedByFilters: filterKeys != nil && !beyond.isEmpty,
-                rankedWithin: searched.rankedWithin,
-                withoutVector: searched.withoutVector,
-                notIndexedHere: notIndexedHere))
+        var disclosure = Disclosure(
+            unscoredCandidates: searched.unscoredCandidates,
+            unscoredVolumes: searched.unscoredVolumes,
+            downloadingVolumes: searched.downloadingVolumes,
+            filtersApplied: filterKeys != nil,
+            filteredOut: filteredOut,
+            beyondUncheckedByFilters: filterKeys != nil && !beyond.isEmpty,
+            rankedWithin: searched.rankedWithin,
+            withoutVector: searched.withoutVector,
+            notIndexedHere: notIndexedHere)
+        disclosure.filtersAskedOf = Disclosure.filtersAskedOf(listed: searched.hits.count, ranked: disclosure.rankedCount)
+        return Outcome(results: results, beyondLibrary: beyond, disclosure: disclosure)
     }
 
     /// Ranks a held list by a question (#1577 lane 4): every member closest first, then the members
@@ -545,7 +570,8 @@ public struct SemanticSearchBackend {
             try Task.checkCancellation()
             return WholeMatchSet(keys: set, filteredOut: inside.count - set.count,
                                  admitted: LayeredResultComposer.admittedMembers(members, of: set),
-                                 signature: SearchScopeSignature.semanticSignature(rankingInside: set))
+                                 signature: SearchScopeSignature.semanticSignature(rankingInside: set,
+                                                                                   filteredBy: parameters))
         }
         let prepared = try await withTaskCancellationHandler {
             try await setWork.value
@@ -622,7 +648,7 @@ public struct SemanticSearchBackend {
         let filteredOut: Int
         /// The held list's members in the set.
         let admitted: Set<String>
-        /// `SearchScopeSignature.semanticSignature(rankingInside:)` of the set.
+        /// `SearchScopeSignature.semanticSignature(rankingInside:filteredBy:)` of the set.
         let signature: String
     }
 }

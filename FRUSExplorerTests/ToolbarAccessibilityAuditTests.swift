@@ -6290,9 +6290,15 @@ struct ChipHeadingSourceTests {
 /// collection export sheet's *Paper size* and *Format*, whose lines are the sheet's dimensions and what the format is
 /// for. Every test passed, since none read an open menu's second lines, and a picture of the menu found it.
 ///
+/// A menu's own label loses a text in the same way on the Mac, in the borderless style alone: the closed control draws
+/// the label's first text and one of its images (macOS 27.3). So the Search window's **Type** and **Front matter**
+/// filters, whose label was their name and their value, showed "Type" with *Documents only* chosen, from M-4 to 1.1.
+/// VoiceOver was given the value all along, so nothing read by accessibility showed it. A picture of the window did, on
+/// 2026-12-22 (row L170, the owner's answer 846).
+///
 /// ## The rules
 /// Every Swift file under `FRUSExplorer/` is read with comments and string literals blanked and every `#if` branch
-/// kept; the kit draws no view.
+/// kept, but for the fourth rule, which reads the Mac's; the kit draws no view.
 /// 1. A `Label`'s title, written as a closure with `icon:` after it or as the `title:` argument, may hold one `Text` at
 ///    a time: a stack is one view, so its texts are not counted, and of an `if` and its `else` only the branch with more
 ///    is.
@@ -6301,6 +6307,9 @@ struct ChipHeadingSourceTests {
 /// 3. A `Picker` in the menu style whose options are buttons names its own closed value (`currentValueLabel:`). The
 ///    Mac's closed control draws the chosen option's own view, so without it the reader sees a button inside the control
 ///    (macOS 27.3); a stack of two lines ran out of it above and below.
+/// 4. The label of a `Menu` in the borderless style holds one text, wherever it stands in the label, a function or a
+///    property of the same file that the label calls included. Two things to say are one `Text` made of two:
+///    `Text("\(Text(name).foregroundStyle(.secondary)) \(Text(value))")`. The other styles draw a label whole.
 ///
 /// ## What it cannot see
 /// - Whether a label is in a menu. It holds every title to the first rule: a text under a name is a stack's to place
@@ -6309,10 +6318,12 @@ struct ChipHeadingSourceTests {
 ///   whole, and none is written so; one that is needs an exception here, with its reason.
 /// - An item written in a property or a view of its own, outside the menu's braces.
 /// - A second line that is not written as `Text(`, such as a view of the app's own.
+/// - A borderless menu's label that is built in another file, and a style set on a view that holds the menu.
 /// - A `switch` as a choice between texts. No title holds one.
 ///
 /// Version history:
 ///   1.0 — row L169 (2026-12-22): initial implementation
+///   1.1 — row L170 (2026-12-23): the fourth rule
 @Suite("A menu's second line stands beside the name (row L169)")
 struct MenuSecondLineAuditTests {
 
@@ -6384,6 +6395,23 @@ struct MenuSecondLineAuditTests {
         return (read, findings, unnamed)
     }
 
+    /// Reads the label of every `Menu` that the Mac draws in the borderless style, written in `source`.
+    ///
+    /// - Returns: How many were read, and the ones that hold more than one text, of which such a menu draws the first.
+    static func scanBorderlessLabels(_ source: String, path: String) -> (read: Int, findings: [Finding]) {
+        let code = MaskedSwift(source).compiled(for: .macOS).code
+        var read = 0
+        var findings: [Finding] = []
+        for offset in code.wordOffsets("Menu") {
+            guard let menu = code.call(named: "Menu", at: offset), code.isBorderless(menu),
+                  let label = menu.labelledClosures.first(where: { $0.label == "label" })?.range else { continue }
+            read += 1
+            let texts = code.textsInAll(of: label)
+            if texts > 1 { findings.append(Finding(path: path, line: code.line(at: offset), texts: texts)) }
+        }
+        return (read, findings)
+    }
+
     /// Every Swift file of the app, by its path under `FRUSExplorer/`, with its text.
     private static func appSources() throws -> [(path: String, text: String)] {
         try FileManager.default.subpathsOfDirectory(atPath: sourceRoot.path)
@@ -6446,6 +6474,29 @@ struct MenuSecondLineAuditTests {
             option's name:
 
             \(unnamed.joined(separator: "\n"))
+            """))
+    }
+
+    /// Every borderless menu's label on the Mac.
+    @Test("No borderless menu's label holds two Texts: the Mac draws the first alone")
+    func noBorderlessLabelHoldsTwoTexts() throws {
+        var read: [String] = []
+        var findings: [Finding] = []
+        for file in try Self.appSources() {
+            let found = Self.scanBorderlessLabels(file.text, path: file.path)
+            read += Array(repeating: file.path, count: found.read)
+            findings += found.findings
+        }
+        // Anti-vacuity, in the test it guards. Measured 2026-12-23: eight, three of them the Search window's.
+        print("[MenuSecondLine] \(read.count) borderless menus on the Mac, more than one text in \(findings.count)")
+        #expect(read.count >= 6, "Found only \(read.count) borderless menus: \(read)")
+        #expect(read.count { $0 == "FRUSExplorer/App/SearchSheet.swift" } >= 3, "the Search window's filters were not read: \(read)")
+        #expect(findings.isEmpty, Comment(rawValue: """
+            A borderless menu's label holds more than one text, and the Mac draws the first alone, so no reader sees the \
+            rest. Make them one, as MacSearchWindowView.filterTokenBody does: \
+            Text("\\(Text(name).foregroundStyle(.secondary)) \\(Text(value))")
+
+            \(findings.map(\.description).joined(separator: "\n"))
             """))
     }
 
@@ -6561,6 +6612,67 @@ struct MenuSecondLineAuditTests {
                     source: "Picker(selection: $x, content: { VStack { Text(a); Text(b) }.tag(1) }, label: { Text(c) })", stacks: [2]),
     ]
 
+    /// A fixture: a menu's source, how many borderless labels the scan must read, and how many texts it must find in
+    /// each that holds more than one.
+    struct LabelFixture: Sendable, CustomTestStringConvertible {
+        let name: String
+        let source: String
+        var read = 1
+        let texts: [Int]
+        var testDescription: String { name }
+    }
+
+    static let labelFixtures: [LabelFixture] = [
+        LabelFixture(name: "the name and the value in a function of the file, as the two filters had them",
+                     source: """
+                         private func editor(_ token: Token) -> some View {
+                             Menu { items(for: token) } label: { tokenBody(token) }
+                             .menuStyle(.borderlessButton)
+                             .menuIndicator(.hidden)
+                         }
+                         private func tokenBody(_ token: Token) -> some View {
+                             HStack(spacing: 4) {
+                                 Text(token.name).foregroundStyle(.secondary)
+                                 Text(token.value)
+                                 if opens { Image(systemName: "chevron.down") }
+                             }
+                         }
+                         """, texts: [2]),
+        LabelFixture(name: "the same as one text",
+                     source: """
+                         var editor: some View { Menu { items } label: { tokenBody }.menuStyle(.borderlessButton) }
+                         var tokenBody: some View {
+                             HStack { Text("\\(Text(token.name).foregroundStyle(.secondary)) \\(Text(token.value))"); Image(systemName: "chevron.down") }
+                         }
+                         """, texts: []),
+        LabelFixture(name: "a stack in the label itself",
+                     source: "Menu { items } label: { VStack { Text(a); Text(b) } }.fixedSize().menuStyle(.borderlessButton)", texts: [2]),
+        LabelFixture(name: "a text beside a label",
+                     source: "Menu { items } label: { Label(a, systemImage: b); Text(c) }.menuStyle(.borderlessButton)", texts: [2]),
+        LabelFixture(name: "a label with an image, and a text with one",
+                     source: """
+                         Menu { items } label: { Label(a, systemImage: b) }.menuStyle(.borderlessButton)
+                         Menu { items } label: { HStack { Image(systemName: a); Text(b) }.padding(9) }.menuStyle(.borderlessButton)
+                         """, read: 2, texts: []),
+        LabelFixture(name: "the style set where the property is used",
+                     source: """
+                         @State private var isOpen = false
+                         private var adds: some View { Menu { items } label: { HStack { Text(a); Text(b) } } }
+                         var body: some View { HStack { adds.menuStyle(.borderlessButton) } }
+                         """, texts: [2]),
+        LabelFixture(name: "another style draws its label whole",
+                     source: "Menu { items } label: { HStack { Text(a); Text(b) } }.menuStyle(.button).buttonStyle(.plain)", read: 0, texts: []),
+        LabelFixture(name: "a menu the Mac does not compile",
+                     source: "#if os(iOS)\nMenu { items } label: { HStack { Text(a); Text(b) } }.menuStyle(.borderlessButton)\n#endif", read: 0, texts: []),
+    ]
+
+    @Test("The scan counts the texts a borderless menu's label holds", arguments: labelFixtures)
+    func scanReadsBorderlessLabels(_ fixture: LabelFixture) {
+        let found = Self.scanBorderlessLabels(fixture.source, path: "F.swift")
+        #expect(found.read == fixture.read, "\(fixture.name): the scan read \(found.read) labels")
+        #expect(found.findings.map(\.texts) == fixture.texts, "\(fixture.name): the scan found \(found.findings)")
+    }
+
     @Test("The scan finds the stacks of texts in a menu, and the menu pickers whose closed value has no name",
           arguments: menuFixtures)
     func scanReadsMenus(_ fixture: MenuFixture) {
@@ -6631,6 +6743,45 @@ extension MaskedSwift {
             }
         }
         return count
+    }
+
+    /// The file's properties and functions that give a view, by name, with their braces.
+    private func viewDeclarations() -> [(name: String, body: Range<Int>)] {
+        ["var", "func"].flatMap { keyword in
+            wordOffsets(keyword).compactMap { offset -> (name: String, body: Range<Int>)? in
+                guard let name = identifier(at: skipBlanks(from: offset + keyword.utf8.count), before: bytes.count) else { return nil }
+                var brace = name.upperBound
+                while brace < bytes.count, bytes[brace] != ASCII.openBrace {
+                    if bytes[brace] == ASCII.openParen, let close = closing(brace) { brace = close } else { brace += 1 }
+                }
+                // A stored property has no braces, and the next ones are another declaration's.
+                let type = name.upperBound..<brace
+                guard brace < bytes.count, text(type).contains("some View"), wordOffsets("var", in: type).isEmpty,
+                      wordOffsets("func", in: type).isEmpty, let close = closing(brace) else { return nil }
+                return (text(name), brace..<close)
+            }
+        }
+    }
+
+    /// Whether `menu` is drawn in the borderless style, by a modifier of its own or by one on the property that holds it.
+    func isBorderless(_ menu: Call) -> Bool {
+        func isStyled(after end: Int) -> Bool {
+            modifierChain(after: end).contains { $0.name == "menuStyle" && text($0.arguments ?? 0..<0).lowercased().contains("borderlessbutton") }
+        }
+        if isStyled(after: menu.end) { return true }
+        return viewDeclarations().filter { $0.body.contains(menu.start) }.contains { holder in
+            wordOffsets(holder.name).contains { !holder.body.contains($0) && isStyled(after: $0 + holder.name.utf8.count) }
+        }
+    }
+
+    /// How many texts the code in `range` holds when nothing keeps a stack's together: a stack's own count, a `Label`
+    /// given as words is one, and what a property or a function of this file adds counts where the code names it.
+    func textsInAll(of range: Range<Int>, depth: Int = 0) -> Int {
+        let stacked = stacks(in: range).map { textsSideBySide(in: $0.content) }.reduce(0, +)
+        let labels = wordOffsets("Label", in: range).count { call(named: "Label", at: $0)?.trailingClosure == nil }
+        guard depth < 3 else { return textsSideBySide(in: range) + stacked + labels }
+        let named = viewDeclarations().filter { !$0.body.overlaps(range) && !wordOffsets($0.name, in: range).isEmpty }
+        return textsSideBySide(in: range) + stacked + labels + named.map { textsInAll(of: $0.body, depth: depth + 1) }.reduce(0, +)
     }
 
     /// The blocks of an `if`, each `else if`'s and the `else`'s, braces included, from just past the `if`.

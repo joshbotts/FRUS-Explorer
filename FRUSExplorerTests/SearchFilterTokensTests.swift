@@ -7,6 +7,7 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import Foundation
+import SwiftUI
 import Testing
 @testable import FRUSExplorer
 
@@ -225,9 +226,80 @@ struct SearchFilterTokensTests {
         }
     }
 
-    @Test("the type token names the value, never the default's label")
-    func typeValueLabels() {
-        #expect(SearchFilterTokens.typeValueLabel(.documentsOnly) == "Primary documents")
-        #expect(SearchFilterTokens.typeValueLabel(.editorialNotesOnly) == "Editorial notes")
+    /// One set of names for one choice (the owner's answers 822 and 832). The Mac had names of its own until 1.1.1, and a
+    /// chip on iPhone and iPad said *Documents*, which is a row in Facets.
+    @Test("The type token, the chip and Filters give a choice of document type one name")
+    @MainActor func typeNames() async throws {
+        #expect(DocumentTypeFilter.all.searchName == "All")
+        #expect(DocumentTypeFilter.documentsOnly.searchName == "Documents only")
+        #expect(DocumentTypeFilter.editorialNotesOnly.searchName == "Editorial notes only")
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let vm = SearchViewModel(searchService: fixture.service)
+        for choice in [DocumentTypeFilter.documentsOnly, .editorialNotesOnly] {
+            let token = SearchFilterTokens.tokens(parameters: SearchParameters(documentTypeFilter: choice), labels: .init())
+            #expect(token == [SearchFilterToken(field: .type, value: choice.searchName)])
+            vm.documentTypeFilter = choice
+            #expect(vm.activeNarrowings.map(\.label) == [choice.searchName])
+        }
+        #expect(SearchFilterTokens.tokens(parameters: SearchParameters(), labels: .init()).isEmpty, "the default is no token")
+    }
+
+    /// Until 1.1.1 Settings had a third set of names, *Documents & Editorial Notes* and *Primary Documents Only* among them,
+    /// and said nothing of front matter.
+    @Test("Settings gives the default document type Search's names in its own capitals, and says what Documents Only leaves out")
+    func settingsNames() throws {
+        let choices = [DocumentTypeFilter.all, .documentsOnly, .editorialNotesOnly]
+        #expect(choices.map(\.settingsName) == ["All", "Documents Only", "Editorial Notes Only"])
+        #expect(choices.map { $0.settingsName.lowercased() } == choices.map { $0.searchName.lowercased() })
+        #expect(DocumentTypeFilter.documentsOnlySettingsNote.lowercased() == DocumentTypeFilter.documentsOnlyNote.lowercased())
+        // What the pane draws and stores: these names, this sentence, and the values that Search reads back.
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer/Settings/SettingsView.swift")
+        let pane = try String(contentsOf: url, encoding: .utf8)
+        #expect(pane.contains("Text(choice.settingsName).tag(choice.rawValue)"))
+        #expect(pane.contains("Text(DocumentTypeFilter.documentsOnlySettingsNote)"))
+        #expect(choices.map(\.rawValue) == ["all", "documentsOnly", "editorialNotesOnly"])
     }
 }
+
+#if os(iOS)
+// MARK: - NarrowingChipLabelTests
+
+/// The ✕ on a filter's chip keeps its size beside the words at every text size (the owner's answer 860).
+///
+/// ## The defect it stops
+/// The ✕ was 8 points whatever the text size, so at the largest the words of *Narrowed by* grew more than threefold and the ✕
+/// beside them stayed a speck.
+///
+/// ## What it measures
+/// The chip's width less its words' own, which leaves the ✕ and 19 points that don't grow: the gap before it and the
+/// chip's margins. That is compared with how tall the same words are, at each size and at the usual one.
+///
+/// Version history:
+///   1.0 — 2026-12-23: L170
+@Suite("The ✕ on a filter's chip grows with its words (L170)") @MainActor
+struct NarrowingChipLabelTests {
+
+    /// How big `view` is at `size` with all the room it wants.
+    private static func extent(of view: some View, at size: DynamicTypeSize) -> CGSize {
+        UIHostingController(rootView: view.dynamicTypeSize(size)).sizeThatFits(in: CGSize(width: 5_000, height: 1_000))
+    }
+
+    /// How wide the chip's ✕ is at `size`, and how tall its words are.
+    private static func cross(at size: DynamicTypeSize) -> (width: CGFloat, words: CGFloat) {
+        let text = "Oct 16, 1962 – Oct 28, 1962", words = extent(of: Text(text).font(.caption), at: size)
+        return (extent(of: NarrowingChipLabel(text: text), at: size).width - words.width - 19, words.height)
+    }
+
+    @Test("At every text size the ✕ is as big beside its words as it is at the usual one", arguments: DynamicTypeSize.allCases)
+    func theCrossGrowsWithTheWords(_ size: DynamicTypeSize) throws {
+        let usual = Self.cross(at: .large), here = Self.cross(at: size)
+        #expect((6...12).contains(usual.width), "at the usual size the ✕ is \(usual.width) points wide")
+        let grown = here.width / usual.width, words = here.words / usual.words
+        // Where the words didn't grow, a ✕ of one size would pass.
+        if size == .accessibility5 { try #require(words > 2.5, "precondition: the largest words are only \(words) times as tall") }
+        #expect(abs(grown / words - 1) < 0.2, "the words are \(words) times as tall, and the ✕ \(grown) times as wide")
+    }
+}
+#endif

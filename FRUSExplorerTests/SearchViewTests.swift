@@ -681,6 +681,39 @@ struct SearchDateFilterZoneTests {
         vm.activeNarrowings.first { $0.id == "date" }?.label
     }
 
+    /// What the chip reads for the days from `first` to `last`: each in words, in the test host's region.
+    private static func chip(_ first: String, _ last: String) -> String {
+        WordCloudScope.dateRangeTitle(startISO: first, endISO: last)
+    }
+
+    // MARK: The chip's words (row L170, the owner's answer 849)
+
+    /// The chip printed the days as they are stored, "1962-10-16 to 1962-10-28", and one day twice. The words themselves
+    /// are `DateRangeTitleTests`', in the kit.
+    @Test("The date chip names its days in words, and one day once")
+    func theChipReadsAsDates() throws {
+        let (dir, vm) = try makeViewModel(in: .current)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        vm.applyParameters(SearchParameters(dateRange: DateRange(earliest: "1962-10-16", latest: "1962-10-28")))
+        let range = try #require(dateChip(vm))
+        #expect(range == Self.chip("1962-10-16", "1962-10-28") && !range.contains("1962-10"), "\(range)")
+        vm.applyParameters(SearchParameters(dateRange: DateRange(earliest: "1962-10-22", latest: "1962-10-22")))
+        let day = try #require(dateChip(vm))
+        #expect(day == Self.chip("1962-10-22", "1962-10-22") && !day.contains("–") && !day.contains("1962-10"), "\(day)")
+    }
+
+    /// Read in the source, since this target runs no Mac code: the Mac's filter joined the stored days with a dash.
+    @Test("The Mac's date filter is written by the same function")
+    func theMacsFilterReadsTheSame() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer/App/MacSearchViewModel.swift")
+        let source = try String(contentsOf: url, encoding: .utf8)
+        let start = try #require(source.range(of: "var dateRangeLabel: String? {"), "the Mac's label has moved")
+        let end = try #require(source.range(of: "\n    }\n", range: start.upperBound..<source.endIndex))
+        let body = source[start.upperBound..<end.lowerBound]
+        #expect(body.contains("return WordCloudScope.dateRangeTitle(startISO: first, endISO: last)"), "\(body)")
+    }
+
     // MARK: The two conversions
 
     @Test("A day read in a zone is the day a picker there shows, and is written back as itself", arguments: zones)
@@ -738,7 +771,7 @@ struct SearchDateFilterZoneTests {
         #expect(Self.shownDay(vm.dateRangeStart, in: zone) == "1962-10-01", "From shows another day in \(zoneID)")
         #expect(Self.shownDay(vm.dateRangeEnd, in: zone) == "1962-10-31", "To shows another day in \(zoneID)")
         #expect(vm.searchParameters.dateRange == handed)
-        #expect(dateChip(vm) == "1962-10-01 to 1962-10-31")
+        #expect(dateChip(vm) == Self.chip("1962-10-01", "1962-10-31"))
     }
 
     @Test("A saved search's two days come back to the pickers as they were saved", arguments: zones)
@@ -780,7 +813,7 @@ struct SearchDateFilterZoneTests {
             vm.dateRangeStart = try Self.date(1962, 10, 5, at: hour, minute, in: zone)
             #expect(vm.searchParameters.dateRange?.earliest == "1962-10-05",
                     "5 October at \(hour):\(minute) in \(zoneID) is searched as another day")
-            #expect(dateChip(vm) == "1962-10-05 to 1962-10-31")
+            #expect(dateChip(vm) == Self.chip("1962-10-05", "1962-10-31"))
         }
     }
 
@@ -814,7 +847,7 @@ struct SearchDateFilterZoneTests {
             vm.applyProjectDefaults(project)
         }
         #expect(vm.searchParameters.dateRange == DateRange(earliest: "1861-01-01", latest: "1992-12-31"))
-        #expect(dateChip(vm) == "1861-01-01 to 1992-12-31")
+        #expect(dateChip(vm) == Self.chip("1861-01-01", "1992-12-31"))
     }
 
     // MARK: Code's sets of the days make the pickers again (L73)
@@ -950,7 +983,7 @@ struct SearchDateFilterZoneTests {
             // What `.autoupdatingCurrent` does when the device's zone changes: the same view model reads in the new one.
             vm.dateRangeTimeZone = to
             let pick = "picked at \(hour):\(minute) in \(fromID), read in \(toID)"
-            #expect(dateChip(vm) == "1962-10-22 to 1962-10-31", "the chip, \(pick)")
+            #expect(dateChip(vm) == Self.chip("1962-10-22", "1962-10-31"), "the chip, \(pick)")
             #expect(vm.searchParameters.dateRange == DateRange(earliest: "1962-10-22", latest: "1962-10-31"),
                     "the search, \(pick)")
             #expect(vm.dateRangeDays == DateRange(earliest: "1962-10-22", latest: "1962-10-31"),
@@ -959,7 +992,7 @@ struct SearchDateFilterZoneTests {
             #expect(Self.shownDay(vm.dateRangeEnd, in: to) == "1962-10-31", "To, \(pick)")
             // A pick in the new zone is written as the day the picker there shows.
             vm.dateRangeStart = try Self.date(1962, 10, 5, at: hour, minute, in: to)
-            #expect(dateChip(vm) == "1962-10-05 to 1962-10-31", "a pick after the change, at \(hour):\(minute) in \(toID)")
+            #expect(dateChip(vm) == Self.chip("1962-10-05", "1962-10-31"), "a pick after the change, at \(hour):\(minute) in \(toID)")
         }
     }
 
@@ -972,7 +1005,7 @@ struct SearchDateFilterZoneTests {
         let handed = DateRange(earliest: "1962-10-01", latest: "1962-10-31")
         vm.applyParameters(SearchParameters(dateRange: handed))
         vm.dateRangeTimeZone = to
-        #expect(dateChip(vm) == "1962-10-01 to 1962-10-31", "a hand-off in \(fromID), read in \(toID)")
+        #expect(dateChip(vm) == Self.chip("1962-10-01", "1962-10-31"), "a hand-off in \(fromID), read in \(toID)")
         #expect(vm.searchParameters.dateRange == handed, "a hand-off in \(fromID), searched in \(toID)")
         #expect(Self.shownDay(vm.dateRangeStart, in: to) == "1962-10-01", "From, a hand-off in \(fromID), in \(toID)")
         #expect(Self.shownDay(vm.dateRangeEnd, in: to) == "1962-10-31", "To, a hand-off in \(fromID), in \(toID)")
@@ -1026,7 +1059,7 @@ struct SearchDateFilterZoneTests {
             let saved = SavedSearch(name: "Cuba", parameters: vm.searchParameters)
             #expect(saved.searchParameters.dateRange == picked, "the saved search, \(pick)")
             recalled.applyParameters(saved.searchParameters)
-            #expect(dateChip(recalled) == "1962-10-22 to 1962-10-31", "the recalled search's chip, \(pick)")
+            #expect(dateChip(recalled) == Self.chip("1962-10-22", "1962-10-31"), "the recalled search's chip, \(pick)")
             #expect(Self.shownDay(recalled.dateRangeStart, in: to) == "1962-10-22", "the recalled From, \(pick)")
         }
     }
@@ -1085,7 +1118,7 @@ struct SearchDateFilterZoneTests {
         vm.deviceTimeZoneChanged()
         #expect(vm.dateRangeRevision == revision + 1, "the pickers are not made again")
         #expect(vm.dateRangeDays == DateRange(earliest: "1962-10-22", latest: "1962-10-31"))
-        #expect(dateChip(vm) == "1962-10-22 to 1962-10-31")
+        #expect(dateChip(vm) == Self.chip("1962-10-22", "1962-10-31"))
         #expect(vm.advancedFilterSignature == signature, "a change of zone gave the Mac's Search window a filter to apply")
         #expect(Self.shownDay(vm.dateRangeStart, in: to) == "1962-10-22")
         #expect(Self.shownDay(vm.dateRangeEnd, in: to) == "1962-10-31")
@@ -1106,7 +1139,7 @@ struct SearchDateFilterZoneTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         vm.applyParameters(SearchParameters(dateRange: skipped))
         #expect(vm.searchParameters.dateRange == skipped, "a hand-off in Samoa")
-        #expect(dateChip(vm) == "2011-12-30 to 2011-12-30")
+        #expect(dateChip(vm) == Self.chip("2011-12-30", "2011-12-30"))
         #expect(vm.dateRangeStart == firstMomentInGMT)
         #expect(vm.dateRangeEnd == firstMomentInGMT)
         // The day picked in New York, where it has its moments, and read in Samoa.

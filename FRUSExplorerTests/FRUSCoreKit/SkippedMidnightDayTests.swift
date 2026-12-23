@@ -231,6 +231,47 @@ struct WordCloudDateRangeSkippedMidnightTests {
     }
 }
 
+// MARK: - DateRangeTitleTests
+
+/// A range of days in words, as a word cloud's title and Search's date filter write it (row L170, the owner's answer
+/// 849).
+///
+/// Until then Search's filter printed the days as they are stored, "1962-10-16 to 1962-10-28" on iPhone and iPad and
+/// "1962-10-16 – 1962-10-28" on the Mac, and a range of one day was said twice there and in a word cloud's title.
+///
+/// Version history:
+///   1.0 — row L170 (2026-12-23): initial implementation
+@Suite("A range of days in words, and one day once (row L170)")
+struct DateRangeTitleTests {
+
+    /// A range, the region that writes it, and what it reads.
+    struct Example: Sendable, CustomTestStringConvertible {
+        let region: String
+        let first: String
+        let last: String
+        let title: String
+        var testDescription: String { "\(first) to \(last) in \(region)" }
+    }
+
+    static let examples: [Example] = [
+        Example(region: "en_US", first: "1962-10-16", last: "1962-10-28", title: "Oct 16, 1962 – Oct 28, 1962"),
+        Example(region: "en_US", first: "1962-10-22", last: "1962-10-22", title: "Oct 22, 1962"),
+        Example(region: "en_US", first: "1861-01-01", last: "1992-12-31", title: "Jan 1, 1861 – Dec 31, 1992"),
+        // A region that writes the day first.
+        Example(region: "en_GB", first: "1962-10-16", last: "1962-10-28", title: "16 Oct 1962 – 28 Oct 1962"),
+        Example(region: "en_GB", first: "1962-10-22", last: "1962-10-22", title: "22 Oct 1962"),
+    ]
+
+    @Test("The two days as the region writes them, one day once, and the same days in every zone", arguments: examples)
+    func theDaysInWords(_ example: Example) throws {
+        for zoneID in ["America/New_York", "UTC", "Asia/Tokyo", "Pacific/Kiritimati"] {
+            let zone = try #require(TimeZone(identifier: zoneID))
+            #expect(WordCloudScope.dateRangeTitle(startISO: example.first, endISO: example.last, in: zone,
+                                                  locale: Locale(identifier: example.region)) == example.title, "\(zoneID)")
+        }
+    }
+}
+
 // MARK: - VolumeRangeLabelSkippedMidnightTests
 
 /// A volume's date range in words, on a day whose midnight a change of clocks skips (#2046).

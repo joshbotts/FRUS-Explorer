@@ -554,6 +554,8 @@
 ///          1945.` searched cold, and nothing said so. RESULTS MOVE for a query that holds such a word, which now runs:
 ///          `1,000`, `3.5` and `1961-1963` are phrases of their parts, as `co-operate` is, and `12″ guns` searches 12
 ///          and guns, as `12" guns` did. A word of marks alone is dropped as before.
+///   6.11 — 2026-12-22 (row L170, #2321): `indexWords(of:)`, a term's words as the tokenizer divides it, for
+///          ``FTS5MatchExpression``. Nothing it parses or renders changed
 public enum FTS5InlineQueryParser {
 
     // MARK: - Public Interface
@@ -2017,6 +2019,14 @@ public enum FTS5InlineQueryParser {
         while let first = characters.first, !isTokenCharacter(first) { characters = characters.dropFirst() }
         while let last = characters.last, !isTokenCharacter(last) { characters = characters.dropLast() }
         return characters.isEmpty ? term : String(characters)
+    }
+
+    /// `term`'s words as the tokenizer divides it: the runs of the characters it keeps (#2321). `co-operate` is `co` and
+    /// `operate`, and `U.S.S.R.` is four letters.
+    ///
+    /// Each is as `term` writes it, since the tokenizer folds its case and accents wherever it is quoted.
+    static func indexWords(of term: String) -> [String] {
+        term.split(whereSeparator: { !isTokenCharacter($0) }).map(String.init)
     }
 
     /// Whether the tokenizer keeps `character` in a word: a letter, a number or a private-use character, the

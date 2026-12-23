@@ -373,6 +373,8 @@ struct SummaryBlockView: View {
 ///          title (`ICloudAccountCopy.title`), where it read "Not Signed In"
 ///   1.6 — 2026-12-23 (row L172, the owner's answer 857): after a queue of several volumes the line names the queue,
 ///          and a volume that finishes within the last one's six seconds keeps its line
+///   1.7 — L170 (the owner's answer 860): the sync popover grows while the Sync Log is on it, so that the log and both of its
+///          buttons show. It kept the explanation's height, which cut the log to one line
 struct StatusBarView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.openWindow) private var openWindow
@@ -381,6 +383,8 @@ struct StatusBarView: View {
     @State private var showsSyncErrorDetail = false
     /// Whether the stopped-sync popover is showing (#1531).
     @State private var showsSyncStoppedDetail = false
+    /// Whether the Sync Log is on whichever of those two popovers is open.
+    @State private var popoverShowsSyncLog = false
 
     var body: some View {
         HStack(spacing: 16) {
@@ -766,8 +770,10 @@ struct StatusBarView: View {
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
                 NavigationLink {
-                    SyncDiagnosticsView()
+                    SyncDiagnosticsView(logHeight: 250)
                         .environment(appState)
+                        .onAppear { popoverShowsSyncLog = true }
+                        .onDisappear { popoverShowsSyncLog = false }
                 } label: {
                     Label(String(localized: "statusBar.sync.error.diagnostics",
                                  defaultValue: "Open Sync Log"),
@@ -776,7 +782,9 @@ struct StatusBarView: View {
             }
             .padding()
         }
-        .frame(minWidth: 280, maxWidth: 360, minHeight: 160)
+        // The Sync Log scrolls, so it has no height of its own to give the popover, and would show its first paragraph alone in
+        // the explanation's. The height goes on the stack, which the popover measures, and not on the page pushed on to it.
+        .frame(minWidth: 280, maxWidth: 360, minHeight: popoverShowsSyncLog ? InfoPopoverScrolling<EmptyView>.macMaximumHeight : 160)
         .presentationCompactAdaptation(.popover)
     }
 
