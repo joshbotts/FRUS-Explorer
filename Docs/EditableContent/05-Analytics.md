@@ -1084,7 +1084,7 @@ word never appears" — the opposite of the truth. The distinction it teaches (A
 stem, Search filters to the exact word) must survive editing.*
 
 #### Title
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 1720–1721 | key: analytics.exactUnsupported.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 1722–1723 | key: analytics.exactUnsupported.title | shared: iOS+macOS (single edit point) -->
 
 Exact-Word Charting Isn’t Available
 
@@ -1094,7 +1094,7 @@ Exact-Word Charting Isn’t Available
 <!-- Placeholder note: the leading interpolation renders the refused terms as a list ("=containment
      and =détente"). Keep `\(unsupportedExactTerms.map { "=\($0)" }.formatted(.list(type: .and)))`
      intact exactly as written. -->
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 1724–1725 | key: analytics.exactUnsupported.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 1726–1727 | key: analytics.exactUnsupported.detail | shared: iOS+macOS (single edit point) -->
 
 \(unsupportedExactTerms.map { "=\($0)" }.formatted(.list(type: .and))) can’t be charted: Analytics counts by word stem in the search index, so it cannot tell “containment” from “container.” Remove the = to chart the stem, or use Search, whose exact-word filter re-reads the stored document text to keep only the exact word.
 
@@ -1131,14 +1131,14 @@ Type a keyword and click Search to chart its frequency across the FRUS corpus.
 <!-- END SOURCE: analytics.prompt.detail.mac -->
 
 #### Detail (iPhone and iPad) (Copy-2a)
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.promptDetail | lines: 2771–2772 | key: analytics.prompt.detail.v2 | shared: iOS only (the macOS wording is the next block) -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.promptDetail | lines: 2773–2774 | key: analytics.prompt.detail.v2 | shared: iOS only (the macOS wording is the next block) -->
 
 Type a keyword and tap Search to chart its frequency across the volumes you’ve indexed.
 
 <!-- END SOURCE: analytics.prompt.detail.v2 -->
 
 #### Detail (macOS) (Copy-2a)
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.promptDetail | lines: 2768–2769 | key: analytics.prompt.detail.mac.v2 | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.promptDetail | lines: 2770–2771 | key: analytics.prompt.detail.mac.v2 | shared: macOS only -->
 
 Type a keyword and click Search to chart its frequency across the volumes you’ve indexed.
 
@@ -1208,7 +1208,7 @@ Type a keyword and click Search to chart its frequency across the volumes you’
 
 *(Under “Export Failed.” Six other places in the app declare the same key with the same text: change them all together.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.exportFigure | lines: 955–956 | key: analytics.export.error.render -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.exportFigure | lines: 957–958 | key: analytics.export.error.render -->
 
 The app couldn’t draw the figure. Try again.
 
@@ -1268,7 +1268,7 @@ Three of them hold \(dispersion.topThreePercent)% of these documents.
 
 #### Under the filters, on By Subseries and By Volume
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.categoricalYearNote | lines: 1609–1610 | key: analytics.yearRange.categoricalNote -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.categoricalYearNote | lines: 1611–1612 | key: analytics.yearRange.categoricalNote -->
 
 By Subseries and By Volume count every year, whatever years you’ve chosen.
 
@@ -1294,7 +1294,7 @@ Show a chart or a table of the same numbers.
 
 #### Tooltip — save a query
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.saveQueryButton | lines: 3147–3148 | key: analytics.saved.star.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.saveQueryButton | lines: 3149–3150 | key: analytics.saved.star.help -->
 
 Save these terms with their grouping, years, and scope, so you can chart them again.
 
@@ -1302,7 +1302,7 @@ Save these terms with their grouping, years, and scope, so you can chart them ag
 
 #### Tooltip — export, in Corpus Analytics
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 3084–3085 | key: analytics.export.menu.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 3086–3087 | key: analytics.export.menu.help -->
 
 Save this chart or its numbers, with how they were counted.
 
@@ -1318,7 +1318,7 @@ Save this chart or its numbers, with how they were counted.
 
 #### What VoiceOver says of the iPhone’s Options menu
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 2963–2964 | key: analytics.options.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 2965–2966 | key: analytics.options.help -->
 
 Choose what the chart counts and how it looks, or export it.
 
@@ -1722,7 +1722,7 @@ FRUS editors tagged people in few volumes for the years before 1952, so people f
 
 #### The column of counts, in both tables of people
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsChartTables.swift | AnalyticsChartTables.personRankingTable, personTrajectoryTable | lines: 220–220 | key: analytics.export.column.mentions -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsChartTables.swift | AnalyticsChartTables.personRankingTable, personTrajectoryTable | lines: 238–238 | key: analytics.export.column.mentions -->
 
 Dated documents that name the person
 
@@ -4987,14 +4987,14 @@ Central file, not printed
 #### Tooltip — Open these documents in Search.
 <!-- #1756: re-keyed from analytics.handoff.help.v2. The link prints Search's own count of the search
      it opens. How that count can differ from the chart's is in the ⓘ since L176, on every platform. -->
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.searchHandoffBar | lines: 1383–1384 | key: analytics.handoff.help.v3 -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.searchHandoffBar | lines: 1385–1386 | key: analytics.handoff.help.v3 -->
 
 Open these documents in Search. Search’s count can differ from the chart’s, and the ⓘ says why.
 
 <!-- END SOURCE: analytics.handoff.help.v3 -->
 
 #### Tooltip — Plot raw matching-document counts, or each period’s matches…
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 3010–3011 | key: analytics.normalize.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 3012–3013 | key: analytics.normalize.help -->
 
 Plot raw matching-document counts, or each period’s matches as a share of the indexed documents in that period so a rising corpus size doesn’t masquerade as a rising term.
 

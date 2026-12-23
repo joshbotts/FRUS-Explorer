@@ -62,6 +62,8 @@ public struct CorpusSeriesPoint: Sendable, Equatable {
 ///         when it counts occurrences, where it divided the occurrences by the documents
 ///   1.7 — 2026-12-22 (row L172, the owner's answer 837): the word cloud's Distinctive table takes the ranking, and leaves
 ///         the last cell empty for a word the reference doesn't hold, where it printed 0
+///   1.8 — 2026-12-23 (row L176, the owner's answer 866): a share under 1% keeps its first two figures, in the tables and in
+///         what VoiceOver plays, where one decimal wrote every share under 0.05% as 0; and ``axisShare(_:locale:)``
 public enum AnalyticsChartTables {
 
     /// The Corpus Analytics series table: one row per (term, period).
@@ -163,7 +165,10 @@ public enum AnalyticsChartTables {
         }
     }
 
-    /// A share formatted to one decimal place, matching the chart's axis labels.
+    /// A share to one decimal place, and a share under 1% to its first two figures: `12.4`, `0.14`, `0.0071`.
+    ///
+    /// One decimal wrote every share under 0.05% as 0, beside a count that wasn't: *guano* is in 5 of the 47,027 documents
+    /// dated in the 1950s, and its share stood as 0 (row L176, the owner's answer 866).
     ///
     /// The decimal is written for `locale`: `12.4` where decimals take a point, `12,4` where they
     /// take a comma, which the table on screen shows and the CSV does not
@@ -175,10 +180,21 @@ public enum AnalyticsChartTables {
     ///   - locale: The locale that writes the decimal; the user's own unless a test passes one.
     /// - Returns: The formatted value, e.g. `12.4`.
     public static func formatShare(_ share: Double, locale: Locale = .autoupdatingCurrent) -> String {
-        share.formatted(.number.precision(.fractionLength(0...1)).locale(locale))
+        share.formatted(.number.precision(share < 1 ? .significantDigits(1...2) : .fractionLength(0...1)).locale(locale))
     }
 
-    /// A share to the one decimal ``formatShare(_:locale:)`` prints, as a number: what VoiceOver's
+    /// A number on an axis of shares, in full. An axis steps by 0.05 or by 2.5, and one decimal wrote 0.15 as `0.2`, and
+    /// 0.05 as `0`, which then stood twice on one axis (row L176, the owner's answer 866).
+    ///
+    /// - Parameters:
+    ///   - share: A percentage in `0...100`.
+    ///   - locale: The locale that writes the decimal; the user's own unless a test passes one.
+    /// - Returns: The number, without its percent sign.
+    public static func axisShare(_ share: Double, locale: Locale = .autoupdatingCurrent) -> String {
+        share.formatted(.number.precision(.significantDigits(1...3)).locale(locale))
+    }
+
+    /// A share as ``formatShare(_:locale:)`` prints it, as a number: what VoiceOver's
     /// Audio Graph plays for a share (#1616).
     ///
     /// The descriptor used to read the Plotted cell back to a number, and its reader takes a comma
@@ -191,9 +207,11 @@ public enum AnalyticsChartTables {
     /// of 0 to n documents in n gives, n up to 400.
     ///
     /// - Parameter share: A percentage in `0...100`.
-    /// - Returns: The share rounded to one decimal.
+    /// - Returns: The share rounded to one decimal, or under 1% to two figures.
     public static func shareValue(_ share: Double) -> Double {
-        (share * 10).rounded(.toNearestOrEven) / 10
+        guard share > 0, share < 1 else { return (share * 10).rounded(.toNearestOrEven) / 10 }
+        let scale = pow(10, 1 - log10(share).rounded(.down))
+        return (share * scale).rounded(.toNearestOrEven) / scale
     }
 
     // MARK: - Person Analytics

@@ -206,6 +206,8 @@ struct SavedAnalyticsQuery: Codable, Identifiable, Equatable {
 ///         volumes hold documents and none matches, and breaks where they hold none (the kit's `ChartLine`); a chart by
 ///         decade runs its axis over whole decades, and says that it counts them when the years chosen cut one; and its
 ///         bars, which weren't drawn, are (`WholeDecades.bar(_:)`)
+///   1.25 — 2026-12-23 (row L176, the owner's answer 866): an axis of shares writes its numbers in full, and VoiceOver reads a
+///         share under 1% to two figures, where both cut every share to one decimal
 struct AnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -1922,7 +1924,7 @@ struct AnalyticsView: View {
             if isNormalized {
                 AxisValueLabel {
                     if let percent = value.as(Double.self) {
-                        Text(verbatim: "\(percent.formatted(.number.precision(.fractionLength(0...1))))%")
+                        Text(verbatim: "\(AnalyticsChartTables.axisShare(percent))%")
                     }
                 }
             } else {
@@ -1938,7 +1940,7 @@ struct AnalyticsView: View {
             return String(
                 format: String(localized: "analytics.chart.source.share.a11y %@",
                                defaultValue: "%@ percent of documents"),
-                plotted.formatted(.number.precision(.fractionLength(0...1))))
+                AnalyticsChartTables.formatShare(plotted))
         }
         return valueUnit.accessibilityPhrase(count: count)
     }

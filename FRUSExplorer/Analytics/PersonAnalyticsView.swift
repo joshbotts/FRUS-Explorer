@@ -146,7 +146,8 @@ enum PersonAnalyticsMode: String, CaseIterable, Codable, Hashable {
 ///          (the kit's `ChartLine`); a decade counts whole, and the charts say so when the years chosen cut one. A window
 ///          that comes back while the app starts loads as soon as there is a store
 ///   1.13 — 2026-12-23 (row L176, the owner's answer 866): while volumes are being indexed or their people grouped, a
-///          ranking of an index that lists no one says so (`StillGatheringPeople`), where it read "No People in These Years"
+///          ranking of an index that lists no one says so (`StillGatheringPeople`), where it read "No People in These
+///          Years"; and an axis of shares writes its numbers in full
 struct PersonAnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -1357,7 +1358,7 @@ struct PersonAnalyticsView: View {
                 AxisGridLine()
                 AxisValueLabel {
                     if isNormalized, let share = value.as(Double.self) {
-                        Text(share, format: .percent.precision(.fractionLength(0...1)))
+                        Text(verbatim: "\(AnalyticsChartTables.axisShare(share * 100))%")
                     } else if let count = value.as(Int.self) {
                         Text(count, format: .number)
                     }

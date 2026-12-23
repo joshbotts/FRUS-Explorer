@@ -686,8 +686,9 @@ struct AnalyticsAudioGraphTests {
                 let value = AnalyticsChartTables.shareValue(share)
                 shares += 1
                 if cell.contains(".") { withADecimal += 1 }
-                // A tie is where rounding half away from zero would differ: 6.25 prints 6.2.
-                if (share * 10).rounded() / 10 != value { ties += 1 }
+                // A tie is where rounding half away from zero would differ: 6.25 prints 6.2. Under 1% a share keeps two
+                // figures (row L176), which one decimal is no measure of.
+                if share >= 1, (share * 10).rounded() / 10 != value { ties += 1 }
                 guard AXChartDescriptorBuilder.numeric(cell) == value else {
                     Issue.record("\(count)/\(total): the cell prints \(cell) and the graph plays \(value)")
                     return
@@ -706,6 +707,18 @@ struct AnalyticsAudioGraphTests {
         #expect(AnalyticsChartTables.shareValue(6.25) == 6.2)
         #expect(AnalyticsChartTables.shareValue(6.35) == 6.4)
         #expect(AnalyticsChartTables.formatShare(6.25, locale: Self.american) == "6.2")
+    }
+
+    /// Row L176, the owner's answer 866. Each share was cut to one decimal, on both screens.
+    @Test("Corpus and Person Analytics write their axes' shares in full, and VoiceOver reads a share as the table prints it")
+    func axesWriteTheirSharesInFull() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let corpus = try String(contentsOf: root.appending(path: "FRUSExplorer/Analytics/AnalyticsView.swift"), encoding: .utf8)
+        let people = try String(contentsOf: root.appending(path: "FRUSExplorer/Analytics/PersonAnalyticsView.swift"), encoding: .utf8)
+        #expect(corpus.contains("Text(verbatim: \"\\(AnalyticsChartTables.axisShare(percent))%\")"))
+        #expect(corpus.contains("AnalyticsChartTables.formatShare(plotted))"))
+        #expect(people.contains("Text(verbatim: \"\\(AnalyticsChartTables.axisShare(share * 100))%\")"))
+        for page in [corpus, people] { #expect(!page.contains(".fractionLength(0...1)")) }
     }
 
     // MARK: Person Analytics

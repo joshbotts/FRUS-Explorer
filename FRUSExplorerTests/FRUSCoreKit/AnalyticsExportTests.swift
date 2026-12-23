@@ -656,6 +656,40 @@ struct AnalyticsChartTablesTests {
         #expect(t.rows[0].cells == ["war", "Berlin Crisis", "12", "", "", "12"])
     }
 
+    /// Row L176, the owner's answer 866. One decimal wrote every share under 0.05% as 0, beside a count that wasn't.
+    @Test("A share under 1% keeps its first two figures, in Corpus Analytics' table and in Person Analytics'")
+    func smallShares() {
+        let us = Locale(identifier: "en_US"), german = Locale(identifier: "de_DE")
+        for (share, text) in [(0.0106, "0.011"), (0.138_2, "0.14"), (0.05, "0.05"), (0.25, "0.25"), (0.9, "0.9"), (0.996, "1"),
+                              (1.04, "1"), (1.25, "1.2"), (12.43, "12.4"), (100, "100"), (0, "0")] {
+            #expect(AnalyticsChartTables.formatShare(share, locale: us) == text, "\(share)")
+            #expect(AnalyticsChartTables.shareValue(share) == Double(text), "\(share): what VoiceOver's graph plays")
+        }
+        #expect(AnalyticsChartTables.formatShare(0.138_2, locale: german) == "0,14")
+        // *Guano* in the documents dated in the 1950s and the 1960s, read from an index of the whole series.
+        let corpus = AnalyticsChartTables.corpusSeriesTable(
+            id: "corpus.byDecade", title: "T", periodColumn: "Decade",
+            seriesByTerm: [(term: "guano", points: [CorpusSeriesPoint(periodLabel: "1950", denominatorKey: 1950, count: 5),
+                                                    CorpusSeriesPoint(periodLabel: "1960", denominatorKey: 1960, count: 1)])],
+            totals: [1950: 47_027, 1960: 29_863], isNormalized: true, locale: us)
+        #expect(corpus.rows.map { $0.cells[4] } == ["0.011", "0.0033"] && corpus.rows.map { $0.cells[5] } == ["0.011", "0.0033"])
+        let people = AnalyticsChartTables.personTrajectoryTable(
+            title: "T", periodColumn: "Year",
+            series: [(rollupId: 7, name: "Kissinger", points: [(period: 1957, documents: 1, datedTotal: 4_000, plotted: 1.0 / 4_000)])],
+            isNormalized: true, locale: us)
+        #expect(people.rows[0].cells.last == "0.025")
+    }
+
+    /// The axis of *sputnik* and *guano* by decade stepped by 0.05 and read "0.2%, 0.1%, 0%, 0%".
+    @Test("An axis of shares writes each of its numbers in full")
+    func anAxisOfShares() {
+        let us = Locale(identifier: "en_US")
+        #expect([0, 0.05, 0.1, 0.15000000000000002, 0.2].map { AnalyticsChartTables.axisShare($0, locale: us) }
+                == ["0", "0.05", "0.1", "0.15", "0.2"])
+        #expect([1.25, 2.5, 12.5, 100].map { AnalyticsChartTables.axisShare($0, locale: us) } == ["1.25", "2.5", "12.5", "100"])
+        #expect(AnalyticsChartTables.axisShare(0.05, locale: Locale(identifier: "de_DE")) == "0,05")
+    }
+
     /// Nothing committed yields an empty table rather than a crash.
     @Test("Empty series yields an empty table")
     func emptySeries() {
