@@ -2860,7 +2860,7 @@ Fields
 <!-- END SOURCE: prompt.editor.schema.header -->
 
 #### Tooltip (macOS) / VoiceOver hint (iOS) — Copies a record of this index to cite with your research:…
-<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.researchStateButton | lines: 211–212 | key: indexHealth.researchState.help -->
+<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.researchStateButton | lines: 212–213 | key: indexHealth.researchState.help -->
 
 Copies a record of this index to cite with your research: the app’s version, the index’s version, the volumes in it, and the versions of its subjects and match files.
 
@@ -2868,14 +2868,14 @@ Copies a record of this index to cite with your research: the app’s version, t
 
 #### Index health — an earlier version of the app built the index
 
-<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.statusDetail | lines: 166–167 | key: indexHealth.detail.pending.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.statusDetail | lines: 167–168 | key: indexHealth.detail.pending.v2 | shared: iOS+macOS (single edit point) -->
 
 An earlier version of the app built this index. The app updates it by itself.
 
 <!-- END SOURCE: indexHealth.detail.pending.v2 -->
 
 #### Tooltip (macOS) / VoiceOver hint (iOS) — Read the whole search index and list any problems in it…
-<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.integrityButton | lines: 265–266 | key: indexHealth.integrity.help -->
+<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.integrityButton | lines: 266–267 | key: indexHealth.integrity.help -->
 
 Read the whole search index and list any problems in it. With a large library, this can take a minute or more.
 
@@ -2883,7 +2883,7 @@ Read the whole search index and list any problems in it. With a large library, t
 
 #### Check Integrity — what to do about problems
 
-<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.integrityResultRows | lines: 289–290 | key: settings.storage.integrity.suggestion | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.integrityResultRows | lines: 290–291 | key: settings.storage.integrity.suggestion | shared: iOS+macOS (single edit point) -->
 
 To fix these problems, choose Rebuild From Scratch, under Storage & Index.
 
@@ -3281,7 +3281,7 @@ Preview length
 <!-- END SOURCE: settings.search.snippet.label -->
 
 #### Sync Log — This is a record of the app’s syncs with iCloud…
-<!-- SOURCE: FRUSExplorer/Settings/SyncDiagnosticsView.swift | SyncDiagnosticsView.body | lines: 31–32 | key: settings.syncDiag.about -->
+<!-- SOURCE: FRUSExplorer/Settings/SyncDiagnosticsView.swift | SyncDiagnosticsView.body | lines: 40–41 | key: settings.syncDiag.about -->
 
 This is a record of the app’s syncs with iCloud, kept on this device. It lists each one’s type, time, and any error, with the kinds of record the error named. It also says which app version, system, and device made it. It holds no personal information and nothing from your research. Export it to help diagnose a sync problem.
 
@@ -3289,7 +3289,7 @@ This is a record of the app’s syncs with iCloud, kept on this device. It lists
 
 #### The Sync Log’s title
 
-<!-- SOURCE: FRUSExplorer/Settings/SyncDiagnosticsView.swift | SyncDiagnosticsView.body | lines: 82–82 | key: settings.syncDiag.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SyncDiagnosticsView.swift | SyncDiagnosticsView.body | lines: 92–92 | key: settings.syncDiag.title | shared: iOS+macOS (single edit point) -->
 
 Sync Log
 
@@ -3429,7 +3429,7 @@ This build is using a separate local store, so nothing you add here will sync. A
 <!-- END SOURCE: storeSchema.alert.recovery -->
 
 #### The app couldn’t open the research that syncs with iCloud,…
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 623–626 | key: statusBar.sync.disabled.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 627–630 | key: statusBar.sync.disabled.help | shared: macOS only -->
 
 The app couldn’t open the research that syncs with iCloud, so it’s keeping a separate set on this device. Your earlier notes and collections don’t show here, and what you add now won’t sync. Update the app if you can, then quit it and open it again. If that doesn’t help, use Export as JSON to save what you’ve added, then choose Fix iCloud Sync, both in Data & Recovery. That clears both sets from this device and downloads what iCloud has, so any earlier work that never reached iCloud is lost.
 
@@ -3437,21 +3437,21 @@ The app couldn’t open the research that syncs with iCloud, so it’s keeping a
 
 #### The Mac’s status bar — iCloud’s copy is missing
 
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 661–661 | key: statusBar.sync.zoneMissing | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 665–665 | key: statusBar.sync.zoneMissing | shared: macOS only -->
 
 iCloud Copy Missing
 
 <!-- END SOURCE: statusBar.sync.zoneMissing -->
 
 #### Tooltip — The app can’t find your research in iCloud, so nothing…
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 668–669 | key: statusBar.sync.zoneMissing.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 672–673 | key: statusBar.sync.zoneMissing.help | shared: macOS only -->
 
 The app can’t find your research in iCloud, so nothing syncs. This device may hold the only copy, so first save it with Export as JSON, in Data & Recovery. Then quit the app and open it again. Don’t use Fix iCloud Sync, which would clear this device’s copy.
 
 <!-- END SOURCE: statusBar.sync.zoneMissing.help -->
 
 #### This last step makes searches faster. With a large library…
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | MacIndexingQueuePanel.body | lines: 930–931 | key: indexing.queue.mac.finalizing.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | MacIndexingQueuePanel.body | lines: 938–939 | key: indexing.queue.mac.finalizing.detail | shared: macOS only -->
 
 *Under “Finalizing index…” in the Mac's status bar, on the last step of indexing. Until row L169 (your answer 728) it read “Merging FTS5 segments for” and a count of documents, “This may take 30–60 seconds.”*
 
@@ -3541,13 +3541,13 @@ Sync Stopped
 
 <!-- END SOURCE: settings.icloud.stopped -->
 
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 711–711 | key: statusBar.sync.stopped | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 715–715 | key: statusBar.sync.stopped | shared: macOS only -->
 
 Sync Stopped
 
 <!-- END SOURCE: statusBar.sync.stopped -->
 
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 721–722 | key: statusBar.sync.stopped.title | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 725–726 | key: statusBar.sync.stopped.title | shared: macOS only -->
 
 iCloud Sync Stopped
 
@@ -3555,7 +3555,7 @@ iCloud Sync Stopped
 
 #### The button in the Mac’s sync popover
 
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.syncDetailPopover | lines: 770–771 | key: statusBar.sync.error.diagnostics | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.syncDetailPopover | lines: 776–777 | key: statusBar.sync.error.diagnostics | shared: macOS only -->
 
 Open Sync Log
 

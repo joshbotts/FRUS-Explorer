@@ -2440,9 +2440,11 @@ fixture is the spoken-row volume (`FRUS_UI_TEST_SEED_SPOKEN_VOLUME`, which `Sear
 describes): a keyword search for "xylograph" lists three rows, its document, its editorial note and its preface. Each
 test chooses Filters ▸ Document Type ▸ Editorial notes only and closes the sheet, by Done in two tests and in one by a
 drag from its navigation bar to the window's foot, and requires "1 result" and the note's row alone. The second test
-then chooses Clear and Done, and requires "3 results" and all three rows. **The Document Type section is below the
-sheet's fold on both devices.** So the test first raises the sheet to its full height by a drag on its own navigation
-bar, then swipes the app up until the segment is hittable. Two ways failed on the iPad Pro 13-inch, each at "offers no
+then chooses Clear and Done, and requires "3 results" and all three rows. **Document Type is a menu on the iPhone and three
+segments on the iPad** (row L170, the owner's answer 860), and a test fails where the device shows the other. On the
+iPhone it requires the row to read *Document type, Editorial notes only* once that is chosen. **The Document Type section
+is below the sheet's fold on both devices.** So the test first raises the sheet to its full height by a drag on its own
+navigation bar, then swipes the app up until the control is hittable. Two ways failed on the iPad Pro 13-inch, each at "offers no
 Editorial notes only segment after 8 swipes". A drag from just below the sheet's bar moved nothing in all three tests,
 probably because it began on the Limit by date switch. A swipe at the app's centre, which landed at the medium sheet's
 top edge, moved nothing in two of three; the recording shows eight swipes and a sheet that never moved.
