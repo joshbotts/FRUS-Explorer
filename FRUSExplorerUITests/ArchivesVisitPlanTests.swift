@@ -237,14 +237,14 @@ final class ArchivesVisitPlanTests: XCTestCase {
         return try XCTUnwrap(nil, "the plan's bar has no menu. Buttons: \(bar.buttons.allElementsBoundByIndex.map(\.label))")
     }
 
-    /// Opens the target whose name holds `lot`.
+    /// Opens the target whose name holds `lot`. The last one stands at the foot of an iPad's sheet, so what it holds can open under the
+    /// edge, where a list has no row until it's scrolled there.
     private func expand(_ lot: String) throws {
-        let row = scrollTo(text(containing: lot), lot)
-        row.tap()
+        scrollTo(text(containing: lot), lot).tap()
         // The headings inside it. The closed row says "Cited in 12 footnotes" too.
         let opened = NSPredicate(format: "label BEGINSWITH 'Published from this file:' OR label ENDSWITH ', not printed'")
-        XCTAssertTrue(app.staticTexts.matching(opened).firstMatch.waitForExistence(timeout: Self.patience),
-                      "\(lot) did not open. Texts: \(texts())")
+        let heading = app.staticTexts.matching(opened).firstMatch
+        if !heading.waitForExistence(timeout: 3) { scrollTo(heading, "\(lot) did not open: its first heading") }
     }
 
     /// The button under a target's first eight: a touch beside it does nothing, and it lists the rest, `hidden` among them.
