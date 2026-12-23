@@ -178,9 +178,10 @@ public struct DisplayNode: Identifiable, Sendable {
             )
         case .extended:
             String(
-                format: String(localized: "graph.a11y.extended %@ %lld",
-                               defaultValue: "Degree %2$lld: %1$@"),
-                metadata?.header ?? id, Int64(degree)
+                // The depth as the Depth control and the reference list say it (row L176); it's two or more here.
+                format: String(localized: "graph.a11y.extended %@ %@",
+                               defaultValue: "%1$@ hops: %2$@"),
+                degree.formatted(), metadata?.header ?? id
             )
         case .clusterInbound(let vol, let count):
             CountCopy.phrase(count,
@@ -1629,7 +1630,7 @@ public struct CrossReferenceGraphCapture: Equatable, Sendable {
     /// otherwise.
     public static var nothingToSave: String {
         String(localized: "graph.save.empty",
-               defaultValue: "The graph holds no document within the brushed dates, so there is nothing to save.")
+               defaultValue: "The graph has no document in the dates you’ve chosen on the timeline, so there is nothing to save.")
     }
 
     /// What the saves leave out of what the graph holds, said before each: its page nodes, which are not

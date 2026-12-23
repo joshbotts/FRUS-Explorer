@@ -1747,7 +1747,7 @@ public enum CrossReferenceError: Error, LocalizedError, CustomStringConvertible 
     case databaseOpenFailed(message: String)
     case queryFailed(message: String)
 
-    /// What a reader is shown, as the cross-reference graph's *Graph Error* shows it: what failed, in a reader's words.
+    /// What a reader is shown, under the cross-reference graphs' *The Graph Didn’t Load*: what failed, in a reader's words.
     /// It named the store and gave SQLite's message, "CrossReferenceStore: query failed — database is locked", until
     /// row Copy-6m (L114's finding); the log keeps both (`description`).
     public var errorDescription: String? {

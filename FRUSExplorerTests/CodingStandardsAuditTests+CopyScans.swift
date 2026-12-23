@@ -3631,7 +3631,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `numberBaseline`. Lower it with every entry deleted.
-    static let numberBaselineCeiling = 61
+    static let numberBaselineCeiling = 60
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
     static let numberScanExemptionsCeiling = 29
@@ -3683,7 +3683,6 @@ extension CodingStandardsAuditTests {
     /// Literals that wrote an ungrouped `%lld` when the scan was written, keyed by file and string key. **Only
     /// shrinks.**
     static let numberBaseline: [String] = [
-        #"../FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | graph.a11y.extended %@ %lld"#,
         #"../FRUSCoreKit/Models/NotesPaneSnapshot.swift | settings.notes.showing %lld %@"#,
         #"../FRUSCoreKit/RelatedDocuments/SimilarityModel.swift | related.why.cited %lld"#,
         #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.frame.labels %lld %lld"#,
@@ -3747,7 +3746,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 561
+    static let coverageBaselineCeiling = 552
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -4057,11 +4056,8 @@ extension CodingStandardsAuditTests {
         #"people.mergePicker.row.hint"#,
         #"people.row.candidate.help"#,
         #"personAnalytics.comparison.noData.detail"#,
-        #"personAnalytics.decade.help"#,
-        #"personAnalytics.export.relationship.help"#,
         #"personAnalytics.relationship.empty.detail"#,
         #"personCoMention.dock.empty"#,
-        #"personCoMention.node.help"#,
         #"project.collections.manage.allAttached"#,
         #"project.collections.manage.empty.detail"#,
         #"project.focus.unavailable.detail"#,
@@ -4300,14 +4296,8 @@ extension CodingStandardsAuditTests {
         #"wordcloud.word.hide.global"#,
         #"wordcloud.word.hide.lens"#,
         #"workingCorpus.coverage.one %@ %@"#,
-        #"xref.picker.browseDocuments.footer"#,
-        #"xref.picker.browseDocuments.help"#,
-        #"xref.picker.browseDocuments.hint"#,
         #"xref.picker.noDocs.detail"#,
-        #"xref.picker.noStore.detail"#,
         #"xref.picker.noVolumes.detail"#,
-        #"xref.picker.volumeGraph.help"#,
-        #"xref.picker.volumeGraph.hint"#,
         #"zotero.error.decoding"#,
         #"zotero.error.http %lld"#,
         #"zotero.error.invalidKey"#,

@@ -1955,11 +1955,11 @@ struct CodingStandardsAuditTests {
     }
 
     /// The only `context.draw(` calls a co-mention or volume canvas may make: its focus or central
-    /// node's icon, and a placed label at its placed rect. Any other — a `Text`, a `labelText(…)`,
+    /// node's icon, and a placed label at its placed rect, or a line of one in it (row L176). Any other — a `Text`, a `labelText(…)`,
     /// a resolved label or a `context.resolve(…)` drawn under a node beside the placement loop —
     /// matches, so the claim that expects none of them fails (#1384 review: the first version of
     /// these claims matched only the `context.draw(Text(` spelling #1384 replaced).
-    static let anyOtherDraw = #"context\.draw\((?!Image\(systemName:|text,\s*at:\s*CGPoint\(x:\s*rect\.midX,\s*y:\s*rect\.midY\))"#
+    static let anyOtherDraw = #"context\.draw\((?!Image\(systemName:|text,\s*at:\s*CGPoint\(x:\s*rect\.midX,\s*y:\s*rect\.midY\)|line,\s*at:\s*CGPoint\(x:\s*rect\.midX,\s*y:\s*top\))"#
 
     /// The canvases' side of #1384, which the placement fixtures cannot see. `GraphNodeLabelTests`
     /// and the graphs' label suites drive `GraphNodeLabels.place(_:)` and the request builders, and
@@ -2029,9 +2029,9 @@ struct CodingStandardsAuditTests {
             name: "the volume canvas draws the labels the placement keeps, where it put them",
             file: "CrossReference/VolumeConnectionGraphView.swift",
             declaration: "private var graphCanvas: some View {",
-            pattern: #"let\s+requests\s*=\s*vm\.labelRequests\(sizes:\s*sizes\)\s*let\s+placed\s*=\s*GraphNodeLabels\.place\(requests,\s*settling:\s*settling\)\s*if\s+let\s+plate\s*=\s*GraphNodeLabels\.plate\(for:\s*requests,\s*placed:\s*placed\)\s*\{\s*GraphNodeLabels\.drawPlate\(&context,\s*in:\s*plate\)\s*\}\s*for\s*\(id,\s*rect\)\s*in\s*placed\s*\{\s*if\s+let\s+text\s*=\s*resolved\[id\]\s*\{\s*context\.draw\(text,\s*at:\s*CGPoint\(x:\s*rect\.midX,\s*y:\s*rect\.midY\),\s*anchor:\s*\.center\)\s*\}\s*\}"#,
+            pattern: #"let\s+requests\s*=\s*vm\.labelRequests\(sizes:\s*sizes\)\s*let\s+placed\s*=\s*GraphNodeLabels\.place\(requests,\s*settling:\s*settling,\s*within:\s*CGRect\(origin:\s*\.zero,\s*size:\s*size\)\)\s*if\s+let\s+plate\s*=\s*GraphNodeLabels\.plate\(for:\s*requests,\s*placed:\s*placed\)\s*\{\s*GraphNodeLabels\.drawPlate\(&context,\s*in:\s*plate\)\s*\}\s*for\s*\(id,\s*rect\)\s*in\s*placed\s*\{\s*var\s+top\s*=\s*rect\.minY\s*for\s*\(line,\s*lineSize\)\s*in\s*resolved\[id\]\s*\?\?\s*\[\]\s*\{\s*context\.draw\(line,\s*at:\s*CGPoint\(x:\s*rect\.midX,\s*y:\s*top\),\s*anchor:\s*\.top\)\s*top\s*\+=\s*lineSize\.height\s*\}\s*\}"#,
             expected: 1,
-            mutant: "the canvas draws every label again, draws a placed label somewhere other than its rect, draws the centre's label without its plate, or places the partner labels while the layout animates (#1434)"),
+            mutant: "the canvas draws every label again, draws a placed label somewhere other than its rect, draws the centre's label without its plate, draws a name's second line over its first, places a label past the canvas's side (row L176), or places the partner labels while the layout animates (#1434)"),
         LabelWiringClaim(
             name: "the volume canvas reads whether the layout is settling in body, where Observation sees it (#1434)",
             file: "CrossReference/VolumeConnectionGraphView.swift",
@@ -2043,7 +2043,7 @@ struct CodingStandardsAuditTests {
             name: "the volume canvas measures the text it draws",
             file: "CrossReference/VolumeConnectionGraphView.swift",
             declaration: "private var graphCanvas: some View {",
-            pattern: #"for\s+id\s+in\s+vm\.labelPriority\s*\{\s*let\s+text\s*=\s*context\.resolve\(labelText\(for:\s*id,\s*isCentral:\s*id\s*==\s*centralId\)\)\s*resolved\[id\]\s*=\s*text\s*sizes\[id\]\s*=\s*text\.measure\(in:"#,
+            pattern: #"for\s+id\s+in\s+vm\.labelPriority\s*\{\s*let\s+lines\s*=\s*vm\.labelLines\(for:\s*id\)\.map\s*\{\s*let\s+line\s*=\s*context\.resolve\(labelText\(\$0,\s*isCentral:\s*id\s*==\s*centralId\)\)\s*return\s*\(line:\s*line,\s*size:\s*line\.measure\(in:\s*unbounded\)\)\s*\}\s*resolved\[id\]\s*=\s*lines\s*sizes\[id\]\s*=\s*CGSize\(width:\s*lines\.map\(\\\.size\.width\)\.max\(\)\s*\?\?\s*0,\s*height:\s*lines\.map\(\\\.size\.height\)\.reduce\(0,\s*\+\)\)"#,
             expected: 1,
             mutant: "a label's size estimated, or measured from a text other than the one drawn"),
         LabelWiringClaim(

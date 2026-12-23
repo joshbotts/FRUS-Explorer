@@ -666,7 +666,7 @@ struct PersonAnalyticsView: View {
             .toggleStyle(.button)
             .controlSize(.small)
             .help(String(localized: "personAnalytics.decade.help",
-                         defaultValue: "Bucket the trajectory chart by decade instead of by year"))
+                         defaultValue: "Show decades instead of years."))
             Picker(
                 String(localized: "personAnalytics.normalize.picker", defaultValue: "Values"),
                 selection: $normalization
@@ -696,7 +696,7 @@ struct PersonAnalyticsView: View {
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .help(String(localized: "personAnalytics.export.relationship.help",
-                             defaultValue: "Export the two-person co-mention series with its method and caveats"))
+                             defaultValue: "Save the number of documents that name both people, with how they were counted."))
             }
         }
         .padding(.horizontal)
@@ -1323,7 +1323,7 @@ struct PersonAnalyticsView: View {
             }
             .pickerStyle(.segmented)
             .help(String(localized: "personAnalytics.mode.help",
-                         defaultValue: "Switch between the trends dashboard (rankings, trajectories, relationship dynamics) and the co-mention network graph."))
+                         defaultValue: "Show charts of people over time, or a network of people named in the same documents."))
         }
         // Win 7: the shared feature-info affordance, matching Corpus and Cross-Reference Analytics.
         ToolbarItem(placement: .primaryAction) {

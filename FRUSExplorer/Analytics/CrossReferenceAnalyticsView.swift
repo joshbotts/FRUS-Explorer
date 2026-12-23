@@ -28,6 +28,7 @@ import Charts
 ///   1.0 — #1372: extracted from the view's `targetLabel`, keyed on membership
 ///   1.1 — #1491 (#1492's hardening): the not-downloaded form names a document number only where
 ///          the id spells one, and shows any other id whole rather than as "Document 710a-1"
+///   1.2 — 2026-12-23 (row L176, the owner's answer 838): `place(volumeId:documentId:facts:entry:)`, the line under it
 enum CrossReferenceTargetLabel {
 
     /// The label for one target.
@@ -48,6 +49,21 @@ enum CrossReferenceTargetLabel {
         }
         let prefix = String(localized: "crossRefAnalytics.row.documentPrefix", defaultValue: "Document")
         return "\(prefix) \(number) — \(volumeTitle)"
+    }
+
+    /// Where a row's document is, under its title: "FRUS, 1943, vol. I · Document 684", as the reader names a volume and a
+    /// citation numbers a document (the owner's answer 838). Until row L176 the line was the two ids, "frus1943v01 · d684".
+    ///
+    /// - Parameters:
+    ///   - volumeId: The document's volume.
+    ///   - documentId: The document's id.
+    ///   - facts: What the index holds for it, its printed number among them, or `nil` when it is not indexed.
+    ///   - entry: The catalogue's entry for the volume, or `nil` where it lists none.
+    /// - Returns: The line.
+    static func place(volumeId: String, documentId: String, facts: CrossReferenceStore.DocumentTitleFacts?,
+                      entry: VolumeManifestEntry?) -> String {
+        let document = CitableDocumentNumber.rowLabel(printed: facts?.documentNumber, documentId: documentId)
+        return "\(ReaderCopy.volumeName(volumeId, entry: entry)) · \(document)"
     }
 
     /// A row's label and membership, looked up in one batch of title facts — the whole of what
@@ -76,12 +92,15 @@ enum CrossReferenceTargetLabel {
 ///   1.1 — #1372: carries its `CrossReferenceTargetLabel` rather than a raw header
 ///   1.2 — #1473: internal, not private, so `CrossReferenceRankingChart` — and the test that draws
 ///          it — can take a ranking
+///   1.3 — 2026-12-23 (row L176): ``place``
 struct InDegreeRow: Identifiable, Equatable {
     let volumeId: String
     let documentId: String
     let inDegree: Int
     /// What the row, the chart axis, the CSV and the opened reader call this document.
     let label: String
+    /// Its volume and its number, under the label in the list (`CrossReferenceTargetLabel.place(volumeId:documentId:facts:entry:)`).
+    let place: String
     /// Whether the target is indexed locally (present in `document_cache`), independent of whether
     /// it has a `<head>` (#278).
     let isIndexed: Bool
@@ -94,12 +113,15 @@ struct InDegreeRow: Identifiable, Equatable {
 /// Version history:
 ///   1.0 — CA-6 (analytics CA-track): initial implementation
 ///   1.1 — #1372: carries its `CrossReferenceTargetLabel` rather than a raw header
+///   1.2 — 2026-12-23 (row L176): ``place``
 private struct LandmarkRow: Identifiable, Equatable {
     let volumeId: String
     let documentId: String
     let score: Double
     /// What the row, the CSV and the opened reader call this document.
     let label: String
+    /// Its volume and its number, under the label (`CrossReferenceTargetLabel.place(volumeId:documentId:facts:entry:)`).
+    let place: String
     /// Whether the target is indexed locally (present in `document_cache`), independent of whether
     /// it has a `<head>` (#278).
     let isIndexed: Bool
@@ -952,7 +974,7 @@ struct CrossReferenceAnalyticsView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(row.label)
                                 .font(.body).lineLimit(2)
-                            Text(verbatim: "\(row.volumeId) · \(row.documentId)")
+                            Text(verbatim: row.place)
                                 .font(.caption2).foregroundStyle(.secondary)
                             if !row.isIndexed {
                                 Text(String(localized: "crossRefAnalytics.row.notDownloaded",
@@ -1347,7 +1369,7 @@ struct CrossReferenceAnalyticsView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(row.label)
                                 .font(.body).lineLimit(2)
-                            Text(verbatim: "\(row.volumeId) · \(row.documentId)")
+                            Text(verbatim: row.place)
                                 .font(.caption2).foregroundStyle(.secondary)
                             if !row.isIndexed {
                                 Text(String(localized: "crossRefAnalytics.row.notDownloaded",
@@ -1362,14 +1384,21 @@ struct CrossReferenceAnalyticsView: View {
                     .contentShape(Rectangle())
                     .padding(.vertical, 8)
                     .padding(.horizontal)
-                    // The exact PageRank score is kept for VoiceOver, per the design.
+                    // The exact PageRank score is kept for VoiceOver, per the design, and named (row L176).
                     .accessibilityElement(children: .combine)
-                    .accessibilityValue(Text(row.score, format: .number.precision(.significantDigits(2))))
+                    .accessibilityValue(Text(Self.spokenScore(row.score)))
                 }
                 .buttonStyle(.plain)
                 Divider()
             }
         }
+    }
+
+    /// "influence score 0.0042": a landmark's score as VoiceOver says it, where it said only the number (the owner's
+    /// answer 838). "Influence" is what the bar beside it draws.
+    static func spokenScore(_ score: Double) -> String {
+        String(format: String(localized: "crossRefAnalytics.landmarks.score.a11y %@", defaultValue: "influence score %@"),
+               score.formatted(.number.precision(.significantDigits(2))))
     }
 
     /// The largest landmark PageRank score — the denominator for the influence bars (design Win 9).
@@ -1475,6 +1504,13 @@ struct CrossReferenceAnalyticsView: View {
 
     // MARK: - Data loading
 
+    /// The line under a row's title, from the batch of title facts its label is read from.
+    private func place(_ volumeId: String, _ documentId: String,
+                       in facts: [String: CrossReferenceStore.DocumentTitleFacts]) -> String {
+        CrossReferenceTargetLabel.place(volumeId: volumeId, documentId: documentId, facts: facts["\(volumeId)/\(documentId)"],
+                                        entry: appState.manifestStore.entry(forVolumeId: volumeId))
+    }
+
     private func loadAll() async {
         guard let store = appState.crossReferenceStore else { return }
         isLoading = true
@@ -1518,6 +1554,7 @@ struct CrossReferenceAnalyticsView: View {
                 volumeTitle: volumeTitle($0.volumeId))
             return InDegreeRow(volumeId: $0.volumeId, documentId: $0.documentId,
                                inDegree: $0.inDegree, label: target.label,
+                               place: place($0.volumeId, $0.documentId, in: rankingFacts),
                                isIndexed: target.isIndexed)
         }
 
@@ -1561,6 +1598,7 @@ struct CrossReferenceAnalyticsView: View {
                 volumeTitle: volumeTitle($0.key.volumeId))
             return LandmarkRow(volumeId: $0.key.volumeId, documentId: $0.key.documentId,
                                score: $0.score, label: target.label,
+                               place: place($0.key.volumeId, $0.key.documentId, in: landmarkFacts),
                                isIndexed: target.isIndexed)
         }
 

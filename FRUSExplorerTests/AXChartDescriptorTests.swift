@@ -994,15 +994,15 @@ struct CategoricalAudioGraphPointTests {
         // fourth rows also share a document id, which the axis settles with the row's own id.
         let ranking = [
             InDegreeRow(volumeId: "frus1969-76v17", documentId: "d12", inDegree: 31,
-                        label: "Memorandum of Conversation", isIndexed: true),
+                        label: "Memorandum of Conversation", place: "", isIndexed: true),
             InDegreeRow(volumeId: "frus1969-76v17", documentId: "d40", inDegree: 22,
-                        label: "Memorandum of Conversation", isIndexed: true),
+                        label: "Memorandum of Conversation", place: "", isIndexed: true),
             InDegreeRow(volumeId: "frus1961-63v05", documentId: "d7", inDegree: 19,
-                        label: "Editorial Note", isIndexed: true),
+                        label: "Editorial Note", place: "", isIndexed: true),
             InDegreeRow(volumeId: "frus1961-63v06", documentId: "d7", inDegree: 14,
-                        label: "Editorial Note", isIndexed: true),
+                        label: "Editorial Note", place: "", isIndexed: true),
             InDegreeRow(volumeId: "frus1964-68v14", documentId: "d3", inDegree: 9,
-                        label: "Paper Prepared in the Department of State", isIndexed: true),
+                        label: "Paper Prepared in the Department of State", place: "", isIndexed: true),
         ]
         // The table as the view builds it, and the names as the chart's body makes them.
         let table = AnalyticsChartTables.crossRefRankingTable(

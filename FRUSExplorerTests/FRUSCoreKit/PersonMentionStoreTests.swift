@@ -707,6 +707,17 @@ struct PersonFilterIndexTests {
         #expect(Self.saysNoPeople(error))
     }
 
+    /// Row L176 (the owner's answer 838). The network of people drew what Foundation says of an error with no words of
+    /// its own, "The operation couldn’t be completed. (FRUSExplorer.PersonMentionError error 1.)".
+    @Test("An index that can't be read is said in the reader's words, and the log keeps SQLite's",
+          arguments: [PersonMentionError.databaseOpenFailed(message: "unable to open database file"),
+                      .sqliteError(code: 5, message: "database is locked")])
+    func errorsAreInTheReadersWords(error: PersonMentionError) {
+        #expect(error.localizedDescription
+                == "The app couldn’t read the people in this device’s index. Try again in a moment, or index the volumes again if this keeps happening.")
+        #expect("\(error)".contains("database"))
+    }
+
     /// Whether `error` is the index's answer that it holds no people, and not a read that failed.
     private static func saysNoPeople(_ error: PersonMentionError?) -> Bool {
         if case .noPeople = error { true } else { false }

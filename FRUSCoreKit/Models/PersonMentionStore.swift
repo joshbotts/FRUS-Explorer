@@ -1553,11 +1553,32 @@ public actor PersonMentionStore {
 // MARK: - PersonMentionError
 
 /// Errors thrown by `PersonMentionStore`.
-public enum PersonMentionError: Error, Sendable {
+///
+/// Version history:
+///   1.0 — initial implementation
+///   1.1 — 2026-12-23 (row L176, the owner's answer 838): `errorDescription`, the reader's words, which the network of
+///         people shows. Foundation's own printed the type's name and the case's number
+public enum PersonMentionError: Error, Sendable, LocalizedError, CustomStringConvertible {
     case databaseOpenFailed(message: String)
     case sqliteError(code: Int32, message: String)
     /// The index holds no people: none of its volumes lists any, or the people have not been gathered yet (#2210).
     case noPeople
+
+    /// What a reader is shown, as `CrossReferenceError` says it of the cross-references: that the app couldn't read the
+    /// people, and what to do about it.
+    public var errorDescription: String? {
+        String(localized: "personMention.error.read",
+               defaultValue: "The app couldn’t read the people in this device’s index. Try again in a moment, or index the volumes again if this keeps happening.")
+    }
+
+    /// The store's own words and SQLite's message, for a log.
+    public var description: String {
+        switch self {
+        case .databaseOpenFailed(let message): "PersonMentionStore: database open failed — \(message)"
+        case .sqliteError(let code, let message): "PersonMentionStore: SQLite error \(code) — \(message)"
+        case .noPeople: "PersonMentionStore: the index holds no people"
+        }
+    }
 }
 
 // MARK: - Linked terms

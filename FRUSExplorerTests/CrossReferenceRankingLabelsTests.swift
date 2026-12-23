@@ -723,6 +723,8 @@ struct RankingChartAxisTests {
             return InDegreeRow(volumeId: volumeId, documentId: "d1", inDegree: 50 - index,
                                label: CrossReferenceTargetLabel.text(facts: nil, documentId: "d1",
                                                                      volumeTitle: entry.displayTitle),
+                               place: CrossReferenceTargetLabel.place(volumeId: volumeId, documentId: "d1", facts: nil,
+                                                                      entry: entry),
                                isIndexed: false)
         }
     }

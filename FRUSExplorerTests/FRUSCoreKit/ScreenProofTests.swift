@@ -728,12 +728,14 @@ struct ScreenProofTests {
         document.shows(UserTagPickerCopy.addFailureSave,
                        "the alert's message, when the tags could not be saved")
         document.section("5. The cross-reference graph, when it can't read the index", [
-            "The graph of the document's cross-references, or of its volume's, opens while the index can't be read: SQLite reports the file locked, or the index can't be opened. Its title is the view's own, *Graph Error*.",
+            "The graph of the document's cross-references, or of its volume's, opens while the index can't be read: SQLite reports the file locked, or the index can't be opened. Its title is the view's own, *The Graph Didn’t Load*. The network of people has the same title.",
         ])
         document.shows(CrossReferenceError.queryFailed(message: "database is locked").localizedDescription,
                        "under the title, when a read fails")
         document.shows(CrossReferenceError.databaseOpenFailed(message: "unable to open database file").localizedDescription,
                        "under the title, when the index can't be opened")
+        document.shows(PersonMentionError.sqliteError(code: 5, message: "database is locked").localizedDescription,
+                       "under the title of the network of people")
         return document.text
     }
 
