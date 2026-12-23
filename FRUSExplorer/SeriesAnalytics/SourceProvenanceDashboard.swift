@@ -78,6 +78,8 @@ import Charts
 ///   1.14 — 2026-12-23 (row L176, the owner's answer 839): a scope whose volumes print no source notes says so and keeps
 ///         its menu, where the page said that its data was unavailable and took the menu away. And a line under the chart by
 ///         decade, and in its files, says how many volumes the last decade has until it has five (`LastDecade`, answer 865)
+///   1.15 — 2026-12-23 (row L176, the owner's answer 866): both charts by decade draw every decade that the years chosen
+///         touch, and say so where the reader's own years cut one (`SeriesDecades`)
 struct SourceProvenanceDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead of
@@ -392,11 +394,13 @@ struct SourceProvenanceDashboard: View {
     /// share** over what is left (#236), so a table exported under a filter is not a table of
     /// shares of all source notes, and only the preamble can say so.
     ///
-    /// - Parameter lastDecade: For the chart by decade, the last one it draws. Its files say how many volumes that has, where
-    ///   they are few.
+    /// - Parameters:
+    ///   - lastDecade: For the chart of shares by decade, the last one it draws. Its files say how many volumes that has,
+    ///     where they are few.
+    ///   - decadesAreCut: Whether a decade the chart draws holds years outside those chosen, which its files then say.
     private func provenanceStatement(figureTitle: String, axisLabel: String, yearRange: ClosedRange<Int>?,
                                      figure: SeriesAnalyticsExport.Figure,
-                                     lastDecade: LastDecade? = nil) -> AnalyticsProvenance {
+                                     lastDecade: LastDecade? = nil, decadesAreCut: Bool = false) -> AnalyticsProvenance {
         SeriesAnalyticsExport.provenance(
             figureTitle: figureTitle,
             axisLabel: axisLabel,
@@ -404,7 +408,8 @@ struct SourceProvenanceDashboard: View {
             yearRange: yearRange,
             counted: data.seriesCount,
             noteCount: data.totalSourceNotes,
-            hiddenCategories: hiddenCategories.map(\.displayName), figure: figure, lastDecade: lastDecade)
+            hiddenCategories: hiddenCategories.map(\.displayName), figure: figure, lastDecade: lastDecade,
+            decadesAreCut: decadesAreCut)
     }
 
     // MARK: - Chart 1: Provenance mix over time (stacked area, the anchor)
@@ -415,20 +420,22 @@ struct SourceProvenanceDashboard: View {
         let domain = effectiveDomain(userStart: yearStart, userEnd: yearEnd, kind: .coverage)
         let data = self.data
         let shares = data.shareByDecade(in: domain, excluding: hiddenCategories)
-        let lastDecade = data.lastDecade(in: domain)
+        let lastDecade = data.lastDecade(in: domain), decades = SeriesDecades(shares.map(\.decade), for: domain)
         return chartCard(
             title: String(localized: "series.provenance.trend.title",
                           defaultValue: "Archival provenance over time"),
             caption: String(localized: "series.provenance.trend.caption",
                             defaultValue: "Each decade’s source notes divided among the archival collections they cite, so every decade totals 100%. Each volume counts in one decade, by the middle year it covers. The trend begins in 1900 because earlier volumes carry no archival source notes."),
-            note: lastDecade?.note(isScoped: scope.isNarrowed),
+            notes: [decades.holdYearsOutside ? PersonAnalyticsCopy.wholeDecadesNote(outside: domain) : nil,
+                    lastDecade?.note(isScoped: scope.isNarrowed)].compactMap { $0 },
             inspector: ChartInspectorAdapters.provenanceMixTable(shares),
             provenance: provenanceStatement(
                 figureTitle: String(localized: "series.provenance.trend.title",
                                     defaultValue: "Archival provenance over time"),
                 axisLabel: String(localized: "series.export.axis.provenanceMix",
                                   defaultValue: "By coverage decade, share of source notes"),
-                yearRange: domain.lowerBound...domain.upperBound, figure: .provenanceTrend, lastDecade: lastDecade),
+                yearRange: domain.lowerBound...domain.upperBound, figure: .provenanceTrend, lastDecade: lastDecade,
+                decadesAreCut: decades.holdYearsOutside),
             figureHeight: 300
         ) {
             Self.provenanceMixChart(shares, domain: domain)
@@ -451,6 +458,7 @@ struct SourceProvenanceDashboard: View {
     static func provenanceMixChart(_ shares: [SourceProvenanceData.CategoryDecadeShare],
                                    domain: ClosedRange<Int>) -> some View {
         let listed = Set(SourceProvenanceData.listed(shares).map(\.id))
+        let decades = SeriesDecades(shares.map(\.decade), for: domain)
         return Chart {
             ForEach(shares) { point in
                 AreaMark(
@@ -476,7 +484,7 @@ struct SourceProvenanceDashboard: View {
             }
         }
         .provenanceCategoryColorScale()
-        .chartXScale(domain: domain.lowerBound...domain.upperBound)
+        .chartXScale(domain: decades.axis)
         .chartYScale(domain: 0...1)
         .chartXAxis {
             AxisMarks { value in
@@ -555,18 +563,20 @@ struct SourceProvenanceDashboard: View {
     private var densityChart: some View {
         let domain = effectiveDomain(userStart: yearStart, userEnd: yearEnd, kind: .coverage)
         let density = data.notesByDecade(in: domain)
+        let decades = SeriesDecades(density.map(\.decade), for: domain)
         return chartCard(
             title: String(localized: "series.provenance.density.title",
                           defaultValue: "The documentary base by decade"),
             caption: String(localized: "series.provenance.density.caption",
                             defaultValue: "How many source notes each decade contributes. These are the counts behind the shares above. The 1940s carry the deepest base. Volumes covering the 1970s, 1980s, and 1990s are still in production, so those decades will grow as new volumes are released."),
+            notes: decades.holdYearsOutside ? [PersonAnalyticsCopy.wholeDecadesNote(outside: domain)] : [],
             inspector: ChartInspectorAdapters.densityTable(density),
             provenance: provenanceStatement(
                 figureTitle: String(localized: "series.provenance.density.title",
                                     defaultValue: "The documentary base by decade"),
                 axisLabel: String(localized: "series.export.axis.density",
                                   defaultValue: "By coverage decade, source notes"),
-                yearRange: domain.lowerBound...domain.upperBound, figure: .density),
+                yearRange: domain.lowerBound...domain.upperBound, figure: .density, decadesAreCut: decades.holdYearsOutside),
             figureHeight: 240
         ) {
             Chart {
@@ -589,7 +599,7 @@ struct SourceProvenanceDashboard: View {
                     .accessibilityValue(Text(item.totalNotes, format: .number))
                 }
             }
-            .chartXScale(domain: domain.lowerBound...domain.upperBound)
+            .chartXScale(domain: WholeDecades.axis(for: decades.axis))
             .chartXAxis {
                 AxisMarks { value in
                     AxisGridLine()
@@ -744,7 +754,7 @@ struct SourceProvenanceDashboard: View {
     private func chartCard<Content: View>(
         title: String,
         caption: String,
-        note: String? = nil,
+        notes: [String] = [],
         inspector: ChartInspectorData?,
         provenance: AnalyticsProvenance,
         figureHeight: CGFloat = 300,
@@ -753,7 +763,7 @@ struct SourceProvenanceDashboard: View {
         SeriesChartCard(
             title: title,
             caption: caption,
-            note: note,
+            notes: notes,
             inspector: inspector,
             onInspect: { inspectorData = $0 },
             controls: {

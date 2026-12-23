@@ -1646,7 +1646,7 @@ not applied, since this breakdown covers every year
 
 #### Year range, for a chart by decade whose years cut one
 
-*(New with L176, your answers 836 and 838. It follows “Year range: ” in a saved table.)*
+*(New with L176, your answers 836 and 838, and 866 for the charts by decade of About the Series. It follows “Year range: ” in a saved table.)*
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
@@ -2473,7 +2473,7 @@ Each bar’s height is the number of those documents dated in its %@.
 
 <!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateWholeDecades(_:) | lines: 663–664 | key: analytics.plate.wholeDecades %@ -->
 
-The figure counts whole decades, so it includes years outside %@. *(After the height, by decade, when the years chosen start or end partway through one, and in Person Analytics’ figure too. New with L176.)*
+The figure counts whole decades, so it includes years outside %@. *(After the height, by decade, when the years chosen start or end partway through one, and in Person Analytics’ figure too, and in those of About the Series’ charts by decade. New with L176.)*
 
 <!-- END SOURCE: analytics.plate.wholeDecades %@ -->
 
@@ -5135,7 +5135,7 @@ The editors tagged people in few volumes for the years before 1952, so people fr
 
 <!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsCopy.swift | PersonAnalyticsCopy.wholeDecadesNote(outside:) | lines: 57–58 | key: personAnalytics.wholeDecades | shared: iOS+macOS (single edit point) -->
 
-By decade, this chart counts whole decades, so it includes years outside %@. *(e.g. “… includes years outside 1953–1961.”)*
+By decade, this chart counts whole decades, so it includes years outside %@. *(e.g. “… includes years outside 1953–1961.”)* *(Also under the three charts by decade of About the Series, your answer 866.)*
 
 <!-- END SOURCE: personAnalytics.wholeDecades -->
 

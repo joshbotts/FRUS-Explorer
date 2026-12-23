@@ -56,7 +56,7 @@ import Foundation
 ///          `corpusStatement(volumeCount:)` said every export covered "all N cataloged volumes of the series"; source
 ///          provenance's *Artifact* line is gone, so it says its day once
 ///   1.4 — 2026-12-08 (row Copy-5; D1, written to the guide): each builder takes the chart its export draws
-///          (``Figure``), and the statement carries that figure's short plate (``plate(for:corpus:scopeLabel:hiddenCategories:includesEditorialNotes:few:locale:)``),
+///          (``Figure``), and the statement carries that figure's short plate (``plate(for:corpus:scopeLabel:hiddenCategories:includesEditorialNotes:cutYears:few:locale:)``),
 ///          which the figure prints in place of the method block, which the CSV keeps
 ///   1.5 — 2026-12-19 (#2197): each corpus line, and each builder, takes where the host's volumes are (`place:`): on a
 ///          server, as the web edition's are, the line says that the figures do not depend on which volumes this
@@ -67,7 +67,8 @@ import Foundation
 ///          span", most of them editorial notes, where it said "editorial notes"; and what counting them costs, that a
 ///          document can count twice, only where they are counted (`adminAttributionCaveat(countsSpans:)`, which takes
 ///          `adminOverlapCaveat`'s place). And the two charts of shares by decade say how few volumes their last decade
-///          has, until it has five (`lastDecade:`, the owner's answer 865)
+///          has, until it has five (`lastDecade:`, the owner's answer 865), and that they count whole decades where the years
+///          chosen cut one (`decadesAreCut:`, answer 866)
 public enum SeriesAnalyticsExport {
 
     // MARK: - The corpus line (row L118)
@@ -334,15 +335,17 @@ public enum SeriesAnalyticsExport {
     ///   - locale: The locale the corpus line is written in, the reader's own unless a host passes one.
     ///   - lastDecade: For the chart by decade, the last one it draws: where that has few volumes, the plate and the CSV's
     ///     dating note say how many, as the page does (row L176, the owner's answer 865).
+    ///   - decadesAreCut: Whether a decade the chart draws holds years outside `yearRange` (``SeriesDecades/holdYearsOutside``).
+    ///     The statement then says that it counts whole decades (the owner's answer 866).
     ///   - timeZone: The reader's time zone, whose calendar day of the check the corpus line names.
     public static func geography(figureTitle: String, axisLabel: String, scopeLabel: String?,
                           yearRange: ClosedRange<Int>?, catalog: AnalyticsProvenance.SeriesCatalog,
                           extra: [String] = [], figure: Figure? = nil, lastDecade: LastDecade? = nil,
-                          locale: Locale = .autoupdatingCurrent,
+                          decadesAreCut: Bool = false, locale: Locale = .autoupdatingCurrent,
                           timeZone: TimeZone = .autoupdatingCurrent) -> AnalyticsProvenance {
         geography(figureTitle: figureTitle, axisLabel: axisLabel, scopeLabel: scopeLabel, yearRange: yearRange,
-                  catalog: catalog, extra: extra, figure: figure, place: .device, lastDecade: lastDecade, locale: locale,
-                  timeZone: timeZone)
+                  catalog: catalog, extra: extra, figure: figure, place: .device, lastDecade: lastDecade,
+                  decadesAreCut: decadesAreCut, locale: locale, timeZone: timeZone)
     }
 
     /// Geographic emphasis's statement where the host's volumes are (#2197): on a server, as the web edition's are, its corpus line says that
@@ -351,10 +354,11 @@ public enum SeriesAnalyticsExport {
     public static func geography(figureTitle: String, axisLabel: String, scopeLabel: String?,
                           yearRange: ClosedRange<Int>?, catalog: AnalyticsProvenance.SeriesCatalog,
                           extra: [String] = [], figure: Figure? = nil, place: LibraryPlace, lastDecade: LastDecade? = nil,
-                          locale: Locale = .autoupdatingCurrent,
+                          decadesAreCut: Bool = false, locale: Locale = .autoupdatingCurrent,
                           timeZone: TimeZone = .autoupdatingCurrent) -> AnalyticsProvenance {
         let few = lastDecade?.note(isScoped: scopeLabel != nil, locale: locale)
-        return AnalyticsProvenance(
+        let cut = decadesAreCut ? yearRange : nil
+        var statement = AnalyticsProvenance(
             figureTitle: figureTitle,
             axisLabel: axisLabel,
             scopeLabel: scopeLabel,
@@ -371,8 +375,10 @@ public enum SeriesAnalyticsExport {
             // PV-1: the regions come from the volume tag taxonomy, which folds into the OH subjects.
             sources: [.frusText, .ohSubjects],
             // Row Copy-5 (D1): the chart's figure prints its short plate in place of the method, which the CSV keeps.
-            plate: figure.map { plate(for: $0, corpus: .catalog(catalog, timeZone), scopeLabel: scopeLabel, few: few,
+            plate: figure.map { plate(for: $0, corpus: .catalog(catalog, timeZone), scopeLabel: scopeLabel, cutYears: cut, few: few,
                                       locale: locale) })
+        statement.wholeDecades = cut.map(WholeDecades.covering)
+        return statement
     }
 
     /// A dating note, and after it what the chart's last decade rests on where that is few volumes: the note is what says
@@ -394,6 +400,8 @@ public enum SeriesAnalyticsExport {
     ///   share of the whole.
     /// - Parameter lastDecade: For the chart by decade, the last one it draws: where that has few volumes, the plate and the
     ///   CSV's dating note say how many, as the page does (row L176, the owner's answer 865).
+    /// - Parameter decadesAreCut: Whether a decade the chart draws holds years outside `yearRange`
+    ///   (``SeriesDecades/holdYearsOutside``). The statement then says that it counts whole decades (the owner's answer 866).
     /// - Parameter locale: The locale the hidden categories are listed in: "A, B, and C" in the
     ///   United States, "A, B und C" in Germany, and the corpus line's count and day are written in. The reader's own by
     ///   default, which the list was joined in before, so the app's caveat is unchanged; a host pins its readers' (#1973).
@@ -401,10 +409,11 @@ public enum SeriesAnalyticsExport {
                            yearRange: ClosedRange<Int>?, counted: AnalyticsProvenance.SeriesCount?, noteCount: Int,
                            hiddenCategories: [String],
                            extra: [String] = [], figure: Figure? = nil, lastDecade: LastDecade? = nil,
+                           decadesAreCut: Bool = false,
                            locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         provenance(figureTitle: figureTitle, axisLabel: axisLabel, scopeLabel: scopeLabel, yearRange: yearRange,
                    counted: counted, noteCount: noteCount, hiddenCategories: hiddenCategories, extra: extra,
-                   figure: figure, place: .device, lastDecade: lastDecade, locale: locale)
+                   figure: figure, place: .device, lastDecade: lastDecade, decadesAreCut: decadesAreCut, locale: locale)
     }
 
     /// Archival sourcing's statement where the host's volumes are (#2197): on a server, as the web edition's are, its corpus line says that
@@ -414,6 +423,7 @@ public enum SeriesAnalyticsExport {
                            yearRange: ClosedRange<Int>?, counted: AnalyticsProvenance.SeriesCount?, noteCount: Int,
                            hiddenCategories: [String],
                            extra: [String] = [], figure: Figure? = nil, place: LibraryPlace, lastDecade: LastDecade? = nil,
+                           decadesAreCut: Bool = false,
                            locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         let few = lastDecade?.note(isScoped: scopeLabel != nil, locale: locale)
         var caveats = [scopeCaveat(scopeLabel)].compactMap { $0 }
@@ -427,7 +437,8 @@ public enum SeriesAnalyticsExport {
             localized: "series.export.caveat.provenanceNotes %@",
             defaultValue: "Unit: %@ that FRUS Explorer read. A source note is the citation naming where a document’s archival original was found. “Other Sources” marks a note FRUS Explorer could not sort, not a missing one."),
             ArchivalCounts.sourceNotes(noteCount, locale: locale)))
-        return AnalyticsProvenance(
+        let cut = decadesAreCut ? yearRange : nil
+        var statement = AnalyticsProvenance(
             figureTitle: figureTitle,
             axisLabel: axisLabel,
             scopeLabel: scopeLabel,
@@ -444,7 +455,9 @@ public enum SeriesAnalyticsExport {
             extraCaveats: caveats + extra,
             // Row Copy-5 (D1): the chart's figure prints its short plate in place of the method, which the CSV keeps.
             plate: figure.map { plate(for: $0, corpus: .sourceNotes(counted), scopeLabel: scopeLabel,
-                                      hiddenCategories: hiddenCategories, few: few, locale: locale) })
+                                      hiddenCategories: hiddenCategories, cutYears: cut, few: few, locale: locale) })
+        statement.wholeDecades = cut.map(WholeDecades.covering)
+        return statement
     }
 
     // MARK: - Administration profiles (SA-2b)
@@ -643,10 +656,11 @@ public enum SeriesAnalyticsExport {
     /// given to an administration, whether documents dated to a span count, and what the years shown do. A scope adds the
     /// volumes the figure counts. The dating rule, the corpus line and the caveats stay in the CSV.
     ///
-    /// `few` says how few volumes a chart by decade ends on (``LastDecade``). It closes the first paragraph, or stands after
+    /// `cutYears` are the years chosen where a decade drawn holds others (``SeriesDecades/holdYearsOutside``), and the plate then
+    /// says that it counts whole decades. `few` says how few volumes a chart by decade ends on (``LastDecade``). It closes the first paragraph, or stands after
     /// the sentence that names the scope, since "this scope" is that one.
     static func plate(for figure: Figure, corpus: PlateCorpus, scopeLabel: String?, hiddenCategories: [String] = [],
-                      includesEditorialNotes: Bool = false, few: String? = nil,
+                      includesEditorialNotes: Bool = false, cutYears: ClosedRange<Int>? = nil, few: String? = nil,
                       locale: Locale) -> AnalyticsProvenance.Plate {
         var reading = [plateCovers(corpus, figure: figure, locale: locale)]
         var making: [String] = []
@@ -774,6 +788,7 @@ public enum SeriesAnalyticsExport {
                 localized: "series.plate.scope %@",
                 defaultValue: "This figure only counts the volumes in “%@”."), $0)), few].compactMap { $0 }
         } ?? []
+        if let cutYears { reading.append(AnalyticsProvenance.plateWholeDecades(cutYears)) }
         if scopeLabel == nil, let few { reading.append(few) }
         return AnalyticsProvenance.Plate(paragraphs: [reading.joined(separator: " "), making.joined(separator: " ")],
                                          scope: scope, coloring: coloring)

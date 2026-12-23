@@ -33,7 +33,7 @@ import Accessibility
 ///          parameters remain for a table that does not
 ///   1.3 — 2026-10-11: #1616 — the Corpus Analytics series and the mention trajectories state
 ///          their graphs too, so the modifier reads no cell of theirs
-///   1.4 — 2026-12-23 (row L176, the owner's answer 865): an optional line under the chart (`note`); and a chart's height
+///   1.4 — 2026-12-23 (row L176, the owner's answer 865): optional lines under the chart (`notes`); and a chart's height
 ///          grows with the reader's text (`seriesChartHeight(_:)`), so that its legend no longer covers what follows it
 struct SeriesChartCard<Controls: View, Content: View>: View {
 
@@ -41,9 +41,9 @@ struct SeriesChartCard<Controls: View, Content: View>: View {
     let title: String
     /// A one-line explanatory caption below the title.
     let caption: String
-    /// A line under the chart, for what a reader should know of the marks just seen, or `nil` for none. It is the card's and
-    /// not the chart's, which is drawn again in the saved figure, over a plate that says the same.
-    var note: String? = nil
+    /// Lines under the chart, for what a reader should know of the marks just seen. They are the card's and not the chart's,
+    /// which is drawn again in the saved figure, over a plate that says the same.
+    var notes: [String] = []
     /// The chart's tabular representation; when non-nil, a "View as table" button
     /// appears in the header and invokes `onInspect` with this value.
     let inspector: ChartInspectorData?
@@ -102,7 +102,7 @@ struct SeriesChartCard<Controls: View, Content: View>: View {
                 .modifier(AXChartDescriptorModifier(inspector: inspector, title: title,
                                                     labelColumn: axLabelColumn,
                                                     valueColumn: axValueColumn))
-            if let note {
+            ForEach(notes, id: \.self) { note in
                 Text(note)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -118,7 +118,7 @@ struct SeriesChartCard<Controls: View, Content: View>: View {
 ///
 /// The axis's labels and the legend are text inside the chart's height, and grow when the reader's text does. In a height of
 /// fixed points they took all of it at the largest size: the plot was a line across the page, and the legend was drawn on
-/// over whatever followed, the next card's title until row L176 and then the line under the chart (``SeriesChartCard/note``).
+/// over whatever followed, the next card's title until row L176 and then the line under the chart (``SeriesChartCard/notes``).
 ///
 /// The scale is read where the chart is drawn. A saved figure is drawn at the standard text size, whatever the reader's is,
 /// so its chart keeps the height its plate gives it.

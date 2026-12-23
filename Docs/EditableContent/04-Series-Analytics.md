@@ -16,7 +16,7 @@ Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md`
 
 #### Page intro
 
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift | intro (SourceProvenanceDashboard) | lines: 265–266 | key: series.provenance.intro -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift | intro (SourceProvenanceDashboard) | lines: 268–269 | key: series.provenance.intro -->
 
 Where did the editors of Foreign Relations of the United States find the documents they published? Since the early 20th century, nearly every document carries a source note naming the archival file it came from. These charts read those notes across the whole series to trace how its archival provenance changed. The State Department’s central files predominated until bureau lot files and presidential libraries appeared after World War II. Modern volumes draw on a much wider range of sources.
 
@@ -24,7 +24,7 @@ Where did the editors of Foreign Relations of the United States find the documen
 
 #### Chart 1 subtitle — Archival provenance over time
 
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift | mixOverTimeChart caption | lines: 422–423 | key: series.provenance.trend.caption -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift | mixOverTimeChart caption | lines: 427–428 | key: series.provenance.trend.caption -->
 
 Each decade’s source notes divided among the archival collections they cite, so every decade totals 100%. Each volume counts in one decade, by the middle year it covers. The trend begins in 1900 because earlier volumes carry no archival source notes.
 
@@ -32,7 +32,7 @@ Each decade’s source notes divided among the archival collections they cite, s
 
 #### Chart 2 subtitle — Overall provenance composition
 
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift | compositionChart caption | lines: 505–506 | key: series.provenance.composition.caption -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift | compositionChart caption | lines: 513–514 | key: series.provenance.composition.caption -->
 
 How many source notes across the whole series, from 1900 on, cite each kind of archival collection. The Central Decimal File dwarfs the rest. Most published FRUS documents came from the State Department’s various central filing systems, but recent volumes draw from presidential records and other kinds of federal record collections.
 
@@ -40,7 +40,7 @@ How many source notes across the whole series, from 1900 on, cite each kind of a
 
 #### Chart 3 subtitle — The documentary base by decade
 
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift | densityChart caption | lines: 561–562 | key: series.provenance.density.caption -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift | densityChart caption | lines: 570–571 | key: series.provenance.density.caption -->
 
 How many source notes each decade contributes. These are the counts behind the shares above. The 1940s carry the deepest base. Volumes covering the 1970s, 1980s, and 1990s are still in production, so those decades will grow as new volumes are released.
 
@@ -48,7 +48,7 @@ How many source notes each decade contributes. These are the counts behind the s
 
 #### Category-filter caveat — shown while categories are hidden
 
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift | caveats filtered line | lines: 676–677 | key: series.provenance.caveats.filtered.v2 -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift | caveats filtered line | lines: 686–687 | key: series.provenance.caveats.filtered.v2 -->
 
 Some categories are hidden. Each share is of the kinds still shown, not of all source notes. A decade with none of those kinds shows as zero. Use the Categories menu above to show them all.
 
@@ -58,7 +58,7 @@ Some categories are hidden. Each share is of the kinds still shown, not of all s
 
 *(New with L176, in place of the charts, with the scope menu still above. The page said that its data was unavailable, and took the menu away. The words are the row’s own, for you to keep or change.)*
 
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift | SourceProvenanceDashboard.noNotesInScope | lines: 705–708 | keys: series.provenance.scopeEmpty.title, series.provenance.scopeEmpty.message | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift | SourceProvenanceDashboard.noNotesInScope | lines: 715–718 | keys: series.provenance.scopeEmpty.title, series.provenance.scopeEmpty.message | shared: iOS+macOS (single edit point) -->
 
 **Title:** No Source Notes in This Scope
 
@@ -68,7 +68,7 @@ Some categories are hidden. Each share is of the kinds still shown, not of all s
 
 #### "About these figures" methodology footnote
 
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift | caveats body | lines: 687–690 | keys: series.provenance.caveats.body.v3.one, series.provenance.caveats.body.v3.many -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift | caveats body | lines: 697–700 | keys: series.provenance.caveats.body.v3.one, series.provenance.caveats.body.v3.many -->
 
 **One:** These figures come from parsing each document’s source note, the citation naming where its archival original was found. They are not drawn from a catalog of the archives. “Other Sources” means a citation the parser could not classify, not a missing source note. Coverage spans %2$@ of the %1$@ cataloged volume. Pre-1900 volumes are largely published diplomatic correspondence with no archival source notes, so the trend begins around 1900. The categories follow State Department filing practice. Between 1906 and 1910, the Department used a case-based Numerical File. After 1910, it adopted a classification-based Central Decimal File that persisted (with incremental revisions) until January 1963. The Subject-Numeric File replaced the decimal file in February 1963 and ran through 1973, and the Central Foreign Policy File followed from July 1973. A citation to the central files is placed by what it gives: a decimal file number, a Subject-Numeric file designation or its block of years, or the Central Foreign Policy File’s name or a film number. Lot files were kept by individual bureaus, offices, and posts. Presidential libraries hold the White House records that dominate modern volumes. Remember that these counts show where FRUS editors found the documents they selected for publication. That is an editorial and archival signal, not a full census of the underlying archives.
 
@@ -214,14 +214,14 @@ Note: `%@` is the scope’s name: a subseries, a subject, or a volume scope of t
 ### Geographic Emphasis dashboard
 
 #### Intro paragraph
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift | SeriesGeographyDashboard.intro | lines: 179–180 | key: series.geography.intro -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift | SeriesGeographyDashboard.intro | lines: 182–183 | key: series.geography.intro -->
 
 Where in the world does Foreign Relations of the United States look? The Office of the Historian tags volumes with the places they cover, and the app groups those by the State Department’s six regional bureaus. These charts show how the series’ geographic emphasis shifted over time. Europe has the largest share in most decades. East Asia’s is highest in the 1910s. After World War II, the shares of the Near East, South and Central Asia, and Africa grow. The charts also show which regions and countries the series covers most.
 
 <!-- END SOURCE: series.geography.intro -->
 
 #### Chart 1 caption — Regional emphasis over time
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift | SeriesGeographyDashboard.regionTrendChart | lines: 222–223 | key: series.geography.trend.caption -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift | SeriesGeographyDashboard.regionTrendChart | lines: 224–225 | key: series.geography.trend.caption -->
 
 Each decade’s volumes divided among the regions they cover. A volume spanning several regions splits evenly between them, so every decade totals 100%. Each volume counts in one decade, by the middle year it covers.
 
@@ -231,7 +231,7 @@ Each decade’s volumes divided among the regions they cover. A volume spanning 
 
 *Under Regional emphasis over time and Archival provenance over time, while the last decade drawn has fewer than five volumes. Their saved figures say it under the picture, and their CSVs in the note on dating. The decade is written with its first year, so `%@s` is “1990s”.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Series/SeriesAxisRange.swift | LastDecade.note(isScoped:locale:) | lines: 166–167 | keys: series.lastDecade.one %@, series.lastDecade.many %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Series/SeriesAxisRange.swift | LastDecade.note(isScoped:locale:) | lines: 207–208 | keys: series.lastDecade.one %@, series.lastDecade.many %@ %@ | shared: iOS+macOS (single edit point) -->
 
 **One:** The %@s have one volume so far.
 
@@ -241,7 +241,7 @@ Each decade’s volumes divided among the regions they cover. A volume spanning 
 
 *The same under a scope, where the last decade can be one that is complete. For the chart of regions:*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Series/SeriesAxisRange.swift | LastDecade.note(isScoped:locale:) | lines: 173–174 | keys: series.lastDecade.scoped.one %@, series.lastDecade.scoped.many %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Series/SeriesAxisRange.swift | LastDecade.note(isScoped:locale:) | lines: 214–215 | keys: series.lastDecade.scoped.one %@, series.lastDecade.scoped.many %@ %@ | shared: iOS+macOS (single edit point) -->
 
 **One:** In this scope, the %@s have one volume.
 
@@ -251,7 +251,7 @@ Each decade’s volumes divided among the regions they cover. A volume spanning 
 
 *For the chart of source notes, which some volumes don’t have:*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Series/SeriesAxisRange.swift | LastDecade.note(isScoped:locale:) | lines: 178–181 | keys: series.lastDecade.scoped.notes.one %@, series.lastDecade.scoped.notes.many %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Series/SeriesAxisRange.swift | LastDecade.note(isScoped:locale:) | lines: 219–222 | keys: series.lastDecade.scoped.notes.one %@, series.lastDecade.scoped.notes.many %@ %@ | shared: iOS+macOS (single edit point) -->
 
 **One:** In this scope, the %@s have one volume with source notes.
 
@@ -260,21 +260,21 @@ Each decade’s volumes divided among the regions they cover. A volume spanning 
 <!-- END SOURCE: series.lastDecade.scoped.notes.one/.many -->
 
 #### Chart 2 caption — Overall regional emphasis
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift | SeriesGeographyDashboard.regionTotalsChart | lines: 286–287 | key: series.geography.totals.caption -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift | SeriesGeographyDashboard.regionTotalsChart | lines: 290–291 | key: series.geography.totals.caption -->
 
 How many volumes touch each region across the whole series. A volume that covers several regions counts once in each, so these totals overlap.
 
 <!-- END SOURCE: series.geography.totals.caption -->
 
 #### Chart 3 caption — Most-covered countries
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift | SeriesGeographyDashboard.topCountriesChart | lines: 338–339 | key: series.geography.countries.caption -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift | SeriesGeographyDashboard.topCountriesChart | lines: 342–343 | key: series.geography.countries.caption -->
 
 The countries and other places tagged on the most volumes.
 
 <!-- END SOURCE: series.geography.countries.caption -->
 
 #### Regional-bureau mapping footnote
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift | SeriesGeographyDashboard.caveats | lines: 412–415 | keys: series.geography.caveats.body.v2.one, series.geography.caveats.body.v2.many -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift | SeriesGeographyDashboard.caveats | lines: 416–419 | keys: series.geography.caveats.body.v2.one, series.geography.caveats.body.v2.many -->
 
 **One:** Place tags are editorial tags on the volume, not on the document. A volume touches a region if it carries a place tag that maps to that region. These are volume counts, not document counts, and a volume commonly spans several regions. The stacked chart splits each volume across its regions. A volume covering three regions contributes a third to each, so every decade totals 100%%. The overall bars work differently: they count a multi-region volume once in every region it touches. Regions roughly follow the State Department’s six current regional bureaus, with dependencies and territories folded into “Other.” %1$@ of %2$@ carries a place tag that maps to a region. These figures cover the volumes the app currently catalogs, so the newest volumes may not appear yet.
 
@@ -361,7 +361,7 @@ Note: both dashboards draw it. `%@` is the scope’s name: a subseries, a subjec
 *The Top Collections card and the other dashboard sentences §4 does not carry.*
 
 #### This dashboard groups source notes into eleven broad…
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift | SourceProvenanceDashboard.archivalAnalyticsLink | lines: 634–635 | key: series.provenance.archivalLink.detail.v2 -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift | SourceProvenanceDashboard.archivalAnalyticsLink | lines: 644–645 | key: series.provenance.archivalLink.detail.v2 -->
 
 This dashboard groups source notes into eleven broad categories. Archival Analytics names the individual collections inside them, ranks them era by era, and shows which ones the same volumes drew on together.
 

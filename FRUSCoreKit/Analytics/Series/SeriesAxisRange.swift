@@ -102,6 +102,47 @@ public func effectiveDomain(
     return min(lower, upper)...max(lower, upper)
 }
 
+// MARK: - SeriesDecades
+
+/// The decades that a chart draws for the years chosen, and the x-axis they stand on.
+///
+/// A decade stands at its first year, and these charts drew one only where that year was among those chosen. *Regional
+/// emphasis over time* opens on 1861–1993, so the 1860s' 19 volumes were in neither the chart, its table nor its files;
+/// 1933–1945 drew the 1940s alone, and 1961–1963 drew nothing. Every decade that the years touch is drawn now, and whole, as
+/// in Corpus and Person Analytics (``WholeDecades``).
+///
+/// Version history:
+///   1.0 — 2026-12-23: row L176 (the owner's answer 866)
+public struct SeriesDecades: Equatable, Sendable {
+
+    /// The years chosen.
+    public let years: ClosedRange<Int>
+    /// The first year of each decade drawn, in order.
+    public let drawn: [Int]
+
+    /// - Parameters:
+    ///   - drawn: The decades of the chart's rows, in any order and as often as they come.
+    ///   - years: The years chosen.
+    public init(_ drawn: some Sequence<Int>, for years: ClosedRange<Int>) {
+        self.years = years
+        self.drawn = Set(drawn).sorted()
+    }
+
+    /// The x-axis: the years chosen, begun early enough for the first decade's mark.
+    public var axis: ClosedRange<Int> {
+        guard let first = drawn.first, let last = drawn.last else { return years }
+        return min(years.lowerBound, first)...max(years.upperBound, last)
+    }
+
+    /// Whether a decade drawn holds years outside those chosen, of the years that the series covers. The 1860s hold 1860, and
+    /// the 1990s 1994 to 1999, and no volume covers those.
+    public var holdYearsOutside: Bool {
+        guard let first = drawn.first, let last = drawn.last else { return false }
+        return max(first, SeriesChartKind.floorYear) < years.lowerBound
+            || min(last + 9, SeriesChartKind.coverageCeilingYear) > years.upperBound
+    }
+}
+
 // MARK: - LastDecade
 
 /// The last decade that a chart of shares draws, and how many volumes it rests on.

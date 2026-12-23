@@ -304,6 +304,8 @@ public enum SourceProvenanceCategory: String, CaseIterable, Sendable, Hashable {
 ///   1.5 — 2026-11-12 (FRUS Explorer Light, S24b): moved into FRUSCoreKit, public
 ///   1.6 — 2026-12-06 (row L118, the owner's answer 261): ``seriesCount``, the artifact's own count and day, unscoped,
 ///          which an export's corpus line names
+///   1.7 — 2026-12-23 (row L176, the owner's answers 865 and 866): ``lastDecade(in:)``, and every decade that the years
+///         chosen touch, where one was left out unless its first year was among them
 public struct SourceProvenanceData: Sendable {
 
     /// The decade at which the over-time trend begins; earlier decades are the
@@ -564,14 +566,14 @@ public struct SourceProvenanceData: Sendable {
 
     // MARK: Year-range filtering
 
-    /// `shareByDecade` restricted to rows whose *decade* falls within `domain` —
-    /// the range filter for the (coverage-valued) provenance-mix stacked area.
+    /// `shareByDecade`'s rows for every decade that the years chosen touch, each decade whole
+    /// (``SeriesDecades``).
     ///
-    /// - Parameter domain: The inclusive coverage-year range to keep decades within.
-    /// - Returns: The in-range decade shares, order preserved: a row for every category in
-    ///   every in-range decade.
+    /// - Parameter domain: The years chosen.
+    /// - Returns: The decades' shares, order preserved: a row for every category in every decade.
     public func shareByDecade(in domain: ClosedRange<Int>) -> [CategoryDecadeShare] {
-        shareByDecade.filter { domain.contains($0.decade) }
+        let decades = WholeDecades.covering(domain)
+        return shareByDecade.filter { decades.contains($0.decade) }
     }
 
     /// The rows a table, an export or a screen reader lists, from the rows the chart draws.
@@ -595,13 +597,14 @@ public struct SourceProvenanceData: Sendable {
         return shares.filter { $0.share > 0 || !decadesWithNotes.contains($0.decade) }
     }
 
-    /// `notesByDecade` restricted to points whose *decade* falls within `domain` —
-    /// the range filter for the (coverage-valued) documentary-density bars.
+    /// `notesByDecade`'s points for every decade that the years chosen touch, each decade whole
+    /// (``SeriesDecades``).
     ///
-    /// - Parameter domain: The inclusive coverage-year range to keep decades within.
-    /// - Returns: The in-range density points, order preserved.
+    /// - Parameter domain: The years chosen.
+    /// - Returns: The decades' counts, order preserved.
     public func notesByDecade(in domain: ClosedRange<Int>) -> [DecadeDensity] {
-        notesByDecade.filter { domain.contains($0.decade) }
+        let decades = WholeDecades.covering(domain)
+        return notesByDecade.filter { decades.contains($0.decade) }
     }
 
     /// The last decade that the chart of source notes draws for `domain`, with the volumes whose notes it counts, or `nil`
@@ -635,17 +638,18 @@ public struct SourceProvenanceData: Sendable {
     /// a vertical edge.
     ///
     /// - Parameters:
-    ///   - domain: The inclusive coverage-year range to keep decades within.
+    ///   - domain: The years chosen, every decade of which is kept whole.
     ///   - hidden: The categories to exclude.
-    /// - Returns: The in-range, renormalized decade shares in decade then display order: a row
-    ///   for every shown category in every in-range decade.
+    /// - Returns: The renormalized decade shares in decade then display order: a row for every
+    ///   shown category in every decade.
     public func shareByDecade(
         in domain: ClosedRange<Int>,
         excluding hidden: Set<SourceProvenanceCategory>
     ) -> [CategoryDecadeShare] {
         guard !hidden.isEmpty else { return shareByDecade(in: domain) }
         var out: [CategoryDecadeShare] = []
-        for decade in shownDecadeCategoryCounts.keys.sorted() where domain.contains(decade) {
+        let decades = WholeDecades.covering(domain)
+        for decade in shownDecadeCategoryCounts.keys.sorted() where decades.contains(decade) {
             let counts = shownDecadeCategoryCounts[decade] ?? [:]
             let shownTotal = counts.reduce(0) { $0 + (hidden.contains($1.key) ? 0 : $1.value) }
             for category in SourceProvenanceCategory.ordered where !hidden.contains(category) {

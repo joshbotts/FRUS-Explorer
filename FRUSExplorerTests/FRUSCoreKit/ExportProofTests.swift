@@ -1361,6 +1361,9 @@ struct ExportProofTests {
                                                 scopeLabel: situation.label, yearRange: years,
                                                 catalog: Self.seriesCatalog, figure: figure,
                                                 lastDecade: figure == .regionTrend ? geographyData.lastDecade(in: domain) : nil,
+                                                decadesAreCut: figure == .regionTrend && SeriesDecades(
+                                                    geographyData.regionShareByDecade(in: domain).map(\.decade),
+                                                    for: domain).holdYearsOutside,
                                                 locale: ExportProof.locale, timeZone: ExportProof.timeZone)
             }
             let trend = geography("series.geography.trend.title", "series.export.axis.regionTrend", coverageYears,
@@ -1385,6 +1388,8 @@ struct ExportProofTests {
                     counted: provenanceData.seriesCount, noteCount: provenanceData.totalSourceNotes,
                     hiddenCategories: [], figure: figure,
                     lastDecade: figure == .provenanceTrend ? provenanceData.lastDecade(in: domain) : nil,
+                    decadesAreCut: figure != .composition && SeriesDecades(
+                        provenanceData.notesByDecade(in: domain).map(\.decade), for: domain).holdYearsOutside,
                     locale: ExportProof.locale)
             }
             let mix = provenance("series.provenance.trend.title", "series.export.axis.provenanceMix", domain,

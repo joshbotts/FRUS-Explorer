@@ -57,6 +57,8 @@ import Charts
 ///   1.10 — 2026-12-23 (row L176): the regions' chart draws a zero for a region with no volume in a decade
 ///          (`SeriesGeographyData.stacked(_:)`), where its band ended and left a white hole. And a line under it, and in its
 ///          files, says how many volumes the last decade has until it has five (`LastDecade`, the owner's answer 865)
+///   1.11 — 2026-12-23 (row L176, the owner's answer 866): the chart by decade draws every decade that the years chosen
+///          touch, the 1860s among them, and says so where the reader's own years cut one (`SeriesDecades`)
 struct SeriesGeographyDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead
@@ -215,13 +217,14 @@ struct SeriesGeographyDashboard: View {
         let shares = data.regionShareByDecade(in: domain)
         // Every region in every decade, a zero where it has no volume, so that the stack has no hole in it (row L176).
         let bands = SeriesGeographyData.stacked(shares)
-        let lastDecade = data.lastDecade(in: domain)
+        let lastDecade = data.lastDecade(in: domain), decades = SeriesDecades(shares.map(\.decade), for: domain)
         return chartCard(
             title: String(localized: "series.geography.trend.title",
                           defaultValue: "Regional emphasis over time"),
             caption: String(localized: "series.geography.trend.caption",
                             defaultValue: "Each decade’s volumes divided among the regions they cover. A volume spanning several regions splits evenly between them, so every decade totals 100%. Each volume counts in one decade, by the middle year it covers."),
-            note: lastDecade?.note(isScoped: scope.isNarrowed),
+            notes: [decades.holdYearsOutside ? PersonAnalyticsCopy.wholeDecadesNote(outside: domain) : nil,
+                    lastDecade?.note(isScoped: scope.isNarrowed)].compactMap { $0 },
             inspector: ChartInspectorAdapters.regionTrendTable(shares),
             provenance: SeriesAnalyticsExport.geography(
                 figureTitle: String(localized: "series.geography.trend.title",
@@ -229,7 +232,8 @@ struct SeriesGeographyDashboard: View {
                 axisLabel: String(localized: "series.export.axis.regionTrend",
                                   defaultValue: "By coverage decade, share of volumes"),
                 scopeLabel: scope.label, yearRange: yearStart...yearEnd,
-                catalog: seriesCatalog, figure: .regionTrend, lastDecade: lastDecade),
+                catalog: seriesCatalog, figure: .regionTrend, lastDecade: lastDecade,
+                decadesAreCut: decades.holdYearsOutside),
             figureHeight: 280
         ) {
             Chart {
@@ -257,7 +261,7 @@ struct SeriesGeographyDashboard: View {
                 }
             }
             .chartForegroundStyleScale(domain: GeographicRegion.ordered.map(\.displayName))
-            .chartXScale(domain: domain.lowerBound...domain.upperBound)
+            .chartXScale(domain: decades.axis)
             .chartYScale(domain: 0...1)
             .chartXAxis {
                 AxisMarks { value in
@@ -458,7 +462,7 @@ struct SeriesGeographyDashboard: View {
     private func chartCard<Content: View>(
         title: String,
         caption: String,
-        note: String? = nil,
+        notes: [String] = [],
         inspector: ChartInspectorData?,
         provenance: AnalyticsProvenance,
         figureHeight: CGFloat = 300,
@@ -467,7 +471,7 @@ struct SeriesGeographyDashboard: View {
         SeriesChartCard(
             title: title,
             caption: caption,
-            note: note,
+            notes: notes,
             inspector: inspector,
             onInspect: { inspectorData = $0 },
             controls: {

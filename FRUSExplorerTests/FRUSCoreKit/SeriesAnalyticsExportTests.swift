@@ -399,6 +399,30 @@ struct SeriesAnalyticsExportTests {
         }
     }
 
+    // MARK: - Whole decades (row L176, the owner's answer 866)
+
+    @Test("Where the reader's years cut a decade, the figure and the table of each chart by decade say that they count whole decades")
+    func wholeDecadesInTheFiles() throws {
+        let line = "The figure counts whole decades, so it includes years outside 1933–1945."
+        for cut in [true, false] {
+            let statements = [
+                SeriesAnalyticsExport.geography(
+                    figureTitle: "Regional emphasis over time", axisLabel: "A", scopeLabel: nil, yearRange: 1933...1945,
+                    catalog: Self.catalog, figure: .regionTrend, decadesAreCut: cut),
+            ] + [SeriesAnalyticsExport.Figure.provenanceTrend, .density].map {
+                SeriesAnalyticsExport.provenance(
+                    figureTitle: "By decade", axisLabel: "A", scopeLabel: "1933-45", yearRange: 1933...1945,
+                    counted: Self.provenanceCount, noteCount: 268_757, hiddenCategories: [], figure: $0, decadesAreCut: cut)
+            }
+            for statement in statements {
+                let plate = try #require(statement.plate)
+                #expect((plate.paragraphs.first?.hasSuffix(line) == true) == cut, "\(plate.paragraphs)")
+                let years = statement.csvPreambleLines.filter { $0.contains("Year range: ") }
+                #expect(years.count == 1 && years[0].contains("1933–1945, counted in whole decades (1930–1949)") == cut, "\(years)")
+            }
+        }
+    }
+
     @Test("With enough volumes, or with no last decade passed, neither file has the line")
     func enoughVolumesInTheFiles() throws {
         for last in [nil, LastDecade(decade: 1990, volumes: 5, counting: .volumes, isNewest: true)] {

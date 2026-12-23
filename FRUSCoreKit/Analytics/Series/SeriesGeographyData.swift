@@ -121,7 +121,8 @@ public enum GeographicRegion: Int, CaseIterable, Sendable, Hashable {
 ///          filter for the editable dashboard year range
 ///   1.2 — 2026-11-12 (FRUS Explorer Light, S24b): moved into FRUSCoreKit, public
 ///   1.3 — 2026-12-23 (L176, the owner's answer 793): a volume's decade goes by the years in its title, which gives the
-///          1990s one volume; and ``stacked(_:)``, the rows of a chart with no hole in it
+///          1990s one volume; ``stacked(_:)``, the rows of a chart with no hole in it; ``lastDecade(in:)`` (answer 865); and
+///          every decade that the years chosen touch, the 1860s among them (answer 866)
 public struct SeriesGeographyData: Sendable {
 
     // MARK: Point types
@@ -308,17 +309,16 @@ public struct SeriesGeographyData: Sendable {
         latestDecade = decades.last
     }
 
-    /// `regionShareByDecade` restricted to rows whose *decade* falls within
-    /// `domain` — the range filter for the (coverage-valued) stacked-area trend.
+    /// The rows of every decade that the years chosen touch, each decade whole.
     ///
-    /// A decade is kept when the decade value itself lies in the inclusive range,
-    /// so a `1861...1993` domain drops any stray pre-1861 retrospective decade
-    /// (e.g. the 1740s bucket) while keeping every real decade.
+    /// A decade was kept only where its first year was in the range, so 1861–1993, which the page opens on, left out the
+    /// 1860s (``SeriesDecades``). A stray decade before 1861 is still dropped.
     ///
-    /// - Parameter domain: The inclusive coverage-year range to keep decades within.
-    /// - Returns: The in-range decade shares, order preserved.
+    /// - Parameter domain: The years chosen.
+    /// - Returns: The rows, order preserved.
     public func regionShareByDecade(in domain: ClosedRange<Int>) -> [RegionDecadeShare] {
-        regionShareByDecade.filter { domain.contains($0.decade) }
+        let decades = WholeDecades.covering(domain)
+        return regionShareByDecade.filter { decades.contains($0.decade) }
     }
 
     /// The rows the stacked chart draws: `shares`, with a zero for each region that no volume of a decade covers.

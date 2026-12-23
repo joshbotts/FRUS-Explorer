@@ -186,6 +186,80 @@ struct SeriesAxisRangeTests {
     }
 }
 
+// MARK: - SeriesDecadesTests
+
+/// The decades that three charts of *About the Series* draw for the years chosen (row L176, the owner's answer 866).
+///
+/// Version history:
+///   1.0 — 2026-12-23: row L176
+@Suite("SeriesDecades")
+struct SeriesDecadesTests {
+
+    /// What the charts drew was decided by a decade's first year alone, so a page that opened on 1861–1993 had no 1860s.
+    @Test("bundled volumes: the page's opening years draw every decade the series has, the 1860s' 19 volumes among them")
+    func theOpeningYears() throws {
+        let (geography, provenance) = try shippedSeriesByDecade()
+        let years = SeriesChartKind.floorYear...SeriesChartKind.coverageCeilingYear
+        let drawn = SeriesDecades(geography.regionShareByDecade(in: years).map(\.decade), for: years)
+        #expect(drawn.drawn == geography.volumesByDecade.keys.sorted() && drawn.drawn.first == 1860)
+        #expect(geography.volumesByDecade[1860] == 19)
+        #expect(!drawn.holdYearsOutside, "no volume covers 1860, or a year after 1993, so the page opens with no line")
+        #expect(drawn.axis == 1860...1993)
+        #expect(provenance.shareByDecade(in: years).first?.decade == 1900)
+        #expect(!SeriesDecades(provenance.notesByDecade(in: years).map(\.decade), for: years).holdYearsOutside)
+    }
+
+    @Test("bundled volumes: a reader's own years draw each decade they touch, whole, in all three charts",
+          arguments: [(1933...1945, [1930, 1940]), (1961...1963, [1960]), (1953...1961, [1950, 1960]), (1940...1949, [1940]),
+                      (1985...1993, [1980, 1990])])
+    func aReadersYears(_ years: ClosedRange<Int>, _ decades: [Int]) throws {
+        let (geography, provenance) = try shippedSeriesByDecade()
+        let regions = geography.regionShareByDecade(in: years), notes = provenance.notesByDecade(in: years)
+        #expect(Set(regions.map(\.decade)).sorted() == decades)
+        #expect(Set(provenance.shareByDecade(in: years).map(\.decade)).sorted() == decades)
+        #expect(Set(provenance.shareByDecade(in: years, excluding: [.lotFile]).map(\.decade)).sorted() == decades)
+        #expect(notes.map(\.decade) == decades)
+        // Whole: the rows are those the whole series' chart has for the decade.
+        #expect(regions == geography.regionShareByDecade.filter { decades.contains($0.decade) })
+        #expect(SeriesDecades(regions.map(\.decade), for: years).holdYearsOutside == (years != 1940...1949))
+    }
+
+    @Test("The line on whole decades is for years that a volume could cover: not 1860, and not 1994 to 1999")
+    func yearsOutside() {
+        #expect(SeriesDecades([1930, 1940], for: 1933...1949).holdYearsOutside)
+        #expect(SeriesDecades([1930, 1940], for: 1930...1945).holdYearsOutside)
+        #expect(!SeriesDecades([1930, 1940], for: 1930...1949).holdYearsOutside)
+        #expect(!SeriesDecades([1860, 1870], for: 1861...1879).holdYearsOutside)
+        #expect(!SeriesDecades([1980, 1990], for: 1980...1993).holdYearsOutside)
+        // The source notes' chart begins in 1900, so years that begin in the 1890s cut nothing it draws.
+        #expect(!SeriesDecades([1900, 1910], for: 1895...1919).holdYearsOutside)
+        #expect(!SeriesDecades([Int](), for: 1861...1993).holdYearsOutside)
+    }
+
+    @Test("The axis begins early enough for the first decade's mark, and otherwise keeps to the years chosen")
+    func axis() {
+        #expect(SeriesDecades([1940, 1930], for: 1933...1945).axis == 1930...1945)
+        #expect(SeriesDecades([1900, 1990], for: 1861...1993).axis == 1861...1993)
+        #expect(SeriesDecades([Int](), for: 1861...1993).axis == 1861...1993)
+    }
+
+    @Test("A stray decade before 1861 is still left out")
+    func aStrayDecade() {
+        #expect(!WholeDecades.covering(SeriesChartKind.floorYear...SeriesChartKind.coverageCeilingYear).contains(1740))
+    }
+}
+
+/// The shipped volumes by decade: their regions, by the tags that ship, and their source notes.
+private func shippedSeriesByDecade() throws -> (SeriesGeographyData, SourceProvenanceData) {
+    let tags = try JSONDecoder().decode([TagTaxonomyEntry].self, from: Data(contentsOf: try #require(
+        appBundledURL(forResource: "volume-tag-taxonomy", withExtension: "json"))))
+    let regions = Dictionary(tags.filter { $0.category == "places" }
+        .map { ($0.slug, GeographicRegion.from(subcategory: $0.subcategory)) }, uniquingKeysWith: { first, _ in first })
+    let notes = try SourceProvenanceIndex(contentsOf: try #require(
+        appBundledURL(forResource: "source-provenance-index", withExtension: "json")))
+    return (SeriesGeographyData(entries: try testManifestEntries(), placeRegions: regions), SourceProvenanceData(index: notes))
+}
+
 // MARK: - LastDecadeTests
 
 /// The line under a chart of shares whose last decade has fewer than five volumes (row L176, the owner's answer 865).

@@ -78,18 +78,31 @@ struct SeriesAnalyticsCopyTests {
     /// Row L176, the owner's answer 865: the same line under each of the two charts of shares by decade, and in what it saves.
     @Test("Both charts of shares by decade say under them how few volumes the last decade has, and pass it to their files")
     func aLastDecadeWithFewVolumes() throws {
-        for (name, files) in [("SeriesGeographyDashboard", "figure: .regionTrend, lastDecade: lastDecade)"),
-                              ("SourceProvenanceDashboard", "figure: .provenanceTrend, lastDecade: lastDecade)")] {
+        for (name, files) in [("SeriesGeographyDashboard", "figure: .regionTrend, lastDecade: lastDecade,"),
+                              ("SourceProvenanceDashboard", "figure: .provenanceTrend, lastDecade: lastDecade,")] {
             let page = try Self.source("FRUSExplorer/SeriesAnalytics/\(name).swift")
-            #expect(page.contains("let lastDecade = data.lastDecade(in: domain)"), "\(name)")
-            #expect(page.contains("note: lastDecade?.note(isScoped: scope.isNarrowed),"), "\(name)")
+            #expect(page.contains("let lastDecade = data.lastDecade(in: domain), decades = SeriesDecades("), "\(name)")
+            #expect(page.contains("lastDecade?.note(isScoped: scope.isNarrowed)].compactMap { $0 },"), "\(name)")
             #expect(page.contains(files), "\(name)")
-            #expect(page.contains("            note: note,\n"), "\(name): its card helper hands the line on")
+            #expect(page.contains("            notes: notes,\n"), "\(name): its card helper hands the lines on")
         }
         // Under the chart, and not in it: the chart is drawn again in the saved figure, whose plate has the line.
         let card = try Self.source("FRUSExplorer/SeriesAnalytics/SeriesChartCard.swift")
         let chart = try #require(card.range(of: "            content()\n")), line = try #require(card.range(of: "Text(note)"))
         #expect(chart.upperBound < line.lowerBound)
+    }
+
+    /// Row L176, the owner's answer 866, in Person Analytics' words (answer 838).
+    @Test("Each of the three charts by decade says that it counts whole decades where the reader's own years cut one, and its files say so")
+    func wholeDecades() throws {
+        #expect(PersonAnalyticsCopy.wholeDecadesNote(outside: 1933...1945)
+                == "By decade, this chart counts whole decades, so it includes years outside 1933–1945.")
+        for (name, charts) in [("SeriesGeographyDashboard", 1), ("SourceProvenanceDashboard", 2)] {
+            let page = try Self.source("FRUSExplorer/SeriesAnalytics/\(name).swift")
+            for text in ["PersonAnalyticsCopy.wholeDecadesNote(outside: domain)", "decadesAreCut: decades.holdYearsOutside)"] {
+                #expect(page.components(separatedBy: text).count - 1 == charts, "\(name): \(text)")
+            }
+        }
     }
 
     // MARK: - Larger text
