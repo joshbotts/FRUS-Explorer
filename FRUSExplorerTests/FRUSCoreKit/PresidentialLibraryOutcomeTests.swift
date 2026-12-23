@@ -396,7 +396,8 @@ struct PresidentialLibraryOutcomeTests {
         // records and no error, and one blocked by a missing key holds none either, so the user saw neither "No matching record
         // found" nor the key prompt. What has to be observable is that a search was attempted, and since row L175 that is a fact
         // of the document's own (`CatalogSearchState.hasAsked`), which the next one doesn't inherit.
-        #expect(branch.contains("if let parsed, catalog.hasAsked {"),
+        #expect(branch.contains("if CatalogQueryEvidence.drawsCatalogBox(for: parsed, libraryIsKnown: libraryOutcome.isHit,")
+                    && branch.contains("hasAsked: catalog.hasAsked)"),
                 """
                 The macOS offline branch must show the results box once a search was attempted for this \
                 document, found or not, and only then: unconditionally, it is the automatic result \

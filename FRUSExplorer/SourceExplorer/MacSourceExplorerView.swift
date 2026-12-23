@@ -576,13 +576,17 @@ struct MacSourceExplorerView: View {
                     // platform: a query the user typed is theirs to see, and its results land in
                     // the same `catalogResults`. Suppressing the box outright would make the
                     // Search button silently do nothing.
+                    //
+                    // A library outside the National Archives is the same (row L175): nothing is looked up for it,
+                    // so its box waits for a search too.
                     if libraryOutcome.isHit {
                         offlineLibraryBox(libraryOutcome)
-                        if let parsed, catalog.hasAsked {
+                    }
+                    if let parsed {
+                        if CatalogQueryEvidence.drawsCatalogBox(for: parsed, libraryIsKnown: libraryOutcome.isHit,
+                                                                hasAsked: catalog.hasAsked) {
                             naraBox(for: parsed)
                         }
-                    } else if let parsed {
-                        naraBox(for: parsed)
                     } else {
                         ProgressView()
                             .frame(maxWidth: .infinity, maxHeight: .infinity)

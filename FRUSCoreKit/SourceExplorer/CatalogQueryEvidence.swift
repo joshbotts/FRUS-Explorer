@@ -101,6 +101,27 @@ public enum CatalogQueryEvidence: Sendable, Equatable {
         }
     }
 
+    /// Whether the Mac window draws its box for the catalog's answer (row L175, the owner's answer 821).
+    ///
+    /// Two kinds of note run no lookup by themselves: a library whose collection the app's own list has, and a library outside the
+    /// National Archives, whose records the catalog can't hold (`NARACustody`). The second kind had the box all the same, and
+    /// it said "No matching record found in the NARA Catalog." or asked for a key, beside a column that said the catalog has no record of the
+    /// collection. That was about 1,550 documents, 1,086 of them at the Library of Congress. For both, the box comes once
+    /// something has been asked, which is the reader's own search.
+    ///
+    /// Here for ``offersManualSearch(for:rawNote:)``'s reason.
+    ///
+    /// - Parameters:
+    ///   - note: The document's note.
+    ///   - libraryIsKnown: Whether the app's own list has the library's collection (`PresidentialLibraryOutcome.isHit`).
+    ///   - hasAsked: Whether anything has been asked about this document (`CatalogSearchState.hasAsked`).
+    static func drawsCatalogBox(for note: ParsedSourceNote, libraryIsKnown: Bool, hasAsked: Bool) -> Bool {
+        if hasAsked { return true }
+        if libraryIsKnown { return false }
+        guard case .presidentialLibrary(let library, _, _) = note else { return true }
+        return NARACustody.mayQueryCatalog(forRepository: library)
+    }
+
     /// Whether results may be headed and worded as the answer rather than as candidates.
     public var isVerified: Bool { self == .controlNumberVerified }
 
