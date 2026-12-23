@@ -2986,3 +2986,26 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
 
 xcrun xcresulttool export attachments --path <a scratch folder>/iphone.xcresult --output-path <a scratch folder>/iphone
 ```
+
+**`ArchivesVisitPlanTests` (L175, the owner's answers 794, 821 and 853) runs on an iPhone and an iPad, and nothing skips.** It opens a plan under Research ▸ Archives Visits. No other fixture has a source note or a footnote for a plan's targets to come from, so `FRUS_UI_TEST_SEED_VISIT=1` side-loads a volume of fourteen documents and seeds a plan over them (`UITestVisitSeeder.swift`). Twelve cite Lot 63 D 351 in their source note and Lot 66 D 95 in a footnote. Two are from the decimal file's class 763.72, and NARA has digitized the first's file and not the second's. The plan has two priority tiers, and a stored target that no document leads to.
+
+- **Two tests list everything behind a target.** A target opens on its first eight documents, or eight citations, with a button that shows the rest. The test touches the row beside the button first, which must do nothing: in a list on these devices, a button with no style of its own answers for its whole row (L173).
+- **One reads the mark on a digitized document**, which must stand under that document and under no other. It finds the mark by the words VoiceOver reads, which leave out the arrow.
+- **Four ask before a delete**: a plan from its swipe, the plan's own **Delete**, a stored target, and a priority tier. Under iOS 27 the question is a popover on both devices, and its arrow points at the view that carries it. The anchor rule is L174's (`SettingsDeleteQuestionTests`): the popover stands beside the row that asked, and for the plan's own **Delete**, beside the menu in the bar. The swiped plan and tier must still be listed two seconds after the question opens, since a swipe button with the destructive role takes its row out of the list, and the question with it (R6a, F10).
+
+Each test launches the app, so the first index of the volume is part of each one's time.
+
+**Not measured yet.** It was written away from a simulator, and its counts and times, with those of the code before it, go here at its first run.
+
+```bash
+# one build, then the iPhone under 27.0 and the iPad under 27.2
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/ArchivesVisitPlanTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
+  -only-testing FRUSExplorerUITests/ArchivesVisitPlanTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
