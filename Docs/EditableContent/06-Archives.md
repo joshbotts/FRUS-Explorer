@@ -3398,7 +3398,7 @@ The app couldn’t read the NARA Catalog’s answer. Try again later.
 <!-- END SOURCE: nara.error.decoding -->
 
 #### Archival citations found in the selected text and around it —…
-<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.candidateCitationsSection | lines: 276–277 | key: nara.lookup.detected.hint.v2 -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.candidateCitationsSection | lines: 278–279 | key: nara.lookup.detected.hint.v2 -->
 
 *Added by #1380, which changed “tap one” to “select one” (the Mac shows this too) and so took the sentence from 89 characters to 92, past this section's prose rule.*
 
@@ -3407,14 +3407,14 @@ Archival citations found in the selected text and around it — select one to fi
 <!-- END SOURCE: nara.lookup.detected.hint.v2 -->
 
 #### A NARA Catalog API key is required for this strategy. Add…
-<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.strategySection | lines: 376–377 | key: nara.lookup.noKey.warning -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.strategySection | lines: 386–387 | key: nara.lookup.noKey.warning -->
 
 A NARA Catalog API key is required for this strategy. Add your key in Settings → Connections. The “Central files identifier” strategy does not require a key.
 
 <!-- END SOURCE: nara.lookup.noKey.warning -->
 
 #### Select the filing period that matches the document’s date.…
-<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.periodLinksSection | lines: 394–395 | key: nara.lookup.periodLinks.intro -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.periodLinksSection | lines: 404–405 | key: nara.lookup.periodLinks.intro -->
 
 Select the filing period that matches the document’s date. Each link opens NARA’s page for that period or one of its filing manuals.
 
@@ -3422,7 +3422,7 @@ Select the filing period that matches the document’s date. Each link opens NAR
 
 #### Look Up in NARA — under the search text
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView | lines: 258–259 | key: nara.lookup.queryField.hint | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView | lines: 260–261 | key: nara.lookup.queryField.hint | shared: iOS+macOS (single edit point) -->
 
 You can edit this text before you search.
 
@@ -3430,7 +3430,7 @@ You can edit this text before you search.
 
 #### Look Up in NARA — on a record the app already knows
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.candidateLabel | lines: 317–318 | key: nara.lookup.detected.resolved %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.candidateLabel | lines: 327–328 | key: nara.lookup.detected.resolved %@ | shared: iOS+macOS (single edit point) -->
 
 NAID %@, from the records that come with the app
 

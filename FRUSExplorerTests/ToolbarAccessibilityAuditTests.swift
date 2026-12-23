@@ -6120,6 +6120,53 @@ extension MaskedSwift {
     }
 }
 
+// MARK: - SecondButtonInARowSourceTests
+
+/// A row that holds a second button gives each a style of its own.
+///
+/// On iPhone and iPad, a button in a list's row with no style of its own answers a touch anywhere on the row (found by row L173), so
+/// the reader who touches the first button, or the words between them, gets the second one's action too, or instead.
+///
+/// It reads the rows listed here, and doesn't look for others: a row is made of views from many places, so no scan can tell which
+/// ones share one.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L175): Look Up in NARA's link to a record it found, and a plan's *Show all* under a target
+@Suite("A second button in a list's row has a style of its own (row L175)")
+struct SecondButtonInARowSourceTests {
+
+    /// The styles a button may have in such a row, each of which keeps its touches to itself.
+    private static let ownTouches = [".borderless", ".plain", ".bordered", ".borderedProminent"]
+
+    @Test("Each button in a row of two keeps its touches to itself", arguments: [
+        // A record found in the passage: the citation that fills in the search, and under it the link to the record.
+        ("SourceExplorer/NARACatalogLookupView.swift", "candidateCitationsSection", ["Button", "catalogLink"]),
+        // A target in an Archives Visit, and the button under its first eight documents.
+        ("TripPacket/ArchiveVisitEditorView.swift", "showAllButton", ["Button"]),
+    ])
+    func eachButtonHasItsOwnStyle(_ path: String, _ declaration: String, _ buttons: [String]) throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer").appendingPathComponent(path)
+        let source = try String(contentsOf: url, encoding: .utf8)
+        let start = try #require(source.range(of: "private var \(declaration): some View {")
+                                     ?? source.range(of: "private func \(declaration)("), "\(path) no longer declares \(declaration)")
+        let rest = source[start.lowerBound...]
+        let end = try #require(rest.range(of: "\n    }\n"), "\(declaration)'s end")
+        let code = MaskedSwift(String(rest[..<end.upperBound]))
+        for button in buttons {
+            let offsets = code.wordOffsets(button)
+            #expect(!offsets.isEmpty, "\(declaration) has no \(button)")
+            for offset in offsets {
+                let call = try #require(code.call(named: button, at: offset))
+                let styles = code.modifierChain(after: call.end).filter { $0.name == "buttonStyle" }
+                    .compactMap { $0.arguments.map(code.text) }
+                #expect(styles.contains { style in Self.ownTouches.contains { style.contains($0) } },
+                        "\(button) in \(declaration), \(path): \(styles)")
+            }
+        }
+    }
+}
+
 // MARK: - MenuSecondLineAuditTests
 
 /// Source-tree gate for row L169: **a menu's second line is a text beside the name, and never in one view with it.**
