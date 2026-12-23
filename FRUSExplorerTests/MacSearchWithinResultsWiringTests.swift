@@ -98,7 +98,9 @@ struct MacSearchWithinResultsWiringTests {
         let hold = Self.squeezedCode(try Self.declaration(
             "func holdBase(meaningAvailable: Bool) -> PinnedResultBase? {", in: Self.model))
         for call in ["guard let direction = layerDirection(meaningAvailable: meaningAvailable) else { return nil }",
-                     "let members = PinnedResultBase.members(of: results, shown: displayedResults)",
+                     // The rows with the lines cut for them so far (row L178): a list's lines are read a page at a time.
+                     "let listed = lines.filling(results, ofList: executedSearchVersion)",
+                     "let members = PinnedResultBase.members(of: listed, shown: displayedResults)",
                      "PinnedResultBase.kind(route: executedRoute, query: query, ran: ran,",
                      "browseName: PinnedResultBase.browseName(of: ran ?? parameters))",
                      "let ran = userTagCountScope?.ranParameters",

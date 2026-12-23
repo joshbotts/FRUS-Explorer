@@ -508,17 +508,20 @@ struct WorkingCorpusDerivationLabelTests {
 @Suite("L66 — what a capture's record says of its truncation")
 struct WorkingCorpusCaptureTruncationTests {
 
+    /// One document more than a corpus holds.
+    private let tooMany = SemanticMapPicking.corpusCaptureLimit + 1
+
     @Test("A screen's capture records what it recorded before L66: whole, or cut short at the budget with its count")
     func screenCapture() {
         let whole = WorkingCorpusCapture(name: "Whole", keys: ["v1/d1", "v1/d1", "v1/d2"], sourceDescription: "S")
         #expect(whole.truncationAtCapture == .complete)
         #expect(whole.recordedWasTruncated == false)
         #expect(whole.recordedTotalMatchCount == 2)
-        let over = WorkingCorpusCapture(name: "Over", keys: (1...7_501).map { "v1/d\($0)" }, sourceDescription: "S")
+        let over = WorkingCorpusCapture(name: "Over", keys: (1...tooMany).map { "v1/d\($0)" }, sourceDescription: "S")
         #expect(over.isTruncated)
-        #expect(over.truncationAtCapture == .truncated(total: 7_501))
+        #expect(over.truncationAtCapture == .truncated(total: tooMany))
         #expect(over.recordedWasTruncated == true)
-        #expect(over.recordedTotalMatchCount == 7_501)
+        #expect(over.recordedTotalMatchCount == tooMany)
     }
 
     @Test("A corpus made from others records its sources' state, and a cut at the budget over it")
@@ -529,9 +532,9 @@ struct WorkingCorpusCaptureTruncationTests {
         let cut = WorkingCorpusCapture(name: "C", keys: ["v1/d1"], sourceDescription: "S", truncation: .truncated(total: nil))
         #expect(cut.recordedWasTruncated == true)
         #expect(cut.recordedTotalMatchCount == nil)
-        let over = WorkingCorpusCapture(name: "O", keys: (1...7_501).map { "v1/d\($0)" }, sourceDescription: "S",
+        let over = WorkingCorpusCapture(name: "O", keys: (1...tooMany).map { "v1/d\($0)" }, sourceDescription: "S",
                                         truncation: .unrecorded)
-        #expect(over.truncationAtCapture == .truncated(total: 7_501))
+        #expect(over.truncationAtCapture == .truncated(total: tooMany))
     }
 }
 

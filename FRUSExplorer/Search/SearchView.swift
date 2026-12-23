@@ -1960,12 +1960,12 @@ struct SearchView: View {
         }
     }
 
-    /// Sort control (#305): a compact menu to reorder results by relevance or document date, ported
-    /// from the macOS sort bar. The icon fills when a non-default order is active.
     /// Whether there is a list to sort, or one on its way: over a first page an order can be chosen already, which the
     /// whole list then comes in (row L178).
     private var sortOffered: Bool { !vm.results.isEmpty || vm.firstPage != nil }
 
+    /// Sort control (#305): a compact menu to reorder results by relevance or document date, ported
+    /// from the macOS sort bar. The icon fills when a non-default order is active.
     private var sortMenu: some View {
         Menu {
             sortMenuItems

@@ -185,6 +185,10 @@ struct SearchRowsTests {
             for parameters in SearchStatementTextTests.searches + Self.worded {
                 guard let expressions = try? await service.matchExpressions(for: parameters) else { continue }
                 let filters = await service.filtersForTesting(parameters)
+                // Asked once before either is traced: the pipeline remembers which documents hold a phrase only across their
+                // heading's end (row L170), so the first search for one runs a statement that the next does not.
+                _ = try await pipeline.searchDocuments(corpusMatch: expressions.corpus, userContentMatch: expressions.userContent,
+                                                       filters: filters, limit: 20, offset: 0)
                 var statements: [[String]] = []
                 for omittingText in [false, true] {
                     let trace = StatementTraceForTesting()

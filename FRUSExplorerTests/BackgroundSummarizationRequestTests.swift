@@ -89,13 +89,14 @@ struct BackgroundSummarizationRequestStoreTests {
         BackgroundSummarizationRequestStore.setEnabled(true)
         defer { cleanUp() }
 
-        let keys = Set((1...7_500).map { "frus1961-63v\($0 % 25)/d\($0)" })
+        let budget = SemanticMapPicking.corpusCaptureLimit
+        let keys = Set((1...budget).map { "frus1961-63v\($0 % 25)/d\($0)" })
         let request = BackgroundSummarizationRequest(scope: .workingCorpus(documentKeys: keys), promptId: promptId)
         BackgroundSummarizationRequestStore.save(request)
         #expect(BackgroundSummarizationRequestStore.hasPending)
         let loaded = BackgroundSummarizationRequestStore.load()
         #expect(loaded == request)
-        #expect(loaded?.scope.memberKeys?.count == 7_500, "the record's budget of keys, kept whole")
+        #expect(loaded?.scope.memberKeys?.count == budget, "as many keys as a corpus holds, kept whole")
     }
 
     @Test("Store: save is a no-op while background continuation is disabled")
