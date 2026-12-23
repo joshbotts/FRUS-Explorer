@@ -46,9 +46,9 @@ struct AnalyticsProvenanceOverrideTests {
         #expect(standard.contains("editor-annotated date"), "the default rule still ships for its own views")
 
         var custom = base(dating: false)
-        custom.datingRule = "Dating: no document date is read."
+        custom.datingRule = "Dating: a volume sits at its print year."
         let text = custom.csvPreambleLines.joined(separator: "\n")
-        #expect(text.contains("no document date is read"))
+        #expect(text.contains("a volume sits at its print year"))
         #expect(!text.contains("editor-annotated date"), """
             The corpus-analytics dating sentence reached a surface that never reads a document \
             date. That sentence names a volume-start-year fallback and By Month / By Day charts, \

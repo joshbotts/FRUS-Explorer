@@ -311,7 +311,7 @@ public enum SeriesAnalyticsExport {
             valueMode: nil,
             countingUnit: String(localized: "series.export.unit.volumes", defaultValue: "Volumes"),
             datingRule: String(localized: "series.export.dating.production",
-                               defaultValue: "Dating: no document date is read. A volume sits at its print year, taken from the publication details in its source file. Its publication lag is that print year minus the last year the volume covers, from the same details. Neither figure is derived from the dates of the volume’s own documents."),
+                               defaultValue: "Dating: a volume sits at its print year, from the publication details in its source file. Its lag is that print year minus the last year it covers, which is the last one in its title, or its last document’s year where that is earlier. A volume whose title gives no year takes the year in its subseries’ name."),
             corpusStatement: corpusStatement(catalog: catalog, place: place, locale: locale, timeZone: timeZone),
             extraCaveats: [scopeCaveat(scopeLabel)].compactMap { $0 } + extra,
             // Row Copy-5 (D1): the chart's figure prints its short plate in place of the method, which the CSV keeps.
@@ -637,7 +637,7 @@ public enum SeriesAnalyticsExport {
                         String(localized: "series.plate.lag.target",
                                defaultValue: "The dashed line is the timeliness target in force at the time: 15 years under Kennedy’s 1961 directive, 20 under Nixon’s 1972 directive, and 30 under Reagan’s 1985 directive.")]
             making = [String(localized: "series.plate.lag.years",
-                             defaultValue: "FRUS Explorer reads those years from each volume’s publication details, not its documents’ dates.")]
+                             defaultValue: "FRUS Explorer takes the print year from a volume’s publication details. The last year it covers is the last one in its title, or its last document’s year where that is earlier.")]
             coloring = era
         case .perYear:
             reading += [String(localized: "series.plate.perYear.bars",

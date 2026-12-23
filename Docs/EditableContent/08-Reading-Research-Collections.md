@@ -4127,7 +4127,7 @@ Scoped to %@: every figure below is counted again from that subset’s volumes a
 
 <!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 313–314 | key: series.export.dating.production -->
 
-Dating: no document date is read. A volume sits at its print year, taken from the publication details in its source file. Its publication lag is that print year minus the last year the volume covers, from the same details. Neither figure is derived from the dates of the volume’s own documents.
+Dating: a volume sits at its print year, from the publication details in its source file. Its lag is that print year minus the last year it covers, which is the last one in its title, or its last document’s year where that is earlier. A volume whose title gives no year takes the year in its subseries’ name.
 
 <!-- END SOURCE: series.export.dating.production -->
 
@@ -4375,7 +4375,7 @@ The dashed line is the timeliness target in force at the time: 15 years under Ke
 
 <!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 639–640 | key: series.plate.lag.years -->
 
-FRUS Explorer reads those years from each volume’s publication details, not its documents’ dates.
+FRUS Explorer takes the print year from a volume’s publication details. The last year it covers is the last one in its title, or its last document’s year where that is earlier.
 
 <!-- END SOURCE: series.plate.lag.years -->
 

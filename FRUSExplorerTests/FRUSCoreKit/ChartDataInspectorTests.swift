@@ -46,7 +46,8 @@ struct ChartDataInspectorTests {
         VolumeManifestEntry(
             volumeId: id,
             filename: "\(id).xml",
-            subseries: "1969-76",
+            // Neither gives a year, so the dates give the volume the years it covers.
+            subseries: "sideloaded",
             title: "Title \(id)",
             dateRange: DateRange(earliest: earliest, latest: latest),
             publicationDate: publication,
@@ -100,7 +101,7 @@ struct ChartDataInspectorTests {
 
         let table = ChartInspectorAdapters.lagTable(filtered)
         #expect(table.columns == [
-            "Volume", "Publication year", "Latest document year", "Lag (years)", "Era",
+            "Volume", "Publication year", "Last year covered", "Lag (years)", "Era",
         ])
         #expect(table.rows.count == 1)
         let cells = table.rows[0].cells

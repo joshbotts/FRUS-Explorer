@@ -123,14 +123,14 @@ public enum ChartInspectorAdapters {
     /// The lag scatter's table: one row per in-range volume.
     ///
     /// - Parameter points: The range-filtered lag points (`data.lagPoints(in:)`).
-    /// - Returns: A `[Volume, Publication year, Latest document year, Lag (years),
+    /// - Returns: A `[Volume, Publication year, Last year covered, Lag (years),
     ///   Era]` table.
     public static func lagTable(_ points: [SeriesProductionData.LagPoint]) -> ChartInspectorData {
         let title = String(localized: "series.chart.lag.title", defaultValue: "Publication lag over time")
         let columns = [
             String(localized: "series.inspector.col.volume", defaultValue: "Volume"),
             String(localized: "series.chart.lag.x", defaultValue: "Publication year"),
-            String(localized: "series.inspector.col.latestDocYear", defaultValue: "Latest document year"),
+            String(localized: "series.inspector.col.latestDocYear", defaultValue: "Last year covered"),
             String(localized: "series.inspector.col.lagYears", defaultValue: "Lag (years)"),
             String(localized: "series.chart.era.legend", defaultValue: "Era"),
         ]

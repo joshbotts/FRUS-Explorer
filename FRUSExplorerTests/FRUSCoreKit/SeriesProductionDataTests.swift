@@ -26,15 +26,17 @@ import Foundation
 ///   1.0 — Analytics SA-1b: initial implementation
 ///   1.1 — Analytics SA (series chart refinements): removed coverage-span and
 ///          lag-bucket tests with the Gantt chart
+///   1.2 — 2026-12-23 (L176): the lag from the last year a volume covers, over the shipped manifest
 struct SeriesProductionDataTests {
 
     // MARK: - Fixtures
 
     /// Builds a manifest entry with just the fields `SeriesProductionData`
-    /// reads; all others are neutral.
+    /// reads; all others are neutral. Neither the title nor the subseries gives a
+    /// year, so the dates give the volume the years it covers.
     private func entry(
         id: String,
-        subseries: String = "1969-76",
+        subseries: String = "sideloaded",
         earliest: String?,
         latest: String?,
         publicationDate: String?
@@ -63,8 +65,7 @@ struct SeriesProductionDataTests {
             entry(id: "a", earliest: "1969-01-01T00:00:00", latest: "1976-12-31T00:00:00", publicationDate: "2003"),
             // Full ISO publication date (the frus1969-76v32 shape).
             entry(id: "b", earliest: "1969", latest: "1976", publicationDate: "2010-11-05"),
-            // Negative lag: printed before the latest document year (early near-
-            // contemporaneous volume).
+            // Negative lag: printed before the last year it covers, as a side-loaded file's own dates could say.
             entry(id: "c", earliest: "1861", latest: "1865", publicationDate: "1861"),
         ]
         let data = SeriesProductionData(entries: entries)
@@ -78,19 +79,34 @@ struct SeriesProductionDataTests {
         #expect(data.lagPoints.count == 3)
     }
 
-    @Test("An entry missing a print year or coverage-end contributes no lag point")
+    @Test("An entry missing a print year, or with nothing to say what years it covers, contributes no lag point")
     func lagRequiresBothYears() {
         let entries = [
             entry(id: "noPub", earliest: "1900", latest: "1905", publicationDate: nil),
-            entry(id: "noLatest", earliest: "1900", latest: nil, publicationDate: "1950"),
+            entry(id: "noYears", earliest: nil, latest: nil, publicationDate: "1950"),
             entry(id: "ok", earliest: "1900", latest: "1905", publicationDate: "1950"),
         ]
         let data = SeriesProductionData(entries: entries)
         #expect(data.lagPoints.map(\.volumeId) == ["ok"])
         #expect(data.countLagComputable == 1)
-        #expect(data.countWithPrintYear == 2)      // noLatest + ok
-        #expect(data.countWithCoverage == 2)       // noPub + ok (both have earliest+latest)
+        #expect(data.countWithPrintYear == 2)      // noYears + ok
+        #expect(data.countWithCoverage == 2)       // noPub + ok
         #expect(data.total == 3)
+    }
+
+    /// The owner's answer 839. The lag ran from each volume's latest document: the volume on Guatemala, 1952–1954,
+    /// published in 2003, stood at 28 years, inside the 30-year target, because its last document is from 1975; the second
+    /// volume on the Potsdam Conference of 1945 stood at 0, and *FRUS*, 1915, at four years below zero.
+    @Test("Over the shipped manifest, the lag runs from the last year a volume covers, and none is below zero")
+    func lagOverTheSeries() throws {
+        let points = SeriesProductionData(entries: try testManifestEntries()).lagPoints
+        #expect(points.count > 500, "read only \(points.count) volumes")
+        let byId = Dictionary(uniqueKeysWithValues: points.map { ($0.volumeId, $0) })
+        #expect(byId["frus1952-54Guat"]?.coverageEndYear == 1954 && byId["frus1952-54Guat"]?.lagYears == 49)
+        #expect(byId["frus1945Berlinv02"]?.lagYears == 15)
+        #expect(byId["frus1915"]?.lagYears == 9)
+        let early = points.filter { $0.lagYears < 0 }
+        #expect(early.isEmpty, "printed before the last year they cover: \(early.prefix(5).map(\.volumeId))")
     }
 
     // MARK: - Per-print-year counts
