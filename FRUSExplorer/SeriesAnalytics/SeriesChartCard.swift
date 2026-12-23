@@ -33,7 +33,8 @@ import Accessibility
 ///          parameters remain for a table that does not
 ///   1.3 — 2026-10-11: #1616 — the Corpus Analytics series and the mention trajectories state
 ///          their graphs too, so the modifier reads no cell of theirs
-///   1.4 — 2026-12-23 (row L176, the owner's answer 865): an optional line under the chart (`note`)
+///   1.4 — 2026-12-23 (row L176, the owner's answer 865): an optional line under the chart (`note`); and a chart's height
+///          grows with the reader's text (`seriesChartHeight(_:)`), so that its legend no longer covers what follows it
 struct SeriesChartCard<Controls: View, Content: View>: View {
 
     /// The chart's title, shown in the header and exposed as a VoiceOver heading.
@@ -108,6 +109,35 @@ struct SeriesChartCard<Controls: View, Content: View>: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+}
+
+// MARK: - SeriesChartHeight
+
+/// A chart's height, which grows with the reader's text.
+///
+/// The axis's labels and the legend are text inside the chart's height, and grow when the reader's text does. In a height of
+/// fixed points they took all of it at the largest size: the plot was a line across the page, and the legend was drawn on
+/// over whatever followed, the next card's title until row L176 and then the line under the chart (``SeriesChartCard/note``).
+///
+/// The scale is read where the chart is drawn. A saved figure is drawn at the standard text size, whatever the reader's is,
+/// so its chart keeps the height its plate gives it.
+private struct SeriesChartHeight: ViewModifier {
+    /// The height at the standard text size.
+    let height: CGFloat
+    /// What 100 points come to at the reader's text size, which the labels and the legend grow by.
+    @ScaledMetric(relativeTo: .caption) private var hundred: CGFloat = 100
+
+    func body(content: Content) -> some View {
+        content.frame(height: height * max(1, hundred / 100))
+    }
+}
+
+extension View {
+    /// The height of one of the *About the Series* charts, `height` at the standard text size and more where the reader's
+    /// text is larger (``SeriesChartHeight``).
+    func seriesChartHeight(_ height: CGFloat) -> some View {
+        modifier(SeriesChartHeight(height: height))
     }
 }
 

@@ -271,7 +271,7 @@ struct SeriesGeographyDashboard: View {
             }
             .chartXAxisLabel(String(localized: "series.geography.trend.x", defaultValue: "Coverage decade"))
             .chartYAxisLabel(String(localized: "series.geography.trend.y", defaultValue: "Share of volumes"))
-            .frame(height: 280)
+            .seriesChartHeight(280)
         }
     }
 
@@ -323,7 +323,7 @@ struct SeriesGeographyDashboard: View {
             }
             .chartXAxisLabel(String(localized: "series.geography.totals.x", defaultValue: "Region"))
             .chartYAxisLabel(String(localized: "series.geography.totals.y", defaultValue: "Volumes"))
-            .frame(height: 260)
+            .seriesChartHeight(260)
         }
     }
 
@@ -386,7 +386,7 @@ struct SeriesGeographyDashboard: View {
                 }
             }
             .chartXAxisLabel(String(localized: "series.geography.countries.x", defaultValue: "Volumes"))
-            .frame(height: CGFloat(max(data.topCountries.count, 1)) * 24 + 40)
+            .seriesChartHeight(CGFloat(max(data.topCountries.count, 1)) * 24 + 40)
         }
     }
 

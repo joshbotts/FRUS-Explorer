@@ -490,7 +490,7 @@ struct SourceProvenanceDashboard: View {
         }
         .chartXAxisLabel(String(localized: "series.provenance.trend.x", defaultValue: "Coverage decade"))
         .chartYAxisLabel(String(localized: "series.provenance.trend.y", defaultValue: "Share of source notes"))
-        .frame(height: 300)
+        .seriesChartHeight(300)
     }
 
     // MARK: - Chart 2: Overall provenance composition
@@ -544,7 +544,7 @@ struct SourceProvenanceDashboard: View {
             }
             .chartXAxisLabel(String(localized: "series.provenance.composition.x", defaultValue: "Provenance"))
             .chartYAxisLabel(String(localized: "series.provenance.composition.y", defaultValue: "Source notes"))
-            .frame(height: 300)
+            .seriesChartHeight(300)
         }
     }
 
@@ -599,7 +599,7 @@ struct SourceProvenanceDashboard: View {
             }
             .chartXAxisLabel(String(localized: "series.provenance.density.x", defaultValue: "Coverage decade"))
             .chartYAxisLabel(String(localized: "series.provenance.density.y", defaultValue: "Source notes"))
-            .frame(height: 240)
+            .seriesChartHeight(240)
         }
     }
 

@@ -344,7 +344,7 @@ struct AdministrationProfilesDashboard: View {
             }
             .chartXAxisLabel(String(localized: "series.admin.docs.x", defaultValue: "Administration"))
             .chartYAxisLabel(String(localized: "series.admin.docs.y", defaultValue: "Documents"))
-            .frame(height: 320)
+            .seriesChartHeight(320)
         }
     }
 
@@ -405,7 +405,7 @@ struct AdministrationProfilesDashboard: View {
             }
             .chartXAxisLabel(String(localized: "series.admin.perYear.x", defaultValue: "Administration"))
             .chartYAxisLabel(String(localized: "series.admin.perYear.y", defaultValue: "Volumes per Year in Office"))
-            .frame(height: 320)
+            .seriesChartHeight(320)
         }
     }
 

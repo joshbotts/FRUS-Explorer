@@ -272,7 +272,7 @@ struct SeriesProductionDashboard: View {
             }
             .chartXAxisLabel(String(localized: "series.chart.lag.x", defaultValue: "Publication year"))
             .chartYAxisLabel(String(localized: "series.chart.lag.y", defaultValue: "Years to publication"))
-            .frame(height: 260)
+            .seriesChartHeight(260)
         }
     }
 
@@ -328,7 +328,7 @@ struct SeriesProductionDashboard: View {
             }
             .chartXAxisLabel(String(localized: "series.chart.peryear.x", defaultValue: "Print year"))
             .chartYAxisLabel(String(localized: "series.chart.peryear.y", defaultValue: "Volumes"))
-            .frame(height: 240)
+            .seriesChartHeight(240)
         }
     }
 
@@ -392,7 +392,7 @@ struct SeriesProductionDashboard: View {
             }
             .chartXAxisLabel(String(localized: "series.chart.cumulative.x", defaultValue: "Print year"))
             .chartYAxisLabel(String(localized: "series.chart.cumulative.y", defaultValue: "Volumes to date"))
-            .frame(height: 240)
+            .seriesChartHeight(240)
         }
     }
 

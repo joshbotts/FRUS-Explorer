@@ -7,6 +7,7 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import Foundation
+import SwiftUI
 import Testing
 @testable import FRUSExplorer
 
@@ -90,6 +91,35 @@ struct SeriesAnalyticsCopyTests {
         let chart = try #require(card.range(of: "            content()\n")), line = try #require(card.range(of: "Text(note)"))
         #expect(chart.upperBound < line.lowerBound)
     }
+
+    // MARK: - Larger text
+
+    /// The axis's labels and the legend are text inside the chart's height. At the largest size they took all of it, and the
+    /// legend was drawn on over the line under the chart, which couldn't be read. Seen on an iPhone 17 (row L176).
+    @Test("Each of the eleven charts gets more height where the reader's text is larger")
+    func chartHeights() throws {
+        var charts = 0
+        for name in ["SeriesProductionDashboard", "SeriesGeographyDashboard", "SourceProvenanceDashboard",
+                     "AdministrationProfilesDashboard"] {
+            let page = try Self.source("FRUSExplorer/SeriesAnalytics/\(name).swift")
+            #expect(!page.contains(".frame(height:"), "\(name) gives a chart a height of fixed points")
+            charts += page.components(separatedBy: ".seriesChartHeight(").count - 1
+        }
+        #expect(charts == 11, "\(charts)")
+    }
+
+    #if os(iOS)
+    @Test("The height is the chart's own at the standard text size and below it, and about three times that at the largest")
+    @MainActor func chartHeightFollowsTheText() {
+        func height(_ size: DynamicTypeSize) -> CGFloat {
+            UIHostingController(rootView: Color.clear.seriesChartHeight(280).environment(\.dynamicTypeSize, size))
+                .sizeThatFits(in: CGSize(width: 320, height: 5_000)).height
+        }
+        #expect(height(.large) == 280)
+        #expect(height(.xSmall) == 280)
+        #expect((280 * 2.5...280 * 4).contains(height(.accessibility5)), "\(height(.accessibility5))")
+    }
+    #endif
 
     // MARK: - An administration
 
