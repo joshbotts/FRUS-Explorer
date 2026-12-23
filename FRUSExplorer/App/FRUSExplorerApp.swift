@@ -1482,11 +1482,11 @@ struct FRUSExplorerApp: App {
                 } else {
                     ContentUnavailableView(
                         String(localized: "browser.sources.crossVolume.window.empty.title",
-                               defaultValue: "No Collection"),
+                               defaultValue: "No Heading Chosen"),
                         systemImage: "books.vertical",
                         description: Text(
                             String(localized: "browser.sources.crossVolume.window.empty.detail",
-                                   defaultValue: "Open Cross-Volume Provenance from a collection in a volume’s Sources list.")
+                                   defaultValue: "To list volumes here, open a volume’s Sources. Under a heading, choose the button that says how many volumes list it.")
                         )
                     )
                 }
@@ -1494,7 +1494,7 @@ struct FRUSExplorerApp: App {
             .environment(appState)
             .modelContainer(modelContainer)
             .task { await bootSearchInfrastructureOnce() }
-            // No tabs (L165, #2319): a tab bar's "+" opened this window on *No Collection*.
+            // No tabs (L165, #2319): a tab bar's "+" opened this window on its empty state.
             .windowTabbingDisallowed()
         }
         .defaultSize(width: 440, height: 520)

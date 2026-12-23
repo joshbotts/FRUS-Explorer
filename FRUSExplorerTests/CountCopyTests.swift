@@ -979,6 +979,11 @@ struct ArchivalOneCountTests {
         #expect(ArchivesAxis.volumeAccessory(documents: 12, sourcedDocuments: 30, locale: Self.us) == "12 docs · 40%")
         #expect(ArchivesAxis.volumeAccessory(documents: 1_204, sourcedDocuments: 1_204, locale: Self.us)
                 == "1,204 docs · 100%")
+        // Under 1% it says so: rounded, it read "1 doc · 0%" for a volume that cites the class (row L175). 1% itself is a number,
+        // and a share that would round up to it isn't.
+        #expect(ArchivesAxis.volumeAccessory(documents: 1, sourcedDocuments: 894, locale: Self.us) == "1 doc · under 1%")
+        #expect(ArchivesAxis.volumeAccessory(documents: 9, sourcedDocuments: 1_000, locale: Self.us) == "9 docs · under 1%")
+        #expect(ArchivesAxis.volumeAccessory(documents: 10, sourcedDocuments: 1_000, locale: Self.us) == "10 docs · 1%")
         // No count of the volume's sourced documents, or none: the count alone.
         #expect(ArchivesAxis.volumeAccessory(documents: 1, sourcedDocuments: nil, locale: Self.us) == "1 doc")
         #expect(ArchivesAxis.volumeAccessory(documents: 7, sourcedDocuments: 0, locale: Self.us) == "7 docs")

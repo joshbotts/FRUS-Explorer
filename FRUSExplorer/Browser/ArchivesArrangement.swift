@@ -277,7 +277,7 @@ enum ArchivesArrangement {
 
     /// The header for collections whose citations name no repository.
     static var unattributedTitle: String {
-        String(localized: "collection.browser.unattributed", defaultValue: "(Unattributed)")
+        String(localized: "collection.browser.unattributed", defaultValue: "(Repository Not Identified)")
     }
 
     /// The single section's title when the list is ungrouped. Never drawn as a header; it is the
@@ -288,7 +288,7 @@ enum ArchivesArrangement {
 
     /// The header for collections whose citations name no record group.
     static var noRecordGroupTitle: String {
-        String(localized: "browser.archives.group.noRecordGroup", defaultValue: "(No Record Group)")
+        String(localized: "browser.archives.group.noRecordGroup", defaultValue: "(No Record Group Named)")
     }
 
     /// A record-group section's header: the number, and NARA's own title for it where the bundle
@@ -476,10 +476,10 @@ enum ArchivesArrangement {
     /// - Returns: The caption.
     static func collectionCaption(grouping: CollectionGrouping) -> String {
         let counts = String(localized: "browser.archives.collections.counts",
-                            defaultValue: "Counts are documents whose printed source note names the collection; one cited only in a volume’s front matter shows its volumes alone.")
+                            defaultValue: "Each row counts the volumes that cite the collection and the documents whose source notes name it. Where a row counts volumes alone, the app found the collection in those volumes’ lists of sources, and matched no document to it.")
         guard grouping == .recordGroup else { return counts }
         let remainder = String(localized: "browser.archives.collections.noRecordGroup",
-                               defaultValue: "Record groups are the National Archives’ own divisions. Collections whose citations name none — nearly every presidential-library collection among them — are listed together last.")
+                               defaultValue: "The National Archives divides its records into record groups. Collections whose citations name no record group, nearly all of the presidential libraries’ among them, are together at the end.")
         return "\(counts) \(remainder)"
     }
 

@@ -322,9 +322,9 @@ struct VolumeSourcesView: View {
         // rows — `62 D 430` in 59 volumes, where NARA's four claiming series carry four
         // different entry numbers.
         if resolution == nil, let claimants = ArchivalResolver.dividedLotClaimants(lotFile: lotFile) {
-            Text(String(format: String(localized: "browser.sources.lotFile.divided %lld",
-                                       defaultValue: "NARA divides this lot across %lld series — open Collection to see them."),
-                        claimants.count))
+            Text(String(format: String(localized: "browser.sources.lotFile.divided %@",
+                                       defaultValue: "NARA divided this lot file across %@ series. Choose Collection below to see them."),
+                        claimants.count.formatted()))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -481,7 +481,7 @@ struct VolumeSourcesView: View {
                 .buttonStyle(.borderless)
                 .foregroundStyle(.secondary)
                 .accessibilityHint(String(localized: "browser.sources.collection.hint",
-                                          defaultValue: "Opens the collection’s cross-volume detail"))
+                                          defaultValue: "Opens this collection’s page"))
             } else if let crossVolume, crossVolume.volumeIds.count > 1 {
                 Button {
                     // B2: window on macOS (browsable beside the volumes it names);
@@ -504,9 +504,9 @@ struct VolumeSourcesView: View {
                     Label {
                         Text(CountCopy.phrase(crossVolume.volumeIds.count,
                                               one: String(localized: "browser.sources.crossVolume.one",
-                                                          defaultValue: "Cited in %@ volume"),
+                                                          defaultValue: "Listed in %@ volume"),
                                               many: String(localized: "browser.sources.crossVolume.many",
-                                                           defaultValue: "Cited in %@ volumes")))
+                                                           defaultValue: "Listed in %@ volumes")))
                     } icon: {
                         Image(systemName: "books.vertical")
                     }
@@ -515,7 +515,7 @@ struct VolumeSourcesView: View {
                 .buttonStyle(.borderless)
                 .foregroundStyle(.secondary)
                 .accessibilityHint(String(localized: "browser.sources.crossVolume.hint",
-                                          defaultValue: "Lists the other volumes that cite this collection"))
+                                          defaultValue: "Shows the volumes whose Sources have this heading"))
             }
         }
         .padding(.vertical, 2)
@@ -904,8 +904,7 @@ struct CrossVolumeProvenanceContent: View {
                                               defaultValue: "Opens this volume in the browser"))
                 }
             } header: {
-                Text(String(localized: "browser.sources.crossVolume.sheet.header",
-                            defaultValue: "Volumes Citing This Collection"))
+                Text(CountCopy.volumes(volumeIds.count))
             } footer: {
                 Text(collectionTitle)
                     .font(.caption)
@@ -958,7 +957,7 @@ struct VolumeSourcesCrossVolumeSheet: View {
                 onNavigate: { dismiss() }
             )
             .navigationTitle(String(localized: "browser.sources.crossVolume.sheet.title",
-                                    defaultValue: "Cross-Volume Provenance"))
+                                    defaultValue: "Volumes with This Heading"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -1002,7 +1001,7 @@ struct CrossVolumeProvenanceWindowView: View {
             onNavigate: nil   // the window stays open — that is the point of B2
         )
         .navigationTitle(String(localized: "browser.sources.crossVolume.sheet.title",
-                                defaultValue: "Cross-Volume Provenance"))
+                                defaultValue: "Volumes with This Heading"))
         .navigationSubtitle(request.title)
         .frame(minWidth: 400, minHeight: 420)
     }

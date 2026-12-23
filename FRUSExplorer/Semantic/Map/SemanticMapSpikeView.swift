@@ -4163,7 +4163,7 @@ struct SemanticMapSpikeView: View {
     /// `SemanticMapColouring.palette` the GPU gets, so a swatch cannot drift from its points.
     @ViewBuilder
     private var legend: some View {
-        let entries = Array(lens.legend.enumerated())
+        let entries = Array(zip(lens.keyNames, lens.legend).enumerated())
         if !entries.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 // **Wrapping, not a horizontal scroll.** The first version put eleven entries in a
@@ -4174,15 +4174,16 @@ struct SemanticMapSpikeView: View {
                 ScrollView(.vertical) {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 132), alignment: .leading)],
                               alignment: .leading, spacing: 4) {
-                        ForEach(entries, id: \.offset) { index, name in
+                        ForEach(entries, id: \.offset) { index, names in
                             HStack(spacing: 4) {
                                 Circle()
                                     .fill(Self.swatch(lens: lens, slot: index))
                                     .frame(width: 8, height: 8)
-                                Text(verbatim: name)
+                                Text(verbatim: names.0)
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
                                     .lineLimit(1)
+                                    .accessibilityLabel(Text(verbatim: names.1))
                             }
                         }
                     }

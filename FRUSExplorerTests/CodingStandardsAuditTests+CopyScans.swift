@@ -3631,7 +3631,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `numberBaseline`. Lower it with every entry deleted.
-    static let numberBaselineCeiling = 56
+    static let numberBaselineCeiling = 55
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
     static let numberScanExemptionsCeiling = 29
@@ -3697,7 +3697,6 @@ extension CodingStandardsAuditTests {
         #"Analytics/WordCloud/WordCloudView.swift | analytics.scope.customScope %@ %lld %lld"#,
         #"App/AppState.swift | settings.model.error.length %lld %lld"#,
         #"App/MacCorpusBrowserWindow.swift | corpus.section.documents %lld"#,
-        #"Browser/VolumeSourcesView.swift | browser.sources.lotFile.divided %lld"#,
         #"Collections/CollectionEntryRows.swift | collection.section.collapsedCount %lld"#,
         #"Collections/CollectionExportSheet.swift | export.zotero.result.failed %lld"#,
         #"CrossReference/ReferenceListPanel.swift | graph.list.refCount %lld"#,
@@ -3742,7 +3741,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 548
+    static let coverageBaselineCeiling = 541
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3804,15 +3803,10 @@ extension CodingStandardsAuditTests {
         #"boot.preparingIndex.a11y"#,
         #"browser.administrations.none"#,
         #"browser.administrations.row.help"#,
-        #"browser.administrations.unavailable.detail"#,
         #"browser.archives.classes.empty"#,
-        #"browser.archives.collection.unavailable.detail"#,
-        #"browser.archives.door.help"#,
-        #"browser.archives.unavailable.detail"#,
         #"browser.clusters.download.help"#,
         #"browser.clusters.drill.unavailable"#,
         #"browser.clusters.index.help"#,
-        #"browser.clusters.missing"#,
         #"browser.clusters.row.help"#,
         #"browser.compilation.indexRequired.detail"#,
         #"browser.compilation.ownText.footer"#,
@@ -3852,9 +3846,7 @@ extension CodingStandardsAuditTests {
         #"browser.scopes.row.filterActive"#,
         #"browser.sources.archivalNeighbors.help"#,
         #"browser.sources.catalog.help"#,
-        #"browser.sources.crossVolume.hint"#,
         #"browser.sources.crossVolume.row.hint"#,
-        #"browser.sources.crossVolume.window.empty.detail"#,
         #"browser.sources.empty.detail"#,
         #"browser.subseries.wordCloud.help"#,
         #"browser.volume.connectionGraph.notIndexed.a11y"#,

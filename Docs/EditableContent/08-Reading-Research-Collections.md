@@ -4110,7 +4110,7 @@ Dating: no document date is read. Each source note sits in the coverage decade o
 
 <!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 408–409 | key: series.export.caveat.provenanceNotes %@ -->
 
-Unit: %@ that FRUS Explorer read. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” marks a note FRUS Explorer could not sort, not a missing one.
+Unit: %@ that FRUS Explorer read. A source note is the citation naming where a document’s archival original was found. “Other Sources” marks a note FRUS Explorer could not sort, not a missing one.
 
 <!-- END SOURCE: series.export.caveat.provenanceNotes %@ -->
 
@@ -4272,7 +4272,7 @@ FRUS Explorer sorted each source note by the kind of archival collection it cite
 
 <!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 617–618 | key: series.plate.provenance.unsorted -->
 
-“Other / Unclassified” marks a note it could not sort, not a missing one.
+“Other Sources” marks a note it could not sort, not a missing one.
 
 <!-- END SOURCE: series.plate.provenance.unsorted -->
 

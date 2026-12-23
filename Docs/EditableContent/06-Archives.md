@@ -1604,11 +1604,11 @@ NARA divided this lot file across %lld series. Each series lists the lot among i
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | lines: 325–326 | key: browser.sources.lotFile.divided %lld -->
+<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | lines: 325–326 | key: browser.sources.lotFile.divided %@ -->
 
-NARA divides this lot across %lld series — open Collection to see them.
+NARA divided this lot file across %@ series. Choose Collection below to see them.
 
-<!-- END SOURCE: browser.sources.lotFile.divided %lld -->
+<!-- END SOURCE: browser.sources.lotFile.divided %@ -->
 
 This line replaces the catalogue link and the `HMS/MLR Entry` caption on a Sources row whose lot NARA divided. The app withholds those rather than naming one of several claiming series (#1205); the claimants themselves are listed in the Collection sheet the row's own button opens.
 

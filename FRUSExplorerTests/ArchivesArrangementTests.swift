@@ -580,10 +580,18 @@ struct ArchivesArrangementTests {
     func captionFollowsTheGrouping() {
         let repository = Arrangement.collectionCaption(grouping: .repository)
         #expect(Arrangement.collectionCaption(grouping: .ungrouped) == repository)
-        #expect(!repository.contains("listed together last"))
+        #expect(repository == "Each row counts the volumes that cite the collection and the documents whose source notes name it. Where a "
+                + "row counts volumes alone, the app found the collection in those volumes’ lists of sources, and matched no document to it.")
         let recordGroup = Arrangement.collectionCaption(grouping: .recordGroup)
-        #expect(recordGroup.hasPrefix(repository))
-        #expect(recordGroup.contains("listed together last"))
+        #expect(recordGroup == repository + " The National Archives divides its records into record groups. Collections whose citations name "
+                + "no record group, nearly all of the presidential libraries’ among them, are together at the end.")
+    }
+
+    /// "Unattributed" didn't say what was missing, and many of the others do belong to a record group (row L175).
+    @Test("The two groups at the end are named for what a citation leaves out")
+    func remainderGroupsAreNamed() {
+        #expect(Arrangement.unattributedTitle == "(Repository Not Identified)")
+        #expect(Arrangement.noRecordGroupTitle == "(No Record Group Named)")
     }
 
     // MARK: The shipped data

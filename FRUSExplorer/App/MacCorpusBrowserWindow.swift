@@ -424,7 +424,7 @@ struct CorpusBrowserWindowView: View {
                                     systemImage: "archivebox",
                                     description: Text(String(
                                         localized: "browser.archives.collection.unavailable.detail",
-                                        defaultValue: "This collection is not in the bundled archival authority."))
+                                        defaultValue: "The app can’t find this collection. Its name may have changed in an update, so look for it under Collections."))
                                 )
                             }
                         case .annotationCategory(let id, let fromVolume):

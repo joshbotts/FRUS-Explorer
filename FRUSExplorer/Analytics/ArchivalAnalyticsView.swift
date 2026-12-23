@@ -874,8 +874,8 @@ struct ArchivalAnalyticsView: View {
     /// `fractionLength` has a *minimum* of zero, so a plain percent style renders the class
     /// lens's 1977–1992 share — 3 documents in 12,697 notes — as "0%", which states that the
     /// rows below account for none of the era while three bars sit under it. Anything below a
-    /// percent says so in words instead.
-    static func shareText(_ share: Double) -> String {
+    /// percent says so in words instead. Browse ▸ Archives' volume lists give a small share in the same words (row L175).
+    nonisolated static func shareText(_ share: Double) -> String {
         guard share >= 0.01 else {
             return String(localized: "archival.denominator.underOnePercent",
                           defaultValue: "under 1%")
