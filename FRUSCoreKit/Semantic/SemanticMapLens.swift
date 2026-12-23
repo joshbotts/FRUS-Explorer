@@ -274,6 +274,9 @@ public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
 ///          ``ScopeMask/spanDocumentCount`` and ``scopeSummary(term:mask:locale:)``
 ///   1.4 — 2026-12-13: row L126 — a scope counts its regions' documents by era (``ScopeMask/regionEraCounts``), so
 ///          every mask takes a volume's era
+///   1.5 — 2026-12-22: row L168 (the owner's answers 717 to 723, 729 and 743) — a president's term takes the documents
+///          of the days it shares with another by who was in office when each was written
+///          (``scopeMask(term:dates:map:index:handovers:eraForVolume:)``), and its line names the day of the handover last
 public enum SemanticMapColouring {
 
     /// How many palette slots the renderer holds.
@@ -513,8 +516,12 @@ public enum SemanticMapColouring {
     /// **Not the administration's volumes, which the Scope menu lit whole until L97.** A volume's documents run across
     /// terms, and the map, the timeline and the cross-reference graph read one mask: Theodore Roosevelt's 22 volumes on
     /// the map hold 18,347 documents and his term 7,567, so all three drew 10,780 documents of other terms as his. A
-    /// document is in the term by ``SemanticMapTerm/holds(_:)``, the administrations' profiles' rule, so the count is the
-    /// profile's own; a volume is in scope when one of its documents is, as for a set of documents.
+    /// document is in the term by ``SemanticMapTerm/holds(_:listed:)``, the administrations' profiles' rule, so the count
+    /// is the profile's own; a volume is in scope when one of its documents is, as for a set of documents.
+    ///
+    /// **A document dated on a day two presidents share is in the term of the one in office when it was written** (row
+    /// L168), by the list the administrations' profiles count with. The map holds only the documents it was made from, and
+    /// the list has every one of those dated on such a day, so the map needs no rule for a document the list lacks.
     ///
     /// - Parameters:
     ///   - term: The term.
@@ -522,6 +529,8 @@ public enum SemanticMapColouring {
     ///     rows when they load.
     ///   - map: The mapped placements, for cluster membership.
     ///   - index: The vector index, for the volumes' rows.
+    ///   - handovers: The days the presidency changed and the documents dated on them, or `nil` where a host can't read
+    ///     them, and then each such day is the incoming president's.
     ///   - eraForVolume: A volume's coverage era, by which each region's documents in scope are counted (row L126).
     /// - Returns: The mask, never `nil`: a term with no document on the map is a scope of none, never the whole series.
     public static func scopeMask(
@@ -529,13 +538,20 @@ public enum SemanticMapColouring {
         dates: SeriesDates,
         map: SemanticMapVectors,
         index: SemanticVectorIndex,
+        handovers: PresidentialHandovers?,
         eraForVolume: (String) -> CoverageEra?
     ) -> ScopeMask {
         var flags = [UInt8](repeating: 1, count: map.documentCount)
         var documents = 0
         var spans = 0
+        // The listed documents by their rows, which the vector index gives.
+        var listed: [Int: PresidentialHandovers.Listing] = [:]
+        for listing in handovers?.documents ?? [] {
+            guard let row = index.row(documentID: listing.documentId, volumeID: listing.volumeId) else { continue }
+            listed[row] = listing
+        }
         dates.forEachRange { row, range in
-            guard row < flags.count, term.holds(range) else { return }
+            guard row < flags.count, term.holds(range, listed: listed[row]) else { return }
             flags[row] = 0
             documents += 1
             if !range.isSingleDay { spans += 1 }
@@ -633,14 +649,15 @@ public enum SemanticMapColouring {
     /// say of the scope.
     ///
     /// **It must not say "whole volumes"**, which the volumes' sentence must: it names the documents dated in the term,
-    /// the days that bound it and the volumes the documents fall in. The days are the ones the term holds, its first and
-    /// the day before its successor's first, which is the successor's: John F. Kennedy's run to 21 November 1963. A
-    /// document dated to a span is in scope where the span meets the term, so it may begin before the term or end after
-    /// it, and the line says how many are.
+    /// the days that bound it and the volumes the documents fall in. The days are its first and its last, which is the
+    /// day its successor took office: John F. Kennedy's run to 22 November 1963, and the term holds the documents written
+    /// that day before he died (row L168; until then the line named the day before). A document dated to a span is in
+    /// scope where the span meets the term, so it may begin before the term or end after it, and the line says how many
+    /// are.
     ///
     /// - Parameters:
     ///   - term: The term.
-    ///   - mask: The mask its documents made (``scopeMask(term:dates:map:index:eraForVolume:)``).
+    ///   - mask: The mask its documents made (``scopeMask(term:dates:map:index:handovers:eraForVolume:)``).
     ///   - locale: The locale that groups the counts and names the days; the reader's own unless a test passes one.
     /// - Returns: The sentence, or the sentences, one after another.
     public static func scopeSummary(term: SemanticMapTerm, mask: ScopeMask,
@@ -655,12 +672,12 @@ public enum SemanticMapColouring {
         var sentence: String
         if let endDay = term.endDay {
             // The first day keeps a comma after its year where the locale writes one before it: "January 20, 1961, to
-            // November 21, 1963" (the owner's ruling in row 1.1's copy pass, answer 399).
+            // November 22, 1963" (the owner's ruling in row 1.1's copy pass, answer 399).
             sentence = String(format: String(
                 localized: "semanticMap.scope.term %@ %@ %@ %@",
                 defaultValue: "In scope: the %1$@ on the map dated in the term, %2$@ to %3$@, in %4$@."),
                 documents, SeriesMapsExport.openingDayName(term.firstDay, locale: locale),
-                SeriesMapsExport.dayName(endDay - 1, locale: locale), volumes)
+                SeriesMapsExport.dayName(endDay, locale: locale), volumes)
         } else {
             sentence = String(format: String(
                 localized: "semanticMap.scope.term.sitting %@ %@ %@",
@@ -1011,14 +1028,16 @@ public struct SemanticMapScopeReading: Equatable, Sendable {
 /// A president's term, as a scope of the map holds it (row L97 of the plan of record from 2026-11-25, #2157).
 ///
 /// **The rule is the administrations' profiles', so the scope's count is its profile's.** A document dated to a day is in
-/// the term from the term's first day up to the day its successor's begins, which is the successor's: the half-open
-/// interval `AdministrationProfilesIndexGenerator` counts with, which gives the day of a succession to the president sworn
-/// in on it. A document dated to a span is in every term the span meets, as the profiles count a range-dated document,
-/// and an undated document is in none. So Theodore Roosevelt's scope holds his profile's 7,532 documents dated to a day
-/// and its 35 dated to a span, 7,567 in all.
+/// the term from the term's first day up to the day its successor's begins: the half-open interval
+/// `AdministrationProfilesIndexGenerator` counts with. A document dated on the day the presidency changed is in the term
+/// of the president in office when it was written, by the list both read (row L168, ``PresidentialHandovers``). A document
+/// dated to a span is in every term the span meets, as the profiles count a range-dated document, and an undated document
+/// is in none. So Theodore Roosevelt's scope holds his profile's 7,532 documents dated to a day and its 35 dated to a
+/// span, 7,567 in all.
 ///
 /// Version history:
 ///   1.0 — 2026-12-04: L97 — initial implementation
+///   1.1 — 2026-12-22: L168 — `holds(_:listed:)`: a listed document of a shared day goes by the list
 public struct SemanticMapTerm: Hashable, Sendable {
     /// The administration's id in the profiles index (`"kennedy"`, `"cleveland-1"`), which the map's request carries.
     public let administrationID: String
@@ -1026,7 +1045,8 @@ public struct SemanticMapTerm: Hashable, Sendable {
     public let president: String
     /// The term's first day, as the series counts days (``SeriesMapArtifacts/day(year:month:day:)``).
     public let firstDay: Int32
-    /// The first day of the successor's term, which this term does not hold, or `nil` for the sitting administration.
+    /// The day the successor took office, the last this term reaches, or `nil` for the sitting administration. The two
+    /// presidents share it: the term holds the documents of that day that the list gives it.
     public let endDay: Int32?
 
     /// A term.
@@ -1057,12 +1077,20 @@ public struct SemanticMapTerm: Hashable, Sendable {
         self.init(administrationID: profile.id, president: profile.president, firstDay: first, endDay: end)
     }
 
-    /// Whether a document dated `range` is in the term: dated to a day in it, or to a span that meets it.
+    /// Whether a document dated `range` is in the term: dated to a day in it, or to a span that meets it. A document
+    /// dated on the day the presidency changed is in the term its entry in the list names, whichever term the day begins
+    /// (row L168). An entry for a document dated to a span changes nothing here: a span counts in every term it meets.
     ///
-    /// - Parameter range: The document's days, from the series' dates.
+    /// - Parameters:
+    ///   - range: The document's days, from the series' dates.
+    ///   - listed: The document's entry in the list of the days two presidents share, or `nil`.
     /// - Returns: Whether the term holds it; never for an undated document.
-    public func holds(_ range: SeriesMapArtifacts.DayRange) -> Bool {
+    public func holds(_ range: SeriesMapArtifacts.DayRange, listed: PresidentialHandovers.Listing? = nil) -> Bool {
         guard range.isDated else { return false }
+        // The list speaks for a document while it is still dated on the day it was read for.
+        if let listed, listed.dating == .day, range.isSingleDay, range.first == Self.day(iso: listed.day) {
+            return listed.administrationID == administrationID
+        }
         if let endDay, range.first >= endDay { return false }
         return range.last >= firstDay
     }

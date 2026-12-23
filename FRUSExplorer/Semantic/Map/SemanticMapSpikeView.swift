@@ -314,7 +314,7 @@ final class SemanticMapModel {
     }
 
     /// Narrows the map to a president's term (row L97, #2157): the documents the series' dates put in it, by the
-    /// kit's mask (`SemanticMapColouring.scopeMask(term:dates:map:index:eraForVolume:)`), which the renderer, picking,
+    /// kit's mask (`SemanticMapColouring.scopeMask(term:dates:map:index:handovers:eraForVolume:)`), which the renderer, picking,
     /// the lasso, the labels, the exports and the two series views read as they read any other.
     ///
     /// The dates are the series maps', which load when one of their views is first shown; a term chosen before then
@@ -412,6 +412,7 @@ final class SemanticMapModel {
         case .term(let term, let volumes):
             if let dates = BundledSeriesMaps.maps?.dates {
                 return SemanticMapColouring.scopeMask(term: term, dates: dates, map: map, index: index,
+                                                      handovers: PresidentialHandoversStore.shared,
                                                       eraForVolume: { eras[$0] })
             }
             if let reason = BundledSeriesMaps.unavailableReason, reason != .pending {

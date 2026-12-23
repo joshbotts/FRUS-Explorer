@@ -57,8 +57,9 @@ public struct Administration: Decodable, Sendable, Equatable {
     ///
     /// Comparison is lexicographic on the `yyyy-MM-dd` prefix, which is order-preserving
     /// for ISO dates. `start` is inclusive, `end` is exclusive; a `nil` end matches any
-    /// date on or after `start`. So a document dated on a succession day belongs to the
-    /// **successor**, not the predecessor (e.g. `1945-04-12` → Truman, not FDR).
+    /// date on or after `start`. So a succession day itself belongs to the **successor**, not the
+    /// predecessor (e.g. `1945-04-12` → Truman, not FDR); a document dated on one goes by when in
+    /// the day it was written, which `ProfileAggregator` asks `PresidentialHandovers` first (L168).
     ///
     /// - Parameter day: A `yyyy-MM-dd` calendar date.
     /// - Returns: `true` when `startDay <= day < endDay` (or `day >= startDay` when ongoing).
