@@ -343,6 +343,8 @@ extension CollectionGeneratedBlockDataSource {
 ///   1.19 — L168 (the owner's answers 717 to 723, 729 and 743): the Chronology puts a document dated on the day the
 ///          presidency changed, or to a span of a month or less that includes it, under the president in office when it
 ///          was written (``PresidentialHandovers``), where it gave the day a heading of its own
+///   1.20 — L168 (the owner's answer 846): the Chronology prints a date of one month or one year once, "April 1865",
+///          where it printed its two ends, "April 1865 – April 1865"
 public enum CollectionGeneratedBlocks {
 
     /// Resolves one generated block from the collection's resolved document membership.
@@ -885,13 +887,14 @@ public enum CollectionGeneratedBlocks {
 
     /// Formats a date at its true stored precision — "1969", "February 1969", or the
     /// long day form — honest to the source TEI rather than the padded ISO value.
-    /// A range (`dateISOMax` differing from `dateISO`) renders as "start – end".
+    /// A range (`dateISOMax` differing from `dateISO`) renders as "start – end", or once
+    /// where the two read the same, as Search prints it (`SearchResultDate.text`): a date of
+    /// one month is stored as its first and last days, and reads "April 1865" (L168).
     private static func dateLabel(for meta: DocumentDateMetadata, locale: Locale) -> String {
         let start = dateLabel(iso: meta.dateISO, precision: meta.precision, locale: locale)
-        if let maxISO = meta.dateISOMax, maxISO != meta.dateISO {
-            return "\(start) – \(dateLabel(iso: maxISO, precision: meta.precision, locale: locale))"
-        }
-        return start
+        guard let maxISO = meta.dateISOMax, maxISO != meta.dateISO else { return start }
+        let end = dateLabel(iso: maxISO, precision: meta.precision, locale: locale)
+        return end == start ? start : "\(start) – \(end)"
     }
 
     /// Formats one padded ISO date string (`yyyy-MM-dd`) at the given precision.
