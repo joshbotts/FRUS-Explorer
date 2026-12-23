@@ -10104,3 +10104,27 @@ Row L168 of the plan of record from 2026-12-12, built from `v2` at `6bddc19d` (#
 **Records.** The plan: the row's record, decisions 1352 to 1362, L174's Merged line, and the line on L178, which has started (answer 859). EditableContent: one block added, one removed, four texts changed and 201 ranges moved, with the Amendment-Log's bullet. Five proofs. Both manuals. The generators' index and runbook, the kit's runbook, and the plan for a new volume's release. The screenshots' README: two captures marked stale.
 
 **Left as they are, and not run:** the record.
+
+## Session 2026-12-22 — L172, places where the app shows something wrong or partial and doesn't say so (the owner's answers 739, 740, 744, 745, 747, 786, 789, 811, 823, 836, 837 and 857)
+
+Row L172 of the plan of record from 2026-12-12, built from `v2` at `462e9eba7` (#2329) on `claude/l172-partial-results`, in a session and worktree of its own. Shared code. No index version, no stored property, no CloudKit change.
+
+**Why.** Reading the app for the owner's review had found places where a figure, a file, a list or a cloud gave a wrong answer, or a part of one under the whole's name. The owner chose which to mend and approved the words.
+
+**What was wrong, and is mended:**
+- **Three kinds of saved file held wrong numbers,** in 1.0 and 1.1 too. A Corpus Analytics figure saved under *Occurrences* drew documents, its table divided occurrences by documents and called that a share, and a table of *Distinctive* words gave 0 for a word too rare to have a count.
+- **A collection PDF's highlight color** stood a margin to the left of its words and a margin and more below them.
+- **A word cloud named more than it counted:** a range of dates stopped at its earliest 5,000 documents, and a saved search at its first 1,000. The first counts them all now, and the second says what it counts.
+- **A search row didn't show its match** where the word was a number, inside a hyphenated one, marked `=` or typed without its accent. The scan that starts a row's passage read words by other rules than the index does. A row that only the reader's note or a summary found says so.
+- **Suggestions went wrong twice:** a document the reader has in one edition was offered from the other, and a file number was matched across filing periods.
+- **Four things went unsaid:** what a Meaning match's percentage means, that Browse's clusters and the map's regions are the same groups, that a run of summaries takes a search's first 10,000 results, and what a range's cloud takes while it's counted.
+- **The card after a queue of downloads** gave the last volume's documents under the whole queue's name and searched that volume alone. The Research Guide, which such a queue opens, covered it until it was gone.
+- **Smaller:** the clouds that drift showed hidden words, a citation of an unnumbered page gave the app's own id as its number, and four lookups read a whole table for each batch.
+
+**How it was checked.** Each mend has a test that fails with the old behavior put back. What a test can't show was looked at in the app: 62 kinds of typed search over a full index, the card at the end of a queue on an iPhone, an iPad and the Mac, two ranges' clouds counted whole and timed, the percentage's two sentences at five text sizes on two phones, and each changed screen on an iPhone. One of those pictures found a fault of the row's own: at the largest text size the new sentence on closing a cloud was cut before it said so.
+
+**Found.** Two rules came out of it. A scan that marks a match has to read words as the index reads them, or a row can be found by a word it then can't show. And a test that reads the app's source passes on any old behavior put back in a copy, unless the copy is what it reads: six of this row's did, until they were pointed at one.
+
+**Checks.** Two landing sets. The first, at `7c77d734f`, failed on 1 unit test of 10,202, on a line that a scan of the sources couldn't follow. A walk of the Mac then found that a volume's page let its card go when a second volume finished. Both were mended, L168 landed in between, and the second set passed at `ba041de52`: 6,441 package tests, 10,220 unit tests with 17 skipped, both builds and the repository checks.
+
+**Records.** The plan: the row's record, decisions 1363 to 1376, and L168's Merged line. The kit's runbook. The two UI suites' rows and entries. EditableContent: 8 blocks added, 1 re-keyed, 5 texts changed, and the ranges its log counts. Two proofs. Both manuals. A note for the other rows on the 56 suites that search the sources, which a list of changed files misses. The web edition's note, on the pull request.
