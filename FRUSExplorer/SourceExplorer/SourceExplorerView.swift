@@ -1486,7 +1486,7 @@ struct SourceExplorerView: View {
                        defaultValue: "Provenance")) {
             LabeledContent(
                 String(localized: "source.explorer.lotFile.type", defaultValue: "Type"),
-                value: SourceExplorerCopy.lotFileTypeValue(recordGroup: effectiveRG)
+                value: SourceExplorerCopy.lotFileTypeValue(noteRecordGroup: recordGroup)
             )
             if let rg = effectiveRG {
                 LabeledContent(

@@ -59,11 +59,24 @@ struct SourceExplorerCopyTests {
         #expect(SourceExplorerCopy.centralFilesTypeValue(recordGroup: group).hasPrefix("Paris Peace Conference Records"))
     }
 
-    @Test("A foreign post's lot says that it's a post's")
-    func lotType() {
-        #expect(SourceExplorerCopy.lotFileTypeValue(recordGroup: "RG-84") == "State Dept. Post Records Lot File (RG 84)")
-        #expect(SourceExplorerCopy.lotFileTypeValue(recordGroup: "RG-59") == "State Dept. Lot File")
-        #expect(SourceExplorerCopy.lotFileTypeValue(recordGroup: nil) == "State Dept. Lot File")
+    /// The record group that the parser gives each note, so that the row says what the note says.
+    @Test("The Type row names whose lot it is", arguments: [
+        ("Source: Department of State, S/P Files: Lot 69 D 121, BNSP 1962. Top Secret.", "State Dept. Lot File"),
+        ("Bangkok Embassy Files, Lot 67 F 117: 350 SEATO", "State Dept. Post Records Lot File (RG 84)"),
+        // Not the Department's lots: frus1958-60v06 d95 and frus1961-63v07 d57.
+        ("Source: Washington National Records Center, RG 330, OSD Files: Lot 63 A 1770, McElroy Letters. Top Secret.", "Lot File"),
+        ("Source: Washington National Records Center, RG 383, ACDA/DD Files: Lot 77 A 17, McGeorge Bundy. Secret.", "Lot File"),
+        // The Department's, though the National Archives keeps it in Record Group 43 now.
+        ("CFM Files: Lot M-88: CFM London Documents", "State Dept. Lot File"),
+    ])
+    func lotType(_ note: String, _ expected: String) {
+        guard case .lotFile(let group, _, _) = SourceNoteParser().parse(note) else { Issue.record("no lot in \(note)"); return }
+        #expect(SourceExplorerCopy.lotFileTypeValue(noteRecordGroup: group) == expected, "\(note): \(group ?? "no group")")
+    }
+
+    @Test("A lot whose note gives no record group is called the Department's, as before")
+    func lotTypeWithNoGroup() {
+        #expect(SourceExplorerCopy.lotFileTypeValue(noteRecordGroup: nil) == "State Dept. Lot File")
     }
 
     // MARK: What to give an archivist

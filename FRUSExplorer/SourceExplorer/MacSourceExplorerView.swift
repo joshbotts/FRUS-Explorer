@@ -808,7 +808,7 @@ struct MacSourceExplorerView: View {
                     let curatedRG = CuratedLotResolutionsStore.shared?.recordGroup(forRawLot: lot)
                     provenanceRow(label: String(localized: "source.explorer.lotFile.type",
                                                defaultValue: "Type"),
-                                  value: SourceExplorerCopy.lotFileTypeValue(recordGroup: curatedRG ?? rg))
+                                  value: SourceExplorerCopy.lotFileTypeValue(noteRecordGroup: rg))
                     if let r = curatedRG ?? rg {
                         // `rg` already carries the "RG-" prefix (e.g. "RG-59"); normalise to
                         // "RG 59" so the row doesn't read "RG RG-59".

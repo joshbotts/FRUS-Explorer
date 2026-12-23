@@ -58,14 +58,23 @@ public enum SourceExplorerCopy {
         return String(localized: "source.explorer.centralFiles.typeValue", defaultValue: "State Dept. Central Files (\(group))")
     }
 
-    /// The Type row's value for a lot file, by the record group it is filed under: a post's own records are Record Group 84's.
+    /// The Type row's value for a lot file, by the record group its note gives: a post's own records are Record Group 84's.
     ///
-    /// - Parameter recordGroup: The record group as the parser or the curated list writes it (`RG-84`), or `nil`.
-    public static func lotFileTypeValue(recordGroup: String?) -> String {
-        if recordGroup == "RG-84" {
+    /// Not every lot is the Department's. Six notes at index version 81 give Record Group 330 or 383, of the Office of the Secretary
+    /// of Defense and the Arms Control and Disarmament Agency, and the row called those lots State's (the owner's answer 842).
+    ///
+    /// - Parameter noteRecordGroup: The record group as the parser writes it (`RG-84`), or `nil`. Not the curated one, which is where
+    ///   the National Archives keeps a lot now: the Council of Foreign Ministers' files, Lot M–88, are the Department's lot, in Record
+    ///   Group 43.
+    public static func lotFileTypeValue(noteRecordGroup: String?) -> String {
+        switch noteRecordGroup?.replacingOccurrences(of: "RG-", with: "") {
+        case "84":
             return String(localized: "source.explorer.lotFile.typeValueRG84", defaultValue: "State Dept. Post Records Lot File (RG 84)")
+        case nil, "59":
+            return String(localized: "source.explorer.lotFile.typeValue", defaultValue: "State Dept. Lot File")
+        default:
+            return String(localized: "source.explorer.lotFile.typeValueOther", defaultValue: "Lot File")
         }
-        return String(localized: "source.explorer.lotFile.typeValue", defaultValue: "State Dept. Lot File")
     }
 
     /// The National Archives, as the Repository row names it.
