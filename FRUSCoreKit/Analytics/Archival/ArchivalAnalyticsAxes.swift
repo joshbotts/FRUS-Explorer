@@ -308,6 +308,7 @@ public enum ArchivalRepositoryCategory: String, CaseIterable, Identifiable, Send
 ///         tested against real spans rather than asserted by name in a source scan
 ///   1.2 — 2026-11-12 (FRUS Explorer Light, S24c): moved into FRUSCoreKit, public
 ///   1.3 — 2026-12-23 (L176, the owner's answer 793): the bands' counts, now that a volume stands by the years in its title
+///   1.4 — 2026-12-23 (L176, the owner's answer 834): ``inSentence``
 public struct ArchivalEraBand: Identifiable, Sendable, Equatable, Hashable {
 
     /// Position in ``all``; also `id`.
@@ -333,6 +334,15 @@ public struct ArchivalEraBand: Identifiable, Sendable, Equatable, Hashable {
                                          defaultValue: "Through %lld"), Int64(endYear))
         }
         return "\(startYear)–\(endYear)"
+    }
+
+    /// The era inside a sentence, after "the volumes for": "1948–1960", and "1947 or earlier" for the open-ended first
+    /// one, whose ``title`` can't stand there ("source notes in Through 1947").
+    public var inSentence: String {
+        index == 0
+            ? String(format: String(localized: "archival.plate.ranking.era.first %@",
+                                    defaultValue: "%@ or earlier"), String(endYear))
+            : title
     }
 
     /// Whether a coverage midpoint falls inside this band.

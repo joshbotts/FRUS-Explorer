@@ -179,6 +179,20 @@ struct EmbeddedMarkdownLinkTests {
         "archival.library.intro.many": (
             "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
             "Text(AttributedString(markdownBody: CountCopy.phrase(profile.noteCount,"),
+        // Row L176: the ranking's sentences that name the page's own menus, and two of the popover's paragraphs.
+        "archival.denominator.tryClasses": (
+            "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift", "Text(AttributedString(markdownBody: pointer))"),
+        "archival.denominator.tryCollections": (
+            "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift", "Text(AttributedString(markdownBody: pointer))"),
+        "archival.ranking.umbrella.include": (
+            "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift", "Text(AttributedString(markdownBody: leftOut))"),
+        "archival.ranking.empty": (
+            "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
+            #"Text(AttributedString(markdownBody: String(localized: "archival.ranking.empty""#),
+        "archival.info.umbrella.detail.v4": (
+            "FRUSExplorer/Theme/FRUSTheme.swift", "Text(AttributedString(markdownBody: item.detail))"),
+        "archival.info.flows.scope.detail": (
+            "FRUSExplorer/Theme/FRUSTheme.swift", "Text(AttributedString(markdownBody: item.detail))"),
         "archival.flows.caption.unprinted.outgoing.sameUnit.one": (
             "FRUSExplorer/Analytics/ArchivalFlowsView.swift",
             "Text(AttributedString(markdownBody: diagramCaption(data)))"),

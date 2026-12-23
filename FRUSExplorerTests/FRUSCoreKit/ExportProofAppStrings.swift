@@ -517,7 +517,7 @@ enum ExportProofAppStrings {
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
                               text: "let ranking = data.ranking(band: band, lens: unitLens, weight: weight, hidingUmbrella: hidesUmbrella)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
-                              text: "hiddenUmbrella: ranking.hiddenUmbrellaValue, unitsReached: ranking.unitsReached, bandVolumeCount: ranking.bandVolumeCount, noteCount: ranking.bandNoteCount, shownValue: ranking.shownValue, scopeLabel: scopeLabel, counted: ranking.seriesCount)"),
+                              text: "hiddenUmbrella: ranking.hiddenUmbrellaValue, unitsReached: ranking.unitsReached, bandVolumeCount: ranking.bandVolumeCount, noteCount: ranking.bandNoteCount, shownValue: ranking.shownValue, scopeLabel: scopeLabel, counted: ranking.seriesCount, umbrellaFlattensScale: ranking.hiddenUmbrellaFlattensScale)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
                               text: "profile: profile, indexedVolumes: indexedVolumes)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",

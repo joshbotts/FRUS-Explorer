@@ -461,9 +461,9 @@ struct LibraryPlaceSentenceTests {
             #expect(Self.same(builder(.device), old), "\(made.figureTitle)")
         }
         #expect(builders[0](.server).extraCaveats.contains(
-            "Scope: only the volumes in “1961-63” are counted. The derivation behind this table is corpus-wide and is not narrowed to the volumes on this server, so the same scope gives the same figures on any server or device."))
+            "Scope: only the volumes in “1961-63” are counted, and all of them are, whether or not they are on this server."))
         #expect(builders[0](.device).extraCaveats.contains(
-            "Scope: only the volumes in “1961-63” are counted. The derivation behind this table is corpus-wide and is not narrowed to what this device has downloaded, so the same scope gives the same figures on any device."),
+            "Scope: only the volumes in “1961-63” are counted, and all of them are, whether or not they are on this device."),
                 "the device's sentence, beside the server's in one switch")
         // Your Library, counted from what the server has indexed.
         let profile = { (volumes: Int) in

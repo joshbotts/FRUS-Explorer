@@ -422,17 +422,32 @@ struct AnalyticsProvenanceTests {
         let english = Locale(identifier: "en_US")
         let first = try #require(ArchivalEraBand.all.first)
         let pointers = ArchivalAnalyticsExport.ranking(
-            band: first, lens: .namedCollections, weight: .unprintedPointers, hiddenUmbrella: 1_402, unitsReached: 300,
+            band: first, lens: .namedCollections, weight: .unprintedPointers, hiddenUmbrella: nil, unitsReached: 300,
             bandVolumeCount: 1, scopeLabel: "Berlin", counted: counted, locale: english)
         let plate = try #require(pointers.plate)
         #expect(plate.paragraphs == [
-            "The figure covers the 1 volume whose middle year falls in 1947 or earlier, of the 553 volumes FRUS Explorer counted in the series on October 20, 2026. A bar’s length is the number of footnotes that point to material in its collection that the volumes do not print. A bar’s color marks its collection’s custodian, as the legend shows. The ranking leaves out the Central Files cited without years, since a bar of 1,402 footnotes would flatten the scale.",
+            "The figure covers the 1 volume whose middle year falls in 1947 or earlier, of the 553 volumes FRUS Explorer counted in the series on October 20, 2026. A bar’s length is the number of times these volumes’ footnotes cite material in its collection that the volumes do not print. A bar’s color marks its collection’s custodian, as the legend shows.",
             "These counts show how the editors annotated the volumes, not what an archive holds. FRUS Explorer matches collections by name, so two spellings can make two bars.",
         ])
         #expect(plate.scope == ["This figure only counts the volumes in “Berlin.”"])
         let facts = pointers.plateLines(for: AnalyticsProvenance.Host(appVersion: "1.1", locale: english))
             .first { $0.role == .facts }?.text
         #expect(facts?.hasPrefix("Berlin — Through 1947 · Colored by custodian · FRUS Explorer 1.1 · ") == true)
+
+        // The withheld Central Files, and the reason only where their bar would flatten the others (row L176).
+        func withheld(_ hidden: Int, _ weight: ArchivalWeight, flattens: Bool) throws -> String {
+            let plate = try #require(ArchivalAnalyticsExport.ranking(
+                band: ArchivalEraBand.all[1], lens: .namedCollections, weight: weight, hiddenUmbrella: hidden,
+                unitsReached: 698, bandVolumeCount: 122, umbrellaFlattensScale: flattens, locale: english).plate)
+            let paragraph = try #require(plate.paragraphs.first)
+            return String(paragraph[try #require(paragraph.range(of: "The ranking leaves out")).lowerBound...])
+        }
+        #expect(try withheld(12_017, .documents, flattens: true)
+                == "The ranking leaves out the Central Files cited without years, since a bar of 12,017 documents would flatten the scale.")
+        #expect(try withheld(43, .documents, flattens: false)
+                == "The ranking leaves out the Central Files cited without years, which 43 documents name.")
+        #expect(try withheld(1, .volumes, flattens: false)
+                == "The ranking leaves out the Central Files cited without years, which 1 of these volumes names.")
 
         let band = ArchivalEraBand.all[2]
         let classes = try #require(ArchivalAnalyticsExport.ranking(

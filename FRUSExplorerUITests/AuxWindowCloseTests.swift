@@ -340,8 +340,8 @@ final class AuxWindowCloseTests: XCTestCase {
 
         // The chart draws twelve bars; the full list is one tap away and its rows are buttons.
         let showAll = app.buttons.matching(NSPredicate(
-            format: "label BEGINSWITH 'Show all' AND label CONTAINS 'units in this era'")).firstMatch
-        XCTAssertTrue(scrollTo(showAll), "No 'Show all … units in this era' button.\n\(tree())")
+            format: "label BEGINSWITH 'Show all' AND label CONTAINS 'collections in this era'")).firstMatch
+        XCTAssertTrue(scrollTo(showAll), "No 'Show all … collections in this era' button.\n\(tree())")
         showAll.tap()
 
         let firstUnit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1.'")).firstMatch

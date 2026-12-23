@@ -41,6 +41,8 @@ import SwiftUI
 ///         published series
 ///   1.4 — 2026-12-06 (row L118, the owner's answer 260): the export names the count and the day of the file the
 ///         ranking was read from (`ArchivalRanking.seriesCount`)
+///   1.5 — 2026-12-23 (row L176, the owner's answer 834): named *All Collections* or *All Classes*, for what it lists, where
+///         it was *Every Unit*; and it says that it leaves the Central Files out only where the chart does
 struct ArchivalAllUnitsSheet: View {
 
     /// The era the rows describe.
@@ -118,7 +120,7 @@ struct ArchivalAllUnitsSheet: View {
 
     /// The sheet's title, for both platforms' chrome.
     private var title: String {
-        String(localized: "archival.allUnits.title", defaultValue: "Every Unit")
+        ArchivalCounts.fullListTitle(lens: lens)
     }
 
     /// Every unit the era reaches, under the header that counts them and the footer that says what
@@ -197,29 +199,15 @@ struct ArchivalAllUnitsSheet: View {
         .accessibilityAddTraits(opens ? .isButton : [])
     }
 
-    /// "3,665 units · 1948–1960" — grouped and singular at one (#1374 review, round 1), where it
-    /// read "3665 units" beneath a button that read the same number.
+    /// "3,643 classes · 1948–1960": how many it lists, in the lens's own noun, and the era.
     private var header: String {
         String(format: String(localized: "archival.allUnits.header %@ %@",
                               defaultValue: "%1$@ · %2$@"),
-               CountCopy.phrase(ranking.rows.count,
-                                one: String(localized: "archival.allUnits.header.units.one",
-                                            defaultValue: "%@ unit"),
-                                many: String(localized: "archival.allUnits.header.units.many",
-                                             defaultValue: "%@ units")),
-               band.title)
+               ArchivalCounts.units(ranking.rows.count, lens: lens), band.title)
     }
 
     private var footer: String {
-        String(format: String(
-            localized: "archival.allUnits.footer %@ %@",
-            defaultValue: "Ranked by %1$@, same as the chart. %2$@"),
-            weight.title.lowercased(),
-            hidingUmbrella && lens == .namedCollections
-                ? String(localized: "archival.allUnits.footer.umbrella",
-                         defaultValue: "The Central Files umbrella record is withheld here too, so this list and the chart above count the same population.")
-                : String(localized: "archival.allUnits.footer.everything",
-                         defaultValue: "Nothing is withheld."))
+        ArchivalCounts.fullListFooter(weight: weight, leavesOutUmbrella: ranking.hiddenUmbrellaValue != nil)
     }
 
     /// The whole list as a table — the value the CSV writes, so the export and the screen cannot
@@ -227,9 +215,12 @@ struct ArchivalAllUnitsSheet: View {
     private var table: ChartInspectorData {
         ChartInspectorData(
             id: "archival.allUnits",
-            title: String(format: String(localized: "archival.allUnits.export.title %@ %@",
-                                         defaultValue: "%1$@ — every unit, %2$@"),
-                          lens.title, band.title),
+            title: String(format: lens == .namedCollections
+                              ? String(localized: "archival.allUnits.export.title.collections %@",
+                                       defaultValue: "All named collections — %@")
+                              : String(localized: "archival.allUnits.export.title.classes %@",
+                                       defaultValue: "All central-file classes — %@"),
+                          band.title),
             columns: [
                 String(localized: "archival.table.unit", defaultValue: "Archival unit"),
                 String(localized: "archival.table.custodian", defaultValue: "Custodian"),
@@ -261,6 +252,6 @@ struct ArchivalAllUnitsSheet: View {
             rowCapApplied: false, scopeLabel: scopeLabel,
             // PV-1: the table above writes each class's gloss, read from the State Department's schedule.
             glossesWritten: ranking.rows.contains { $0.gloss != nil },
-            counted: ranking.seriesCount)
+            counted: ranking.seriesCount, umbrellaFlattensScale: ranking.hiddenUmbrellaFlattensScale)
     }
 }

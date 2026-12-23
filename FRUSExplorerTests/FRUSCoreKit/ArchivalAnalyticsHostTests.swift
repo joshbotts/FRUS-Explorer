@@ -260,7 +260,7 @@ struct ArchivalAnalyticsHostTests {
         let csv = table.provenancedCSV(statement, for: host)
         #expect(csv.hasPrefix("#"), "the method precedes the numbers")
         #expect(csv.contains("Light 1.0"), "the host's version is the one stamped")
-        #expect(csv.contains(ArchivalAnalyticsExport.weightCaveat))
+        #expect(csv.contains(ArchivalAnalyticsExport.countedCaveat(lens: .namedCollections, weight: .documents)))
         #expect(csv.contains("Archival unit,Documents") && csv.contains("Whitman File"))
         #expect(!csv.contains("TEI"), "no archival figure claims a document's date")
     }

@@ -301,57 +301,69 @@ struct CountCopySiteTests {
                 == "2 notes · 1 collection")
     }
 
-    /// Archival Analytics' export: the umbrella's withheld count and the era's denominator, which
+    /// Archival Analytics' export: the withheld Central Files' count and the era's source notes, which
     /// #1374 measured printing "12067 documents" and "59973 source notes".
-    @Test("The Archival Analytics export groups the umbrella count and the denominator")
+    @Test("The Archival Analytics export groups the withheld count and the source notes")
     func archivalExportCaveats() {
         let provenance = ArchivalAnalyticsExport.ranking(
             band: ArchivalEraBand.all[1], lens: .namedCollections, weight: .documents,
             hiddenUmbrella: 12_067, unitsReached: 700, bandVolumeCount: 120,
             noteCount: 59_973, shownValue: 5_655)
-        let text = provenance.extraCaveats.joined(separator: " ")
-        #expect(text.contains("accounts for \(Self.big) documents in this era"), "\(text)")
-        #expect(text.contains("carry \(59_973.formatted()) source notes in all"), "\(text)")
-        #expect(text.contains("account for \(5_655.formatted()) of them"), "\(text)")
+        #expect(provenance.extraCaveats.contains("Withheld: the Central Files cited without years, which \(Self.big) documents in these volumes name. Central Files cited with their years, such as Central Files 1964–66, are ranked like any other collection."),
+                "\(provenance.extraCaveats)")
+        #expect(provenance.extraCaveats.contains { $0.hasPrefix("Of the \(59_973.formatted()) source notes in these volumes, this table’s rows account for \(5_655.formatted()).") },
+                "\(provenance.extraCaveats)")
 
-        let volumes = ArchivalAnalyticsExport.ranking(
-            band: ArchivalEraBand.all[1], lens: .namedCollections, weight: .volumes,
-            hiddenUmbrella: 1, unitsReached: 700, bandVolumeCount: 120)
-        let volumesText = volumes.extraCaveats.joined(separator: " ")
-        #expect(volumesText.contains("accounts for 1 volume in this era"), "\(volumesText)")
-
-        // The uncapped table's own sentence ("accounts for", singular: the table is its subject),
-        // which the capped case above never reaches — its second figure had no test at all.
-        let uncapped = ArchivalAnalyticsExport.ranking(
-            band: ArchivalEraBand.all[1], lens: .namedCollections, weight: .documents,
-            hiddenUmbrella: nil, unitsReached: 700, bandVolumeCount: 120,
-            noteCount: 59_973, shownValue: 5_655, rowCapApplied: false)
-        let uncappedText = uncapped.extraCaveats.joined(separator: " ")
-        #expect(uncappedText.contains("carry \(59_973.formatted()) source notes in all"), "\(uncappedText)")
-        #expect(uncappedText.contains("uncapped — accounts for \(5_655.formatted()) of them"), "\(uncappedText)")
+        func withheld(_ hidden: Int, _ weight: ArchivalWeight) -> String? {
+            ArchivalAnalyticsExport.ranking(band: ArchivalEraBand.all[1], lens: .namedCollections, weight: weight,
+                                            hiddenUmbrella: hidden, unitsReached: 700, bandVolumeCount: 120)
+                .extraCaveats.first { $0.hasPrefix("Withheld: ") }
+        }
+        #expect(withheld(1, .documents)?.contains("which 1 document in these volumes names.") == true)
+        #expect(withheld(56, .volumes)?.contains("which 56 of these volumes name.") == true)
+        #expect(withheld(1, .volumes)?.contains("which 1 of these volumes names.") == true)
     }
 
     /// The ranking card's caption: the classes lens read "draw on 5893 classes" in three bands of
     /// five, directly above the grouped denominator, and a lens reaching one unit read "1
-    /// collections" (#1374 review, round 1).
-    @Test("The Archival ranking caption groups both counts and names one unit in the singular")
+    /// collections" (#1374 review, round 1). Since row L176 it says how a volume gets its era, and the colors only where
+    /// the bars have more than one (the owner's answer 834).
+    @Test("The Archival ranking caption groups both counts, names one of each in the singular, and says how a volume gets its era")
     func archivalRankingCaption() {
-        #expect(ArchivalCounts.rankingCaption(bandTitle: "1948–1960", bandVolumeCount: 1_204,
-                                              unitsReached: 5_893, lens: .centralFileClasses,
-                                              measuresPrintedMaterial: true)
-                == "Volumes covering 1948–1960 — \(1_204.formatted()) of them — draw on \(5_893.formatted()) classes. Bars are colored by who holds the records.")
-        #expect(ArchivalCounts.rankingCaption(bandTitle: "1948–1960", bandVolumeCount: 120,
-                                              unitsReached: 1, lens: .namedCollections,
-                                              measuresPrintedMaterial: true)
-                == "Volumes covering 1948–1960 — 120 of them — draw on 1 collection. Bars are colored by who holds the records.")
-        #expect(ArchivalCounts.rankingCaption(bandTitle: "1948–1960", bandVolumeCount: 120,
-                                              unitsReached: 12_067, lens: .namedCollections,
-                                              measuresPrintedMaterial: false)
-                == "Footnotes in the volumes covering 1948–1960 — 120 of them — point at unprinted material in \(Self.big) collections. Bars are colored by who holds the records.")
-        #expect(ArchivalCounts.rankingCaption(bandTitle: "1948–1960", bandVolumeCount: 120,
-                                              unitsReached: 1, lens: .centralFileClasses,
-                                              measuresPrintedMaterial: false)
-                .hasSuffix("point at unprinted material in 1 class. Bars are colored by who holds the records."))
+        func caption(_ band: Int, volumes: Int, units: Int, _ lens: ArchivalUnitLens, printed: Bool = true) -> String {
+            ArchivalCounts.rankingCaption(band: ArchivalEraBand.all[band], bandVolumeCount: volumes, unitsReached: units,
+                                          lens: lens, measuresPrintedMaterial: printed)
+        }
+        let rule = "Each volume counts in one era, by the middle year it covers."
+        let colors = "Bars are colored by who holds the records."
+        #expect(caption(1, volumes: 1_204, units: 5_893, .centralFileClasses)
+                == "The \(1_204.formatted()) volumes for 1948–1960 draw on \(5_893.formatted()) classes. \(rule)")
+        #expect(caption(0, volumes: 259, units: 1, .namedCollections)
+                == "The 259 volumes for 1947 or earlier draw on 1 collection. \(rule) \(colors)")
+        #expect(caption(2, volumes: 1, units: 12, .namedCollections)
+                == "The 1 volume for 1961–1968 draws on 12 collections. It counts in this era by the middle year it covers. \(colors)")
+        #expect(caption(1, volumes: 122, units: 12_067, .namedCollections, printed: false)
+                == "Footnotes in the 122 volumes for 1948–1960 cite unprinted material in \(Self.big) collections. \(rule) \(colors)")
+        #expect(caption(2, volumes: 1, units: 1, .centralFileClasses, printed: false)
+                == "Footnotes in the 1 volume for 1961–1968 cite unprinted material in 1 class. It counts in this era by the middle year it covers.")
+    }
+
+    /// The line above the chart, which printed "59973 source notes in 1948–1960" (#1374) and "in Through 1947" until row L176.
+    @Test("The line above the ranking says whose source notes it counts, and what the bars account for")
+    func archivalSourceNoteLine() {
+        func line(_ band: Int, volumes: Int, notes: Int, bars: Int = 12, share: Double?, scope: String? = nil) -> String {
+            ArchivalCounts.sourceNoteLine(band: ArchivalEraBand.all[band], volumeCount: volumes, noteCount: notes,
+                                          barCount: bars, share: share, scopeLabel: scope, locale: Locale(identifier: "en_US"))
+        }
+        #expect(line(1, volumes: 122, notes: 59_736, share: 0.0975)
+                == "The volumes for 1948–1960 have 59,736 source notes. The 12 bars below account for 9.8% of them.")
+        #expect(line(0, volumes: 259, notes: 150_020, share: nil) == "The volumes for 1947 or earlier have 150,020 source notes.")
+        #expect(line(2, volumes: 3, notes: 794, share: 0.32, scope: "Kennedy’s Soviet volumes")
+                == "In “Kennedy’s Soviet volumes,” the volumes for 1961–1968 have 794 source notes. The 12 bars below account for 32% of them.")
+        #expect(line(2, volumes: 1, notes: 256, bars: 1, share: 0.45)
+                == "The 1 volume for 1961–1968 has 256 source notes. The 1 bar below accounts for 45% of them.")
+        #expect(line(2, volumes: 1, notes: 1, share: nil, scope: "Mine") == "In “Mine,” the 1 volume for 1961–1968 has 1 source note.")
+        #expect(ArchivalCounts.shareText(0.0002) == "under 1%")
     }
 
     /// A ranking bar's VoiceOver value, which spoke "12067 documents" and "1 volumes".
@@ -364,14 +376,41 @@ struct CountCopySiteTests {
                 == "1 volume, NARA")
     }
 
-    /// The umbrella caveat ON SCREEN — the export's twin is driven above; this one had no test,
-    /// and #1374 names it ("accounts for 12067 documents in the 1948–1960 volumes").
-    @Test("The umbrella caveat on screen says the withheld count in the weight's own words, grouped")
+    /// What the screen says of the hidden Central Files, which #1374 found printing "12067 documents". It gives the reason only
+    /// where it holds, and where to include them everywhere (row L176, the owner's answer 834).
+    @Test("The hidden Central Files are counted in the weight's own words, with the reason only where it holds")
     func archivalUmbrellaOnScreen() {
-        #expect(ArchivalCounts.umbrellaCaveat(weight: .documents, hidden: 12_067, bandTitle: "1948–1960")
-                == "The Central Files umbrella record is hidden here. On its own it accounts for \(Self.big) documents in the 1948–1960 volumes, and its bar would flatten the scale. The era-specific Central Files records are still shown.")
-        let one = ArchivalCounts.umbrellaCaveat(weight: .volumes, hidden: 1, bandTitle: "1948–1960")
-        #expect(one.contains("accounts for 1 volume in the 1948–1960 volumes"), "\(one)")
+        func said(_ hidden: Int?, longest: Int, _ weight: ArchivalWeight) -> String? {
+            ArchivalCounts.umbrellaCaveat(
+                ArchivalRanking(rows: [ArchivalRankingRow(id: "a", label: "A", name: "A", category: .lotFile, value: longest)],
+                                hiddenUmbrellaValue: hidden, unitsReached: 9, bandVolumeCount: 9),
+                weight: weight)
+        }
+        let include = " To include them, set **Central Files** to **Shown**."
+        #expect(said(12_067, longest: 1_640, .documents)
+                == "The ranking leaves out the Central Files cited without years, since a bar of \(Self.big) documents would flatten the scale." + include)
+        // Twice the longest bar is enough, and less isn't.
+        #expect(said(200, longest: 100, .documents)?.contains("would flatten the scale") == true)
+        #expect(said(199, longest: 100, .documents)
+                == "The ranking leaves out the Central Files cited without years, which 199 documents name." + include)
+        #expect(said(1, longest: 100, .documents)?.contains("which 1 document names.") == true)
+        #expect(said(56, longest: 93, .volumes)?.contains("which 56 of these volumes name.") == true)
+        #expect(said(nil, longest: 100, .documents) == nil)
+    }
+
+    /// Row L176 (the owner's answer 834): the full list was "Every Unit", its button said "units", and a group "52 in family".
+    @Test("The full list and a group's files are counted by name")
+    func archivalFullListAndGroups() {
+        #expect(ArchivalCounts.showAll(698, lens: .namedCollections) == "Show all 698 collections in this era")
+        #expect(ArchivalCounts.showAll(1, lens: .centralFileClasses) == "Show the 1 class in this era")
+        #expect(ArchivalCounts.showAll(3_643, lens: .centralFileClasses) == "Show all \(3_643.formatted()) classes in this era")
+        #expect(ArchivalUnitLens.allCases.map(ArchivalCounts.fullListTitle(lens:)) == ["All Collections", "All Classes"])
+        #expect(ArchivalCounts.fullListFooter(weight: .documents, leavesOutUmbrella: false) == "Ranked by documents, as in the chart.")
+        #expect(ArchivalCounts.fullListFooter(weight: .volumes, leavesOutUmbrella: true)
+                == "Ranked by volumes, as in the chart. This list leaves out the Central Files cited without years, as the chart does.")
+        #expect(ArchivalCounts.files(1) == "1 file" && ArchivalCounts.files(52) == "52 files")
+        #expect(ArchivalCounts.groupsCaption(weight: .unprintedPointers) == ArchivalCounts.groupsCaption(weight: .documents))
+        #expect(ArchivalCounts.groupsCaption(weight: .volumes).contains("don’t add up"))
     }
 
     /// A class code with one other claimant read "and 1 others" on Archives ▸ Classes and in the
@@ -558,28 +597,33 @@ struct CountCopySiteTests {
     /// %2$lld archival units in them carry at least one document": "1 volumes", "3665 archival
     /// units", and a document claim false for named collections under Volumes and for both lenses
     /// under Unprinted pointers. The owner's sentence is verbless, in the lens's own noun.
+    /// Since row L176 it says whose words name what it ranks, and how many of them the table has (the owner's answer 834).
     @Test("The Archival ranking export's Scope sentence says one volume and one unit, and groups many (#1478)")
     func archivalExportScope() {
-        func scope(_ lens: ArchivalUnitLens, units: Int, volumes: Int,
-                   weight: ArchivalWeight = .documents) -> String? {
+        func scope(_ lens: ArchivalUnitLens, units: Int, volumes: Int, weight: ArchivalWeight = .documents,
+                   capped: Bool = true, band: Int = 1) -> String? {
             ArchivalAnalyticsExport.ranking(
-                band: ArchivalEraBand.all[1], lens: lens, weight: weight, hiddenUmbrella: nil,
-                unitsReached: units, bandVolumeCount: volumes)
+                band: ArchivalEraBand.all[band], lens: lens, weight: weight, hiddenUmbrella: nil,
+                unitsReached: units, bandVolumeCount: volumes, rowCapApplied: capped)
                 .extraCaveats.first { $0.hasPrefix("Scope: ") }
         }
-        #expect(scope(.namedCollections, units: 1, volumes: 1)
-                == "Scope: 1 volume in this era, and 1 collection ranked in all under the current weight.")
-        #expect(scope(.centralFileClasses, units: 1, volumes: 1)
-                == "Scope: 1 volume in this era, and 1 class ranked in all under the current weight.")
-        #expect(scope(.namedCollections, units: 3_665, volumes: 1_204)
-                == "Scope: \(1_204.formatted()) volumes in this era, and \(3_665.formatted()) collections ranked in all under the current weight.")
-        #expect(scope(.centralFileClasses, units: 5_893, volumes: 120)
-                == "Scope: 120 volumes in this era, and \(5_893.formatted()) classes ranked in all under the current weight.")
-        for weight in [ArchivalWeight.documents, .volumes, .unprintedPointers] {
-            let text = scope(.namedCollections, units: 2, volumes: 2, weight: weight) ?? ""
-            #expect(text == "Scope: 2 volumes in this era, and 2 collections ranked in all under the current weight.",
-                    "\(weight): \(text)")
-        }
+        let volumes = "Scope: the 122 volumes whose middle year falls in 1948–1960."
+        #expect(scope(.namedCollections, units: 698, volumes: 122)
+                == volumes + " Their source notes name 698 collections, and this table has the 12 with the most documents.")
+        #expect(scope(.namedCollections, units: 1_153, volumes: 122, weight: .volumes)
+                == volumes + " Their front matter and source notes name \(1_153.formatted()) collections, and this table has the 12 that the most volumes name.")
+        #expect(scope(.namedCollections, units: 452, volumes: 122, weight: .unprintedPointers)
+                == volumes + " Their footnotes cite unprinted material in 452 collections, and this table has the 12 cited most.")
+        #expect(scope(.centralFileClasses, units: 3_643, volumes: 122, weight: .volumes)
+                == volumes + " Their source notes name \(3_643.formatted()) classes, and this table has the 12 that the most volumes name.")
+        #expect(scope(.namedCollections, units: 698, volumes: 122, capped: false)
+                == volumes + " Their source notes name 698 collections, and this table has them all.")
+        #expect(scope(.namedCollections, units: 12, volumes: 1, band: 2)
+                == "Scope: the 1 volume whose middle year falls in 1961–1968. Its source notes name 12 collections, and this table has them all.")
+        #expect(scope(.centralFileClasses, units: 1, volumes: 1, band: 0)
+                == "Scope: the 1 volume whose middle year falls in 1947 or earlier. Its source notes name 1 class, and this table has it.")
+        #expect(scope(.namedCollections, units: 2, volumes: 1_204, weight: .unprintedPointers)
+                == "Scope: the \(1_204.formatted()) volumes whose middle year falls in 1948–1960. Their footnotes cite unprinted material in 2 collections, and this table has them all.")
     }
 
     /// #1478: the Mac status bar's post-index line, "Indexed … · 1234 docs · 1 persons · 78 links".
@@ -710,10 +754,10 @@ struct CountCopyWiringTests {
              needle: "SemanticMapRegionRows.countSummary(\n documentCount: region.documentCount,"),
         Site(path: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
              declaration: "private func collectionsConditionalCaveats(",
-             needle: "Text(ArchivalCounts.umbrellaCaveat(weight: weight, hidden: hidden,\n bandTitle: band.title))"),
+             needle: "ArchivalCounts.umbrellaCaveat(ranking, weight: weight)"),
         Site(path: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
              declaration: "private func rankingCaption(_ ranking: ArchivalRanking) -> String",
-             needle: "ArchivalCounts.rankingCaption(bandTitle: band.title,"),
+             needle: "ArchivalCounts.rankingCaption(band: band,"),
         Site(path: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
              declaration: "private func accessibilityValue(for row: ArchivalRankingRow) -> String",
              needle: "ArchivalCounts.rankingAccessibilityValue(row.value, weight: weight,"),

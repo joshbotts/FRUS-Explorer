@@ -3631,7 +3631,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `numberBaseline`. Lower it with every entry deleted.
-    static let numberBaselineCeiling = 60
+    static let numberBaselineCeiling = 59
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
     static let numberScanExemptionsCeiling = 29
@@ -3692,7 +3692,6 @@ extension CodingStandardsAuditTests {
         #"../FRUSCoreKit/Zotero/ZoteroAPIClient.swift | zotero.status.items %lld %lld"#,
         #"Analytics/AnalyticsChartChrome.swift | analytics.scope.customScope %@ %lld %lld"#,
         #"Analytics/AnalyticsChartChrome.swift | analytics.scope.subject.indexed %@ %lld %lld"#,
-        #"Analytics/ArchivalAnalyticsView.swift | archival.families.count %lld"#,
         #"Analytics/WordCloud/WordCloudView.swift | analytics.scope.customScope %@ %lld %lld"#,
         #"App/AppState.swift | settings.model.error.length %lld %lld"#,
         #"App/MacCorpusBrowserWindow.swift | corpus.section.documents %lld"#,
@@ -3746,7 +3745,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 552
+    static let coverageBaselineCeiling = 551
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3780,7 +3779,6 @@ extension CodingStandardsAuditTests {
         #"analytics.viewMode.picker.help"#,
         #"analytics.yearRange.categoricalNote"#,
         #"analytics.yearRange.reset.help"#,
-        #"archival.allUnits.footer %@ %@"#,
         #"archival.flows.block.hint.remainder"#,
         #"archival.network.group.caption"#,
         #"archival.network.none.lower"#,

@@ -393,7 +393,7 @@ struct ArchivalCountedDayTests {
                 band: band, lens: lens, weight: weight, hiddenUmbrella: ranked.hiddenUmbrellaValue,
                 unitsReached: ranked.unitsReached, bandVolumeCount: ranked.bandVolumeCount,
                 noteCount: ranked.bandNoteCount, shownValue: ranked.shownValue, counted: ranked.seriesCount,
-                locale: host.locale)
+                umbrellaFlattensScale: ranked.hiddenUmbrellaFlattensScale, locale: host.locale)
         }
         return [
             (ranking(.namedCollections, .documents), usage),
@@ -1460,7 +1460,8 @@ struct ExportProofTests {
                 hiddenUmbrella: ranking.hiddenUmbrellaValue, unitsReached: ranking.unitsReached,
                 bandVolumeCount: ranking.bandVolumeCount,
                 noteCount: ranking.bandNoteCount, shownValue: ranking.shownValue, scopeLabel: nil,
-                counted: ranking.seriesCount, locale: ExportProof.locale)
+                counted: ranking.seriesCount, umbrellaFlattensScale: ranking.hiddenUmbrellaFlattensScale,
+                locale: ExportProof.locale)
             document.export(entry.lens == .namedCollections
                             ? app("archival.ranking.title.collections") : app("archival.ranking.title.classes"))
             let statementPlate = document.plate(statement)
