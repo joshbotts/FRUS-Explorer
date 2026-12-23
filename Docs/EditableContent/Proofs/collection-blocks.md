@@ -134,9 +134,9 @@ Six documents: one of December 1860, four of 1881, one of them dated on the day 
 
 ¶1 · `collection.generated.chronology`
 
-> FRUS Explorer lists each document under the president in office on the first day it is dated. A document dated to the day the presidency changed gets a heading of its own, for that day, between the two administrations.
+> FRUS Explorer lists each document under the president in office on the first day it is dated. A document dated on the day the presidency changed, or to a span of a month or less that includes it, goes under the president in office when it was written. If the document does not show when that was, it goes under the president who held office for most of that working day or span.
 
-¶2 · `collection.generated.chronology.line`
+¶2 · `collection.generated.chronology.line` · `collection.generated.chronology.line.sharedDays`
 
 > - Before March 4, 1861
 >   - December 1, 1860  v1 d1.
@@ -144,14 +144,13 @@ Six documents: one of December 1860, four of 1881, one of them dated on the day 
 >   - March 1881 – September 1881  v1 d2.
 > - James A. Garfield, 1881
 >   - July 2, 1881  v1 d3.
-> - September 19, 1881: from James A. Garfield to Chester A. Arthur
 >   - September 19, 1881  v1 d4.
 > - Chester A. Arthur, 1881–1885
 >   - September 20, 1881  v1 d5.
 > - Undated
 >   - v1 d6.
 
-¶3 · `collection.generated.chronology.before` · `collection.generated.chronology.change` · `collection.generated.chronology.undated`
+¶3 · `collection.generated.chronology.before` · `collection.generated.chronology.undated`
 
 ## 7. The Note on the Text
 

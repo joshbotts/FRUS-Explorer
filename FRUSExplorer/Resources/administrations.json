@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "source": "U.S. House of Representatives, History, Art & Archives — Presidents Coinciding with the Sessions of Congress (https://history.house.gov/Institution/Presidents-Coinciding/Presidents-Coinciding/)",
-  "note": "One entry per presidential administration (a president's continuous term of office). Successions due to death or resignation begin on the succession date; Grover Cleveland's two non-consecutive terms are two entries. Dates are half-open [start, end): a document dated on or after `start` and before the next administration's `start` belongs to that administration. `end` mirrors the successor's `start`; the sitting administration has a null `end`.",
+  "note": "One entry per presidential administration (a president's continuous term of office). Successions due to death or resignation begin on the succession date; Grover Cleveland's two non-consecutive terms are two entries. Dates are half-open [start, end): a document dated on or after `start` and before the next administration's `start` belongs to that administration. A document dated on `start` itself, a day two presidents share, goes by presidential-handovers.json, which gives the hour one term ended and the president each such document belongs to. `end` mirrors the successor's `start`; the sitting administration has a null `end`.",
   "administrations": [
     { "id": "lincoln",       "number": 16, "president": "Abraham Lincoln",        "party": "Republican",     "start": "1861-03-04", "end": "1865-04-15" },
     { "id": "a-johnson",     "number": 17, "president": "Andrew Johnson",         "party": "National Union", "start": "1865-04-15", "end": "1869-03-04" },
