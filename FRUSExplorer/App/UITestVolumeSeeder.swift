@@ -88,6 +88,7 @@ import SQLite3
 ///          fixture and no volume in the local corpus can. ``seed(volumeId:in:)`` lifts the
 ///          environment lookup out of ``seedIfRequested(in:)`` so the change-detection this file
 ///          exists to report has tests of its own.
+///   1.3 — row L175: front matter with a list of sources and a list of persons, on request (``frontListsKey``)
 enum UITestVolumeSeeder {
 
     /// The launch-environment key a UI test sets to request seeding. The value is the volume ID.
@@ -144,6 +145,16 @@ enum UITestVolumeSeeder {
     /// substring of any other fixture title, for the `CONTAINS[c]` reason above.
     static let twinDocumentTitle = "UI Test Twin Document"
 
+    /// The launch-environment key that gives the fixture front matter with a list of sources and a list of persons, when it is `1`
+    /// (row L175). Off for every other suite, whose walks count the sections on the volume's page.
+    static let frontListsKey = "FRUS_UI_TEST_SEED_FRONT_LISTS"
+
+    /// The `<head>` of the fixture's list of persons, and the one name in it.
+    static let personsListTitle = "UI Test List of Persons", listedPerson = "Fixture, Frances"
+
+    /// The `<head>` of the fixture's list of sources, and the one lot in it.
+    static let sourcesListTitle = "UI Test List of Sources", listedSource = "UI Test Fixture Files: Lot 66 D 204"
+
     /// What a seeding run did, so the caller can act on a fixture whose shape changed.
     ///
     /// Version history:
@@ -186,7 +197,7 @@ enum UITestVolumeSeeder {
     @discardableResult
     static func seed(volumeId: String, in volumesDirectory: URL) -> SeedResult? {
         let url = volumesDirectory.appendingPathComponent("\(volumeId).xml")
-        let fixture = fixtureXML(volumeId: volumeId)
+        let fixture = fixtureXML(volumeId: volumeId, withFrontLists: ProcessInfo.processInfo.environment[frontListsKey] == "1")
         // Compared BEFORE the write: `write(to:atomically:)` replaces the file unconditionally, so
         // afterwards there is nothing left to compare against.
         let changed = (try? String(contentsOf: url, encoding: .utf8)) != fixture
@@ -212,7 +223,24 @@ enum UITestVolumeSeeder {
     /// The chapter is the **last** child of the compilation, after its three documents, because
     /// that is the order the real corpus uses and `FRUSDocumentParser.popFrame` builds
     /// `documentIds` (direct children) and `subsections` (nested `<div>`s) independently of it.
-    static func fixtureXML(volumeId: String) -> String {
+    ///
+    /// - Parameters:
+    ///   - volumeId: The volume ID, which is its title too.
+    ///   - withFrontLists: Whether it opens with a list of sources and a list of persons, as the volumes of 1961 to 1963 encode them.
+    static func fixtureXML(volumeId: String, withFrontLists: Bool = false) -> String {
+        let front = !withFrontLists ? "" : """
+        <front>
+            <div type="section" subtype="sources" xml:id="sources">
+              <head>\(sourcesListTitle)</head>
+              <list type="sources"><item><hi rend="strong">Department of State</hi>
+                <list><item>\(listedSource)</item></list></item></list>
+            </div>
+            <div type="section" subtype="persons" xml:id="persons">
+              <head>\(personsListTitle)</head>
+              <list type="names"><item><hi rend="strong"><persName xml:id="p_UIF1">\(listedPerson)</persName>,</hi> of the UI test fixture</item></list>
+            </div>
+          </front>
+        """
         let docs = documentTitles.enumerated().map { index, title in
             """
                   <div type="document" xml:id="d\(index + 1)">
@@ -239,7 +267,7 @@ enum UITestVolumeSeeder {
           <teiHeader><fileDesc><titleStmt><title>\(volumeId)</title></titleStmt>
           <publicationStmt><date>1996</date></publicationStmt>
           <sourceDesc><p>UI test fixture — not real FRUS content.</p></sourceDesc></fileDesc></teiHeader>
-          <text><body>
+          <text>\(front)<body>
             <div type="compilation" xml:id="uitestcomp">
               <head>\(compilationTitle)</head>
         \(docs)

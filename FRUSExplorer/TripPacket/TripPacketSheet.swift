@@ -272,7 +272,7 @@ struct TripPacketSheet: View {
                         systemImage: "doc.text.magnifyingglass",
                         description: Text(String(
                             localized: "packet.empty.noDocuments.message",
-                            defaultValue: "There are no documents here to plan over. Add documents to a collection, write a note on one, or apply a focus tag — the packet is built from the documents you have engaged with.")))
+                            defaultValue: "This plan has no documents. Add some, and the packet will list the records behind them.")))
                 }
             }
         }
@@ -361,7 +361,7 @@ struct TripPacketSheet: View {
                               defaultValue: "Inquiry email drafts"),
                        isOn: $deliverables.includeInquiry)
                 Toggle(String(localized: "packet.appendix.crib",
-                              defaultValue: "Include NARA citation guidance"),
+                              defaultValue: "NARA citation guidance"),
                        isOn: $deliverables.includeCitationCrib)
             }
         } label: {

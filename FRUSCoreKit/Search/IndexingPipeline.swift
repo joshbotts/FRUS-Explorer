@@ -729,12 +729,14 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         document asked for twice no longer has its citations twice when the two fall in different batches.
 ///         `textsFoundAlone(among:userContentMatch:corpusMatch:exactTerms:corpusColumns:)` (the owner's answer 823) says
 ///         which results a reader's own note or summary found alone
-///  5.09 — 2026-12-22 (plan of record row L170, #2321, the owner's answer 726): a phrase stops at both ends of a document's
+///  5.09 — 2026-12-23 (plan of record row L175, the owner's answer 820): `canShow(_:of:)`, whether the index has a volume's
+///         list of persons or of sources, which a pass stores last. No index version
+///  5.10 — 2026-12-22 (plan of record row L170, #2321, the owner's answer 726): a phrase stops at both ends of a document's
 ///         heading. `corpusHalf(_:)` finds the documents that hold one only across an end (`PhraseAcrossHeading`) and asks
 ///         them again without it, for a search's rows, count, keys, facets and tag counts alike. Nothing stored changes
-///  5.10 — 2026-12-22 (L170, the owner's answer 822): *Documents only* leaves out front matter that a volume's editors wrote,
+///  5.11 — 2026-12-22 (L170, the owner's answer 822): *Documents only* leaves out front matter that a volume's editors wrote,
 ///         and the Document type facet counts it apart (`ResultSetFacets.editorsFrontMatterCount`)
-///  5.11 — 2026-12-23 (plan of record row L178, the owner's answer 856): a search with filters and no words, such as
+///  5.12 — 2026-12-23 (plan of record row L178, the owner's answer 856): a search with filters and no words, such as
 ///         Find all mentions of a person, lists its documents by volume and number, 9 before 10, where it went by the
 ///         text of their ids (`documentNumberOrderSQL(of:)`). No index version
 public actor IndexingPipeline {
@@ -4604,6 +4606,46 @@ public actor IndexingPipeline {
             SELECT 1 FROM document_cache
              WHERE volume_id = ?1
                AND NOT EXISTS (SELECT 1 FROM volume_structures WHERE volume_id = ?1)
+             LIMIT 1
+            """
+        var stmt: OpaquePointer?
+        let rc = sqlite3_prepare_v2(auxDb, sql, -1, &stmt, nil)
+        guard rc == SQLITE_OK, let s = stmt else {
+            let msg = auxDb.map { String(cString: sqlite3_errmsg($0)) } ?? "unknown"
+            throw IndexingError.sqliteError(code: rc, message: msg)
+        }
+        defer { sqlite3_finalize(s) }
+        sqlite3_bind_text(s, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
+        return sqlite3_step(s) == SQLITE_ROW
+    }
+
+    /// A list that a volume's front matter prints, which the index keeps in a table of its own.
+    public enum FrontMatterList: Sendable {
+        /// The volume's list of persons.
+        case persons
+        /// The volume's list of sources.
+        case sources
+    }
+
+    /// Whether the index can show `list` of `volumeId`: it has the list, or the volume's last pass finished and found none
+    /// (row L175).
+    ///
+    /// `isVolumeIndexed(_:)` can't say. It is `true` from a pass's first documents on, and a pass stores the two lists at its
+    /// end, so a page that asked it would draw an empty list in between, and say that the volume's editors published none.
+    ///
+    /// A volume that is indexed again keeps its earlier list until the new one takes its place, and its page can go on showing
+    /// it, where `isStoreUnfinished(_:)` would take it away. One whose first pass was cut short has no list to show.
+    ///
+    /// nonisolated: reads `auxDb` directly, as `isVolumeIndexed` does — a read-only query.
+    public nonisolated func canShow(_ list: FrontMatterList, of volumeId: String) throws -> Bool {
+        let table = switch list {
+        case .persons: "persons"
+        case .sources: "volume_sources"
+        }
+        let sql = """
+            SELECT 1 FROM \(table) WHERE volume_id = ?1
+            UNION ALL
+            SELECT 1 FROM volume_structures WHERE volume_id = ?1
              LIMIT 1
             """
         var stmt: OpaquePointer?
@@ -12054,8 +12096,8 @@ public actor IndexingPipeline {
     /// documents carry at least one lot, library or central-file class footnote citation, over
     /// every indexed document.
     ///
-    /// The corpus-wide figure (35,749 of 321,749 documents on a full index at version 76 since L63
-    /// took in the class; 13,781 at the lot+library scope before it) is a claim about the WHOLE series; this is
+    /// The corpus-wide figure (41,603 of 321,749 documents on a full index at version 81, and 35,749 at version 76, when L63
+    /// took in the class) is a claim about the WHOLE series; this is
     /// the same measurement over the index this device actually holds, so a sparsity caption
     /// can state a measured local fact instead of asserting the corpus. The filter matches
     /// the packet's own channel rule exactly — the anchors `ExternalCitation.anchorsOutsideThePacket`
@@ -13863,19 +13905,9 @@ public actor IndexingPipeline {
         limit: Int = 30,
         scopeVolumeIds: Set<String>? = nil
     ) throws -> (documents: [RelatedDocument], totalCount: Int, basis: String?, cohortCount: Int) {
-        let sql = "SELECT raw_text FROM document_sources WHERE volume_id = ? AND document_id = ? LIMIT 1"
-        var stmt: OpaquePointer?
-        guard sqlite3_prepare_v2(auxDb, sql, -1, &stmt, nil) == SQLITE_OK, let s = stmt else {
+        guard let raw = try storedSourceNote(volumeId: volumeId, documentId: documentId), !raw.isEmpty else {
             return ([], 0, nil, 0)
         }
-        defer { sqlite3_finalize(s) }
-        sqlite3_bind_text(s, 1, volumeId,   -1, SQLITE_TRANSIENT_IP)
-        sqlite3_bind_text(s, 2, documentId, -1, SQLITE_TRANSIENT_IP)
-        guard sqlite3_step(s) == SQLITE_ROW, let cStr = sqlite3_column_text(s, 0) else {
-            return ([], 0, nil, 0)
-        }
-        let raw = String(cString: cStr)
-        guard !raw.isEmpty else { return ([], 0, nil, 0) }
         let parsed = SourceNoteParser().parse(raw)
         let exclude: (String?, String?) = (volumeId, documentId)
         // Fetch the whole match set when scoped so `applyScope` (below) can filter and
@@ -13944,6 +13976,46 @@ public actor IndexingPipeline {
         let scoped = Self.applyScope(result, scopeVolumeIds: scopeVolumeIds, limit: limit,
                                      ordering: .stratified)
         return (scoped.documents, scoped.totalCount, basis, cohortCount)
+    }
+
+    /// Why an indexed document's Archival Neighbors list is empty: it prints no source note, its note names nothing the
+    /// app matches on, or it can be matched and no other document shares its source (row L175).
+    ///
+    /// The rule is Source Explorer's (`SourceExplorerPanels.relatedEmptyState(for:note:)`), read from the stored note, so the
+    /// list and the panel cannot say different things of one document. `basis` alone doesn't tell: a citation worded through
+    /// the National Archives whose class nothing else cites has none, though it was looked for.
+    ///
+    /// - Parameters:
+    ///   - volumeId: The document's volume.
+    ///   - documentId: The document's id within the volume.
+    public func archivalNeighborsEmptyState(forVolumeId volumeId: String,
+                                            documentId: String) throws -> SourceExplorerPanels.RelatedEmptyState {
+        let note = try storedSourceNote(volumeId: volumeId, documentId: documentId) ?? ""
+        return SourceExplorerPanels.relatedEmptyState(for: SourceNoteParser().parse(note), note: note)
+    }
+
+    /// The source note the index stores for a document, or `nil` where it stores none.
+    ///
+    /// It throws when the statement can't be prepared or run. Until row L175 a failure read as a document with no note, so the
+    /// Archival Neighbors list said that nothing cites the source.
+    private func storedSourceNote(volumeId: String, documentId: String) throws -> String? {
+        let sql = "SELECT raw_text FROM document_sources WHERE volume_id = ? AND document_id = ? LIMIT 1"
+        var stmt: OpaquePointer?
+        let rc = sqlite3_prepare_v2(auxDb, sql, -1, &stmt, nil)
+        guard rc == SQLITE_OK, let s = stmt else {
+            throw IndexingError.sqliteError(code: rc, message: String(cString: sqlite3_errmsg(auxDb)))
+        }
+        defer { sqlite3_finalize(s) }
+        sqlite3_bind_text(s, 1, volumeId,   -1, SQLITE_TRANSIENT_IP)
+        sqlite3_bind_text(s, 2, documentId, -1, SQLITE_TRANSIENT_IP)
+        let step = sqlite3_step(s)
+        guard step == SQLITE_ROW else {
+            guard step == SQLITE_DONE else {
+                throw IndexingError.sqliteError(code: step, message: String(cString: sqlite3_errmsg(auxDb)))
+            }
+            return nil
+        }
+        return sqlite3_column_text(s, 0).map { String(cString: $0) }
     }
 
     /// Whether the collection authority's alias fallback may fill an anchored document's empty
@@ -14074,6 +14146,9 @@ public actor IndexingPipeline {
     /// derivation the batched three-state counts use — so the per-tap result and the
     /// row's count badge agree on which key family a source entry resolves through
     /// (Source Explorer Phase 5). The queries and `basis` strings are unchanged.
+    ///
+    /// A name that finds nothing as it's printed is looked for again without its last mark (``withoutLastMark(_:)``, row L175), as
+    /// the counts look for it.
     private func directArchivalNeighbors(
         forLotFile lotFile: String?,
         recordGroup: String?,
@@ -14088,6 +14163,18 @@ public actor IndexingPipeline {
             repository: repository, decimalClass: decimalClass, jobNumber: jobNumber) else {
             return ([], 0, nil)
         }
+        let asPrinted = try directArchivalNeighbors(for: key, lotFile: lotFile, decimalClass: decimalClass, jobNumber: jobNumber,
+                                                    limit: limit)
+        guard asPrinted.totalCount == 0, let bare = Self.withoutLastMark(key) else { return asPrinted }
+        let again = try directArchivalNeighbors(for: bare, lotFile: lotFile, decimalClass: decimalClass, jobNumber: jobNumber,
+                                                limit: limit)
+        return again.totalCount > 0 ? again : asPrinted
+    }
+
+    /// The documents one key matches, and what the list says it matched on.
+    private func directArchivalNeighbors(
+        for key: ArchivalNeighborCountKey, lotFile: String?, decimalClass: String?, jobNumber: String?, limit: Int
+    ) throws -> (documents: [RelatedDocument], totalCount: Int, basis: String?) {
         switch key {
         case .jobNumber:
             let job = (jobNumber ?? "").trimmingCharacters(in: .whitespaces)
@@ -14258,6 +14345,46 @@ public actor IndexingPipeline {
         return nil
     }
 
+    /// The key without the last mark of its name — the colon, comma, semicolon or period a volume's list of sources prints after
+    /// it — or `nil` where the name ends in none (row L175, the owner's answer 820).
+    ///
+    /// The index stores what a source note names without the mark, so "National Security File:" (`frus1961-63v05`) showed 0 while
+    /// 4,086 documents cite the file. The name is looked for as it's printed first, since a period can be its own. At index
+    /// version 81 it gives 22 of the series' 17,665 sources their number.
+    nonisolated static func withoutLastMark(_ key: ArchivalNeighborCountKey) -> ArchivalNeighborCountKey? {
+        func bare(_ name: String) -> String? {
+            let name = name.trimmingCharacters(in: .whitespaces)
+            guard let last = name.last, ":,;.".contains(last) else { return nil }
+            let rest = name.dropLast().trimmingCharacters(in: .whitespaces)
+            return rest.isEmpty ? nil : rest
+        }
+        switch key {
+        case .presidentialLibrary(let repository, let collection):
+            return bare(collection).map { .presidentialLibrary(repository: repository, collection: $0) }
+        case .collection(let recordGroup, let series):
+            return bare(series).map { .collection(recordGroup: recordGroup, series: $0) }
+        case .lotFile, .decimalClass, .jobNumber:
+            return nil
+        }
+    }
+
+    /// Resolves neighbor **counts** for a whole volume's keyed source entries: each name as it's printed, then the ones that
+    /// find nothing again without their last mark (``withoutLastMark(_:)``), so that the number beside a source and the list
+    /// its button opens agree.
+    ///
+    /// - Parameter keys: The derived keys (`neighborCountKey`) of the volume's keyed entries; duplicates collapse.
+    /// - Returns: A count for **every** input key (0 when nothing in the user's index matches).
+    public func archivalNeighborCounts(
+        forKeys keys: [ArchivalNeighborCountKey]
+    ) throws -> [ArchivalNeighborCountKey: Int] {
+        var counts = try archivalNeighborCountsAsNamed(forKeys: keys)
+        let unmarked = counts.filter { $0.value == 0 }.keys.compactMap { key in Self.withoutLastMark(key).map { (key, $0) } }
+        guard !unmarked.isEmpty else { return counts }
+        let again = try archivalNeighborCountsAsNamed(forKeys: unmarked.map(\.1))
+        for (key, bare) in unmarked { counts[key] = again[bare] ?? 0 }
+        return counts
+    }
+
     /// Resolves neighbor **counts** for a whole volume's keyed source entries in a
     /// fixed number of SQL round-trips — the batched query behind the three-state
     /// affordance in `VolumeSourcesView` (no key / keyed-zero / keyed-N), replacing
@@ -14291,7 +14418,7 @@ public actor IndexingPipeline {
     ///   entries; duplicates collapse.
     /// - Returns: A count for **every** input key (0 when nothing in the user's index
     ///   matches), so callers can distinguish "loaded, zero" from "not yet loaded".
-    public func archivalNeighborCounts(
+    private func archivalNeighborCountsAsNamed(
         forKeys keys: [ArchivalNeighborCountKey]
     ) throws -> [ArchivalNeighborCountKey: Int] {
         var counts: [ArchivalNeighborCountKey: Int] = [:]

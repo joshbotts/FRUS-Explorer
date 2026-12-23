@@ -46,6 +46,8 @@ import SwiftUI
 ///          for. `ResearchGuideDeepLinkTests` pins both the id and that the page names the tool
 ///   1.3 — FRUS Explorer Light's S22c: `LookupStrategy`, the strategies this sheet offers and runs,
 ///          moved into FRUSCoreKit unchanged (`FRUSCoreKit/SourceExplorer/LookupStrategy.swift`)
+///   1.4 — 2026-12-23 (row L175, the owner's answer 821): a record found in the passage has a link that opens it, where
+///          choosing it only filled in a search that needs a key
 struct NARACatalogLookupView: View {
 
     let initialText: String
@@ -256,7 +258,7 @@ struct NARACatalogLookupView: View {
             .textInputAutocapitalization(.never)
             #endif
             Text(String(localized: "nara.lookup.queryField.hint",
-                        defaultValue: "Edit the selected text before searching if needed."))
+                        defaultValue: "You can edit this text before you search."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -266,7 +268,7 @@ struct NARACatalogLookupView: View {
     ///
     /// Each row is a one-tap quick-fill that populates the query and pre-selects its route. Where
     /// the bundled indexes already hold the answer the row **shows that answer** — NAID and series
-    /// title — so a reader with no API key gets what they came for without a network call. The
+    /// title — and a link that opens it, so a reader with no API key gets what they came for. The
     /// manual field and picker below remain the fallback the issue asks to keep.
     @ViewBuilder
     private var candidateCitationsSection: some View {
@@ -278,14 +280,22 @@ struct NARACatalogLookupView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 ForEach(candidates) { candidate in
-                    Button {
-                        apply(candidate)
-                    } label: {
-                        candidateLabel(candidate)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Button {
+                            apply(candidate)
+                        } label: {
+                            candidateLabel(candidate)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint(String(localized: "nara.lookup.detected.tapHint",
+                                                  defaultValue: "Fills the search text with this citation"))
+                        if let url = candidate.catalogURL {
+                            // A style of its own: in a list's row on iPhone and iPad, a button without one answers for the whole
+                            // row, the button above it included.
+                            catalogLink(url)
+                                .buttonStyle(.borderless)
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityHint(String(localized: "nara.lookup.detected.tapHint",
-                                              defaultValue: "Fills the search text with this citation"))
                 }
             }
         }
@@ -315,7 +325,7 @@ struct NARACatalogLookupView: View {
                     // series is the only one holding the lot — where NARA divided one,
                     // `lot-claimants-index.json` is what discloses the rest.
                     Text(String(format: String(localized: "nara.lookup.detected.resolved %@",
-                                               defaultValue: "NAID %@ — from the bundled index; no API key needed"),
+                                               defaultValue: "NAID %@, from the records that come with the app"),
                                 resolution.naId))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
@@ -392,7 +402,7 @@ struct NARACatalogLookupView: View {
         Section(String(localized: "nara.lookup.periodLinks.header",
                        defaultValue: "NARA Finding Aids by Period")) {
             Text(String(localized: "nara.lookup.periodLinks.intro",
-                        defaultValue: "Select the filing period that matches the document date. Each link goes directly to the NARA research page for that period — no API key required."))
+                        defaultValue: "Select the filing period that matches the document’s date. Each link opens NARA’s page for that period or one of its filing manuals."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             ForEach(SourceExplorerView.allFilingPeriods, id: \.id) { period in
@@ -411,6 +421,8 @@ struct NARACatalogLookupView: View {
                         }
                     }
                 }
+                // One row of the form holds the period's page and its manuals (row L175).
+                .buttonsAnswerAlone()
                 .padding(.vertical, 1)
             }
         }
@@ -461,19 +473,24 @@ struct NARACatalogLookupView: View {
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
-            Button {
-                openURL(result.catalogURL)
-            } label: {
-                Label(
-                    String(localized: "nara.lookup.results.view",
-                           defaultValue: "View in NARA Catalog"),
-                    systemImage: "arrow.up.right.square"
-                )
-                .font(.callout)
-            }
-            .padding(.top, 2)
+            catalogLink(result.catalogURL)
+                .padding(.top, 2)
         }
         .padding(.vertical, 4)
+    }
+
+    /// The button that opens a record's page in the NARA Catalog, for a search's result and for a record found in the passage.
+    private func catalogLink(_ url: URL) -> some View {
+        Button {
+            openURL(url)
+        } label: {
+            Label(
+                String(localized: "nara.lookup.results.view",
+                       defaultValue: "View in NARA Catalog"),
+                systemImage: "arrow.up.right.square"
+            )
+            .font(.callout).multilineTextAlignment(.leading)
+        }
     }
 
     // MARK: - Search

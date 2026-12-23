@@ -1466,7 +1466,7 @@ public enum CitationPlainText {
 /// pins it. A caller that CONTINUES the line has to take that period off and supply its own
 /// punctuation, or it prints "Document 41., footnote 3". Its callers:
 ///
-/// - `TripPacketExporter.footnoteLine(for:)` — the Archives Visit "Pointed at" line, in the
+/// - `TripPacketExporter.footnoteLine(for:)` — an Archives Visit's line for a footnote, in the
 ///   exported packet and in the plan editor ("…, Document 41, footnote 3.");
 /// - `TripPacketExporter.drawnFromLine(for:)` — the packet's drawn-from line when it names a
 ///   file ("…, Document 41 — file 611.93/12–854."), which also takes the period off the file

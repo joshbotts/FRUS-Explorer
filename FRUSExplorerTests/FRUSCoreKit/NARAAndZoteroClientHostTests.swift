@@ -105,6 +105,43 @@ struct NARAAndZoteroClientHostTests {
 
     // MARK: - NARA: the key provider
 
+    /// **Search NARA Catalog Manually** looked in Record Group 59 whatever the note gave, and for a lot of the posts' in the whole
+    /// catalog, whose page ignored the group's number (row L175, the owner's answer 842). Each address here was opened on 2026-12-23
+    /// or is of the same form: NARA's page says *Search within* and the group's name.
+    @Test("The manual search looks in the record group that the note gives", arguments: [
+        ("330", "https://catalog.archives.gov/search-within/643?q=OASD/ISA%20Files"),
+        ("306", "https://catalog.archives.gov/search-within/622?q=OASD/ISA%20Files"),
+        ("56", "https://catalog.archives.gov/search-within/385?q=OASD/ISA%20Files"),
+        ("218", "https://catalog.archives.gov/search-within/545?q=OASD/ISA%20Files"),
+        ("RG-330", "https://catalog.archives.gov/search-within/643?q=OASD/ISA%20Files"),
+        ("RG-84", "https://catalog.archives.gov/search-within/413?q=OASD/ISA%20Files"),
+        ("RG-59", "https://catalog.archives.gov/search-within/388?q=OASD/ISA%20Files"),
+        ("59", "https://catalog.archives.gov/search-within/388?q=OASD/ISA%20Files"),
+        // The Secretary of Labor's records, on three notes: the app has no NAID for the group, so the search is of the whole catalog.
+        ("174", "https://catalog.archives.gov/search?q=OASD/ISA%20Files"),
+    ] as [(String, String)])
+    func manualSearchIsWithinTheNotesGroup(_ recordGroup: String, _ expected: String) throws {
+        let groups = try #require(VolumeSourcesIndexStore.shared)
+        let client = NARACatalogClient(keyProvider: FixedKeyProvider(key: nil))
+        #expect(client.manualSearchURL(query: "OASD/ISA Files", recordGroup: recordGroup, groups: groups).absoluteString == expected)
+    }
+
+    /// Without the bundled list, only the State Department's group is known, and nothing is sent to the wrong one.
+    @Test("The manual search without the list of groups, and the two addresses hosts still ask for")
+    func manualSearchWithoutTheList() {
+        let client = NARACatalogClient(keyProvider: FixedKeyProvider(key: nil))
+        #expect(client.manualSearchURL(query: "x", recordGroup: "59", groups: nil).absoluteString
+                == "https://catalog.archives.gov/search-within/388?q=x")
+        #expect(client.manualSearchURL(query: "x", recordGroup: "330", groups: nil).absoluteString
+                == "https://catalog.archives.gov/search?q=x")
+        #expect(client.manualSearchURL(query: "x", recordGroup: nil, groups: VolumeSourcesIndexStore.shared).absoluteString
+                == "https://catalog.archives.gov/search?q=x")
+        #expect(client.resolveRG59CentralFiles(fileIdentifier: "711.94/3-251").absoluteString
+                == "https://catalog.archives.gov/search-within/388?q=711.94/3-251")
+        #expect(client.resolveRG84LotFile(lotNumber: "68F24").absoluteString
+                == "https://catalog.archives.gov/search-within/413?q=Lot%2068F24")
+    }
+
     @Test("A provider with no key, or an empty one, refuses every search before any request")
     func noKeyIsMissing() async throws {
         for key in [nil, ""] as [String?] {

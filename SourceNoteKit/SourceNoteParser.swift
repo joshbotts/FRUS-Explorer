@@ -173,7 +173,7 @@ public enum ParsedSourceNote: Sendable, Equatable {
         // W-17 session 1: a CFPF citation's film segment ("P820123–1320" → film P820123),
         // the only key the 1973–79 electronic-era notes carry.
         case .cfpfFile(let fileId?):
-            return Self.cfpfFilmPrefix(of: fileId).map { "CFPF film \($0)" }
+            return Self.cfpfFilmPrefix(of: fileId).map { "Central Foreign Policy File, film \($0)" }
         // #808 routed CIA job numbers but never gave them a key — the same mirror hole
         // as the series arm, found while extending the switch for W-17.
         case .ciaCollection(let job?, _, _):
@@ -669,6 +669,9 @@ public struct ArchiveCitation: Sendable {
 ///   1.40 — 2026-12-22 (L171, the owner's answer 797): `lotNumberAlone(_:)`, by which the shared list names a lot
 ///   1.41 — 2026-12-22 (L171, index version 81, the owner's answer 797): a lot is read where "No." stands before its number
 ///          (`numberedLotRegex`)
+///   1.42 — 2026-12-23 (row L175, the owner's answer 807): `citesOnlyFilmFrom1980(_:)`, for the documents of the Central Foreign
+///          Policy File that the Department of State still holds; and a film's archival key spells the file's name out, where
+///          it printed "CFPF"; and `printedLotNumber(ofKey:)`. Nothing the index stores changes
 public struct SourceNoteParser {
 
     public init() {}
@@ -832,6 +835,16 @@ public struct SourceNoteParser {
         return (lotNumberForm(atStartOf: head) ?? head).uppercased().filter {
             !$0.isWhitespace && $0 != "-" && $0 != "–" && $0 != "—"
         }
+    }
+
+    /// A lot's key with the spaces FRUS prints in one: `66D95` → `66 D 95`, `54D361E` → `54 D 361E` (row L175).
+    ///
+    /// A key that isn't digits, a letter and digits is given back as it is: a bare number (`122`), a letter first (`F132`,
+    /// `W745`), and the volumes' own misprints (`6SD366`). Those are 40 of the authority's 1,693.
+    ///
+    /// - Parameter key: The key ``lotFileNorm(_:)`` makes.
+    public static func printedLotNumber(ofKey key: String) -> String {
+        key.replacingOccurrences(of: #"^(\d{1,4})([A-Z])(\d+[A-Z]?)$"#, with: "$1 $2 $3", options: .regularExpression)
     }
 
     /// A lot's number as its note prints it, without words that the note runs on with: "66 A 3542" of "66 A 3542 Vietnam 1962"
@@ -3099,6 +3112,31 @@ public struct SourceNoteParser {
 
     private static let filmNumberRegex: NSRegularExpression? = try? NSRegularExpression(
         pattern: #"\b\#(filmNumberPattern)\b"#)
+
+    /// Whether the film a note's own citation gives was all shot from 1980 on, with a P-Reel among it: `P800005–0443`.
+    /// The National Archives sends requests for those numbers to the Department of State, whatever the document's date
+    /// (`ForeignPolicyFileCustody`, row L175).
+    ///
+    /// **It reads the citation, not the number the app stores.** Of the 645 documents from before 1980 this is true of, two print
+    /// a number with a digit too few or too many (`P8501901–1668`, `frus1977-80v21` d109), which ``cfpfFilmNumber(in:)``
+    /// rightly gives as none. And 13 whose first number is from 1980 on cite an earlier film beside it, which the
+    /// Archives holds. A number that a remark cites is another document's, so the claim alone is read.
+    ///
+    /// - Parameter note: The source note as FRUS prints it, with its "Source:" or without.
+    public static func citesOnlyFilmFrom1980(_ note: String) -> Bool {
+        let claim = archiveClaim(of: withoutSourceLabel(note.trimmingCharacters(in: .whitespacesAndNewlines))).text
+        guard let regex = filmYearRegex else { return false }
+        let films = regex.matches(in: claim, range: NSRange(claim.startIndex..., in: claim)).compactMap { match -> (reel: Substring, year: Int)? in
+            guard let reel = Range(match.range(at: 1), in: claim), let year = Range(match.range(at: 2), in: claim).flatMap({ Int(claim[$0]) })
+            else { return nil }
+            return (claim[reel], year)
+        }
+        return films.contains { $0.reel == "P" } && films.allSatisfy { $0.year >= 80 }
+    }
+
+    /// A film number's reel and the two digits of its year, in any printed form, and with a digit too few or too many.
+    private static let filmYearRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"\b([PDN])\s?[–—-]?\s?(\d{2})\d{2,6}\s?[–—-]\s?\d{3,4}\b"#)
 
     /// The record group of a lot, read from the citation that names it (the owner's answer 797, 2026-12-22): the one the citation
     /// prints before the lot, or, where it prints none, the one the lot's letter names (``lotFileRecordGroup(_:)``).

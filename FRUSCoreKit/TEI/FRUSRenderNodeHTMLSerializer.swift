@@ -369,7 +369,7 @@ public struct FRUSRenderNodeHTMLSerializer {
     /// source note in the NARA Catalog"), redrawn here as our own path data.
     ///
     /// **It is deliberately not `building.columns`.** That symbol already means one specific thing
-    /// in this app — *View in National Archives Catalog* (`VolumeSourcesView.swift:368`, and the
+    /// in this app — *View in NARA Catalog* (`VolumeSourcesView.swift:368`, and the
     /// unit nodes on the cross-reference graph) — i.e. a link that leaves for the catalogue. This
     /// marker opens a popover. Reusing the link glyph would promise navigation the control does
     /// not perform.

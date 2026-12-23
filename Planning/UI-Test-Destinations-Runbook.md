@@ -43,10 +43,13 @@ which passes with or without the per-level memory; only its lens-switch step can
 being the same in both layouts. `testLevelStateSurvivesTheTwoPaneGate` carries the root's search
 and a narrowed Archives across the 820 pt gate and back, so it needs an iPad whose portrait is below
 the gate: **iPad mini**. On the iPad Pro 13-inch portrait is already two panes and it skips, naming
-the width. Both iPad tests put the device back in the orientation they found. Expect **11 tests
-with 3 skipped on iPad Pro 13-inch** and **11 with 4 skipped on iPhone**, so the honest pair is the
-first two commands; the third is the gate. Measured on iOS 26.5 and on iOS 27.0 (the iPad Pro
-13-inch suite, the phone's control and the gate on iPad mini, each with the flags below):
+the width. Both iPad tests put the device back in the orientation they found. **L175 adds two**, a
+volume's Persons and its Sources before the volume is indexed (`FRUS_UI_TEST_SEED_FRONT_LISTS=1`
+gives the fixture both lists, over the cold seam): each page says that the volume has the list, and
+the list takes its place once **Index Now** has run, with the page still open. They run on either
+device. Expect **13 tests with 3 skipped on iPad Pro 13-inch** and **13 with 4 skipped on iPhone**, so
+the honest pair is the first two commands; the third is the gate. Measured on iOS 26.5 and on iOS 27.0
+(the iPad Pro 13-inch suite, the phone's control and the gate on iPad mini, each with the flags below):
 
 ```bash
 xcodebuild test \
@@ -80,8 +83,8 @@ pipeline had attached and the volume was indexed before either test looked, and 
 own premise, on `v2` @ `af64ceae` as on a branch. Now `FRUS_UI_TEST_HOLD_PIPELINE=1` and
 `FRUS_UI_TEST_FINISH_SEEDED_DOWNLOAD_ON_SIGNAL=1` hold each seam until the test posts a Darwin
 notification (`notify_post`, which crosses from the runner to the app in one simulator), and each
-test posts it once it has seen "Preparing your index…" ("Search Index Unavailable" until L173) or "Index
-Required". `BrowseSeamSignalTests`
+test posts it once it has seen "Preparing your index…" ("Search Index Unavailable" until L173) or "Not
+Indexed Yet" ("Index Required" until L175). `BrowseSeamSignalTests`
 (unit target) holds the names the two sides share. **Give the suite 600 seconds a test on the
 iPhone, not 300, and 1,500 on the iPad:**
 `testLevelStateSurvivesBackOnPushPath`, the phone's control, took 368 and 358 seconds in two runs
@@ -3038,4 +3041,29 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 
 xcrun xcresulttool export attachments --path <a scratch folder>/iphone.xcresult --output-path <a scratch folder>/iphone
+```
+
+**`ArchivesVisitPlanTests` (L175, the owner's answers 794, 821 and 853) runs on an iPhone and an iPad, and nothing skips.** It opens a plan under Research ▸ Archives Visits. No other fixture has a source note or a footnote for a plan's targets to come from, so `FRUS_UI_TEST_SEED_VISIT=1` side-loads a volume of fourteen documents and seeds a plan over them (`UITestVisitSeeder.swift`). Twelve cite Lot 63 D 351 in their source note and Lot 66 D 95 in a footnote. Two are from the decimal file's class 763.72, and NARA has digitized the first's file and not the second's. The plan has two priority tiers, and a stored target that no document leads to.
+
+- **Two tests list everything behind a target.** A target opens on its first eight documents, or eight citations, with a button that shows the rest. The test touches the row beside the button first, which must do nothing: in a list on these devices, a button with no style of its own answers for its whole row (L173).
+- **One reads the mark on a digitized document**, which must stand under that document and under no other. It finds the mark by the words VoiceOver reads, which leave out the arrow.
+- **Four ask before a delete**: a plan from its swipe, the plan's own **Delete**, a stored target, and a priority tier. Under iOS 27 the question is a popover on both devices, and its arrow points at the view that carries it. The anchor rule is L174's (`SettingsDeleteQuestionTests`): the popover stands beside the row that asked, and for the plan's own **Delete**, beside the menu in the bar. The swiped plan and tier must still be listed two seconds after the question opens, since a swipe button with the destructive role takes its row out of the list, and the question with it (R6a, F10).
+
+Each test launches the app, so the first index of the volume is part of each one's time.
+
+**Measured on 2026-12-23.** On an iPhone 17 under iOS 27.0, 7 tests, 7 passed, in 227 s. On an iPad Pro 13-inch (M5) under iOS 27.2, 7 of 7 as well, in about 270 s over two runs: the first passed six, and the seventh failed on the suite's own step (below), after which the three tests that use the step passed on both devices. With the four questions put back on the page, as they were before L175, their four tests fail on the iPhone, each at where the arrow points: the question about a plan stood 95 points under its row, the one about a stored target 84 points over its own, and the plan's **Delete** 212 points under its menu.
+
+On the iPad the plan is in a sheet, and its last target stands at the sheet's foot. What that target holds opens under the edge, where a list has no row until it's scrolled there, so the step that opens a target scrolls to its first heading.
+
+```bash
+# one build, then the iPhone under 27.0 and the iPad under 27.2
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/ArchivesVisitPlanTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
+  -only-testing FRUSExplorerUITests/ArchivesVisitPlanTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```

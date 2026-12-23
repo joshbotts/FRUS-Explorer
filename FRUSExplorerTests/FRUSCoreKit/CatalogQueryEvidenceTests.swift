@@ -137,6 +137,24 @@ struct CatalogQueryEvidenceTests {
         #expect(!CatalogQueryEvidence.offersManualSearch(for: nil, rawNote: ""))
     }
 
+    /// The Mac's box for the catalog's answer, for a note nothing is looked up for (row L175, the owner's answer 821). A document at
+    /// the Library of Congress had the box, which said that no record was found, though the app had asked for none.
+    @Test("The Mac's box waits for a search where nothing is looked up", arguments: [
+        ("Source: Library of Congress, Manuscript Division, Kissinger Papers, Box CL 1, Geopolitical File. Secret.", false, false),
+        ("Source: National Defense University, Taylor Papers, T–37–71. Top Secret.", false, false),
+        ("Source: Johnson Library, National Security File, Country File, Vietnam, Box 3. Secret.", false, true),
+        ("Source: Johnson Library, National Security File, Country File, Vietnam, Box 3. Secret.", true, false),
+        ("Source: Department of State, INR/IL Historical Files: Lot 64 D 199. Secret.", false, true),
+        ("Source: National Archives, RG 84, Moscow Embassy Files, Box 12. Secret.", false, true),
+        ("Source: Central Intelligence Agency, Job 79–00927A, Box 60. Secret.", false, true),
+    ])
+    func macBoxWaitsForASearch(_ note: String, _ libraryIsKnown: Bool, _ expected: Bool) {
+        let parsed = SourceNoteParser().parse(note)
+        #expect(CatalogQueryEvidence.drawsCatalogBox(for: parsed, libraryIsKnown: libraryIsKnown, hasAsked: false) == expected, "\(parsed)")
+        #expect(CatalogQueryEvidence.drawsCatalogBox(for: parsed, libraryIsKnown: libraryIsKnown, hasAsked: true),
+                "a search the reader ran is always answered: \(note)")
+    }
+
     /// A citation that takes no catalogue query classifies as nothing, rather than defaulting
     /// to verified and captioning a section that never renders.
     @Test("A note with no catalogue query has no evidence")

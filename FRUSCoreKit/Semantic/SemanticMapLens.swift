@@ -201,6 +201,12 @@ public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// ``legend``'s names as the map's narrow key draws them: the short name of the one type of source whose whole name is wider
+    /// than a column (`SourceProvenanceCategory.shortName`, row L175). VoiceOver says ``legend``'s.
+    var keyNames: [String] {
+        self == .provenance ? legend.prefix(1) + SourceProvenanceCategory.allCases.map(\.shortName) : legend
+    }
+
     // MARK: - Where the host's volumes are (#2197)
 
     /// The user-facing name where the host's volumes are: on a server, which holds every volume it serves, the

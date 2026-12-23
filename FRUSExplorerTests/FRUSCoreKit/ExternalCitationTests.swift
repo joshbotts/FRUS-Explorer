@@ -2151,13 +2151,16 @@ struct UnprintedMaterialRowTests {
 
     /// The footer called the section "separate from the source note" while listing the source
     /// note's own lot. The claims are separate; the units need not be.
-    @Test("The footer says the claims are separate, not the units")
+    @Test("The footer says the claims are separate, not the records, and points at a source note only where there is one")
     func footerSeparatesClaimsNotUnits() {
-        let footer = SourceExplorerView.UnprintedPointer.sectionFooter
+        let footer = SourceExplorerView.UnprintedPointer.sectionFooter(hasSourceNote: true)
         #expect(footer.contains("separate claim"), "got: \(footer)")
-        #expect(footer.contains("same unit"), "the footer must allow the two to name one unit: \(footer)")
+        #expect(footer.contains("same records"), "the footer must allow the two to name one file: \(footer)")
         #expect(!footer.contains("Separate from the source note above"),
                 "the sentence #1390 quotes as false is still shipping: \(footer)")
+        // Row L175: a document with pointers and no source note was told about "the source note above".
+        let without = SourceExplorerView.UnprintedPointer.sectionFooter(hasSourceNote: false)
+        #expect(footer.hasPrefix(without) && !without.contains("source note"), "got: \(without)")
     }
 
     // MARK: Twin wiring (source scans)
@@ -2227,7 +2230,7 @@ struct UnprintedMaterialRowTests {
         for (path, signature) in [(Self.iOSTwin, "private var unprintedPointersSection:"),
                                   (Self.macTwin, "private var unprintedBox:")] {
             let section = try Self.declaration(signature, in: Self.code(try Self.source(path)), file: path)
-            #expect(section.contains("UnprintedPointer.sectionFooter"),
+            #expect(section.contains("UnprintedPointer.sectionFooter(hasSourceNote: hasSourceNote)"),
                     "\(path): the section footer is not the shared one")
             #expect(!section.contains("\"source.explorer.unprinted.footer"),
                     "\(path): declares its own footer string, which can drift from its twin's")

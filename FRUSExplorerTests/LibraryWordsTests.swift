@@ -391,6 +391,7 @@ struct SettingsRowValueTests {
 ///
 /// Version history:
 ///   1.0 — L174: initial implementation
+///   1.1 — 2026-12-23 (row L175): a long label's lines start at the left
 @Suite("One touch in a row of Settings presses one button at most (L174)")
 @MainActor
 struct RowTouchTests {
@@ -449,6 +450,39 @@ struct RowTouchTests {
         }
         #expect(Set(pressed) == ["Save, with no style", "Cancel, with no style", "Compact Database, with no style"],
                 "the taps on the four rows pressed \(pressed)")
+    }
+
+    /// iOS's borderless style centers a label's lines, so every film under a letter in Source Explorer had its title centered beside
+    /// its icon (row L175). The middle line here is two letters long, and one that is centered stands far from the left. The control is
+    /// that style with nothing added.
+    @Test("A label of several lines starts each at the left, as in a row with no style")
+    func aLongLabelStartsAtTheLeft() async throws {
+        let frames = SampleFrames()
+        func button(_ kind: String) -> some View {
+            Button {} label: {
+                Text(verbatim: "UNITED STATES MINISTERS\nTO\nHONDURAS")
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.frames[kind] = $0 }
+            }
+        }
+        let picture = try await DrawnView(List {
+            VStack(alignment: .leading) { button("ours") }.buttonsAnswerAlone()
+            VStack(alignment: .leading) { button("no style") }
+            VStack(alignment: .leading) { button("borderless") }.buttonStyle(.borderless)
+        }, in: .init(style: .light, contrast: .normal))
+        /// How far from the label's left edge each line's first letter stands, in points.
+        func starts(_ kind: String) throws -> [CGFloat] {
+            let frame = try #require(frames.frames[kind], "\(kind) was not drawn")
+            return try picture.inkRuns(along: .vertical, in: frame, on: 0xFFFFFF).map { line in
+                let row = CGRect(x: frame.minX, y: line.lowerBound, width: frame.width, height: line.upperBound - line.lowerBound)
+                return try #require(picture.inkRuns(along: .horizontal, in: row, on: 0xFFFFFF).first).lowerBound - frame.minX
+            }
+        }
+        for kind in ["ours", "no style"] {
+            let lines = try starts(kind)
+            #expect(lines.count == 3 && lines.allSatisfy { $0 < 4 }, "\(kind): the lines start at \(lines)")
+        }
+        let centered = try starts("borderless")
+        #expect(centered.count == 3 && centered[1] > 40, "the style alone keeps them at the left here, so this test is vacuous: \(centered)")
     }
 
     /// The rows themselves are private to their screens, so this reads the source for what they're given.

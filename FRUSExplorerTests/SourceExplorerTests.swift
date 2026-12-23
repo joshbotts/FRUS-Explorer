@@ -8,6 +8,7 @@
 
 import Testing
 import Foundation
+import SwiftUI
 @testable import FRUSExplorer
 
 // MARK: - SourceExplorerTests
@@ -951,9 +952,9 @@ struct ArchivalNeighborMatchingTests {
         #expect(ParsedSourceNote.naraCollection(recordGroup: "84", series: "Moscow Post Files", lotFile: nil, box: nil).archivalNeighborKey == "RG 84: Moscow Post Files")
         #expect(ParsedSourceNote.naraCollection(recordGroup: "59", series: "Conference Files: FRC 83–0068", lotFile: nil, box: nil).archivalNeighborKey == "RG 59: Conference Files: FRC 83–0068")
         // The CFPF film segment, each prefix letter. The N-Reels have routed since index version 81 (L171).
-        #expect(ParsedSourceNote.cfpfFile(fileIdentifier: "N850001–0117").archivalNeighborKey == "CFPF film N850001")
-        #expect(ParsedSourceNote.cfpfFile(fileIdentifier: "P820123–1320").archivalNeighborKey == "CFPF film P820123")
-        #expect(ParsedSourceNote.cfpfFile(fileIdentifier: "D780225-0373").archivalNeighborKey == "CFPF film D780225")
+        #expect(ParsedSourceNote.cfpfFile(fileIdentifier: "N850001–0117").archivalNeighborKey == "Central Foreign Policy File, film N850001")
+        #expect(ParsedSourceNote.cfpfFile(fileIdentifier: "P820123–1320").archivalNeighborKey == "Central Foreign Policy File, film P820123")
+        #expect(ParsedSourceNote.cfpfFile(fileIdentifier: "D780225-0373").archivalNeighborKey == "Central Foreign Policy File, film D780225")
         // The CIA job arm has routed since #808; the key closing that mirror hole.
         #expect(ParsedSourceNote.ciaCollection(jobNumber: "80–00810A", box: nil, description: "DDI files").archivalNeighborKey == "CIA Job 80–00810A")
     }
@@ -1337,7 +1338,7 @@ struct SubjectNumericExplorerTests {
     private static let panelKeys = [
         "source.explorer.subjectNumeric.typeValue", "source.explorer.subjectNumeric.designation",
         "source.explorer.subjectNumeric.block", "source.explorer.subjectNumeric.period",
-        "source.explorer.subjectNumeric.cite.note", "source.explorer.subjectNumeric.hint",
+        "source.explorer.subjectNumeric.hint",
     ]
 
     /// A twin's source without its comment lines.
@@ -1440,7 +1441,7 @@ struct SubjectNumericExplorerTests {
     /// The two Source Explorer views are hand-written per platform, and a change has reached one
     /// and missed the other before. Each must call the reader with the raw note and the document's
     /// day — the iOS view once, in `provenanceSection`; the Mac view in both of its boxes — draw
-    /// the panel from it, carry the panel's six strings, and return from its own `load()` before
+    /// the panel from it, carry the panel's five strings, and return from its own `load()` before
     /// the query switch.
     ///
     /// This is a source scan: it shows each view is WRITTEN to skip the search, at the statement
@@ -1462,6 +1463,8 @@ struct SubjectNumericExplorerTests {
             for key in Self.panelKeys {
                 #expect(code.contains("\"\(key)\""), "\(path) lacks \(key)")
             }
+            // What to ask an archivist for is one sentence of the kit's for both, since row L175.
+            #expect(code.contains("SourceExplorerCopy.subjectNumericRequest(designation:"), "\(path) doesn't say what to ask for")
             // A CALL of the panel, not its declaration alone, and handed the citation just read.
             let panel = path.hasSuffix("MacSourceExplorerView.swift") ? "subjectNumericBox" : "subjectNumericPanel"
             let draws = Self.callSites(of: panel, in: code)
@@ -1700,12 +1703,18 @@ struct SubjectNumericExplorerTests {
         // A decimal number and a lot have a key (frus1961-63v11/d301; a lot of the Conference Files).
         #expect(emptyState("Source: Department of State, Central Files, 611.61/3-2763. Secret; Operational Immediate.") == .noNeighbors)
         #expect(SourceExplorerView.relatedEmptyState(
-            for: .lotFile(recordGroup: "RG-59", lotNumber: "63 D 123", fileIdentifier: nil), note: "") == .noNeighbors)
-        // A note with no archival key, and no note at all, are unmatched and not the file's.
+            for: .lotFile(recordGroup: "RG-59", lotNumber: "63 D 123", fileIdentifier: nil), note: "Lot 63 D 123") == .noNeighbors)
+        // A note with no archival key is unmatched and not the file's.
         #expect(emptyState("Source: see footnote 3") == .unmatched)
         #expect(SourceExplorerView.relatedEmptyState(
-            for: .previouslyPublished(citation: "FRUS 1958-60, vol. X"), note: "") == .unmatched)
-        #expect(SourceExplorerView.relatedEmptyState(for: nil, note: "") == .unmatched)
+            for: .previouslyPublished(citation: "FRUS 1958-60, vol. X"), note: "FRUS 1958-60, vol. X") == .unmatched)
+        #expect(SourceExplorerView.relatedEmptyState(for: nil, note: "Source: see footnote 3") == .unmatched)
+        // No note at all is a reason of its own (row L175): the parser gives an empty note a parse, so both views draw the
+        // section, and it read "This source note doesn’t cite a recognized lot file …" on 50,880 numbered documents.
+        for note in ["", "  \n"] {
+            #expect(emptyState(note) == .noSourceNote, "\(note.debugDescription)")
+            #expect(SourceExplorerView.relatedEmptyState(for: nil, note: note) == .noSourceNote)
+        }
     }
 
     /// Both views name what the list was matched on by the shared rule, and hand the neighbour
@@ -1742,19 +1751,12 @@ struct SubjectNumericExplorerTests {
         #expect(queries.allSatisfy { $0.contains("rawCitation: rawSourceNote") }, "\(queries)")
     }
 
-    /// Each state with the key of the sentence a view prints for it.
-    private static let emptySentences: [(state: String, key: String)] = [
-        ("noNeighbors", "source.explorer.related.empty.noNeighbors"),
-        ("subjectNumericNoNeighbors", "source.explorer.related.empty.subjectNumeric"),
-        ("subjectNumericUnkeyed", "source.explorer.related.empty.subjectNumeric.unkeyed"),
-        ("unmatched", "source.explorer.related.empty.unmatched"),
-    ]
-
     /// What is wrong with `code`'s empty-list sentence, or an empty list when nothing is. `code` is
     /// a view's source without its comment lines. The view must draw `relatedEmptyMessage`; that
-    /// property must switch over ONE call of `SourceExplorerView.relatedEmptyState(`, handed the
-    /// parse and the raw note; and each state's arm — the text from its `case .state:` to the next
-    /// `case .` — must hold that state's key, quoted, and none of the other three.
+    /// property must ask the shared rule once, with the parse and the raw note, hand its answer to the kit's sentences
+    /// (`SourceExplorerCopy.noNeighbors`), and say when the search index didn't answer; and it must keep no sentence of its own,
+    /// which could drift from its twin's. Until row L175 each view had four, and this read each arm of its switch; which
+    /// sentence a state gets is `SourceExplorerCopyTests`' now, at run time.
     private static func emptySentenceFaults(in code: String) -> [String] {
         var faults: [String] = []
         if code.components(separatedBy: "Text(relatedEmptyMessage)").count - 1 != 1 {
@@ -1767,47 +1769,35 @@ struct SubjectNumericExplorerTests {
         if calls.map(String.init) != ["for: parsed, note: rawSourceNote"] {
             faults.append("relatedEmptyState( is called with \(calls)")
         }
-        let arms = message.components(separatedBy: "case .").dropFirst()
-        if arms.count != emptySentences.count { faults.append("\(arms.count) arms") }
-        for (state, key) in emptySentences {
-            guard let arm = arms.first(where: { $0.hasPrefix(state + ":") }) else {
-                faults.append("no arm for .\(state)")
-                continue
-            }
-            if !arm.contains("String(localized: \"\(key)\"") { faults.append(".\(state) does not print \(key)") }
-            for (_, other) in emptySentences where other != key && arm.contains("\"\(other)\"") {
-                faults.append(".\(state) prints \(other)")
-            }
+        if !message.contains("SourceExplorerCopy.noNeighbors(SourceExplorerView.relatedEmptyState(") {
+            faults.append("the state isn't handed to the kit's sentences")
         }
+        if !message.contains("didFail") || !message.contains("SourceExplorerCopy.neighborsUnavailable") {
+            faults.append("an index that didn't answer reads as no neighbor")
+        }
+        if message.contains("String(localized:") { faults.append("it keeps a sentence of its own") }
         return faults
     }
 
-    /// Both views print the sentence for the state the shared rule gives, and the two sentences
-    /// for the Subject-Numeric File name it. The rule has its runtime test above; this is a source
-    /// scan of the property each view draws, since neither view's body can be run here. That a
-    /// key's text is the same in both views is `CodingStandardsAuditTests.everyKeyCarriesOneText`.
-    @Test("Both twins print each empty state's own sentence, chosen by the shared rule")
+    /// Both views print the sentence for the state the shared rule gives. The rule has its runtime test above and the
+    /// sentences theirs in `SourceExplorerCopyTests`; this is a source scan of the property each view draws, since neither
+    /// view's body can be run here.
+    @Test("Both twins say why the list is empty, by the shared rule and in the shared words")
     func bothTwinsSayWhyTheListIsEmpty() throws {
         var read = 0
         for path in Self.twins {
             let code = try Self.code(path)
             read += 1
             #expect(Self.emptySentenceFaults(in: code).isEmpty, "\(path): \(Self.emptySentenceFaults(in: code))")
-            let message = try #require(Self.body(of: "private var relatedEmptyMessage: String", in: code))
-            for arm in message.components(separatedBy: "case .").dropFirst() where arm.hasPrefix("subjectNumeric") {
-                #expect(arm.contains("Subject-Numeric File"), "\(path): \(arm.prefix(40)) does not name the file")
-                #expect(!arm.contains("doesn’t cite a recognized"), "\(path): \(arm.prefix(40)) denies the central file")
-            }
         }
         #expect(read == 2)
     }
 
-    /// The scan against the shapes it must refuse: the sentence chosen by the old test of the
-    /// parse, two states' keys traded, an arm missing, a second note handed to the rule, and a
-    /// property nothing draws.
-    @Test("The empty-sentence scan wants the shared rule's call and each state's own key")
-    func emptySentenceScanReadsEachArm() {
-        func view(message: String, draws: String = "Text(relatedEmptyMessage)") -> String {
+    /// The scan against the shapes it must refuse: the view's own sentence, a second note handed to the rule, an index that didn't
+    /// answer left out, and a property nothing draws.
+    @Test("The empty-sentence scan wants the shared rule's call, the shared words and the failed state")
+    func emptySentenceScanReadsTheProperty() {
+        func view(_ message: String, draws: String = "Text(relatedEmptyMessage)") -> String {
             """
             struct V {
                 var body: some View { \(draws) }
@@ -1817,41 +1807,119 @@ struct SubjectNumericExplorerTests {
             }
             """
         }
-        func arms(_ pairs: [(String, String)], call: String = "SourceExplorerView.relatedEmptyState(for: parsed, note: rawSourceNote)") -> String {
-            "switch \(call) {\n" + pairs.map { "case .\($0.0):\n    return String(localized: \"\($0.1)\", defaultValue: \"x\")" }
-                .joined(separator: "\n") + "\n}"
-        }
-        let right = Self.emptySentences.map { ($0.state, $0.key) }
-        #expect(Self.emptySentenceFaults(in: view(message: arms(right))).isEmpty)
-        // The property as it was: the parse's own test, and two sentences.
+        let asked = "SourceExplorerCopy.noNeighbors(SourceExplorerView.relatedEmptyState(for: parsed, note: rawSourceNote))"
+        let failed = "resolution?.relatedDocuments.didFail == true ? SourceExplorerCopy.neighborsUnavailable : "
+        #expect(Self.emptySentenceFaults(in: view(failed + asked)).isEmpty)
+        // The property as it was: a switch in the view, with a sentence in each arm.
         let old = """
-            if parsed?.supportsArchivalNeighbors == true {
-                return String(localized: "source.explorer.related.empty.noNeighbors", defaultValue: "x")
-            } else {
-                return String(localized: "source.explorer.related.empty.unmatched", defaultValue: "x")
+            switch SourceExplorerView.relatedEmptyState(for: parsed, note: rawSourceNote) {
+            case .noNeighbors: return String(localized: "source.explorer.related.empty.noNeighbors", defaultValue: "x")
+            default: return String(localized: "source.explorer.related.empty.unmatched", defaultValue: "x")
             }
             """
-        #expect(!Self.emptySentenceFaults(in: view(message: old)).isEmpty)
-        // Two states' keys traded: the short key is a prefix of the long one, so the quote counts.
-        var traded = right
-        traded[1].1 = right[2].1
-        traded[2].1 = right[1].1
-        #expect(Self.emptySentenceFaults(in: view(message: arms(traded))) == [
-            ".subjectNumericNoNeighbors does not print source.explorer.related.empty.subjectNumeric",
-            ".subjectNumericNoNeighbors prints source.explorer.related.empty.subjectNumeric.unkeyed",
-            ".subjectNumericUnkeyed does not print source.explorer.related.empty.subjectNumeric.unkeyed",
-            ".subjectNumericUnkeyed prints source.explorer.related.empty.subjectNumeric",
-        ])
-        // An arm missing.
-        #expect(Self.emptySentenceFaults(in: view(message: arms(Array(right.dropLast()))))
-                == ["3 arms", "no arm for .unmatched"])
+        #expect(Self.emptySentenceFaults(in: view(old)) == ["the state isn't handed to the kit's sentences",
+                                                             "an index that didn't answer reads as no neighbor",
+                                                             "it keeps a sentence of its own"])
+        #expect(Self.emptySentenceFaults(in: view(asked)) == ["an index that didn't answer reads as no neighbor"])
         // The rule handed another note.
-        let otherNote = Self.emptySentenceFaults(in: view(message: arms(
-            right, call: "SourceExplorerView.relatedEmptyState(for: parsed, note: documentHeader)")))
+        let otherNote = Self.emptySentenceFaults(in: view(failed + asked.replacingOccurrences(of: "rawSourceNote", with: "documentHeader")))
         #expect(otherNote.count == 1)
         #expect(otherNote.first?.hasPrefix("relatedEmptyState( is called with") == true)
         // A property nothing draws.
-        #expect(Self.emptySentenceFaults(in: view(message: arms(right), draws: "EmptyView()"))
+        #expect(Self.emptySentenceFaults(in: view(failed + asked, draws: "EmptyView()"))
                 == ["relatedEmptyMessage is not drawn exactly once"])
+    }
+}
+
+// MARK: - Headings with chips, as drawn (row L175)
+
+/// What a heading and its chips put on the screen, read back from the picture (row L175, the owner's answer 821).
+///
+/// No property of the view says that a word is broken across lines, so these tests read the drawing, as L165's of the "why related"
+/// chips do. They run where text sizes are drawn: on the Mac a text size changes nothing.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L175): initial implementation
+@Suite("Source Explorer's headings with chips, as drawn (row L175)")
+@MainActor
+struct ChipHeadingDrawnTests {
+
+    /// The words Vision reads in `view` drawn `width` points wide at text size `size`, its lines joined.
+    private static func words(_ view: some View, width: CGFloat, size: DynamicTypeSize) throws -> String {
+        try RenderedText.recognizedLines(in: view.frame(maxWidth: .infinity, alignment: .leading).environment(\.dynamicTypeSize, size),
+                                         width: width).joined(separator: " ")
+    }
+
+    /// The chips of an instruction whose addressee the register of chiefs of mission named: the most a heading has.
+    @ViewBuilder private static var threeChips: some View {
+        ConfidenceChip(confidence: .high)
+        ProvenanceChip(source: .naraCatalog)
+        ProvenanceChip(source: .ohPeopleRegister)
+    }
+
+    private static var seriesName: some View {
+        Text(CentralFilesSeriesCategory.despatches.displayName).font(.callout.weight(.semibold))
+    }
+
+    #if os(iOS)
+    /// A form's row has 330 points for its content on an iPhone 17. A line gives every view in it a share of its width, so at the third
+    /// accessibility size this heading read "Dipl / oma / tic / Des / patc / hes".
+    @Test("A series' heading and its three chips keep their words at every text size", arguments: DynamicTypeSize.allCases)
+    func seriesHeadingKeepsItsWords(_ size: DynamicTypeSize) throws {
+        let heading = ChipHeading(chipsWrap: true) { Self.seriesName } chips: { Self.threeChips }
+        let words = try Self.words(heading, width: 330, size: size)
+        for said in ["Diplomatic", "Despatches", "Likely", "NARA", "catalog", "people", "data"] {
+            #expect(words.contains(said), "\"\(said)\" is broken at \(size): \(words)")
+        }
+        // The control: the same views on one line, as they were.
+        if size == .accessibility3 {
+            let oneLine = try Self.words(HStack(spacing: 6) { Self.seriesName; Self.threeChips }, width: 330, size: size)
+            #expect(!oneLine.contains("Diplomatic") && !oneLine.contains("Despatches"), "one line would do, so this test is vacuous: \(oneLine)")
+        }
+    }
+
+    /// A record's title beside the one chip a possible match has.
+    @Test("A record's title and its chip keep their words at every text size", arguments: DynamicTypeSize.allCases)
+    func recordHeadingKeepsItsWords(_ size: DynamicTypeSize) throws {
+        let heading = ChipHeading {
+            Text(verbatim: "Records Relating to Intelligence Matters, 1953\u{2013}1967").font(.callout.weight(.medium))
+        } chips: {
+            ConfidenceChip(confidence: .medium)
+        }
+        let words = try Self.words(heading, width: 330, size: size)
+        for said in ["Records", "Relating", "Intelligence", "Matters", "Possible"] {
+            #expect(words.contains(said), "\"\(said)\" is broken at \(size): \(words)")
+        }
+    }
+
+    /// A stack offers each of its views an equal share of its height, so beside a scan's tall links the heading was offered less than it
+    /// needs: at the largest size "763.72/3101-3300" was cut at "763.72/3101…". The longest name of a scan has 22 characters.
+    @Test("A heading is as tall as its words, however little height it's offered", arguments: DynamicTypeSize.allCases)
+    func headingKeepsItsHeight(_ size: DynamicTypeSize) {
+        func height(_ title: String, offered: CGFloat) -> CGFloat {
+            let heading = ChipHeading {
+                Text(verbatim: title).font(.callout.weight(.medium))
+            } chips: {
+                ConfidenceChip(confidence: .medium)
+            }
+            return UIHostingController(rootView: heading.environment(\.dynamicTypeSize, size))
+                .sizeThatFits(in: CGSize(width: 330, height: offered)).height
+        }
+        let needed = height("763.72119/10903-10943a", offered: 10_000)
+        #expect(height("763.72119/10903-10943a", offered: 1) == needed, "\(size)")
+        if size == .accessibility5 {
+            #expect(needed > height("763.72", offered: 10_000), "the title fits on one line, so this test is vacuous")
+        }
+    }
+    #endif
+
+    @Test("A title has a line of its own at an accessibility text size, and shares it with its chips at any other")
+    func arrangementFollowsTheTextSize() {
+        for size in DynamicTypeSize.allCases {
+            let short = ChipHeading<Text, Text>.arrangement(at: size, chipsWrap: true)
+            let long = ChipHeading<Text, Text>.arrangement(at: size, chipsWrap: false)
+            #expect(short == (size >= .accessibility1 ? .stacked : .flowing), "\(size)")
+            #expect(long == (size >= .accessibility1 ? .stacked : .beside), "\(size)")
+        }
     }
 }

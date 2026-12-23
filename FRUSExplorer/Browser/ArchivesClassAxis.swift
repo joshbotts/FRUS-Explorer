@@ -35,6 +35,9 @@ import Foundation
 ///   1.2 — 2026-10-12: #1643 — the drill's accessory is `ArchivesAxis.volumeAccessory`
 ///   1.3 — 2026-10-20 (A16): `governs` clamps a span at the subject-numeric file's ceiling as the
 ///          label store does, so a volume running past 1973 is placed in the 1964–1973 era
+///   1.4 — 2026-12-23 (row L175, the owner's answer 820): `unlisted(usage:coverage:)` counts what no section lists, for the
+///          caption, which said that a volume spanning two schedules is in neither; and a class's page says what its
+///          percentages are
 enum ArchivesClassAxis {
 
     // MARK: Types
@@ -87,6 +90,14 @@ enum ArchivesClassAxis {
         let volumeIds: [String]
 
         var id: String { key }
+    }
+
+    /// The documents that cite a class and that no era lists.
+    struct Unlisted: Equatable, Sendable {
+        /// How many documents.
+        var documents = 0
+        /// How many volumes they are in.
+        var volumes = 0
     }
 
     // MARK: Eras
@@ -227,6 +238,46 @@ enum ArchivesClassAxis {
         return out
     }
 
+    /// What no era lists: the documents that cite a class of a filing system none of whose schedules governs their volume.
+    ///
+    /// Counted by document, not by volume. *FRUS*, 1961–1963, Volume XXII opens in 1958, so it is in the section for 1963
+    /// alone, and its documents that cite decimal classes are in none.
+    ///
+    /// - Parameters:
+    ///   - usage: The bundled usage index.
+    ///   - coverage: Volume coverage spans.
+    /// - Returns: The documents, and the volumes they are in.
+    static func unlisted(usage: CollectionUsageIndex, coverage: [String: ArchivalVolumeCoverage]) -> Unlisted {
+        var listed: [FilingSystem: Set<String>] = [:]
+        for era in eras() { listed[era.system, default: []].formUnion(volumes(inEra: era, coverage: coverage)) }
+        var documents = 0, volumes: Set<String> = []
+        for key in usage.classKeys {
+            let members = listed[CollectionKeying.isSubjectNumericClass(key) ? .subjectNumeric : .decimal] ?? []
+            for (volumeId, count) in usage.documentsByVolume(forClassKey: key) where count > 0 && !members.contains(volumeId) {
+                documents += count
+                volumes.insert(volumeId)
+            }
+        }
+        return Unlisted(documents: documents, volumes: volumes.count)
+    }
+
+    /// The two paragraphs over the list of classes: what a class is and why a period has a section of its own, then where a volume
+    /// goes, and how much is in no section.
+    ///
+    /// - Parameter unlisted: What no section lists; nothing is said of it at zero.
+    /// - Returns: The paragraphs.
+    static func caption(unlisted: Unlisted) -> [String] {
+        let classes = String(localized: "browser.archives.classes.caption",
+                             defaultValue: "These are the classes of the Department of State’s central files that FRUS’s source notes cite. The meanings shown are from the Department’s filing manuals. A class can mean different things in different filing periods, so each period has its own section.")
+        let placement = String(localized: "browser.archives.classes.placement",
+                               defaultValue: "The app puts a volume in the section for the years it covers. One that runs to 1963, when the Department changed systems, can be in two.")
+        guard unlisted.documents > 0 else { return [classes, placement] }
+        let left = String(format: String(localized: "browser.archives.classes.unlisted %@ %@",
+                                         defaultValue: "Not listed: %1$@ in %2$@ whose years don’t fit inside one period."),
+                          CountCopy.documents(unlisted.documents), CountCopy.volumes(unlisted.volumes))
+        return [classes, "\(placement) \(left)"]
+    }
+
     /// A key's reading under one era's schedule.
     ///
     /// Asked with the ERA'S OWN SPAN rather than the citing volumes' — the point of the division
@@ -286,12 +337,12 @@ enum ArchivesClassAxis {
             axisKey: "class:\(era.id):\(row.key)",
             title: title,
             volumeIds: row.volumeIds,
-            caption: String(format: String(localized: "browser.archives.class.caption %@ %@",
-                                           defaultValue: """
-                                               Volumes citing %1$@ whose coverage falls inside \
-                                               %2$@. Counted from document source notes.
-                                               """),
-                            row.key, era.title),
+            caption: CountCopy.phrase(row.volumeIds.count,
+                                      one: String(localized: "browser.archives.class.caption.one",
+                                                  defaultValue: "Under %2$@, %1$@ volume cites this class in its source notes. The percentage is the share of the volume’s source notes that cite the class."),
+                                      many: String(localized: "browser.archives.class.caption.many",
+                                                   defaultValue: "Under %2$@, %1$@ volumes cite this class in their source notes. The volume with the most documents comes first. Each percentage is the share of a volume’s source notes that cite the class."),
+                                      then: [era.title]),
             accessories: accessories)
     }
 }

@@ -5039,13 +5039,9 @@ struct CaveatGrayAuditTests {
         Caveat("FRUSExplorer/RelatedDocuments/AxisWeightRow.swift", #""related.weights.axis.unavailable""#),
         Caveat("FRUSExplorer/RelatedDocuments/AxisWeightRow.swift", "Text(caption)"),
         Caveat("FRUSExplorer/Research/ResearchView.swift", #""research.row.moreHighlights %lld""#),
-        Caveat("FRUSExplorer/SourceExplorer/SourceExplorerView.swift", #""source.explorer.related.overflow.many""#),
-        Caveat("FRUSExplorer/SourceExplorer/CollectionDetailView.swift", #""collection.detail.aliases.more %lld""#),
-        Caveat("FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift",
-               "target.drawnFrom.count - TripPacketExporter.seedingRowLimit"),
+        Caveat("FRUSExplorer/SourceExplorer/SourceExplorerView.swift", "SourceExplorerCopy.neighborsNotShown("),
+        Caveat("FRUSExplorer/SourceExplorer/CollectionDetailView.swift", #""collection.detail.aliases.more.many""#),
         Caveat("FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift", #""archiveVisit.seeding.inherited""#),
-        Caveat("FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift",
-               "target.pointedAt.count - TripPacketExporter.seedingRowLimit"),
         Caveat("FRUSExplorer/Search/SearchFilterView.swift", "if let source = corpus.sourceDescription, !source.isEmpty {"),
         Caveat("FRUSExplorer/Settings/VolumesStorageHubView.swift", #""settings.storage.compact.caveat""#),
         // The iPhone, outside a list: panels, cards and popovers.
@@ -5067,7 +5063,7 @@ struct CaveatGrayAuditTests {
         Caveat("FRUSExplorer/Analytics/GlossAlternatesLink.swift", #""archival.gloss.alsoNames.why""#),
         // The Mac alone.
         Caveat("FRUSExplorer/Chronology/ChronologyView.swift", "ChronologyMagnifierText.more("),
-        Caveat("FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift", #""source.explorer.related.overflow.many""#),
+        Caveat("FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift", "SourceExplorerCopy.neighborsNotShown("),
         Caveat("FRUSExplorer/App/SearchSheet.swift", "if let caption = filterRowCaption {"),
         Caveat("FRUSExplorer/Settings/MacVolumesStorageHub.swift", #""settings.storage.compact.caveat""#),
         Caveat("FRUSExplorer/App/MacCorpusBrowserWindow.swift", #""corpus.volume.downloading.detail""#),
@@ -5078,9 +5074,9 @@ struct CaveatGrayAuditTests {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     }
 
-    @Test("#2260: the list names 35 caveats and the Mac's line")
-    func namesThirtySix() {
-        #expect(Self.caveats.reduce(0) { $0 + $1.count } == 36)
+    @Test("#2260: the list names 33 caveats and the Mac's line")
+    func namesThirtyFour() {
+        #expect(Self.caveats.reduce(0) { $0 + $1.count } == 34)
     }
 
     @Test("#2260: each caveat is drawn in the captions' gray, not the palest (the owner's answer 681)",
@@ -6135,6 +6131,150 @@ extension MaskedSwift {
             counts[text(word), default: 0] += 1
         }
         return counts
+    }
+}
+
+// MARK: - SecondButtonInARowSourceTests
+
+/// A row that holds a second button gives each a style of its own.
+///
+/// On iPhone and iPad, a button in a list's row with no style of its own answers a touch anywhere on the row (found by row L173), so
+/// the reader who touches the first button, or the words between them, gets the second one's action too, or instead.
+///
+/// The first test reads the rows listed in it, whose buttons come from more than one place. The second reads every stack in a file that
+/// draws a list or a form for iPhone and iPad, which is where a row of several buttons is written.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L175): Look Up in NARA's link to a record it found, and a plan's *Show all* under a target
+///   1.1 — 2026-12-23 (row L175, the owner's answer 855): every stack of several buttons, on iPhone and iPad. Row L174's
+///         `buttonsAnswerAlone()` counts as a style: it is one there
+@Suite("A second button in a list's row has a style of its own (row L175)")
+struct SecondButtonInARowSourceTests {
+
+    /// The styles a button may have in such a row, each of which keeps its touches to itself.
+    private static let ownTouches = [".borderless", ".plain", ".bordered", ".borderedProminent"]
+
+    @Test("Each button in a row of two keeps its touches to itself", arguments: [
+        // A record found in the passage: the citation that fills in the search, and under it the link to the record.
+        ("SourceExplorer/NARACatalogLookupView.swift", "candidateCitationsSection", ["Button", "catalogLink"]),
+        // A target in an Archives Visit, and the button under its first eight documents.
+        ("TripPacket/ArchiveVisitEditorView.swift", "showAllButton", ["Button"]),
+    ])
+    func eachButtonHasItsOwnStyle(_ path: String, _ declaration: String, _ buttons: [String]) throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer").appendingPathComponent(path)
+        let source = try String(contentsOf: url, encoding: .utf8)
+        let start = try #require(source.range(of: "private var \(declaration): some View {")
+                                     ?? source.range(of: "private func \(declaration)("), "\(path) no longer declares \(declaration)")
+        let rest = source[start.lowerBound...]
+        let end = try #require(rest.range(of: "\n    }\n"), "\(declaration)'s end")
+        let code = MaskedSwift(String(rest[..<end.upperBound]))
+        for button in buttons {
+            let offsets = code.wordOffsets(button)
+            #expect(!offsets.isEmpty, "\(declaration) has no \(button)")
+            for offset in offsets {
+                let call = try #require(code.call(named: button, at: offset))
+                let styles = code.modifierChain(after: call.end).filter { $0.name == "buttonStyle" }
+                    .compactMap { $0.arguments.map(code.text) }
+                #expect(styles.contains { style in Self.ownTouches.contains { style.contains($0) } },
+                        "\(button) in \(declaration), \(path): \(styles)")
+            }
+        }
+    }
+
+    /// The stacks of several buttons with no style that aren't a row of a list, by file and declaration, each with where it is drawn.
+    private static let notARow: [String: String] = [
+        "Collections/CollectionListView.swift, projectFilterBanner": "a banner above the list",
+        "TripPacket/ArchiveVisitEditorView.swift, sectionHeader": "the links in a section's header",
+    ]
+
+    /// A letter's films, a scan's two links, and a filing period's page and manuals were each a row of several links with no style, so on
+    /// iPhone and iPad a touch on one ran them all (row L175, finding 22). The list above is exact: a stack that gains a style
+    /// leaves it.
+    @Test("On iPhone and iPad, a row that stacks several buttons gives them a style")
+    func stackedButtonsKeepTheirTouches() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer")
+        let containers = ["VStack", "HStack", "ZStack", "LazyVStack", "LazyHStack", "ViewThatFits", "FlowLayout", "Group", "ForEach"]
+        // What these hold is not drawn in the row.
+        let elsewhere = ["Menu", "contextMenu", "swipeActions", "confirmationDialog", "alert", "popover", "sheet", "toolbar", "accessibilityActions"]
+        var read = 0, unstyled: [String: Int] = [:]
+        for path in try FileManager.default.subpathsOfDirectory(atPath: root.path).sorted() where path.hasSuffix(".swift") {
+            let code = MaskedSwift(try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)).compiled(for: .iOS).code
+            guard ["List", "Form", "Section", "WrappingFooterSection"].contains(where: { !code.wordOffsets($0).isEmpty }) else { continue }
+            read += 1
+            func calls(_ names: [String]) -> [MaskedSwift.Call] {
+                names.flatMap { name in code.wordOffsets(name).compactMap { code.call(named: name, at: $0) } }
+            }
+            func hasStyle(_ call: MaskedSwift.Call) -> Bool {
+                code.modifierChain(after: call.end).contains { ["buttonStyle", "buttonsAnswerAlone"].contains($0.name) }
+            }
+            let boxes = calls(containers), hidden = calls(elsewhere)
+            let buttons = calls(["Button", "Link", "ShareLink"]).filter { button in
+                !hasStyle(button) && !hidden.contains { $0.start < button.start && button.start < $0.end }
+                    && !boxes.contains { $0.start < button.start && button.start < $0.end && hasStyle($0) }
+            }
+            for stack in boxes where stack.name.hasSuffix("Stack") || ["ViewThatFits", "FlowLayout"].contains(stack.name) {
+                let inside = buttons.filter { stack.start < $0.start && $0.start < stack.end }
+                // One button for each of a list's things is several.
+                let isRepeated = inside.contains { button in
+                    boxes.contains { $0.name == "ForEach" && stack.start < $0.start && $0.start < button.start && button.start < $0.end }
+                }
+                guard inside.count > 1 || isRepeated else { continue }
+                unstyled["\(path), \(Self.declaration(holding: stack.start, in: code))"] = code.line(at: stack.start)
+            }
+        }
+        #expect(read > 60, "read \(read) files that draw a list or a form")
+        for (place, line) in unstyled.sorted(by: { $0.key < $1.key }) where Self.notARow[place] == nil {
+            Issue.record("\(place) (line \(line)): several buttons with no style share a row")
+        }
+        #expect(Set(Self.notARow.keys).subtracting(unstyled.keys) == [], "these have a style now, or have gone: take them off the list")
+    }
+
+    /// The property or function that holds `offset`, by the nearest declaration above it at a member's indent.
+    private static func declaration(holding offset: Int, in code: MaskedSwift) -> String {
+        for line in code.text(0..<offset).split(separator: "\n", omittingEmptySubsequences: true).reversed() {
+            guard line.hasPrefix("    "), !line.hasPrefix("     ") else { continue }
+            let words = line.split(whereSeparator: { !$0.isLetter && !$0.isNumber && $0 != "_" })
+            if let at = words.firstIndex(where: { $0 == "var" || $0 == "func" }), at + 1 < words.count { return String(words[at + 1]) }
+        }
+        return "?"
+    }
+}
+
+// MARK: - ChipHeadingSourceTests
+
+/// Every "Likely" or "Possible" chip stands in a `ChipHeading` with the title it qualifies.
+///
+/// Side by side in a stack of their own, the two shared a line at every text size, and the title broke into pieces of three letters at
+/// the large ones (row L175, the owner's answer 821). There were twelve such stacks, six in each Source Explorer.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L175): initial implementation
+@Suite("A confidence chip stands in a heading that gives it room (row L175)")
+struct ChipHeadingSourceTests {
+
+    @Test("No confidence chip shares a plain stack with its title")
+    func everyConfidenceChipIsInAChipHeading() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer")
+        var chips = 0
+        var outside: [String] = []
+        for path in try FileManager.default.subpathsOfDirectory(atPath: root.path).sorted() where path.hasSuffix(".swift") {
+            // Its own file declares it.
+            guard !path.hasSuffix("/ConfidenceChip.swift") else { continue }
+            let code = MaskedSwift(try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8))
+            let found = code.wordOffsets("ConfidenceChip")
+            guard !found.isEmpty else { continue }
+            let slots = code.wordOffsets("ChipHeading")
+                .compactMap { code.call(named: "ChipHeading", at: $0) }
+                .flatMap(\.labelledClosures).filter { $0.label == "chips" }.map(\.range)
+            chips += found.count
+            outside += found.filter { offset in !slots.contains { $0.contains(offset) } }.map { "\(path):\(code.line(at: $0))" }
+        }
+        // Anti-vacuity: six in each view on 2026-12-23.
+        #expect(chips >= 12, "read only \(chips) chips")
+        #expect(outside.isEmpty, "Give each a ChipHeading: its title first, and the chip under `chips:`. \(outside)")
     }
 }
 
