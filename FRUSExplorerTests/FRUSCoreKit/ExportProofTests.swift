@@ -159,8 +159,7 @@ struct ExportCorpusStatementTests {
             ArchivalAnalyticsExport.ranking(band: band, lens: .centralFileClasses, weight: .volumes,
                                             hiddenUmbrella: nil, unitsReached: 75, bandVolumeCount: 27,
                                             scopeLabel: "1961-63", counted: counted, locale: locale),
-            ArchivalAnalyticsExport.network(focusName: "Whitman File", measure: .sharedVolumes, drawn: 6,
-                                            aboveThreshold: 20, partnersTotal: 40, counted: counted, locale: locale),
+            ArchivalAnalyticsExport.network(.byCounts(drawn: 6, strong: 20, partners: 40), counted: counted, locale: locale),
             ArchivalAnalyticsExport.flows(title: "Flows", axisLabel: "Axis", data: flows, locale: locale),
             ArchivalAnalyticsExport.collectionTimeline(collectionName: "Whitman File", counted: counted,
                                                        locale: locale),
@@ -402,8 +401,7 @@ struct ArchivalCountedDayTests {
             (ranking(.centralFileClasses, .volumes), usage),
             (ranking(.namedCollections, .unprintedPointers), externalStamp),
             (ranking(.centralFileClasses, .unprintedPointers), externalStamp),
-            (ArchivalAnalyticsExport.network(focusName: "Whitman File", measure: .sharedVolumes, drawn: 6,
-                                             aboveThreshold: 20, partnersTotal: 40, counted: authorityCount,
+            (ArchivalAnalyticsExport.network(.byCounts(drawn: 6, strong: 20, partners: 40), counted: authorityCount,
                                              locale: host.locale), authorityStamp),
             (ArchivalAnalyticsExport.flows(title: "Flows", axisLabel: "Axis",
                                            data: ArchivalFlowsData.corpusWide(index: flowIndex, authority: authority),
@@ -482,8 +480,7 @@ struct ArchivalCountedDayTests {
         let statements = [
             ArchivalAnalyticsExport.ranking(band: band, lens: .namedCollections, weight: .volumes, hiddenUmbrella: nil,
                                             unitsReached: 753, bandVolumeCount: 120, locale: Self.host.locale),
-            ArchivalAnalyticsExport.network(focusName: "Whitman File", measure: .sharedVolumes, drawn: 6,
-                                            aboveThreshold: 20, partnersTotal: 40, locale: Self.host.locale),
+            ArchivalAnalyticsExport.network(.byCounts(drawn: 6, strong: 20, partners: 40), locale: Self.host.locale),
             ArchivalAnalyticsExport.flows(title: "Flows", axisLabel: "Axis", data: flows, locale: Self.host.locale),
             ArchivalAnalyticsExport.collectionTimeline(collectionName: "Whitman File", locale: Self.host.locale),
         ]
@@ -1496,10 +1493,7 @@ struct ExportProofTests {
                                                  measure: .sharedVolumes, minimumRelativeStrength: 0.25,
                                                  expansion: .collapsed)
         document.export("The network's CSV")
-        document.csv(ArchivalAnalyticsExport.network(
-            focusName: graph.focusLabel, measure: .sharedVolumes, drawn: graph.nodes.count,
-            aboveThreshold: graph.nodesAboveThreshold, partnersTotal: graph.partnersTotal,
-            counted: authorityCount, locale: ExportProof.locale))
+        document.csv(ArchivalAnalyticsExport.network(graph, counted: authorityCount, locale: ExportProof.locale))
 
         document.situation("6. The flows", ["The Flows mode across the series, both layers."])
         let handOffs = ArchivalAnalyticsExport.flows(

@@ -544,18 +544,6 @@ struct CountCopySiteTests {
         #expect(!source.contains("related.poolCut"), "the footer's format is back in the view")
     }
 
-    /// #1478: the Archival network dock read "1 of the 1 nodes above the current threshold are
-    /// drawn", ungrouped past 999. The owner's wording drops the verb, so only the noun agrees.
-    @Test("The Archival network dock says one node and groups both counts (#1478)")
-    @MainActor
-    func archivalNetworkDockSummary() {
-        #expect(ArchivalNetworkView.dockSummarySentence(drawn: 1, aboveThreshold: 1, strongest: "40%")
-                .hasPrefix("1 of the 1 node above the current threshold drawn. "))
-        let many = ArchivalNetworkView.dockSummarySentence(drawn: 1_204, aboveThreshold: 12_067, strongest: "40%")
-        #expect(many.hasPrefix("\(1_204.formatted()) of the \(Self.big) nodes above the current threshold drawn. "), "\(many)")
-        #expect(many.hasSuffix("of the strongest link here (40%)."), "\(many)")
-    }
-
     /// #1478: the semantic map's and Browse ▸ Clusters' era rows printed `String(Int)` — "3803" —
     /// under a headline that groups.
     @Test("A region's era rows are grouped like its headline (#1478)")
@@ -780,8 +768,8 @@ struct CountCopyWiringTests {
              declaration: "private func cloudFigureCaption(statement: AnalyticsProvenance, drawnTerms: Int) -> String",
              needle: "WordCloudAnalyticsExport.figureCaption(\n statement: statement, result: result, lens: lens, coverage: coverage,\n drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)"),
         Site(path: "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
-             declaration: "private func dockSummary(_ graph: ArchivalNetworkGraph) -> String",
-             needle: "Self.dockSummarySentence(drawn: graph.nodes.count,"),
+             declaration: "private func dockPlaceholder(_ graph: ArchivalNetworkGraph) -> some View",
+             needle: "Text(ArchivalCounts.networkSummary(graph))"),
         Site(path: "FRUSExplorer/App/SupportingViews.swift",
              declaration: "private var activeTask: ActiveTask?",
              needle: "StatusBarCopy.indexedSummary("),
@@ -789,15 +777,6 @@ struct CountCopyWiringTests {
              declaration: "private func statusBarMetaSummary(_ meta: VolumeMetadataDiscovered) -> String",
              needle: "StatusBarCopy.metaSummary(persons: meta.uniquePersonCount,"),
         // #1643's sites, each driven by `ArchivalOneCountTests`.
-        Site(path: "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
-             declaration: "private func dockSummary(_ graph: ArchivalNetworkGraph) -> String",
-             needle: "text += \" \" + ArchivalCounts.networkPartners(graph.partnersTotal)"),
-        Site(path: "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
-             declaration: "private func dockSummary(_ graph: ArchivalNetworkGraph) -> String",
-             needle: "if graph.isCapped {\n text += \" \" + ArchivalCounts.networkHeldBack(graph.withheldCount)"),
-        Site(path: "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
-             declaration: "private func dockSummary(_ graph: ArchivalNetworkGraph) -> String",
-             needle: "if graph.classNodeCount > 0 {\n text += \" \" + ArchivalCounts.networkClassSquares(graph.classNodeCount)"),
         Site(path: "FRUSExplorer/Browser/ArchivesBrowseView.swift",
              declaration: "private func classRow(_ row: ArchivesClassAxis.ClassRow,",
              needle: "Text(CountCopy.docs(row.documents))"),
@@ -985,35 +964,104 @@ struct RelatedDocumentsOffIndexCountTests {
 ///
 /// Version history:
 ///   1.0 — 2026-10-12: #1643 — initial implementation
+///   1.1 — 2026-12-23 (row L176, the owner's answer 834): the dock's sentences are one, `ArchivalCounts.networkSummary`, and
+///         the network's two other texts with a count, which a network with nothing to draw and a saved one have
 struct ArchivalOneCountTests {
 
     private static let us = Locale(identifier: "en_US")
 
     // MARK: The Network's dock
 
-    @Test("The legend says one square is a class, and several are classes")
-    func classSquares() {
-        #expect(ArchivalCounts.networkClassSquares(1, locale: Self.us)
-                == "The 1 square is a central-file class drawn from inside the Central Files record, which is hidden while it is shown.")
-        #expect(ArchivalCounts.networkClassSquares(3, locale: Self.us)
-                == "The 3 squares are central-file classes drawn from inside the Central Files record, which is hidden while they are shown.")
-        #expect(ArchivalCounts.networkClassSquares(1_204, locale: Self.us).hasPrefix("The 1,204 squares are "))
+    /// The dock counted "nodes above the current threshold", and never said what the strongest link is a share of (row L176,
+    /// the owner's answer 834). Every count of it agrees at one, which is what #1478 and #1643 were filed for.
+    @Test("The network's dock says what it draws, what distance shows, and what a link means")
+    func networkDock() {
+        let link = "A link means that the same volumes cite both, not that the same documents do."
+        #expect(ArchivalCounts.networkSummary(.byCounts(drawn: 18, strong: 38, partners: 511), locale: Self.us) == """
+            The graph draws 18 of the 38 partners whose link is strong enough to show, six circles at most for each custodian. \
+            Distance from the center shows link strength: of all the volumes that cite either collection, the share that cite \
+            both. The dashed rings mark three quarters, one half, and one quarter of the strongest link here (69%). In all, 511 \
+            collections share two or more volumes with this one. \(link)
+            """)
+        #expect(ArchivalCounts.networkSummary(.byCounts(drawn: 2, partners: 1_204, strongest: 1_326, measure: .sharedDocuments),
+                                              locale: Self.us) == """
+            The graph draws the 2 partners whose link is strong enough to show. Distance from the center shows link strength: for \
+            each volume that cites both collections, the app takes the smaller of their two document counts, and adds these up. \
+            The dashed rings mark three quarters, one half, and one quarter of the strongest link here (1,326). In all, 1,204 \
+            collections share two or more volumes with this one. \(link)
+            """)
+        let one = ArchivalCounts.networkSummary(.byCounts(drawn: 1, partners: 1), locale: Self.us)
+        #expect(one.hasPrefix("The graph draws the 1 partner whose link is strong enough to show. "), "\(one)")
+        #expect(one.contains(" In all, 1 collection shares two or more volumes with this one. "), "\(one)")
+        #expect(one.hasSuffix(link), "nothing about classes where the reader asked for none: \(one)")
     }
 
-    @Test("One partner is held back, and several are")
-    func heldBack() {
-        let tail = " held back so each custodian’s quadrant stays readable; every quadrant keeps its strongest members. Raising the threshold narrows the neighborhood rather than seeing more of it."
-        #expect(ArchivalCounts.networkHeldBack(1, locale: Self.us) == "1 more is" + tail)
-        #expect(ArchivalCounts.networkHeldBack(4, locale: Self.us) == "4 more are" + tail)
-        #expect(ArchivalCounts.networkHeldBack(1_204, locale: Self.us) == "1,204 more are" + tail)
+    @Test("The dock says what the squares are, and which classes had too weak a link to draw")
+    func networkDockClasses() {
+        func end(_ graph: ArchivalNetworkGraph) -> String {
+            ArchivalCounts.networkSummary(graph, locale: Self.us)
+                .components(separatedBy: "not that the same documents do.").last?.trimmingCharacters(in: .whitespaces) ?? ""
+        }
+        #expect(end(.byCounts(drawn: 6, classes: 5, partners: 40))
+                == "The 5 squares are classes of the Central Files, drawn in place of their circle, six at most.")
+        #expect(end(.byCounts(drawn: 6, classes: 1, partners: 40))
+                == "The 1 square is a class of the Central Files, drawn in place of their circle.")
+        #expect(end(.byCounts(drawn: 6, partners: 40, notDrawn: .decimalClasses))
+                == "No decimal class has a link strong enough to show.")
+        #expect(end(.byCounts(drawn: 6, partners: 40, notDrawn: .subjectNumeric))
+                == "No subject-numeric class has a link strong enough to show.")
+        // The numbers written in words are the graph's own.
+        #expect(ArchivalNetworkGraph.sectorCap == 6 && ArchivalNetworkGraph.classCap == 6, "six circles, and six squares")
+        #expect(ArchivalNetworkBuilder.minimumSharedVolumes == 2 && ArchivalNetworkBuilder.ringFractions == [0.75, 0.50, 0.25])
     }
 
-    @Test("One collection shares two or more volumes with the focus, and several share them")
-    func partners() {
-        let tail = " two or more volumes with this one. Links are volume-grain — the same volumes drew on both — which is not document-level affinity."
-        #expect(ArchivalCounts.networkPartners(1, locale: Self.us) == "1 collection shares" + tail)
-        #expect(ArchivalCounts.networkPartners(12, locale: Self.us) == "12 collections share" + tail)
-        #expect(ArchivalCounts.networkPartners(3_665, locale: Self.us) == "3,665 collections share" + tail)
+    /// It said that no other collection shares two or more volumes with the one chosen, of 524 collections that have partners
+    /// and no document matched to them, and to lower a slider that never helps (row L176, the owner's answer 834).
+    @Test("A network with nothing to draw says what is missing, and where to see its partners")
+    func networkWithNothingToDraw() {
+        func text(_ name: String, partners: Int, isMatched: Bool) -> String {
+            ArchivalCounts.networkNothingToDraw(
+                AuthorityCollectionRecord(id: "f", name: name, repository: nil, lotFileNorm: nil, volumeIds: ["v1", "v2"]),
+                partners: partners, isMatched: isMatched, locale: Self.us)
+        }
+        let how = "set **Link strength** to **Shared volumes**."
+        #expect(text("INR–NIE Files", partners: 260, isMatched: false) == "The app matched no document to INR–NIE Files, so it has no "
+            + "shared documents to count. To see the 260 collections cited in two or more of the same volumes, " + how)
+        #expect(text("INR–NIE Files", partners: 1, isMatched: false) == "The app matched no document to INR–NIE Files, so it has no "
+            + "shared documents to count. To see the 1 collection cited in two or more of the same volumes, " + how)
+        #expect(text("OSS-INR Intelligence Reports", partners: 52, isMatched: true) == "The app counts no shared documents between "
+            + "OSS-INR Intelligence Reports and the 52 collections cited in two or more of the same volumes. To see them, " + how)
+        #expect(text("OSS-INR Intelligence Reports", partners: 1, isMatched: true) == "The app counts no shared documents between "
+            + "OSS-INR Intelligence Reports and the 1 collection cited in two or more of the same volumes. To see it, " + how)
+        for isMatched in [true, false] {
+            #expect(text("Lot 66 D 199", partners: 0, isMatched: isMatched)
+                    == "No other collection is cited in two or more of the same volumes as Lot 66 D 199.")
+        }
+        // The names in bold are the menu's.
+        #expect(how.contains("**\(ArchivalEdgeMeasure.sharedVolumes.title)**"))
+    }
+
+    /// The table said that it lists "18 of the 38 units above the current threshold" (row L176, the owner's answer 834).
+    @Test("A saved network says which partners it lists, and how strong a link they needed")
+    func savedNetworkScope() {
+        func scope(_ graph: ArchivalNetworkGraph) -> String {
+            ArchivalAnalyticsExport.network(graph, locale: Self.us).extraCaveats.last ?? ""
+        }
+        #expect(scope(.byCounts(drawn: 18, strong: 38, partners: 511)) == "Scope: this table lists the 18 partners that the graph "
+            + "drew, six at most for each custodian. Of the 511 collections that share two or more volumes with Whitman File, 38 had "
+            + "a link at least 25% as strong as the strongest.")
+        #expect(scope(.byCounts(drawn: 2, partners: 511)) == "Scope: this table lists the 2 partners that the graph drew, which "
+            + "are all that had a link at least 25% as strong as the strongest. In all, 511 collections share two or more volumes "
+            + "with Whitman File.")
+        #expect(scope(.byCounts(drawn: 1, partners: 1)) == "Scope: this table lists the 1 partner that the graph drew, which is "
+            + "all that had a link at least 25% as strong as the strongest. In all, 1 collection shares two or more volumes with "
+            + "Whitman File.")
+        // A class is a partner, and none of the 511 collections, so 41 of them is not said.
+        #expect(scope(.byCounts(drawn: 22, classes: 5, strong: 41, partners: 511)) == "Scope: this table lists the 22 partners "
+            + "that the graph drew, six at most for each custodian and six at most of the Central Files’ classes. In all, 41 partners "
+            + "had a link at least 25% as strong as the strongest, and 511 collections share two or more volumes with Whitman File.")
+        let statement = ArchivalAnalyticsExport.network(.byCounts(drawn: 2, partners: 511), locale: Self.us)
+        #expect(statement.figureTitle == "Collections cited in the same volumes as Whitman File" && statement.axisLabel == "Collection")
     }
 
     // MARK: Browse ▸ Archives

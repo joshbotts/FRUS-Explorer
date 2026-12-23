@@ -3410,7 +3410,7 @@ pointers (unprinted-references) export did not do — those figures are parsed f
 footnotes, not source notes. Two contradictory methods statements in one file would leave the
 reader trusting the first, so the pointers exports swap the base out entirely.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | pointerBaseCaveat | lines: 830–831 | key: archival.export.caveat.base.pointers -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | pointerBaseCaveat | lines: 863–864 | key: archival.export.caveat.base.pointers -->
 
 These figures are parsed from the editorial footnotes of published FRUS documents, not from the source notes that record where those documents came from, and not from an archive’s catalog. They count references pointing at material the editors did not print. A reference is an annotation practice, so the figures describe how FRUS annotated its volumes rather than a relation between archives.
 
@@ -3487,7 +3487,7 @@ What is counted: citations, in the editors’ footnotes, to material in the clas
 
 #### Why an era can look empty
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 840–841 | key: archival.export.caveat.coverage -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 873–874 | key: archival.export.caveat.coverage -->
 
 Coverage is uneven by era. Through 1947, nine in ten source notes name a central-file class, and few name a collection. After 1976 almost none names a class, and about half name a presidential library. A short table usually means that the era’s source notes name the other kind.
 
@@ -3655,7 +3655,7 @@ A bar’s color shows its collection’s custodian, as the legend names them. *(
 
 <!-- END SOURCE: archival.plate.ranking.color -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.umbrellaLeftOut | lines: 240–241 | key: archival.plate.ranking.umbrella %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.umbrellaLeftOut | lines: 242–243 | key: archival.plate.ranking.umbrella %@ -->
 
 The ranking leaves out the Central Files cited without years, since a bar of %@ would flatten the scale. *(Said in the figure and on the screen when the ranking withholds the Central Files cited without years and their bar would be at least twice the longest one drawn; its %@ is their count. Anywhere else, §9.2’s sentence with the count alone stands in its place.)*
 
@@ -3727,29 +3727,83 @@ What a bar counts: the volumes in one coverage era whose front matter or documen
 
 ---
 
-#### Network — what a link means
-
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 679–680 | key: archival.export.caveat.network.grain -->
-
-What a link means: two collections are linked because the same volumes drew on both. Each document carries exactly one source note, so no document can cite two collections. The shared-documents measure takes, for each volume the two share, the smaller of their two document counts, and sums them. It does not count documents citing both. A blank Jointly supplied documents cell means the count is unknown, not zero: no document source note resolves to one of the two collections, or the document-usage index could not be loaded.
-
-<!-- END SOURCE: archival.export.caveat.network.grain -->
-
----
-
-#### Network — what the table lists
+#### Network — the table's name
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 684–693| keys: archival.export.caveat.network.scope.one, archival.export.caveat.network.scope.many, archival.export.caveat.network.partners.one, archival.export.caveat.network.partners.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.networkTitle | lines: 680–681 | key: archival.export.title.network.v2 %@ -->
 
-**One:** Scope: this table lists %2$@ of the %1$@ unit above the current threshold. %3$@ The graph draws at most six per custodian so each quadrant stays readable. This table lists exactly what the graph drew.
+Collections cited in the same volumes as %@
 
-**More:** Scope: this table lists %2$@ of the %1$@ units above the current threshold. %3$@ The graph draws at most six per custodian so each quadrant stays readable. This table lists exactly what the graph drew.
+<!-- END SOURCE: archival.export.title.network.v2 %@ -->
 
-**Its second sentence (`%3$@`), one / more:** In all, %@ collection shares two or more volumes with the focus. / In all, %@ collections share two or more volumes with the focus.
+---
 
-<!-- END SOURCE: archival.export.caveat.network -->
+#### Network — what a link means
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.network | lines: 671–672 | key: archival.export.caveat.network.link -->
+
+What a link means: the same volumes cite both collections. It does not mean that the same documents do, since FRUS Explorer counts each document under one collection. Shared documents takes, for each volume that cites both, the smaller of the two collections’ document counts, and adds these up. A blank cell means that the count is not known, because FRUS Explorer matched no document to one of the two, or could not read its counts.
+
+<!-- END SOURCE: archival.export.caveat.network.link -->
+
+---
+
+#### Network — what the table lists, where some partners are held back
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.networkScopeCaveat | lines: 726–727 | key: archival.export.caveat.network.scope.some %@ %@ %@ %@ %@ -->
+
+Scope: this table lists the %1$@ partners that the graph drew, six at most for each custodian. Of the %2$@ collections that share two or more volumes with %3$@, %4$@ had a link at least %5$@ as strong as the strongest. *(“Scope: this table lists the 18 partners that the graph drew, six at most for each custodian. Of the 511 collections that share two or more volumes with Whitman File, 38 had a link at least 25% as strong as the strongest.”)*
+
+<!-- END SOURCE: archival.export.caveat.network.scope.some %@ %@ %@ %@ %@ -->
+
+---
+
+#### Network — the same, with classes of the Central Files among them
+
+*A class is a partner, and is none of the collections counted in all.*
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.networkScopeCaveat | lines: 719–722 | keys: archival.export.caveat.network.scope.classes.one, archival.export.caveat.network.scope.classes.many -->
+
+**One:** Scope: this table lists the %2$@ partners that the graph drew, six at most for each custodian and six at most of the Central Files’ classes. In all, %3$@ partners had a link at least %4$@ as strong as the strongest, and %1$@ collection shares two or more volumes with %5$@.
+
+**More:** Scope: this table lists the %2$@ partners that the graph drew, six at most for each custodian and six at most of the Central Files’ classes. In all, %3$@ partners had a link at least %4$@ as strong as the strongest, and %1$@ collections share two or more volumes with %5$@. *(%1$@ is the collections in all, %2$@ the partners drawn, %3$@ those with a link that strong, %4$@ the share, and %5$@ the collection at the center.)*
+
+<!-- END SOURCE: archival.export.caveat.network.scope.classes.one/.many -->
+
+---
+
+#### Network — what the table lists, where it has them all
+
+*The next sentence follows it.*
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.networkScopeCaveat | lines: 702–705 | keys: archival.export.caveat.network.scope.all.one, archival.export.caveat.network.scope.all.many -->
+
+**One:** Scope: this table lists the %1$@ partner that the graph drew, which is all that had a link at least %2$@ as strong as the strongest.
+
+**More:** Scope: this table lists the %1$@ partners that the graph drew, which are all that had a link at least %2$@ as strong as the strongest.
+
+<!-- END SOURCE: archival.export.caveat.network.scope.all.one/.many -->
+
+---
+
+#### Network — how many collections share volumes with the one at the center
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.networkScopeCaveat | lines: 709–712 | keys: archival.export.caveat.network.inAll.one, archival.export.caveat.network.inAll.many -->
+
+**One:** In all, %1$@ collection shares two or more volumes with %2$@.
+
+**More:** In all, %1$@ collections share two or more volumes with %2$@.
+
+<!-- END SOURCE: archival.export.caveat.network.inAll.one/.many -->
 
 ---
 
@@ -3757,7 +3811,7 @@ What a link means: two collections are linked because the same volumes drew on b
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 737–738 | key: archival.export.caveat.flows.footnotes %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 770–771 | key: archival.export.caveat.flows.footnotes %@ -->
 
 Read this first: of these references, %@ are footnotes. A row describes how the editors annotated. While annotating material from one collection, they pointed the reader to material from another. It is not a relationship between the archives themselves.
 
@@ -3785,7 +3839,7 @@ Coverage: only %1$lld of the %2$lld volumes in the series contribute any of thes
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 751–754 | keys: archival.export.caveat.flows.coverage.v3.one, archival.export.caveat.flows.coverage.v3.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 784–787 | keys: archival.export.caveat.flows.coverage.v3.one, archival.export.caveat.flows.coverage.v3.many -->
 
 **One:** Coverage: of the %2$@ counted, %1$@ has a reference from one collection to another. Most volumes that cover the years before 1945 have none, because their source notes name no collection. The figures carry no document dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period.
 
@@ -3815,7 +3869,7 @@ Excluded: central-file classes. Between them the whole series carries %1$lld ref
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 741–742 | key: archival.export.caveat.flows.classes.v3 %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 774–775 | key: archival.export.caveat.flows.classes.v3 %@ %@ %@ -->
 
 Excluded: references from one central-file class to another. Across the %1$@ counted, they number %2$@ over %3$@ pairs, under two per pair. This table covers collections only. *(Interpolated with the volumes the flow index counted, in the count's own noun — “553 volumes” — then the references and the pairs, grouped — “28,092”, “15,079”.)*
 
@@ -3827,7 +3881,7 @@ Excluded: references from one central-file class to another. Across the %1$@ cou
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 769–772 | keys: archival.export.caveat.flows.sameUnit.one, archival.export.caveat.flows.sameUnit.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 802–805 | keys: archival.export.caveat.flows.sameUnit.one, archival.export.caveat.flows.sameUnit.many -->
 
 **One:** Excluded: %@ reference from one document in this collection to another. This table counts only references between collections.
 
@@ -3837,7 +3891,7 @@ Excluded: references from one central-file class to another. Across the %1$@ cou
 
 #### Flows, unprinted material — citations inside one collection
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.flows | lines: 762–765 | keys: archival.export.caveat.flows.sameUnit.unprinted.one, archival.export.caveat.flows.sameUnit.unprinted.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.flows | lines: 795–798 | keys: archival.export.caveat.flows.sameUnit.unprinted.one, archival.export.caveat.flows.sameUnit.unprinted.many -->
 
 **One:** Excluded: %@ citation to unprinted material in this collection itself. This table counts only citations from one collection to another.
 
@@ -3851,7 +3905,7 @@ Excluded: references from one central-file class to another. Across the %1$@ cou
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 724–725 | key: archival.export.caveat.flows.unprinted.claim %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 757–758 | key: archival.export.caveat.flows.unprinted.claim %@ %@ -->
 
 Read this first: each row counts citations, in the editors’ footnotes, to archival material FRUS did not print. A row says the editors, working on material from one collection, told the reader that something unprinted is in another. It is not a relationship between the archives and not a count of documents held anywhere. FRUS Explorer found %1$@ citations, and matched %2$@ of them to a known collection.
 
@@ -3879,7 +3933,7 @@ Scope: State Department central-file numbers (decimal and, from February 1963, S
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.unprintedScopeCaveat | lines: 797–798 | key: archival.export.caveat.flows.unprinted.scope.v3 -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.unprintedScopeCaveat | lines: 830–831 | key: archival.export.caveat.flows.unprinted.scope.v3 -->
 
 Scope: citations to State Department lot files and to collections in the presidential libraries, two ways of filing that emerged after 1945. Citations to central-file numbers are not in this table.
 
@@ -3891,7 +3945,7 @@ Scope: citations to State Department lot files and to collections in the preside
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 730–731 | key: archival.export.caveat.flows.unprinted.ibid %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 763–764 | key: archival.export.caveat.flows.unprinted.ibid %@ -->
 
 Method: of these citations, %@ come from an “Ibid.” that refers back to an archive named earlier. FRUS Explorer follows that back as a reader would, so the result is a reading, not a quotation.
 
@@ -3903,7 +3957,7 @@ Method: of these citations, %@ come from an “Ibid.” that refers back to an a
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.unprintedScopeCaveat | lines: 803–806 | keys: archival.export.caveat.flows.unprinted.volumes.one, archival.export.caveat.flows.unprinted.volumes.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.unprintedScopeCaveat | lines: 836–839 | keys: archival.export.caveat.flows.unprinted.volumes.one, archival.export.caveat.flows.unprinted.volumes.many -->
 
 **One:** Of the %2$@ counted, %1$@ has a citation that FRUS Explorer matched, and it covers %3$@ to %4$@.
 
@@ -3913,7 +3967,7 @@ Method: of these citations, %@ come from an “Ibid.” that refers back to an a
 
 #### The same, when it can’t tell the years
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.unprintedScopeCaveat | lines: 811–814 | keys: archival.export.caveat.flows.unprinted.volumes.undated.one, archival.export.caveat.flows.unprinted.volumes.undated.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.unprintedScopeCaveat | lines: 844–847 | keys: archival.export.caveat.flows.unprinted.volumes.undated.one, archival.export.caveat.flows.unprinted.volumes.undated.many -->
 
 **One:** Of the %2$@ counted, %1$@ has a citation that FRUS Explorer matched.
 
@@ -6162,7 +6216,7 @@ Find other FRUS documents drawn from the same archival source — lot file, cent
 
 <!-- END SOURCE: graph.contextMenu.archivalNeighbors.help -->
 
-#### Tooltip — Timeline arranges documents chronologically along a date…
+#### Tooltip — Timeline places each document at its date. Network places documents…
 <!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.filterToolbar | lines: 1596–1597 | key: graph.layout.help -->
 
 Timeline places each document at its date. Network places documents by their connections. Timeline is dimmed when too few documents have dates.

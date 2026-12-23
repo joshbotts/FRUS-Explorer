@@ -77,12 +77,12 @@ struct CountsOfOneTests {
         }
     }
 
-    @Test("The Archival network's shared-documents measure says 1 document jointly supplied")
+    @Test("The Archival network's shared-documents measure says 1 shared document")
     func sharedDocumentsAtOne() {
         #expect(ArchivalEdgeMeasure.sharedDocuments.detail(shared: 3, documents: 1)
-                == "1 document jointly supplied")
+                == "1 shared document")
         #expect(ArchivalEdgeMeasure.sharedDocuments.detail(shared: 3, documents: 2)
-                == "2 documents jointly supplied")
+                == "2 shared documents")
     }
 
     @Test("The cross-reference graph's cluster nodes tell VoiceOver 1 document")

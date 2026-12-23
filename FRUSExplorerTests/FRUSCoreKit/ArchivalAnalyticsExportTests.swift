@@ -132,8 +132,7 @@ struct ArchivalAnalyticsExportTests {
             ArchivalAnalyticsExport.collectionTimeline(collectionName: "C"),
             ArchivalAnalyticsExport.library(title: "T", axisLabel: "A", profile: profile(),
                                             indexedVolumes: .device(indexed: 5, of: 552)),
-            ArchivalAnalyticsExport.network(focusName: "F", measure: .sharedVolumes, drawn: 6,
-                                            aboveThreshold: 20, partnersTotal: 40),
+            ArchivalAnalyticsExport.network(.byCounts(focus: "F", drawn: 6, strong: 20, partners: 40)),
             ArchivalAnalyticsExport.flows(title: "T", axisLabel: "A", data: flowsData()),
         ]
         for statement in statements {

@@ -30,7 +30,8 @@ import Foundation
 ///         state a wedge can hold, out of `ArchivalNetworkView`, which had one for all of them
 ///   1.6 — 2026-12-23 (row L176, the owner's answer 834): the ranking's sentences say which volumes an era holds and how a
 ///         volume gets its era, name the page's own controls, and give a reason for the hidden Central Files only where it
-///         holds; the line of source notes, the group's list and the full list's words came here from the view
+///         holds; the line of source notes, the group's list and the full list's words came here from the view. And the
+///         Network's: `networkSummary`, in place of the dock's four separate sentences, and `networkNothingToDraw`
 public enum ArchivalCounts {
 
     /// "1 source note" / "59,973 source notes" — an era's denominator.
@@ -326,65 +327,113 @@ public enum ArchivalCounts {
 
     // MARK: The Network's dock (#1643)
 
-    /// The dock's sentence on what a link is: "12 collections share two or more volumes with this
-    /// one. …", and "1 collection shares …" at one.
+    /// What the Network's dock says while nothing is selected: how many partners the graph draws of those it could, what
+    /// distance and the rings mark, how many collections there are to link, what a link is, and what stands for the Central
+    /// Files (row L176, the owner's answer 834).
     ///
-    /// It set the count in a `%lld` before "collections share", so a focus with one partner read
-    /// "1 collections share", and a count past 999 was not grouped.
+    /// It spoke of nodes, a threshold, volume-grain links and affinity, and never said what the strongest link is a share
+    /// of. Each count agrees with its words at one (#1643).
+    ///
+    /// The numbers written in words are the graph's own: six circles for each custodian
+    /// (``ArchivalNetworkGraph/sectorCap``), six squares (``ArchivalNetworkGraph/classCap``), two volumes
+    /// (``ArchivalNetworkBuilder/minimumSharedVolumes``), and the rings' three shares
+    /// (``ArchivalNetworkBuilder/ringFractions``).
     ///
     /// - Parameters:
-    ///   - count: Collections that share two or more volumes with the focus.
-    ///   - locale: The locale that groups the count; the user's own unless a test passes one.
-    /// - Returns: The sentence.
-    public static func networkPartners(_ count: Int, locale: Locale = .autoupdatingCurrent) -> String {
-        CountCopy.phrase(
-            count,
-            one: String(localized: "archival.network.dock.grain.one",
-                        defaultValue: "%@ collection shares two or more volumes with this one. Links are volume-grain — the same volumes drew on both — which is not document-level affinity."),
-            many: String(localized: "archival.network.dock.grain.many",
-                         defaultValue: "%@ collections share two or more volumes with this one. Links are volume-grain — the same volumes drew on both — which is not document-level affinity."),
-            locale: locale)
+    ///   - graph: The whole graph, with a partner in it.
+    ///   - locale: The locale that writes the numbers, the reader's own by default.
+    /// - Returns: The dock's sentences.
+    public static func networkSummary(_ graph: ArchivalNetworkGraph, locale: Locale = .autoupdatingCurrent) -> String {
+        func number(_ count: Int) -> String { count.formatted(.number.locale(locale)) }
+        var sentences: [String] = []
+        // Counted over one population: the squares of the Central Files' classes are partners on both sides.
+        sentences.append(graph.isCapped
+            ? String(format: String(localized: "archival.network.dock.draws.some %@ %@",
+                                    defaultValue: "The graph draws %1$@ of the %2$@ partners whose link is strong enough to show, six circles at most for each custodian."),
+                     number(graph.nodes.count), number(graph.nodesAboveThreshold))
+            : CountCopy.phrase(graph.nodes.count,
+                               one: String(localized: "archival.network.dock.draws.all.one",
+                                           defaultValue: "The graph draws the %@ partner whose link is strong enough to show."),
+                               many: String(localized: "archival.network.dock.draws.all.many",
+                                            defaultValue: "The graph draws the %@ partners whose link is strong enough to show."),
+                               locale: locale))
+        let strongest: String
+        switch graph.measure {
+        case .sharedVolumes:
+            strongest = graph.strongestMeasureValue.formatted(.percent.precision(.fractionLength(0)).locale(locale))
+            sentences.append(String(localized: "archival.network.dock.distance.volumes",
+                                    defaultValue: "Distance from the center shows link strength: of all the volumes that cite either collection, the share that cite both."))
+        case .sharedDocuments:
+            strongest = number(Int(graph.strongestMeasureValue))
+            sentences.append(String(localized: "archival.network.dock.distance.documents",
+                                    defaultValue: "Distance from the center shows link strength: for each volume that cites both collections, the app takes the smaller of their two document counts, and adds these up."))
+        }
+        sentences.append(String(format: String(localized: "archival.network.dock.rings %@",
+                                               defaultValue: "The dashed rings mark three quarters, one half, and one quarter of the strongest link here (%@)."),
+                                strongest))
+        sentences.append(CountCopy.phrase(graph.partnersTotal,
+                                          one: String(localized: "archival.network.dock.partners.one",
+                                                      defaultValue: "In all, %@ collection shares two or more volumes with this one."),
+                                          many: String(localized: "archival.network.dock.partners.many",
+                                                       defaultValue: "In all, %@ collections share two or more volumes with this one."),
+                                          locale: locale))
+        sentences.append(String(localized: "archival.network.dock.link",
+                                defaultValue: "A link means that the same volumes cite both, not that the same documents do."))
+        if graph.classNodeCount > 0 {
+            sentences.append(CountCopy.phrase(graph.classNodeCount,
+                                              one: String(localized: "archival.network.dock.squares.one",
+                                                          defaultValue: "The %@ square is a class of the Central Files, drawn in place of their circle."),
+                                              many: String(localized: "archival.network.dock.squares.many",
+                                                           defaultValue: "The %@ squares are classes of the Central Files, drawn in place of their circle, six at most."),
+                                              locale: locale))
+        }
+        switch graph.expansionNotDrawn {
+        case .collapsed:
+            break
+        case .decimalClasses:
+            sentences.append(String(localized: "archival.network.dock.noClass.decimal",
+                                    defaultValue: "No decimal class has a link strong enough to show."))
+        case .subjectNumeric:
+            sentences.append(String(localized: "archival.network.dock.noClass.subjectNumeric",
+                                    defaultValue: "No subject-numeric class has a link strong enough to show."))
+        }
+        return sentences.joined(separator: " ")
     }
 
-    /// The dock's sentence on the six-per-custodian cap: "4 more are held back so each custodian’s
-    /// quadrant stays readable; …", and "1 more is held back …" at one.
+    /// Why the Network has nothing to draw around a collection, and where the reader sees its partners all the same
+    /// (row L176, the owner's answer 834). It carries Markdown, for the names of the page's menu and its choice.
     ///
-    /// "More" is no noun the count scan reads, so the sentence was never listed; its verb did not
-    /// agree at one all the same ("1 more are held back").
-    ///
-    /// - Parameters:
-    ///   - count: Partners above the threshold that the cap left undrawn.
-    ///   - locale: The locale that groups the count; the user's own unless a test passes one.
-    /// - Returns: The sentence.
-    public static func networkHeldBack(_ count: Int, locale: Locale = .autoupdatingCurrent) -> String {
-        CountCopy.phrase(
-            count,
-            one: String(localized: "archival.network.dock.capped.one",
-                        defaultValue: "%@ more is held back so each custodian’s quadrant stays readable; every quadrant keeps its strongest members. Raising the threshold narrows the neighborhood rather than seeing more of it."),
-            many: String(localized: "archival.network.dock.capped.many",
-                         defaultValue: "%@ more are held back so each custodian’s quadrant stays readable; every quadrant keeps its strongest members. Raising the threshold narrows the neighborhood rather than seeing more of it."),
-            locale: locale)
-    }
-
-    /// The dock's sentence on the class squares: "The 3 squares are central-file classes drawn
-    /// from inside the Central Files record, which is hidden while they are shown.", and "The 1
-    /// square is a central-file class …, which is hidden while it is shown." at one.
-    ///
-    /// The sentence #1643 was filed for: with one class drawn the legend read "The 1 squares are
-    /// central-file classes".
+    /// It said that no other collection shares two or more volumes with the one chosen, and to lower the threshold. For
+    /// INR–NIE Files 260 do, and what is missing is documents: the app matched none to those files. Lowering the slider
+    /// never helps, since it is a share of the strongest link, which always passes.
     ///
     /// - Parameters:
-    ///   - count: Class nodes drawn.
-    ///   - locale: The locale that groups the count; the user's own unless a test passes one.
-    /// - Returns: The sentence.
-    public static func networkClassSquares(_ count: Int, locale: Locale = .autoupdatingCurrent) -> String {
-        CountCopy.phrase(
-            count,
-            one: String(localized: "archival.network.dock.classes.one",
-                        defaultValue: "The %@ square is a central-file class drawn from inside the Central Files record, which is hidden while it is shown."),
-            many: String(localized: "archival.network.dock.classes.many",
-                         defaultValue: "The %@ squares are central-file classes drawn from inside the Central Files record, which is hidden while they are shown."),
-            locale: locale)
+    ///   - focus: The collection chosen.
+    ///   - partners: How many collections share two or more volumes with it (``ArchivalNetworkGraph/partnersTotal``).
+    ///   - isMatched: Whether the app matched a document to it (`CollectionUsageIndex.hasRow(forCollectionId:)`).
+    ///   - locale: The locale that groups the count, the reader's own by default.
+    /// - Returns: The sentences.
+    public static func networkNothingToDraw(_ focus: AuthorityCollectionRecord, partners: Int, isMatched: Bool,
+                                            locale: Locale = .autoupdatingCurrent) -> String {
+        guard partners > 0 else {
+            return String(format: String(localized: "archival.network.none.partners %@",
+                                         defaultValue: "No other collection is cited in two or more of the same volumes as %@."),
+                          ArchivalNetworkBuilder.sentenceName(focus.name, endsSentence: true))
+        }
+        let name = ArchivalNetworkBuilder.sentenceName(focus.name)
+        return isMatched
+            ? CountCopy.phrase(partners,
+                               one: String(localized: "archival.network.none.shared.one",
+                                           defaultValue: "The app counts no shared documents between %2$@ and the %1$@ collection cited in two or more of the same volumes. To see it, set **Link strength** to **Shared volumes**."),
+                               many: String(localized: "archival.network.none.shared.many",
+                                            defaultValue: "The app counts no shared documents between %2$@ and the %1$@ collections cited in two or more of the same volumes. To see them, set **Link strength** to **Shared volumes**."),
+                               then: [name], locale: locale)
+            : CountCopy.phrase(partners,
+                               one: String(localized: "archival.network.none.unmatched.one",
+                                           defaultValue: "The app matched no document to %2$@, so it has no shared documents to count. To see the %1$@ collection cited in two or more of the same volumes, set **Link strength** to **Shared volumes**."),
+                               many: String(localized: "archival.network.none.unmatched.many",
+                                            defaultValue: "The app matched no document to %2$@, so it has no shared documents to count. To see the %1$@ collections cited in two or more of the same volumes, set **Link strength** to **Shared volumes**."),
+                               then: [name], locale: locale)
     }
 
     /// The Network's card for a selected wedge (#825f): how many of the graph's partners its custodian holds, and which

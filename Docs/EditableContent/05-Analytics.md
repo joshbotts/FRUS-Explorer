@@ -4462,7 +4462,7 @@ Plot raw matching-document counts, or each period’s matches as a share of the 
 
 <!-- END SOURCE: analytics.normalize.help -->
 
-#### Tooltip — Overlay the out-degree distribution (how many citations…
+#### Tooltip — Show how many references documents make, beside how many they…
 <!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.distributionControls | lines: 871–872 | key: crossRefAnalytics.outDegree.help -->
 
 Show how many references documents make, beside how many they receive.
@@ -4486,14 +4486,14 @@ The app couldn’t count these references, because the search index didn’t ans
 
 <!-- END SOURCE: crossRefAnalytics.failed -->
 
-#### How many documents have each inbound-citation count — a few…
+#### Each bar counts the documents that receive that many references…
 <!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.distributionSection | lines: 1005–1006 | key: crossRefAnalytics.distribution.subtitle -->
 
 Each bar counts the documents that receive that many references. Documents that receive none aren’t shown. Turn on References made to compare how many references documents make.
 
 <!-- END SOURCE: crossRefAnalytics.distribution.subtitle -->
 
-#### Not enough cross-volume references are indexed to build a…
+#### The app found too few references between volumes to draw…
 <!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.matrixSection | lines: 1091–1092 | key: crossRefAnalytics.matrix.empty -->
 
 The app found too few references between volumes to draw this. Choose other years or another scope.
@@ -4512,21 +4512,21 @@ The search index is not available. Index at least one volume to build the citati
 
 <!-- END SOURCE: crossRefAnalytics.unavailable.detail -->
 
-#### Tooltip — Plot raw mention counts, or each person’s share of all…
+#### Tooltip — Plot how many dated documents tag each person, or each…
 <!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.comparisonControls | lines: 680–681 | key: personAnalytics.normalize.help -->
 
 Plot how many dated documents tag each person, or each person’s share of all dated documents in that period — so a growing corpus doesn’t masquerade as a rising person.
 
 <!-- END SOURCE: personAnalytics.normalize.help -->
 
-#### Top people by mentions in dated documents, \(…)–\(…). Select a…
+#### The people tagged in the most dated documents, \(…)–\(…). Select…
 <!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsCopy.swift | PersonAnalyticsCopy.rankingSubtitle | lines: 37–38 | key: personAnalytics.ranking.subtitle -->
 
 The people tagged in the most dated documents, \(String(years.lowerBound))–\(String(years.upperBound)). Select a person to compare them below.
 
 <!-- END SOURCE: personAnalytics.ranking.subtitle -->
 
-#### Empty state — No dated documents in this year range mention indexed…
+#### Empty state — No document from these years has a person tagged in…
 <!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.rankingSection | lines: 739–740 | key: personAnalytics.ranking.empty.detail -->
 
 No document from these years has a person tagged in the volumes you’ve indexed. The editors tagged people in few volumes for the years before 1952. Choose other years above the chart.
@@ -4572,7 +4572,7 @@ Search for a person above to center the network on them.
 
 <!-- END SOURCE: personAnalytics.search.cap.one/.many -->
 
-#### Counts mentions in dated documents only; mentions in…
+#### Counts the dated documents in which each person is tagged…
 <!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.trajectoryCaption | lines: 1301–1302 | key: personAnalytics.comparison.caption -->
 
 Counts the dated documents in which each person is tagged. A document counts once, however often it names them. Undated documents cannot be placed on the year axis.
@@ -4589,7 +4589,7 @@ The editors tagged people in few volumes for the years before 1952, so people fr
 
 <!-- END SOURCE: personAnalytics.sparseTagging -->
 
-#### Tooltip — Switch between the trends dashboard (rankings…
+#### Tooltip — Show charts of people over time, or a network of…
 <!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.toolbarContent | lines: 1325–1326 | key: personAnalytics.mode.help -->
 
 Show charts of people over time, or a network of people named in the same documents.
@@ -4628,7 +4628,7 @@ Click to see how many documents name both people. Right-click for more.
 
 <!-- END SOURCE: personCoMention.node.help -->
 
-#### Showing the top \(…) co-mentioned people (of \(…)+) by…
+#### These are the 24 people who share the most documents with…
 <!-- SOURCE: FRUSCoreKit/Analytics/PersonCoMentionNetwork.swift | PersonCoMentionNetwork.capDisclosure | lines: 166–169 | keys: personCoMention.cap.disclosed.one, personCoMention.cap.disclosed.many -->
 
 *Shown only when the cap bites, so it always says 24. The app asks for one person past the 24 it draws, so it can say that there are more, but not how many.*
@@ -4639,7 +4639,7 @@ Click to see how many documents name both people. Right-click for more.
 
 <!-- END SOURCE: personCoMention.cap.disclosed.one/.many -->
 
-#### Showing all \(…) co-mentioned people, sized by shared…
+#### These are all \(…) people who share a document with the…
 <!-- SOURCE: FRUSExplorer/Analytics/PersonCoMentionGraphView.swift | PersonCoMentionGraphView.legendBar | lines: 1150–1153 | keys: personCoMention.cap.all.one, personCoMention.cap.all.many -->
 
 **One:** One person shares a document with the focus person. A thicker line means more documents that name both people.
@@ -4680,7 +4680,7 @@ No nearest documents yet. The vectors for this volume may still be downloading �
 
 <!-- END SOURCE: semanticMap.nearest.none -->
 
-#### Everything you enclosed is outside the current scope. Widen…
+#### Everything you drew around is outside the current scope. Widen…
 <!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.lassoCard | lines: 3321–3325 | key: semanticMap.lasso.emptyInScope.detail -->
 
 Everything you drew around is outside the current scope. Widen the scope, or draw around the colored documents.

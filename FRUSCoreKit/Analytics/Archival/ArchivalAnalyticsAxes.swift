@@ -88,8 +88,8 @@ public enum ArchivalEdgeMeasure: String, CaseIterable, Identifiable, Sendable {
     /// coefficient this cannot be won by being small, because a partner's own breadth is in the
     /// denominator.
     case sharedVolumes
-    /// Documents the two collections jointly supplied to the volumes they share — for each
-    /// shared volume, the smaller of the two contributions, summed. Needs the usage index.
+    /// The two collections' shared documents: for each volume that cites both, the smaller of their two document counts,
+    /// summed. No document is counted for both. Needs the usage index.
     case sharedDocuments
 
     public var id: String { rawValue }
@@ -116,7 +116,7 @@ public enum ArchivalEdgeMeasure: String, CaseIterable, Identifiable, Sendable {
     /// - Parameters:
     ///   - shared: Volumes citing both.
     ///   - documents: The joint document count, `nil` when it is unknown because one side has no
-    ///     usage row (#1467) — worded as not counted, never as zero.
+    ///     usage row (#1467) — worded as not known, never as zero.
     public func detail(shared: Int, documents: Int?) -> String {
         switch self {
         case .sharedVolumes:
@@ -128,13 +128,13 @@ public enum ArchivalEdgeMeasure: String, CaseIterable, Identifiable, Sendable {
         case .sharedDocuments:
             guard let documents else {
                 return String(localized: "archival.measure.detail.documents.uncounted",
-                              defaultValue: "jointly supplied documents not counted")
+                              defaultValue: "shared documents not known")
             }
             return CountCopy.phrase(documents,
                                     one: String(localized: "archival.measure.detail.documents.one",
-                                                defaultValue: "%@ document jointly supplied"),
+                                                defaultValue: "%@ shared document"),
                                     many: String(localized: "archival.measure.detail.documents.many",
-                                                 defaultValue: "%@ documents jointly supplied"))
+                                                 defaultValue: "%@ shared documents"))
         }
     }
 }
@@ -155,6 +155,7 @@ public enum ArchivalEdgeMeasure: String, CaseIterable, Identifiable, Sendable {
 /// Version history:
 ///   1.0 — Session 2026-08-09: #765 stage 2
 ///   1.1 — 2026-11-12 (FRUS Explorer Light, S24c): moved into FRUSCoreKit, public
+///   1.2 — 2026-12-23 (row L176, the owner's answer 834): "Subject-numeric classes", where the menu said families
 public enum ArchivalUmbrellaExpansion: String, CaseIterable, Identifiable, Sendable {
     /// One `Central Files` node, like any other collection.
     case collapsed
@@ -181,10 +182,10 @@ public enum ArchivalUmbrellaExpansion: String, CaseIterable, Identifiable, Senda
             return String(localized: "archival.umbrella.decimal",
                           defaultValue: "Decimal classes")
         case .subjectNumeric:
-            // #838(5): "families", matching the rows themselves ("Inside these families",
-            // "%lld in family"). The control named one thing and the content another.
+            // Classes, as the decimal ones beside them are, and as the ranking calls both (row L176, the owner's answer 834).
+            // They were "families" (#838) while the ranking's list was headed "Inside These Families".
             return String(localized: "archival.umbrella.subjectNumeric",
-                          defaultValue: "Subject-numeric families")
+                          defaultValue: "Subject-numeric classes")
         }
     }
 }

@@ -189,6 +189,19 @@ struct EmbeddedMarkdownLinkTests {
         "archival.ranking.empty": (
             "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
             #"Text(AttributedString(markdownBody: String(localized: "archival.ranking.empty""#),
+        // A network with nothing to draw names the page's menu and the choice that shows its partners.
+        "archival.network.none.unmatched.one": (
+            "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
+            "Text(AttributedString(markdownBody: ArchivalCounts.networkNothingToDraw("),
+        "archival.network.none.unmatched.many": (
+            "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
+            "Text(AttributedString(markdownBody: ArchivalCounts.networkNothingToDraw("),
+        "archival.network.none.shared.one": (
+            "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
+            "Text(AttributedString(markdownBody: ArchivalCounts.networkNothingToDraw("),
+        "archival.network.none.shared.many": (
+            "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
+            "Text(AttributedString(markdownBody: ArchivalCounts.networkNothingToDraw("),
         "archival.info.umbrella.detail.v4": (
             "FRUSExplorer/Theme/FRUSTheme.swift", "Text(AttributedString(markdownBody: item.detail))"),
         "archival.info.flows.scope.detail": (

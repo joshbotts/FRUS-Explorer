@@ -642,58 +642,91 @@ public enum ArchivalAnalyticsExport {
     /// - Parameters:
     ///   - counted: The authority's count and day (`CollectionAuthorityIndex.seriesCount(countedWith:)`), row L118,
     ///     answer 260. The table writes both measures, the volumes two collections share in the authority's lists and
-    ///     the documents they jointly supplied from the usage index's, and the authority has a count only when it was
+    ///     their shared documents from the usage index's, and the authority has a count only when it was
     ///     counted on the usage index's day, so the one count covers both columns.
     ///   - locale: The locale the count and the day are written in, the reader's own by default.
-    public static func network(focusName: String, measure: ArchivalEdgeMeasure, drawn: Int,
-                               aboveThreshold: Int, partnersTotal: Int,
-                               counted: AnalyticsProvenance.SeriesCount? = nil,
+    public static func network(_ graph: ArchivalNetworkGraph, counted: AnalyticsProvenance.SeriesCount? = nil,
                                locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
-        network(focusName: focusName, measure: measure, drawn: drawn, aboveThreshold: aboveThreshold,
-                partnersTotal: partnersTotal, counted: counted, place: .device, locale: locale)
+        network(graph, counted: counted, place: .device, locale: locale)
     }
 
     /// The network's statement where the host's volumes are (#2197): on a server, as the web edition's are, its corpus line says that
     /// its figures do not come from the volumes this server has indexed. The rest of the statement is the device's.
     /// `.device` gives the device's statement, as the form without a place does.
-    public static func network(focusName: String, measure: ArchivalEdgeMeasure, drawn: Int,
-                               aboveThreshold: Int, partnersTotal: Int,
-                               counted: AnalyticsProvenance.SeriesCount? = nil,
-                               place: LibraryPlace,
-                               locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
+    public static func network(_ graph: ArchivalNetworkGraph, counted: AnalyticsProvenance.SeriesCount? = nil,
+                               place: LibraryPlace, locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         AnalyticsProvenance(
-            figureTitle: String(format: String(localized: "archival.export.title.network %@",
-                                               defaultValue: "Co-cited with %@"),
-                                focusName),
-            axisLabel: measure.title,
+            figureTitle: networkTitle(graph),
+            axisLabel: collectionAxis,
             scopeLabel: nil,
             // Unread: the corpus statement replaces the caveat that printed it (row L118).
             indexedVolumeCount: 0,
             yearRange: nil,
             appliesDocumentDating: false,
             valueMode: nil,
-            countingUnit: measure.title,
+            countingUnit: graph.measure.title,
             corpusStatement: corpusStatement(counted: counted, place: place, locale: locale),
             extraCaveats: [
                 baseCaveat,
-                String(localized: "archival.export.caveat.network.grain",
-                       defaultValue: "What a link means: two collections are linked because the same volumes drew on both. Each document carries exactly one source note, so no document can cite two collections. The shared-documents measure takes, for each volume the two share, the smaller of their two document counts, and sums them. It does not count documents citing both. A blank Jointly supplied documents cell means the count is unknown, not zero: no document source note resolves to one of the two collections, or the document-usage index could not be loaded."),
-                // Row L139 (the owner's answer 668): each count agrees with its own words, so one partner "shares".
-                CountCopy.phrase(
-                    aboveThreshold,
-                    one: String(localized: "archival.export.caveat.network.scope.one",
-                                defaultValue: "Scope: this table lists %2$@ of the %1$@ unit above the current threshold. %3$@ The graph draws at most six per custodian so each quadrant stays readable. This table lists exactly what the graph drew."),
-                    many: String(localized: "archival.export.caveat.network.scope.many",
-                                 defaultValue: "Scope: this table lists %2$@ of the %1$@ units above the current threshold. %3$@ The graph draws at most six per custodian so each quadrant stays readable. This table lists exactly what the graph drew."),
-                    then: [drawn.formatted(.number.locale(locale)),
-                           CountCopy.phrase(partnersTotal,
-                                            one: String(localized: "archival.export.caveat.network.partners.one",
-                                                        defaultValue: "In all, %@ collection shares two or more volumes with the focus."),
-                                            many: String(localized: "archival.export.caveat.network.partners.many",
-                                                         defaultValue: "In all, %@ collections share two or more volumes with the focus."),
-                                            locale: locale)],
-                    locale: locale),
+                String(localized: "archival.export.caveat.network.link",
+                       defaultValue: "What a link means: the same volumes cite both collections. It does not mean that the same documents do, since FRUS Explorer counts each document under one collection. Shared documents takes, for each volume that cites both, the smaller of the two collections’ document counts, and adds these up. A blank cell means that the count is not known, because FRUS Explorer matched no document to one of the two, or could not read its counts."),
+                networkScopeCaveat(graph, locale: locale),
             ])
+    }
+
+    /// The network's table by name, over the file and in its statement alike. It names the focus by its label, which gives
+    /// its repository when a partner has the same name (#1437).
+    public static func networkTitle(_ graph: ArchivalNetworkGraph) -> String {
+        String(format: String(localized: "archival.export.title.network.v2 %@",
+                              defaultValue: "Collections cited in the same volumes as %@"), graph.focusLabel)
+    }
+
+    /// What a saved network lists: the partners the graph drew, how strong a link they needed, and how many collections
+    /// share volumes with the one at its center (row L176, the owner's answer 834).
+    ///
+    /// The classes of the Central Files are partners when the graph draws them in place of the circle, and are none of the
+    /// collections counted in all, so a table with a class in it counts the two apart.
+    ///
+    /// - Parameters:
+    ///   - graph: The graph, whose partners are the table's rows.
+    ///   - locale: The locale the numbers are written in.
+    /// - Returns: The line.
+    private static func networkScopeCaveat(_ graph: ArchivalNetworkGraph, locale: Locale) -> String {
+        func number(_ count: Int) -> String { count.formatted(.number.locale(locale)) }
+        let share = graph.minimumRelativeStrength.formatted(.percent.precision(.fractionLength(0)).locale(locale))
+        let drawn = graph.nodes.count
+        let nameAtTheEnd = ArchivalNetworkBuilder.sentenceName(graph.focusLabel, endsSentence: true)
+        guard graph.isCapped else {
+            let lists = CountCopy.phrase(
+                drawn,
+                one: String(localized: "archival.export.caveat.network.scope.all.one",
+                            defaultValue: "Scope: this table lists the %1$@ partner that the graph drew, which is all that had a link at least %2$@ as strong as the strongest."),
+                many: String(localized: "archival.export.caveat.network.scope.all.many",
+                             defaultValue: "Scope: this table lists the %1$@ partners that the graph drew, which are all that had a link at least %2$@ as strong as the strongest."),
+                then: [share], locale: locale)
+            let inAll = CountCopy.phrase(
+                graph.partnersTotal,
+                one: String(localized: "archival.export.caveat.network.inAll.one",
+                            defaultValue: "In all, %1$@ collection shares two or more volumes with %2$@."),
+                many: String(localized: "archival.export.caveat.network.inAll.many",
+                             defaultValue: "In all, %1$@ collections share two or more volumes with %2$@."),
+                then: [nameAtTheEnd], locale: locale)
+            return "\(lists) \(inAll)"
+        }
+        guard graph.classNodeCount == 0 else {
+            return CountCopy.phrase(
+                graph.partnersTotal,
+                one: String(localized: "archival.export.caveat.network.scope.classes.one",
+                            defaultValue: "Scope: this table lists the %2$@ partners that the graph drew, six at most for each custodian and six at most of the Central Files’ classes. In all, %3$@ partners had a link at least %4$@ as strong as the strongest, and %1$@ collection shares two or more volumes with %5$@."),
+                many: String(localized: "archival.export.caveat.network.scope.classes.many",
+                             defaultValue: "Scope: this table lists the %2$@ partners that the graph drew, six at most for each custodian and six at most of the Central Files’ classes. In all, %3$@ partners had a link at least %4$@ as strong as the strongest, and %1$@ collections share two or more volumes with %5$@."),
+                then: [number(drawn), number(graph.nodesAboveThreshold), share, nameAtTheEnd], locale: locale)
+        }
+        return String(format: String(
+            localized: "archival.export.caveat.network.scope.some %@ %@ %@ %@ %@",
+            defaultValue: "Scope: this table lists the %1$@ partners that the graph drew, six at most for each custodian. Of the %2$@ collections that share two or more volumes with %3$@, %4$@ had a link at least %5$@ as strong as the strongest."),
+            number(drawn), number(graph.partnersTotal), ArchivalNetworkBuilder.sentenceName(graph.focusLabel),
+            number(graph.nodesAboveThreshold), share)
     }
 
     /// The Flows mode's statement — the one that owes the footnote sentence.

@@ -87,7 +87,7 @@ Loading collections…
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 194–194 | key: archival.ranking.caption.v2.many %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 195–195 | key: archival.ranking.caption.v2.many %@ %@ %@ -->
 
 The %1$@ for %2$@ draw on %3$@. *(“The 122 volumes for 1948–1960 draw on 698 collections.” %1$@ is the volumes with their noun, %2$@ the era, “1947 or earlier” for the first, and %3$@ what they reach: “698 collections”, “3,643 classes”. The next two sentences follow it. Row L176 (your answer 834).)*
 
@@ -95,7 +95,7 @@ The %1$@ for %2$@ draw on %3$@. *(“The 122 volumes for 1948–1960 draw on 698
 
 #### Ranking caption, for one volume
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 192–192 | key: archival.ranking.caption.v2.one %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 193–193 | key: archival.ranking.caption.v2.one %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 The %1$@ for %2$@ draws on %3$@.
 
@@ -105,7 +105,7 @@ The %1$@ for %2$@ draws on %3$@.
 
 *The caption’s second sentence. 74 of the 553 volumes have documents from more than one of these eras.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 199–200 | key: archival.ranking.caption.era.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 201–202 | key: archival.ranking.caption.era.many | shared: iOS+macOS (single edit point) -->
 
 Each volume counts in one era, by the middle year it covers.
 
@@ -113,7 +113,7 @@ Each volume counts in one era, by the middle year it covers.
 
 #### The same, for one volume
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 197–198 | key: archival.ranking.caption.era.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 199–200 | key: archival.ranking.caption.era.one | shared: iOS+macOS (single edit point) -->
 
 It counts in this era by the middle year it covers.
 
@@ -123,7 +123,7 @@ It counts in this era by the middle year it covers.
 
 *The last sentence, and only when the chart ranks collections: a class’s bars are all one color.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 202–203 | key: archival.ranking.caption.colors | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 204–205 | key: archival.ranking.caption.colors | shared: iOS+macOS (single edit point) -->
 
 Bars are colored by who holds the records.
 
@@ -133,7 +133,7 @@ Bars are colored by who holds the records.
 
 *“The volumes for 1948–1960 have 59,736 source notes.” The sentence on the bars follows it when the chart counts documents.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.sourceNoteLine | lines: 112–115 | keys: archival.ranking.notes.one %@ %@ %@, archival.ranking.notes.many %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.sourceNoteLine | lines: 114–117 | keys: archival.ranking.notes.one %@ %@ %@, archival.ranking.notes.many %@ %@ | shared: iOS+macOS (single edit point) -->
 
 **One:** The %1$@ volume for %2$@ has %3$@.
 
@@ -143,7 +143,7 @@ Bars are colored by who holds the records.
 
 #### The same, in a scope
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.sourceNoteLine | lines: 104–108 | keys: archival.ranking.notes.scoped.one %@ %@ %@ %@, archival.ranking.notes.scoped.many %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.sourceNoteLine | lines: 106–110 | keys: archival.ranking.notes.scoped.one %@ %@ %@ %@, archival.ranking.notes.scoped.many %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 **One:** In “%1$@”, the %2$@ volume for %3$@ has %4$@.
 
@@ -153,7 +153,7 @@ Bars are colored by who holds the records.
 
 #### What the bars account for
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.sourceNoteLine | lines: 120–123 | keys: archival.ranking.notes.bars.one, archival.ranking.notes.bars.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.sourceNoteLine | lines: 122–125 | keys: archival.ranking.notes.bars.one, archival.ranking.notes.bars.many | shared: iOS+macOS (single edit point) -->
 
 **One:** The %1$@ bar below accounts for %2$@ of them.
 
@@ -179,7 +179,7 @@ Select a bar, or a row in the full list, to see that file number’s documents. 
 
 <!-- END SOURCE: archival.ranking.drillIn.classes -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.showAll | lines: 300–301 | keys: archival.allUnits.button.v2.one %@, archival.allUnits.button.v2.many %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.showAll | lines: 301–302 | keys: archival.allUnits.button.v2.one %@, archival.allUnits.button.v2.many %@ -->
 
 **One:** Show the %@ in this era *(“Show the 1 collection in this era”.)*
 
@@ -233,7 +233,7 @@ Archival locations are parsed from the source note on each published document, n
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.umbrellaLeftOut | lines: 254–257 | keys: archival.ranking.umbrella.counted.one %@, archival.ranking.umbrella.counted.many %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.umbrellaLeftOut | lines: 256–259 | keys: archival.ranking.umbrella.counted.one %@, archival.ranking.umbrella.counted.many %@ -->
 
 **One:** The ranking leaves out the Central Files cited without years, which %@ names.
 
@@ -243,7 +243,7 @@ Archival locations are parsed from the source note on each published document, n
 
 #### The same, when the chart counts volumes
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.umbrellaLeftOut | lines: 247–250 | keys: archival.ranking.umbrella.volumes.one, archival.ranking.umbrella.volumes.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.umbrellaLeftOut | lines: 249–252 | keys: archival.ranking.umbrella.volumes.one, archival.ranking.umbrella.volumes.many | shared: iOS+macOS (single edit point) -->
 
 **One:** The ranking leaves out the Central Files cited without years, which %@ of these volumes names.
 
@@ -255,7 +255,7 @@ Archival locations are parsed from the source note on each published document, n
 
 *The screen’s second sentence. The figure doesn’t have it.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.umbrellaCaveat | lines: 266–267 | key: archival.ranking.umbrella.include | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.umbrellaCaveat | lines: 268–269 | key: archival.ranking.umbrella.include | shared: iOS+macOS (single edit point) -->
 
 To include them, set **Central Files** to **Shown**.
 
@@ -267,7 +267,7 @@ To include them, set **Central Files** to **Shown**.
 
 #### Before a collection is chosen — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 927–928 | key: archival.network.empty.title -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 877–878 | key: archival.network.empty.title -->
 
 Choose a Collection
 
@@ -277,176 +277,309 @@ Choose a Collection
 
 #### Before a collection is chosen — detail
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 930–931 | key: archival.network.empty.detail -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 880–881 | key: archival.network.empty.detail -->
 
 Pick a collection to see which other bodies of records the same volumes drew on.
 
 <!-- END SOURCE: archival.network.empty.detail -->
 
+#### The list to choose a focus from — where it stops
+
+*The last line, where the list was cut: at 200 collections, out of 1,559.*
+
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.focusPicker | lines: 933–934 | key: archival.network.picker.stops | shared: iOS+macOS (single edit point) -->
+
+The list stops at 200 collections, the ones that the most volumes cite. To find another, search for its name.
+
+<!-- END SOURCE: archival.network.picker.stops -->
+
 ---
 
-#### Nothing co-cited — title
+#### Nothing to draw — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 935–936 | key: archival.network.none.title -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.emptyState | lines: 886–887 | key: archival.network.none.title -->
 
-No Co-Cited Collections
+No Links to Show
 
 <!-- END SOURCE: archival.network.none.title -->
 
 ---
 
-#### Nothing co-cited — detail
+#### Nothing to draw — the app matched no document to the collection
+
+*With **Link strength** set to **Shared documents**. 524 of the 1,559 collections you can choose are like this.*
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 939–940 | key: archival.network.none.detail.v2 %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkNothingToDraw | lines: 432–435 | keys: archival.network.none.unmatched.one, archival.network.none.unmatched.many -->
 
-No other collection shares two or more volumes with %1$@ above the current threshold. %2$@
+**One:** The app matched no document to %2$@, so it has no shared documents to count. To see the %1$@ collection cited in two or more of the same volumes, set **Link strength** to **Shared volumes**.
 
-<!-- END SOURCE: archival.network.none.detail.v2 %@ %@ -->
+**More:** The app matched no document to %2$@, so it has no shared documents to count. To see the %1$@ collections cited in two or more of the same volumes, set **Link strength** to **Shared volumes**. *(“The app matched no document to INR–NIE Files, so it has no shared documents to count. To see the 260 collections…”)*
 
----
-
-#### Nothing co-cited — what to try
-
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 945–946 | key: archival.network.none.floor -->
-
-The threshold is already at its lowest, so this collection simply shares no volumes with another — choose a more widely cited one.
-
-<!-- END SOURCE: archival.network.none.floor -->
+<!-- END SOURCE: archival.network.none.unmatched.one/.many -->
 
 ---
 
-#### The info dock, before a node is selected
+#### Nothing to draw — it matched some, and counts none as shared
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 842–843 | key: archival.network.dock.title -->
+*The same setting. Four collections are like this.*
 
-Select a node to see the link
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkNothingToDraw | lines: 426–429 | keys: archival.network.none.shared.one, archival.network.none.shared.many -->
+
+**One:** The app counts no shared documents between %2$@ and the %1$@ collection cited in two or more of the same volumes. To see it, set **Link strength** to **Shared volumes**.
+
+**More:** The app counts no shared documents between %2$@ and the %1$@ collections cited in two or more of the same volumes. To see them, set **Link strength** to **Shared volumes**. *(“…between OSS-INR Intelligence Reports and the 52 collections…”)*
+
+<!-- END SOURCE: archival.network.none.shared.one/.many -->
+
+---
+
+#### Nothing to draw — no other collection shares two volumes with it
+
+*With either setting. 16 collections are like this.*
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkNothingToDraw | lines: 419–420 | key: archival.network.none.partners %@ -->
+
+No other collection is cited in two or more of the same volumes as %@. *(“…as Lot 66 D 199.”)*
+
+<!-- END SOURCE: archival.network.none.partners %@ -->
+
+---
+
+#### The info dock, with nothing selected
+
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 844–845 | key: archival.network.dock.title -->
+
+Select a circle or a square to see its link
 
 <!-- END SOURCE: archival.network.dock.title -->
 
 ---
 
-#### The info dock — what the rings mean
+#### The info dock — how many partners it draws, where some are held back
+
+*The dock’s sentences follow one another in this order, as one paragraph.*
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- #1478 (2026-09-30): your wording drops the verb, so it reads right at one; the counts now come
-     grouped. %1$@ is the number drawn ("1,204"); %2$@ is the count with its noun, from the two forms
-     below ("1 node", "3,665 nodes"); %3$@ is the strongest link. -->
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.dockSummarySentence | lines: 880–881 | key: archival.network.dock.summary.v3 %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 351–352 | key: archival.network.dock.draws.some %@ %@ -->
 
-%1$@ of the %2$@ above the current threshold drawn. Distance from the center shows link strength. The dashed rings mark three quarters, one half, and one quarter of the strongest link here (%3$@).
+The graph draws %1$@ of the %2$@ partners whose link is strong enough to show, six circles at most for each custodian. *(“The graph draws 18 of the 38 partners whose link is strong enough to show, six circles at most for each custodian.”)*
 
-<!-- END SOURCE: archival.network.dock.summary.v3 %@ %@ %@ -->
+<!-- END SOURCE: archival.network.dock.draws.some %@ %@ -->
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.dockSummarySentence | key: archival.network.dock.nodes.one -->
+---
 
-%@ node
+#### The info dock — how many partners it draws, where it draws them all
 
-<!-- END SOURCE: archival.network.dock.nodes.one -->
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.dockSummarySentence | key: archival.network.dock.nodes.many -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 355–358 | keys: archival.network.dock.draws.all.one, archival.network.dock.draws.all.many -->
 
-%@ nodes
+**One:** The graph draws the %@ partner whose link is strong enough to show.
 
-<!-- END SOURCE: archival.network.dock.nodes.many -->
+**More:** The graph draws the %@ partners whose link is strong enough to show.
+
+<!-- END SOURCE: archival.network.dock.draws.all.one/.many -->
+
+---
+
+#### The info dock — what distance shows, with shared volumes
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 364–365 | key: archival.network.dock.distance.volumes -->
+
+Distance from the center shows link strength: of all the volumes that cite either collection, the share that cite both.
+
+<!-- END SOURCE: archival.network.dock.distance.volumes -->
+
+---
+
+#### The info dock — what distance shows, with shared documents
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 368–369 | key: archival.network.dock.distance.documents -->
+
+Distance from the center shows link strength: for each volume that cites both collections, the app takes the smaller of their two document counts, and adds these up.
+
+<!-- END SOURCE: archival.network.dock.distance.documents -->
+
+---
+
+#### The info dock — what the rings mark
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 371–372 | key: archival.network.dock.rings %@ -->
+
+The dashed rings mark three quarters, one half, and one quarter of the strongest link here (%@). *(%@ is the strongest link: “69%” with shared volumes, “1,326” with shared documents.)*
+
+<!-- END SOURCE: archival.network.dock.rings %@ -->
+
+---
+
+#### The info dock — how many collections share volumes with this one
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 375–378 | keys: archival.network.dock.partners.one, archival.network.dock.partners.many -->
+
+**One:** In all, %@ collection shares two or more volumes with this one.
+
+**More:** In all, %@ collections share two or more volumes with this one.
+
+<!-- END SOURCE: archival.network.dock.partners.one/.many -->
 
 ---
 
 #### The info dock — what a link means
 
-*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 380–381 | key: archival.network.dock.link -->
 
-<!-- #1643 (2026-10-12): this sentence and the two after it each have a form for one and a form
-     for any other count, where each had one form: "1 collections share", "1 more are held back",
-     "The 1 squares are central-file classes". %@ is the count, grouped ("1,204"). The wording is
-     otherwise what it was; only the words that must agree with the count differ between a pair. -->
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkPartners | lines: 341–342 | key: archival.network.dock.grain.one | shared: iOS+macOS (single edit point) -->
+A link means that the same volumes cite both, not that the same documents do.
 
-%@ collection shares two or more volumes with this one. Links are volume-grain — the same volumes drew on both — which is not document-level affinity.
-
-<!-- END SOURCE: archival.network.dock.grain.one -->
-
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkPartners | lines: 343–344 | key: archival.network.dock.grain.many | shared: iOS+macOS (single edit point) -->
-
-%@ collections share two or more volumes with this one. Links are volume-grain — the same volumes drew on both — which is not document-level affinity.
-
-<!-- END SOURCE: archival.network.dock.grain.many -->
+<!-- END SOURCE: archival.network.dock.link -->
 
 ---
 
-#### The info dock — the six-per-custodian cap
+#### The info dock — the classes of the Central Files
+
+*Only where squares are drawn.*
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkHeldBack | lines: 361–362 | key: archival.network.dock.capped.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 384–387 | keys: archival.network.dock.squares.one, archival.network.dock.squares.many -->
 
-%@ more is held back so each custodian’s quadrant stays readable; every quadrant keeps its strongest members. Raising the threshold narrows the neighborhood rather than seeing more of it.
+**One:** The %@ square is a class of the Central Files, drawn in place of their circle.
 
-<!-- END SOURCE: archival.network.dock.capped.one -->
+**More:** The %@ squares are classes of the Central Files, drawn in place of their circle, six at most.
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkHeldBack | lines: 363–364 | key: archival.network.dock.capped.many | shared: iOS+macOS (single edit point) -->
-
-%@ more are held back so each custodian’s quadrant stays readable; every quadrant keeps its strongest members. Raising the threshold narrows the neighborhood rather than seeing more of it.
-
-<!-- END SOURCE: archival.network.dock.capped.many -->
+<!-- END SOURCE: archival.network.dock.squares.one/.many -->
 
 ---
 
-#### The info dock — the class sub-arc
+#### The info dock — no decimal class to draw
+
+*Where **Central Files** is set to **Decimal classes** and every one of them has too weak a link.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 394–395 | key: archival.network.dock.noClass.decimal -->
+
+No decimal class has a link strong enough to show.
+
+<!-- END SOURCE: archival.network.dock.noClass.decimal -->
+
+---
+
+#### The info dock — no subject-numeric class to draw
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkSummary | lines: 397–398 | key: archival.network.dock.noClass.subjectNumeric -->
+
+No subject-numeric class has a link strong enough to show.
+
+<!-- END SOURCE: archival.network.dock.noClass.subjectNumeric -->
+
+---
+
+#### A selected partner's card — the volumes
+
+*The card’s first sentence. One of the ones below follows it.*
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkClassSquares | lines: 382–383 | key: archival.network.dock.classes.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | ArchivalNetworkBuilder.cardDetail | lines: 445–446 | key: archival.network.card.cited.collection %@ %@ -->
 
-The %@ square is a central-file class drawn from inside the Central Files record, which is hidden while it is shown.
+Both this collection and %1$@ are cited in %2$@. *(“Both this collection and Whitman File are cited in 64 volumes.”)*
 
-<!-- END SOURCE: archival.network.dock.classes.one -->
-
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkClassSquares | lines: 384–385 | key: archival.network.dock.classes.many | shared: iOS+macOS (single edit point) -->
-
-The %@ squares are central-file classes drawn from inside the Central Files record, which is hidden while they are shown.
-
-<!-- END SOURCE: archival.network.dock.classes.many -->
+<!-- END SOURCE: archival.network.card.cited.collection %@ %@ -->
 
 ---
 
-#### A selected node's card
+#### A selected class's card — the volumes
 
-*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.* `%1$@` is the shared-volume count with its noun ("13 volumes"), `%2$@` the focus collection's name and, in the first sentence, `%3$@` the jointly supplied document count with its noun ("7 documents"). One of the four is shown (#1467): the first when both collections' documents are counted, the other three when the count is unknown — because the partner, or the focus, has no document source note resolving to it, or because the usage index is missing. An unknown count is never printed as 0.
+*A square is a class of the Central Files, and no collection.*
 
-*Since row L169 the third names the focus twice, `%2$@` at the end of its first sentence and `%3$@` inside its second, because a name can lose its last mark in one place and keep it in the other: “…Washington, D.C. No document source note resolves to …Washington, D.C., so the documents…”. In all four, a period, colon or comma the volume's list printed after the name is dropped.*
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | lines: 426–427 | key: archival.network.card.detail.counted %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | ArchivalNetworkBuilder.cardDetail | lines: 447–448 | key: archival.network.card.cited.class %@ %@ -->
 
-%1$@ cite both this and %2$@. In those volumes the two jointly supplied %3$@ — for each volume, the smaller of their two document counts, summed.
+Both this class and %1$@ are cited in %2$@.
 
-<!-- END SOURCE: archival.network.card.detail.counted %@ %@ %@ -->
-
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | lines: 443–444 | key: archival.network.card.detail.partnerUncounted %@ %@ -->
-
-%1$@ cite both this and %2$@. No document source note resolves to this collection, so the documents it supplied are not counted.
-
-<!-- END SOURCE: archival.network.card.detail.partnerUncounted %@ %@ -->
-
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | lines: 438–439 | key: archival.network.card.detail.focusUncounted %@ %@ %@ -->
-
-%1$@ cite both this and %2$@. No document source note resolves to %3$@, so the documents the two supplied are not counted.
-
-<!-- END SOURCE: archival.network.card.detail.focusUncounted %@ %@ %@ -->
-
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | lines: 432–433 | key: archival.network.card.detail.noIndex %@ %@ -->
-
-%1$@ cite both this and %2$@. The documents they supplied are not counted, because the document-usage index could not be loaded.
-
-<!-- END SOURCE: archival.network.card.detail.noIndex %@ %@ -->
+<!-- END SOURCE: archival.network.card.cited.class %@ %@ -->
 
 ---
 
-#### A selected class node's card
+#### A selected partner's card — the shared documents
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 832–833 | key: archival.network.class.caption.v2 -->
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | ArchivalNetworkBuilder.cardDetail | lines: 453–454 | key: archival.network.card.shared.collection %@ -->
+
+Their shared documents come to %@: for each of those volumes, the app takes the smaller of the two collections’ document counts, and adds these up. No document is counted for both.
+
+<!-- END SOURCE: archival.network.card.shared.collection %@ -->
+
+---
+
+#### A selected class's card — the shared documents
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | ArchivalNetworkBuilder.cardDetail | lines: 455–456 | key: archival.network.card.shared.class %@ -->
+
+Their shared documents come to %@: for each of those volumes, the app takes the smaller of their two document counts, and adds these up. No document is counted for both.
+
+<!-- END SOURCE: archival.network.card.shared.class %@ -->
+
+---
+
+#### A selected partner's card — the app matched no document to it
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | ArchivalNetworkBuilder.cardDetail | lines: 460–461 | key: archival.network.card.uncounted.partner -->
+
+The app matched no document to this collection, so it can’t count their shared documents.
+
+<!-- END SOURCE: archival.network.card.uncounted.partner -->
+
+---
+
+#### A selected partner's card — the app matched no document to the one at the center
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | ArchivalNetworkBuilder.cardDetail | lines: 462–463 | key: archival.network.card.uncounted.focus %@ -->
+
+The app matched no document to %@, so it can’t count their shared documents. *(“The app matched no document to INR–NIE Files, so it can’t count their shared documents.”)*
+
+<!-- END SOURCE: archival.network.card.uncounted.focus %@ -->
+
+---
+
+#### A selected partner's card — the app couldn’t read its counts
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift | ArchivalNetworkBuilder.cardDetail | lines: 466–467 | key: archival.network.card.uncounted.index -->
+
+The app couldn’t read its document counts, so it can’t count their shared documents.
+
+<!-- END SOURCE: archival.network.card.uncounted.index -->
+
+---
+
+#### A selected group’s card — what else to select
+
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.groupCard | lines: 794–795 | key: archival.network.group.caption -->
+
+Select another group to see its partners, or a circle for one collection.
+
+<!-- END SOURCE: archival.network.group.caption -->
+
+---
+
+#### A selected class's card — what it is
+
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 834–835 | key: archival.network.class.caption.v2 -->
 
 Central-file class — a subject heading inside one of the State Department’s central filing systems, not a collection
 
@@ -456,7 +589,7 @@ Central-file class — a subject heading inside one of the State Department’s 
 
 #### Node accessibility hint
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 698–699 | key: archival.network.node.hint -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 700–701 | key: archival.network.node.hint -->
 
 Select to see this link’s detail; right-click or long-press for actions
 
@@ -466,7 +599,7 @@ Select to see this link’s detail; right-click or long-press for actions
 
 #### Threshold slider — accessibility label
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 306–307 | key: archival.network.threshold.a11y -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 308–309 | key: archival.network.threshold.a11y -->
 
 Minimum link strength, as a share of the strongest link
 
@@ -2619,7 +2752,7 @@ is the one keyed string the packet prints, and its block is in `08-Reading-Resea
 *Captions, pointers and the Network mode's grouping sentences, plus the gloss popover's explanation of why one filing code can name several places. §9 carries the rest of this dashboard.*
 
 #### Footer — This list leaves out the Central Files cited without…
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.fullListFooter | lines: 321–322 | key: archival.allUnits.footer.umbrella -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.fullListFooter | lines: 323–324 | key: archival.allUnits.footer.umbrella -->
 
 This list leaves out the Central Files cited without years, as the chart does.
 
@@ -2627,35 +2760,35 @@ This list leaves out the Central Files cited without years, as the chart does.
 
 #### Footer — the full list’s first sentence
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.fullListFooter | lines: 318–319 | key: archival.allUnits.footer.v2 %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.fullListFooter | lines: 320–321 | key: archival.allUnits.footer.v2 %@ | shared: iOS+macOS (single edit point) -->
 
 Ranked by %@, as in the chart. *(“Ranked by documents, as in the chart.”)*
 
 <!-- END SOURCE: archival.allUnits.footer.v2 %@ -->
 
 #### Far more of these source notes name a central-file number…
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.switchLens | lines: 155–156 | key: archival.denominator.tryClasses -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.switchLens | lines: 157–158 | key: archival.denominator.tryClasses -->
 
 Far more of these source notes name a central-file number than a collection. To rank those, set **Show** to **Central-file classes**.
 
 <!-- END SOURCE: archival.denominator.tryClasses -->
 
 #### Far more of these source notes name a collection than a…
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.switchLens | lines: 158–159 | key: archival.denominator.tryCollections -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.switchLens | lines: 160–161 | key: archival.denominator.tryCollections -->
 
 Far more of these source notes name a collection than a central-file number. To rank those, set **Show** to **Named collections**.
 
 <!-- END SOURCE: archival.denominator.tryCollections -->
 
 #### The chart ranks related files together… Their counts add up…
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.groupsCaption | lines: 282–283 | key: archival.families.caption.documents -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.groupsCaption | lines: 284–285 | key: archival.families.caption.documents -->
 
 The chart ranks related files together, so POL 27 VIET S and POL 27 ARAB-ISR both count under POL 27. Open a group for each file’s full number, which a pull slip needs. Their counts add up to the group’s bar. *(Under **Files in These Groups**, when the chart counts documents or unprinted pointers.)*
 
 <!-- END SOURCE: archival.families.caption.documents -->
 
 #### The chart ranks related files together… Their counts don’t…
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.groupsCaption | lines: 280–281 | key: archival.families.caption.volumes -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.groupsCaption | lines: 282–283 | key: archival.families.caption.volumes -->
 
 The chart ranks related files together, so POL 27 VIET S and POL 27 ARAB-ISR both count under POL 27. Open a group for each file’s full number, which a pull slip needs. Their counts don’t add up to the group’s bar, because a volume that cites two of its files counts once for the group. *(The same, when it counts volumes.)*
 
@@ -2671,7 +2804,7 @@ Files with no subject number
 <!-- END SOURCE: archival.classLabel.noSubjectNumber -->
 
 #### Footnotes in the %1$@ for %2$@ cite unprinted material in…
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 188–189 | key: archival.ranking.caption.pointers.v2 %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 190–191 | key: archival.ranking.caption.pointers.v2 %@ %@ %@ -->
 
 Footnotes in the %1$@ for %2$@ cite unprinted material in %3$@. *(In place of the caption’s first sentence when the chart counts unprinted pointers.)*
 
@@ -2702,82 +2835,82 @@ Where these figures come from, what each count measures, and how coverage change
 
 *On the Network, when you select a group’s wedge: its heading names who holds the records, and one of these sentences follows, one for each state a group can be in (row L169, your answer 738). Until then one sentence served every group with a partner, “5 of this focus’s 23 partners are held by department of state. Strongest: …”, which picked out a partner where every one shares the same number and gave a group’s strongest as though it were the whole graph’s. A name longer than 80 characters is cut and ends in “…”, and a name loses the period, colon or comma its volume’s list printed after it, but for an abbreviation’s period: “Rusk Files:” is Rusk Files here, and “Washington, D.C.” is as it was.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 473–474 | key: archival.network.group.sentence.several.leader %@ %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 523–524 | key: archival.network.group.sentence.several.leader %@ %@ %@ %@ -->
 
 The full graph shows %1$@ partners, %2$@ of them in this group. Of those %2$@, %3$@ shares the most volumes: %4$@. *(Some of the graph’s partners, one of which shares the most volumes. The second sentence speaks of the group alone, since a partner outside it may share more.)*
 
 <!-- END SOURCE: archival.network.group.sentence.several.leader %@ %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 478–479 | key: archival.network.group.sentence.several.tie %@ %@ %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 528–529 | key: archival.network.group.sentence.several.tie %@ %@ %@ %@ %@ -->
 
 The full graph shows %1$@ partners, %2$@ of them in this group. Of those %2$@, %3$@ is one of %4$@ that share the most volumes: %5$@ each. *(The same, where some tie for the most.)*
 
 <!-- END SOURCE: archival.network.group.sentence.several.tie %@ %@ %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 468–469 | key: archival.network.group.sentence.several.same %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 518–519 | key: archival.network.group.sentence.several.same %@ %@ %@ -->
 
 The full graph shows %1$@ partners, %2$@ of them in this group, with %3$@ each. *(The same, where all share one number. The last is that number with its noun: 14 shared volumes.)*
 
 <!-- END SOURCE: archival.network.group.sentence.several.same %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 463–464 | key: archival.network.group.sentence.one %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 513–514 | key: archival.network.group.sentence.one %@ %@ %@ -->
 
 The full graph shows %1$@ partners, 1 of them in this group: %2$@, with %3$@. *(One of the graph’s partners.)*
 
 <!-- END SOURCE: archival.network.group.sentence.one %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 430–431 | key: archival.network.group.sentence.only %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 480–481 | key: archival.network.group.sentence.only %@ %@ -->
 
 The full graph shows 1 partner, and it’s in this group: %1$@, with %2$@. *(The graph’s only partner.)*
 
 <!-- END SOURCE: archival.network.group.sentence.only %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 439–440 | key: archival.network.group.sentence.both.leader %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 489–490 | key: archival.network.group.sentence.both.leader %@ %@ -->
 
 The full graph shows 2 partners, both in this group. %1$@ shares the most volumes: %2$@. *(Both of a graph’s two partners.)*
 
 <!-- END SOURCE: archival.network.group.sentence.both.leader %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 435–436 | key: archival.network.group.sentence.both.same %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 485–486 | key: archival.network.group.sentence.both.same %@ -->
 
 The full graph shows 2 partners, both in this group, with %@ each. *(Both, sharing one number.)*
 
 <!-- END SOURCE: archival.network.group.sentence.both.same %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 449–450 | key: archival.network.group.sentence.all.leader %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 499–500 | key: archival.network.group.sentence.all.leader %@ %@ %@ -->
 
 The full graph shows %1$@ partners, all in this group. %2$@ shares the most volumes: %3$@. *(Every one of the graph’s partners, three or more.)*
 
 <!-- END SOURCE: archival.network.group.sentence.all.leader %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 454–455 | key: archival.network.group.sentence.all.tie %@ %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 504–505 | key: archival.network.group.sentence.all.tie %@ %@ %@ %@ -->
 
 The full graph shows %1$@ partners, all in this group. %2$@ is one of %3$@ that share the most volumes: %4$@ each. *(The same, where some tie for the most.)*
 
 <!-- END SOURCE: archival.network.group.sentence.all.tie %@ %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 444–445 | key: archival.network.group.sentence.all.same %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 494–495 | key: archival.network.group.sentence.all.same %@ %@ -->
 
 The full graph shows %1$@ partners, all in this group, with %2$@ each. *(The same, where all share one number.)*
 
 <!-- END SOURCE: archival.network.group.sentence.all.same %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 411–412 | key: archival.network.group.sentence.none.lower -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 461–462 | key: archival.network.group.sentence.none.lower -->
 
 No partner in this group has a link strong enough to show. Lower “Show links above” to look for weaker ones. *(No partner in the group.)*
 
 <!-- END SOURCE: archival.network.group.sentence.none.lower -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 413–414 | key: archival.network.group.sentence.none -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkGroup(_:in:canLowerThreshold:locale:) | lines: 463–464 | key: archival.network.group.sentence.none -->
 
 No partner in this group has a link strong enough to show. *(The same, with the slider already at its lowest.)*
 
 <!-- END SOURCE: archival.network.group.sentence.none -->
 
-#### Only this group is drawn, and the rings have re-scaled to…
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.groupCard | lines: 801–802 | key: archival.network.group.rescaled -->
+#### Only this group is drawn, and the rings now mark shares…
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.groupCard | lines: 803–804 | key: archival.network.group.rescaled -->
 
-Only this group is drawn, and the rings have re-scaled to its strongest link — distances are not comparable with the full graph.
+Only this group is drawn, and the rings now mark shares of its own strongest link. So don’t compare these distances with the full graph’s.
 
 <!-- END SOURCE: archival.network.group.rescaled -->
 
@@ -2789,11 +2922,11 @@ The Department filed a colonial territory under the number of the imperial power
 <!-- END SOURCE: archival.gloss.alsoNames.why -->
 
 
-#### Measure detail — jointly supplied documents not counted (a fragment)
+#### Measure detail — shared documents not known (a fragment)
 
 <!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | key: archival.measure.detail.documents.uncounted -->
 
-jointly supplied documents not counted
+shared documents not known
 
 <!-- END SOURCE: archival.measure.detail.documents.uncounted -->
 
