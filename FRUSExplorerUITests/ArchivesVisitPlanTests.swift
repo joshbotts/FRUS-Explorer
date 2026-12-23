@@ -74,14 +74,14 @@ final class ArchivesVisitPlanTests: XCTestCase {
     func testShowAllListsEveryDocument() throws {
         try openThePlan()
         try expand("Lot 63 D 351")
-        try requireShowAll("documents", listing: "uitest-visit-01/d12", named: "Show all 12 documents")
+        try requireShowAll("documents", listing: "uitest-visit-01/d9", named: "Show all 12 documents")
     }
 
     /// The same under a target that only footnotes name, over their citations.
     func testShowAllListsEveryCitation() throws {
         try openThePlan()
         try expand("Lot 66 D 95")
-        try requireShowAll("citations", listing: "folder 12", named: "Show all 12 citations")
+        try requireShowAll("citations", listing: "folder 9", named: "Show all 12 citations")
     }
 
     // MARK: - A digitized copy
@@ -245,11 +245,11 @@ final class ArchivesVisitPlanTests: XCTestCase {
                       "\(lot) did not open. Texts: \(texts())")
     }
 
-    /// The button under a target's first eight: a touch beside it does nothing, and it lists the rest.
-    private func requireShowAll(_ kind: String, listing last: String, named label: String) throws {
+    /// The button under a target's first eight: a touch beside it does nothing, and it lists the rest, `hidden` among them.
+    private func requireShowAll(_ kind: String, listing hidden: String, named label: String) throws {
         let button = scrollTo(app.buttons["archiveVisit.seedings.showAll.\(kind)"].firstMatch, "the Show all button")
         XCTAssertEqual(button.label, label)
-        XCTAssertFalse(text(containing: last).exists, "fixture: the last of the twelve is listed before the button is pressed")
+        XCTAssertFalse(text(containing: hidden).exists, "fixture: \(hidden) is listed before the button is pressed")
         keepScreenshot(named: "Before \(label)")
 
         // The rest of the row, past the button's end.
@@ -259,11 +259,11 @@ final class ArchivesVisitPlanTests: XCTestCase {
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: beside.x, dy: beside.y)).tap()
         Thread.sleep(forTimeInterval: 1)
         XCTAssertTrue(button.exists, "a touch on the row beside the button pressed it")
-        XCTAssertFalse(text(containing: last).exists, "a touch on the row beside the button listed every one")
+        XCTAssertFalse(text(containing: hidden).exists, "a touch on the row beside the button listed every one")
 
         button.tap()
         XCTAssertTrue(button.waitForNonExistence(timeout: Self.patience), "the button is still there once every one is listed")
-        scrollTo(text(containing: last), "the last of the twelve")
+        scrollTo(text(containing: hidden), "\(hidden), one of the four that were hidden,")
         keepScreenshot(named: "After \(label)")
     }
 
