@@ -313,8 +313,11 @@ struct ExamineMenuAuditTests {
     func saveKeepsItsGate() throws {
         let source = try Self.source("FRUSExplorer/Search/SearchView.swift")
         let more = try Self.declaration("private var moreMenuItems: some View {", in: source)
-        #expect(more.contains(".disabled(vm.displayedResults.isEmpty)"),
-                "Save must gate on displayedResults, not results — it captures what is retained")
+        #expect(more.contains(".disabled(vm.displayedResults.isEmpty || vm.isSearching)"),
+                """
+                Save must gate on displayedResults, not results — it captures what is retained — and on no search running \
+                (row L178), while the rows it would save are another search's.
+                """)
     }
 
     // MARK: - The glyph
