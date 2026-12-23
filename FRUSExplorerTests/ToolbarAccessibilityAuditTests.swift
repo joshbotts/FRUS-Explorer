@@ -6127,11 +6127,12 @@ extension MaskedSwift {
 /// On iPhone and iPad, a button in a list's row with no style of its own answers a touch anywhere on the row (found by row L173), so
 /// the reader who touches the first button, or the words between them, gets the second one's action too, or instead.
 ///
-/// It reads the rows listed here, and doesn't look for others: a row is made of views from many places, so no scan can tell which
-/// ones share one.
+/// The first test reads the rows listed in it, whose buttons come from more than one place. The second reads every stack in a file that
+/// draws a list or a form for iPhone and iPad, which is where a row of several buttons is written.
 ///
 /// Version history:
 ///   1.0 — 2026-12-23 (row L175): Look Up in NARA's link to a record it found, and a plan's *Show all* under a target
+///   1.1 — 2026-12-23 (row L175, the owner's answer 855): every stack of several buttons, on iPhone and iPad
 @Suite("A second button in a list's row has a style of its own (row L175)")
 struct SecondButtonInARowSourceTests {
 
@@ -6164,6 +6165,65 @@ struct SecondButtonInARowSourceTests {
                         "\(button) in \(declaration), \(path): \(styles)")
             }
         }
+    }
+
+    /// The stacks of several buttons with no style that aren't a row of a list, by file and declaration, each with where it is drawn.
+    private static let notARow: [String: String] = [
+        "Collections/CollectionListView.swift, projectFilterBanner": "a banner above the list",
+        "TripPacket/ArchiveVisitEditorView.swift, sectionHeader": "the links in a section's header",
+        // Row L174 gives these two a style. The entry goes when it lands.
+        "Settings/ConnectionsView.swift, accountSection": "Save and Cancel, for the NARA key",
+    ]
+
+    /// A letter's films, a scan's two links, and a filing period's page and manuals were each a row of several links with no style, so on
+    /// iPhone and iPad a touch on one ran them all (row L175, finding 22). The list above is exact: a stack that gains a style
+    /// leaves it.
+    @Test("On iPhone and iPad, a row that stacks several buttons gives them a style")
+    func stackedButtonsKeepTheirTouches() throws {
+        let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let containers = ["VStack", "HStack", "ZStack", "LazyVStack", "LazyHStack", "ViewThatFits", "FlowLayout", "Group", "ForEach"]
+        // What these hold is not drawn in the row.
+        let elsewhere = ["Menu", "contextMenu", "swipeActions", "confirmationDialog", "alert", "popover", "sheet", "toolbar", "accessibilityActions"]
+        var read = 0, unstyled: [String: Int] = [:]
+        for url in AppSourceTree.swiftFiles(in: app, directories: ["FRUSExplorer"]) {
+            let code = MaskedSwift(try String(contentsOf: url, encoding: .utf8)).compiled(for: .iOS).code
+            guard ["List", "Form", "Section", "WrappingFooterSection"].contains(where: { !code.wordOffsets($0).isEmpty }) else { continue }
+            read += 1
+            func calls(_ names: [String]) -> [MaskedSwift.Call] {
+                names.flatMap { name in code.wordOffsets(name).compactMap { code.call(named: name, at: $0) } }
+            }
+            func hasStyle(_ call: MaskedSwift.Call) -> Bool { code.modifierChain(after: call.end).contains { $0.name == "buttonStyle" } }
+            let boxes = calls(containers), hidden = calls(elsewhere)
+            let buttons = calls(["Button", "Link", "ShareLink"]).filter { button in
+                !hasStyle(button) && !hidden.contains { $0.start < button.start && button.start < $0.end }
+                    && !boxes.contains { $0.start < button.start && button.start < $0.end && hasStyle($0) }
+            }
+            for stack in boxes where stack.name.hasSuffix("Stack") || ["ViewThatFits", "FlowLayout"].contains(stack.name) {
+                let inside = buttons.filter { stack.start < $0.start && $0.start < stack.end }
+                // One button for each of a list's things is several.
+                let isRepeated = inside.contains { button in
+                    boxes.contains { $0.name == "ForEach" && stack.start < $0.start && $0.start < button.start && button.start < $0.end }
+                }
+                guard inside.count > 1 || isRepeated else { continue }
+                let path = url.path.components(separatedBy: "/FRUSExplorer/").last ?? url.path
+                unstyled["\(path), \(Self.declaration(holding: stack.start, in: code))"] = code.line(at: stack.start)
+            }
+        }
+        #expect(read > 60, "read \(read) files that draw a list or a form")
+        for (place, line) in unstyled.sorted(by: { $0.key < $1.key }) where Self.notARow[place] == nil {
+            Issue.record("\(place) (line \(line)): several buttons with no style share a row")
+        }
+        #expect(Set(Self.notARow.keys).subtracting(unstyled.keys) == [], "these have a style now, or have gone: take them off the list")
+    }
+
+    /// The property or function that holds `offset`, by the nearest declaration above it at a member's indent.
+    private static func declaration(holding offset: Int, in code: MaskedSwift) -> String {
+        for line in code.text(0..<offset).split(separator: "\n", omittingEmptySubsequences: true).reversed() {
+            guard line.hasPrefix("    "), !line.hasPrefix("     ") else { continue }
+            let words = line.split(whereSeparator: { !$0.isLetter && !$0.isNumber && $0 != "_" })
+            if let at = words.firstIndex(where: { $0 == "var" || $0 == "func" }), at + 1 < words.count { return String(words[at + 1]) }
+        }
+        return "?"
     }
 }
 

@@ -1012,6 +1012,10 @@ struct SourceExplorerView: View {
     /// Both routes render through `DigitizedScanPresentation` so they cannot drift on what a
     /// scan row says, while each section keeps its own heading, prose and empty state (the two
     /// mean different things — see that type). The macOS twin mirrors this.
+    ///
+    /// Its two links are in one row of the form, so the row gives them a style: on an iPhone and an iPad, a button in a row with
+    /// none answers for the whole row, and a touch on one link would open both (row L175). The rolls of a country's series and the
+    /// periods' pages, below, do the same.
     @ViewBuilder
     private func digitizedScanRow(_ scan: DigitizedScanPresentation,
                                   isCandidate: Bool = false) -> some View {
@@ -1045,6 +1049,7 @@ struct SourceExplorerView: View {
                 }
             }
         }
+        .buttonStyle(.borderless)
         .padding(.vertical, 4)
     }
 
@@ -1200,6 +1205,7 @@ struct SourceExplorerView: View {
                         }
                     }
                 }
+                .buttonStyle(.borderless)
                 .padding(.vertical, 2)
             }
         } header: {
@@ -1383,6 +1389,7 @@ struct SourceExplorerView: View {
                             }
                         }
                     }
+                    .buttonStyle(.borderless)
                     .padding(.vertical, 1)
                 }
             }

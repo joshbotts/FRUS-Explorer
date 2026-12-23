@@ -421,6 +421,11 @@ struct NARACatalogLookupView: View {
                         }
                     }
                 }
+                #if os(iOS)
+                // One row of the form holds the period's page and its manuals, and a button there with no style of its own answers
+                // for the whole row (row L175).
+                .buttonStyle(.borderless)
+                #endif
                 .padding(.vertical, 1)
             }
         }
