@@ -2803,7 +2803,7 @@ Fields
 <!-- END SOURCE: prompt.editor.schema.header -->
 
 #### Tooltip (macOS) / VoiceOver hint (iOS) — Copies a record of this index to cite with your research:…
-<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.researchStateButton | lines: 182–183 | key: indexHealth.researchState.help -->
+<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.researchStateButton | lines: 210–211 | key: indexHealth.researchState.help -->
 
 Copies a record of this index to cite with your research: the app’s version, the index’s version, the volumes in it, and the versions of its subjects and match files.
 
@@ -2811,14 +2811,14 @@ Copies a record of this index to cite with your research: the app’s version, t
 
 #### Index health — an earlier version of the app built the index
 
-<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.statusDetail | lines: 143–144 | key: indexHealth.detail.pending.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.statusDetail | lines: 165–166 | key: indexHealth.detail.pending.v2 | shared: iOS+macOS (single edit point) -->
 
 An earlier version of the app built this index. The app updates it by itself.
 
 <!-- END SOURCE: indexHealth.detail.pending.v2 -->
 
 #### Tooltip (macOS) / VoiceOver hint (iOS) — Read the whole search index and list any problems in it…
-<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.integrityButton | lines: 234–235 | key: indexHealth.integrity.help -->
+<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.integrityButton | lines: 264–265 | key: indexHealth.integrity.help -->
 
 Read the whole search index and list any problems in it. With a large library, this can take a minute or more.
 
@@ -2826,7 +2826,7 @@ Read the whole search index and list any problems in it. With a large library, t
 
 #### Check Integrity — what to do about problems
 
-<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.integrityResultRows | lines: 258–259 | key: settings.storage.integrity.suggestion | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.integrityResultRows | lines: 288–289 | key: settings.storage.integrity.suggestion | shared: iOS+macOS (single edit point) -->
 
 To fix these problems, choose Rebuild From Scratch, under Storage & Index.
 

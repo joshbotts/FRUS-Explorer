@@ -35,7 +35,8 @@ import SwiftUI
 ///   1.0 — Session 162: initial implementation
 ///   1.1 — 2026-12-21 (row L169, the owner's answer 728): Check Integrity's hint says what it does, without the
 ///         database's own words, and that it can take a minute or more
-///   1.2 — L174 (the owner's answer 801): the status row no longer gives the index's format version
+///   1.2 — L174 (the owner's answer 801): the status row no longer gives the index's format version; and where a row has no
+///         room for the status and both buttons, the buttons stand under it (the owner's answer 852)
 struct IndexHealthView: View {
 
     @Environment(AppState.self) private var appState
@@ -81,28 +82,49 @@ struct IndexHealthView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center, spacing: 10) {
-                statusIcon
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(statusTitle)
-                        .font(.callout)
-                    if let statusDetail {
-                        Text(statusDetail)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+            // By room, not by device: an iPhone has none for all three on a line, and broke the buttons' words every two or
+            // three letters until L174 (the owner's answer 852). A narrow iPad window and a large text size have none either.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 10) {
+                    statusLine
+                    Spacer(minLength: 8)
+                    integrityButton
+                    researchStateButton
                 }
-                Spacer(minLength: 8)
-                integrityButton
-                researchStateButton
+                VStack(alignment: .leading, spacing: 10) {
+                    statusLine
+                    integrityButton
+                    researchStateButton
+                }
             }
-            .accessibilityElement(children: .combine)
 
             integrityResultRows
         }
     }
 
     // MARK: - Status row
+
+    /// The status's icon and words, one element for VoiceOver. The buttons are elements of their own since L174: with the
+    /// row one element, each could be reached only among its actions.
+    ///
+    /// The explanation asks for no more room than a title's and wraps in what it gets, so a long one doesn't send the
+    /// buttons under it on a screen that has room for them.
+    private var statusLine: some View {
+        HStack(alignment: .center, spacing: 10) {
+            statusIcon
+            VStack(alignment: .leading, spacing: 1) {
+                Text(statusTitle)
+                    .font(.callout)
+                if let statusDetail {
+                    Text(statusDetail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(idealWidth: 160, alignment: .leading)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
 
     @ViewBuilder
     private var statusIcon: some View {
@@ -166,13 +188,19 @@ struct IndexHealthView: View {
                 semanticDigest: BundledSemanticVectors.provenance?.digestHex)
             copyToClipboard(record.jsonText())
         } label: {
-            Label(
-                copiedRecord
-                    ? String(localized: "indexHealth.researchState.copied", defaultValue: "Copied")
-                    : String(localized: "indexHealth.researchState.button",
-                             defaultValue: "Copy Research-State Record"),
-                systemImage: copiedRecord ? "checkmark" : "doc.on.clipboard"
-            )
+            // The button keeps its width while it says Copied, so that the row, which goes by room, can't move under a finger.
+            ZStack {
+                Label(
+                    String(localized: "indexHealth.researchState.button",
+                           defaultValue: "Copy Research-State Record"),
+                    systemImage: "doc.on.clipboard"
+                )
+                .opacity(copiedRecord ? 0 : 1)
+                if copiedRecord {
+                    Label(String(localized: "indexHealth.researchState.copied", defaultValue: "Copied"),
+                          systemImage: "checkmark")
+                }
+            }
             .font(.callout)
         }
         .buttonStyle(.bordered)
@@ -206,22 +234,24 @@ struct IndexHealthView: View {
         Button {
             Task { await runIndexIntegrityCheck() }
         } label: {
-            if integrityCheckRunning {
-                HStack(spacing: 4) {
-                    ProgressView()
-                        .controlSize(.small)
-                    Text(String(localized: "settings.storage.integrity.running",
-                                defaultValue: "Checking…"))
-                }
-                .font(.callout)
-            } else {
+            // It keeps its width while it checks, as the other does while it says Copied.
+            ZStack {
                 Label(
                     String(localized: "indexHealth.integrity.button",
                            defaultValue: "Check Integrity"),
                     systemImage: "stethoscope"
                 )
-                .font(.callout)
+                .opacity(integrityCheckRunning ? 0 : 1)
+                if integrityCheckRunning {
+                    HStack(spacing: 4) {
+                        ProgressView()
+                            .controlSize(.small)
+                        Text(String(localized: "settings.storage.integrity.running",
+                                    defaultValue: "Checking…"))
+                    }
+                }
             }
+            .font(.callout)
         }
         .buttonStyle(.bordered)
         .disabled(actionsDisabled

@@ -7,6 +7,7 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import Foundation
+import SwiftUI
 import Testing
 @testable import FRUSExplorer
 
@@ -77,3 +78,71 @@ struct LibraryWordsTests {
         #expect(!view.contains("Rebuilding to"))
     }
 }
+
+#if os(iOS)
+
+// MARK: - IndexHealthRowTests (L174)
+
+/// The index's status and its two buttons, under Advanced in Volumes & Storage (the owner's answer 852).
+///
+/// ## The defect it stops
+/// All three stood on one line at any width. An iPhone's row has room for two at most, so each button was squeezed into a
+/// tall capsule and its words broke every two or three letters: "Ch / ec / k / In- / teg / rity".
+///
+/// ## What it measures
+/// The view's own height at a width, against one button's, which is what the row is as tall as where all three share a line.
+///
+/// Version history:
+///   1.0 — L174: initial implementation
+@Suite("The index's two buttons stand whole (L174)")
+@MainActor
+struct IndexHealthRowTests {
+
+    /// The row's height in `width`.
+    private func height(in width: CGFloat, at size: DynamicTypeSize = .large, of appState: AppState = AppState()) -> CGFloat {
+        let row = IndexHealthView().environment(appState).dynamicTypeSize(size)
+        return UIHostingController(rootView: row).sizeThatFits(in: CGSize(width: width, height: 10_000)).height
+    }
+
+    /// 338 points is what an iPhone 17 gives a row, inside the list's margins and its own.
+    @Test("On an iPhone the status keeps a line, and each button has one of its own")
+    func onAnIPhone() {
+        let button = height(in: 2_000), iPhone = height(in: 338)
+        #expect(button < 50, "the row is \(button) points tall where all three share a line")
+        #expect(iPhone > 2 * button, "the buttons aren't one below the other: \(iPhone) points, against \(button) for a button")
+        #expect(iPhone <= 3 * button + 20, "a button's words break: \(iPhone) points, against \(button) for a button")
+    }
+
+    /// An iPad's row, upright, and the Mac's pane, whose width the same view has.
+    @Test("Where there's room, all three share a line", arguments: [992, 700] as [CGFloat])
+    func withRoom(_ width: CGFloat) {
+        #expect(height(in: width) == height(in: 2_000))
+    }
+
+    @Test("A narrow window and a large text size have no room either")
+    func withoutRoom() {
+        #expect(height(in: 480) > 2 * height(in: 2_000), "half an iPad's screen")
+        #expect(height(in: 992, at: .accessibility5) > 2 * height(in: 5_000, at: .accessibility5), "an iPad at the largest text size")
+    }
+
+    /// An index that an earlier version built has a sentence under its status, longer than the row's other words together.
+    @Test("The sentence under the status wraps, and doesn't send the buttons under it where there's room")
+    func aPendingUpdate() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("IndexHealthRow-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("volumes"), withIntermediateDirectories: true)
+        let suite = "IndexHealthRowTests.\(UUID().uuidString)", defaults = try #require(UserDefaults(suiteName: suite))
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let database = folder.appendingPathComponent("frus.db")
+        let appState = AppState()
+        appState.indexingPipeline = try IndexingPipeline(fts5Store: try FTS5Store(databaseURL: database), databaseURL: database,
+                                                         volumesDirectory: folder.appendingPathComponent("volumes"),
+                                                         concurrencyLimit: 1, defaults: defaults)
+        try #require(appState.indexingPipeline?.needsDateReindex == true, "precondition: the update is pending")
+        #expect(height(in: 700, of: appState) < 2 * height(in: 2_000), "the buttons went under it")
+        #expect(height(in: 338, of: appState) > 2 * height(in: 2_000), "an iPhone still has no room")
+    }
+}
+#endif
