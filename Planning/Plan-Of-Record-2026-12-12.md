@@ -2270,6 +2270,82 @@ They are the planning session's, and the owner can change any of them.
 
 1315. **The owner kept L164's, L171's, L177's and L166's own choices** (the owner's answer 848, "Keep them all", at 00:22:45 UTC on 2026-12-23, the recommended choice, over changing some, and over hearing more): decisions 1233 to 1242, 1247 to 1252, 1262 to 1280 and 1281 to 1289, 44 in all. The owner had a list of the 13 a reader would notice, with the way not taken where there was one.
 
+### L174's, 2026-12-22 and 23
+
+*1316 to 1334 are the owner's: answers 787 to 789, 791, 792, 794, 800 to 806, 811 to 813, 815, 823, 844, 846 (its third part), 852, 854 and 855. 1351 is L164's own, carried here. The rest are L174's own. Each stands until the owner keeps it or says otherwise. A time with no date is UTC on 2026-12-22.*
+
+1316. **Saved searches keep working after a tag is merged or deleted** (answer 787, "Yes, in 1.1.1", 03:41:44 UTC). A merge points them at the surviving tag. After a delete, the search says so and offers to run without it.
+
+1317. **The app asks before it deletes a tag, a project, a prompt, a working corpus or a saved search,** from every place that deletes one (answer 788, "Yes, all five", 03:50:20), in the words of paper 2's question 22 (answer 813, "Yes, all five", 12:30:25). The one for working corpora replaces the owner's words of December 3. Amends decision 318.
+
+1318. **An export that stops because its summary prompt is gone says so, and a session of one event has no length** (answer 789, "Mend all five", 04:01:41; the other three are L170's and L172's).
+
+1319. **Fix iCloud Sync is off when iCloud has nothing to download** (answer 791, "Yes, turn it off", 11:07:00).
+
+1320. **After Fix iCloud Sync, the app says to quit and reopen until the reader has** (answer 792, "Yes, until reopened", 11:29:31).
+
+1321. **On iPhone and iPad, each confirmation points at what asked** (answer 794, "Yes, in 1.1.1", 11:31:25). L173 and L175 build the rest.
+
+1322. **The words of the four papers** (answer 800, 11:33:15; 801, 11:39:23; 811, 12:20:08; 815, 12:34:39; each "Yes, as shown").
+
+1323. **Try Failed Downloads Again downloads** (answer 802, "Yes, download them", 11:40:54), and **Problems says why** (answer 805, "Yes, say why", 11:51:50).
+
+1324. **"Sideload" stays** in the button and in Browse's mark (answer 803, "Keep “sideload”", 11:47:55), over the recommendation.
+
+1325. **Settings calls the files *Match Files*** (answer 804, "Yes, “Match Files”", 11:49:45).
+
+1326. **The National Archives' catalog is the *NARA Catalog* everywhere** (answer 806, "Yes, always", 11:53:22). L175 builds the rest.
+
+1327. **Log Research Sessions covers Corpus Analytics' recent queries** (answer 812, "Yes, cover them", 12:23:19).
+
+1328. **Two small faults in System are mended** (answer 823, "Yes, all four", 13:04:08; the other two are L170's and L172's).
+
+1329. **In a row chosen on an iPad, a line in the warning color turns white, and a gray one takes the captions' style** (answer 844, "Yes, in 1.1.1", 19:42:36). It is the line under a working corpus's name: in Settings, how much of the corpus is on the device, and in Browse, whether its search was cut short. The color is back once the row is let go. L164 built it. Over leaving it.
+
+1330. **On an iPhone too, the line under a chosen working corpus's name takes the row's own colors** (answer 846, "Yes, all three", 00:11:00 UTC on 2026-12-23; this is the third, and the other two are L170's and L168's). The warning is black, like the name above it, in Settings and in Browse. The gray line is a caption's, which makes it slightly paler in dark appearance. It is the iPad's rule with no exception for the iPhone. Over mending the first two only.
+
+1331. **Under Advanced in Volumes & Storage, the index's two buttons stand under its status where the row has no room for all three** (answer 852, "Yes, in 1.1.1", 00:55:14 on 2026-12-23). An iPhone broke their words every two or three letters; 1.1 does too. It goes by room, so a narrow iPad window and a large text size have it as well. Over leaving it. **The first mend, `696c9b13c`, chose with `ViewThatFits` and changed nothing in the app.** In a form's row on iOS 27.0 and 27.2 a button's `Label` answers for its ideal width with its narrowest, 40 points for *Check Integrity* where its words take 150, so the one line always seemed to fit. Its test drew the row alone, where it stacks; the picture walk found it. `17d6ea9d1` gives the row a layout of its own, which asks each button in endless room, and draws it in a form to test it. On an iPhone 17 the buttons are 174 × 33 and 275 × 33 points now, where they were 97 × 117 and 105 × 159. **At the accessibility text sizes the list itself cut a letter off,** the end of the "k" in "Check". There it draws a `Label`'s icon into the first line of its words, and where the words wrap it leaves that line too little room. `d8d232495` blamed the width the button was put in, and mended nothing: its test compared the row with a plain stack of the same views, which has the same fault. `22d29ad05` makes the icon part of the text at those sizes. On an iPhone 17 (iOS 27.0), over nine text sizes and two widths, the label was cut in 9 of 36 readings, and the text in none. Seen whole in the app.
+
+1332. **At the accessibility text sizes a Settings row's value stands under its title, and nothing changes at the others** (answer 854, "Yes, both", 02:28:17 UTC on 2026-12-23). Three rows broke their words on an iPhone at the largest size: **Broken Cross-References**, **Language Analysis** and **Downloaded**. 1.1 does too. The rows are `SettingsNavRow`'s, in Settings and in All Notes, on all three devices. VoiceOver reads the title, the line and the value in the order it did. Over leaving it.
+
+1333. **In Semantic Match Feedback the mail address breaks across two lines with no hyphen** (the same answer, its second part). The words shown have an invisible place to break after "frus"; the address the draft uses, and what VoiceOver reads, are as they were. Over leaving it.
+
+1334. **On an iPhone and an iPad, one touch in a row of Settings presses one button** (answer 855, "Yes, if it's real", 02:49:43 UTC on 2026-12-23; L175 has the rows in Source Explorer and Look Up in NARA). It was real, in 1.1 too: in **Connections**, a touch on **Cancel** saved the NARA key that had been typed, in place of the one that was there; in **Volumes & Storage**, a touch on any word of the storage card ran **Compact Database**, and search waits while it runs. Zotero's **Connect** shares its row with an error's words in the same way, and has the same mend; that one was read in the code, and not seen. A Mac has none of it. Over not now.
+
+1335. **A waiting Fix iCloud Sync is withdrawn when the app finds that iCloud's copy is missing,** since carried out at the next launch it would clear what may be the only copy. While the account can't be used, it's kept: the copy may be there.
+
+1336. **The app says that iCloud's copy is missing only once this launch's iCloud setup has ended, or has had 60 seconds.** Setup makes the zone on a new account, so before that a missing zone says nothing.
+
+1337. **The row that waits isn't dimmed,** since it's the one thing the reader has to do. A UI test stores no request, or it would clear the simulator's stores at its next launch.
+
+1338. **A tag counts as deleted only once the store has settled:** iCloud's first import has ended, or there's no account, or a restricted one. A tag that another device made and iCloud hasn't brought looks the same.
+
+1339. **The question about working corpora stays an alert.** Its list also combines and deletes several, from a menu that has closed by then, so there is no row to point at.
+
+1340. **A record with no name** asks "Delete Tag?", "Delete Project?", "Delete Prompt?", "Delete Working Corpus?" or "Delete Saved Search?".
+
+1341. **A dropped connection has the system's own words** in a failed download and in the published list, where it said that the device was offline. Which error a background download ends in on a device wasn't seen.
+
+1342. **Zotero's Disconnect can meet the same keychain fault,** and says "The app couldn’t remove the key from your keychain. Try again."
+
+1343. **A batch run's number of documents at once reads "1 document at a time" for one,** where the paper gave the words for several.
+
+1344. **A Meaning search that lists nothing names the first reason that holds:** the filters, if they removed a match; then missing match files; then this device's index. A filter of volumes drops matches in volumes that aren't on the device, which aren't counted, so with nothing else to blame a filtered search says the filters.
+
+1345. **The storage bar's Search Model part follows the model while the page is open.** The page measures as it opens, and its own buttons change the model after that. Counted as index, as it was, nobody could have seen it; with a part of its own, it would have been plainly wrong.
+
+1346. **The privacy page's date stays** December 3, 2026: nothing about the handling of data changes (decision 1164's reason).
+
+1347. **The explanation under iCloud's status runs from the left, across its row.** It stood beside the status and was set from the right, which suited a line or two. The words approved for a store that couldn't be opened run to ten lines on an iPhone. Seen in the pictures.
+
+1348. **Each of the index's two buttons (decision 1331) is an element of its own for VoiceOver, on every device, and keeps its width while it says Copied or Checking….** The row was one element, with the buttons among its actions. A width that followed the words would have moved the row under a finger, now that it goes by room.
+
+1349. **The mail address (decision 1333) has its invisible place to break at the accessibility text sizes alone.** At the others it fits on a line. A place to break there could split it at a line's end, where today it moves down whole.
+
+1350. **One touch, one button (decision 1334) is a modifier of two lines, `buttonsAnswerAlone()`, with `takesItsOwnTouches()` for words that stand right above or under a button,** in `Settings/SettingsComponents.swift`. A list's button with no style answers for its whole row, and iOS gives any button the touches that land near it: L173 found both. The three rows say it in a line each, and the reason is written once.
+
+1351. **On a Mac, the warning in a chosen row of Settings ▸ Working Corpora turns white too.** On the orchestrator's word at 20:00 UTC on 2026-12-22, and provisional until the owner's review, since they were asked about the iPad alone. A click turns the row blue, and the warning read 1.03:1 there. 1.1's brighter orange reads 2.3:1 on the same blue (worked out): the deep orange of answer 680 was chosen to be read on white. The figures and the picture come from a small program of L164's that draws the app's style in the Mac's own list. Its blue was checked against the app's own screenshot, `macos/settings-working-corpora-combine`.
+
 ---
 
 ## 1. The rows, in landing order
@@ -2335,7 +2411,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L171 | — | The archival data: flows by page, collections listed twice, published books, and what index version 81 reads | What each does (answers 739, 746, 747, 750, 765 and 766), and new words where a text stops being true | L159; before R14's archival files |
 | L172 | — | Places where the app shows something wrong or partial and doesn't say so | What a range's cloud counts, and two sentences (answers 740, 744 and 745), and a sentence more | — |
 | L173 | — | Nine small mends: sorting, Citation Lookup, two pages, the Mac's saves, a person's Career, and Search's copy of the reader's notes and tags | Each (answers 747, 752, 761, 776, 777, 780 to 783, 785, 794, 795, 799 and 830), and its words (786) | L165 |
-| L174 | — | Settings' text, in the app's voice | Its words, group by group (answers 778 and 779 are its first) | L169, for the change |
+| L174 | — | Settings' text, in the app's voice | Its words, group by group (answers 778, 779, 800 to 806, 811 to 813 and 815), and what checking them turned up (answers 787 to 789, 791, 792, 794, 823, 852, 854 and 855) | L169, for the change |
 | L175 | — | The Archives screens' text, in the app's voice, and ten faults found on the way | Its words, screen by screen (answers 794, 806 to 809, and 816 to 821) | L167, L169, L171, L173 and L174, for the change |
 | L176 | — | The analytics screens' text, in the app's voice | Its words, in six papers (answers 793 and 831 are its first) | L169, L171, L172, L174 and L175, for the change |
 | **Beside the waves** | | | | |
@@ -4270,10 +4346,62 @@ The three that join: *CFM Files* is printed alone in 380 documents of five volum
 - **For the TestFlight notes,** as many of these as there's room for: "Sorting a collection by date says what moved, and can be undone. On iPhone and iPad, a tap on the words beside a collection’s Undo no longer undoes the change. A person's Career says which posts were never taken up. If the search index can't be opened, the app says so and can build a new one. Search keeps your notes, tags and summaries after a rebuild. Compact Database now frees all the room it says it will. On the Mac, a save that fails says why and leaves the old file."
 - **Captures this makes stale,** for the owner: `ipad/people-detail-records`, `macos/people-detail`, `ipad/citation-paste` and `macos/citation-paste`; the last two are store frames, so a retake owes both store composes.
 - **Owed after the merge:** the web edition's note, and the memory hub's record.
+- **Merged** as #2332, `aeb513d7`, a squash onto `8283167c` (#2331, L166's) at 07:34:41 UTC on 2026-12-23, by the orchestrator, from its head `95193f5e`, whose tree, `45df0ece4`, it keeps; auto-merge was off, and it closed no issue. A and B passed. Recorded by L174, at its head.
 
 **L174. Settings' text, in the app's voice** (decisions 1141, 1163 and 1164). Medium; app text. In two stages: the words first, started 2026-12-22, and the change after L169.
 - **What it covers:** about 1,195 strings in 29 files, in the app's own four groups: Library, Research, Reading & Search, and System. The owner approves each group's words.
 - **With it:** *Research rail* everywhere, and American spelling in the Privacy Policy and both manuals.
+
+**L174's record, 2026-12-22.** Built on `claude/l174-settings-text` from `v2` at `b47112aa` (#2326), in its own session and worktree, `l174-settings-text-0f7d49`, after the orchestrator's go at 15:43 UTC. Stage 1, the words, ran from 02:51 to 05:18 UTC: four papers, one for each group of Settings, each approved with one yes (answers 800, 801 with 802 to 805, 811 with 812 and 813, and 815). 54 commits, three of them L164's, and the merges of `v2` at `4c8efe9c` (L167), `6bddc19d` (L177, L164 and L171, index version 81), `8283167c` (L166) and `aeb513d7` (L173), the last of which the landing set tested. Two of them stopped in Swift, and each side was kept. In the merge of `6bddc19d`, a tag's and a project's Delete has L164's red icon and this row's question, and a working corpus's row has L164's mark for a chosen row and this row's swipe. In the merge of `aeb513d7`, L173's line for an index that would not open stands in this row's layout of the index's row, and **Rebuild From Scratch** is on where the index won't open and off where there is nothing to rebuild.
+
+- **What a reader meets, before and after:** the pull request's tables.
+- **What it changes:**
+    - **A delete asks first** (`Settings/DeleteQuestion.swift`, new; the lists of tags, projects, prompts, working corpora and saved searches; answers 788 and 813). The swipe lost its destructive role, which would take the row away while its question is up, and is hidden from VoiceOver, which offers the swipe itself. Without `.onDelete`, Working Corpora's Select no longer draws a red minus beside each row, which deleted at once; its Actions menu asks.
+    - **Eleven questions hang on their own button or row** (answer 794).
+    - **A tag that's merged or deleted** (`Models/UserTagAdmin.swift`, `Models/SavedSearch.swift`, both search view models, the kit's `DeletedTagCopy`; answer 787).
+    - **Fix iCloud Sync** (`App/ICloudStatusSummary.swift`: `FixICloudSync`; `App/AppState.swift`, `Settings/DataRecoveryView.swift`, `Models/ModelContainer+FRUS.swift`; answers 791 and 792). It's off where iCloud has nothing to download, and once asked for it waits, says so, and can be canceled. The welcome's flags are set by the launch that carries the reset out.
+    - **A first launch** no longer says that iCloud's copy is missing before the app has set iCloud up (`zoneVerification(listedZoneNames:setupHasEnded:)`).
+    - **Corpus Analytics' recent queries** (`Analytics/AnalyticsQueryLists.swift`, new; answer 812).
+    - **Erase Everything** (`EraseEverythingView.reachesICloud(_:)`; answer 815).
+    - **Keys the keychain refuses, and Broken Cross-References' files** (`Zotero/ZoteroAccountStore.swift`, `ConnectionKeychainCopy`, `Export/BrokenRefsReportExporter.swift`; answer 823).
+    - **An export whose summary prompt is gone, and a session of one event** (the kit's `CollectionMissingPrompts`, `CollectionContentAssembly`; `SessionLogView.length(of:asOf:)`; answer 789).
+    - **Volumes & Storage** (both hubs, `StorageHubModel.swift`, `SemanticStorageReport.swift`, `SideloadImport.swift`, new, `DownloadManager.swift`; answers 801 to 805): the retry downloads, Problems says why, the search model has a part of the bar, which follows it as it's downloaded or removed with the page open (`AppState.noteSemanticModelBytes()`), and a file that was added but couldn't be indexed says so.
+    - **The index's status and its two buttons** (`Settings/IndexHealthView.swift`; answer 852, in commits of their own, `696c9b13c`, `17d6ea9d1`, `d8d232495` and `22d29ad05`).
+    - **A row's value under its title** (`Settings/SettingsComponents.swift`; answer 854, `80f8391da`) **and the feedback address** (`Settings/SemanticFeedbackView.swift`; the same answer, `caa8e81d1`), each in a commit of its own.
+    - **One touch, one button** (`Settings/ConnectionsView.swift`, `Settings/VolumesStorageHubView.swift`, `Settings/SettingsComponents.swift`; answer 855, in a commit of its own, `53cce61a6`).
+    - **A batch run over years, and one that finds nothing** (`BackgroundSummarizationService.swift`; answer 811).
+    - **Why a Meaning search lists nothing** (the kit's `SemanticModeStripCopy`; answer 800).
+    - **The words** of the four papers, and *Research rail* (778), *Checklist Mode*, and three strings that had no key.
+    - **Text:** EditableContent (197 blocks added, 16 retired and 117 with new words), both manuals, the analysis guide, the Privacy Policy with its page and its paste, and the kit's runbook.
+- **Shows** (decision 183): with the behavior before it put back behind the new names, in 35 places, and `v2`'s spelling in the manuals and the policy, **43 tests in 23 suites fail**, each on its own assertion, of the 1,771 cases in the 207 types this row's test files hold. On its head, `05aea95c0`, all of them pass, with one skipped (`WordCloudEightTelegramsTests`, which needs the volumes' files). The swipes that ask and the arrows are the UI suite's: on `v2`'s build, with the same seeds, its nine tests all fail on an iPhone 17 (iOS 27.0) and eight fail on an iPad Pro 13-inch (iPadOS 27.2). A tag, a project, a prompt, a corpus and a saved search are gone after one swipe; Fix iCloud Sync's question stands 803 points from its row on the iPad and covers it on the iPhone; and its confirmation puts the welcome over Settings. The ninth on the iPad is the volume scope's: its row is the first in the list, where the old arrow happened to point.
+- **A tip seen three times comes back** (paper 3's question 5): measured in a throwaway app on an iPhone 17 under iOS 27.0, relaunched between showings. A popover tip with `Tips.MaxDisplayCount(3)` showed three times and then read `displayCountExceeded`. After `resetEligibility()` it was `available`, showed three times more, and stopped again. So the footer's "This brings them all back." is true, and the comment in `DiscoveryTips.swift` that said otherwise is mended.
+- **The spelling test** reads seven documents too (answer 779). On `v2` it finds 30 words: 16 in the iPhone and iPad manual, 13 in the Mac's, and one in the Privacy Policy.
+- **What the source scans found without a turn at the lock.** Before the first full run, the unit target's own scans were compiled alone (`swiftc` over 20 test files that never name the app) and run on the merged tree: 345 tests in 43 suites. They found three faults of this row's: Merge Tag's sentence typed its period inside the quotation mark beside the tag's name, so "U.S.S.R." had two; the index's status kept two private properties it no longer read; and the scan of ungrouped numbers had a floor of 80 where 73 are left.
+- **Checked:** at `475c061e5`, the merge with index version 81: `swift build --target FRUSCoreKit`; the kit's suites, 4,033 tests with one issue, Search's proof, which was then written again; the app and the tests built for the iPhone 17 under iOS 27.0; 3,316 test cases in the 361 types this row touches, neighbors included, with 8 failing and 1 skipped; and the Mac app. The 8 were expectations, and none was a fault of the app: five read code or words this row had moved, one is the proof, and two were this row's own tests. The 207 types ran again at `05aea95c0`, green.
+- **Checked since,** on an iPhone 17 under iOS 27.0, an iPad Pro 13-inch (M5) under iPadOS 27.2 and a Mac, each from the row's own simulators or its check copy:
+    - **Each of the three mends of Settings' look failed first** (decision 183). With the index's row, a row's value and the address as they were, 7 tests in 3 types fail; with the first mend of the index's row, 3; with rows that have no style of their own, the two tap tests of `RowTouchTests` and `SettingsRowTouchTests` in the app. At `d8d232495`, 30 of 30 pass. With the list's own label back in the two buttons, 2 tests fail: "Check" takes 113 and 132 points in its button at the two largest sizes, and 119 and 138 alone. At `bb4609d6d`, 31 of 31 pass.
+    - **The questions** (`SettingsDeleteQuestionTests`): 9 of 9 on the iPhone, in one run, and 9 of 9 on the iPad, in two. In the iPad's first run `testDataAndRecoverysQuestionsPointAtTheirRows` failed on the suite's own rule: Erase Everything's button there is one element as wide as its row, and the arrow points at the end of its words. With the rule mended (`bb4609d6d`), it passed on the iPad at 07:22 UTC on 2026-12-23.
+    - **One touch, one button,** in the app, on both devices: after **Add Key…** and **Cancel** no key is stored; a stored one is unchanged after **Replace Key…** and **Cancel**; **Save** stores. Of six touches in the storage card only the one on **Compact Database** ran it. `SettingsRowTouchTests` passes on both.
+    - **The suites whose words this row changed:** `CollectionExportSheetFitTests` 3, `ResearchRailMapsTests` 4, `SearchWithinResultsTests` 6, `VolumeDownloadFailureTests` 1, `VolumeDownloadFailureAnnouncementTests` 1, `SettingsRowActionsVoiceOverTests` 1 and `VolumeScopeSwipeDeleteTests` 1, all on the iPhone. On the iPad: `VolumeRemovalTests` 8, and 8 again on an iPad under iPadOS 26.4; `RailAtCompactWidthTests` 4; one of `SearchWithinResultsTests`; and the last four of the iPhone's list. All pass.
+    - **Looked at:** every screen of Settings on the iPhone and the iPad, at the usual text size and at the largest; on the Mac every pane of both builds, side by side, with the sheets, the editors and seven questions. Outside Settings: a chosen corpus, light and dark, on all three; an export whose prompt is gone; a search, its filters and a smart collection whose tag was deleted; and All Notes.
+    - **VoiceOver** is given the same words for the three rows with a value, and for the feedback address, at the usual size and the largest, with no invisible character.
+- **Not run:** `CollectionExportSheetFitTests` on an iPhone SE, and `ResearchRailMapsTests` on the iPad, where its one changed line is a branch that an iPad doesn't take.
+- **The landing set,** at `fdc418a27`, the merge of `v2` with L173 in it: `swift build --target FRUSCoreKit`; `swift test`, 6,378 tests in 757 suites; the unit target on an iPhone 17 under iOS 27.0, 10,134 tests in 1,288 suites, 17 of them skipped; the Mac build; and the seven hygiene checks. Nothing failed, and no proof was written again. It ran from 08:26 to 09:03 UTC on 2026-12-23.
+- **Carries three commits of L164's,** merged at `26cf5cfd` in `90a7e07d3` and at `40ce48ee` in `a63c41f49`. In a chosen row, the line under a working corpus's name can be read, in Settings and in Browse.
+    - `0c02da3c0`, the owner's answer 844, on an iPad, where such a row is blue: a warning is white, 3.52:1 where it was brown at 1.58:1, and a gray line is a caption's pale blue. With Increase Contrast on, both are 4.57:1.
+    - `26cf5cfd0`, L164's own choice, on a Mac, in Settings alone: the warning is white, 5.32:1 where it was 1.03:1. Seen in the check copy on both builds, in light and dark, with the row gray and blue: on `v2` the line can't be read on the blue. The blue was set from inside the app, since the copy never comes to the front of the screen.
+    - `40ce48eeb`, the owner's answer 846, on an iPhone, where such a row is gray: a warning is black, 13.80:1 where it was brown at 3.65:1, and 11.09:1 where it was 2.93:1 with Increase Contrast on. A gray line is a caption's gray, 3.65:1 where it was 2.88:1. In dark appearance with the switch off it gets slightly paler, from 4.58:1 to 4.19:1, and reads as the captions beside it do.
+    - `RowStatusStyle`, in `Theme/FRUSTheme.swift`, gives the color, and `ChosenCorpusRowTests` draws the app's own two rows. With the old colors put back, all 16 of its readings of a chosen row fail, on an iPad and on an iPhone. The first commit also mends a test that landed with #2329: `CaptionStyleTests.aCaptionInAChosenRow` drew an iPad's chosen rows gray, not blue, because its window didn't have the keyboard.
+- **Left, for the rows that make them true:** the document types' names in Settings and the sentence under them (answers 822 and 832), for L170; and "a date range" in Word Cloud's sample line, for L172.
+- **Found and not mended,** each in 1.1 too, and each told to the orchestrator:
+    - **A collection's headnote** breaks the words of its three buttons at the large text sizes on an iPhone. Measured in a small program that draws the card in a form; the walk in the app stopped a page short of it.
+    - **The Mac's Sync Log** has no margins (`L174-sync-log-mac.png`, seen in the check copy).
+    - **All Notes' two filters** break their words at the largest text size on an iPhone.
+    - **The system's own error sentences** reach the screen in ten places of Settings and its sheets.
+    - **An export with no summary prompt chosen at all** says so only when it stops.
+    - **The Support page and the README** say "natural-language search", for *Meaning Search*.
+- **A block that doesn't match the app,** not this row's: the one for `archival.plate.ranking.color`, in `08-Reading-Research-Collections.md`, says "shows … as the legend names them" where the app prints "marks … as the legend shows" (found by comparing every one-key block's words with the app's, in the files that changed since `4c8efe9c`; no test reads a block's words).
+- **Owed:** the owner pastes the Privacy page. **Three captures to take again,** found by looking at every capture that could show a changed text: `ipad/data-recovery-export` (the lines under *Export as JSON* and *Export Query Log as a Method Appendix*, and the iCloud schema's date; the iPhone and iPad manual embeds it), `ipad/batch-run-working-corpus` (*Concurrency* and what stands under it) and `macos/settings-working-corpora-combine` (the pane's footer, and "against 553 indexed volumes"). The other two are embedded nowhere.
 
 **L175. The Archives screens' text, in the app's voice** (decision 1141; the owner's answers 794, 806 to 809, and 816 to 821). Large; app text, with some shared code. In two stages: the words first, started and approved on 2026-12-22, and the change after L167, L169, L171, L173 and L174. No index change.
 - **What it covers:** Source Explorer (530 texts read, 213 to change); Archives Visits and their packet (about 330 read, 60 to change); and Browse ▸ Archives, with a volume's Sources (116 read, 40 to change and five new).
