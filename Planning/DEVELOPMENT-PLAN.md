@@ -10051,3 +10051,28 @@ Row L173 of the plan of record from 2026-12-12, built from `v2` at `303db546` (#
 **Records.** The plan: the row's record, decisions 1290 to 1315, and L166's Merged line. EditableContent: 16 blocks added, two retired and 446 ranges moved, with the Amendment-Log's bullet. One proof. Both manuals. The kit's runbook, three sections. The UI suites' index and runbook: `CollectionTemplateStepsTests`' entry.
 
 **Left as they are, and not run:** the record.
+
+## Session 2026-12-22 — L174, the text in Settings, in the app's voice, a question before five deletes, and the faults that checking the words turned up (the owner's answers 778, 779, 787 to 789, 791, 792, 794, 800 to 806, 811 to 813, 815, 823, 852, 854 and 855)
+
+Row L174 of the plan of record from 2026-12-12 (the owner's answer 724), built from `v2` at `b47112aa` (#2326) on `claude/l174-settings-text`, in a session and worktree of its own. No index version, no stored property on a model, and no format version.
+
+**The words, first.** Every text a reader sees or hears in Settings was read on all three devices, and each claim in it was checked against the code. What was to change went to the owner in four papers, Library, Research, Reading & Search and System, each with its before and after, and each approved with one yes. In EditableContent 117 blocks have new words, 197 are new and 16 are retired.
+
+**What the checking turned up,** each put to the owner as a question, and each built here:
+- A swipe deleted a tag, a project, a summary prompt, a working corpus or a saved search at once, on every device, with no undo.
+- A saved search kept filtering by a tag that had been merged away or deleted, and found nothing.
+- **Fix iCloud Sync** was on where iCloud's copy was missing, and the app's own advice was to use it. Once confirmed, the welcome took the screen before the message that says to quit could show.
+- **Try Failed Downloads Again** forgot the failures and downloaded nothing.
+- A batch run over a range of years left out each volume that begins in the last year.
+- **Log Research Sessions**, off, didn't stop Corpus Analytics from recording its recent queries.
+- On an iPhone and an iPad, **Cancel** beside the NARA key saved what had been typed, and any word of the storage card ran **Compact Database**.
+
+**Two mends that were wrong at first,** each found by looking at the app and not by its test:
+- **The index's two buttons,** crushed on an iPhone. `ViewThatFits` was to stack them, and changed nothing in the app: in a form's row on iOS 27.0 and 27.2 a button's `Label` gives its narrowest width as its ideal one. Its test had drawn the row outside a form. The row has a layout of its own now, which asks in endless room.
+- **"Check" without the end of its "k"** at the largest text size. At the accessibility sizes a list draws a button's icon into the first line of its words, and leaves that line too little room. The first mend blamed the width the button was put in, and its test compared the row with a plain stack of the same views, which has the same fault. At those sizes the icon is part of the text now, and the test measures the word's ink.
+
+**A test that couldn't pass:** the one that listens for a failed download. VoiceOver's test service gives at most 64 characters of what VoiceOver says, and the new sentence is longer.
+
+**Checks:** the plan's record. In the landing set, `swift test` ran 6,378 tests and the unit target 10,134, and none failed.
+
+**Records.** The plan: the row's record, decisions 1316 to 1351, and L173's Merged line. EditableContent, 360 ranges re-pointed, and one screen proof. Both manuals, the analysis guide, the Privacy Policy with its page and its paste. The kit's runbook, and the UI runbook with its index: three suites. The web edition's note, on the pull request.
