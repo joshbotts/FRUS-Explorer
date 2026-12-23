@@ -55,6 +55,8 @@ struct ConfidenceChip: View {
 /// - At an accessibility text size the title has a line of its own, and so has each chip under it, as `WhyRelatedChips` does (L165).
 /// - At any other size they share a line, and the title wraps beside its chip.
 /// - Where the title is a short name with several chips (`chipsWrap`), a chip that doesn't fit goes on the next line, whatever the size.
+/// - It's as tall as its words need, however little height it's offered. A stack offers each of its views an equal share, so in a scan's
+///   row at the largest size, whose links are tall, "763.72/3101-3300" was cut at "763.72/3101…" with room to spare under it.
 ///
 /// Version history:
 ///   1.0 — 2026-12-23 (row L175, the owner's answer 821): initial implementation, for the six such headings of each Source Explorer
@@ -110,5 +112,6 @@ struct ChipHeading<Title: View, Chips: View>: View {
             title
             chips
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 }

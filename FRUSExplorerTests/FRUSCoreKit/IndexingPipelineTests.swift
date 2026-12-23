@@ -2569,6 +2569,39 @@ struct W17RouteArmsTests {
         }
     }
 
+    /// A document's note that can't be read is an error, which Archival Neighbors shows as such. It came back as an empty list, and the
+    /// view said that no other document cites the source (row L175, the owner's answer 807).
+    ///
+    /// The notes' table is dropped on another connection. The pipeline's next read is prepared against the schema it holds and fails as it
+    /// steps, and the one after fails as it is prepared, so each question is asked twice.
+    @Test("A neighbors list whose document's note can't be read is an error, and not an empty list (row L175)")
+    func aListThatCannotBeReadIsAnError() async throws {
+        for asksWhy in [false, true] {
+            try await withTempDir { dir in
+                let (pipeline, _) = try await makeTestPipeline(dir: dir)
+                try writeTEIVolume(
+                    to: dir.appendingPathComponent("volumes/frus1961-63v25.xml"), volumeId: "frus1961-63v25",
+                    documents: [("d1", "<head>1. Memo</head><note type=\"source\">Source: National Archives, RG 59, Central Files, 511.00/9–2861. Confidential.</note><p>First.</p>")])
+                try await pipeline.indexVolume("frus1961-63v25")
+                let ask = { @Sendable in
+                    if asksWhy {
+                        _ = try await pipeline.archivalNeighborsEmptyState(forVolumeId: "frus1961-63v25", documentId: "d1")
+                    } else {
+                        _ = try await pipeline.archivalNeighbors(forVolumeId: "frus1961-63v25", documentId: "d1")
+                    }
+                }
+                try await ask()
+
+                var handle: OpaquePointer?
+                #expect(sqlite3_open(dir.appendingPathComponent("test.sqlite").path, &handle) == SQLITE_OK)
+                #expect(sqlite3_exec(handle, "DROP TABLE document_sources", nil, nil, nil) == SQLITE_OK)
+                sqlite3_close(handle)
+                await #expect(throws: IndexingError.self, "as it steps") { try await ask() }
+                await #expect(throws: IndexingError.self, "as it is prepared") { try await ask() }
+            }
+        }
+    }
+
     /// An N-Reel is a film like the others, and a number printed another way is stored in the usual form, so its document
     /// joins its film (L171, index version 81, the owner's answer 797). The notes are frus1981-88v04 d354's and d358's,
     /// frus1969-76ve12 d133's, d201's and d222's, and frus1969-76ve14p1 d177's, each cut after what matters here.

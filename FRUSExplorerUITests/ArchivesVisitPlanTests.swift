@@ -6,6 +6,7 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+import UIKit
 import XCTest
 
 // MARK: - ArchivesVisitPlanTests (row L175)
@@ -34,7 +35,8 @@ import XCTest
 /// **iPhone 17** (`OS=27.0`) **and iPad Pro 13-inch (M5)** (`OS=27.2`), allowing 600 s a test. Nothing skips.
 ///
 /// Version history:
-///   1.0 — 2026-12-23 (row L175): initial implementation
+///   1.0 — 2026-12-23 (row L175): initial implementation; its first run on an iPhone gave it where a row can be pressed, and where a
+///          button's words end
 @MainActor
 final class ArchivesVisitPlanTests: XCTestCase {
 
@@ -235,14 +237,14 @@ final class ArchivesVisitPlanTests: XCTestCase {
         return try XCTUnwrap(nil, "the plan's bar has no menu. Buttons: \(bar.buttons.allElementsBoundByIndex.map(\.label))")
     }
 
-    /// Opens the target whose name holds `lot`.
+    /// Opens the target whose name holds `lot`. The last one stands at the foot of an iPad's sheet, so what it holds can open under the
+    /// edge, where a list has no row until it's scrolled there.
     private func expand(_ lot: String) throws {
-        let row = scrollTo(text(containing: lot), lot)
-        row.tap()
+        scrollTo(text(containing: lot), lot).tap()
         // The headings inside it. The closed row says "Cited in 12 footnotes" too.
         let opened = NSPredicate(format: "label BEGINSWITH 'Published from this file:' OR label ENDSWITH ', not printed'")
-        XCTAssertTrue(app.staticTexts.matching(opened).firstMatch.waitForExistence(timeout: Self.patience),
-                      "\(lot) did not open. Texts: \(texts())")
+        let heading = app.staticTexts.matching(opened).firstMatch
+        if !heading.waitForExistence(timeout: 3) { scrollTo(heading, "\(lot) did not open: its first heading") }
     }
 
     /// The button under a target's first eight: a touch beside it does nothing, and it lists the rest, `hidden` among them.
@@ -252,10 +254,11 @@ final class ArchivesVisitPlanTests: XCTestCase {
         XCTAssertFalse(text(containing: hidden).exists, "fixture: \(hidden) is listed before the button is pressed")
         keepScreenshot(named: "Before \(label)")
 
-        // The rest of the row, past the button's end.
-        let row = app.cells.allElementsBoundByIndex.map(\.frame).first { $0.contains(CGPoint(x: button.frame.midX, y: button.frame.midY)) }
-        let beside = CGPoint(x: (row?.maxX ?? app.frame.maxX) - 30, y: button.frame.midY)
-        XCTAssertGreaterThan(beside.x, button.frame.maxX + 20, "no room beside the button to touch: \(button.frame), row \(String(describing: row))")
+        // The rest of the row, past the button's words. iOS gives the button its row's frame, so where the words end is worked out: from
+        // the row's left edge, the most that a list indents them, and their own width.
+        let words = (label as NSString).size(withAttributes: [.font: UIFont.preferredFont(forTextStyle: .caption1)]).width
+        let beside = CGPoint(x: button.frame.maxX - 30, y: button.frame.midY)
+        XCTAssertGreaterThan(beside.x, button.frame.minX + 80 + words + 20, "no room beside the button's words to touch: \(button.frame)")
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: beside.x, dy: beside.y)).tap()
         Thread.sleep(forTimeInterval: 1)
         XCTAssertTrue(button.exists, "a touch on the row beside the button pressed it")
@@ -267,12 +270,18 @@ final class ArchivesVisitPlanTests: XCTestCase {
         keepScreenshot(named: "After \(label)")
     }
 
-    /// Scrolls the list until `element` can be touched, and returns it.
+    /// Scrolls the list until `element` can be touched, clear of the screen's foot, and returns it. A press down there is the system's,
+    /// and a row whose middle is under the foot can still be hit, by XCTest's reckoning. The list's last row goes no higher than its end.
     @discardableResult
     private func scrollTo(_ element: XCUIElement, _ name: String) -> XCUIElement {
         _ = element.waitForExistence(timeout: 5)
+        var lastSeen: CGFloat?
         for swipe in 0..<16 {
-            if element.exists && element.isHittable { return element }
+            if element.exists && element.isHittable {
+                let middle = element.frame.midY
+                if middle < app.frame.maxY - 110 || middle == lastSeen { return element }
+                lastSeen = middle
+            }
             // A slow drag that starts on a button scrolls nothing (L165), so they start at different heights.
             let start = [0.62, 0.55, 0.68][swipe % 3], isDown = swipe < 11
             let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start))
