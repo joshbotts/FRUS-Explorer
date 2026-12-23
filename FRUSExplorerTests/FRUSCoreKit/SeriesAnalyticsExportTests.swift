@@ -309,11 +309,20 @@ struct SeriesAnalyticsExportTests {
         // The year control filters which presidents appear; it never re-counts documents. A
         // preamble printing "1945–1976" without this reads as "documents in those years".
         #expect(statement.extraCaveats.contains(SeriesAnalyticsExport.adminYearsCaveat))
-        // Any-overlap attribution means the counts are not exclusive and sum past the corpus.
-        #expect(statement.extraCaveats.contains(SeriesAnalyticsExport.adminOverlapCaveat))
+        // With documents dated to a span left out, as the page opens, each document has one day and counts once. The
+        // statement said that they overlap, and add up to more than the series, in either state (row L176, answer 839).
+        #expect(statement.extraCaveats.contains(SeriesAnalyticsExport.adminAttributionCaveat(countsSpans: false)))
+        let handover = "A document dated on the day the presidency changed counts once, for the president in office when it was "
+            + "written. If the document does not show when that was, it counts for the president who held office for most of "
+            + "that working day. These counts measure whose foreign policy the documents cover, not when the volumes were published."
+        #expect(SeriesAnalyticsExport.adminAttributionCaveat(countsSpans: false)
+            == "Attribution: each document counts once, for the administration in office on its date. " + handover)
+        #expect(SeriesAnalyticsExport.adminAttributionCaveat(countsSpans: true)
+            == "Attribution: a document counts toward every administration its date range overlaps. The counts therefore overlap "
+            + "each other and add up to more than the whole series. " + handover)
     }
 
-    @Test("The editorial-notes setting is stated, in whichever state it is in")
+    @Test("Whether documents dated to a span are counted is stated, in whichever state it is in")
     func toggleStateIsStated() {
         // Until #791 this builder took a second parameter, because the volumes-per-year chart
         // ignored the toggle its own subtitle promised to obey and the export had to say so.
@@ -322,14 +331,14 @@ struct SeriesAnalyticsExportTests {
         let excluded = SeriesAnalyticsExport.administration(
             figureTitle: "T", axisLabel: "A", scopeLabel: nil, yearRange: 1861...2026,
             counted: Self.administrationCount, includesEditorialNotes: false)
-        #expect(excluded.extraCaveats.contains { $0.contains("Editorial notes: excluded") })
-        #expect(excluded.extraCaveats.contains { $0.contains("only tie to an administration") },
-                "the export must say that excluding notes also withholds volumes")
+        #expect(excluded.extraCaveats.contains("Documents dated to a span: excluded. Most of them are editorial notes. A "
+                                               + "volume whose only tie to an administration is such a document is left out too."),
+                "the export must say that leaving these documents out also withholds volumes")
 
         let included = SeriesAnalyticsExport.administration(
             figureTitle: "T", axisLabel: "A", scopeLabel: nil, yearRange: 1861...2026,
             counted: Self.administrationCount, includesEditorialNotes: true)
-        #expect(included.extraCaveats.contains { $0.contains("Editorial notes: included") })
+        #expect(included.extraCaveats.contains("Documents dated to a span: included. Most of them are editorial notes."))
         #expect(!included.extraCaveats.contains { $0.contains("unaffected by the editorial-notes") },
                 "that sentence described a defect #791 fixed and must not survive it")
     }

@@ -175,7 +175,7 @@ struct SeriesGeographyDashboard: View {
     /// A short framing paragraph above the charts.
     private var intro: some View {
         Text(String(localized: "series.geography.intro",
-                    defaultValue: "Where in the world does Foreign Relations of the United States look? Every volume carries editorial place tags, which map roughly to the State Department’s six regional bureaus. These charts show how the series’ geographic emphasis shifted over time. Early volumes concentrate on Europe and the Western Hemisphere. Postwar volumes widen into Asia, the Near East, and Africa. The charts also show which regions and countries the series covers most."))
+                    defaultValue: "Where in the world does Foreign Relations of the United States look? The Office of the Historian tags volumes with the places they cover, and the app groups those by the State Department’s six regional bureaus. These charts show how the series’ geographic emphasis shifted over time. Europe has the largest share in most decades. East Asia’s is highest in the 1910s. After World War II, the shares of the Near East, South and Central Asia, and Africa grow. The charts also show which regions and countries the series covers most."))
             .font(.callout)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -327,7 +327,7 @@ struct SeriesGeographyDashboard: View {
             title: String(localized: "series.geography.countries.title",
                           defaultValue: "Most-covered countries"),
             caption: String(localized: "series.geography.countries.caption",
-                            defaultValue: "The individual place tags carried by the most volumes — the concrete detail behind the regional picture."),
+                            defaultValue: "The countries and other places tagged on the most volumes."),
             inspector: ChartInspectorAdapters.topCountriesTable(
                 data.topCountries,
                 displayName: { displayName(forSlug: $0) }
@@ -385,26 +385,26 @@ struct SeriesGeographyDashboard: View {
 
     /// A footer stating the honest limits of the geographic metadata.
     private var caveats: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        // The catalog's own counts, whatever the scope: a scope's were called "27 of the 27 cataloged volumes" (row L176).
+        let catalog = scope.isNarrowed ? SeriesGeographyData(entries: entries, placeRegions: placeRegions) : data
+        return VStack(alignment: .leading, spacing: 6) {
             Text(String(localized: "series.geography.caveats.title", defaultValue: "About these figures"))
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.secondary)
             if let label = scope.label {
-                Text(String(format: String(localized: "series.caveats.scope %@",
-                                           defaultValue: "Scoped to the %@ subseries — reset the scope above for the whole series."),
-                            label))
+                Text(SeriesAnalyticsCopy.scopeLine(label))
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             // R-3: the ratio is the data's own `volumesWithAnyRegion` over `totalVolumes`. Worded
             // as what it measures — a tag that MAPS to a region — not "carries a place tag".
-            Text(CountCopy.phrase(data.volumesWithAnyRegion,
+            Text(CountCopy.phrase(catalog.volumesWithAnyRegion,
                                   one: String(localized: "series.geography.caveats.body.v2.one",
                                               defaultValue: "Place tags are editorial tags on the volume, not on the document. A volume touches a region if it carries a place tag that maps to that region. These are volume counts, not document counts, and a volume commonly spans several regions. The stacked chart splits each volume across its regions. A volume covering three regions contributes a third to each, so every decade totals 100%%. The overall bars work differently: they count a multi-region volume once in every region it touches. Regions roughly follow the State Department’s six current regional bureaus, with dependencies and territories folded into “Other.” %1$@ of %2$@ carries a place tag that maps to a region. These figures cover the volumes the app currently catalogs, so the newest volumes may not appear yet."),
                                   many: String(localized: "series.geography.caveats.body.v2.many",
                                                defaultValue: "Place tags are editorial tags on the volume, not on the document. A volume touches a region if it carries a place tag that maps to that region. These are volume counts, not document counts, and a volume commonly spans several regions. The stacked chart splits each volume across its regions. A volume covering three regions contributes a third to each, so every decade totals 100%%. The overall bars work differently: they count a multi-region volume once in every region it touches. Regions roughly follow the State Department’s six current regional bureaus, with dependencies and territories folded into “Other.” %1$@ of %2$@ carry a place tag that maps to a region. These figures cover the volumes the app currently catalogs, so the newest volumes may not appear yet."),
-                                  then: [CountCopy.phrase(data.totalVolumes,
+                                  then: [CountCopy.phrase(catalog.totalVolumes,
                                                           one: String(localized: "series.geography.caveats.volumes.one",
                                                                       defaultValue: "the %@ cataloged volume"),
                                                           many: String(localized: "series.geography.caveats.volumes.many",
@@ -422,10 +422,9 @@ struct SeriesGeographyDashboard: View {
     /// available (e.g. `AppState` absent). Never a crash.
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(String(localized: "series.geography.empty.title", defaultValue: "No geographic data"))
+            Text(SeriesAnalyticsCopy.noDataTitle(.geography))
                 .font(.headline)
-            Text(String(localized: "series.geography.empty.message",
-                        defaultValue: "The bundled volume manifest or place-tag taxonomy is unavailable in this context."))
+            Text(SeriesAnalyticsCopy.noData(.geography))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

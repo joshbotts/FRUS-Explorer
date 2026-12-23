@@ -414,20 +414,7 @@ struct ChronologyView: View {
     }
 
     private var summaryLine: String {
-        // #1422: through `CountCopy`, like the chips below — it printed ungrouped, and "1 documents".
-        let base = CountCopy.documents(vm.totalShown)
-        if vm.chartShowsFullDistribution {
-            // The chart reflects the full range (`totalShown` is the true total); the list below
-            // is capped, so the headline count and the chart are complete while only the
-            // browsable rows are limited.
-            return base + " " + String(
-                localized: "chronology.summary.chartFull",
-                defaultValue: "(chart shows all; list shows the first \(ChronologyViewModel.loadLimit) — narrow the range to browse them)")
-        }
-        return vm.isCapped
-            ? base + " " + String(localized: "chronology.summary.capped",
-                                   defaultValue: "(showing the first \(ChronologyViewModel.loadLimit) — narrow the range)")
-            : base
+        ChronologyCopy.summary(vm.totalShown, chartShowsAll: vm.chartShowsFullDistribution, isCapped: vm.isCapped)
     }
 
     // MARK: - Content
@@ -451,11 +438,11 @@ struct ChronologyView: View {
     private var contentArea: some View {
         if vm.isLoading {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if let err = vm.errorMessage {
+        } else if vm.loadFailed {
             ContentUnavailableView(
-                String(localized: "chronology.error.title", defaultValue: "Error"),
+                ChronologyCopy.failedTitle,
                 systemImage: "exclamationmark.triangle",
-                description: Text(err)
+                description: Text(ChronologyCopy.failedDetail)
             )
         } else if !vm.hasLoaded {
             ContentUnavailableView(
@@ -521,7 +508,7 @@ struct ChronologyView: View {
         vm.spanningRows.filter(rowMatchesFilter)
     }
 
-    /// Overflow rows (uncertain dates straddling the range bounds) after the legend filter.
+    /// Overflow rows (dates that reach past the range's ends) after the legend filter.
     private var displayedOverflowRows: [ChronologyRow] {
         vm.overflowRows.filter(rowMatchesFilter)
     }
@@ -603,7 +590,7 @@ struct ChronologyView: View {
             if vm.totalShown > 0 {
                 Section {
                     Text(String(localized: "chronology.undated.note",
-                                defaultValue: "Documents without a machine-readable date are not shown."))
+                                defaultValue: "Documents with no date aren’t shown."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -1096,7 +1083,7 @@ struct ChronologyView: View {
                 .textCase(nil)
         } footer: {
             Text(String(localized: "chronology.overflow.footer",
-                        defaultValue: "These documents overlap your range but their dates are imprecise enough to reach before or after it, so they’re listed here rather than placed on the chart."))
+                        defaultValue: "These documents are dated to a span that starts before your range or ends after it, so they’re listed here, not on the chart."))
                 .font(.caption2)
         }
         .id(Self.overflowSectionID)
@@ -1277,8 +1264,7 @@ struct ChronologyView: View {
                                        defaultValue: "The stacked chart color-codes documents by source volume (the top volumes, then a gray “Other”). Use the chart-colors menu to choose how many volumes get a distinct color.")),
                     FeatureInfoItem(
                         title: String(localized: "chronology.info.cap.title", defaultValue: "Wide ranges"),
-                        detail: String(localized: "chronology.info.cap.detail",
-                                       defaultValue: "The document list is capped at 5,000, but the chart still reflects the whole range; the summary line reports the true total so you can narrow the range.")),
+                        detail: ChronologyCopy.wideRanges()),
                 ]
             )
             .disabled(!vm.hasLoaded)

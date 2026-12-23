@@ -503,7 +503,7 @@ struct AnalyticsProvenanceTests {
     }
 
     /// About the Series' figures print a short plate (row Copy-5; D1): the first sentence in each of the corpus
-    /// line's cases, a hidden category's sentence where the figure re-bases or drops it, and the editorial notes as
+    /// line's cases, a hidden category's sentence where the figure re-bases or drops it, and documents dated to a span as
     /// the toggle has them. A table's export passes no figure and prints the method.
     @Test("About the Series' figures print the short plate")
     func seriesFiguresPrintTheShortPlate() throws {
@@ -542,9 +542,23 @@ struct AnalyticsProvenanceTests {
             includesEditorialNotes: true, figure: .adminPerYear, locale: english).plate)
         #expect(perYear.paragraphs == [
             "The figure covers the 553 volumes FRUS Explorer counted in the series on October 20, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of volumes that cover the administration, divided by the years of its term. Its color marks the president’s party, as the legend shows.",
-            "A volume that covers two terms counts in both. Editorial notes are counted. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.",
+            "A volume that covers two terms counts in both. Documents dated to a span of days, most of them editorial notes, are counted. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.",
         ])
         #expect(perYear.coloring == "Colored by party")
+        // Only a document dated to a span can count twice, so with those left out, as the page opens, the bars add up to the
+        // documents, and the plate said that they add up to more all the same (row L176, the owner's answer 839).
+        func documents(spans: Bool) throws -> String {
+            try #require(SeriesAnalyticsExport.administration(
+                figureTitle: "F", axisLabel: "A", scopeLabel: nil, yearRange: 1861...2026, counted: counted,
+                includesEditorialNotes: spans, figure: .adminDocuments, locale: english).plate?.paragraphs.last)
+        }
+        let years = "The years shown decide which administrations appear. An administration keeps its full count even when only "
+            + "part of its term falls within those years."
+        #expect(try documents(spans: false)
+            == "Documents dated to a span of days, most of them editorial notes, are left out. " + years)
+        #expect(try documents(spans: true)
+            == "A document whose dates span two terms counts in both, so the bars add up to more than the documents. "
+            + "Documents dated to a span of days, most of them editorial notes, are counted. " + years)
         #expect(SeriesAnalyticsExport.administration(
             figureTitle: "F", axisLabel: "A", scopeLabel: nil, yearRange: 1861...2026, counted: counted,
             includesEditorialNotes: false, locale: english).plate == nil)

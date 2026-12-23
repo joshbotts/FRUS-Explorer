@@ -5058,8 +5058,7 @@ struct CaveatGrayAuditTests {
         Caveat("FRUSExplorer/Search/FacetPanelView.swift", "FacetPanelCopy.subjectsCoverage(facets)"),
         Caveat("FRUSExplorer/Search/FacetPanelView.swift", "FacetPanelCopy.provenanceCoverage(coverage)"),
         Caveat("FRUSExplorer/Search/FacetPanelView.swift", #""facets.provenance.openProfile.detail.many""#),
-        Caveat("FRUSExplorer/SeriesAnalytics/TopCollectionsCard.swift",
-               #""series.provenance.topCollections.method.v4.many""#),
+        Caveat("FRUSExplorer/SeriesAnalytics/TopCollectionsCard.swift", "Text(TopCollectionsCopy.method)"),
         Caveat("FRUSExplorer/Analytics/GlossAlternatesLink.swift", #""archival.gloss.alsoNames.why""#),
         // The Mac alone.
         Caveat("FRUSExplorer/Chronology/ChronologyView.swift", "ChronologyMagnifierText.more("),

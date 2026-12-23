@@ -10,7 +10,7 @@ import SwiftUI
 
 // MARK: - TopCollectionsCard
 
-/// "Which collections carried this scope" — the collection-grain narrative on the Archival
+/// "The Collections These Volumes Draw On Most" — the collection-grain narrative on the Archival
 /// Sourcing page (#835).
 ///
 /// ## Why the narrative lives here and the instrument does not
@@ -53,6 +53,8 @@ import SwiftUI
 ///   1.1 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///      verb or pronoun a count governs agrees with it (the owner's answer 668), so one collection shown "accounts"
 ///      alone
+///   1.2 — 2026-12-23 (row L176, the owner's answer 839): its sentences are plain, and are `TopCollectionsCopy`'s; in a scope
+///      they name the scope's volumes, where they said "the whole series"
 struct TopCollectionsCard: View {
 
     /// The manifest entries the coverage map is built from — the page's own, so the card and the
@@ -169,7 +171,7 @@ struct TopCollectionsCard: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(String(localized: "series.provenance.topCollections.title",
-                        defaultValue: "Which collections carried this scope"))
+                        defaultValue: "The Collections These Volumes Draw On Most"))
                 .font(.headline)
             Text(String(localized: "series.provenance.topCollections.caption",
                         defaultValue: "The charts above group source notes into broad kinds of record. These are the individual bodies of records inside them, ranked by how many documents each supplied."))
@@ -183,7 +185,7 @@ struct TopCollectionsCard: View {
         HStack(spacing: 8) {
             ProgressView().controlSize(.small)
             Text(String(localized: "series.provenance.topCollections.loading",
-                        defaultValue: "Reading the archival authority…"))
+                        defaultValue: "Loading collections…"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -192,7 +194,7 @@ struct TopCollectionsCard: View {
 
     private var emptyState: some View {
         Text(String(localized: "series.provenance.topCollections.empty",
-                    defaultValue: "No named collection is recorded for the volumes in this scope. That is an answer about the scope, not a gap in the app — before 1948 the volumes cite filing-system classes far more often than named collections."))
+                    defaultValue: "The app found no named collection in these volumes’ source notes. Before 1948, source notes cite central-file numbers far more often."))
             .font(.caption)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -278,41 +280,24 @@ struct TopCollectionsCard: View {
     @ViewBuilder
     private func footnotes(_ ranking: ArchivalRanking, data: ArchivalCollectionsData) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(coverageSentence(ranking))
+            Text(TopCollectionsCopy.howMany(ranking, share: ranking.shownShare(weight: weight), of: volumes(in: ranking)))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if let withheld = ranking.hiddenUmbrellaValue {
-                // The figure is COMPARED, never asserted to dominate. Withholding the umbrella is
-                // right in every band, but "it would flatten every other bar" is only true in some
-                // of them: measured on the shipped artifacts it carries 12,060 against a top row
-                // of 1,643 in 1948–1960, and 47 against 7,052 in 1969–1976. A card with no
-                // umbrella chip is the reader's only source on this, so it states both numbers and
-                // lets them judge.
-                Text(String(format: String(
-                    localized: "series.provenance.topCollections.umbrella.v2 %lld %lld",
-                    defaultValue: "The State Department’s central files are withheld from this ranking — one undifferentiated in the NARA Catalog, carrying %1$lld here against %2$lld for the largest collection shown. Archival Analytics can show it."),
-                    Int64(withheld), Int64(ranking.rows.first?.value ?? 0)))
+            if let centralFiles = TopCollectionsCopy.centralFiles(ranking, weight: weight) {
+                Text(centralFiles)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !data.supportsDocumentWeight {
                 Text(String(localized: "series.provenance.topCollections.volumesFallback",
-                            defaultValue: "Counted in volumes, not documents: the document-level index is unavailable in this build, so these bars say how many volumes drew on each collection."))
+                            defaultValue: "The app couldn’t read its document counts, so these bars count volumes."))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            // R-3: both numbers are derived — the index's `volumesScanned` (or the catalog count
-            // when the index is absent) and the authority's distinct-volume reach. The reach was
-            // hardcoded as 356 and had been 365 since the 2026-08-19 re-clustering.
-            Text(CountCopy.phrase(data.volumesScanned ?? entries.count,
-                                  one: String(localized: "series.provenance.topCollections.method.v4.one",
-                                              defaultValue: "Colors group collections by who holds the records — four custodians, not the eleven categories above, which classify the citation rather than its holder. Eras here are coarser than the decades above, so a year range ending mid-era still covers the whole era. Document counts come from an index covering the %1$@ cataloged volume with no 1900 floor, so a row here can rest on volumes the charts above leave out; the collection names come from a cross-volume authority that reaches %2$@ of them. The Categories filter above does not apply to this ranking."),
-                                  many: String(localized: "series.provenance.topCollections.method.v4.many",
-                                               defaultValue: "Colors group collections by who holds the records — four custodians, not the eleven categories above, which classify the citation rather than its holder. Eras here are coarser than the decades above, so a year range ending mid-era still covers the whole era. Document counts come from an index covering all %1$@ cataloged volumes with no 1900 floor, so a row here can rest on volumes the charts above leave out; the collection names come from a cross-volume authority that reaches %2$@ of them. The Categories filter above does not apply to this ranking."),
-                                  then: [data.authorityVolumeReach.formatted()]))
+            Text(TopCollectionsCopy.method)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -320,35 +305,11 @@ struct TopCollectionsCard: View {
         .padding(.top, 2)
     }
 
-    /// How much of the scope the drawn rows account for — never a bare "top 12".
-    private func coverageSentence(_ ranking: ArchivalRanking) -> String {
-        // Named only when the reader has narrowed to a subset; listing all five reads as
-        // boilerplate and makes the sentence ungrammatical around "Through 1947".
-        let eras = bands.count == ArchivalEraBand.all.count
-            ? String(localized: "series.provenance.topCollections.eras.all",
-                     defaultValue: "the whole series")
-            : bands.map(\.title).joined(separator: ", ")
-        if let share = ranking.shownShare(weight: weight) {
-            let percent = share < 0.01
-                ? String(localized: "series.provenance.topCollections.share.tiny",
-                         defaultValue: "under 1%")
-                : share.formatted(.percent.precision(.fractionLength(0)))
-            return CountCopy.phrase(ranking.rows.count,
-                                    one: String(localized: "series.provenance.topCollections.coverage.one",
-                                                defaultValue: "Showing %1$@ of %2$@ reached across %3$@. It accounts for %4$@ of the source notes those volumes carry."),
-                                    many: String(localized: "series.provenance.topCollections.coverage.many",
-                                                 defaultValue: "Showing %1$@ of %2$@ reached across %3$@. Together they account for %4$@ of the source notes those volumes carry."),
-                                    then: [CountCopy.phrase(ranking.unitsReached,
-                                                            one: String(localized: "series.provenance.topCollections.coverage.collections.one",
-                                                                        defaultValue: "%@ collection"),
-                                                            many: String(localized: "series.provenance.topCollections.coverage.collections.many",
-                                                                         defaultValue: "%@ collections")), eras, percent])
-        }
-        return CountCopy.phrase(ranking.unitsReached,
-                                one: String(localized: "series.provenance.topCollections.coverage.noShare.one",
-                                            defaultValue: "Showing %2$@ of %1$@ collection reached across %3$@."),
-                                many: String(localized: "series.provenance.topCollections.coverage.noShare.many",
-                                             defaultValue: "Showing %2$@ of %1$@ collections reached across %3$@."),
-                                then: [ranking.rows.count.formatted(), eras])
+    /// The volumes the list is of, for its first sentence. The eras are named only where the reader has narrowed to some of
+    /// them.
+    private func volumes(in ranking: ArchivalRanking) -> TopCollectionsCopy.Volumes {
+        TopCollectionsCopy.Volumes(count: ranking.bandVolumeCount,
+                                   eras: bands.count == ArchivalEraBand.all.count ? [] : bands,
+                                   isScoped: scope.isNarrowed)
     }
 }

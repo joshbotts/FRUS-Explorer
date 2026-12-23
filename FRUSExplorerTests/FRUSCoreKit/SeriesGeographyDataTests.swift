@@ -26,6 +26,7 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — Analytics SA-2: initial implementation
+///   1.1 — 2026-12-23 (row L176, the owner's answer 839): what the page's introduction claims, over the shipped volumes
 struct SeriesGeographyDataTests {
 
     // MARK: - Fixtures
@@ -300,5 +301,40 @@ struct SeriesGeographyDataTests {
         #expect(data.regionShareByDecade.isEmpty)
         #expect(data.regionTotals.isEmpty)
         #expect(data.topCountries.isEmpty)
+    }
+
+    // MARK: - The introduction's claims
+
+    /// The page said that early volumes concentrate on Europe and the Western Hemisphere and that postwar ones "widen into
+    /// Asia", where East Asia has about a quarter of the 1910s and 17% of the 1950s (row L176, the owner's answer 839). What
+    /// it says now is read here from the volumes and the tags that ship, so a new volume that makes it false fails this.
+    @Test("bundled manifest: the introduction's claims on how the regions' shares moved hold of the shipped volumes")
+    func introductionHoldsOfTheShippedVolumes() throws {
+        let url = try #require(appBundledURL(forResource: "volume-tag-taxonomy", withExtension: "json"))
+        let tags = try JSONDecoder().decode([TagTaxonomyEntry].self, from: Data(contentsOf: url))
+        let places = Dictionary(tags.filter { $0.category == "places" }
+            .map { ($0.slug, GeographicRegion.from(subcategory: $0.subcategory)) }, uniquingKeysWith: { first, _ in first })
+        let data = SeriesGeographyData(entries: try testManifestEntries(), placeRegions: places)
+        let shares = Dictionary(grouping: data.regionShareByDecade, by: \.decade)
+            .mapValues { Dictionary($0.map { ($0.region, $0.share) }, uniquingKeysWith: +) }
+        let decades = shares.keys.sorted()
+        #expect(decades.first == 1860 && decades.count >= 13, "\(decades)")
+        func share(_ region: GeographicRegion, _ decade: Int) -> Double { shares[decade]?[region] ?? 0 }
+        let table = decades.map { decade in
+            "\(decade)s: " + GeographicRegion.ordered.map { "\($0.displayName) \(Int((share($0, decade) * 100).rounded()))" }
+                .joined(separator: ", ")
+        }.joined(separator: "\n")
+
+        // "Europe has the largest share in most decades." The bureaus' regions, since "Other" isn't a place.
+        let bureaus = GeographicRegion.ordered.filter { $0 != .other }
+        let europes = decades.count { decade in bureaus.allSatisfy { share($0, decade) <= share(.europe, decade) } }
+        #expect(europes * 2 > decades.count, "Europe leads \(europes) of \(decades.count) decades\n\(table)")
+        // "East Asia’s is highest in the 1910s."
+        #expect(decades.allSatisfy { share(.eastAsiaPacific, $0) <= share(.eastAsiaPacific, 1910) }, "\(table)")
+        // "After World War II, the shares of the Near East, South and Central Asia, and Africa grow."
+        for region in [GeographicRegion.nearEast, .southCentralAsia, .subSaharanAfrica] {
+            func mean(_ years: [Int]) -> Double { years.reduce(0) { $0 + share(region, $1) } / Double(years.count) }
+            #expect(mean([1950, 1960, 1970, 1980]) > mean([1910, 1920, 1930]) * 1.2, "\(region.displayName)\n\(table)")
+        }
     }
 }

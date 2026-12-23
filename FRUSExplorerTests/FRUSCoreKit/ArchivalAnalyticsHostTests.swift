@@ -106,8 +106,7 @@ struct ArchivalAnalyticsHostTests {
         // Both tables were read: decimal keys and subject-numeric families read in words, and their leaves.
         #expect(glossed > 0 && leavesGlossed > 0, "\(glossed) rows and \(leavesGlossed) leaves read in words")
         #expect(host.supportsDocumentWeight && host.supportsPointerWeight)
-        #expect(host.volumesPlaced == app.volumesPlaced && host.authorityVolumeReach == app.authorityVolumeReach)
-        #expect(host.volumesScanned == app.volumesScanned)
+        #expect(host.volumesPlaced == app.volumesPlaced)
     }
 
     @Test("A host lays the network out with its own caption measure and places its labels clear of what the canvas draws")

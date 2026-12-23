@@ -31,6 +31,8 @@ import Foundation
 ///   1.1 — L20 (#1920, HCD-1): the onboarding caption's size on the device once indexed
 ///   1.2 — 2026-12-09 (row Copy-6m): the onboarding caption is read where it moved, FRUSCoreKit's `OnboardingCopy`,
 ///         under the key its rewording gave it, `onboarding.scope.caption.corpus.v3 %@`
+///   1.3 — 2026-12-23 (row L176, the owner's answer 839): eight strings are left. The collections card's paragraph on how
+///         it counts gives no number any more, and its reach of 366 volumes is gone with the property that counted it
 @Suite("R-3 — corpus-scale literals stay derived")
 struct CorpusScaleLiteralsTests {
 
@@ -78,10 +80,10 @@ struct CorpusScaleLiteralsTests {
 
     // MARK: - The scan
 
-    /// Every one of the nine strings, by its own key, must be free of the literals that shipped
-    /// in it. The `seen == 9` guard is what keeps this from passing on a renamed key.
-    @Test("No corpus-scale literal has returned to any of the nine strings")
-    func noLiteralInTheNineStrings() throws {
+    /// Every one of the eight strings, by its own key, must be free of the literals that shipped
+    /// in it. The `seen == sites.count` guard is what keeps this from passing on a renamed key.
+    @Test("No corpus-scale literal has returned to any of the eight strings")
+    func noLiteralInTheEightStrings() throws {
         // Row L139 (#2229) gave seven of them a singular: each is read by its `.many` key, the form a count of the
         // series takes.
         let sites: [(file: String, key: String)] = [
@@ -90,11 +92,10 @@ struct CorpusScaleLiteralsTests {
             ("Browser/SubjectIndexView.swift", "subjects.index.coverage.v2.many"),
             ("Theme/FRUSTheme.swift", "archival.info.flows.detail.v3"),
             ("SeriesAnalytics/AdministrationProfilesDashboard.swift", "series.admin.caveats.body.v2.many"),
-            ("SeriesAnalytics/SeriesProductionDashboard.swift", "series.chart.cumulative.caption.v2.many"),
+            ("SeriesAnalytics/SeriesAnalyticsCopy.swift", "series.chart.cumulative.caption.v2.many"),
             ("SeriesAnalytics/SeriesProductionDashboard.swift", "series.caveats.body.v2.many"),
             ("SeriesAnalytics/SourceProvenanceDashboard.swift", "series.provenance.caveats.body.v3.many"),
             ("SeriesAnalytics/SeriesGeographyDashboard.swift", "series.geography.caveats.body.v2.many"),
-            ("SeriesAnalytics/TopCollectionsCard.swift", "series.provenance.topCollections.method.v4.many"),
         ]
         // The literals that shipped: the catalog count and the four ratios measured against it.
         let literals = ["552", "522", "551", "254", "356"]

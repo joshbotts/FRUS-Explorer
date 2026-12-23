@@ -51,7 +51,7 @@ enum EducationDashboard: String, Hashable {
     /// mid-onboarding. See `SourceProvenanceDashboard`.
     case seriesSourcing
     /// The live "Administration Profiles" dashboard (SA-2b): two overview Swift
-    /// Charts (documents per administration, volumes per administration-year) plus
+    /// Charts (documents per administration, volumes per year in office) plus
     /// a per-administration detail card and volume-proportion list, derived from
     /// the bundled `administration-profiles-index.json` — that render offline, with
     /// zero index, mid-onboarding. See `AdministrationProfilesDashboard`.

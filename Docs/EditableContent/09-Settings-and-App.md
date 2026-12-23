@@ -2160,14 +2160,15 @@ Open Document
 
 <!-- END SOURCE: research.action.openDocument.v2 -->
 
-#### Colors group collections by who holds the records — four…
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/TopCollectionsCard.swift | lines: 311–314 | keys: series.provenance.topCollections.method.v4.one, series.provenance.topCollections.method.v4.many -->
+#### How the list of collections counts
 
-**One:** Colors group collections by who holds the records — four custodians, not the eleven categories above, which classify the citation rather than its holder. Eras here are coarser than the decades above, so a year range ending mid-era still covers the whole era. Document counts come from an index covering the %1$@ cataloged volume with no 1900 floor, so a row here can rest on volumes the charts above leave out; the collection names come from a cross-volume authority that reaches %2$@ of them. The Categories filter above does not apply to this ranking.
+*(L176, your answer 839.)*
 
-**More:** Colors group collections by who holds the records — four custodians, not the eleven categories above, which classify the citation rather than its holder. Eras here are coarser than the decades above, so a year range ending mid-era still covers the whole era. Document counts come from an index covering all %1$@ cataloged volumes with no 1900 floor, so a row here can rest on volumes the charts above leave out; the collection names come from a cross-volume authority that reaches %2$@ of them. The Categories filter above does not apply to this ranking.
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesAnalyticsCopy.swift | TopCollectionsCopy.method | lines: 255–256 | key: series.provenance.topCollections.method.v5 | shared: iOS+macOS (single edit point) -->
 
-<!-- END SOURCE: series.provenance.topCollections.method.v4.one/.many -->
+The colors show who holds the records, not the eleven kinds of source note above, and the Categories menu doesn’t change this list. The list counts whole eras, so years that end partway through an era still count all of it. The first era takes in the volumes for years before 1900, which the charts above leave out.
+
+<!-- END SOURCE: series.provenance.topCollections.method.v5 -->
 
 #### Digitized Scans
 <!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 2311–2312 | key: source.explorer.scans.header.v2 -->

@@ -26,8 +26,8 @@ import Charts
 /// The dashboard measures **coverage** — which administration's foreign policy the
 /// published documents concern — under an *any-overlap* attribution: a volume
 /// spanning two administrations counts in both. Administrations are per-president,
-/// so Nixon and Ford are distinct. An "Include editorial notes" toggle folds the
-/// range-dated (editorial-note) documents into every count and proportion; it is
+/// so Nixon and Ford are distinct. An "Include documents dated to a span" toggle folds the
+/// range-dated documents, most of them editorial notes, into every count and proportion; it is
 /// **off** by default so the headline figures rest on the firmer point-dated data,
 /// and this is disclosed in the caveats.
 ///
@@ -54,6 +54,9 @@ import Charts
 ///   1.5 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`; and the
 ///         caveat's lone `%` is doubled, where "100% across" drew as "100 0x0p+0cross" (a lone `% a` is a hex-float
 ///         conversion)
+///   1.6 — 2026-12-23 (row L176, the owner's answer 839): the toggle, the card and the foot say "documents dated to a
+///         span" where they said "editorial notes", which a quarter of them aren't; *Volumes per Year in Office* names one
+///         measure that had three names; and a scope is called a scope
 struct AdministrationProfilesDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead of
@@ -84,7 +87,7 @@ struct AdministrationProfilesDashboard: View {
     /// The editable range's end year (defaults to the production ceiling).
     @State private var yearEnd = defaultEnd
 
-    /// When `true`, range-dated (editorial-note) documents are folded into every
+    /// When `true`, range-dated documents, most of them editorial notes, are folded into every
     /// count and proportion. Off by default (disclosed in the caveats).
     @State private var includeEditorialNotes = false
 
@@ -221,7 +224,7 @@ struct AdministrationProfilesDashboard: View {
                         defaultValue: "No administrations in view"))
                 .font(.headline)
             Text(String(localized: "series.admin.narrowedEmpty.message",
-                        defaultValue: "No administration matches your current scope and year range. The subseries you selected may carry no attributed documents, or your years may fall outside every presidential term. Reset the scope or year range above to see the whole series."))
+                        defaultValue: "No administration has documents in this scope and these years. Choose another scope or other years above."))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -262,18 +265,18 @@ struct AdministrationProfilesDashboard: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    // MARK: - Editorial-note toggle
+    // MARK: - The toggle for documents dated to a span
 
-    /// The "Include editorial notes (date ranges)" toggle. Flipping it recomputes
+    /// The "Include documents dated to a span" toggle. Flipping it recomputes
     /// every count and proportion.
     private var editorialNotesToggle: some View {
         Toggle(isOn: $includeEditorialNotes) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(String(localized: "series.admin.toggle.title",
-                            defaultValue: "Include editorial notes (date ranges)"))
+                            defaultValue: "Include documents dated to a span"))
                     .font(.subheadline.weight(.medium))
                 Text(String(localized: "series.admin.toggle.subtitle",
-                            defaultValue: "Editorial-note documents carry a span of dates rather than a single date; including them adds them to every count and proportion."))
+                            defaultValue: "Some documents are dated to a span of days, not to a single day. Most of them are editorial notes. If you include these documents, they count in every number on this page."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -345,7 +348,7 @@ struct AdministrationProfilesDashboard: View {
         }
     }
 
-    // MARK: - Chart 2: Volumes per administration-year
+    // MARK: - Chart 2: Volumes per Year in Office
 
     /// Bars of the volumes-per-term-year density for each populated administration,
     /// chronological and party-colored. Presented raw — no baseline reference line.
@@ -354,15 +357,15 @@ struct AdministrationProfilesDashboard: View {
         let labels = Self.axisLabels(for: profiles)
         return chartCard(
             title: String(localized: "series.admin.perYear.title",
-                          defaultValue: "Volumes per administration-year"),
+                          defaultValue: "Volumes per Year in Office"),
             caption: String(localized: "series.admin.perYear.caption",
                             defaultValue: "How many volumes cover each administration, divided by the length of its term in years. This measures how densely the series covers each presidency.\n\nVolumes covering the 1970s, 1980s, and 1990s are still in production. Coverage of the Carter, Reagan, H.W. Bush, and Clinton administrations will expand as new volumes are released."),
             inspector: ChartInspectorAdapters.administrationVolumesPerYearTable(profiles),
             provenance: SeriesAnalyticsExport.administration(
                 figureTitle: String(localized: "series.admin.perYear.title",
-                                    defaultValue: "Volumes per administration-year"),
+                                    defaultValue: "Volumes per Year in Office"),
                 axisLabel: String(localized: "series.export.axis.adminPerYear",
-                                  defaultValue: "By administration, volumes per term-year"),
+                                  defaultValue: "By administration, volumes per year in office"),
                 scopeLabel: scope.label, yearRange: yearStart...yearEnd,
                 counted: data.seriesCount,
                 includesEditorialNotes: includeEditorialNotes, figure: .adminPerYear),
@@ -376,7 +379,7 @@ struct AdministrationProfilesDashboard: View {
                             profile.id
                         ),
                         y: .value(
-                            String(localized: "series.admin.perYear.y", defaultValue: "Volumes per year"),
+                            String(localized: "series.admin.perYear.y", defaultValue: "Volumes per Year in Office"),
                             profile.volumesPerAdministrationYear
                         )
                     )
@@ -401,7 +404,7 @@ struct AdministrationProfilesDashboard: View {
                 }
             }
             .chartXAxisLabel(String(localized: "series.admin.perYear.x", defaultValue: "Administration"))
-            .chartYAxisLabel(String(localized: "series.admin.perYear.y", defaultValue: "Volumes per year"))
+            .chartYAxisLabel(String(localized: "series.admin.perYear.y", defaultValue: "Volumes per Year in Office"))
             .frame(height: 320)
         }
     }
@@ -466,7 +469,7 @@ struct AdministrationProfilesDashboard: View {
             )
             if profile.termYears > 0 {
                 statRow(
-                    label: String(localized: "series.admin.stat.density", defaultValue: "Volumes per term-year"),
+                    label: String(localized: "series.admin.stat.density", defaultValue: "Volumes per Year in Office"),
                     value: profile.volumesPerAdministrationYear.formatted(.number.precision(.fractionLength(1)))
                 )
             }
@@ -494,7 +497,7 @@ struct AdministrationProfilesDashboard: View {
                         defaultValue: "Volumes covering this administration (\(rows.count))"))
                 .font(.subheadline.weight(.semibold))
             Text(String(localized: "series.admin.volumes.caption",
-                        defaultValue: "Each volume’s share is the fraction of that volume’s documents that fall in this administration — so shares can sum past 100% across administrations under any-overlap attribution."))
+                        defaultValue: "Each volume’s share is the part of its documents dated in this administration. If you include documents dated to a span, one can count in two terms, so a volume’s shares can add up to more than 100%."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -572,9 +575,7 @@ struct AdministrationProfilesDashboard: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.secondary)
             if let label = scope.label {
-                Text(String(format: String(localized: "series.admin.caveats.scope %@",
-                                           defaultValue: "Scoped to the %@ subseries. Counts and proportions come from that subseries’ volumes alone. The coverage span for each administration is hidden here, because the source data pre-aggregates it for the whole series. Reset the scope above to see the whole series."),
-                            label))
+                Text(SeriesAnalyticsCopy.administrationsScopeLine(label))
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -582,9 +583,9 @@ struct AdministrationProfilesDashboard: View {
             // R-3: the total the sums exceed is the index's own `volumesCovered`, never a literal.
             Text(CountCopy.phrase(data.volumesCovered,
                                   one: String(localized: "series.admin.caveats.body.v2.one",
-                                              defaultValue: "A document counts toward an administration if its dates overlap that president’s term at all. A volume spanning two administrations therefore counts in both. That is why the volume counts add up to more than the series’ %@ volume. It is also why one volume’s proportions can total over 100%% across administrations. Editorial notes carry a range of dates rather than a single date. The toggle above decides whether they are counted, and it is off by default. Each president is counted separately: Nixon and Ford are distinct, as are Grover Cleveland’s two non-consecutive terms. Administrations the series has not yet published do not appear."),
+                                              defaultValue: "A document counts toward an administration if its dates overlap that president’s term at all. A volume spanning two administrations therefore counts in both. That is why the volume counts add up to more than the series’ %@ volume. It is also why one volume’s proportions can total over 100%% across administrations. Some documents, most of them editorial notes, carry a range of dates rather than a single date. The toggle above decides whether they are counted, and it is off by default. Each president is counted separately: Nixon and Ford are distinct, as are Grover Cleveland’s two non-consecutive terms. Administrations the series has not yet published do not appear."),
                                   many: String(localized: "series.admin.caveats.body.v2.many",
-                                               defaultValue: "A document counts toward an administration if its dates overlap that president’s term at all. A volume spanning two administrations therefore counts in both. That is why the volume counts add up to more than the series’ %@ volumes. It is also why one volume’s proportions can total over 100%% across administrations. Editorial notes carry a range of dates rather than a single date. The toggle above decides whether they are counted, and it is off by default. Each president is counted separately: Nixon and Ford are distinct, as are Grover Cleveland’s two non-consecutive terms. Administrations the series has not yet published do not appear.")))
+                                               defaultValue: "A document counts toward an administration if its dates overlap that president’s term at all. A volume spanning two administrations therefore counts in both. That is why the volume counts add up to more than the series’ %@ volumes. It is also why one volume’s proportions can total over 100%% across administrations. Some documents, most of them editorial notes, carry a range of dates rather than a single date. The toggle above decides whether they are counted, and it is off by default. Each president is counted separately: Nixon and Ford are distinct, as are Grover Cleveland’s two non-consecutive terms. Administrations the series has not yet published do not appear.")))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -598,10 +599,9 @@ struct AdministrationProfilesDashboard: View {
     /// `AppState` absent or the resource missing). Never a crash.
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(String(localized: "series.admin.empty.title", defaultValue: "No administration data"))
+            Text(SeriesAnalyticsCopy.noDataTitle(.administrations))
                 .font(.headline)
-            Text(String(localized: "series.admin.empty.message",
-                        defaultValue: "The bundled administration-profiles index is unavailable in this context."))
+            Text(SeriesAnalyticsCopy.noData(.administrations))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -687,18 +687,14 @@ struct AdministrationProfilesDashboard: View {
     }
 
     /// The documents line for the profile card — point-only, or point + range when
-    /// editorial notes are included.
+    /// documents dated to a span are included.
     ///
     /// - Parameter profile: The administration.
     /// - Returns: The formatted documents description.
     private func documentsText(_ profile: AdministrationProfilesData.Profile) -> String {
         if includeEditorialNotes {
-            return CountCopy.phrase(profile.rangeDocCount,
-                                    one: String(localized: "series.admin.docs.pointPlusRange.one",
-                                                defaultValue: "%2$@ (%3$@ dated + %1$@ editorial note)"),
-                                    many: String(localized: "series.admin.docs.pointPlusRange.many",
-                                                 defaultValue: "%2$@ (%3$@ dated + %1$@ editorial notes)"),
-                                    then: [profile.documentCount.formatted(), profile.pointDocCount.formatted()])
+            return SeriesAnalyticsCopy.documents(profile.documentCount, oneDay: profile.pointDocCount,
+                                                 span: profile.rangeDocCount)
         }
         return profile.pointDocCount.formatted(.number)
     }

@@ -3636,7 +3636,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `numberBaseline`. Lower it with every entry deleted.
-    static let numberBaselineCeiling = 34
+    static let numberBaselineCeiling = 33
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
     static let numberScanExemptionsCeiling = 24
@@ -3702,7 +3702,6 @@ extension CodingStandardsAuditTests {
         #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.slice.gutter %lld"#,
         #"SeriesAnalytics/SourceProvenanceDashboard.swift | series.provenance.filter.a11y.count %lld %lld"#,
         #"SeriesAnalytics/SourceProvenanceDashboard.swift | series.provenance.filter.label.count %lld"#,
-        #"SeriesAnalytics/TopCollectionsCard.swift | series.provenance.topCollections.umbrella.v2 %lld %lld"#,
         #"Settings/FRUSSettingsView.swift | settings.projects.related.scopes.unindexed %lld"#,
         #"Settings/SemanticStorageSection.swift | settings.vectors.download.progress %lld %lld"#,
         #"Settings/SemanticStorageSection.swift | settings.vectors.downloaded.value %lld %lld"#,
@@ -3719,7 +3718,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 437
+    static let coverageBaselineCeiling = 431
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3818,8 +3817,6 @@ extension CodingStandardsAuditTests {
         #"chronology.chart.legend.hint"#,
         #"chronology.chart.toggle.help"#,
         #"chronology.colors.help.v2"#,
-        #"chronology.summary.capped"#,
-        #"chronology.undated.note"#,
         #"chronology.wordcloud.help"#,
         #"citation.batch.empty.detail"#,
         #"citation.error.noEngine"#,
@@ -4061,10 +4058,6 @@ extension CodingStandardsAuditTests {
         #"semanticMap.scope.empty"#,
         #"semanticMap.scope.notApplied"#,
         #"semanticMap.selection.notDownloaded"#,
-        #"series.admin.empty.message"#,
-        #"series.empty.message"#,
-        #"series.geography.empty.message"#,
-        #"series.provenance.empty.message"#,
         #"series.scope.reset.a11y"#,
         #"seriesMaps.header.language.restore"#,
         #"sessionLog.oldestPartial"#,

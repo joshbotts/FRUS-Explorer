@@ -394,7 +394,7 @@ struct SeriesAudioGraphTests {
         // To one decimal, the figure the table prints and the bar's VoiceOver value reads.
         #expect(try plotted(perYear).first?.y == [8.7, 10])
         #expect(try described(perYear) == [[8.7, 10]])
-        #expect(perYear.audioGraph?.yLabel == "Volumes per year")
+        #expect(perYear.audioGraph?.yLabel == "Volumes per Year in Office")
     }
 
     @Test("Archival provenance over time plays one series per category, zero where the band is at zero")

@@ -358,18 +358,6 @@ public struct ArchivalCollectionsData: Sendable {
     /// Volumes the derivation could place in a band (i.e. whose coverage parsed).
     public let volumesPlaced: Int
 
-    /// Volumes the document-level usage index scanned — its `coverage.volumesScanned` — or `nil`
-    /// when the index is unavailable and the card is counting volumes itself (R-3).
-    public let volumesScanned: Int?
-
-    /// Distinct volumes the cross-volume authority names in ANY collection's `volumeIds` (R-3).
-    ///
-    /// **This is the number the card used to hardcode as 356, and it was already 365.** The
-    /// authority was re-clustered on 2026-08-19 (#372 1b added 87 lot resolutions) and the literal
-    /// did not move; a source-scan test pinned the stale value as "measured". Derived here from
-    /// the same records the rows are built from, so it cannot drift from them again.
-    public let authorityVolumeReach: Int
-
     /// The usage index's count and day (`CollectionUsageIndex.seriesCount`), or `nil` when it is missing or names
     /// neither.
     private let usageCount: AnalyticsProvenance.SeriesCount?
@@ -530,8 +518,6 @@ public struct ArchivalCollectionsData: Sendable {
             classPointers: classPointers,
             supportsPointerWeight: external != nil,
             volumesPlaced: bandByVolume.count,
-            volumesScanned: usage?.coverage.volumesScanned,
-            authorityVolumeReach: Set(authority.flatMap(\.volumeIds)).count,
             usageCount: usage?.seriesCount,
             authorityCount: authorityCount,
             externalCount: external?.seriesCount)

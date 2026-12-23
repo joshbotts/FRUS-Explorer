@@ -75,6 +75,8 @@ import Charts
 ///         day (`SourceProvenanceData.seriesCount`), which their corpus line names once, where they passed
 ///         the scope's volumes with source notes as the series' and the stamp for a second line
 ///   1.13 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.14 — 2026-12-23 (row L176, the owner's answer 839): a scope whose volumes print no source notes says so and keeps
+///         its menu, where the page said that its data was unavailable and took the menu away
 struct SourceProvenanceDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead of
@@ -153,6 +155,13 @@ struct SourceProvenanceDashboard: View {
                              scopeVolumeIds: scope.volumeIds)
     }
 
+    /// Whether the bundled file was read, whatever the scope holds: the guard for the "no data" state. It asked the scope's
+    /// own rows, so a reader who chose the volumes of a year before 1907, which print no source notes, was told that the data
+    /// was unavailable, and lost the scope menu that brings the rest back (row L176).
+    private var indexHasData: Bool {
+        !(appState?.sourceProvenanceStore.index?.byDecade.isEmpty ?? true)
+    }
+
     /// `true` on compact-width (iPhone); always `false` on macOS / regular-width.
     private var isCompactWidth: Bool { horizontalSizeClass == .compact }
 
@@ -163,7 +172,7 @@ struct SourceProvenanceDashboard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
-            if data.shareByDecade.isEmpty {
+            if !indexHasData {
                 emptyState
             } else {
                 intro
@@ -180,16 +189,20 @@ struct SourceProvenanceDashboard: View {
                     onNavigateAway: { dismiss() })
                 }
                 yearRangeBar
-                categoryFilterBar
-                mixOverTimeChart
-                compositionChart
-                densityChart
-                TopCollectionsCard(entries: entries, scope: scope,
-                                   yearStart: yearStart, yearEnd: yearEnd,
-                                   isOnboarding: presentationContext == .onboarding,
-                                   onOpenCollection: appState == nil ? nil : { collectionDetail = $0 })
-                archivalAnalyticsLink
-                caveats
+                if data.shareByDecade.isEmpty {
+                    noNotesInScope
+                } else {
+                    categoryFilterBar
+                    mixOverTimeChart
+                    compositionChart
+                    densityChart
+                    TopCollectionsCard(entries: entries, scope: scope,
+                                       yearStart: yearStart, yearEnd: yearEnd,
+                                       isOnboarding: presentationContext == .onboarding,
+                                       onOpenCollection: appState == nil ? nil : { collectionDetail = $0 })
+                    archivalAnalyticsLink
+                    caveats
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -653,7 +666,7 @@ struct SourceProvenanceDashboard: View {
                 // New key (.v2): the zero-decade sentence changed this string's meaning
                 // when the review pass made gap decades collapse to zero (1.5).
                 Text(String(localized: "series.provenance.caveats.filtered.v2",
-                            defaultValue: "Some categories are hidden. Each share below is a share of the categories still shown, not of all source notes. A decade with no notes in any shown category reads as zero rather than being skipped. Use the Categories menu above to show them all."))
+                            defaultValue: "Some categories are hidden. Each share is of the kinds still shown, not of all source notes. A decade with none of those kinds shows as zero. Use the Categories menu above to show them all."))
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -677,14 +690,28 @@ struct SourceProvenanceDashboard: View {
 
     // MARK: - Empty state
 
+    /// Shown in place of the charts where no volume in the scope prints a source note, with the scope and the years still
+    /// above it, as the page about administrations keeps them.
+    private var noNotesInScope: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(String(localized: "series.provenance.scopeEmpty.title", defaultValue: "No Source Notes in This Scope"))
+                .font(.headline)
+            Text(String(localized: "series.provenance.scopeEmpty.message",
+                        defaultValue: "No volume in this scope prints source notes. The volumes for 1906 and earlier have none. Choose another scope above."))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.vertical, 12)
+    }
+
     /// Neutral state shown when no provenance aggregate is available (e.g.
     /// `AppState` absent or the resource missing). Never a crash.
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(String(localized: "series.provenance.empty.title", defaultValue: "No provenance data"))
+            Text(SeriesAnalyticsCopy.noDataTitle(.sourceNotes))
                 .font(.headline)
-            Text(String(localized: "series.provenance.empty.message",
-                        defaultValue: "The bundled source-provenance index is unavailable in this context."))
+            Text(SeriesAnalyticsCopy.noData(.sourceNotes))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

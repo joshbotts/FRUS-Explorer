@@ -313,7 +313,9 @@ final class ChronologyViewModel {
     /// `true` once a load has completed (drives the prompt vs results state).
     var hasLoaded: Bool = false
     var isLoading: Bool = false
-    var errorMessage: String?
+    /// Whether the last load failed. The screen says what to do about it (`ChronologyCopy.failedDetail`); it printed the
+    /// system's own message, a code included, until row L176.
+    var loadFailed: Bool = false
     /// `true` when the result set hit `loadLimit` and was truncated.
     var isCapped: Bool = false
 
@@ -462,7 +464,7 @@ final class ChronologyViewModel {
     func reload() async {
         guard let pipeline else { return }
         isLoading = true
-        errorMessage = nil
+        loadFailed = false
         defer { isLoading = false }
 
         var cal = Calendar(identifier: .gregorian)
@@ -490,7 +492,7 @@ final class ChronologyViewModel {
             let (placed, spanning) = Self.partition(rows)
 
             // Among the day-placeable documents, peel off those whose interval pokes
-            // outside the picked range (uncertain dates). They are reported in a list
+            // outside the picked range (dates to a span). They are reported in a list
             // section rather than stretching the range-anchored chart.
             let (inRange, overflow) = Self.splitOverflow(placed, startISO: startISO, endISO: endISO)
             if isCapped {
@@ -562,7 +564,10 @@ final class ChronologyViewModel {
             }
             hasLoaded = true
         } catch {
-            errorMessage = error.localizedDescription
+            #if DEBUG
+            print("[ChronologyViewModel] the load failed: \(error)")
+            #endif
+            loadFailed = true
             groups = []
             spanningRows = []
             overflowRows = []

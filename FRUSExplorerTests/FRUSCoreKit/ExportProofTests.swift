@@ -1389,7 +1389,7 @@ struct ExportProofTests {
                              provenance("series.provenance.density.title", "series.export.axis.density", domain, .density),
                              of: mix)
 
-            // Administrations, with editorial notes left out, as the dashboard opens.
+            // Administrations, with documents dated to a span left out, as the dashboard opens.
             let administrationData = AdministrationProfilesData(index: administrations, includeEditorialNotes: false,
                                                                 scopeVolumeIds: ids)
             let administration = { (title: String, axis: String, figure: SeriesAnalyticsExport.Figure) in
