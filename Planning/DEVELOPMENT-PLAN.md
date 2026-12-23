@@ -10185,3 +10185,39 @@ Row L170 of the plan of record from 2026-12-12 (decision 1142), built from `v2` 
 **Records.** The plan: the row's record, decisions 1405 to 1434, and L175's Merged line. EditableContent: 6 blocks added, 3 under new keys and 145 ranges moved, with the Amendment-Log's bullet. Two proofs. Both manuals and the analysis guide. The kit's runbook. The UI suites' index, where `FilterDateRangeHandOffTests` leaves the app installed on an iPad too, and four entries of their runbook, measured again. The web edition's note, on the pull request.
 
 **Found, and left:** the record.
+
+## Session 2026-12-23 — L176, the text of the analytics screens in the app's voice, one rule for the years a volume covers, and the counts that the words had wrong (the owner's answers 793, 831, 834, 836 to 839, 858, 861, 865 and 866)
+
+Row L176 of the plan of record from 2026-12-12, built from `v2` at `aeb513d7` (#2332) on `claude/l176-analytics-text`, in its own session and worktree. No index version, no stored property and no setting.
+
+**Why.** The analytics screens and their files named their own machinery ("inbound citation count (in-degree)", "the bundled corpus reference", "the umbrella record"), and what they said wasn't always so. The first stage wrote six papers, each sentence beside the one it replaces, with what was measured. The owner approved all six.
+
+**What changed.** The record names each file.
+- **A volume counts under the years in its title,** narrowed to its documents' own, by one rule for every screen that groups volumes by years. It was the middle of its documents' dates, so one stray date moved a volume whole.
+- **A person counts once in each document,** and a decade's share is the decade's own.
+- **A line comes down to zero** where the volumes hold documents of which none matches, and breaks where they hold none.
+- **Each screen says what it counts, what it leaves out and why a page is empty,** on screen, to VoiceOver, in its saved figures and in its saved tables.
+- **A volume has its name** where the graphs, the map and two lists gave its file's.
+- **On an upright iPhone the line under the map stands whole,** and the map gives up the height.
+- **The charts by decade about the series have the 1860s,** say so where the reader's own years cut a decade, and draw a single decade as a bar. Under 105 of the 107 subseries the first of them had been blank.
+- **A list of people that the app is still filling says so,** from the start of a queue to the end of the grouping after it.
+- **Small shares aren't rounded to nothing,** on an axis, in a table, in a file or to VoiceOver.
+
+**Found out on the way.**
+- A bar whose width is a share of the axis's step draws nothing where the axis is plain numbers. By Decade had been its gray curve alone, and no test draws it.
+- A page that asks whether its scope has data can't say so in the words for a file that didn't load: it lost the menu that would have brought the rest back.
+- A stacked band with no point in a decade ends at the one before it, and Swift Charts leaves a hole in the stack. A new decade with one volume on one region made six bands end at once. Only a picture showed it: every number was right.
+- **Six faults of 1.0 and 1.1 came from looking, not from reading:** missing decades, blank charts, a sliver of bars and an axis that read "0.2%, 0.1%, 0%, 0%". Every count behind them was right, and every test passed.
+- A chart's legend and labels are text inside its height. At the largest text size they had all of it, and the legend ran on over the next line.
+- The app groups people after a queue ends, not as it runs. A sentence that went by the queue alone would have given way to "No People Indexed" for the last minute.
+- A type-check of the files a row changed doesn't see a test that names what the row took away. One such file, which only the iPhone's target compiles, cost a turn at the lock.
+- A sentence kept in a view can't be read by a test. The ones with a count in them moved out, and new suites read them there.
+- 83 of the kit's 214 test files hold tests that only Xcode compiles, 567 of them. `swift test` passes without them, and a list of the suites a row changed can leave them out. Five tests in four of those files failed at the second landing set, for nothing that the app did wrong.
+- The map's packer has asked for two fields since #2023 that the repository's own layout record lacks.
+- Reading the text of the 114 pictures in `Docs/screenshots`, and comparing it with the sentences a row retires, finds the stale ones in seconds.
+
+**Checks:** the record's.
+
+**Records.** The plan: the row's record, decisions 1435 to 1472, the first of them the owner's on the five rows before L170 (answer 870), and L170's Merged line. EditableContent: 161 blocks with new words, 207 added, 84 gone, and the ranges its log counts. Thirteen proofs. Both manuals. The kit's runbook, the UI runbook, and `CLAUDE.md`'s line on `TEIHeaderKit`. The screenshots' README: 27 frames marked stale.
+
+**Left as they are, and not run:** the record.
