@@ -1882,8 +1882,7 @@ struct CodingStandardsAuditTests {
         "FRUSExplorer/Browser/WhatsNewRow.swift": 1,              // Dismiss, at once (L133)
         "FRUSExplorer/History/HistoryView.swift": 3,              // a visit, a search, an export, at once
         "FRUSExplorer/ProjectContext/ProjectHomeView.swift": 1,   // a collection out of the project, at once
-        "FRUSExplorer/TripPacket/ArchiveVisitListView.swift": 1,  // a plan: asks, from a dialog on the list
-        "FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift": 2 // a document, at once; a tier: asks, from the list
+        "FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift": 1 // a document, at once
     ]
 
     /// Every `.swipeActions` button with `role: .destructive` is one of `destructiveSwipeButtons`, so a new one is read
@@ -1894,6 +1893,7 @@ struct CodingStandardsAuditTests {
     /// Version history:
     ///   1.0 — R6a (F10): initial implementation
     ///   1.1 — L174: reads `swipeActions` with no dot before it too, as a `View` extension calls it
+    ///   1.2 — L175: an Archives Visit's plans and tiers ask from their rows, by the same extension
     @Test("CodingStandardsAudit: each destructive swipe button deletes at once or asks from its list, not its row (R6a, F10)")
     func everyDestructiveSwipeButtonIsListed() throws {
         let swipe = Array("swipeActions".utf8)
@@ -1918,7 +1918,7 @@ struct CodingStandardsAuditTests {
                 from = end
             }
         }
-        #expect(blocks >= 18, "Read \(blocks) `.swipeActions` blocks; the app had 18 when Settings' lists came to share one")
+        #expect(blocks >= 16, "Read \(blocks) `.swipeActions` blocks; the app had 16 when an Archives Visit's lists came to share Settings' one")
         #expect(found == Self.destructiveSwipeButtons, """
             The swipe buttons with `role: .destructive` are \(found.sorted { $0.key < $1.key }), not \
             `destructiveSwipeButtons`. A swipe button whose row carries the question it raises must be red by \

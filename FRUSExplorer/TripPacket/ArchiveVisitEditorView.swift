@@ -347,24 +347,6 @@ struct ArchiveVisitEditorView: View {
             Button(String(localized: "common.save", defaultValue: "Save")) { commitRename() }
         }
         #endif
-        .confirmationDialog(
-            String(localized: "archiveVisit.orphan.remove.title",
-                   defaultValue: "Remove this stored target?"),
-            isPresented: Binding(get: { removingStoredKey != nil },
-                                 set: { if !$0 { removingStoredKey = nil } }),
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "archiveVisit.target.removeStored",
-                          defaultValue: "Remove Stored Target"), role: .destructive) {
-                if let key = removingStoredKey { removeStoredState(forKey: key) }
-                removingStoredKey = nil
-            }
-            Button(String(localized: "common.cancel", defaultValue: "Cancel"), role: .cancel) {
-                removingStoredKey = nil
-            }
-        } message: {
-            Text(removeStoredMessage)
-        }
         .sheet(isPresented: $showTiers, onDismiss: { bump() }) {
             ArchiveVisitTierSheet(plan: plan)
         }
@@ -413,28 +395,21 @@ struct ArchiveVisitEditorView: View {
             }
             Button(String(localized: "common.save", defaultValue: "Save")) { commitNote() }
         }
-        .confirmationDialog(
-            String(localized: "archiveVisit.delete.title",
-                   defaultValue: "Delete this Archives Visit?"),
-            isPresented: $showDeleteConfirm, titleVisibility: .visible
-        ) {
-            Button(String(localized: "common.delete", defaultValue: "Delete"),
-                   role: .destructive) {
-                plan.deleteWithChildren(in: modelContext)
-                try? modelContext.save()
-                dismiss()
-            }
-            Button(String(localized: "common.cancel", defaultValue: "Cancel"), role: .cancel) {}
-        } message: {
-            Text(String(localized: "archiveVisit.delete.message",
-                        defaultValue: "This deletes the plan, its priority tiers, and its per-target notes — from your other devices too, after sync. Documents and volumes are untouched."))
-        }
+        #if os(macOS)
+        .asksToDelete(.archivesVisit, isPresented: $showDeleteConfirm, onDelete: deletePlan)
+        #endif
     }
 
-    /// The question's message, which depends on whether the target became part of another (`ArchiveVisitCopy`).
-    private var removeStoredMessage: String {
-        let entry = removingStoredKey.flatMap { derived?.overlay.superseded[$0] }
-        return ArchiveVisitCopy.removeStoredMessage(nowPartOf: entry.map { targetName(forKey: $0.targetKey) })
+    /// Deletes the plan and closes it, once the reader confirms.
+    private func deletePlan() {
+        plan.deleteWithChildren(in: modelContext)
+        try? modelContext.save()
+        dismiss()
+    }
+
+    /// The message of a stored target's question, which depends on whether the target became part of another (`ArchiveVisitCopy`).
+    private func removeStoredMessage(forKey key: String) -> String {
+        ArchiveVisitCopy.removeStoredMessage(nowPartOf: derived?.overlay.superseded[key].map { targetName(forKey: $0.targetKey) })
     }
 
     /// A target's name by its key: the derived target's label, or the name the key gives where this device derives none.
@@ -548,6 +523,7 @@ struct ArchiveVisitEditorView: View {
                                  defaultValue: "Menu"),
                           systemImage: "ellipsis.circle")
                 }
+                .asksToDelete(.archivesVisit, isPresented: $showDeleteConfirm, onDelete: deletePlan)
             }
         } else {
             exportToolbarItem
@@ -614,6 +590,9 @@ struct ArchiveVisitEditorView: View {
                 Label(String(localized: "archiveVisit.editor.more", defaultValue: "More"),
                       systemImage: "ellipsis.circle")
             }
+            #if os(iOS)
+            .asksToDelete(.archivesVisit, isPresented: $showDeleteConfirm, onDelete: deletePlan)
+            #endif
             // The Mac's tooltip names the ⋯ menu's items, Export packet first, since that is where
             // the packet is when its button is behind the overflow chevron (#1378 review). Mac
             // only: iPad's ⋯ menu holds neither Export packet nor Rename.
@@ -1378,6 +1357,23 @@ struct ArchiveVisitEditorView: View {
         .contextMenu {
             targetContextMenu(for: key, derived: derived, isOrphan: true)
         }
+        // On the row: on an iPhone and an iPad the question is a popover whose arrow points at the view that carries it, and on
+        // the page that was whatever stood in its middle (the owner's answer 794).
+        .confirmationDialog(
+            String(localized: "archiveVisit.orphan.remove.title",
+                   defaultValue: "Remove this stored target?"),
+            isPresented: Binding(get: { removingStoredKey == key },
+                                 set: { if !$0, removingStoredKey == key { removingStoredKey = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button(String(localized: "archiveVisit.target.removeStored",
+                          defaultValue: "Remove Stored Target"), role: .destructive) {
+                removeStoredState(forKey: key)
+            }
+            Button(String(localized: "common.cancel", defaultValue: "Cancel"), role: .cancel) {}
+        } message: {
+            Text(removeStoredMessage(forKey: key))
+        }
     }
 
     /// Which half is missing, when seeds derive no targets (1b's undrawn state).
@@ -1761,16 +1757,6 @@ struct ArchiveVisitTierSheet: View {
                                     set: { if !$0 { renaming = nil } })) {
             renameAlertContent
         }
-        .confirmationDialog(
-            deleteTitle,
-            isPresented: Binding(get: { deleting != nil },
-                                 set: { if !$0 { deleting = nil } }),
-            titleVisibility: .visible
-        ) {
-            deleteDialogButtons
-        } message: {
-            Text(deleteMessage)
-        }
         #else
         NavigationStack {
             tierList
@@ -1789,16 +1775,6 @@ struct ArchiveVisitTierSheet: View {
                                         set: { if !$0 { renaming = nil } })) {
                 renameAlertContent
             }
-            .confirmationDialog(
-                deleteTitle,
-                isPresented: Binding(get: { deleting != nil },
-                                     set: { if !$0 { deleting = nil } }),
-                titleVisibility: .visible
-            ) {
-                deleteDialogButtons
-            } message: {
-                Text(deleteMessage)
-            }
         }
         #endif
     }
@@ -1813,7 +1789,7 @@ struct ArchiveVisitTierSheet: View {
                 .onMove(perform: move)
                 // Edit-mode delete arms the SAME confirmation the swipe path uses —
                 // the swipe-arms-a-confirmation rule survives because `.onDelete` only
-                // sets `deleting`; `commitDelete()` still runs behind the dialog.
+                // sets `deleting`; `delete(_:)` still runs behind the dialog.
                 .onDelete { offsets in
                     if let index = offsets.first, plan.tiers.indices.contains(index) {
                         deleting = plan.tiers[index]
@@ -1836,6 +1812,7 @@ struct ArchiveVisitTierSheet: View {
                     // No gray of its own: the list grays a footer, and iOS would halve it (`HeadingGraySourceTests`).
             }
         }.measuresLastRows()
+        .drawnAnewForVoiceOver()
     }
 
     /// The rename alert's fields, shared by both platforms' chrome.
@@ -1846,17 +1823,6 @@ struct ArchiveVisitTierSheet: View {
         Button(String(localized: "common.cancel", defaultValue: "Cancel"),
                role: .cancel) { renaming = nil }
         Button(String(localized: "common.save", defaultValue: "Save")) { commitRename() }
-    }
-
-    /// The delete confirmation's buttons, shared by both platforms' chrome.
-    @ViewBuilder
-    private var deleteDialogButtons: some View {
-        Button(String(localized: "archiveVisit.tiers.delete.confirm",
-                      defaultValue: "Delete Tier"), role: .destructive) {
-            commitDelete()
-        }
-        Button(String(localized: "common.cancel", defaultValue: "Cancel"),
-               role: .cancel) { deleting = nil }
     }
 
     private func tierRow(_ tier: ArchiveVisitTier) -> some View {
@@ -1879,14 +1845,7 @@ struct ArchiveVisitTierSheet: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button(role: .destructive) {
-                deleting = tier
-            } label: {
-                Label(String(localized: "common.delete", defaultValue: "Delete"),
-                      systemImage: "trash")
-            }
-        }
+        .swipesToDelete { deleting = tier }
         // Mouse-reachable twins — swipe-only delete was near-undiscoverable on macOS.
         .contextMenu {
             Button {
@@ -1903,6 +1862,19 @@ struct ArchiveVisitTierSheet: View {
                       systemImage: "trash")
             }
         }
+        // On the row, which the question points at on an iPhone and an iPad (the owner's answer 794).
+        .confirmationDialog(
+            deleteTitle(tier),
+            isPresented: Binding(get: { deleting?.id == tier.id },
+                                 set: { if !$0, deleting?.id == tier.id { deleting = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button(String(localized: "archiveVisit.tiers.delete.confirm",
+                          defaultValue: "Delete Tier"), role: .destructive) { delete(tier) }
+            Button(String(localized: "common.cancel", defaultValue: "Cancel"), role: .cancel) {}
+        } message: {
+            Text(Self.tierDeleteMessage(targets: members))
+        }
     }
 
     private func displayName(_ tier: ArchiveVisitTier) -> String {
@@ -1912,17 +1884,9 @@ struct ArchiveVisitTierSheet: View {
                                      defaultValue: "Priority %lld"), Int64(position))
     }
 
-    private var deleteTitle: String {
+    private func deleteTitle(_ tier: ArchiveVisitTier) -> String {
         String(format: String(localized: "archiveVisit.tiers.delete.title %@",
-                              defaultValue: "Delete “%@”?"),
-               deleting.map(displayName) ?? "")
-    }
-
-    private var deleteMessage: String {
-        let members = deleting.map { tier in
-            (plan.targets ?? []).filter { $0.tierId == tier.id }.count
-        } ?? 0
-        return Self.tierDeleteMessage(targets: members)
+                              defaultValue: "Delete “%@”?"), displayName(tier))
     }
 
     /// The message under a priority's Delete. It read "Its 0 targets move to Unprioritized" for a priority with none, and
@@ -1955,13 +1919,11 @@ struct ArchiveVisitTierSheet: View {
         renaming = nil
     }
 
-    private func commitDelete() {
-        guard let tier = deleting else { return }
+    private func delete(_ tier: ArchiveVisitTier) {
         // Same-device cleanliness: members drop to Unprioritized NOW rather than dangling.
         // A row referencing this tier from another device still degrades to Unprioritized
         // by the overlay's dangling-id rule.
         plan.removeTier(tier.id)
         try? modelContext.save()
-        deleting = nil
     }
 }
