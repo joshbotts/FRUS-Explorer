@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §18.13–§18.15, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 474 blocks · no ⚑ wording issues
+**In this file:** 475 blocks · no ⚑ wording issues
 
 ✓ #1476 written in by lane STOR at Volumes & Storage (Library) · ✓ the five two-text keys settled 2026-10-01 (18.15 One key, one text (#1483), its last part) · ✓ the Privacy Policy's sentences on turning iCloud off for the app, answered and written into the policy 2026-11-29 (iCloud Sync, Settings Sync & Privacy)
 
@@ -1696,7 +1696,7 @@ Copies what the language check has found since the app opened, with the app’s 
 ### Background Summarization
 
 #### Continue-in-background footer
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.backgroundContinuationSection footer | lines: 111–112 | key: bg.summarizer.continue.hint.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.backgroundContinuationSection footer | lines: 115–116 | key: bg.summarizer.continue.hint.v2 | shared: iOS+macOS (single edit point) -->
 
 When this is on, the app keeps summarizing after you leave it, a few documents at a time, when the system gives it time. It uses the on-device model and some battery.
 
@@ -1712,7 +1712,7 @@ Tag
 
 #### New Batch Run — the Tag scope, with no tags
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.userTagPicker | lines: 205–206 | key: bg.summarizer.scope.userTag.empty | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.userTagPicker | lines: 209–210 | key: bg.summarizer.scope.userTag.empty | shared: iOS+macOS (single edit point) -->
 
 No tags yet. Tag some documents first.
 
@@ -1720,7 +1720,7 @@ No tags yet. Tag some documents first.
 
 #### New Batch Run — the Saved Search scope, with none saved
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.savedSearchPicker | lines: 233–234 | key: bg.summarizer.scope.savedSearch.empty | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.savedSearchPicker | lines: 237–238 | key: bg.summarizer.scope.savedSearch.empty | shared: iOS+macOS (single edit point) -->
 
 No saved searches yet. Run a search, then choose “Save this search.”
 
@@ -1728,7 +1728,7 @@ No saved searches yet. Run a search, then choose “Save this search.”
 
 #### New Batch Run — with no prompts
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.promptSection | lines: 446–447 | key: bg.summarizer.prompt.empty | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.promptSection | lines: 467–468 | key: bg.summarizer.prompt.empty | shared: iOS+macOS (single edit point) -->
 
 No prompts yet. Create one with New Prompt… on the Summarization screen.
 
@@ -3339,15 +3339,24 @@ None of this corpus’s documents are in a downloaded volume. Summarization requ
 
 <!-- END SOURCE: bg.summarizer.blocked.workingCorpusNotDownloaded -->
 
+#### A saved search with more results than a run takes
+<!-- SOURCE: FRUSExplorer/Summarization/BatchRunReadiness.swift | BatchSavedSearch.cutLine | key: bg.summarizer.scope.savedSearch.cut %@ %@ -->
+
+*Under the picker, when a run is scoped to a saved search with more than 10,000 results. The numbers are the run's limit and the search's own count, with commas. The first results are the ones the search lists first.*
+
+Summarizes the first %1$@ of this search’s %2$@ results.
+
+<!-- END SOURCE: bg.summarizer.scope.savedSearch.cut %@ %@ -->
+
 #### The run's form, a working corpus — none saved yet (L65)
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 345–346 | key: bg.summarizer.scope.workingCorpus.empty -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 366–367 | key: bg.summarizer.scope.workingCorpus.empty -->
 
 No working corpora yet. Save one from Search’s results with “Save as Working Corpus” first.
 
 <!-- END SOURCE: bg.summarizer.scope.workingCorpus.empty -->
 
 #### The run's form, a working corpus with no document in a downloaded volume (L65)
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 372–373 | key: bg.summarizer.scope.workingCorpus.noneDownloaded -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 393–394 | key: bg.summarizer.scope.workingCorpus.noneDownloaded -->
 
 None of this corpus’s documents are in a downloaded volume. Summarization requires the volume text, so download at least one of its volumes to proceed.
 
@@ -3357,7 +3366,7 @@ None of this corpus’s documents are in a downloaded volume. Summarization requ
 
 *Added by row L174 (your answer 811). A run over years takes whole volumes, not documents by their dates. Until then it also left out every volume that begins in the last year entered.*
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | dateRangePickers | lines: 287–288 | key: bg.summarizer.scope.dateRange.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | dateRangePickers | lines: 308–309 | key: bg.summarizer.scope.dateRange.caption | shared: iOS+macOS (single edit point) -->
 
 Summarizes every document in your downloaded volumes that cover any of these years, including documents dated outside them.
 
@@ -3420,7 +3429,7 @@ This build is using a separate local store, so nothing you add here will sync. A
 <!-- END SOURCE: storeSchema.alert.recovery -->
 
 #### The app couldn’t open the research that syncs with iCloud,…
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 623–626 | key: statusBar.sync.disabled.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 625–628 | key: statusBar.sync.disabled.help | shared: macOS only -->
 
 The app couldn’t open the research that syncs with iCloud, so it’s keeping a separate set on this device. Your earlier notes and collections don’t show here, and what you add now won’t sync. Update the app if you can, then quit it and open it again. If that doesn’t help, use Export as JSON to save what you’ve added, then choose Fix iCloud Sync, both in Data & Recovery. That clears both sets from this device and downloads what iCloud has, so any earlier work that never reached iCloud is lost.
 
@@ -3428,21 +3437,21 @@ The app couldn’t open the research that syncs with iCloud, so it’s keeping a
 
 #### The Mac’s status bar — iCloud’s copy is missing
 
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 661–661 | key: statusBar.sync.zoneMissing | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 663–663 | key: statusBar.sync.zoneMissing | shared: macOS only -->
 
 iCloud Copy Missing
 
 <!-- END SOURCE: statusBar.sync.zoneMissing -->
 
 #### Tooltip — The app can’t find your research in iCloud, so nothing…
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 668–669 | key: statusBar.sync.zoneMissing.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 670–671 | key: statusBar.sync.zoneMissing.help | shared: macOS only -->
 
 The app can’t find your research in iCloud, so nothing syncs. This device may hold the only copy, so first save it with Export as JSON, in Data & Recovery. Then quit the app and open it again. Don’t use Fix iCloud Sync, which would clear this device’s copy.
 
 <!-- END SOURCE: statusBar.sync.zoneMissing.help -->
 
 #### This last step makes searches faster. With a large library…
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | MacIndexingQueuePanel.body | lines: 930–931 | key: indexing.queue.mac.finalizing.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | MacIndexingQueuePanel.body | lines: 932–933 | key: indexing.queue.mac.finalizing.detail | shared: macOS only -->
 
 *Under “Finalizing index…” in the Mac's status bar, on the last step of indexing. Until row L169 (your answer 728) it read “Merging FTS5 segments for” and a count of documents, “This may take 30–60 seconds.”*
 
@@ -3532,13 +3541,13 @@ Sync Stopped
 
 <!-- END SOURCE: settings.icloud.stopped -->
 
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 711–711 | key: statusBar.sync.stopped | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 713–713 | key: statusBar.sync.stopped | shared: macOS only -->
 
 Sync Stopped
 
 <!-- END SOURCE: statusBar.sync.stopped -->
 
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 721–722 | key: statusBar.sync.stopped.title | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 723–724 | key: statusBar.sync.stopped.title | shared: macOS only -->
 
 iCloud Sync Stopped
 
@@ -3546,7 +3555,7 @@ iCloud Sync Stopped
 
 #### The button in the Mac’s sync popover
 
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.syncDetailPopover | lines: 770–771 | key: statusBar.sync.error.diagnostics | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.syncDetailPopover | lines: 772–773 | key: statusBar.sync.error.diagnostics | shared: macOS only -->
 
 Open Sync Log
 
@@ -3574,7 +3583,7 @@ The app couldn’t finish syncing with iCloud. Your changes are kept on this dev
 
 #### Mac status bar — a volume's indexing counts (#1478)
 
-*Added 2026-09-30 (lane WB). The Mac status bar's line after a volume indexes, "Indexed <title> · 12,067 docs · 1 person · 78 links", and its detail while indexing, "56 persons · 78 links · 1,200/1,234 dated". They were plain strings that printed "1 persons" and ungrouped numbers; the docs count uses the shared `count.docs.one`/`.many` forms.*
+*Added 2026-09-30 (lane WB). The Mac status bar's line after a volume indexes, "Indexed <title> · 12,067 docs · 1 person · 78 links" (after a queue of several, since L172, "Indexed 27 volumes · 10,544 docs"), and its detail while indexing, "56 persons · 78 links · 1,200/1,234 dated". They were plain strings that printed "1 persons" and ungrouped numbers; the docs count uses the shared `count.docs.one`/`.many` forms.*
 
 <!-- SOURCE: FRUSCoreKit/Models/CountCopy.swift | StatusBarCopy.indexedSummary | key: statusBar.indexed %@ -->
 
@@ -3650,13 +3659,13 @@ Preparing to summarize…
 
 <!-- END SOURCE: liveactivity.summarizing.preparing -->
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.indexingState | lines: 5502–5502 | key: liveactivity.optimizing -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.indexingState | lines: 5522–5522 | key: liveactivity.optimizing -->
 
 Finalizing index…
 
 <!-- END SOURCE: liveactivity.optimizing -->
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.summarizationState | lines: 5544–5545 | key: liveactivity.summarizing.title -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.summarizationState | lines: 5564–5565 | key: liveactivity.summarizing.title -->
 
 Summarizing FRUS documents
 

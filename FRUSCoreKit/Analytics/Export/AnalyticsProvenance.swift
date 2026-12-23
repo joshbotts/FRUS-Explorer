@@ -93,6 +93,8 @@ import Foundation
 ///          `exportDate` is the time the file is made, which a host that made the statement earlier sets
 ///   2.3 — 2026-12-19 (#2197): where the host's volumes are (``Host/place``, ``IndexedVolumes/place``): on a server, as
 ///          the web edition's are, the corpus caveat and a short plate's volumes say "indexed on this server"
+///   2.4 — 2026-12-22 (row L172, the owner's answer 836): `explainsShares`, `false` for a file with no share in it, whose
+///          method then doesn't say what one is
 public struct AnalyticsProvenance: Sendable, Equatable {
 
     /// The figure's own title, e.g. `"sovereignty", "independence" — by Year`.
@@ -189,6 +191,9 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     /// host that makes a statement before its export, as a card does when its chart is drawn, sets this when it writes
     /// the file (#2212).
     public var exportDate: Date = Date()
+    /// Whether the method says what a share is (``valueModeCaveat``). `false` for a file with no share in it, which is
+    /// Corpus Analytics' under Occurrences (row L172, the owner's answer 836). The value mode is stated either way.
+    public var explainsShares: Bool = true
 
     /// Creates a methods statement, as the memberwise initialiser did: every parameter in the order the
     /// properties are declared, each with the default its property has, an optional one `nil`.
@@ -197,7 +202,7 @@ public struct AnalyticsProvenance: Sendable, Equatable {
                 appliesDocumentDating: Bool = true, valueMode: String? = nil, countingUnit: String? = nil,
                 datingRule: String? = nil, corpusStatement: String? = nil, extraCaveats: [String] = [],
                 sources: Set<ProvenanceSource> = [.frusText], plateCaveats: [String]? = nil, plate: Plate? = nil,
-                exportDate: Date = Date()) {
+                exportDate: Date = Date(), explainsShares: Bool = true) {
         self.figureTitle = figureTitle
         self.terms = terms
         self.axisLabel = axisLabel
@@ -215,6 +220,7 @@ public struct AnalyticsProvenance: Sendable, Equatable {
         self.plateCaveats = plateCaveats
         self.plate = plate
         self.exportDate = exportDate
+        self.explainsShares = explainsShares
     }
 
     // MARK: - The short plate
@@ -711,9 +717,10 @@ public struct AnalyticsProvenance: Sendable, Equatable {
         }
     }
 
-    /// The value-mode caveat, spelled out for both modes rather than only for shares.
+    /// The value-mode caveat, spelled out for both modes rather than only for shares; `nil` for a file with no share in
+    /// it (``explainsShares``).
     public var valueModeCaveat: String? {
-        guard let valueMode else { return nil }
+        guard let valueMode, explainsShares else { return nil }
         return String(format: String(localized: "analytics.export.caveat.values %@",
                                      defaultValue: "Values: %@. A share is that period’s matching documents divided by all indexed documents in the same period, so a growing corpus does not read as a rising term."),
                       valueMode)

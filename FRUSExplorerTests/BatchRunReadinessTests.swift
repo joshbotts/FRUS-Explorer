@@ -282,3 +282,53 @@ struct AppleIntelligenceAvailabilityTests {
         }
     }
 }
+
+// MARK: - BatchSavedSearchTests
+
+/// A batch run over a saved search takes its first 10,000 results, and the form says so where there are more (row L172, the
+/// owner's answer 789). Until then the form showed the search's words alone, and nothing said that a run stopped there.
+@MainActor
+struct BatchSavedSearchTests {
+
+    @Test("A search with more results than a run takes says how many it takes and how many there are; one with fewer says nothing")
+    func theLine() {
+        let locale = Locale(identifier: "en_US")
+        #expect(BatchSavedSearch.cutLine(total: 19_342, locale: locale)
+                == "Summarizes the first 10,000 of this search’s 19,342 results.")
+        #expect(BatchSavedSearch.cutLine(total: 10_001, locale: locale)
+                == "Summarizes the first 10,000 of this search’s 10,001 results.")
+        #expect(BatchSavedSearch.cutLine(total: 10_000, locale: locale) == nil)
+        #expect(BatchSavedSearch.cutLine(total: 0, locale: locale) == nil)
+    }
+
+    @Test("The count is the index's, of the match the run asks for, and a cancelled one gives no number")
+    func theCount() async throws {
+        try await PrintedFormFixture.withIndex { _, search in
+            for (words, finds) in [("treaty", true), ("zanzibar", false)] {
+                let parameters = SearchParameters(keywords: words)
+                let results = try await search.search(parameters: parameters, limit: BatchSavedSearch.limit)
+                let total = await BatchSavedSearch.total(of: parameters, in: search)
+                #expect(total == results.count && results.isEmpty == !finds, "\(words): \(results.count)")
+            }
+            #expect(await BatchSavedSearch.total(of: SearchParameters(keywords: "treaty"), in: nil) == nil)
+            let cancelled = Task {
+                try? await Task.sleep(for: .seconds(60))
+                return await BatchSavedSearch.total(of: SearchParameters(keywords: "treaty"), in: search)
+            }
+            cancelled.cancel()
+            #expect(await cancelled.value == nil, "another search was chosen, and the first one's number came all the same")
+        }
+    }
+
+    /// The form's source: one limit for the run and the line, and one count for each search chosen.
+    @Test("The run and the line read one limit, and the form counts a search when it is chosen")
+    func theForm() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let form = try String(contentsOf: root.appendingPathComponent(
+            "FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift"), encoding: .utf8)
+        #expect(form.contains("limit: BatchSavedSearch.limit)) ?? []"), "the run takes its limit from somewhere else")
+        #expect(!form.contains("10_000"), "the form has a limit of its own")
+        #expect(form.contains(".task(id: selectedSavedSearchId) { await countSelectedSearch() }"))
+        #expect(form.contains("if let total = savedSearchTotal, let line = BatchSavedSearch.cutLine(total: total) {"))
+    }
+}

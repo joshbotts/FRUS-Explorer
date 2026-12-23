@@ -476,7 +476,7 @@ struct RelatedDocumentsContent: View {
             ? String(localized: "related.weights.semantic.off.v2",
                      defaultValue: "Off. Raise it to also match documents whose meaning an AI model measured as alike, even when they share no words, citations, or archive. It’s experimental, and no one knows yet how well it works on nineteenth-century material.")
             : String(localized: "related.weights.semantic.on",
-                     defaultValue: "Matches carry a “Semantic match” score. Consider providing feedback to say whether it helped. Those verdicts are how this axis gets judged.")
+                     defaultValue: "Each match shows the distinctive words it shares with this document. If there are none, a percentage shows how close its meaning is. Consider providing feedback to say whether it helped. Those verdicts are how this axis gets judged.")
     }
 
     /// The scopes offered: this volume, this subseries (when it has more than one known member), all

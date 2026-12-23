@@ -185,5 +185,7 @@ struct KeynessWiringAuditTests {
         let tables = try source("FRUSCoreKit/Analytics/Export/AnalyticsChartTables.swift")
         #expect(tables.contains("wordCloudKeynessTable"),
                 "the frequency table's Occurrences / Share columns would present a keyness ordering as frequency data")
+        #expect(view.contains("AnalyticsChartTables.wordCloudKeynessTable(title: title, ranking: ranking)"),
+                "the view must pass the table the ranking, which knows the words the reference has no count for")
     }
 }

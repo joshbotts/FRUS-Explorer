@@ -295,6 +295,138 @@ struct AnalyticsOccurrenceMeasureTests {
     }
 }
 
+// MARK: - AnalyticsSavedOccurrencesTests
+
+/// What a Corpus Analytics file saved with Measure on Occurrences holds (row L172, the owner's answer 836).
+///
+/// The figure drew documents there, under an axis, a gray curve and a sentence that counted occurrences: for *Berlin*
+/// in 1961 its bar stood at 599, where the word occurs 4,387 times. The table divided those occurrences by the year's
+/// 3,705 documents and called the 118.4 a share of them, where 599 documents are 16.2%.
+///
+/// Version history:
+///   1.0 — 2026-12-22: row L172 — the figure's bars, and the table's share
+@Suite("A Corpus Analytics file saved under Occurrences")
+struct AnalyticsSavedOccurrencesTests {
+
+    /// One word in four years of three volumes: the documents that hold it, and how often it occurs in them.
+    private static let years: [(year: Int, volumeId: String, documents: Int, occurrences: Int)] = [
+        (1959, "frus1958-60v08", 2, 9), (1961, "frus1961-63v14", 3, 20),
+        (1961, "frus1961-63v15", 1, 4), (1962, "frus1961-63v15", 2, 3),
+    ]
+
+    /// The bars' heights, one a line: the period, the volume and the count.
+    private func bars(_ unit: AnalyticsValueUnit, _ axis: AnalyticsChartAxis, _ shown: ClosedRange<Int>) -> [String] {
+        AnalyticsSourceColoring.termSegments(
+            documents: Self.years.map { YearVolumeFrequency(year: $0.year, volumeId: $0.volumeId, count: $0.documents) },
+            occurrences: Self.years.map { YearVolumeFrequency(year: $0.year, volumeId: $0.volumeId, count: $0.occurrences) },
+            unit: unit, axis: axis, years: shown, seriesCount: 6
+        ).segments.map { "\($0.period) \($0.seriesKey) \($0.count)" }
+    }
+
+    @Test("A term's bars count what Measure is set to, by year and by decade, in the years shown")
+    func barsFollowTheMeasure() {
+        #expect(bars(.occurrences, .byYear, 1959...1961)
+                == ["1959 frus1958-60v08 9", "1961 frus1961-63v14 20", "1961 frus1961-63v15 4"])
+        #expect(bars(.documents, .byYear, 1959...1961)
+                == ["1959 frus1958-60v08 2", "1961 frus1961-63v14 3", "1961 frus1961-63v15 1"])
+        // A decade that any year shown falls in counts whole, 1962 with it, and one that none falls in is left out.
+        #expect(bars(.occurrences, .byDecade, 1961...1961) == ["1960 frus1961-63v14 20", "1960 frus1961-63v15 7"])
+        #expect(bars(.documents, .byDecade, 1959...1961)
+                == ["1950 frus1958-60v08 2", "1960 frus1961-63v14 3", "1960 frus1961-63v15 3"])
+        // No other axis colors its marks by volume.
+        for axis in AnalyticsChartAxis.allCases where axis != .byYear && axis != .byDecade {
+            #expect(bars(.occurrences, axis, 1959...1962).isEmpty, "\(axis)")
+        }
+    }
+
+    @Test("The legend's totals are the bars' own, so it counts what they count")
+    func legendAddsUpTheBars() {
+        let folded = AnalyticsSourceColoring.termSegments(
+            documents: [], occurrences: Self.years.map {
+                YearVolumeFrequency(year: $0.year, volumeId: $0.volumeId, count: $0.occurrences)
+            }, unit: .occurrences, axis: .byYear, years: 1959...1962, seriesCount: 2)
+        #expect(folded.series.map { "\($0.key) \($0.total)" }
+                == ["frus1961-63v14 20", "\(AnalyticsSourceColoring.otherSourceKey) 16"])
+        #expect(folded.segments.reduce(0) { $0 + $1.count } == 36)
+    }
+
+    // MARK: The table
+
+    /// *Berlin* in 1961 and the year before, as a full index counts it.
+    private func berlin(_ unit: AnalyticsValueUnit, isNormalized: Bool = false) -> ChartInspectorData {
+        let counts = unit == .occurrences ? [1_502, 4_387] : [301, 599]
+        return AnalyticsChartTables.corpusSeriesTable(
+            id: "corpus.byYear", title: "“Berlin” — By Year", periodColumn: "Year",
+            seriesByTerm: [(term: "Berlin", points: [
+                CorpusSeriesPoint(periodLabel: "1960", denominatorKey: 1960, count: counts[0]),
+                CorpusSeriesPoint(periodLabel: "1961", denominatorKey: 1961, count: counts[1]),
+            ])],
+            totals: [1960: 3_284, 1961: 3_705], isNormalized: isNormalized, unit: unit,
+            locale: Locale(identifier: "en_US"))
+    }
+
+    @Test("A table of occurrences gives no share of documents, and keeps the documents the count is out of")
+    func occurrencesHaveNoShare() {
+        let table = berlin(.occurrences)
+        #expect(table.columns == ["Term", "Year", AnalyticsValueUnit.occurrences.exportColumnHeader,
+                                  "Indexed documents in period", "Plotted value"])
+        #expect(table.rows.map(\.cells) == [["Berlin", "1960", "1502", "3284", "1502"],
+                                            ["Berlin", "1961", "4387", "3705", "4387"]])
+        // A share asked for with occurrences is still none: the count is plotted, and no cell divides it.
+        #expect(berlin(.occurrences, isNormalized: true).rows.map(\.cells) == table.rows.map(\.cells))
+        // Documents keep their share, 599 of 3,705 being 16.2%.
+        #expect(berlin(.documents).columns.contains("Share of indexed documents (%)"))
+        #expect(berlin(.documents).rows.last?.cells == ["Berlin", "1961", "599", "3705", "16.2", "599"])
+    }
+
+    @Test("VoiceOver's audio graph plays the occurrences, as it did beside the share, and names the plotted column")
+    func theAudioGraphPlaysTheOccurrences() throws {
+        let graph = try #require(berlin(.occurrences).audioGraph)
+        #expect(graph.series.map { $0.points.map(\.y) } == [[1_502, 4_387]])
+        #expect(graph.series.map { $0.points.map(\.label) } == [["1960", "1961"]])
+        #expect(graph.xLabel == "Year" && graph.yLabel == "Plotted value")
+        let shares = try #require(berlin(.documents, isNormalized: true).audioGraph)
+        #expect(shares.series.map { $0.points.map(\.y) } == [[9.2, 16.2]])
+        #expect(shares.yLabel == "Plotted value")
+    }
+
+    @Test("The file's method explains a share only where the table has one, and gives the value mode either way")
+    func methodExplainsNoShareOfOccurrences() {
+        let device = AnalyticsProvenance.IndexedVolumes(
+            indexedVolumeIds: ["frus1961-63v14"],
+            catalog: AnalyticsProvenance.SeriesCatalog(offeredVolumeIds: ["frus1961-63v14", "frus1961-63v15"], listing: nil))
+        func method(_ unit: AnalyticsValueUnit) -> String {
+            CorpusAnalyticsExport.provenance(
+                terms: ["Berlin"], axis: .byYear, scopeLabel: nil, indexedVolumes: device, yearRange: 1861...1992,
+                isNormalized: false, normalizationMode: .raw, unit: unit
+            ).methodText(for: AnalyticsProvenance.Host(appVersion: "1.1.1"))
+        }
+        #expect(method(.documents).contains("A share is that period’s matching documents"))
+        #expect(!method(.occurrences).contains("A share is"), "\(method(.occurrences))")
+        for unit in AnalyticsValueUnit.allCases {
+            #expect(method(unit).contains("Values: Raw count"), "\(unit)")
+            #expect(method(unit).contains("Counting: \(unit.axisLabel)"), "\(unit)")
+        }
+    }
+
+    #if !SWIFT_PACKAGE // it reads the app's view with a helper of the app's own suites
+    /// The view's half, read from its source, since its charts are private: a chart that took its bars from a series of
+    /// its own is how the figure came to draw documents.
+    @Test("The two charts on screen and the exported figure draw one set of bars")
+    func figureDrawsTheScreensBars() throws {
+        typealias Scan = NaturalLanguageReadinessScanTests
+        let view = Scan.code(try String(
+            contentsOf: Scan.repoRoot.appending(path: "FRUSExplorer/Analytics/AnalyticsView.swift"), encoding: .utf8))
+        for chart in ["exportFigureChart", "yearChartSection", "decadeChartSection"] {
+            let declared = try #require(view.range(of: "private var \(chart): some View {"), "\(chart) is gone")
+            let body = view[try #require(Scan.braceBody(in: view, after: view.index(before: declared.upperBound)))]
+            #expect(body.contains("let coloring = termSegments"), "\(chart) takes its bars from elsewhere")
+            #expect(!body.contains("earVolumeData"), "\(chart) reads a series itself, whatever Measure says")
+        }
+    }
+    #endif
+}
+
 #if !SWIFT_PACKAGE // `SavedAnalyticsQuery` is the app's
 // MARK: - SavedAnalyticsQueryUnitTests
 
