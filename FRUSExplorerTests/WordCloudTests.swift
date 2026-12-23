@@ -881,7 +881,7 @@ struct WordCloudDisplayStateTests {
                         "\(lens.rawValue) under \(health): \(other.label) \(working.contains(other) ? "still works and is not offered" : "does not work and is offered") — \(message)")
             }
             // Which tagger failed is the lens's own, so the explanation follows the lens.
-            #expect(message.contains(lens.isEntity ? "recognizing names" : "nouns, verbs and adjectives"),
+            #expect(message.contains(lens.isEntity ? "recognizing names" : "nouns, verbs, and adjectives"),
                     "\(lens.rawValue): \(message)")
         }
     }

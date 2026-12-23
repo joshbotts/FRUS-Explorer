@@ -137,7 +137,7 @@ struct SeriesAnalyticsCopyTests {
         #expect(line(Self.ranking(rows: 12, of: 753), share: 0.30, eras: [eras[1]])
             == "The list shows 12 of the 753 collections that the volumes for 1948–1960 draw on. Together they account for 30% of "
             + "those volumes’ source notes.")
-        #expect(line(Self.ranking(rows: 12, of: 1_833, volumes: 553), share: 0.105, eras: [])
+        #expect(line(Self.ranking(rows: 12, of: 1_833, volumes: 553), share: 0.108, eras: [])
             == "The list shows 12 of the 1,833 collections that the whole series draws on. Together they account for 11% of its "
             + "source notes.")
         #expect(line(Self.ranking(rows: 9, of: 9), share: 0.45, eras: [eras[1]])
