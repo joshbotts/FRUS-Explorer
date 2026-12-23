@@ -153,8 +153,9 @@ struct CrossReferenceTargetLabelTests {
         func numbered(_ number: String?) -> CrossReferenceStore.DocumentTitleFacts {
             CrossReferenceStore.DocumentTitleFacts(header: "A head", documentNumber: number, isEditorialNote: false)
         }
+        // The title as the catalogue has it.
         let volume = entry("frus1943v01", subseries: "1943",
-                           title: "Foreign Relations of the United States: Diplomatic Papers, 1943, General, Volume I")
+                           title: "Foreign Relations of the United States, Diplomatic Papers, 1943, General, Volume I")
         #expect(CrossReferenceTargetLabel.place(volumeId: "frus1943v01", documentId: "d684", facts: numbered("684"), entry: volume)
                 == "FRUS, 1943, vol. I · Document 684")
         // Not on this device: the number its id spells.

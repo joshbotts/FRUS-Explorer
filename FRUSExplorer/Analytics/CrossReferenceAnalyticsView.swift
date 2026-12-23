@@ -633,6 +633,7 @@ struct CrossReferenceAnalyticsView: View {
     ///
     /// Always discloses the unresolvable-reference exclusion — on screen that caption appears only
     /// when the count is non-zero, but "none were excluded" is itself a fact a reader needs.
+    /// Its years are those the counts were read with: none until the reader narrows the range (row L176).
     ///
     /// - Parameters:
     ///   - figureTitle: The chart's title.
@@ -648,7 +649,6 @@ struct CrossReferenceAnalyticsView: View {
         CrossReferenceAnalyticsExport.provenance(
             figureTitle: figureTitle, axisLabel: axisLabel, counting: population ?? .documents(unmatched: unmatchedCount),
             excludedCount: excludedBrokenCount, scopeLabel: scopeLabel, indexedVolumes: appState.indexedVolumes,
-            // The range the counts were read with: none until the reader narrows it (row L176).
             yearRange: effectiveYearRange, extra: extra, figure: figure)
     }
 

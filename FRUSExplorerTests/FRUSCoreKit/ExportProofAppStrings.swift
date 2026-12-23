@@ -68,6 +68,11 @@ import CryptoKit
 //   1.10 — 2026-12-22 (row L169, the owner's answer 728): one digest re-taken. `exportGraphFigure` asks for the
 //          markers' line of the graph (`figureCaveat(markedDocumentCount:on:locale:)`), which said they were on the
 //          map. ExportProofTests' copy asks for the same one
+//   1.11 — 2026-12-23 (row L176): two digests re-taken, and the facts of the calls the row changed. `exportMapFigure`
+//          asks `sliceNames` for a slice's two volumes, as the screen does; the network's statement takes the graph
+//          whole; and the word cloud's caption takes the lens's name and how many words the reader hid.
+//          ExportProofTests' copies do the same. Both functions also say in new words that a figure couldn't be
+//          drawn, which no proof prints
 
 #if canImport(Darwin)
 
@@ -349,7 +354,7 @@ enum ExportProofAppStrings {
                            lines: 14, digest: "e65130865358eccc19246cee6bdcdb0c51f6b4356d3add844cb282aad5f329ae"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportMapFigure(_ format: AnalyticsFigureFormat) {",
-                           lines: 54, digest: "896c6030b58be47c01b8a67fe0f9590efe2f38f232635dc46e62537c4807b0ae"),
+                           lines: 50, digest: "7893ce521efaeabf1ade4ece8a0ac8346b178293ce73fa2a91c37dad6f3ebfa1"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func chronologyProvenance(_ chronology: SeriesChronology, index: SeriesMapArtifacts.Index,",
                            lines: 7, digest: "8228ea80f0cf51272f4e09f6a215465bde466880735a014f0aa02d071e7783b0"),
@@ -367,7 +372,7 @@ enum ExportProofAppStrings {
                            lines: 9, digest: "0e1deaf7bbc403d7a26049774715dbe3eed48529a45ba7a29320d521c343e660"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportGraphFigure(_ format: AnalyticsFigureFormat) {",
-                           lines: 34, digest: "99c64a1a5f2c966c113cad8868de0724ced13b9ac8bb7f9c4ba214d41dc61cb8"),
+                           lines: 34, digest: "8dfcc88d237e1bfbf78a8c981ffd627ab7fb5d649662810fbfbdcc98845f809a"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Series/SeriesViewsModel.swift",
                            opening: "    func update(colours: [UInt8], lens: SemanticMapLens, scope: [UInt8]?) {",
                            lines: 10, digest: "bb5bf56fb0d5b6a3896364ec95e66748537986d1027ff47c8802885d7bce3fe4"),
@@ -553,7 +558,7 @@ enum ExportProofAppStrings {
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
                               text: "@State private var expansionRaw: String = ArchivalUmbrellaExpansion.collapsed.rawValue"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
-                              text: "focusName: graph.focusLabel, measure: measure, drawn: graph.nodes.count, aboveThreshold: graph.nodesAboveThreshold, partnersTotal: graph.partnersTotal, counted: CollectionAuthorityStore.seriesCount)"),
+                              text: "ArchivalAnalyticsExport.network(graph, counted: CollectionAuthorityStore.seriesCount)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalFlowsView.swift",
                               text: "title: title, axisLabel: axis, data: data)"),
         ExportProofSourceFact(file: "FRUSExplorer/SourceExplorer/CollectionDetailView.swift",
@@ -573,7 +578,7 @@ enum ExportProofAppStrings {
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
                               text: "title: title, result: result, lens: lens, lensLabel: lens.label, coverage: coverage, searchCut: searchCut, tuning: WordCloudSettings.tuning, excludeBoilerplate: excludeBoilerplate, hiddenByHand: hiddenWords.union(sessionHiddenWords).count, globalStops: WordCloudSettings.globalStopwords.count, lensStops: WordCloudSettings.lensStopwords(lens).count, ranking: ranking, indexedVolumes: appState.indexedVolumes)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-                              text: "statement: statement, result: result, lens: lens, coverage: coverage, searchCut: searchCut, drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)"),
+                              text: "statement: statement, result: result, lens: lens, lensLabel: lens.label, hiddenByHand: hiddenWords.union(sessionHiddenWords).count, coverage: coverage, searchCut: searchCut, drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
                               text: "private static let termLimit = WordCloudLoader.standardTermLimit"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudLoader.swift",
