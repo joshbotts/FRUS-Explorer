@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §1 About, §2 Onboarding. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 13 blocks · no ✎ edits held · no ⚑ wording issues
+**In this file:** 16 blocks · no ✎ edits held · no ⚑ wording issues
 
 ---
 
@@ -68,7 +68,7 @@ TEI rendering approaches informed by the TEI Publisher project (teipublisher.com
 
 <!-- SOURCE: FRUSExplorer/Settings/AboutView.swift | property: openSourceSection | lines: 612–613 | key: about.openSource.llamaCpp.body -->
 
-The natural-language search feature runs its on-device model through llama.cpp (github.com/ggml-org/llama.cpp), © 2023–2026 The ggml authors, licensed under the MIT License.
+Meaning searches run their model on this device through llama.cpp (github.com/ggml-org/llama.cpp), © 2023–2026 The ggml authors, licensed under the MIT License.
 
 <!-- END SOURCE: about.openSource.llamaCpp.body -->
 
@@ -106,9 +106,33 @@ This optional 229 MB download is Google’s EmbeddingGemma model, provided under
 
 <!-- SOURCE: FRUSExplorer/Settings/SemanticModelSection.swift | property: SemanticModelSection | lines: 73–74 | key: settings.model.footer -->
 
-Lets the app understand searches phrased as questions, using a language model that runs entirely on this device — Google’s EmbeddingGemma 2, an optional 310 MB download. The feature is experimental.
+Meaning searches rank documents by what an AI model detects your question to mean. The model, Google’s EmbeddingGemma 2, is an optional 310 MB download that runs entirely on this device. The feature is experimental.
 
 <!-- END SOURCE: settings.model.footer -->
+
+#### Volumes & Storage — the search model’s section
+
+<!-- SOURCE: FRUSExplorer/Settings/SemanticModelSection.swift | SemanticModelSection.body | lines: 66–67 | key: settings.model.header | shared: iOS+macOS (single edit point) -->
+
+Meaning Search
+
+<!-- END SOURCE: settings.model.header -->
+
+#### The search model’s download stopped early
+
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.describeModelError | lines: 1637–1638 | key: settings.model.error.length %@ %@ | shared: iOS+macOS (single edit point) -->
+
+The download stopped early, at %1$@ of %2$@. Try again.
+
+<!-- END SOURCE: settings.model.error.length %@ %@ -->
+
+#### The search model’s download was refused
+
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.describeModelError | lines: 1646–1647 | key: settings.model.error.http %lld | shared: iOS+macOS (single edit point) -->
+
+The server refused the download (error %lld).
+
+<!-- END SOURCE: settings.model.error.http %lld -->
 
 ---
 
@@ -118,7 +142,7 @@ Lets the app understand searches phrased as questions, using a language model th
 
 <!-- SOURCE: FRUSExplorer/Settings/AboutView.swift | property: openSourceSection | lines: 637–638 | key: about.openSource.embeddingGemma.body -->
 
-Natural-language search runs Google’s EmbeddingGemma 2 model on this device, an optional download used unmodified. Licensed under the Apache License, Version 2.0.
+Meaning searches use Google’s EmbeddingGemma 2 model on this device, an optional download used unmodified. Licensed under the Apache License, Version 2.0.
 
 <!-- END SOURCE: about.openSource.embeddingGemma.body -->
 

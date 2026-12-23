@@ -111,7 +111,7 @@ Select a bar, or a row in the full list, to see that file number’s documents. 
 
 <!-- END SOURCE: archival.ranking.drillIn.classes -->
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.showAllUnitsButton | lines: 954–957 | keys: archival.allUnits.button.one, archival.allUnits.button.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalAnalyticsView.swift | ArchivalAnalyticsView.showAllUnitsButton | lines: 955–958 | keys: archival.allUnits.button.one, archival.allUnits.button.many -->
 
 **One:** Show the %@ unit in this era *(A scope of one volume can name a single unit.)*
 
@@ -1295,7 +1295,7 @@ The source note format was not recognized. Its raw text is shown under Source No
 
 #### The macOS window with no document selected
 
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | lines: 2272–2273 | key: source.explorer.window.empty.detail -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | lines: 2274–2275 | key: source.explorer.window.empty.detail -->
 
 *#1380: it said “tap Sources in the toolbar”. On the Mac the reader clicks, and Sources is a tile in the document’s Research rail, not a toolbar item.*
 
@@ -1326,7 +1326,7 @@ Purport indexes and the filing manual for this period are available on the linke
 <!-- END SOURCE: source.explorer.decimalPeriod.hint -->
 
 #### A collection — the volumes that cite it
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 520–523 | keys: source.explorer.collection.cited.one, source.explorer.collection.cited.many | shared: iOS+macOS (the same key in both views; SourceExplorerView.swift declares it too) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 521–524 | keys: source.explorer.collection.cited.one, source.explorer.collection.cited.many | shared: iOS+macOS (the same key in both views; SourceExplorerView.swift declares it too) -->
 
 **One:** Cited in %@ volume across the series
 

@@ -61,6 +61,8 @@ import UniformTypeIdentifiers
 ///          that arrives while either is open is counted and listed
 ///   1.7 — L173 (the owner's answer 799): Rebuild From Scratch works on an index that would not open, and says so
 ///          where that leaves nothing to rebuild
+///   1.8 — L174: its words (the owner's answer 801), and a touch on the storage card's words no longer runs **Compact
+///      Database** (answer 855)
 struct VolumesStorageHubView: View {
 
     // MARK: - Batch tracking
@@ -163,7 +165,7 @@ struct VolumesStorageHubView: View {
 
     @State private var isImporting = false
     /// Result of the most recent sideload, or `nil` before the first attempt.
-    @State private var sideloadOutcome: SideloadOutcome? = nil
+    @State private var sideloadResult: SideloadResult? = nil
     /// Whether the most recent sideload added a volume the bundled catalogue does not list, which
     /// citation resolution leaves out — and so whether `SideloadCatalogueNoticeRow` says so (#1523).
     @State private var sideloadNoticeShown = false
@@ -258,9 +260,7 @@ struct VolumesStorageHubView: View {
             Button(String(localized: "settings.hub.rebuild.cancel",
                           defaultValue: "Cancel"), role: .cancel) {}
         } message: {
-            let volumes = HubCopy.volumes(storageReport?.perVolume.count ?? 0)
-            Text(String(localized: "settings.hub.rebuild.message.v2",
-                        defaultValue: "This deletes everything the app has built for searching — document text, cross-references, page numbers, dates and the people named in each document — and builds it again by re-reading all \(volumes) you have downloaded.\n\nYour research notes, highlights, summaries, collections, and tags are stored separately. They are not affected."))
+            Text(HubCopy.rebuildMessage(storageReport?.perVolume.count ?? 0))
         }
     }
 
@@ -388,46 +388,18 @@ struct VolumesStorageHubView: View {
             if !appState.isOnline {
                 SettingsStatusRow(
                     label: String(localized: "settings.hub.offline.label", defaultValue: "Offline"),
-                    detail: String(localized: "settings.hub.offline",
-                                   defaultValue: "Offline — downloads start when you reconnect."),
+                    detail: String(localized: "settings.hub.offline.detail",
+                                   defaultValue: "Downloads start when you reconnect."),
                     state: .warning
                 )
             }
 
-            if let outcome = sideloadOutcome {
-                sideloadOutcomeRow(outcome)
+            if let sideloadResult {
+                SideloadResultRow(result: sideloadResult)
             }
             if sideloadNoticeShown {
                 SideloadCatalogueNoticeRow()
             }
-        }
-    }
-
-    @ViewBuilder
-    private func sideloadOutcomeRow(_ outcome: SideloadOutcome) -> some View {
-        switch outcome {
-        case .imported(let count):
-            SettingsStatusRow(
-                label: String(localized: "settings.hub.sideload.done",
-                              defaultValue: "Imported \(HubCopy.volumes(count))"),
-                detail: String(localized: "settings.hub.sideload.done.detail",
-                               defaultValue: "Indexed and ready to search."),
-                state: .ok
-            )
-        case .failed(let messages):
-            SettingsStatusRow(
-                label: String(localized: "settings.hub.sideload.failed",
-                              defaultValue: "Import failed"),
-                detail: messages.joined(separator: "\n"),
-                state: .error
-            )
-        case .partial(let count, let messages):
-            SettingsStatusRow(
-                label: String(localized: "settings.hub.sideload.partial",
-                              defaultValue: "Imported \(HubCopy.volumes(count)); some files were skipped"),
-                detail: messages.joined(separator: "\n"),
-                state: .warning
-            )
         }
     }
 
@@ -491,7 +463,7 @@ struct VolumesStorageHubView: View {
                 SettingsStatusRow(
                     label: appState.manifestStore.entry(forVolumeId: volumeId)?.displayTitle ?? volumeId,
                     detail: String(localized: "settings.hub.interrupted.row",
-                                   defaultValue: "Indexing was interrupted — re-index to restore search."),
+                                   defaultValue: "Indexing didn’t finish."),
                     state: .warning
                 ) {
                     if reindexingInterruptedId == volumeId {
@@ -519,7 +491,7 @@ struct VolumesStorageHubView: View {
                         }
                     } else {
                         Text(String(localized: "settings.hub.interrupted.all",
-                                    defaultValue: "Re-index All Interrupted"))
+                                    defaultValue: "Re-index All"))
                     }
                 }
                 .disabled(actionsBusy)
@@ -527,8 +499,7 @@ struct VolumesStorageHubView: View {
         } header: {
             Text(String(localized: "settings.hub.interrupted.header", defaultValue: "Needs Attention"))
         } footer: {
-            Text(String(localized: "settings.hub.interrupted.footer.v2",
-                        defaultValue: "These volumes were still being indexed when the app last closed. This section appears only when something needs your attention."))
+            Text(HubCopy.interruptedFooter(interrupted.count))
         }
     }
 
@@ -583,16 +554,16 @@ struct VolumesStorageHubView: View {
                 .foregroundStyle(.red)
             }
             .buttonStyle(.plain)
-            .disabled(actionsBusy || !appState.canRebuildSearchIndex)
+            .disabled(actionsBusy || !appState.canRebuildSearchIndex || hasNothingToRebuild)
 
             notRebuilt?.statusRow
 
             if let failures = bulkIndexingFailureCount, failures > 0 {
                 SettingsStatusRow(
                     label: String(localized: "settings.hub.indexFailures.v2",
-                                  defaultValue: "\(HubCopy.volumes(failures)) could not be indexed"),
+                                  defaultValue: "The app couldn’t index \(HubCopy.volumes(failures))"),
                     detail: String(localized: "settings.hub.indexFailures.detail.iOS",
-                                   defaultValue: "Try Index Remaining again; if it keeps failing, Rebuild From Scratch."),
+                                   defaultValue: "Try Index Remaining again. If it keeps failing, choose Rebuild From Scratch."),
                     state: .error
                 )
             }
@@ -601,7 +572,7 @@ struct VolumesStorageHubView: View {
                         defaultValue: "Storage & Index"))
         } footer: {
             Text(String(localized: "settings.hub.storageIndex.footer",
-                        defaultValue: "Notes, highlights, and tags are never affected. For reference: the full FRUS corpus is roughly 3.3 GB of XML plus 3 to 3.5 GB of search index."))
+                        defaultValue: "Removing volumes or rebuilding the index doesn’t touch your notes, highlights, or tags. The whole series takes about 3.3 GB for its volumes, and 3 to 3.5 GB for its search index."))
         }
     }
 
@@ -610,7 +581,7 @@ struct VolumesStorageHubView: View {
         let plan = removalPlan
         guard !plan.isEmpty else {
             return String(localized: "settings.hub.freeUp.detail.none",
-                          defaultValue: "Every volume has notes, collections, or summaries attached.")
+                          defaultValue: "No volumes to remove. This lists only volumes the app can download again that have no notes, collections, or summaries.")
         }
         let total = plan.estimatedRecovery(for: Set(plan.candidates.map(\.volumeId)))
         let size = ByteCountFormatter.string(fromByteCount: Int64(total), countStyle: .file)
@@ -647,7 +618,7 @@ struct VolumesStorageHubView: View {
                                       defaultValue: "Spotlight Index"),
                         systemImage: "magnifyingglass",
                         detail: String(localized: "settings.hub.spotlight.detail",
-                                       defaultValue: "Re-submit FRUS documents to system-wide search.")
+                                       defaultValue: "Rebuilds what Spotlight knows about your documents.")
                     )
                 }
             }
@@ -697,7 +668,7 @@ struct VolumesStorageHubView: View {
             )
             .accessibilityHint(
                 String(localized: "settings.volumes.allowCellular.a11y",
-                       defaultValue: "When off, volume downloads only proceed over Wi-Fi"))
+                       defaultValue: "When this is off, the app downloads volumes and the search model only over Wi-Fi. Match files, about 294 KB each, can still download over cellular."))
 
             Toggle(
                 String(localized: "settings.storage.liveActivity.label",
@@ -716,7 +687,7 @@ struct VolumesStorageHubView: View {
             Text(String(localized: "settings.hub.options.header", defaultValue: "Options"))
         } footer: {
             Text(String(localized: "settings.hub.options.footer",
-                        defaultValue: "Volume files are large; Wi-Fi is recommended. Downloaded XML is excluded from iCloud Backup — it can be re-downloaded at any time."))
+                        defaultValue: "Volume files are large, so Wi-Fi is best. iCloud Backup leaves them out, because the app can download them again. If you added a volume from your own file, keep that file."))
         }
     }
 
@@ -841,6 +812,13 @@ struct VolumesStorageHubView: View {
 
     // MARK: - Derived
 
+    /// Whether Rebuild From Scratch has no volume to read again (L174, the owner's answer 801), so that it's dimmed: it
+    /// asked to read "all 0 volumes". Not while the library is still being measured, nor where the index would not open,
+    /// which the button makes anew whether or not there are volumes to read (L173, answer 799).
+    private var hasNothingToRebuild: Bool {
+        appState.searchIndexFailure == nil && storageReport?.perVolume.isEmpty ?? false
+    }
+
     /// The storage split behind the hero's usage bar.
     private var usageBreakdown: StorageUsageBreakdown {
         guard let report = storageReport else {
@@ -849,7 +827,8 @@ struct VolumesStorageHubView: View {
         return StorageUsageBreakdown.make(volumeBytes: report.totalVolumesBytes,
                                           indexBytes: report.totalIndexBytes,
                                           summaryBytes: report.totalSummariesBytes,
-                                          vectorBytes: report.totalVectorBytes, figureBytes: report.totalFigureBytes)
+                                          vectorBytes: report.totalVectorBytes, figureBytes: report.totalFigureBytes,
+                                          modelBytes: report.totalModelBytes)
     }
 
     /// How many volumes the manifest knows about.
@@ -901,6 +880,7 @@ struct VolumesStorageHubView: View {
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .takesItsOwnTouches()
                 if case .available = compactionAvailability {
                     HStack(spacing: 8) {
                         Button {
@@ -916,10 +896,12 @@ struct VolumesStorageHubView: View {
                         #endif
                         if isCompacting { ProgressView().controlSize(.small) }
                     }
+                    .buttonsAnswerAlone()
                     Text(String(localized: "settings.storage.compact.caveat",
-                                defaultValue: "Rewrites the index to give the free space back. Searching is unavailable while it runs — usually a few seconds, longer on a large library. Nothing you have written is affected."))
+                                defaultValue: "Rewrites the search index to return its unused space to your device. You can’t search while it runs, which usually takes a few seconds, longer on a large library. Nothing you’ve written changes."))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
+                        .takesItsOwnTouches()
                 }
             }
             .padding(.top, 4)
@@ -1031,16 +1013,6 @@ struct VolumesStorageHubView: View {
 
     // MARK: - Sideload
 
-    /// The three shapes a multi-file sideload can end in.
-    private enum SideloadOutcome {
-        /// Every chosen file imported.
-        case imported(count: Int)
-        /// Some imported, some did not.
-        case partial(count: Int, messages: [String])
-        /// Nothing imported.
-        case failed(messages: [String])
-    }
-
     /// Imports the chosen XML files through `SideloadValidator`, the same path macOS now uses.
     ///
     /// The old `SideloadView` allowed a single file; the hub allows several, running the validator
@@ -1055,46 +1027,25 @@ struct VolumesStorageHubView: View {
 
         switch result {
         case .failure(let error):
-            sideloadOutcome = .failed(messages: [error.localizedDescription])
+            sideloadResult = SideloadResult(skipped: [error.localizedDescription])
             sideloadNoticeShown = false
         case .success(let urls):
-            var imported = 0
-            var importedIds: [String] = []
-            var messages: [String] = []
-            let validator = SideloadValidator()
-
-            for url in urls {
-                let accessed = url.startAccessingSecurityScopedResource()
-                defer { if accessed { url.stopAccessingSecurityScopedResource() } }
-                do {
-                    let volumeId = try validator.validate(url: url,
-                                                          volumesDirectory: dm.volumesDirectory)
-                    // #1660: so Keeping Current's row for it says Update replaces the reader's copy.
-                    await dm.markSideloaded(volumeId)
-                    try await pipeline.indexVolume(volumeId)
-                    imported += 1
-                    importedIds.append(volumeId)
-                } catch {
-                    messages.append("\(url.lastPathComponent): \(error.localizedDescription)")
-                }
-            }
-
-            if imported > 0 {
+            let result = await SideloadImport.run(
+                urls, into: dm.volumesDirectory,
+                // #1660: so Keeping Current's row for it says Update replaces the reader's copy.
+                markSideloaded: { await dm.markSideloaded($0) },
+                index: { try await pipeline.indexVolume($0) })
+            if !result.added.isEmpty {
                 // The new volume added aux-table rows the boot read-only connections can't see (#275).
                 appState.refreshAfterCorpusChange(context: modelContext)
             }
             // A volume the bundled catalogue does not list is left out of Citation Lookup and Add
-            // Documents' citations and links: say so now, where it was added (#1523, D7).
+            // Documents' citations and links: say so now, where it was added (#1523, D7), one that
+            // couldn't be indexed included (L174).
             sideloadNoticeShown = SideloadCatalogueNotice.applies(
-                importedVolumeIds: importedIds,
+                importedVolumeIds: result.added,
                 citableVolumeIds: Set(appState.manifestStore.citableEntries.map(\.volumeId)))
-            if messages.isEmpty {
-                sideloadOutcome = .imported(count: imported)
-            } else if imported > 0 {
-                sideloadOutcome = .partial(count: imported, messages: messages)
-            } else {
-                sideloadOutcome = .failed(messages: messages)
-            }
+            sideloadResult = result
             await loadReport()
         }
     }
@@ -1366,19 +1317,13 @@ private struct DownloadedVolumesListView: View {
             Button(String(localized: "settings.hub.rebuild.cancel", defaultValue: "Cancel"),
                    role: .cancel) { pendingRemoval = nil }
         } message: {
-            // #777: a side-loaded volume cannot be downloaded again — the app's copy is the
-            // user's only copy, and it is written with `isExcludedFromBackupKey`, so it is in no
-            // iCloud Backup or Time Machine either. Promising a re-download there was the whole
-            // bug: the sentence is what makes the button feel safe.
-            if !redownloadableVolumeIds.contains(entry.volumeId) {
-                // Its `**…**` is Markdown, read as such: `Text(String)` printed the asterisks. A
-                // dialog's message may draw no bold, but the markers are consumed either way.
-                Text(AttributedString(markdownBody: String(localized: "settings.hub.remove.message.iOS.sideloaded",
-                                                           defaultValue: "The XML file and its search-index rows are deleted from this device. Your notes, highlights, tags, and summaries for it are kept. **This volume was side-loaded, so the app cannot download it again** — if you no longer have the file, this cannot be undone.")))
-            } else {
-                Text(String(localized: "settings.hub.remove.message.iOS",
-                            defaultValue: "The XML file and its search-index rows are deleted from this device. Your notes, highlights, tags, and summaries for it are kept, and the volume can be downloaded again."))
-            }
+            // #777: a volume the catalog doesn't list cannot be downloaded again. For one the reader
+            // side-loaded the app's copy is the user's only copy, and it is written with
+            // `isExcludedFromBackupKey`, so it is in no iCloud Backup or Time Machine either.
+            // Its `**…**` is Markdown, read as such: `Text(String)` printed the asterisks. A
+            // dialog's message may draw no bold, but the markers are consumed either way.
+            Text(AttributedString(markdownBody: HubCopy.removeMessage(
+                canDownloadAgain: redownloadableVolumeIds.contains(entry.volumeId))))
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             // A row being removed offers nothing: a second Remove would race the first, and a
@@ -1611,7 +1556,7 @@ struct DownloadVolumesBrowseView: View {
                           defaultValue: "\(HubCopy.volumes(allVolumes.count)) · \(xml) of XML, plus about as much again in search index. Downloads run in the background and resume across launches.")
         case .subseries:
             return String(localized: "settings.hub.browse.subseries.detail",
-                          defaultValue: "Choose one or more decades or diplomatic eras.")
+                          defaultValue: "Choose one or more subseries, each named for the year or years it covers.")
         case .volume:
             return String(localized: "settings.hub.browse.volumes.detail",
                           defaultValue: "Select specific volumes from any subseries.")
@@ -1622,7 +1567,7 @@ struct DownloadVolumesBrowseView: View {
         switch scopeChoice {
         case .corpus:
             return String(localized: "settings.hub.browse.summary.corpus",
-                          defaultValue: "\(HubCopy.volumes(allVolumes.count)) will be queued")
+                          defaultValue: "The series has \(HubCopy.volumes(allVolumes.count)). The app downloads the ones you don’t have.")
         case .subseries:
             let count = allVolumes.filter { selectedSubseries.contains($0.subseries) }.count
             return String(localized: "settings.hub.browse.summary.subseries",
@@ -1757,7 +1702,7 @@ private struct FreeUpSpaceSheet: View {
                                defaultValue: "No Removable Volumes"),
                         systemImage: "lock.shield",
                         description: Text(String(localized: "settings.hub.freeUp.none.detail.iOS",
-                                                 defaultValue: "Every downloaded volume has attached notes, collections, or summaries. Remove those individually from the full volume list."))
+                                                 defaultValue: "Free Up Space lists only volumes the app can download again that have no notes, collections, or summaries. To remove any other volume, use the full list in Volumes & Storage."))
                     )
                 } else {
                     List {
@@ -1770,7 +1715,7 @@ private struct FreeUpSpaceSheet: View {
                                         defaultValue: "Least recently used first"))
                         } footer: {
                             Text(String(localized: "settings.hub.freeUp.estimateNote",
-                                        defaultValue: "Each size is the XML file plus an estimate of its share of the search index, 0.86 times the XML. That ratio comes from the full corpus: about 2.9 GB of index for about 3.3 GB of XML. Per volume it runs from roughly 0.7 to 1 times, so treat these sizes as approximate."))
+                                        defaultValue: "Each size is the volume’s files plus an estimate of its share of the search index. Removing one volume frees only its files. With two or more, the app frees the index’s share too."))
                         }
                     }
                 }
@@ -1810,7 +1755,7 @@ private struct FreeUpSpaceSheet: View {
                                    role: .cancel) {}
                         } message: {
                             Text(String(localized: "settings.hub.freeUp.confirm.message",
-                                        defaultValue: "The XML files and their search-index rows are deleted from this device. Every one of these volumes can be downloaded again."))
+                                        defaultValue: "The app deletes these volumes’ files and their part of the search index. Any highlights and tags on them are kept, and you can download the volumes again."))
                         }
                     }
                 }
@@ -1875,12 +1820,12 @@ private struct FreeUpSpaceSheet: View {
     private var recoveryLine: String {
         guard !chosen.isEmpty else {
             return String(localized: "settings.hub.freeUp.selectPrompt",
-                          defaultValue: "Select volumes to see estimated recovery")
+                          defaultValue: "Select volumes to see how much space they take.")
         }
         let size = ByteCountFormatter.string(
             fromByteCount: Int64(plan.estimatedRecovery(for: selected)), countStyle: .file)
         return String(localized: "settings.hub.freeUp.recovery",
-                      defaultValue: "~\(size) estimated recovery")
+                      defaultValue: "Frees up to about \(size)")
     }
 
     private func performRemoval() async {

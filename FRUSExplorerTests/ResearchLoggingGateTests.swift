@@ -70,6 +70,8 @@ import Testing
 ///          well as `FRUSExplorer/`, through `AppSourceTree`
 ///   1.6 — #1915 (L24): `ResearchDataImporter` is listed as the producer guard's deliberate
 ///          non-writer, Import from JSON restoring a file's trail ungated
+///   1.7 — L174 (the owner's answers 812 and 815): Corpus Analytics' recent queries, which the switch covers, both ways;
+///          the one-time emptying where it was off already; and what each of the two deletes takes
 @MainActor
 struct ResearchLoggingGateTests {
 
@@ -614,6 +616,110 @@ struct ResearchLoggingGateTests {
 
         #expect(vm.searchError != nil, "an all-whitespace query is rejected by search()")
         #expect(try context.fetch(FetchDescriptor<SearchHistoryEntry>()).isEmpty)
+    }
+
+    // MARK: - Corpus Analytics' recent queries (L174, answer 812)
+
+    /// A query over one term, as Corpus Analytics records it.
+    private func analyticsQuery(_ term: String) -> SavedAnalyticsQuery {
+        SavedAnalyticsQuery(id: UUID(), terms: [term], axis: .byYear, yearStart: 1861, yearEnd: 1992,
+                            scopeVolumeIds: nil, scopeLabel: nil, savedAt: Date(), valueUnit: .documents)
+    }
+
+    /// Until L174 the list was kept with the switch off, under a footer that said the switch covers everything the app can
+    /// track. What it holds already stays: "Anything recorded before you turned it off stays until you delete it."
+    @Test("With logging off, Corpus Analytics records no recent query, and keeps what it had")
+    func recentQueryRecordsNothingWhenLoggingOff() {
+        let scratch = ScratchDefaults()
+        defer { scratch.destroy() }
+        scratch.setLogging(true)
+        #expect(AnalyticsQueryLists.recordRecent(analyticsQuery("détente"), in: scratch.store).map(\.terms) == [["détente"]])
+
+        scratch.setLogging(false)
+        let after = AnalyticsQueryLists.recordRecent(analyticsQuery("quarantine"), in: scratch.store)
+        #expect(after.map(\.terms) == [["détente"]], "the window shows the list as it stands")
+        #expect(AnalyticsQueryLists.queries(in: .recent, of: scratch.store).map(\.terms) == [["détente"]])
+    }
+
+    /// The control: with the switch on, and with it never set, a query is recorded, the newest first, once, ten at most.
+    @Test("With logging on, Corpus Analytics records its recent queries", arguments: [true, nil] as [Bool?])
+    func recentQueryRecordsWhenLoggingOn(logging: Bool?) {
+        let scratch = ScratchDefaults()
+        defer { scratch.destroy() }
+        if let logging { scratch.setLogging(logging) }
+        #expect(!AnalyticsQueryLists.hasRecent(in: scratch.store))
+        for term in (1...12).map({ "term \($0)" }) + ["term 5"] {
+            _ = AnalyticsQueryLists.recordRecent(analyticsQuery(term), in: scratch.store)
+        }
+        #expect(AnalyticsQueryLists.hasRecent(in: scratch.store))
+        #expect(AnalyticsQueryLists.queries(in: .recent, of: scratch.store).flatMap(\.terms)
+                == ["term 5", "term 12", "term 11", "term 10", "term 9", "term 8", "term 7", "term 6", "term 4", "term 3"])
+        #expect(AnalyticsQueryLists.queries(in: .saved, of: scratch.store).isEmpty)
+    }
+
+    /// The app should not have kept the list where the switch was off, so the first launch that knows better empties it,
+    /// and only that one: the reader may turn the switch off tomorrow, and what was recorded before that stays.
+    @Test("A list kept with the switch off is emptied once, and never again")
+    func recentQueriesAreEmptiedOnceWhereLoggingIsOff() {
+        let off = ScratchDefaults(), on = ScratchDefaults()
+        defer { off.destroy(); on.destroy() }
+        AnalyticsQueryLists.store([analyticsQuery("détente")], in: .recent, of: off.store)
+        AnalyticsQueryLists.store([analyticsQuery("détente")], in: .saved, of: off.store)
+        off.setLogging(false)
+        AnalyticsQueryLists.emptyRecentOnceWhereLoggingIsOff(in: off.store)
+        #expect(!AnalyticsQueryLists.hasRecent(in: off.store))
+        #expect(AnalyticsQueryLists.queries(in: .saved, of: off.store).count == 1, "the saved ones are the reader's work")
+
+        AnalyticsQueryLists.store([analyticsQuery("détente")], in: .recent, of: on.store)
+        AnalyticsQueryLists.emptyRecentOnceWhereLoggingIsOff(in: on.store)
+        #expect(AnalyticsQueryLists.hasRecent(in: on.store), "the switch was on: the list was the reader's to keep")
+        on.setLogging(false)
+        AnalyticsQueryLists.emptyRecentOnceWhereLoggingIsOff(in: on.store)
+        #expect(AnalyticsQueryLists.hasRecent(in: on.store), "turning the switch off later empties nothing")
+    }
+
+    /// Delete Recorded Sessions… takes the recent queries and leaves the saved; Erase Everything takes both. Either way
+    /// the count moves, which is what an open Corpus Analytics reads its lists again on.
+    @Test("Clearing the lists takes what it names, and tells the open windows")
+    func clearingTheLists() {
+        let scratch = ScratchDefaults()
+        defer { scratch.destroy() }
+        let appState = AppState()
+        for list in AnalyticsQueryLists.List.allCases {
+            AnalyticsQueryLists.store([analyticsQuery("détente")], in: list, of: scratch.store)
+        }
+        appState.clearAnalyticsQueries([.recent], in: scratch.store)
+        #expect(!AnalyticsQueryLists.hasRecent(in: scratch.store))
+        #expect(AnalyticsQueryLists.queries(in: .saved, of: scratch.store).count == 1)
+        #expect(appState.analyticsQueryClears == 1)
+        appState.clearAnalyticsQueries(AnalyticsQueryLists.List.allCases, in: scratch.store)
+        #expect(AnalyticsQueryLists.queries(in: .saved, of: scratch.store).isEmpty)
+        #expect(appState.analyticsQueryClears == 2)
+    }
+
+    /// The view's side, read from source: it records through the gated function alone, it reads the lists again when they
+    /// are cleared, and each delete clears the lists it should. No other file names either key.
+    @Test("Corpus Analytics records, and Settings clears, through the one gated type")
+    func analyticsQueriesAreWired() throws {
+        func code(_ path: String) throws -> String {
+            String(decoding: CodingStandardsAuditTests.maskedCode(
+                try String(contentsOf: Self.sourceRoot.appendingPathComponent(path), encoding: .utf8)), as: UTF8.self)
+        }
+        let view = try code("Analytics/AnalyticsView.swift")
+        #expect(view.contains("recentQueries = AnalyticsQueryLists.recordRecent(currentQuery())"))
+        #expect(!view.contains("UserDefaults.standard"), "the view reads or writes a list itself again")
+        #expect(view.contains(".onChange(of: appState.analyticsQueryClears) { loadQueries() }"))
+        #expect(try code("Settings/ResearchSessionsView.swift").contains("appState.clearAnalyticsQueries([.recent])"))
+        #expect(try code("App/FRUSExplorerApp.swift").contains("AnalyticsQueryLists.emptyRecentOnceWhereLoggingIsOff()"))
+
+        var naming: Set<String> = []
+        for url in AppSourceTree.swiftFiles(in: Self.projectRoot) {
+            let source = try String(contentsOf: url, encoding: .utf8)
+            if source.contains("frus.analytics.recentQueries") || source.contains("frus.analytics.savedQueries") {
+                naming.insert(url.lastPathComponent)
+            }
+        }
+        #expect(naming == ["AnalyticsQueryLists.swift"])
     }
 
     // MARK: - Source-shape guards

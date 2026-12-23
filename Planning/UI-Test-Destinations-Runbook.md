@@ -1840,7 +1840,7 @@ the suite opens Settings ▸ Volume Scopes, swipes *UI Test Scope* and taps Dele
 any: the question raised, still up two seconds later, the scope listed meanwhile, and the scope listed once the question
 is closed unanswered. **Measured on the code as it was** (the scope screen is unchanged by R6a): all four held on the
 iPhone 17 (164 s) and on the iPad Pro 13-inch (M5) (151 s), each under iOS 27.2; the iPad's question is a popover pointing
-at the list. It fails if the question moves onto the row while the swipe keeps its role. The Settings root is a lazy
+at the list. It fails if the question moves onto the row while the swipe keeps its role. **Since L174** the question hangs on the row, where its arrow points, and the swipe has no role: red by tint, as `CollectionListSwipeDeleteTests`' is. It passes on that code (iPhone 17, iOS 27.0, and iPad Pro 13-inch (M5), iOS 27.2), and `SettingsDeleteQuestionTests` checks where the question points. The Settings root is a lazy
 list, so the suite scrolls to the Volume Scopes row rather than waiting for it.
 
 ```bash
@@ -1859,6 +1859,32 @@ xcodebuild test \
   -only-testing FRUSExplorerUITests/CollectionListSwipeDeleteTests \
   -only-testing FRUSExplorerUITests/VolumeScopeSwipeDeleteTests \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+**`SettingsDeleteQuestionTests`, `SettingsRowTouchTests` and `SettingsRowActionsVoiceOverTests` (L174, in `SettingsDeleteQuestionTests.swift`) run on an iPhone 17 under iOS 27.0 and an iPad Pro 13-inch (M5) under iOS 27.2.** The first asks what Settings asks before it deletes, on both, since the two draw the question from the same code and each places it for itself:
+- **The five lists, and volume scopes** (six tests): each swipes a seeded row and requires the question by its name and by what it says, the row still listed two seconds later (R6a's trap: a button with the destructive role takes the row away with its question), the row still listed once the question is closed unanswered, and the row gone only after the question's own Delete. A working corpus's and a saved search's row menu ask the same question. Until L174 the five swipes deleted at once.
+- **Where a question points** (two tests, and each swipe but the working corpus's, whose question is an alert): the popover's facing edge must be within 24 points of its row's, `VolumeRemovalTests`' rule. Eleven of Settings' questions hung on the whole page until L174, so their arrows pointed at its middle.
+- **Fix iCloud Sync** (one test): the question, the message that says to quit, and a row that waits until it's canceled. A UI test's request is never stored (`AppState.requestFixICloudSync`), so nothing is cleared at the simulator's next launch.
+
+It launches with animations on, as a reader has them. **On `v2`'s build before L174** (`8283167c`, with this file and the seed of a prompt added), 2026-12-22: **all nine fail on the iPhone 17 under 27.0, and eight on the iPad Pro under 27.2.** A tag, a project, a prompt, a corpus and a saved search are gone after one swipe, with nothing asked. A tag's page asks "Delete Tag?", which doesn't name it. The scope's question stands 351 points from its row on the iPhone; on the iPad that row is the first in its list, where the old arrow happened to point, so the scope's test is a control there. Fix iCloud Sync's question covers its own row on the iPhone and points 803 points away on the iPad. And once it's confirmed the welcome stands over Settings, with nothing that says to quit. **On L174's head:** all nine pass on each. The iPhone ran them in one run of 399 s, each test in 35 to 70 s. On the iPad eight passed in 28 to 51 s, and the ninth failed on a rule of the suite's own: Erase Everything's button there is one element as wide as its row, and the arrow points at the end of its words. The suite measures a button's words since then, and the ninth passed in 42 s.
+
+The second touches **Cancel** and **Save** in *Connections ▸ NARA Catalog*, which share a row (the owner's answer 855). It types a made-up key and cancels where there was none, saves one, then types another over it and cancels. After each Cancel the screen must say what it said before, with no *Saved*. It skips where the simulator holds a key already, since it couldn't put that one back, and it takes out what it stored. **On the code before L174** it fails at the first Cancel, which stores the key: a list's button with no style of its own answers for its whole row, so one touch pressed both. It passes on L174's head on both, in 57 s on the iPhone and 46 s on the iPad. `RowTouchTests`, in the unit target, holds the rule for any row that uses `buttonsAnswerAlone()`.
+
+The third listens to a tag's row as VoiceOver reads it, and requires *Delete* once among its actions: the swipe's button is hidden from VoiceOver, which offers the swipe itself. It passes on both, in 55 s on the iPhone and 51 s on the iPad. How it listens, and why it runs alone on a simulator shut down before it: `CollectionListRowActionsTests`' entry.
+
+```bash
+# one build, then each device, booted first; the listener alone on a fresh boot
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/SettingsDeleteQuestionTests \
+  -only-testing FRUSExplorerUITests/SettingsRowTouchTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900
+
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
+  -only-testing FRUSExplorerUITests/SettingsDeleteQuestionTests \
+  -only-testing FRUSExplorerUITests/SettingsRowTouchTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900
 ```
 
 **`BrowseWithinScopeTests` (#1364) must run on an iPhone AND an iPad, and neither is a control.**

@@ -45,45 +45,24 @@ struct CorrectedClaimsTests {
 
     /// It promised that every changed document "opens with a banner". Since R-5 P3b-1 a VANISHED
     /// document opens the REVIEW SHEET — no document view can load a document the update removed —
-    /// and `ResearchDocumentAggregation.rowDestination` is where that is decided. The same section
-    /// prints a "no longer in the volume" count two rows above the footer, so the old text
-    /// contradicted its own screen.
-    @Test("The After an Update footer no longer promises a banner for every changed document")
-    func footerDoesNotPromiseABannerForVanishedDocuments() throws {
+    /// and `ResearchDocumentAggregation.rowDestination` is where that is decided. The footer named the sheet as the
+    /// exception until L174 (the owner's answer 801), which cut it to what the reader can do: opening the document says
+    /// what changed, whichever of the two opens.
+    ///
+    /// One text on every platform, since it names Research and not the tab or the window: until L174 it had a key for each,
+    /// because one noun was wrong on one of them.
+    @Test("The After an Update footer promises no banner, and names no tab or window")
+    func footerPromisesNoBanner() throws {
         let source = try Self.code("FRUSExplorer/Settings/VolumeUpdateReviewSection.swift")
-        #expect(source.contains("settings.updateReview.footer.v2"))
-        #expect(source.contains("settings.updateReview.footer.mac.v2"))
-        #expect(!source.contains("\"settings.updateReview.footer\""),
-                "the shipped key must not be reused for reworded text")
-        #expect(!source.contains("and each opens with a banner"),
-                "false since P3b-1 for a vanished document")
-        // Both wordings must name the sheet as the exception, or the correction is cosmetic.
-        #expect(source.contains("opens the review sheet, the only surface that can still reach it"))
-        // And the rule they now describe must be the one that actually ships.
+        let footerStart = try #require(source.range(of: "} footer: {")).upperBound
+        let footer = String(source[footerStart...].prefix(1_200))
+        #expect(footer.contains("\"settings.updateReview.footer.v3\""))
+        #expect(!footer.contains("#if os("), "one text on every platform")
+        for word in ["banner", "review sheet", "Research tab", "Research window"] { #expect(!footer.contains(word), "\(word)") }
+        #expect(footer.contains("Open it to see what changed."))
+        // And the two ways a row opens are the ones that ship.
         #expect(ResearchDocumentAggregation.rowDestination(revision: nil, isVanished: true) == .reviewSheet)
         #expect(ResearchDocumentAggregation.rowDestination(revision: nil, isVanished: false) == .document)
-    }
-
-    /// Research is a TAB on iOS and a WINDOW on macOS, and this one section is mounted by both
-    /// hubs. One key with one noun was wrong on one platform every time it rendered.
-    @Test("The footer names the right noun on each platform")
-    func footerNamesTheRightSurface() throws {
-        let source = try Self.code("FRUSExplorer/Settings/VolumeUpdateReviewSection.swift")
-        // SCOPED to the footer closure. The file carries an unrelated `#if os(macOS)` at property
-        // scope (guarding `@Environment(\.openWindow)`), so a file-wide scan for the directive is
-        // satisfied by that one — a mutation flipping the FOOTER's gate to `os(iOS)` survived it.
-        let footerStart = try #require(source.range(of: "} footer: {")).upperBound
-        let footer = String(source[footerStart...])
-        let macGate = try #require(footer.range(of: "#if os(macOS)")).upperBound
-        let macArm = try #require(footer.range(of: "#else", range: macGate..<footer.endIndex)).lowerBound
-        let macBranch = String(footer[macGate..<macArm])
-        #expect(macBranch.contains("settings.updateReview.footer.mac.v2"))
-        #expect(macBranch.contains("The Research window lists the changed ones"),
-                "the window wording must be the one macOS compiles")
-        let iosBranch = String(footer[macArm...].prefix(while: { $0 != "\u{23}" || true }))
-        #expect(iosBranch.contains("The Research tab lists the changed ones"),
-                "and the tab wording the one iOS compiles")
-        #expect(!iosBranch.contains("The Research window lists"))
     }
 
     /// P3b-4 made a frozen quotation count toward the changed-document set via
@@ -91,7 +70,7 @@ struct CorrectedClaimsTests {
     @Test("The footer's list of what counts matches countsAsAnnotation")
     func footerListsQuotations() throws {
         let source = try Self.code("FRUSExplorer/Settings/VolumeUpdateReviewSection.swift")
-        #expect(source.contains("highlight, quotation, collection entry"))
+        #expect(source.contains("(a note, tag, highlight, quotation, collection, summary, or Archives Visit)"))
         #expect(ResearchDocumentAggregation.countsAsAnnotation(CollectionEntryKind.excerpt.rawValue),
                 "the string is only true while an excerpt still counts")
     }

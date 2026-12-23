@@ -120,7 +120,7 @@ struct SearchRefusalMessageTests {
         #expect(!message.contains("Search Tips"), "a scope error was explained as a refused query: \(message)")
         #expect(!message.contains("FTS5Error"), "every scope off shows an error code: \(message)")
         #expect(!message.contains("couldn’t be completed"), "every scope off shows the system message: \(message)")
-        #expect(message.contains("Filters ▸ Search Scope"), "every scope off does not say where to turn one on: \(message)")
+        #expect(message.contains("Filters → Search Scope"), "every scope off does not say where to turn one on: \(message)")
 
         // The same section holds a fourth toggle, Include front matter, which is still on — so the message may not say
         // every scope is off. It names the three it means, which are the three `readable` reads (#1299 round 2).

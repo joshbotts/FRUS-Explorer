@@ -274,6 +274,8 @@ struct WordCloudBenchTests {
         let mine = WordCloudBench(kept: [], sampleSize: 1, isFromUserCorpus: true)
         let canned = WordCloudBench(kept: [], sampleSize: 1, isFromUserCorpus: false)
         #expect(mine.provenance != canned.provenance)
-        #expect(mine.provenance.contains("your most recent"))
+        // It names the clouds that can supply the sample (L174): a volume's or a collection's never does.
+        #expect(mine.provenance.contains("the last word cloud the app counted for a subseries, a subject, or all your indexed volumes"))
+        #expect(canned.provenance.hasPrefix("These are example words."))
     }
 }

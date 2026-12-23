@@ -416,12 +416,12 @@ struct HybridSearchModeTests {
 
     /// With no download under way nothing will arrive on its own, so the caption points to the
     /// control that fetches the files and never says "downloading". Since review round 1 that
-    /// control is Download Vectors for Every Volume: the owner's option (a) named Download Missing
+    /// control is Download Match Files for Every Volume: the owner's option (a) named Download Missing
     /// Vectors, which fetches only for downloaded volumes, while the unscored ones are usually not.
-    @Test("With no download under way, the unscored sentence points to Download Vectors for Every Volume (#1527)")
+    @Test("With no download under way, the unscored sentence points to Download Match Files for Every Volume (#1527)")
     func unscoredWithNothingDownloading() {
         let text = SemanticUnscoredCopy.unscored(candidates: 12, volumes: 3, downloading: 0, locale: Self.enUS)
-        #expect(text == "The app couldn’t rank 12 possible matches in 3 volumes. Download Vectors for Every Volume in Settings fetches their match files.")
+        #expect(text == "The app couldn’t rank 12 possible matches in 3 volumes. Download Match Files for Every Volume in Settings fetches their match files.")
         #expect(!text.contains("downloading"), "nothing is downloading: \(text)")
     }
 
@@ -432,7 +432,7 @@ struct HybridSearchModeTests {
     @Test("The unscored sentence claims a download only when every unscored volume has one (#1527)")
     func unscoredClaimsADownloadOnlyForAll() {
         let two = SemanticUnscoredCopy.unscored(candidates: 12, volumes: 3, downloading: 2, locale: Self.enUS)
-        #expect(two.hasSuffix("Download Vectors for Every Volume in Settings fetches their match files."), "\(two)")
+        #expect(two.hasSuffix("Download Match Files for Every Volume in Settings fetches their match files."), "\(two)")
         #expect(!two.contains("downloading"), "one of the three volumes was never asked for: \(two)")
         let all = SemanticUnscoredCopy.unscored(candidates: 12, volumes: 3, downloading: 3, locale: Self.enUS)
         #expect(all == "The app couldn’t rank 12 possible matches in 3 volumes yet; their match files are downloading.")
@@ -444,7 +444,7 @@ struct HybridSearchModeTests {
     @Test("Both unscored sentences are singular at one and grouped past 999 (#1527)")
     func unscoredCountsReadRight() {
         #expect(SemanticUnscoredCopy.unscored(candidates: 1, volumes: 1, downloading: 0, locale: Self.enUS)
-                == "The app couldn’t rank 1 possible match in 1 volume. Download Vectors for Every Volume in Settings fetches their match files.")
+                == "The app couldn’t rank 1 possible match in 1 volume. Download Match Files for Every Volume in Settings fetches their match files.")
         #expect(SemanticUnscoredCopy.unscored(candidates: 1_204, volumes: 2, downloading: 0, locale: Self.enUS)
                 .hasPrefix("The app couldn’t rank 1,204 possible matches in 2 volumes"))
         #expect(SemanticUnscoredCopy.unscored(candidates: 1, volumes: 1, downloading: 1, locale: Self.enUS)
@@ -457,9 +457,9 @@ struct HybridSearchModeTests {
     @Test("The empty state says downloading only when every unscored volume is (#1527)")
     func warmingVariants() {
         #expect(SemanticUnscoredCopy.warming(volumes: 3, downloading: 0, locale: Self.enUS)
-                == "Match files for 3 volumes are required. Use Download Vectors for Every Volume in Settings to get the data needed to run this search.")
+                == "Match files for 3 volumes are required. Use Download Match Files for Every Volume in Settings to get the data needed to run this search.")
         #expect(SemanticUnscoredCopy.warming(volumes: 1, downloading: 0, locale: Self.enUS)
-                == "Match files for 1 volume are required. Use Download Vectors for Every Volume in Settings to get the data needed to run this search.")
+                == "Match files for 1 volume are required. Use Download Match Files for Every Volume in Settings to get the data needed to run this search.")
         #expect(SemanticUnscoredCopy.warming(volumes: 3, downloading: 1, locale: Self.enUS)
                 .hasPrefix("Match files for 3 volumes are required."))
         #expect(SemanticUnscoredCopy.warming(volumes: 3, downloading: 3, locale: Self.enUS)
@@ -468,7 +468,7 @@ struct HybridSearchModeTests {
                 == "Match files for 1 volume are still downloading in the background. Searching again in a moment may find more.")
     }
 
-    /// The label a control in the Semantic Vectors section is declared with, read from its source.
+    /// The label a control in the Match Files section is declared with, read from its source.
     private static func storageSectionLabel(_ key: String) throws -> String {
         let source = try searchSurfaceSource("FRUSExplorer/Settings/SemanticStorageSection.swift")
         let call = try #require(source.range(of: "localized: \"\(key)\""), "\(key) is not declared")
@@ -480,7 +480,7 @@ struct HybridSearchModeTests {
 
     /// Review round 1: the not-downloading sentences name the Settings control that really fetches
     /// the files they are about. A meaning search ranks the whole series, so the unscored volumes
-    /// are usually ones the reader has not downloaded; Download Missing Vectors fetches only for
+    /// are usually ones the reader has not downloaded; Download Missing Match Files fetches only for
     /// downloaded volumes, and SemanticStorageSection hides it whenever every downloaded volume
     /// has its file — the ordinary state with Download With Volumes on. Read from the section's own
     /// labels, so a renamed button fails here rather than leaving the caption naming nothing.
@@ -488,7 +488,7 @@ struct HybridSearchModeTests {
     func notFetchingNamesTheCorpusWideButton() throws {
         let everyVolume = try Self.storageSectionLabel("settings.vectors.downloadAll.label")
         let missing = try Self.storageSectionLabel("settings.vectors.download.label")
-        #expect(everyVolume == "Download Vectors for Every Volume" && missing == "Download Missing Vectors",
+        #expect(everyVolume == "Download Match Files for Every Volume" && missing == "Download Missing Match Files",
                 "precondition: the section's two download buttons, read as \(everyVolume) / \(missing)")
         for text in [SemanticUnscoredCopy.unscored(candidates: 5, volumes: 2, downloading: 0, locale: Self.enUS),
                      SemanticUnscoredCopy.warming(volumes: 2, downloading: 0, locale: Self.enUS)] {
@@ -506,7 +506,7 @@ struct HybridSearchModeTests {
             unscoredCandidates: 12, unscoredVolumes: 3, downloadingVolumes: 0,
             filtersApplied: false, filteredOut: 0, beyondUncheckedByFilters: false)
         let off = SemanticModeStrip.caption(disclosure: disclosure, beyondCount: 0)
-        #expect(off.contains("Download Vectors for Every Volume") && !off.contains("are downloading"), "\(off)")
+        #expect(off.contains("Download Match Files for Every Volume") && !off.contains("are downloading"), "\(off)")
         disclosure.downloadingVolumes = 3
         let on = SemanticModeStrip.caption(disclosure: disclosure, beyondCount: 0)
         #expect(on.contains("their match files are downloading"), "\(on)")

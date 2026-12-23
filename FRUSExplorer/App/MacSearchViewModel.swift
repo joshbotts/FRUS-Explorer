@@ -1259,8 +1259,28 @@ final class MacSearchViewModel {
         return ids.count == 1 ? ids[0] : "\(ids.count) volumes"
     }
 
+    /// The ids of every tag in the store, or `nil` while it may not hold them all (`AppState.settledTagIds(_:)`), so that a
+    /// filter by a tag that's gone says so (L174, answer 787). Fed by the window from its live list of tags.
+    var settledTagIds: Set<UUID>?
+
+    /// The tags this search filters by that have been deleted.
+    var deletedTagFilterIds: Set<UUID> { DeletedSearchTags.ids(in: parameters.userTagIds, stored: settledTagIds) }
+
+    /// Takes the deleted tags out of the filter and runs the search again, for **Search Without It** (L174). The saved
+    /// search keeps them. Both the parameters and the Filters popover's selection, as ``clearTagFilter()`` clears both.
+    func clearDeletedTagFilter() {
+        let deleted = deletedTagFilterIds
+        guard !deleted.isEmpty else { return }
+        parameters.userTagIds.removeAll { UUID(uuidString: $0).map(deleted.contains) ?? false }
+        filterVM?.selectedUserTagIds.subtract(deleted)
+        parametersVersion += 1
+    }
+
     var tagFilterLabel: String? {
         guard !parameters.userTagIds.isEmpty else { return nil }
+        // A deleted tag is said first: until L174 it read "1 tag", over a list with nothing in it.
+        if let deleted = DeletedTagCopy.filterLabel(chosen: parameters.userTagIds.count,
+                                                    deleted: deletedTagFilterIds.count) { return deleted }
         guard parameters.userTagIds.count == 1 else {
             return CountCopy.phrase(parameters.userTagIds.count,
                                     one: String(localized: "search.filter.tags.count.one",

@@ -38,6 +38,7 @@ import Crypto
 ///   1.1 — B4 (2026-10-15): the purge discards a model file an earlier release named
 ///   1.2 — 2026-11-24: FRUS Explorer Light's S27a — moved into the kit suites with the store, which is
 ///         SemanticVectorsKit's; the two tests of `AppState`'s status, and the hubs' parity suite, are the app's
+///   1.3 — L174: Volumes & Storage follows the model as it's downloaded and removed
 @Suite("Semantic model store")
 struct SemanticModelStoreTests {
 
@@ -100,6 +101,31 @@ struct SemanticModelStoreTests {
         #expect(status.verifiedURL == store.modelFileURL)
         #expect(status.isPresent, "presence and the URL are one fact and cannot disagree")
         #expect(status.bytesOnDisk == Self.fixtureBytes.count)
+    }
+
+    /// Volumes & Storage measures as it opens, and the reader downloads or removes the model with the page up. Its part of
+    /// the bar, which is its own since L174, follows both, and nothing else in the report moves.
+    @Test("The storage page's size for the model follows its download and its removal (L174)")
+    @MainActor
+    func theStoragePageFollowsTheModel() async throws {
+        let dir = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = SemanticModelStore(directory: dir, expectedSHA256: Self.fixtureSHA, expectedBytes: Self.fixtureBytes.count)
+        let state = AppState()
+        state.semanticModelStore = store
+        state.semanticModelFetcher = SemanticModelFetcher(modelURL: try writeFixture(in: dir), store: store)
+        let page = state.downloadedVolumes
+        page.report = StorageReport(totalVolumesBytes: 20, totalIndexBytes: 7, totalSummariesBytes: 0, totalVectorBytes: 3,
+                                    totalFigureBytes: 5, totalModelBytes: 0,
+                                    perVolume: [VolumeStorageEntry(volumeId: "frus1961-63v06", volumeFileBytes: 20)])
+
+        await state.downloadSemanticModel()
+        #expect(page.report?.totalModelBytes == Self.fixtureBytes.count)
+        #expect(page.report?.grandTotalBytes == 35 + Self.fixtureBytes.count)
+        #expect(page.report?.totalIndexBytes == 7 && page.report?.totalFigureBytes == 5 && page.entries.count == 1)
+
+        await state.removeSemanticModel()
+        #expect(page.report?.totalModelBytes == 0 && page.report?.grandTotalBytes == 35)
     }
     #endif
 

@@ -217,31 +217,64 @@ public enum SemanticModeStripCopy {
                count.formatted())
     }
 
-    /// The sentence under "No semantic matches yet" — a pure function so a test can pin each case.
+    /// The heading over ``emptyStatement(disclosure:locale:)``: "No semantic matches yet" where match files are what's
+    /// missing, since a search with them may find some, and otherwise a keyword search's own "No Results" (L174, the owner's
+    /// answer 800).
     ///
-    /// A run inside a document set (#1577 lane 1) is worded by what became of the set. "Nothing in
-    /// the scorable corpus reads close" would be untrue there: the set is ranked whole, with no
-    /// threshold, so an empty list never means nothing was close.
+    /// - Parameter disclosure: The run's disclosure, or `nil` when it has none.
+    /// - Returns: The heading.
+    public static func emptyTitle(disclosure: SemanticSearchBackend.Disclosure?) -> String {
+        guard let disclosure, disclosure.isEmptyForWantOfMatchFiles else { return ZeroResultCopy.title }
+        return String(localized: "search.semantic.empty.title", defaultValue: "No semantic matches yet")
+    }
+
+    /// The sentence under that heading, which says why nothing is listed — a pure function so a test can pin each case.
+    ///
+    /// Nothing is ever too far from a search to be listed: the closest candidates are ranked with no threshold, inside a
+    /// document set (#1577 lane 1) and across the series alike. So an empty list never means that nothing was close, which
+    /// "Nothing in the scorable corpus reads close to this search." said here until L174, under a strip that read "Your
+    /// filters removed 14 matches." Across the series the sentence names the first of these that holds:
+    /// - the filters removed matches. A filter of volumes also drops the ones in volumes that aren't on the device, which
+    ///   the disclosure doesn't count, so with nothing else to blame a filtered search says this too;
+    /// - match files are missing for some of the closest candidates;
+    /// - this device's index doesn't hold the matches.
     ///
     /// - Parameters:
     ///   - disclosure: The run's disclosure, or `nil` when it has none.
     ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
-    /// - Returns: The sentence.
+    /// - Returns: The sentence, or `nil` where the run leaves no reason to give.
     public static func emptyStatement(disclosure: SemanticSearchBackend.Disclosure?,
-                                      locale: Locale = .autoupdatingCurrent) -> String {
-        if let disclosure, let setSize = disclosure.rankedWithin {
+                                      locale: Locale = .autoupdatingCurrent) -> String? {
+        guard let disclosure else { return nil }
+        if let setSize = disclosure.rankedWithin {
             return SemanticUnscoredCopy.emptyInsideSet(
                 setSize: setSize, ranked: disclosure.rankedCount ?? 0,
                 filteredOut: disclosure.filteredOut,
                 volumes: disclosure.unscoredVolumes, downloading: disclosure.downloadingVolumes,
                 locale: locale)
         }
-        return (disclosure?.unscoredVolumes ?? 0) > 0
-            ? SemanticUnscoredCopy.warming(
-                volumes: disclosure?.unscoredVolumes ?? 0,
-                downloading: disclosure?.downloadingVolumes ?? 0, locale: locale)
-            : String(localized: "search.semantic.empty.none",
-                     defaultValue: "Nothing in the scorable corpus reads close to this search.")
+        if disclosure.isEmptyForWantOfMatchFiles {
+            return SemanticUnscoredCopy.warming(volumes: disclosure.unscoredVolumes,
+                                                downloading: disclosure.downloadingVolumes, locale: locale)
+        }
+        if disclosure.filteredOut == 0, disclosure.notIndexedHere > 0 {
+            return String(localized: "search.semantic.empty.notIndexed",
+                          defaultValue: "None of the matches the app found is in this device’s index.")
+        }
+        guard disclosure.filtersApplied else { return nil }
+        return String(localized: "search.semantic.empty.filtered",
+                      defaultValue: "None of the matches the app found passes all of your filters. Try changing or removing one.")
+    }
+}
+
+extension SemanticSearchBackend.Disclosure {
+    /// Whether missing match files are why the run listed nothing. It's read only of a run that did.
+    ///
+    /// Inside a document set they are when no member could be ranked and some of them want a file. Across the series they
+    /// are unless the filters removed a match, which is a reason the reader can act on at once.
+    var isEmptyForWantOfMatchFiles: Bool {
+        guard unscoredVolumes > 0 else { return false }
+        return rankedWithin.map { $0 > 0 && rankedCount == 0 } ?? (filteredOut == 0)
     }
 }
 
@@ -254,9 +287,9 @@ public enum SemanticModeStripCopy {
 /// "Downloading" is claimed only when every unscored volume has a download under way: the searcher
 /// asked for each volume's file (it asks only for its top candidates' volumes) and
 /// `AppState.requestSemanticShardForSearch` answered that a fetch started or is running. Otherwise
-/// the sentence points to **Download Vectors for Every Volume** in Settings: a meaning search ranks
+/// the sentence points to **Download Match Files for Every Volume** in Settings: a meaning search ranks
 /// the whole series, so the volumes it could not score are usually ones the reader has not
-/// downloaded, and that is the one control that fetches their files. **Download Missing Vectors**
+/// downloaded, and that is the one control that fetches their files. **Download Missing Match Files**
 /// fetches files only for downloaded volumes, and is not on screen when every downloaded volume has
 /// its file, which with Download With Volumes on is the ordinary state (review round 1).
 ///
@@ -264,8 +297,8 @@ public enum SemanticModeStripCopy {
 ///
 /// A search inside a working corpus or a History scope ranks the reader's own documents, so what
 /// went unscored there is so many *documents*, not possible matches, and the files wanted are for
-/// volumes the reader has: **Download Missing Vectors** is the control, where the corpus-wide
-/// sentences rightly name Download Vectors for Every Volume.
+/// volumes the reader has: **Download Missing Match Files** is the control, where the corpus-wide
+/// sentences rightly name Download Match Files for Every Volume.
 /// ``unranked(members:volumes:downloading:locale:)`` and
 /// ``emptyInsideSet(setSize:ranked:filteredOut:volumes:downloading:locale:)`` word that case,
 /// and the pair above stays as it is for the corpus-wide search and the keyword fallback.
@@ -311,7 +344,7 @@ public enum SemanticUnscoredCopy {
         }
         return String(format: String(
             localized: "search.semantic.results.unscored.notFetching %@ %@",
-            defaultValue: "The app couldn’t rank %1$@ in %2$@. Download Vectors for Every Volume in Settings fetches their match files."),
+            defaultValue: "The app couldn’t rank %1$@ in %2$@. Download Match Files for Every Volume in Settings fetches their match files."),
             possibleMatches(candidates, locale: locale), CountCopy.volumes(volumes, locale: locale))
     }
 
@@ -332,7 +365,7 @@ public enum SemanticUnscoredCopy {
         }
         return String(format: String(
             localized: "search.semantic.empty.notFetching %@",
-            defaultValue: "Match files for %@ are required. Use Download Vectors for Every Volume in Settings to get the data needed to run this search."),
+            defaultValue: "Match files for %@ are required. Use Download Match Files for Every Volume in Settings to get the data needed to run this search."),
             CountCopy.volumes(volumes, locale: locale))
     }
 
@@ -354,7 +387,7 @@ public enum SemanticUnscoredCopy {
         }
         return String(format: String(
             localized: "search.meaning.strip.unranked.notFetching %@ %@",
-            defaultValue: "The app couldn’t rank %1$@ in %2$@: their match files aren’t on this device. Download Missing Vectors in Settings fetches the files for volumes you’ve downloaded."),
+            defaultValue: "The app couldn’t rank %1$@ in %2$@: their match files aren’t on this device. Download Missing Match Files in Settings fetches the files for volumes you’ve downloaded."),
             CountCopy.documents(members, locale: locale), CountCopy.volumes(volumes, locale: locale))
     }
 
@@ -441,7 +474,7 @@ public enum SemanticUnscoredCopy {
         }
         return String(format: String(
             localized: "search.semantic.empty.set.notFetching %@",
-            defaultValue: "The documents you are searching within could not be ranked: match files for %@ are not on this device. Download Missing Vectors in Settings fetches the files for volumes you have downloaded."),
+            defaultValue: "The documents you are searching within could not be ranked: match files for %@ are not on this device. Download Missing Match Files in Settings fetches the files for volumes you have downloaded."),
             CountCopy.volumes(volumes, locale: locale))
     }
 

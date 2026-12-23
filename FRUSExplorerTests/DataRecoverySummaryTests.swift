@@ -6,7 +6,9 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+import CloudKit
 import Foundation
+import SwiftData
 import Testing
 @testable import FRUSExplorer
 
@@ -180,11 +182,16 @@ struct FixICloudSyncWarningTests {
     /// of Fix iCloud Sync in this state.
     @Test("The row and the ladder's footer warn too, and only while an upload is unrecovered")
     func rowAndFooter() {
-        #expect(DataRecoveryView.fixSyncRowDetail(unrecovered: nil) == "Re-download from iCloud at next launch")
-        #expect(DataRecoveryView.fixSyncRowDetail(unrecovered: run) == "Would discard changes not yet in iCloud")
-        let healthy = DataRecoveryView.recoveryFooter(unrecovered: nil)
-        #expect(healthy.contains("deletes nothing"))
-        let warned = DataRecoveryView.recoveryFooter(unrecovered: run)
+        #expect(DataRecoveryView.fixSyncRowDetail(.offered, unrecovered: nil)
+                == "Re-download from iCloud at next launch")
+        #expect(DataRecoveryView.fixSyncRowDetail(.offered, unrecovered: run)
+                == "Would discard changes not yet in iCloud")
+        // L174: "the one that deletes nothing" was said of Fix iCloud Sync, whose own question warns that unsynced
+        // changes could be lost. The footer says what it deletes, and what it doesn't.
+        let healthy = DataRecoveryView.recoveryFooter(.offered, unrecovered: nil)
+        #expect(!healthy.contains("the one that deletes nothing"))
+        #expect(healthy.contains("deletes nothing from iCloud, but changes this device hasn’t uploaded are lost"))
+        let warned = DataRecoveryView.recoveryFooter(.offered, unrecovered: run)
         #expect(!warned.contains("deletes nothing"),
                 "the footer still calls Fix iCloud Sync the rung that deletes nothing")
         #expect(warned.contains("Fix iCloud Sync would discard them"))
@@ -199,9 +206,225 @@ struct FixICloudSyncWarningTests {
             try DebugStoreSeparationTests.appSource("FRUSExplorer/Settings/DataRecoveryView.swift")),
             as: UTF8.self)
         for call in ["Text(Self.fixSyncMessage(unrecovered: appState.unrecoveredExport))",
-                     "detail: Self.fixSyncRowDetail(unrecovered: appState.unrecoveredExport)",
-                     "Text(Self.recoveryFooter(unrecovered: appState.unrecoveredExport))"] {
+                     "detail: Self.fixSyncRowDetail(fixSync, unrecovered: appState.unrecoveredExport)",
+                     "Text(Self.recoveryFooter(fixSync, unrecovered: appState.unrecoveredExport))"] {
             #expect(code.contains(call), Comment(rawValue: "DataRecoveryView no longer renders \(call)"))
         }
+    }
+}
+
+// MARK: - Fix iCloud Sync where iCloud has nothing to download (L174)
+
+/// Fix iCloud Sync clears this device's copy of the research and downloads iCloud's. Until L174 it was offered while
+/// iCloud's copy was missing, or the account couldn't be used, where all it could do was clear what may be the only copy
+/// (the owner's answer 791). It's off in those two states and no other, and it follows the app's own check with no
+/// relaunch. Idiom-agnostic.
+@Suite("Fix iCloud Sync is off where there is nothing to download (L174)")
+@MainActor
+struct FixICloudSyncAvailabilityTests {
+
+    private let run = UnrecoveredExport(
+        firstFailedAt: Date(timeIntervalSince1970: 1_790_000_000),
+        lastFailedAt: Date(timeIntervalSince1970: 1_790_003_600), firstLaunchID: UUID(),
+        message: "CKErrorDomain partialFailure", schemaIdentifiers: nil)
+
+    /// What the row offers for an `AppState`, as the view asks it.
+    private func action(_ appState: AppState) -> FixICloudSync {
+        FixICloudSync(status: appState.iCloudStatusSummary, isWaiting: appState.isFixICloudSyncWaiting)
+    }
+
+    @Test("It's off for a missing copy and for each account the app can't use, and offered in every other state")
+    func offInTwoStatesOnly() {
+        #expect(FixICloudSync(status: .zoneMissing, isWaiting: false) == .offCopyMissing)
+        for status: CKAccountStatus in [.noAccount, .restricted, .couldNotDetermine, .temporarilyUnavailable] {
+            #expect(FixICloudSync(status: .accountUnavailable(status), isWaiting: false) == .offAccountUnavailable,
+                    Comment(rawValue: "offered with account status \(status.rawValue)"))
+        }
+        // Local Only is one of them: the app never looks in iCloud there, and the action may be the repair.
+        for status: ICloudStatusSummary in [.localOnly(diagnostic: nil), .localOnly(diagnostic: "x"), .stopped(run),
+                                            .failed(message: "x"), .syncing, .succeeded(.now), .idle] {
+            #expect(FixICloudSync(status: status, isWaiting: false) == .offered, Comment(rawValue: "off for \(status)"))
+        }
+    }
+
+    /// The check runs at launch and each time the app comes back to the front, and writes these two facts. The row reads
+    /// them through the summary, so it turns off and on again with no relaunch.
+    @Test("It turns off and on again as the app's check answers")
+    func followsTheCheckBothWays() {
+        let appState = AppState()
+        appState.cloudKitSyncEnabled = true
+        #expect(action(appState) == .offered, "it was off before any check had answered")
+
+        appState.cloudKitAccountStatus = .available
+        appState.cloudKitZoneVerified = false
+        #expect(action(appState) == .offCopyMissing)
+        appState.cloudKitZoneVerified = true
+        #expect(action(appState) == .offered, "the copy came back, and the row stayed off")
+
+        appState.cloudKitAccountStatus = .noAccount
+        appState.cloudKitZoneVerified = nil
+        #expect(action(appState) == .offAccountUnavailable)
+        appState.cloudKitAccountStatus = .available
+        #expect(action(appState) == .offered, "the reader signed in, and the row stayed off")
+
+        // An upload that failed is no reason to turn it off: the row warns then, by the plan of record's choice (#1531).
+        appState.cloudKitZoneVerified = true
+        appState.unrecoveredExport = run
+        #expect(action(appState) == .offered)
+    }
+
+    @Test("The row says why it's off, and the footer leaves it out")
+    func wordsWhileItsOff() {
+        for unrecovered in [nil, run] {
+            #expect(DataRecoveryView.fixSyncRowDetail(.offCopyMissing, unrecovered: unrecovered)
+                    == "Off while the app can’t find your research in iCloud")
+            #expect(DataRecoveryView.fixSyncRowDetail(.offAccountUnavailable, unrecovered: unrecovered)
+                    == "Off while the app can’t use your iCloud account")
+            for action: FixICloudSync in [.offCopyMissing, .offAccountUnavailable] {
+                #expect(DataRecoveryView.recoveryFooter(action, unrecovered: unrecovered)
+                        == "Reset This Device keeps your research. Erase Everything deletes it.")
+            }
+        }
+    }
+
+    /// The view has no seam a unit test can press, so the lines that apply the rule are read, with comments and strings
+    /// masked: the row is off by it, the question closes by it, and the reset asks again before it's requested.
+    @Test("The row, the question and the reset all ask the one rule")
+    func viewAsksTheRule() throws {
+        let source = try DebugStoreSeparationTests.appSource("FRUSExplorer/Settings/DataRecoveryView.swift")
+        let code = String(decoding: CodingStandardsAuditTests.maskedCode(source), as: UTF8.self)
+        #expect(code.contains("FixICloudSync(status: appState.iCloudStatusSummary, isWaiting: appState.isFixICloudSyncWaiting)"))
+        #expect(code.contains(".disabled(isResetting || fixSync != .offered)"), "the row is not off by the rule")
+        #expect(code.contains("if now != .offered { showSyncResetConfirmation = false }"),
+                "a question that is open stays open when there turns out to be nothing to download")
+        let reset = try #require(DebugStoreSeparationTests.functionBody("private func performSyncReset()", in: source))
+        let asks = try #require(reset.range(of: "guard fixSync == .offered else { return }"),
+                                "the reset doesn't look again at what iCloud has")
+        let requests = try #require(reset.range(of: "appState.requestFixICloudSync()"))
+        #expect(asks.lowerBound < requests.lowerBound)
+    }
+
+    /// Where the copy is missing, no surface may send the reader to the action that would clear this device's: the iPhone's
+    /// and iPad's Settings row and the Mac's help did, and so did the banner (`SyncStatusBannerTests`).
+    @Test("The words for a missing copy say to save it first, and not to use Fix iCloud Sync")
+    func missingCopySendsNobodyToTheReset() throws {
+        let expected = "The app can’t find your research in iCloud, so nothing syncs. This device may hold the only copy, so first save it with Export as JSON, in Data & Recovery. Then quit the app and open it again. Don’t use Fix iCloud Sync, which would clear this device’s copy."
+        for (path, key) in [("FRUSExplorer/Settings/SettingsView.swift", "settings.icloud.zoneMissing.detail"),
+                            ("FRUSExplorer/App/SupportingViews.swift", "statusBar.sync.zoneMissing.help")] {
+            let source = try DebugStoreSeparationTests.appSource(path)
+            let at = try #require(source.range(of: "\"\(key)\""), Comment(rawValue: "\(path) has no \(key)"))
+            #expect(source[at.upperBound...].prefix(600).contains(expected), Comment(rawValue: "\(key) says something else"))
+        }
+    }
+}
+
+// MARK: - Fix iCloud Sync until the app is reopened (L174)
+
+/// Fix iCloud Sync only asks for the clearing, which the next launch does. Until L174 the app sent the reader to the welcome
+/// as they confirmed, on iPhone and iPad in place of the screen that says to quit, and nothing said it again. So a reader
+/// could carry on, and lose what hadn't uploaded the next time the app started. Now the reader stays, the row says that it
+/// waits and offers to cancel, and the welcome comes with the launch that has cleared the stores (the owner's answer 792).
+/// Idiom-agnostic; `FixICloudSyncTests` walks it on an iPhone and an iPad.
+@Suite("Fix iCloud Sync waits, and says so, until the app is reopened (L174)")
+@MainActor
+struct FixICloudSyncWaitingTests {
+
+    /// A `UserDefaults` domain private to one test, with the welcome done, as a reader has it.
+    private func onboarded() throws -> (defaults: UserDefaults, name: String) {
+        let name = "frus.test.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defaults.set(true, forKey: "hasCompletedOnboarding")
+        defaults.set(true, forKey: "frus.onboarding.finishedWithoutVolumes")
+        return (defaults, name)
+    }
+
+    /// Where the root sends a reader whose flags are `defaults`', at a launch with nothing on the device.
+    private func destination(_ defaults: UserDefaults) -> AppRootDestination {
+        AppRootRouter.destination(
+            hasCompletedOnboarding: defaults.bool(forKey: "hasCompletedOnboarding"), isBootComplete: true,
+            hasVolumes: false, hasActiveDownloads: false,
+            hasFinishedOnboardingWithoutVolumes: defaults.bool(forKey: "frus.onboarding.finishedWithoutVolumes"),
+            isUITestMode: false)
+    }
+
+    @Test("Asking for it stores the request and says so; canceling leaves everything as it was")
+    func requestAndCancel() throws {
+        let (defaults, name) = try onboarded()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let appState = AppState()
+        appState.requestFixICloudSync(defaults: defaults)
+        #expect(appState.isFixICloudSyncWaiting)
+        #expect(PendingStoreReset.isRequested(defaults: defaults))
+        #expect(defaults.bool(forKey: "hasCompletedOnboarding"),
+                "asking for it sent the reader to the welcome, in place of the message that says to quit")
+
+        appState.cancelFixICloudSync(defaults: defaults)
+        #expect(!appState.isFixICloudSyncWaiting)
+        #expect(!PendingStoreReset.isRequested(defaults: defaults))
+        #expect(ModelContainer.performRequestedReset(storeURLs: [], defaults: defaults) == nil,
+                "a request that was canceled was carried out")
+        #expect(destination(defaults) == .main, "a request that was canceled brought the welcome")
+    }
+
+    @Test("The launch that carries it out brings the welcome, and one with no request doesn't")
+    func welcomeComesAfterTheReset() throws {
+        let (defaults, name) = try onboarded()
+        defer { defaults.removePersistentDomain(forName: name) }
+        #expect(ModelContainer.performRequestedReset(storeURLs: [], defaults: defaults) == nil)
+        #expect(destination(defaults) == .main, "an ordinary launch brought the welcome")
+
+        PendingStoreReset.request(defaults: defaults)
+        #expect(destination(defaults) == .main, "the welcome came before the reset")
+        #expect(ModelContainer.performRequestedReset(storeURLs: [], defaults: defaults) != nil)
+        #expect(destination(defaults) == .onboarding, "the stores were cleared, and the welcome never came")
+    }
+
+    /// The flags are read once, as `AppState` is made, so the reset has to have written them by then. A stored property's
+    /// initial value is made before an `init()`'s own body runs, which is where each platform makes its AppState.
+    @Test("The app makes its store before its state, so the welcome's flags are read after the reset")
+    func storeIsMadeBeforeTheState() throws {
+        let app = try DebugStoreSeparationTests.appSource("FRUSExplorer/App/FRUSExplorerApp.swift")
+        #expect(app.contains("private let _containerSetup: ContainerSetup = ModelContainer.makeFRUSContainer()"),
+                "the store is no longer made as the app's stored property")
+        #expect(app.contains("@State private var appState: AppState\n"),
+                "the app's state has an initial value again, which can be made before the store")
+    }
+
+    @Test("Waiting outranks an account problem, and a missing copy outranks waiting")
+    func precedence() {
+        for status: ICloudStatusSummary in [.idle, .syncing, .failed(message: "x"), .localOnly(diagnostic: nil),
+                                            .accountUnavailable(.noAccount)] {
+            #expect(FixICloudSync(status: status, isWaiting: true) == .waiting, Comment(rawValue: "\(status)"))
+        }
+        #expect(FixICloudSync(status: .zoneMissing, isWaiting: true) == .offCopyMissing)
+        #expect(DataRecoveryView.fixSyncRowDetail(.waiting, unrecovered: nil)
+                == "Quit the app and open it again to finish")
+    }
+
+    /// The message says what is lost, on every device, and how to quit where only the App Switcher does it.
+    @Test("The message after it says what the next launch does, and how to quit on iPhone and iPad")
+    func message() {
+        for device in DataRecoveryView.QuitDevice.allCases {
+            let text = DataRecoveryView.relaunchMessage(on: device)
+            #expect(text.hasPrefix("Nothing has been deleted yet. The next time the app starts, it clears this device’s copy of your research and downloads iCloud’s. Anything that hasn’t reached iCloud by then is lost."))
+        }
+        #expect(DataRecoveryView.relaunchMessage(on: .iPhone).hasSuffix("swipe up on the app."))
+        #expect(DataRecoveryView.relaunchMessage(on: .iPad).hasSuffix("swipe up on each of the app’s windows."))
+        #expect(DataRecoveryView.relaunchMessage(on: .mac).hasSuffix("by then is lost."))
+    }
+
+    /// Two lines no test can drive without a live iCloud account or a press: the check withdraws a waiting request where it
+    /// finds no copy to download, and the view's own action asks for no welcome.
+    @Test("A missing copy withdraws the request, and the view asks for no welcome")
+    func wiring() throws {
+        let state = try DebugStoreSeparationTests.appSource("FRUSExplorer/App/AppState.swift")
+        let check = try #require(DebugStoreSeparationTests.functionBody("func checkCloudKitHealth()", in: state))
+        #expect(check.contains("if isFixICloudSyncWaiting { cancelFixICloudSync() }"),
+                "a request that waits is carried out though iCloud has no copy: it clears what may be the only one")
+        let view = try DebugStoreSeparationTests.appSource("FRUSExplorer/Settings/DataRecoveryView.swift")
+        let reset = try #require(DebugStoreSeparationTests.functionBody("private func performSyncReset()", in: view))
+        #expect(!reset.contains("hasCompletedOnboarding"))
+        #expect(!reset.contains("hasFinishedOnboardingWithoutVolumes"))
+        #expect(reset.contains("showRelaunchNotice = true"))
     }
 }

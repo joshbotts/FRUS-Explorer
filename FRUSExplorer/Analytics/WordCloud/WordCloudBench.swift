@@ -203,8 +203,8 @@ extension WordCloudBench {
     var provenance: String {
         isFromUserCorpus
             ? String(localized: "settings.wordcloud.bench.source.cached",
-                     defaultValue: "Sampled from your most recent word cloud.")
+                     defaultValue: "Sampled from the last word cloud the app counted for a subseries, a subject, or all your indexed volumes, with All terms chosen.")
             : String(localized: "settings.wordcloud.bench.source.canned",
-                     defaultValue: "A stand-in sample — open a corpus or subseries cloud and this becomes your own terms.")
+                     defaultValue: "These are example words. Open a word cloud of a subseries, a subject, or all your indexed volumes, with All terms chosen, and the sample comes from it instead.")
     }
 }

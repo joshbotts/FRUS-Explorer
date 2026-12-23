@@ -289,9 +289,10 @@ struct LocalVolumeCatalogTests {
     /// The other half of D7 (#1523): when the reader side-loads a volume, the import tells them that
     /// such volumes are left out of the features that rely on the bundled publication data. The two
     /// storage hubs are hand-maintained twins (one per platform, and the iOS test host compiles
-    /// only its own), so each is read: its import handler collects the ids it imported and asks
-    /// `SideloadCatalogueNotice.applies` with the catalogue citation resolution reads, and its
-    /// outcome row is followed by the notice.
+    /// only its own), so each is read: its import handler asks `SideloadCatalogueNotice.applies` about
+    /// the volumes the import added, with the catalogue citation resolution reads, and its outcome row
+    /// is followed by the notice. The import itself is one for both since L174, `SideloadImport`, whose
+    /// list of what it added is `SideloadImportTests`'.
     @Test("Both storage hubs tell the reader after a side-load that citation resolution leaves the volume out (#1523)",
           arguments: ["FRUSExplorer/Settings/VolumesStorageHubView.swift",
                       "FRUSExplorer/Settings/MacVolumesStorageHub.swift"])
@@ -301,13 +302,13 @@ struct LocalVolumeCatalogTests {
         let handler = try #require(CitationLookupViewWiringTests.body(
             after: "private func handleSideload(_ result: Result<[URL], Error>) async", in: source),
             "\(path): no import handler")
-        #expect(handler.contains("importedIds.append(volumeId)"), "\(path): \(handler)")
         // Compared with every space removed, so the call may wrap as it likes.
         let unspaced = handler.filter { !$0.isWhitespace }
-        #expect(unspaced.contains(#"sideloadNoticeShown=SideloadCatalogueNotice.applies(importedVolumeIds:importedIds,citableVolumeIds:Set(appState.manifestStore.citableEntries.map(\.volumeId)))"#),
+        #expect(unspaced.contains("letresult=awaitSideloadImport.run("), "\(path): \(handler)")
+        #expect(unspaced.contains(#"sideloadNoticeShown=SideloadCatalogueNotice.applies(importedVolumeIds:result.added,citableVolumeIds:Set(appState.manifestStore.citableEntries.map(\.volumeId)))"#),
                 "\(path): \(handler)")
         let collapsed = source.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        #expect(collapsed.contains("if let outcome = sideloadOutcome { sideloadOutcomeRow(outcome) } if sideloadNoticeShown { SideloadCatalogueNoticeRow() }"),
+        #expect(collapsed.contains("if let sideloadResult { SideloadResultRow(result: sideloadResult) } if sideloadNoticeShown { SideloadCatalogueNoticeRow() }"),
                 "\(path): the outcome row is not followed by the notice")
     }
 

@@ -1837,7 +1837,7 @@ struct DocumentView: View {
     /// The rail toggle's name, read from its `Label` (what an overflowed toolbar row would
     /// announce) as well as from `.controlHelp`. One definition, so the two cannot drift.
     static var researchRailName: String {
-        String(localized: "document.toolbar.researchRail.a11y", defaultValue: "Research panel")
+        String(localized: "document.toolbar.researchRail.a11y", defaultValue: "Research rail")
     }
 
     /// The find button's name, shared by its `Label`, its `.controlHelp` and the Find menu's
