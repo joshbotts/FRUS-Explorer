@@ -527,11 +527,11 @@ final class SearchViewModel {
 
     /// Whether ``firstPage`` is what the list shows. By date no page is known until every row is, so a date order chosen
     /// meanwhile puts it away, and the screen waits for the list as it does for any search by date.
-    var isShowingFirstPage: Bool { firstPage != nil && sortOrder == .relevance }
+    var isShowingFirstPage: Bool { firstPage != nil && sortOrder == .relevance && readsAsAList }
 
-    /// Whether the results are being read as a list, which `SearchView` says as it runs a search: a timeline, a
-    /// concordance or the collocates have no first page to show.
-    @ObservationIgnored var readsAsAList = true
+    /// Whether the results are being read as a list, which `SearchView` says as it runs a search and whenever the reading
+    /// changes: a timeline, a concordance or the collocates have no first page to show.
+    var readsAsAList = true
 
     var searchError: String? = nil {
         // #1576 lane 3: an error takes the rows off the screen, and some refusals leave `results`
@@ -1717,8 +1717,8 @@ final class SearchViewModel {
             // Row L178: a long list's best matches are shown while the rest of it is read. For words alone, and a list
             // that opens on them: a browse's rows come in one short statement, a held list's are in its own order, and
             // Checklist Mode and a selection wait for the rows they are about.
-            let firstPageSize = base == nil && swapUnderWay == nil && !params.runsAsFilterOnly && readsAsAList
-                && opensOnTheBestMatches ? Self.pageSize : nil
+            let firstPageSize = base == nil && swapUnderWay == nil && !params.runsAsFilterOnly && opensOnTheBestMatches
+                ? Self.pageSize : nil
             // A task of its own, so that whatever replaces this run stops it (#1680): the kit stops a
             // search's statements when the task running them is cancelled, and the search that replaced
             // this one then runs at once instead of after them. See `startRun()`.
@@ -2307,10 +2307,10 @@ final class SearchViewModel {
         clearFacetNarrowings()
     }
 
-    /// Whether a list would open on the search's best matches, whole: in order of relevance, with nothing hidden as
-    /// reviewed and no selection to keep.
+    /// Whether the screen would open on the search's best matches, whole: read as a list, in order of relevance, with
+    /// nothing hidden as reviewed and no selection to keep.
     private var opensOnTheBestMatches: Bool {
-        sortOrder == .relevance && !checklistMode && !resultSelection.isSelecting
+        readsAsAList && sortOrder == .relevance && !checklistMode && !resultSelection.isSelecting
     }
 
     /// Puts a search's first page on screen while the rest of its list is read (row L178).

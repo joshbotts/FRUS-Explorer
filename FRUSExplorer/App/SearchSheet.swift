@@ -778,6 +778,8 @@ struct MacSearchWindowView: View {
         .onChange(of: searchVM.offersReadings) { _, offered in
             if !offered { readingSelection.wrappedValue = .list }
         }
+        // Row L178: a reading chosen while a search runs has no first page to show.
+        .onChange(of: activeReading) { _, reading in searchVM.readsAsAList = reading == .list }
         // A11Y-2: every finished search is announced, what it found, where #1577 lane 5 announced a layer's
         // alone; a failed one says its error, which a refused query sets with no search run.
         .modifier(SearchFinishAnnouncer(version: searchVM.executedSearchVersion,

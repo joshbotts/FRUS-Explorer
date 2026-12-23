@@ -482,11 +482,11 @@ final class MacSearchViewModel {
 
     /// Whether ``firstPage`` is what the list shows: not under a date order chosen meanwhile, by which no page is known until
     /// every row is.
-    var isShowingFirstPage: Bool { firstPage != nil && sortOrder == .relevance }
+    var isShowingFirstPage: Bool { firstPage != nil && sortOrder == .relevance && readsAsAList }
 
-    /// Whether the results are being read as a list, which the window says as it runs a search: a timeline, a concordance or
-    /// the collocates have no first page to show.
-    @ObservationIgnored var readsAsAList = true
+    /// Whether the results are being read as a list, which the window says as it runs a search and whenever the reading
+    /// changes: a timeline, a concordance or the collocates have no first page to show.
+    var readsAsAList = true
 
     /// The list on screen, for a view that opens each at its top: ``executedSearchVersion``, or while a first page shows the
     /// one its search will finish as, so that the list stays where the reader has scrolled it when the rest arrives.
@@ -2108,8 +2108,8 @@ final class MacSearchViewModel {
         let fetchLimit = listLimit
         // Row L178: a long list's best matches are shown while the rest of it is read. For words alone, and a list that opens
         // on them, by the rule iPhone and iPad ask for one by (`SearchViewModel.search()`).
-        let firstPageSize = base == nil && swapUnderWay == nil && !frozenParams.runsAsFilterOnly && readsAsAList
-            && opensOnTheBestMatches ? pageSize : nil
+        let firstPageSize = base == nil && swapUnderWay == nil && !frozenParams.runsAsFilterOnly && opensOnTheBestMatches
+            ? pageSize : nil
 
         async let expressionTask = try? service.matchExpressions(for: frozenParams).corpus
         do {
@@ -2434,10 +2434,10 @@ final class MacSearchViewModel {
         return true
     }
 
-    /// Whether a list would open on the search's best matches, whole: in order of relevance, with nothing hidden as
-    /// reviewed and no selection to keep.
+    /// Whether the window would open on the search's best matches, whole: read as a list, in order of relevance, with
+    /// nothing hidden as reviewed and no selection to keep.
     private var opensOnTheBestMatches: Bool {
-        sortOrder == .relevance && !checklistMode && !resultSelection.isSelecting
+        readsAsAList && sortOrder == .relevance && !checklistMode && !resultSelection.isSelecting
     }
 
     /// Puts a search's first page on screen while the rest of its list is read (row L178), in place of the last search's
