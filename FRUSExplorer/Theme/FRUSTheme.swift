@@ -457,6 +457,8 @@ extension FeatureInfoButton where Footer == EmptyView {
 ///         deep orange in light appearance and the system's orange in dark (the owner's answer 680)
 ///   1.7 — L164 (#2317): ``CaptionStyle``, below, the gray of every caption on iPhone and iPad, which answers Increase
 ///         Contrast in a list's rows (the owner's answer 835)
+///   1.8 — L164: ``RowStatusStyle``, below, a warning or a gray line that can be read in a row chosen on an iPad (the
+///         owner's answer 844) or on a Mac
 enum FRUSTheme {
 
     // MARK: Typography
@@ -1078,7 +1080,8 @@ struct CaptionStyle: ShapeStyle {
 }
 
 extension EnvironmentValues {
-    /// Whether a view is in a row the reader has chosen in a list, for ``CaptionStyle`` (`chosenInList(_:)`).
+    /// Whether a view is in a row the reader has chosen in a list, for ``CaptionStyle`` and ``RowStatusStyle``
+    /// (`chosenInList(_:)`).
     @Entry fileprivate(set) var isInAChosenRow = false
 }
 
@@ -1087,10 +1090,71 @@ extension View {
     /// be chosen on an iPhone or iPad (`List(selection:)` in Edit mode).
     ///
     /// SwiftUI has a value that should say so, `backgroundProminence`, and it can't be relied on: under iPadOS 27.0 it marked
-    /// the first of two chosen rows and not the second, which was left dark gray on blue (L164). Nothing but ``CaptionStyle``
-    /// reads this one, and only with Increase Contrast on, so nothing changes with the switch off.
+    /// the first of two chosen rows and not the second, which was left dark gray on blue (L164). Two styles read this one:
+    /// ``CaptionStyle`` with Increase Contrast on, and ``RowStatusStyle`` on an iPad or a Mac with the switch on or off.
     func chosenInList(_ isChosen: Bool) -> some View { environment(\.isInAChosenRow, isChosen) }
 }
+
+/// The color of a line in a list's row that says whether something is missing: gray when nothing is, and the app's warning
+/// color when something is (``FRUSTheme/warningText``).
+///
+/// ## In a row chosen on an iPad or a Mac
+/// Such a row is solid blue under white words, and neither color was made for blue: on an iPad the warning read 1.58:1 and
+/// the gray 2.04:1, where the row's name reads 3.52:1 (iPadOS 27.0, L164). There a warning takes the row's own text color,
+/// and the gray is a caption's (``CaptionStyle``). The words still say what is missing, and the color is back once the row is
+/// let go (the owner's answer 844).
+///
+/// On a Mac the warning read 1.03:1, as bright as the blue behind it, where the name reads 5.32:1 (macOS 27.3, L164). The
+/// gray turns pale blue there by itself, as a caption does, so only the warning changes.
+///
+/// ## What it leaves alone
+/// Every row that isn't chosen, and an iPhone's chosen row, which is gray.
+///
+/// `ChosenCorpusRowTests` draws the two rows that use it.
+///
+/// Version history:
+///   1.0 — L164: initial implementation, for a working corpus's row in Settings and in Browse
+struct RowStatusStyle: ShapeStyle {
+
+    /// Whether the line warns.
+    let isWarning: Bool
+
+    /// The devices, by the row each draws once it is chosen.
+    enum Device: CaseIterable, Sendable {
+        /// Solid blue under white words.
+        case iPad
+        /// Gray under black words.
+        case iPhone
+        /// The Mac's own accent color, which is blue unless the reader picks another, under white words.
+        case mac
+    }
+
+    /// Whether the line gives up its own color for the row's: in a chosen row on an iPad or a Mac.
+    static func takesTheRowsColors(isChosen: Bool, on device: Device) -> Bool { isChosen && device != .iPhone }
+
+    /// The warning color or gray, or where it takes the row's colors, those of the row's words and of its captions.
+    func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
+        #if os(macOS)
+        let device = Device.mac
+        #else
+        let device = environment[OnAnIPad.self] ? Device.iPad : .iPhone
+        #endif
+        guard Self.takesTheRowsColors(isChosen: environment.isInAChosenRow, on: device) else {
+            return AnyShapeStyle(isWarning ? FRUSTheme.warningText : Color.secondary)
+        }
+        return isWarning ? AnyShapeStyle(HierarchicalShapeStyle.primary) : CaptionStyle.secondary.resolve(in: environment)
+    }
+}
+
+#if os(iOS)
+/// Whether a view is on an iPad, as the traits UIKit gives it say. A style can be resolved off the main actor, where
+/// `UIDevice` can't be asked.
+private struct OnAnIPad: UITraitBridgedEnvironmentKey {
+    static let defaultValue = false
+    static func read(from traitCollection: UITraitCollection) -> Bool { traitCollection.userInterfaceIdiom == .pad }
+    static func write(to mutableTraits: inout any UIMutableTraits, value: Bool) {}
+}
+#endif
 
 /// The color of a caption that is itself a link, or a button's only words: half the link's own blue, as any caption in a
 /// link is, until the reader turns on Increase Contrast on an iPhone or iPad, and all of it from then on.
