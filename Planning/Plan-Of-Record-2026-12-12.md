@@ -2612,6 +2612,34 @@ They are the planning session's, and the owner can change any of them.
 
 1472. **A chart about the series gets more height where the reader's text is larger** (`seriesChartHeight(_:)`, eleven charts). Its legend and labels are text inside its height, and at the largest size the legend covered the line of answer 865. A saved figure is drawn at the standard size.
 
+### L178's, 2026-12-23
+
+*1473 to 1477 are the owner's: answers 756, 851, 859, 862, 863, 864, 867, 869 and 871. The rest are L178's own, which the owner has kept (answer 871).*
+
+1473. **A search lists 15,000 results on iPhone and iPad and on the Mac, and a working corpus holds 15,000 documents on every device** (answer 862, "Yes, all three", 14:19:41 UTC on 2026-12-23), over 25,000 for the two lists. It settles answers 756 ("Yes, raise it", 01:56:05 UTC on 2026-12-22) and 851 (00:35:48 UTC on 2026-12-23), and the row started at the owner's word (859, "can you start l178?", 11:39:47 UTC).
+
+1474. **They're part of 1.1.1.** Answer 863 ("Yes, if ready", 14:20:27 UTC) had them go in only if they were finished and tested by the time the other rows had landed. Answer 867 (18:12:51 UTC) has the TestFlight build wait for them.
+
+1475. **The words, and how a long list loads, are the page's** (answer 864, "Yes, as shown", 15:13:48 UTC): `L178-words-to-approve.md`, whose second section says what is dimmed and when.
+
+1476. **Section 14 of both manuals opens by saying that nearly every document from after 1906 carries a source note,** where it said that each one does (answer 869, "Yes, correct it", 19:35:57 UTC on 2026-12-23; L175's finding 25). The volumes through 1906 print none, for 41,456 documents, and 263,558 of the 270,839 later ones have one.
+
+1477. **The owner kept L170's, L176's and L178's own choices** (the owner's answer 871, "Keep them all", at 19:48:50 UTC on 2026-12-23, the recommended choice, over changing one, and over hearing more): decisions 1414 to 1434, 1436 to 1464, 1466, 1467, 1469, 1471 and 1472, and 1478 to 1484, 62 in all. The owner had a list of the 26 lines a reader would notice, with the way not taken where there was one, before any of the three had merged.
+
+1478. **One limit for every search, with words or without, and the same for a corpus.** Whatever is listed can then be saved whole, on any device. The Mac's window had two limits of its own and iPhone and iPad had two, and those four are one now.
+
+1479. **A row's lines are cut for the page that shows it, and kept beside the list.** Keeping the lines in the rows would have changed the list each time a page was turned, and with it everything that reads the list.
+
+1480. **A first page waits a tenth of a second for the rest, and comes with the count.** Most lists are whole by then, so the screen is drawn once for them. A first page that isn't full is the whole list, and the index is asked nothing more. The count is asked for between the page and the rest. It isn't said until the list is whole, but the screen can then keep the place of what it will say. It takes 13 to 84 ms once the page is read, inside the tenth of a second, and 300 for *government*, which finds 195,967 documents.
+
+1481. **The last search's list goes when the first page comes, on the Mac too.** The Mac's window keeps the last rows while a search runs. It still does until the first page is found.
+
+1482. **Where the count is known, it says whether a list was cut.** Without a count the length still decides.
+
+1483. **What the web edition calls is as it was.** `SearchService.search` returns its rows with their lines. A ranking of a whole match leaves the lines to the page only where the host says so (`leavesLinesToThePage`), which the app does.
+
+1484. **Within a day Chronology goes by volume, then number.** The number alone would mix the volumes. The statement names the dates' index where no volumes are chosen: left to choose, SQLite sorts the whole table for the longer order when the range is open at both ends, 1.3 s in place of 25 ms. A year takes 59 ms where it took 44, and a week 51 to 58 where it took 48.
+
 ---
 
 ## 1. The rows, in landing order
@@ -2680,6 +2708,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L174 | — | Settings' text, in the app's voice | Its words, group by group (answers 778, 779, 800 to 806, 811 to 813 and 815), and what checking them turned up (answers 787 to 789, 791, 792, 794, 823, 852, 854 and 855) | L169, for the change |
 | L175 | — | The Archives screens' text, in the app's voice, and the faults found on the way | Its words, screen by screen (answers 794, 806 to 809, 816 to 821, 842, 853, 855 and 856) | L167, L169, L171, L173 and L174, for the change |
 | L176 | — | The analytics screens' text, in the app's voice, and the counts it had wrong | Its words, in six papers (answers 793, 831, 834 and 836 to 839), and what the build found (answers 861, 865 and 866) | L169, L171, L172, L174 and L175, for the change |
+| L178 | — | A search lists 15,000 results on every device, and a working corpus holds as many documents | How many (answers 756, 851, 859, 862 and 863), and the words and the way a long list loads (864) | L170, which lands its first piece; L176, for the change |
 | **Beside the waves** | | | | |
 | L142 | #2091, #2193, #2247, #2248, #2251, #2252, #2253, #2266 | The UI tests and their runbook, and the harvest tool's check | — | Before R14 |
 | L154 | — | C ends a stall in minutes and keeps its evidence | How C handles the next stall (answers 661 to 663) | — |
@@ -4913,6 +4942,58 @@ The three that join: *CFM Files* is printed alone in 380 documents of five volum
 - **Captures it makes stale,** the owner's to retake: 27 frames, marked in `Docs/screenshots/README.md` (§4 below). They were found by reading each picture's text on the Mac and comparing it with each sentence the row retired (`l176/ocr/`, `l176/tools/stalepics.py`), which takes four seconds.
 - **For the TestFlight notes:** "The analytics screens say what they count in plain words, and several counts are right now: a volume counts under the years in its title, a person once in each document, and a line comes down to zero in a year with no match. *Nearest in meaning* on the semantic map fills when its files arrive. In About the Series the charts by decade have the 1860s, and a chart of one decade is no longer blank."
 - **Owed after the merge:** the web edition's note (`L176-web-handover-draft.md`), and the memory hub's record.
+- **Merged** as #2338, `d8df1dfe`, a squash onto `91d1e087` (#2337, L170's) at 21:33:08 UTC on 2026-12-23, by the orchestrator, from its head `70482347`, whose tree, `54b19959c`, it keeps; auto-merge was off, and it closed no issue. A passed, and GitHub gave B no runner, so it merged on the Mac's landing set (the owner's answer 648). Recorded by L178, at its head.
+
+**L178. Higher limits for a search's list and a working corpus** (answers 756, 851 and 859, and the order of three lists, 856). Medium; app code and shared code. No index change. The owner brought it forward on 2026-12-23, first to follow L175 and L176 and then to start at once. It measures before it builds, and the owner chooses the limits.
+
+**L178's record, 2026-12-23.** Built on `claude/l178-higher-limits-940e98` from `v2` at `e4c9bd8d` (#2333, L174's), in its own session and in the worktree `l166-test-timing-ae6401`, after the owner's word at 11:39:47 UTC (answer 859). Three stages: what each limit costs, measured, for the owner to choose from (answers 862 and 863); the words and the way a long list loads, on one page (864); then the build. Its first piece, documents in number order in a search with filters and no words, landed with L170 (#2337). Twenty-five commits of its own after that one, and the merges of L172's, L170's, L175's and L176's tested commits and of `v2` at L168's squash and each of theirs. No index version, no stored property, no CloudKit change.
+
+- **What a reader meets, before and after:** the pull request's tables.
+- **A search lists 15,000 results on every device, and a working corpus holds 15,000 documents** (answer 862). A list held 1,000 on iPhone and iPad and 7,500 on the Mac, and a corpus 7,500.
+- **What the old limits were for.** Each row of a list brought its document's whole text, for the lines under it. For 7,500 rows of *treaty* on the M5 Mac that was 90 of the 111 MB, and 0.79 of the 0.96 seconds.
+- **What a list does now.** It reads its rows without their text (`SearchService.searchRows`), and cuts the lines of a page when the page is shown, and of the page after it (`snippets(for:parameters:)`). A page's lines take 3 to 10 ms. They're the lines the search cut before, held letter for letter by a test.
+- **The first page comes first** (`fetchList`). The first time, 15,000 rows of a common word still take a second or so, where the best 25 take a tenth or a fifth of one. So a search by words shows its first page under *Searching…* if the rest isn't in within a tenth of a second. The rows are the finished list's own first 25, and none of them moves when the rest arrives: the header and the advice under a cut list have their place kept from the start, empty.
+
+| *Berlin*, 16,268 matches | The first time | After that | Memory |
+|---|---|---|---|
+| iPhone (simulator), 1,000 rows, before | 0.34 s | 0.17 s | 9 MB |
+| iPhone (simulator), 15,000 rows, now | 1.06 s | 0.15 s | 11 MB |
+| iPhone (simulator), the first page | 0.11 s | | |
+| M5 Mac, 7,500 rows, before | 1.48 s | 0.91 s | 94 MB |
+| M5 Mac, 15,000 rows, now | 1.07 s | 0.20 s | 34 MB |
+
+- **Until the list is whole, nothing on screen says what isn't so yet:**
+
+| | While the first page stands |
+|---|---|
+| The count | *Searching…* in its place, and no page to turn to |
+| The sort | It can be chosen. **Date ↑** and **Date ↓** put the page away, and the whole list comes in that order |
+| **Timeline**, **Concordance**, **Collocates** | Dimmed. A search run from one of them shows no first page |
+| **Facets** | Out of sight behind a progress indicator. Its sections are as the reader left them when it comes back |
+| Choosing results, **Checklist Mode**, a save, Search Within These Results | Dimmed. A search in Checklist Mode, during a selection or inside a held list shows no first page |
+| The last search's list | Gone when the page comes, with everything said of it |
+
+- **A list that holds every match is whole, though it's as long as its limit.** Until now the length alone decided. A search that found exactly 1,000 documents was said to be cut short, and a corpus saved from it was recorded as partial. In 1.0 and 1.1 too.
+- **What stays at 1,000** (answer 862): adding or tagging at once, a linked saved search, and a saved search's word cloud and place on the map. Each has a constant of its own now, where they shared the search's.
+- **One day's documents go by number in two more places** (the row's finding 1, by answer 856): Chronology lists them by volume and number, and a working corpus's page and a cluster's page by number, 9 before 10. They went by the text of the ids, and Chronology mixed the volumes of one day.
+- **One sentence of both manuals, for L175's finding 25** (answer 869): section 14 said that each document carries a source note, and no document of the volumes through 1906 does.
+- **Comments that were wrong.** SQLite takes 500,000 bound values in the app, asked of macOS 27.3 and of five versions of iOS, where three comments said 32,766. A corpus of 7,500 takes 260 to 320 KB and one of 15,000 521 to 624 KB, where two said about 190. The draft of a server's interface (`FRUS-API.openapi.yaml`) gave the app's old limits in six places.
+- **The list as shown is kept** (finding 5), where it was sorted again at each read. **Finding 4,** a slow lookup of dates behind Timeline and a corpus's page, landed with L172.
+- **iCloud.** A corpus's list stays in the record's plain field while the record is at most 700,000 bytes. Past that Core Data sends it as a file, in a field that Production doesn't have, and the device would stop syncing. 15,000 documents take at most 624 KB. The longest ids in the series would pass the limit at about 16,900. Measured offline, by running the exporter's own serializer over corpora of real ids.
+- **Shown first** (decision 183), with old or wrong behaviors put back in copies of the tree, on 2026-12-23. **In the app, seven:** ten tests fail, seven of them for the Mac's window too, whose view model runs a copy of the iPhone's suite. The seven: the last list left under a first page, a first page under a date order, a list that opens with no lines, a reviewed document that stays until something else changes the list, the limit alone deciding whether a list was cut, a corpus's page by the text of the ids, and nothing known of what the header will say. **In the kit, six:** eight tests fail. The six: a day's documents by the text of their ids, the dates' index not named, rows that bring their text, a full page taken for the whole list, a page without its count, and a first page's rows kept as they were first read.
+- **Checks before the landing set,** each at the lock on 2026-12-23, by UTC:
+    - **On this Mac, over copies of the tree** (15:09, 15:42, 19:16 and 21:33): the kit's suites and the app's, the Mac window's among them, in four rounds. What failed was tests that held the old limits, calls or order, and one pin.
+    - **On an iPhone 17 under iOS 27.0:** 19:46 to 19:59, at `da68a70e1`, 1,921 tests in 218 suites, of which one failed, a scan of where the results list stands. 20:42 to 20:49, at `667b3cf46`, 1,485 tests in 139 suites, of which two failed, scans of the search's steps and of the Sort menu's rule. 21:16 to 21:21, at `e3143e6b3` with L176's code in it, 1,005 tests in 91 suites, all passed, the proofs' among them.
+    - **The UI suite** `SearchFirstPageScreenTests`, five tests, each looking at a list held back for up to 30 seconds: 21:51 to 22:00 at `e71b046ec`, on an iPhone 17 (4 passed, and the test of Facets skipped, whose panel is a sheet there) and on an iPad Pro 13-inch (M5) (5 passed). No row moved by a point on either. It took five runs to get there, and four of the five stops were the suite's own: a menu it left open, a touch beside the menu that opened a document, one on the header's words that opened Corpus Analytics, and the same on the iPad in a window of its own. The fifth is the advice's, below. `SearchWithinTheWholeMatchTests`, which cuts a list too, passes on the iPhone.
+- **The landing set passed whole at `6be18974`** (tree `cdf6add8`), on `v2` at `d8df1dfe`, 22:39 to 23:05 UTC on 2026-12-23. `swift test`: 6,654 tests in 785 suites, none failed, and no proof rewritten. The unit target, on an iPhone 17 under iOS 27.0: 10,556 tests in 1,341 suites, of which 10,539 passed and 17 skipped, as they do where the search model, its match files or a folder to draw into isn't there. Both builds passed with the known warnings alone, and hygiene passed, 7 of 7. No retry was needed, and only `Planning/` changed after it. **A first one stopped at `4b4ee385`,** at 22:35, on one of the package's tests: it saves a cluster of 9,000 documents and expected it cut, as it was at 7,500. The app was right, and the test takes its size from the limit now.
+- **Caught by reading, before a run:** as first built, the advice under a list cut at 15,000 pushed the first page's rows down when it came, a line on an iPhone and a banner on the Mac. No fixture is long enough to have shown it. And a tag added to a row of the first page would have been missing once the list was whole.
+- **Caught by the first UI run,** in its recording: Checklist looked ready while it was off, on iPhone and iPad, since its glyph has a color of its own, and in 1.1 too. The approved page says that it's dimmed, so without a list the glyph takes none, and the system grays it. And the advice under a list that will be cut, drawn at no opacity over the first page, was still in what a UI test reads of the screen: it's hidden as the count is.
+- **Caught by other runs, and all in tests:** two that counted or quoted a search's statements, four scans of the source in its old shape, one that quoted L176's new sentences at 7,500, the cluster's in the first landing set, and one of this row's own that raced the clock. The seam it uses is a step now, not a wait.
+- **The looks,** over a clone of the whole series' index at version 81. **The Mac,** at 21:33 to 21:36, on the app's code as it lands: *treaty* shows its first page under *Searching…*, with every control of the toolbar dimmed and the banner's place empty, and then "1–20 of 15,000 loaded · 47,779 total", with each row on the same pixels. *Berlin* after it takes the list's place, **Date ↑** puts its page away, and the list comes by date. Pages two and four have their lines. The timeline has all 15,000, Facets describes all 47,779 matches, and the save sheet says both numbers. **An iPhone 17's simulator,** at 22:08 to 22:23: no row of *treaty* moves when its 15,000 come, at the usual text size, at the largest without accessibility sizes and at the largest of all. The binoculars and Checklist are gray over the page, and in the More menu so are **Save as Working Corpus…**, **Select Results** and **Rank These Results by a Question**, which come on in the open menu with the list. **Date ↑** puts *Berlin*'s page away. A document opened from a first page stays open, and Back shows the whole list. Page four has its lines, and the timeline, the save sheet and its 15,000 of 47,779 are as on the Mac. The app's own times, for ten searches at full speed: a first page is found in 0.05 to 0.31 s, and the whole list is in after 0.3 to 1.6. The corpus saved from *treaty* reads "the highest-scoring 15,000 of 47,779 matches" in Browse, and its page opens in 3.4 s, the test's own waits included.
+- **One wait is left, and it isn't the list's** (finding 8): the first search of a launch that rebuilds the app's list of people waits for that, 10, 15 and 24 s in three such launches. The rebuild and a search take turns on one connection, in 1.1 too. It comes after an index pass, and at a launch after a volume was added or removed.
+- **For the owner's own pass before the release: save a corpus of 15,000 on an iPhone with iCloud on, and see it arrive on another device.** No simulator here is signed in to iCloud, so the save was measured and not made. To get 15,000: search *treaty* with the whole series downloaded, then **Save as Working Corpus…**
+- **Only a device can tell** how long 15,000 rows take on a real iPhone. The simulator runs on the Mac's processor and disk.
+- **For testers** (R14's note asks it, as its test 3): search for *treaty*. How soon do the first results come, and the rest? Then **Save as Working Corpus…**. Does it reach your other devices?
 
 ### Beside the waves
 
@@ -5506,7 +5587,7 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 - **A working corpus exports as a list of citations** (755), as CSV, BibTeX and RIS, on every platform.
   - Headed by its name, where it came from and the day it was saved. Each document has its address on history.state.gov. One in a volume this device hasn't indexed is cited by volume and number alone, and the file says how many are.
   - Time it at the most a corpus holds, and check the files in Numbers, Excel and Zotero.
-- **A working corpus holds more than 7,500 documents** (756, against the recommendation), **and Search lists more results** (851). **This is row L178.** The owner brought it forward on 2026-12-23: "after 175 and 176, can you also start working on potentially increasing the ceiling on search results and working corpora?" It started that day, ahead of both ("can you start l178?", answer 859, at 11:39:47 UTC), and measures before anything is built. The owner then chooses the numbers, and whether the change goes into 1.1.1 or the next version.
+- **A working corpus holds more than 7,500 documents** (756, against the recommendation), **and Search lists more results** (851). **Built in 1.1.1, as row L178:** 15,000 for all three limits (862). What follows is what was planned before it. The owner brought it forward on 2026-12-23: "after 175 and 176, can you also start working on potentially increasing the ceiling on search results and working corpora?" It started that day, ahead of both ("can you start l178?", answer 859, at 11:39:47 UTC), and measures before anything is built. The owner then chooses the numbers, and whether the change goes into 1.1.1 or the next version.
   - **Today:** Search lists 1,000 results on iPhone and iPad (`SearchViewModel.searchHardLimit`) and 7,500 on the Mac (`MacSearchViewModel.searchHardLimit`), and a working corpus holds 7,500 documents on each (`SemanticMapPicking.corpusCaptureLimit`).
   - **The numbers come to the owner before they're built.** Measure 7,500, 15,000 and 25,000 on an iPhone and the Mac: Search's list and its filter, the map, the charts, the cloud and Browse's page.
   - **A corpus can hold about 27,000 documents at the most in today's form,** and not the 30,000 the owner was first told. It takes about 36 bytes a document as stored: three of the owner's own, of 7,500 each, are 270 to 276 KB, and an iCloud record holds 1 MB.
