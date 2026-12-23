@@ -4770,126 +4770,136 @@ travel into a PDF somebody else opens. Each names a source the exported material
 prints only the ones that apply to its own contents.
 
 #### provenance.source.frusText
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 113–113 | key: provenance.source.frusText | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 115–115 | key: provenance.source.frusText | shared: iOS+macOS (single edit point) -->
 
 FRUS text
 
 <!-- END SOURCE: provenance.source.frusText -->
 
 #### provenance.source.nara
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 115–115 | key: provenance.source.nara | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 117–117 | key: provenance.source.nara | shared: iOS+macOS (single edit point) -->
 
 FRUS + NARA catalog
 
 <!-- END SOURCE: provenance.source.nara -->
 
 #### provenance.source.ohPeople
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 117–118 | key: provenance.source.ohPeople | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 119–120 | key: provenance.source.ohPeople | shared: iOS+macOS (single edit point) -->
 
 FRUS + OH people data
 
 <!-- END SOURCE: provenance.source.ohPeople -->
 
 #### provenance.source.ohSubjects
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 120–121 | key: provenance.source.ohSubjects | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 122–123 | key: provenance.source.ohSubjects | shared: iOS+macOS (single edit point) -->
 
 FRUS + OH subjects
 
 <!-- END SOURCE: provenance.source.ohSubjects -->
 
 #### provenance.source.stateSchedule
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 123–124 | key: provenance.source.stateSchedule | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 125–126 | key: provenance.source.stateSchedule | shared: iOS+macOS (single edit point) -->
 
 FRUS + State Dept. schedule
 
 <!-- END SOURCE: provenance.source.stateSchedule -->
 
 #### provenance.source.wordLists
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 126–127 | key: provenance.source.wordLists | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 128–129 | key: provenance.source.wordLists | shared: iOS+macOS (single edit point) -->
 
 FRUS + this app's word lists
 
 <!-- END SOURCE: provenance.source.wordLists -->
 
 #### provenance.source.model
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 129–129 | key: provenance.source.model | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 131–131 | key: provenance.source.model | shared: iOS+macOS (single edit point) -->
 
 This app's model
 
 <!-- END SOURCE: provenance.source.model -->
 
 #### provenance.source.yourReading
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 131–131 | key: provenance.source.yourReading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 133–133 | key: provenance.source.yourReading | shared: iOS+macOS (single edit point) -->
 
 Your reading
 
 <!-- END SOURCE: provenance.source.yourReading -->
 
 #### provenance.method.frusText
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 143–144 | key: provenance.method.frusText | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 148–149 | key: provenance.method.frusText | shared: iOS+macOS (single edit point) -->
 
 FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 
 <!-- END SOURCE: provenance.method.frusText -->
 
-#### provenance.method.joined %@
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 146–147 | key: provenance.method.joined %@ | shared: iOS+macOS (single edit point) -->
+#### The volumes, where another source is named too
 
-FRUS Explorer produced this by matching the FRUS volumes to %@. The matching is FRUS Explorer's own. A record it could not match is left out rather than matched wrongly.
+**The block above is for a file that drew on the volumes alone. Every other file gives this one in its place, and names its other sources after it (row L176, the owner’s answer 836).**
+
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | ProvenanceSource.frusTextAmongOthers | lines: 166–167 | key: provenance.method.frusText.amongOthers | shared: iOS+macOS (single edit point) -->
+
+FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+
+<!-- END SOURCE: provenance.method.frusText.amongOthers -->
+
+#### provenance.method.joined %@
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 151–152 | key: provenance.method.joined %@ | shared: iOS+macOS (single edit point) -->
+
+FRUS Explorer also matched the volumes to %@. The matching is FRUS Explorer's own. Where FRUS Explorer found no match, it left the item unmatched rather than guess.
 
 <!-- END SOURCE: provenance.method.joined %@ -->
 
 #### provenance.method.computed
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 150–151 | key: provenance.method.computed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 155–156 | key: provenance.method.computed | shared: iOS+macOS (single edit point) -->
 
-FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
+FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
 
 <!-- END SOURCE: provenance.method.computed -->
 
 #### provenance.method.yourReading
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 153–154 | key: provenance.method.yourReading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 158–159 | key: provenance.method.yourReading | shared: iOS+macOS (single edit point) -->
 
 Your own notes, tags, and highlights. FRUS Explorer never mixes them into the published text.
 
 <!-- END SOURCE: provenance.method.yourReading -->
 
 #### provenance.partner.nara
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 162–163 | key: provenance.partner.nara | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 174–175 | key: provenance.partner.nara | shared: iOS+macOS (single edit point) -->
 
 the National Archives catalog
 
 <!-- END SOURCE: provenance.partner.nara -->
 
 #### provenance.partner.ohPeople
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 165–166 | key: provenance.partner.ohPeople | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 177–178 | key: provenance.partner.ohPeople | shared: iOS+macOS (single edit point) -->
 
 the Office of the Historian's working data for people (its HistoryAtState/people repository) and its Principal Officers and Chiefs of Mission
 
 <!-- END SOURCE: provenance.partner.ohPeople -->
 
 #### provenance.partner.ohSubjects
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 168–169 | key: provenance.partner.ohSubjects | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 180–181 | key: provenance.partner.ohSubjects | shared: iOS+macOS (single edit point) -->
 
 the Office of the Historian's subject taxonomy
 
 <!-- END SOURCE: provenance.partner.ohSubjects -->
 
 #### provenance.partner.stateSchedule
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 171–172 | key: provenance.partner.stateSchedule | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 183–184 | key: provenance.partner.stateSchedule | shared: iOS+macOS (single edit point) -->
 
 the State Department's decimal classification schedule
 
 <!-- END SOURCE: provenance.partner.stateSchedule -->
 
 #### provenance.curated.disclosure
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 186–187 | key: provenance.curated.disclosure | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 198–199 | key: provenance.curated.disclosure | shared: iOS+macOS (single edit point) -->
 
 Some archival identifiers in this material were matched by hand rather than found in the catalog, because NARA publishes no control number for them.
 
 <!-- END SOURCE: provenance.curated.disclosure -->
 
 #### provenance.parseResidual.disclosure.v2
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 217–218 | key: provenance.parseResidual.disclosure.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 229–230 | key: provenance.parseResidual.disclosure.v2 | shared: iOS+macOS (single edit point) -->
 
 FRUS Explorer reads archival units from the volumes’ own source notes. The volumes for 1906 and earlier print none, and neither do some later documents. On December 22, 2026, FRUS Explorer counted 263,696 notes in the series and could not read 1,064 of them, or 0.4%. So a unit missing from this list may be one that FRUS Explorer could not read, not one that the editors did not cite.
 
@@ -4898,7 +4908,7 @@ FRUS Explorer reads archival units from the volumes’ own source notes. The vol
 Printed only in an export that actually contains an archival-sources block, since that block is the parse. The figures are counted in a full index at version 81, one note a document, by the rule written beside the string (your answer 829). The app holds no count to read them from, so they are typed, with their day.
 
 #### provenance.block.heading
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | lines: 44–44 | key: provenance.block.heading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | lines: 46–46 | key: provenance.block.heading | shared: iOS+macOS (single edit point) -->
 
 Where this came from
 
@@ -4906,27 +4916,27 @@ Where this came from
 
 #### provenance.collection.compilersLines — a collection's own sentence for its compiler's lines (L58)
 <!-- L58 (2026-11-28; #2005; the Collections design's §3.7): printed last in a collection export's "Where this came from", wherever a document prints a title, a date line or a headnote the compiler wrote. The shared sentences above are left as the other exports print them. -->
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.compilersLinesSentence | lines: 134–135 | key: provenance.collection.compilersLines | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.compilersLinesSentence | lines: 141–142 | key: provenance.collection.compilersLines | shared: iOS+macOS (single edit point) -->
 
 Titles, date lines and headnotes set by the collection’s author are distinguished from the volumes’ text: a title and the date line under it stand above the words “As published:”, and a headnote names its writer.
 
 <!-- END SOURCE: provenance.collection.compilersLines -->
 
 #### provenance.plate.source — a short plate’s source line (Copy-3)
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 125–126 | key: provenance.plate.source | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 132–133 | key: provenance.plate.source | shared: iOS+macOS (single edit point) -->
 
 Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain). *(Printed on a figure’s short plate after its paragraphs and before the pointer to the method, in place of the sources’ sentences and the publisher’s credit, where its sources are the volumes and FRUS Explorer’s own computation, as the three maps’ are, or, since row Copy-5, the volumes alone, as Corpus Analytics’ are. A plate with a partner’s source prints its sources whole. Your answers 284 (D1) and 288.)*
 
 <!-- END SOURCE: provenance.plate.source -->
 
 #### provenance.plate.source.ohPeople — the source line of Person Analytics’ plates (Copy-5)
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 116–117 | key: provenance.plate.source.ohPeople | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 123–124 | key: provenance.plate.source.ohPeople | shared: iOS+macOS (single edit point) -->
 
 Sources: Foreign Relations of the United States (public domain) and records of people, both from the Office of the Historian, U.S. Department of State. *(Printed on a Person Analytics figure’s short plate in place of the two sources’ sentences and the publisher’s credit, which the CSV keeps. It names both sources; “public domain” is said of the volumes only. The plate’s own paragraph says that FRUS Explorer matched the names to the Office’s records. The Office is named once, as both sources’ publisher (row 1.1’s copy pass, the owner’s answer 435); it was named twice.)*
 
 <!-- END SOURCE: provenance.plate.source.ohPeople -->
 
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 120–121 | key: provenance.plate.source.ohSubjects | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 127–128 | key: provenance.plate.source.ohSubjects | shared: iOS+macOS (single edit point) -->
 
 Sources: Foreign Relations of the United States (public domain) and subject tags, both from the Office of the Historian, U.S. Department of State. *(Printed on an About the Series geography figure’s short plate in place of the two sources’ sentences and the publisher’s credit, which the CSV keeps. The plate’s own paragraph says that a volume’s regions and places come from those tags. The Office is named once, as Person Analytics’ line names it (row 1.1’s copy pass, the owner’s answer 435).)*
 
