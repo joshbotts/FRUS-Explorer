@@ -2956,10 +2956,29 @@ final class AppState {
         let id = UUID()
     }
 
-    /// Volumes made searchable by the queue that just finished, when it held more than
-    /// one — the summary card's queue-grain line. `nil` for a single-volume queue, whose
-    /// per-volume card already says everything true about it.
-    var completedIndexingBatchVolumeCount: Int?
+    /// What the queue that just finished made searchable, when it held more than one volume:
+    /// the summary card's account of it (row L172; its number of volumes alone until then).
+    /// `nil` for a single-volume queue, whose per-volume card already says everything true
+    /// about it.
+    var completedIndexingQueue: FinishedIndexingQueue?
+
+    /// What the summary card is about once indexing stops: the queue, when it held several
+    /// volumes, or else the volume indexed last. `nil` when there is nothing to say.
+    ///
+    /// The queue's own account comes first and needs nothing else (row L172). On iPhone and iPad
+    /// two volumes' passes can run by turns, and ``completedIndexingMetadata`` can then be empty
+    /// when the queue ends, so that no card came up at all.
+    var finishedIndexing: IndexingSummaryCard.Subject? {
+        if let completedIndexingQueue { return .queue(completedIndexingQueue) }
+        guard let metadata = completedIndexingMetadata else { return nil }
+        return .volume(metadata, title: manifestStore.entry(forVolumeId: metadata.volumeId)?.displayTitle)
+    }
+
+    /// Takes the summary card down, whatever it was about.
+    func dismissFinishedIndexing() {
+        completedIndexingMetadata = nil
+        completedIndexingQueue = nil
+    }
 
     /// Ends a queue that has stopped making progress.
     ///
@@ -3073,8 +3092,8 @@ final class AppState {
         }
     }
 
-    /// Tears the queue down, ends its Live Activity, and hands the summary card its queue-grain
-    /// count.
+    /// Tears the queue down, ends its Live Activity, and hands the summary card what the queue
+    /// made searchable.
     private func endIndexingBatch() {
         indexingBatchWatchdog?.cancel()
         indexingBatchWatchdog = nil
@@ -3085,7 +3104,7 @@ final class AppState {
         endIndexingLiveActivity()
         #endif
         guard let batch = indexingBatch else { return }
-        completedIndexingBatchVolumeCount = batch.completed > 1 ? batch.completed : nil
+        completedIndexingQueue = batch.finished
         indexingBatch = nil
         corpusSettled()
     }
@@ -3467,6 +3486,7 @@ final class AppState {
                     if var batch = self.indexingBatch {
                         batch.completed += 1
                         batch.completedVolumeIds.insert(update.volumeId)
+                        batch.documentCounts[update.volumeId] = update.totalDocuments
                         batch.total = max(batch.total, batch.completed)
                         batch.generation += 1
                         self.indexingBatch = batch
@@ -3563,7 +3583,7 @@ final class AppState {
                         batch.count(self.downloadQueue + self.landedVolumeIdsAwaitingIndex.sorted()
                                     + [update.volumeId])
                         self.indexingBatch = batch
-                        self.completedIndexingBatchVolumeCount = nil
+                        self.completedIndexingQueue = nil
                         self.indexingQueueAverageDocsPerSecond = 0
                         self.indexingQueueAverageDocumentCount = 600
                         self.syncIndexingBatchWithBacklog(mayEnd: false)

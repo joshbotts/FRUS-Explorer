@@ -65,6 +65,8 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — 2026-09-10: S-2, the project reach scan
+///   1.1 — row L172: `held` may mark a row `2`, a copy of a held document in another edition, which the pass
+///          neither counts nor takes a cut from. A mask of 0 and 1 gives what it gave
 public enum SemanticMultiProbeScan {
 
     /// The most probes one pass accepts — the width of `Group.probeMask`.
@@ -147,7 +149,9 @@ public enum SemanticMultiProbeScan {
     ///   - probeRows: One corpus row per probe. At most ``maxProbes``; a caller with more must
     ///     narrow first (the choice of which seeds to drop is the caller's, not this pass's).
     ///   - vectors: The mapped corpus tier.
-    ///   - held: One byte per corpus row, `1` where the reader holds the row's volume. Passed as an
+    ///   - held: One byte per corpus row: `1` where the reader holds the row's volume, `2` where they
+    ///     don't but hold the same document in another edition (`SemanticVectorIndex.editionCopies(ofHeld:)`),
+    ///     which is neither a find nor a neighbour to take a cut from, and `0` elsewhere. Passed as an
     ///     array rather than a closure because a non-inlinable call per row per probe is real money
     ///     in this loop, and because the caller already builds exactly this array.
     ///   - cutRank: Which held neighbour's distance becomes a probe's cut (S-3 uses the axis's own
@@ -266,7 +270,7 @@ public enum SemanticMultiProbeScan {
                         while slot + 1 < groupStarts.count && row >= groupStarts[slot + 1] {
                             slot += 1
                         }
-                        if held[row] == 1 { continue }
+                        if held[row] != 0 { continue }
                         let rowBase = row * bytesPerRow
                         var bestMargin = Int.max
                         var bestProbe = -1

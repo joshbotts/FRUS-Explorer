@@ -49,6 +49,7 @@ import Crypto
 /// Version history:
 ///   1.0 — 2026-11-08 (FRUS Explorer Light S23a): initial implementation
 ///   1.1 — 2026-11-22 (FRUS Explorer Light, #1907): the lines' user source
+///   1.2 — row L172: the years of several anchors, and what a decimal file's number matches with and without one
 @Suite("FRUSCoreKit — Related Documents' engine, as a host calls it")
 struct RelatedDocumentsHostTests {
 
@@ -106,6 +107,76 @@ struct RelatedDocumentsHostTests {
                                             defaults: InMemoryIndexingStampStore())
         try await pipeline.indexVolume(Self.volumeId)
         return try await body(pipeline)
+    }
+
+    // MARK: - A decimal file's filing period (row L172)
+
+    /// Four volumes of one document each under the file number 611.61: the owner's example, `frus1941v01` d877 of May 1941,
+    /// one of the same filing period, and two of later ones, when the number was given again. A fifth has no date.
+    private static let filed611: [(volume: String, document: String, file: String, date: String?)] = [
+        ("frus1941v01", "d877", "611.61/27b", "1941-05-23"),
+        ("frus1940v03", "d210", "611.61/24", "1940-11-02"),
+        ("frus1950v04", "d592", "611.61/1–2450", "1950-01-24"),
+        ("frus1961-63v05", "d61", "611.61/2–2061", "1961-02-20"),
+        ("frus1942v03", "d12", "611.61/30", nil),
+    ]
+
+    @MainActor
+    private func withFiled611Index<T>(_ body: (IndexingPipeline) async throws -> T) async throws -> T {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSFilingPeriods-\(UUID().uuidString)", isDirectory: true)
+        let volumes = dir.appendingPathComponent("volumes", isDirectory: true)
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        for filed in Self.filed611 {
+            let dates = filed.date.map { " frus:doc-dateTime-min=\"\($0)\" frus:doc-dateTime-max=\"\($0)\"" } ?? ""
+            try Data("""
+                <?xml version="1.0" encoding="UTF-8"?>
+                <TEI xmlns="http://www.tei-c.org/ns/1.0" xmlns:frus="http://history.state.gov/frus/ns/1.0">
+                  <teiHeader><fileDesc><titleStmt><title>\(filed.volume)</title></titleStmt>
+                  <publicationStmt><date>1965</date></publicationStmt>
+                  <sourceDesc><p>Test fixture</p></sourceDesc></fileDesc></teiHeader>
+                  <text><body><div type="document" xml:id="\(filed.document)"\(dates)>
+                    <note rend="inline" type="source">\(filed.file): Telegram</note><head>The Ambassador to the Secretary</head>
+                    <p>The trade agreement was discussed.</p></div></body></text></TEI>
+                """.utf8).write(to: volumes.appendingPathComponent("\(filed.volume).xml"))
+        }
+        let database = dir.appendingPathComponent("index.db")
+        let pipeline = try IndexingPipeline(fts5Store: try FTS5Store(databaseURL: database), databaseURL: database,
+                                            volumesDirectory: volumes, resources: .none,
+                                            defaults: InMemoryIndexingStampStore())
+        for filed in Self.filed611 { try await pipeline.indexVolume(filed.volume) }
+        return try await body(pipeline)
+    }
+
+    @MainActor
+    @Test("Each anchor's year is its date's in the index, and one without a date has none")
+    func theAnchorsYears() async throws {
+        try await withFiled611Index { pipeline in
+            let anchors = Self.filed611.map { DocumentKey($0.volume, $0.document) } + [DocumentKey("frus1941v01", "d1")]
+            let years = await RelatedDocumentsEngine.anchorYears(of: anchors, in: pipeline)
+            #expect(years == [anchors[0]: 1941, anchors[1]: 1940, anchors[2]: 1950, anchors[3]: 1961])
+            #expect(await RelatedDocumentsEngine.anchorYears(of: anchors, in: nil).isEmpty)
+            #expect(await RelatedDocumentsEngine.anchorYears(of: [], in: pipeline).isEmpty)
+        }
+    }
+
+    @MainActor
+    @Test("With its year a document's file number finds its own filing period, and without one every period that used the number")
+    func theFilingPeriodNeedsTheYear() async throws {
+        try await withFiled611Index { pipeline in
+            var archivalAlone = AxisWeights.default
+            for axis in SimilarityAxis.allCases where axis != .archivalProvenance { archivalAlone[axis] = 0 }
+            let anchor = DocumentKey("frus1941v01", "d877")
+            func related(year: Int?) async -> Set<String> {
+                Set(await RelatedDocumentsEngine.rank(
+                    anchor: anchor, anchorYear: year, weights: archivalAlone, scopeVolumeIds: nil, limit: 30,
+                    dependencies: dependencies(pipeline)).rows.map(\.key.volumeId))
+            }
+            let year = await RelatedDocumentsEngine.anchorYears(of: [anchor], in: pipeline)[anchor]
+            #expect(await related(year: year) == ["frus1940v03"])
+            #expect(await related(year: nil) == ["frus1940v03", "frus1950v04", "frus1961-63v05", "frus1942v03"])
+        }
     }
 
     /// The host's cross-reference query: `d3` cited twice and `d4` once, whatever the anchor.

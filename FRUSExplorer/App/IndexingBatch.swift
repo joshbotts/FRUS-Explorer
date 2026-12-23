@@ -58,6 +58,8 @@ import Foundation
 ///   1.1 — #1695: `failedVolumeIds`
 ///   1.2 — #1757: `count(_:)` and `uncount(_:)`, `completedVolumeIds`; the total counts the whole
 ///         queue, its downloads included
+///   1.3 — 2026-12-23 (row L172, the owner's answer 857): `documentCounts` and `finished`, what the queue made
+///         searchable, for the card its end leaves (`FinishedIndexingQueue`)
 struct IndexingBatch: Equatable, Sendable {
 
     /// Volumes expected in this queue.
@@ -107,6 +109,26 @@ struct IndexingBatch: Equatable, Sendable {
     /// their pass is among `completed`, whatever becomes of a later download of the same volume.
     var completedVolumeIds: Set<String> = []
 
+    /// The documents of each volume whose pass finished in this queue, by the volume's id, as the pass's own last
+    /// update counted them (row L172).
+    ///
+    /// Kept by volume, and not read from `AppState.completedIndexingMetadata`: on iPhone and iPad two volumes'
+    /// passes can run by turns, and that one place then holds the other volume's figures, or none.
+    var documentCounts: [String: Int] = [:]
+
+    /// What this queue has made searchable, when that is more than one volume (row L172).
+    ///
+    /// `nil` for one volume, whose card gives the volume's own figures, and for a pass over the whole index, whose
+    /// end names no volume.
+    var finished: FinishedIndexingQueue? {
+        let met = volumeIds.filter(completedVolumeIds.contains)
+        // A volume indexed again by hand while the queue ran finished in it without being met by it.
+        let ids = met + completedVolumeIds.subtracting(met).filter { !$0.isEmpty }.sorted()
+        guard ids.count > 1 else { return nil }
+        return FinishedIndexingQueue(volumeIds: ids,
+                                     documentCount: ids.reduce(0) { $0 + (documentCounts[$1] ?? 0) })
+    }
+
     /// Counts among the queue's volumes each of `volumeIds` it has not counted yet (#1757): the
     /// volume joins ``volumeIds`` and the total rises by one for it. An empty id, which names no
     /// volume (the merge that ends a whole-library pass reports one), is never counted.
@@ -139,4 +161,17 @@ struct IndexingBatch: Equatable, Sendable {
         total = max(total - 1, completed)
         return total != before
     }
+}
+
+/// What a queue of several volumes made searchable: the card's account of it once the queue has ended (row L172, the
+/// owner's answer 857).
+///
+/// Until row L172 the card gave the number of volumes in the queue over the LAST volume's documents, persons and
+/// links, and its *Search →* opened that volume alone. The documents are the queue's own sum. Persons and links have
+/// none: one person is named in many volumes, so their counts don't add up.
+struct FinishedIndexingQueue: Equatable, Sendable {
+    /// The volumes indexed, in the order the queue met them.
+    let volumeIds: [String]
+    /// The documents in them, front matter included, as one volume's own count has it.
+    let documentCount: Int
 }

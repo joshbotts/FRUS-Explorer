@@ -39,6 +39,8 @@ import SwiftData
 ///   1.1 — 2026-12-18 (L156): the wait for the queue's end waits first for AppState to read both volumes' ends
 ///   1.2 — 2026-12-22 (L166, #2320): the watchdog's test shortens the timeout on its own `AppState`, where it shortened
 ///         it for every queue in the process, and only once it has read its queue standing, where it had 0.4 s to
+///   1.3 — 2026-12-23 (row L172, the owner's answer 857): what a queue's card says is the queue's, its documents and its
+///          volumes, and it comes up when two volumes' passes ran by turns
 @Suite("Indexing — queue lifecycle across volumes")
 struct IndexingBatchLifecycleTests {
 
@@ -63,6 +65,7 @@ struct IndexingBatchLifecycleTests {
     }
 
     private func withTwoVolumePipeline(
+        documents: (first: Int, second: Int) = (3, 3),
         _ body: (IndexingPipeline, AppState) async throws -> Void
     ) async throws {
         let dir = FileManager.default.temporaryDirectory
@@ -73,9 +76,9 @@ struct IndexingBatchLifecycleTests {
         let volDir = dir.appendingPathComponent("volumes")
         try FileManager.default.createDirectory(at: volDir, withIntermediateDirectories: true)
         try writeTEIVolume(to: volDir.appendingPathComponent("frus1969-76v01.xml"),
-                           volumeId: "frus1969-76v01", documentCount: 3)
+                           volumeId: "frus1969-76v01", documentCount: documents.first)
         try writeTEIVolume(to: volDir.appendingPathComponent("frus1969-76v02.xml"),
-                           volumeId: "frus1969-76v02", documentCount: 3)
+                           volumeId: "frus1969-76v02", documentCount: documents.second)
 
         let dbURL = dir.appendingPathComponent("test.db")
         let store = try FTS5Store(databaseURL: dbURL)
@@ -173,20 +176,72 @@ struct IndexingBatchLifecycleTests {
 
             // Only now may the summary card take the screen — and it should speak for
             // the queue, not for whichever volume happened to finish last.
-            let count = await MainActor.run { appState.completedIndexingBatchVolumeCount }
-            #expect(count == 2, "\"2 volumes ready to search\" is the fact the user was waiting for")
+            let queue = await MainActor.run { appState.completedIndexingQueue }
+            #expect(queue?.volumeIds == ["frus1969-76v01", "frus1969-76v02"],
+                    "\"2 volumes ready to search\" is the fact the user was waiting for")
 
             // And the other half of the same contract, asserted here rather than in its
-            // own test: on its own, `#expect(count == nil)` also passes when the queue
-            // never exists at all, so it proves nothing without the `== 2` above it.
+            // own test: on its own, `#expect(single == nil)` also passes when the queue
+            // never exists at all, so it proves nothing without the two volumes above it.
             try await pipeline.indexVolume("frus1969-76v01")
-            // This needs no sign first (L156): the queue above left the count at 2, and nothing in
-            // this test clears it before this queue opens, so the wait cannot pass before it begins.
+            // This needs no sign first (L156): the queue above left its two volumes, and nothing in
+            // this test clears them before this queue opens, so the wait cannot pass before it begins.
             _ = try await waitUntil(in: appState) {
-                $0.indexingBatch == nil && $0.completedIndexingBatchVolumeCount == nil
+                $0.indexingBatch == nil && $0.completedIndexingQueue == nil
             }
-            let single = await MainActor.run { appState.completedIndexingBatchVolumeCount }
+            let single = await MainActor.run { appState.completedIndexingQueue }
             #expect(single == nil, "one volume is not a queue; the card keeps its volume title")
+        }
+    }
+
+    /// The figures under "2 volumes ready to search" were the last volume's alone, and so was its search.
+    @Test("A queue's card counts the documents of all its volumes and searches all of them (row L172)")
+    func theCardIsAboutTheQueue() async throws {
+        try await withTwoVolumePipeline(documents: (7, 3)) { pipeline, appState in
+            try await pipeline.indexVolume("frus1969-76v01")
+            try await pipeline.indexVolume("frus1969-76v02")
+            let ended = try await waitUntil(in: appState) { $0.completedIndexingQueue != nil }
+            #expect(ended, "the queue never ended")
+
+            try await MainActor.run {
+                #expect(appState.completedIndexingMetadata?.totalDocuments == 3,
+                        "precondition: the last volume's own figures are 3 documents")
+                let card = try #require(appState.finishedIndexing)
+                #expect(IndexingSummaryCard.bannerHeadline(for: card) == "2 volumes ready to search")
+                #expect(IndexingSummaryCard.countLine(for: card) == "10 documents")
+                #expect(card.volumeIds == ["frus1969-76v01", "frus1969-76v02"])
+
+                appState.dismissFinishedIndexing()
+                #expect(appState.finishedIndexing == nil, "a card taken down leaves nothing to draw")
+            }
+        }
+    }
+
+    /// On iPhone and iPad a volume is stored 50 documents at a time, with a pause after each batch in which another
+    /// volume's pass can run. The first volume's next batch then empties the place the last figures are kept in, and
+    /// the queue used to end with no card at all.
+    @Test("The card comes up when a second volume's pass ran inside the first one's (row L172)")
+    func theCardSurvivesPassesThatRunByTurns() async throws {
+        try await withTwoVolumePipeline(documents: (60, 3)) { pipeline, appState in
+            // The first volume waits after its first batch until the second has finished.
+            await pipeline.setDocumentBatchStoredTestHook { volumeId, batch in
+                guard volumeId == "frus1969-76v01", batch == 1 else { return }
+                for _ in 0..<500 {
+                    if await MainActor.run(body: { appState.indexedVolumeIds.contains("frus1969-76v02") }) { return }
+                    try await Task.sleep(for: .milliseconds(20))
+                }
+            }
+            async let first: Void = pipeline.indexVolume("frus1969-76v01")
+            async let second: Void = pipeline.indexVolume("frus1969-76v02")
+            _ = try await (first, second)
+
+            let ended = try await waitUntil(in: appState) { $0.completedIndexingQueue != nil }
+            #expect(ended, "the queue ended without an account of itself")
+            try await MainActor.run {
+                let card = try #require(appState.finishedIndexing)
+                #expect(IndexingSummaryCard.countLine(for: card) == "63 documents")
+                #expect(Set(card.volumeIds) == ["frus1969-76v01", "frus1969-76v02"])
+            }
         }
     }
 

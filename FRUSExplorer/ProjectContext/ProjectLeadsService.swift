@@ -255,6 +255,10 @@ enum ProjectLeadsService {
             return .none
         }
         let seedSet = Set(seedKeys)
+        // Each seed's own year, as Related Documents gives its document's (row L172): without it the archival axis
+        // matched a decimal file on its number alone, across the filing periods that used it again.
+        let seedYears = await RelatedDocumentsEngine.anchorYears(
+            of: seedKeys.prefix(seedCap).compactMap(DocumentKey.init(compositeString:)), in: appState.indexingPipeline)
         var perSeed: [(seed: String, related: [(key: String, score: Double)])] = []
         var recordByKey: [String: CandidateRecord] = [:]   // display fields for the shown leads
         var rankingTime = Duration.zero
@@ -274,7 +278,7 @@ enum ProjectLeadsService {
             let seedState = signposter.beginInterval("rank-seed", id: signposter.makeSignpostID())
             let seedStartedAt = clock.now
             let result = await RelatedDocumentsEngine.rank(
-                anchor: anchor, anchorYear: nil, weights: weights,
+                anchor: anchor, anchorYear: seedYears[anchor], weights: weights,
                 scopeVolumeIds: nil, limit: perSeedRelatedLimit,
                 includeSnippets: false, includeOffIndexLeads: false, appState: appState)
             let seedElapsed = clock.now - seedStartedAt
@@ -289,10 +293,6 @@ enum ProjectLeadsService {
                 recordByKey[row.key.compositeString] = row.record
             }
         }
-        if Task.isCancelled {
-            signposter.endInterval("recompute", recomputeState, "cancelled")
-            return .none
-        }
         // The keys the researcher has dismissed from Suggested Next — so the aggregator can backfill
         // their display slots with the next-best leads while keeping the dismissed ones hidden. A
         // small scoped fetch on the main context (it sees the just-dismissed state, saved above).
@@ -301,8 +301,14 @@ enum ProjectLeadsService {
             ((try? context.fetch(FetchDescriptor<ProjectLeadEntry>(
                 predicate: #Predicate { $0.projectId == pid && $0.dismissed == true }))) ?? [])
                 .map(\.documentKey))
-        let candidates = ProjectLeadsAggregator.aggregate(
-            perSeedRelated: perSeed, seedKeys: seedSet, dismissedKeys: dismissedKeys, limit: leadLimit)
+        let candidates = await ProjectLeadsAggregator.leads(
+            perSeedRelated: perSeed, seedKeys: seedSet, dismissedKeys: dismissedKeys, limit: leadLimit,
+            in: appState.indexingPipeline)
+        // After the last wait before the upsert, so that a superseded pass writes nothing.
+        if Task.isCancelled {
+            signposter.endInterval("recompute", recomputeState, "cancelled")
+            return .none
+        }
         applyLeads(candidates, records: recordByKey, forProject: projectId, in: context)
 
         // S-2: what the project reaches BEYOND the reader's library — one multi-probe pass over

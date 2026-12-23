@@ -371,6 +371,8 @@ struct SummaryBlockView: View {
 ///          across launches
 ///   1.5 — L116 (#2106): an unavailable account reads **iCloud Account Issue**, the iOS banner's
 ///          title (`ICloudAccountCopy.title`), where it read "Not Signed In"
+///   1.6 — 2026-12-23 (row L172, the owner's answer 857): after a queue of several volumes the line names the queue,
+///          and a volume that finishes within the last one's six seconds keeps its line
 struct StatusBarView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.openWindow) private var openWindow
@@ -429,11 +431,14 @@ struct StatusBarView: View {
         .frame(height: 24)
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
-        // Auto-clear the completion summary after 6 seconds.
-        .task(id: appState.completedIndexingMetadata?.volumeId) {
-            guard appState.completedIndexingMetadata != nil else { return }
+        // Auto-clear the completion summary after 6 seconds, counted again when what it is about changes:
+        // the next volume's, or the queue's once the queue has ended. A timer that is cancelled for
+        // that clears nothing (row L172), or it would take the newcomer down.
+        .task(id: appState.finishedIndexing?.volumeIds) {
+            guard appState.finishedIndexing != nil else { return }
             try? await Task.sleep(for: .seconds(6))
-            appState.completedIndexingMetadata = nil
+            guard !Task.isCancelled else { return }
+            appState.dismissFinishedIndexing()
         }
         // Close the queue popover when the whole QUEUE finishes. Keyed on the queue
         // rather than on `currentIndexingProgress`, which goes nil between every pair of
@@ -482,15 +487,12 @@ struct StatusBarView: View {
         // volume, and while a queue is running it would otherwise displace the progress
         // row after every volume, so the status bar flickered between "Indexing…" and
         // "Indexed …" all the way through a subseries.
-        if appState.indexingBatch == nil, let meta = appState.completedIndexingMetadata {
-            let title = appState.manifestStore.entry(forVolumeId: meta.volumeId)?.displayTitle
-                ?? meta.volumeId
-            // Grouped, localized and singular at one through the shared phrase (#1478).
-            let summary = StatusBarCopy.indexedSummary(
-                title: title, documents: meta.totalDocuments,
-                persons: meta.uniquePersonCount, links: meta.crossReferenceCount)
+        // A queue of several volumes is named as the queue (row L172), and not by the volume that
+        // happened to finish last.
+        if appState.indexingBatch == nil, let finished = appState.finishedIndexing {
             return ActiveTask(
-                label: summary,
+                // Grouped, localized and singular at one through the shared phrase (#1478).
+                label: StatusBarCopy.indexedSummary(of: finished),
                 systemImage: "checkmark.circle.fill",
                 progress: nil,
                 eta: nil,

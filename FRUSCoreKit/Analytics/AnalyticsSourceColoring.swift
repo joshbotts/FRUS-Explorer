@@ -21,6 +21,8 @@ import Foundation
 /// Version history:
 ///   1.0 — 2026-11-11 (FRUS Explorer Light, S24a): out of `AnalyticsView.swift`, a SwiftUI file, into
 ///          FRUSCoreKit, public, with the series count a parameter
+///   1.1 — 2026-12-22 (row L172, the owner's answer 836): `termSegments`, a single term's bars in the unit the chart
+///          counts, which the chart on screen and the exported figure both draw
 public enum AnalyticsSourceColoring {
 
     /// Series key for the folded long tail of volumes.
@@ -39,6 +41,45 @@ public enum AnalyticsSourceColoring {
         public let key: String
         public let total: Int
         public var id: String { key }
+    }
+
+    /// A single term's bars: its matches in each period the chart shows, by the volume they come from, in the unit
+    /// the chart counts, folded by ``sourceColoring(_:seriesCount:)``.
+    ///
+    /// **The chart on screen and the exported figure both draw these** (row L172, the owner's answer 836). The view
+    /// built them three times, for each axis on screen and again for the figure, and when the screen's came to follow
+    /// the Measure picker (#1305) the figure's stayed on documents. So a figure saved under Occurrences drew documents
+    /// under an axis, a gray curve and a sentence that counted occurrences: for *Berlin* in 1961 its bar stood at 599,
+    /// where the word occurs 4,387 times.
+    ///
+    /// - Parameters:
+    ///   - documents: The term's documents by year and volume.
+    ///   - occurrences: Its occurrences by year and volume; empty where they were not counted.
+    ///   - unit: What the chart counts, which chooses between the two.
+    ///   - axis: By Year or By Decade. No other axis colors its marks by volume, so any other gives no bars.
+    ///   - years: The years the chart shows. By decade, a decade that any of them falls in counts whole.
+    ///   - seriesCount: How many series to show, at least 1 (``sourceColoring(_:seriesCount:)``).
+    /// - Returns: The stacked segments, and the series in the legend's order.
+    public static func termSegments(
+        documents: [YearVolumeFrequency], occurrences: [YearVolumeFrequency], unit: AnalyticsValueUnit,
+        axis: AnalyticsChartAxis, years: ClosedRange<Int>, seriesCount: Int
+    ) -> (segments: [SourceSegment], series: [SourceSeries]) {
+        let counted = unit == .occurrences ? occurrences : documents
+        let raw: [(period: Int, volumeId: String, count: Int)]
+        switch axis {
+        case .byYear:
+            raw = counted.filter { years.contains($0.year) }
+                .map { (period: $0.year, volumeId: $0.volumeId, count: $0.count) }
+        case .byDecade:
+            raw = counted.compactMap { entry in
+                let decade = (entry.year / 10) * 10
+                guard decade + 9 >= years.lowerBound, decade <= years.upperBound else { return nil }
+                return (period: decade, volumeId: entry.volumeId, count: entry.count)
+            }
+        case .byMonth, .byDay, .bySubseries, .byVolume:
+            raw = []
+        }
+        return sourceColoring(raw, seriesCount: seriesCount)
     }
 
     /// Ranks the volumes in `raw` by total count over the slice, keeps the top

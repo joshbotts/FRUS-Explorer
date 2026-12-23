@@ -928,3 +928,93 @@ struct WordCloudSettleTests {
         }
     }
 }
+
+// MARK: - Hidden Words in the drifting clouds (row L172)
+
+/// The clouds that drift behind the launch, the welcome, an indexing run and a pending search leave out the words a reader
+/// hides, as every other cloud does (row L172, the owner's answer 789). Their lists ship with the app, made before any word
+/// was hidden, and nothing read the setting.
+///
+/// Version history:
+///   1.0 — row L172: initial implementation
+@Suite("Word cloud — Hidden Words in the drifting clouds")
+@MainActor
+struct WordCloudBackdropHiddenWordsTests {
+
+    /// The bundled core vectors, decoded here rather than through `BundledCloudVectors`' shared state.
+    private func bundledCore() throws -> CloudVectorsFile {
+        let url = try #require(Bundle.main.url(forResource: "cloud-vectors-core", withExtension: "json"))
+        return try JSONDecoder().decode(CloudVectorsFile.self, from: Data(contentsOf: url))
+    }
+
+    /// The words a full-screen cloud draws for one of the series' lists, with `hidden` hidden from it.
+    private func drawn(_ lens: WordCloudLens, hiding hidden: Set<String>) throws -> [PlacedWord] {
+        let terms = try #require(BundledCloudVectors.list(in: try bundledCore(), scope: "corpus", lens: lens))
+        return WordCloudBackdropView.packedWords(
+            terms: WordCloudBackdropView.shown(terms, hiding: hidden),
+            box: WordCloudBackdropView.quantised(CGSize(width: 1376, height: 1032)), composition: .automatic,
+            exclusionZones: [])
+    }
+
+    @Test("A hidden word is in none of the drifting clouds, whichever kind it is hidden from")
+    func aHiddenWordIsNotDrawn() throws {
+        for lens in WordCloudBackdropView.ambientLenses + WordCloudBackdropView.firstImpressionLenses {
+            let whole = try drawn(lens, hiding: [])
+            let first = try #require(whole.first?.term)
+            let left = try drawn(lens, hiding: [first, "zanzibar"])
+            #expect(whole.map(\.term).contains(first) && !left.map(\.term).contains(first), "\(lens): \(first)")
+            // The next word takes its place at the head, and is drawn as the most frequent.
+            #expect(left.first?.term == whole.dropFirst().first?.term, "\(lens)")
+            #expect(left.first?.fontSize == whole.first?.fontSize, "\(lens)")
+        }
+    }
+
+    @Test("With no word hidden the picture is the one it was, word for word")
+    func nothingHiddenChangesNothing() throws {
+        for lens in WordCloudLens.bundledCloudLenses {
+            let terms = try #require(BundledCloudVectors.list(in: try bundledCore(), scope: "corpus", lens: lens))
+            #expect(WordCloudBackdropView.shown(terms, hiding: []) == terms)
+            #expect(WordCloudBackdropView.shown(terms, hiding: ["zanzibar"]) == terms)
+        }
+    }
+
+    @Test("A hidden word is compared as the settings keep it, with the form the lists hold")
+    func theComparison() throws {
+        let terms = [TermCount(term: "treaty", count: 9), TermCount(term: "détente", count: 7), TermCount(term: "war", count: 5)]
+        // The settings trim and lowercase a word; an accent typed as a mark of its own is the same word.
+        #expect(WordCloudBackdropView.shown(terms, hiding: ["treaty"]).map(\.term) == ["détente", "war"])
+        #expect(WordCloudBackdropView.shown(terms, hiding: ["de\u{301}tente"]).map(\.term) == ["treaty", "war"])
+        // As in any cloud, a plural hides itself and not the word shown for it.
+        #expect(WordCloudBackdropView.shown(terms, hiding: ["treaties"]) == terms)
+        // The lists hold no word in another form than the settings': none in capitals, none untrimmed.
+        for word in try bundledCore().vocabulary {
+            #expect(word == word.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+        }
+    }
+
+    @Test("A kind of word hidden whole has no words and keeps its turn")
+    func everyWordHidden() throws {
+        let terms = try #require(BundledCloudVectors.list(in: try bundledCore(), scope: "corpus", lens: .sentiment))
+        #expect(WordCloudBackdropView.shown(terms, hiding: Set(terms.map(\.term))).isEmpty)
+        #expect(try drawn(.sentiment, hiding: Set(terms.map(\.term))).isEmpty)
+        // An empty layer is still a layer: the canvas and the chip count lenses by their place.
+        let field = WordCloudBackdropView.settledField(placed: [], box: CGSize(width: 400, height: 400),
+                                                       composition: .automatic, exclusionZones: [])
+        #expect(field.particles.isEmpty)
+    }
+
+    /// The view's source: both ways it draws read the words through the one function, and a cached layout is the settings' own.
+    @Test("Both renderers leave the hidden words out, and no layout outlives a change to them")
+    func theViewReadsTheSetting() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let view = try String(contentsOf: root.appendingPathComponent(
+            "FRUSExplorer/Analytics/WordCloud/WordCloudBackdropView.swift"), encoding: .utf8)
+        #expect(view.components(separatedBy: "BundledCloudVectors.terms(").count == 2, "a list is read past the setting")
+        #expect(view.contains("Self.shown(bundled.terms, hiding: WordCloudSettings.extraStopwords(for: candidate))"))
+        #expect(view.contains("let source = source(for: lens) else { return nil }"))
+        #expect(view.contains("guard let source = source(for: candidate) else { continue }"))
+        #expect(view.contains("@AppStorage(WordCloudSettings.Keys.revision) private var settingsRevision = 0"))
+        #expect(view.components(separatedBy: "settingsRevision: settingsRevision)").count == 4,
+                "a cached layout or field is kept without the settings it was made under")
+    }
+}

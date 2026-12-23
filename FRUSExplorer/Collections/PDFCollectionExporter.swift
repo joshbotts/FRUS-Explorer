@@ -203,6 +203,8 @@ import ImageIO
 ///          its row does (`outline(rows:pages:title:)`)
 ///   1.36 — L173: words of the book's own that a volume's file tags as a source note (`.printedMark`) are a paragraph of
 ///          the text, where each was a note at the document's end or the *Source:* line
+///   1.37 — L172 (the owner's answer 739): a highlight's color is drawn behind its own words, where it was drawn a margin
+///          to their left and a margin and 20 points below them, over other words
 final class PDFCollectionExporter: CollectionExporter {
 
     /// Custom attribute key carrying a highlight `CGColor` for a span of body text.
@@ -2081,6 +2083,11 @@ final class PDFCollectionExporter: CollectionExporter {
         var origins = [CGPoint](repeating: .zero, count: lines.count)
         CTFrameGetLineOrigins(frame, CFRangeMake(0, 0), &origins)
 
+        // A line's origin is relative to the frame's box, whose origin is added here as `drawFigureImages` adds it (row
+        // L172). A document's text is laid out in a box at (72, 92), so without it a tint stood 72 points to the left of
+        // its words and 92 below them, about six lines down.
+        let frameOrigin = CTFrameGetPath(frame).boundingBoxOfPath.origin
+
         // L60: a highlight's tint is the reader's mark, no part of the text: an artifact.
         var tinted = false
         attrStr.enumerateAttribute(Self.highlightAttrKey, in: NSRange(location: 0, length: attrStr.length)) { value, _, stop in
@@ -2102,8 +2109,8 @@ final class PDFCollectionExporter: CollectionExporter {
                     guard let box = value as? HighlightColorBox else { return }
                     let startX = CTLineGetOffsetForStringIndex(line, subRange.location, nil)
                     let endX   = CTLineGetOffsetForStringIndex(line, subRange.location + subRange.length, nil)
-                    let rect = CGRect(x: origin.x + min(startX, endX),
-                                      y: origin.y - descent,
+                    let rect = CGRect(x: frameOrigin.x + origin.x + min(startX, endX),
+                                      y: frameOrigin.y + origin.y - descent,
                                       width: abs(endX - startX),
                                       height: ascent + descent)
                     ctx.setFillColor(box.cgColor)
