@@ -928,14 +928,24 @@ public struct TripPacketExporter {
         // The Department of State's central files are a third way in (row L175, the owner's answer 816): FRUS Explorer matches
         // them to no series, and NARA's catalog lists them as partly restricted, so a plan of central files alone said
         // nothing about access, and one beside an open series was told that every series it cites is open.
-        let triage = model.triage
+        //
+        // A target the reader excluded is out of all three, and the block says so first (row L175, the owner's answers 821 and
+        // 853). It counted the whole plan, so it sent a reader to ask about series they had taken out, whose rows the packet
+        // doesn't have.
+        let excludedCount = overlay?.excludedKeys.count ?? 0
+        let triage = excludedCount > 0 ? model.triage.limited(to: includedSeries) : model.triage
         // A lot stated apart inside a collection target is a divided lot of this plan too (#1692).
-        let divided = model.targets
+        let divided = includedTargets
             .flatMap { [$0.restriction] + $0.lots.map(\.restriction) }
             .compactMap { $0 }
             .filter(\.isDivided)
-        let citesCentralFiles = model.targets.contains(where: Self.isPartlyRestrictedCentralFile)
+        let citesCentralFiles = includedTargets.contains(where: Self.isPartlyRestrictedCentralFile)
         if !triage.isEmpty || !divided.isEmpty || citesCentralFiles {
+            if excludedCount > 0 {
+                out.append("What follows about access leaves out the "
+                           + (excludedCount == 1 ? "target" : TripPacketEnglish.count(excludedCount, "target", "targets"))
+                           + " you excluded.")
+            }
             let flagged = triage.needingAdvanceContact
             // A divided lot is clear only when every claimant is measured and unrestricted.
             let dividedUnclear = divided.filter {
@@ -1037,6 +1047,14 @@ public struct TripPacketExporter {
             out.append(contentsOf: sources.dropFirst())
         }
         return out.joined(separator: "\n")
+    }
+
+    /// The series that the included targets' source notes reach: a target's own, or each lot's where its documents cite several, as
+    /// the model counts them for its triage. A target that only footnotes name reaches none here.
+    private var includedSeries: Set<String> {
+        Set(includedTargets.filter { !$0.drawnFrom.isEmpty }.flatMap { target in
+            target.resolution.map { [$0.naId] } ?? target.lots.compactMap { $0.resolution?.naId }
+        })
     }
 
     /// What the packet was drawn from (PV-1), its heading first: the standardized sentences every export carries.

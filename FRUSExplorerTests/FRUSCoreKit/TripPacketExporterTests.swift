@@ -1817,6 +1817,63 @@ struct TripPacketExporterTests {
             """), "\(text)")
     }
 
+    /// The coverage report of `model` with `keys` excluded, for one repository where `facility` names one.
+    private static func coverage(_ model: TripPacketModel, excluding keys: Set<String>, facility: String? = nil) -> String {
+        var exporter = TripPacketExporter(model: model, projectName: "P")
+        exporter.overlay = ArchiveVisitOverlay(excludedKeys: keys)
+        exporter.facilityScope = facility
+        return exporter.coverageReport
+    }
+
+    /// The counts took in every target of the plan, so a packet told its reader to ask about series they had excluded (row L175, the
+    /// owner's answers 821 and 853).
+    @Test("The access counts leave out what you excluded, and say so first")
+    func accessCountsLeaveOutExcludedTargets() throws {
+        // Lots 60 D 0 to 60 D 4, the first three restricted; two divided lots, 70 D 0 with a restricted claimant; the central files.
+        let model = Self.accessPlan(series: 5, restricted: 3,
+                                    dividedLots: [["Restricted - Partly", "Unrestricted"], ["Unrestricted", "Unrestricted"]], withoutNote: 2)
+        let whole = "Of the 5 series that FRUS Explorer matched to this plan's source notes, 3 are restricted or have no recorded access status."
+        // None excluded: the block opens on its counts, as before.
+        #expect(Self.coverage(model, excluding: []) == Self.coverage(model))
+        #expect(Self.coverage(model).contains(whole) && !Self.coverage(model).contains("leaves out the"))
+
+        let one = Self.coverage(model, excluding: ["lot|60D0"])
+        #expect(one.contains("""
+            What follows about access leaves out the target you excluded.
+            Of the 4 series that FRUS Explorer matched to this plan's source notes, 2 are restricted or have no recorded access status.
+            That count leaves out 2 lot files that NARA divides across several series.
+            """), "\(one)")
+
+        let two = Self.coverage(model, excluding: ["lot|60D0", "lot|70D0"])
+        #expect(two.contains("""
+            What follows about access leaves out the 2 targets you excluded.
+            Of the 4 series that FRUS Explorer matched to this plan's source notes, 2 are restricted or have no recorded access status.
+            That count leaves out 1 lot file that NARA divides across several series.
+            """), "\(two)")
+
+        // The central files, and what a repository's packet says of the whole plan.
+        let central = Self.coverage(model, excluding: ["class|794.00"])
+        #expect(!central.contains("central files"), "\(central)")
+        let place = try #require(model.repositoryNames.first)
+        let scoped = Self.coverage(model, excluding: ["lot|60D0", "lot|70D0"], facility: place)
+        #expect(scoped.contains("What follows about access leaves out the 2 targets you excluded.\nOf the 4 series"), "\(scoped)")
+    }
+
+    /// With every target excluded, only the documents with no source note are left to speak of; and where the block has nothing to
+    /// say, neither has its first line.
+    @Test("With every target excluded, the access block has only the documents with no source note")
+    func accessBlockWithEveryTargetExcluded() {
+        let plan = Self.accessPlan(series: 2, restricted: 1, withoutNote: 3)
+        let keys = Set(plan.targets.map(\.key))
+        #expect(keys.count == 3)
+        #expect(Self.coverage(plan, excluding: keys).contains("""
+            What follows about access leaves out the 3 targets you excluded.
+            FRUS Explorer found no source note for 3 of this plan's documents, so their access is unknown.
+            """))
+        let noted = Self.accessPlan(series: 2, restricted: 1)
+        #expect(!Self.coverage(noted, excluding: Set(noted.targets.map(\.key))).contains("What follows about access"))
+    }
+
     /// One document, and all of two series: the forms the counts above don't reach.
     @Test("The access block's forms for one document and for two series")
     func accessBlockAtOneAndTwo() {
