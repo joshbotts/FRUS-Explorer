@@ -367,8 +367,9 @@ extension GeneratedSummary {
     /// draft (``draftOnlyDocuments(_:)``). Value-guarded in the pipeline, so a row that already
     /// holds its text costs a zero-row update.
     ///
-    /// The launch's replay and Import from JSON's pass after it writes summaries (#1915, L24) call
-    /// this one rule; until L24 the launch's loop was written out in `FRUSExplorerApp`.
+    /// The launch's replay, an iCloud import once it has settled (L173) and Import from JSON's pass
+    /// after it writes summaries (#1915, L24) call this one rule; until L24 the launch's loop was
+    /// written out in `FRUSExplorerApp`.
     ///
     /// - Parameters:
     ///   - container: The model container to read the summaries from.

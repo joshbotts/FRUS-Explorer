@@ -194,6 +194,32 @@ struct DocumentViewTests {
         #expect(printed.parse == 1949 && printed.route == 1949, "\(printed)")
     }
 
+    // MARK: - Source Explorer's note (L173)
+
+    /// A letter of 1861 prints "[Extract.]" under its heading, which its file tags as a source note. The page draws the
+    /// words and has no note to hand on, so Source Explorer says there's none (the owner's answer 795). A despatch of 1909
+    /// prints its file's number there, which is its source, and a later letter's mark is its enclosure's, not its own.
+    @Test("The page hands Source Explorer a document's real source note, and none for words of the book's own (L173)")
+    func sourceNoteHandedOn() async throws {
+        for document in PrintedMarkFixtures.marked + [PrintedMarkFixtures.despatch] {
+            let xml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TEI xmlns="http://www.tei-c.org/ns/1.0" xmlns:frus="http://history.state.gov/frus/ns/1.0">
+              <teiHeader><fileDesc><titleStmt><title>Test Volume</title></titleStmt></fileDesc></teiHeader>
+              <text><body>\(document.xml)</body></text>
+            </TEI>
+            """
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("frus-docview-\(UUID().uuidString).xml")
+            try xml.write(to: url, atomically: true, encoding: .utf8)
+            defer { try? FileManager.default.removeItem(at: url) }
+            let vm = DocumentViewModel(entry: makeEntry(documentId: document.id, volumeId: document.volume), volumeEntry: nil,
+                                       parser: FRUSDocumentParser())
+            await vm.load(volumeURL: url)
+            #expect(vm.renderModel != nil && vm.loadError == nil)
+            #expect(vm.sourceNote == document.sourceNote, "\(document.volume): \(vm.sourceNote ?? "none")")
+        }
+    }
+
     // MARK: - Reading History
 
     @Test("recordReadingHistory inserts a ReadingHistoryEntry with the correct projectId")
@@ -329,11 +355,12 @@ struct DocumentViewTests {
         #expect(record.displayTitle == nil)
     }
 
-    /// **A failed load records no volume title — the macOS path.** `MacDocumentView` records a
-    /// visit whatever the load's outcome, and a `frusexplorer://` link, Handoff or History reopen
-    /// into a volume that is not on the Mac fails with no parsed title, leaving the header — for a
-    /// link, the volume's title — as the only candidate. Driven through the real load of a file that
-    /// does not exist, with the volume's real manifest entry, as `MacDocumentView.loadDocument`
+    /// **A failed load records no volume title — the macOS path until L173.** `MacDocumentView`
+    /// recorded a visit whatever the load's outcome, and a `frusexplorer://` link, Handoff or History
+    /// reopen into a volume that is not on the Mac fails with no parsed title, leaving the header —
+    /// for a link, the volume's title — as the only candidate. Neither platform records one now, and
+    /// the writer's rule stands for a document with no head. Driven through the real load of a file
+    /// that does not exist, with the volume's real manifest entry, as `MacDocumentView.loadDocument`
     /// passes it. The control beside it — the same failed load reopened from a visit that has a real
     /// title, as a row synced from another device has — keeps that title, so the rule refuses the
     /// volume's title and not every failed load.
@@ -557,6 +584,49 @@ struct DocumentViewTests {
         #expect(DocumentView.title(of: vm.entryAsRead) == DocumentWayIn.heading, "the title Handoff sends")
     }
 
+    /// **A chapter opened as a page of its own is cited by its heading, with no document number** (row L171, the owner's
+    /// answer 747). Chapter 7 of the Cairo and Tehran conferences' volume was cited as Document 7, which is a message
+    /// from Stalin. Search and Browse passed the number the index held, and a window that 1.1 left open on the chapter
+    /// passes it still.
+    @Test("A chapter is cited with no document number, whatever number was passed (L171)", arguments: ["7", nil])
+    func theChapterIsCitedWithNoNumber(passed: String?) async throws {
+        let heading = "7. The President’s Log at Tehran, November 27–December 2, 1943"
+        let xml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <TEI xmlns="http://www.tei-c.org/ns/1.0">
+          <teiHeader><fileDesc><titleStmt><title>Test Volume</title></titleStmt></fileDesc></teiHeader>
+          <text><body>
+            <div type="chapter" xml:id="ch7">
+              <head>\(heading)<note n="1" xml:id="ch7fn1">For the Log before November 27, see <ref target="#pg_293">p. 293</ref>.</note></head>
+              <div type="document" xml:id="d353" n="353"><head>Log of the Trip</head><p>Saturday, November 27th.</p></div>
+            </div>
+          </body></text>
+        </TEI>
+        """
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("frus-docview-chapter-\(UUID().uuidString).xml")
+        try xml.write(to: url, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let volume = try #require(ManifestStore().entry(forVolumeId: "frus1943CairoTehran"))
+        let entry = DocumentBrowserEntry(documentId: "ch7", volumeId: "frus1943CairoTehran", documentNumber: passed,
+                                         header: heading, dateline: nil)
+        let vm = DocumentViewModel(entry: entry, volumeEntry: volume, parser: FRUSDocumentParser())
+        await vm.load(volumeURL: url)
+        try #require(vm.renderModel != nil, "the chapter did not load")
+
+        #expect(vm.resolvedDocumentNumber == nil && vm.entryAsRead.documentNumber == nil)
+        #expect(vm.entryAsRead.header == heading, "the heading keeps the chapter's number")
+        #expect(vm.documentTitle == heading)
+        let volumeCited = FRUSVolumeMetadata(volume)
+        for style in CitationStyle.allCases {
+            let words = style.makeFormatter().format(document: vm.citedDocument, volume: volumeCited)
+            #expect(!words.contains("Document 7"), "\(style): \(words)")
+        }
+        #expect(vm.bibtexCitation?.contains("Document 7") == false, "\(vm.bibtexCitation ?? "-")")
+        #expect(vm.risCitation?.contains("Document 7") == false, "\(vm.risCitation ?? "-")")
+        let zotero = try #require(vm.zoteroItem(tags: [], notes: []))
+        #expect(!zotero.title.hasPrefix("Document 7"), "\(zotero.title)")
+    }
+
     /// The seven documents that print no heading are all numbered, and each is cited by its id, whatever was passed. A
     /// visit to one is recorded under the heading its door passed (``DocumentViewModel/readingHistoryTitle``), so
     /// History can hold *Exact match* for one, stored by 1.1, and hand it back.
@@ -611,27 +681,33 @@ struct DocumentViewTests {
         #expect(activity.hasPrefix("{ document, activity in activity.title = Self.title(of: document) "), "\(activity)")
     }
 
-    /// Citation Lookup hands a document no heading, since a match has none to give. In 1.1 it handed the match's label,
-    /// so the iPhone's bar said *Exact match* while the document loaded, and for good where the document prints no
-    /// heading of its own.
-    @Test("Citation Lookup opens a result under no heading, and the Mac under the pair of ids History knows (L165)")
+    /// Citation Lookup hands a document the heading its row shows (L173), and none where the index holds none. In 1.1 it
+    /// handed the match's label, so the iPhone's bar said *Exact match* while the document loaded, and for good where the
+    /// document prints no heading of its own; L165 had it hand over none at all, while a row knew none.
+    @Test("Citation Lookup opens a result under its document's heading, and under no stand-in where it has none (L165, L173)")
     func citationLookupPassesNoStandIn() throws {
         let match = CitationMatch(documentId: "d34", volumeId: "frus1961-63v06", rank: 1,
                                   matchStrategy: .exactDocumentNumber, confidenceLabel: "Exact match")
-        let entry = try #require(CitationLookupView.entry(for: match))
+        let heading = "34. Letter From President Kennedy to Chairman Khrushchev"
+        let named = try #require(CitationLookupView.entry(for: match, heading: heading))
+        #expect(named.header == heading && named.documentId == "d34" && named.volumeId == "frus1961-63v06")
+        #expect(DocumentView.title(of: named) == heading, "the bar's name for it until it's read")
+        let entry = try #require(CitationLookupView.entry(for: match, heading: nil))
         #expect(entry.header.isEmpty && entry.documentId == "d34" && entry.volumeId == "frus1961-63v06")
         #expect(DocumentView.title(of: entry) == "d34", "the bar's name for it until it's read")
         let volumeOnly = CitationMatch(documentId: "", volumeId: "frus1961-63v06", rank: 1,
                                        matchStrategy: .manifestOnly, confidenceLabel: "Volume found")
-        #expect(CitationLookupView.entry(for: volumeOnly) == nil)
+        #expect(CitationLookupView.entry(for: volumeOnly, heading: nil) == nil)
 
         // The Mac's half is not in this target's build, so its source is read.
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("FRUSExplorer/Citation/CitationLookupView.swift")
         let open = try #require(CitationLookupViewWiringTests.body(
             after: "private func openMatch(_ match: CitationMatch)", in: try String(contentsOf: file, encoding: .utf8)))
-        #expect(open.contains("header: ReadingHistoryTitle.identifier(volumeId: match.volumeId, documentId: match.documentId)"),
+        #expect(open.contains("header: name(of: match).heading ?? "
+                              + "ReadingHistoryTitle.identifier(volumeId: match.volumeId, documentId: match.documentId)"),
                 "\(open)")
+        #expect(open.contains("Self.entry(for: match, heading: name(of: match).heading)"), "\(open)")
         #expect(!open.contains("confidenceLabel"))
     }
 

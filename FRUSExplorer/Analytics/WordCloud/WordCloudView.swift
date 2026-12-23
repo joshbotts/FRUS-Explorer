@@ -77,7 +77,7 @@ enum WordCloudViewMode: String, CaseIterable {
 ///          segments) and the two printed-forms rules moved into FRUSCoreKit's `WordCloudAnalyticsExport`;
 ///          these names forward to it
 enum WordCloudDisplayState: Equatable {
-    /// The index could not be opened, so there is no word-frequency service.
+    /// There is no word-frequency service: the app is starting, or its search index would not open.
     case serviceUnavailable
     /// A cloud is being computed.
     case loading
@@ -556,7 +556,9 @@ struct WordCloudMainArea<TermsSurface: View>: View {
 ///          sheet says what Distinctive leaves out
 ///   1.19 — 2026-12-18 (row L139, #2229): *Show hidden words*, a term's spoken count and
 ///          Distinctive's two notes on the floor it ranked over say one in the singular, through `CountCopy.phrase`
-///   1.20 — 2026-12-22 (row L172, the owner's answers 740 and 786): a saved search's cloud says under its count that it
+///   1.20 — L173 (the owner's answer 799): with no index it says that the app is starting, or that the index would
+///          not open and what to do about it
+///   1.21 — 2026-12-22 (row L172, the owner's answers 740 and 786): a saved search's cloud says under its count that it
 ///          counts the search's first results, and of how many, and so do its files
 
 struct WordCloudView: View {
@@ -674,7 +676,7 @@ struct WordCloudView: View {
                     content
                 } else {
                     switch state {
-                    case .serviceUnavailable: unavailablePlaceholder
+                    case .serviceUnavailable: BootPlaceholderView().givesWayToIndexFailure(in: appState)
                     case .loading: loadingView
                     case .failed(let message): errorView(message)
                     default: emptyView  // `.noIndexedText`, the one whole-screen state left
@@ -1516,17 +1518,6 @@ struct WordCloudView: View {
             String(localized: "wordcloud.error.title", defaultValue: "Couldn’t Build Word Cloud"),
             systemImage: "exclamationmark.triangle",
             description: Text(message)
-        )
-    }
-
-    private var unavailablePlaceholder: some View {
-        ContentUnavailableView(
-            String(localized: "wordcloud.unavailable.title", defaultValue: "Word Cloud Unavailable"),
-            systemImage: "exclamationmark.magnifyingglass",
-            description: Text(String(
-                localized: "wordcloud.unavailable.detail",
-                defaultValue: "The search index could not be opened, so word clouds are unavailable."
-            ))
         )
     }
 

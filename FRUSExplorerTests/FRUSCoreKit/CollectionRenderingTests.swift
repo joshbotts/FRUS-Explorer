@@ -457,6 +457,10 @@ enum CollectionRenderingFixtures {
 ///          34,062) and the preview by 1,051 (32,676 to 33,727), those changes' bytes exactly. An export draws no chip,
 ///          which only the reader's serializers turn on (`ReaderRendering`), so no markup moves. The packages, BibTeX
 ///          and RIS hold no stylesheet, and their four pins hold
+///   1.19 — L171: the everything collection's page and package re-pinned, because the sentence on the source notes that
+///          the app could not read is the owner's new one (answer 829): it gives the notes counted in the index, how many
+///          could not be read, and the day. Both grow by the same 55 bytes (page 53,259 to 53,314, package 50,046 to
+///          50,101), the sentence's change exactly. No other output prints it, and the other five pins hold
 @Suite("A collection renders the same HTML, Word, BibTeX and RIS from the same values")
 struct CollectionRenderingPinTests {
 
@@ -464,8 +468,8 @@ struct CollectionRenderingPinTests {
 
     /// Each output's SHA-256 and byte count.
     static let pins: [String: (sha256: String, bytes: Int)] = [
-        "everything.html": ("27566735635316e6d648b4c2a47f1cdf67b5dafbc6d73dcdec5528cd9a81181c", 53_259),
-        "everything.docx": ("bb5a226e3c81729c8dd505ad45811b6e6a6a41f63b2be5c728572ca4c08202ff", 50_046),
+        "everything.html": ("edfc83e122bf3bfe6d2e2cf16290e3f83d560ba6da58fced8cbbf88bb034ca26", 53_314),
+        "everything.docx": ("9b2d42b7d524099b769e0f167debd2c5a8058539bd9daefc6649ef443f4f3e0b", 50_101),
         "everything.bib": ("89e6a475b67d7f9c3bce812c6dea70b17c0a03e911d93239eeb009932b255fd9", 1_603),
         "everything.ris": ("7f1ea461453a301c8238c2cdaecbccc72fbfee73af058bb8215048dd110cacb5", 1_248),
         "plain.html": ("d825a26f0ab0e869acb1433c9cf570e477f67ffc2b78b8de6bd3db9c8d730b3d", 34_062),

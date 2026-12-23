@@ -31,7 +31,7 @@ import SwiftUI
 ///
 /// ## Three things this card must say, and does
 /// 1. **Its population is not the charts' population.** `SourceProvenanceData` floors at decade
-///    1900 and its artifact covers 523 volumes; the archival authority covers 553 and has no
+///    1900 and its artifact covers 478 volumes; the archival authority covers 553 and has no
 ///    floor. Sixty-eight volumes sit in coverage decades before 1900. Rows here can therefore rest
 ///    on volumes no chart above draws.
 /// 2. **Its colours are not the charts' colours.** Above, eleven `SourceProvenanceCategory` cases

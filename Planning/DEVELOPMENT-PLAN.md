@@ -9965,3 +9965,89 @@ Row L164 of the plan of record from 2026-12-12, built from `v2` at `b47112aa` (#
 **Found.** A small test app has to copy where a view sits in the tree, and not only what it is: the first one put every stack a level down, and counted five lines as doubled that aren't. And two chosen rows showed what one had hidden: SwiftUI marks a chosen row on an iPad only once.
 
 **Records.** The plan: the row's record and decisions 1244 to 1252. EditableContent: three blocks, two ranges and the Amendment-Log's bullet. No manual describes any of this.
+
+## Session 2026-12-22 — L171, the archival data: index version 81, by which a document is filed by where its source note begins, page references in Flows, and the archival files made again (the owner's answers 739, 746, 747, 750, 765, 766, 795 to 798, 810, 814, 817, 822 and 829)
+
+Row L171 of the plan of record from 2026-12-12, built from `v2` at `73aec70f` (#2325), begun on `2965fbad` (#2322), on `claude/l171-archival-data`, in a session and worktree of its own. It held answer 739's points 1 and 5 and five answers beside it, with decisions 906 and 1105, which had waited for a run of the archival files. Nine more answers of 2026-12-22 joined it, four of them faults that this row or L167 found while the index was still open. Shared code. Index version 81. No stored property on a model, no new file in the app or the kit.
+
+**Why.** The bundled archival files dated from October, and three rows had changed what they count since. Before they were made again, once, the owner wanted the faults that change them mended.
+
+**What was wrong, and is mended in the index:**
+- **A document was filed by any archive its source note named** (796). A note opens with where the printed text is and goes on to where copies are, and the rules for the CIA, the Central Foreign Policy File and the National Archives searched all of it. 1,487 documents in 198 volumes were under the wrong archive, 1,038 of them a presidential library's.
+- **Marks of the book's own were kept as source notes** (795): "[Translation.]" and "No. 23." in the volumes for 1906 and earlier, and ten later ones.
+- **Names, lots, boxes and film numbers** (797, 810, 814): stray and missing spaces, lots whose number ran on into other words, boxes of one digit never read, another telegram's film number, a File Identifier that said only "Files", and a lot's name cut at a parenthesis.
+- **A volume's published books were listed as archival collections** (746), **30 chapters were cited by a number that is another document's** (747), **Egypt, Syria and Guinea had no name after 1950** (750), and **a file's letter and number were split from its class** (766), as were some initials (765).
+- **Front matter had one mark for two kinds of page** (822). A historical text is 2 now, for row L170.
+
+**And outside it:** *Flows* left out every reference that gives a page and not a document's number (739); a collection printed under two or three spacings had as many records (739); a page of a collection missed its documents whose notes type the name another way; and 106 of the 123 lots that NARA divides had a part with no access status (817).
+
+**How it was checked before it was built.** For each of 795, 796, 797, 810 and 814 the rows that should move, and where each should go, were listed first, from the volumes and the version 80 index, by a reading made apart from the parser. `check_lists.py` held each step to them, and a listed row that stayed or an unlisted one that moved stopped the work. Twenty-nine faults planted in a mock index were all caught. The full index matched every list the first time.
+
+**The files,** in one run at `065ee71c2` (16:52 to 17:39 UTC): the shared list 3,977 → 3,874 records; usage 264,598 notes in 502 volumes → 263,644 in 478; flows 77,898 references → 161,107, 83,209 of them by page; outside citations 37,602 class references → 47,986; provenance 269,288 notes, 523 volumes and 16 decades → 264,628, 478 and nine; the volumes' sources 2,470 rows → 2,400; the annotations and the page map at 81; the handbook's label table, whose counts come from the usage file; and the series facts, 698 → 883. The resolved edges came out byte for byte the same.
+
+**The words.** Flows' seven texts (798) and the exports' sentence on the notes the app could not read (829), as the owner approved them, each figure counted from the final files. The two manuals, the analysis guide (history 1.63) and the launch kit follow.
+
+**Checks,** each heavy job through `Scripts/heavy.sh`. Every new rule's tests failed first on the code before it, and each guard was shown to fail with its rule taken out. Old and new code over all 264,793 source notes and 471,131 footnotes at each step. Version 81 against 80, table by table: 1,252 rows of `document_cache`, 6,997 of `document_sources`, 438 of `volume_sources` and the footnotes' citations move, each put to an answer, and 18 other tables are the same; no document's text hash moves, so no correction is announced. The parser's evaluation: 5,465 unrecognized notes of 267,663 → 5,367. In development, at the tree of `aba3bb50f`: the kit's build; `swift test`, 6,326 tests in 752 suites; and `build-for-testing`, with no warning but the two known ones. Sixteen tests failed: eleven held a figure or a name that the new files move, three were export proofs, one was a new pin with the wrong dash, and one found a fault of the row's own, in the rule that joins a parted plural (a key of the shared list, read again, lost the space after an initial). At `1566b0e10`, with those mended: five package suites, 4,677 tests, all passing; and 2,782 tests in 328 suites on an iPhone 17 under iOS 27.0, every type in the files this row touches and the app's own suites that read them. Eight failed, in parts that Xcode alone compiles, and are mended at `ba7634fba`, one with a new fixture: it had put source notes in a volume of 1865. The landing set, at `ba7634fba` (tree `937d236c8`), over `v2` at `462e9eba`, from 18:58 to 19:18 UTC on 2026-12-22: the kit's build; `swift test`, 6,327 tests in 752 suites, with no proof rewritten; build-for-testing on an iPhone 17 under iOS 27.0; the whole unit target there, 9,883 tests in 1,252 suites, 9,866 passed and 17 skipped, as before; the Mac build; and the hygiene checks, 7 of 7. No warning but the two known ones. The row's own 171 tests, added or renamed, each ran and passed.
+
+**Found.** Four documents lose their classification chip with their mark, since the index keeps a marking on its source note's row (33 in all have none for that reason). The label table names only the countries that source notes' files cite. Nineteen files stand under two records at one archive, since volumes print their names with a comma, a colon, a hyphen or none, and one of them is drawn twice under one label in two collection networks. A version of `DocumentNoteExtractor` that takes no volume had to become internal, or a caller could have missed answer 795. And one for the next index row: comparing a collection's name with what the notes store, letter for letter, broke when the names were cleaned, and only a count of what each page finds showed it.
+
+**Records.** The plan: the row's record, decisions 1253 to 1280, and L164's Merged line. The generators' runbook: ten entries. The kit's runbook. EditableContent: 8 texts re-keyed, 3 blocks added, 70 ranges and the Amendment-Log's bullet. Three proofs. The web edition's note, on the pull request.
+
+## Session 2026-12-22 — L166, three timing faults in the tests: a test that emptied a map every suite shares, one that measured a screen while it moved, and two settings that belonged to the whole process (#2320)
+
+Row L166 of the plan of record from 2026-12-12 (decision 1131), built from `v2` at `73aec70fb` (#2325) on `claude/l166-test-timing`, in a session and worktree of its own. L147, L152 and L156 had each found one of the three. The orchestrator added two of the same kind, and two items that L161 had found. No index version, no stored property, and nothing a reader sees.
+
+**What was wrong.** Swift Testing runs suites side by side in one process, and the main actor keeps two of them from running at once but not from taking turns.
+- **`bundledMapLoads`** emptied the loaded semantic map and loaded it again. Any suite that looked in between found none. Two tests did the same to the semantic vectors.
+- **The Collocates test** asked for the mode picker's place up to five times, on a screen that kept changing between two. One line of its output held places from two moments.
+- **`AppState`'s two indexing settings** were the process's. One test set the settle to an hour, and a queue in another suite that settled then would have stood for that hour.
+- **The citation style's two tests** each wrote and removed the same key in the app's own settings.
+- **`TwoPaneDocumentTests` and `AuxWindowCloseTests`** need the Research rail, and took whatever an earlier suite had left stored.
+- **The color picker's test** in `RichTextRestingCapTests` asked for the picker once and waited 15 seconds. iOS gives the picker's own process three seconds to start and then drops it, and after that no wait is long enough. On a boot's first run it can take longer, and the test has failed there now and then since October.
+
+**The fix.**
+- **The loaders** load again and keep what they hold until the new load succeeds. The hook for it waits until no load is in flight, since two suites use each. The three resets that emptied a loader are gone.
+- **The Collocates test** reads one snapshot after another until twenty in a row agree, and uses that one throughout. Ten changes of place first are a failure of their own.
+- **The two settings** are each `AppState`'s, at 2 and 15 seconds as before.
+- **The citation style** can be read and written in defaults the caller passes.
+- **The rail** is pinned open by a launch argument.
+- **The color picker's test** asks again, up to five times.
+
+**The defects, shown first** (decision 183), by builds with throwaway switches that put each one back: the plan's record has the table, and the test that guards each one failed. The citation style's two tests have no guard. As they were, run side by side, they read a wrong style in nearly half of 2,000 tries.
+
+**Found out on the way.** The 44 points were the app's, not the test's. The tab shell's banner, 356 points tall at the largest text size, kept being squeezed and growing back, and L152's cap on its text is what stopped it: with the cap out, the screen changed place 45 times in 60 snapshots, and with it none. The runbook had given one run's printed line as another's.
+
+**Checks:** the plan's record. The landing set, at `6d5b71864` over L171's tested head: the unit target, 9,884 tests in 1,252 suites with 17 skipped, one test more than L171's run; `swift test`, 6,327 tests in 752 suites; the Mac build; and the hygiene checks. Nothing failed.
+
+**Records.** The plan: the row's record, decisions 1281 to 1289, L171's Merged line, and a sentence of L164's record corrected. The UI runbook: the Collocates test's entry, `AuxWindowCloseTests`' and `RailAtCompactWidthTests`'.
+
+**Of the same kind, listed and left; found, and left;** and **not run:** the plan's record.
+
+## Session 2026-12-22 — L173, small mends across the app: a sort that can be undone, pages that follow their volume, a search index that can be replaced, the reader's work kept through a rebuild, the book's own marks, the Mac's saves, and a person's Career
+
+Row L173 of the plan of record from 2026-12-12, built from `v2` at `303db546` (#2323) on `claude/l173-three-small-mends`, in its own session and worktree. No index version, no stored property and no setting.
+
+**Why.** The orchestrator's audits of 1.1 and L162's walks had found places where the app did something small and wrong and said nothing: a sort that couldn't be taken back, a page that didn't notice its volume arrive, a *Download* that couldn't work, a save that closed its window as if it had gone through. The larger ones share a cause. The index is a file that can be damaged, and that is written again whole after an update to the app; and nothing had asked what becomes of a reader who meets either.
+
+**What changed.** The record names each file.
+- **A collection** says what *Sort by Date* did, with *Undo*. On iPhone and iPad only *Undo* itself takes a touch there, in Collection settings too.
+- **Citation Lookup** names what it finds. **A document whose volume no catalog lists** says so, with no *Download*.
+- **A document's page, and Volumes & Storage,** notice a volume that arrives while they're open. A corrected document is drawn again where the reader is. A link to another document's footnote comes to the note.
+- **The index** keeps the reader's work through a rebuild, says when it can't be opened and can be replaced, is replaced when it's damaged inside, and gives its room back after a reset.
+- **The book's own marks** ("[Translation.]", "[Enclosure]") are printed as words, on the page and in every export.
+- **The Mac's saves** keep the old file and say why they failed.
+- **A person's Career** says which posts were never taken up, and prints the register's own notes, titles and places as they should read.
+
+**The defects, shown first** (decision 183): the record's *Shows*.
+
+**Found out on the way.**
+- SwiftUI runs one `onChange` at most twice in a frame, and drops a third change. A page that watched for its volume and for the index in one of them never read the index.
+- iOS gives a button the touches that land 12 to 16 points above its words, whatever its style. A unit test that asks a list which row a touch selects can't see it. Only a touch in a running app does.
+- SQLite leaves a smaller index in its log, and copies a log back by itself only past a thousand pages. So *Compact Database* could leave a log as large as the index beside it for as long as the app stayed open.
+- A mark of the book's own and an archive's source note have one tag in the volumes' files. L171 took the rule that tells them apart, and the index and two of the archival files follow it.
+
+**Checks:** the record's. In the landing set, `swift test` ran 6,370 tests and the unit target 10,016, and none failed.
+
+**Records.** The plan: the row's record, decisions 1290 to 1315, and L166's Merged line. EditableContent: 16 blocks added, two retired and 446 ranges moved, with the Amendment-Log's bullet. One proof. Both manuals. The kit's runbook, three sections. The UI suites' index and runbook: `CollectionTemplateStepsTests`' entry.
+
+**Left as they are, and not run:** the record.

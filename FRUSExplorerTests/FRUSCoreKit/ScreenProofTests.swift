@@ -61,6 +61,8 @@ import Testing
 ///         since it gives what the app loaded, and `notProofed` says why; section 6's note under Facets takes no count
 ///   1.6 — 2026-12-22 (row L169, the owner's answer 800): section 9 shows the line under a dimmed Save this search in the
 ///         iPhone's and iPad's menu, which has a string of its own now, and says that the help is the Mac's
+///   1.7 — L173 (the owner's answer 747): the reader's sections 1 and 2 show the sentences for a volume the app's
+///         catalogue doesn't list, where section 1 sent the reader to Browse for one
 @Suite("Screen proofs: the main paths' text under a fixed host")
 struct ScreenProofTests {
 
@@ -682,18 +684,20 @@ struct ScreenProofTests {
             ],
             strings: ScreenProofStrings.strings(in: readerFiles + readerCarriedFiles))
         document.section("1. A document whose volume is not on the device", [
-            "A link, a search result or a collection opens document 42 of frus1961-63v14, and the volume is not downloaded. The sentence names the volume by its short citation, and a volume the app's catalogue doesn't list by its identifier.",
+            "A link, a search result or a collection opens document 42 of frus1961-63v14, and the volume is not downloaded. The sentence names the volume by its short citation. A document in a volume the app's catalogue doesn't list has a sentence of its own, since the app can't download one.",
         ])
         let v14 = try testManifestEntries().first { $0.volumeId == "frus1961-63v14" }
         #expect(v14 != nil, "the catalogue lists frus1961-63v14")
         let v14Name = ReaderCopy.volumeName("frus1961-63v14", entry: v14)
         document.shows(ReaderCopy.volumeMissingDetail(volume: v14Name), "the sentence in place of the document")
-        document.shows(ReaderCopy.volumeMissingDetail(volume: ReaderCopy.volumeName("frus2030v01", entry: nil)),
-                       "the sentence in place of a document in frus2030v01, a volume the app's catalogue doesn't list")
+        document.shows(ReaderCopy.volumeNotListedDetail,
+                       "the sentence in place of a document in a volume the app's catalogue doesn't list")
         document.section("2. A cross-reference into a volume that is not downloaded", [
             "The reader follows a cross-reference to a document in frus1961-63v14, which is not downloaded.",
         ])
         document.shows(ReaderCopy.crossReferenceDownloadMessage(volume: v14Name), "the message")
+        document.shows(ReaderCopy.crossReferenceNotListedMessage(volume: "frus1961-63v99"),
+                       "the message for frus1961-63v99, which the app's catalogue doesn't list")
         document.section("3. A person in the document", [
             "The people the document names, each with the count of indexed documents that mention them.",
         ])

@@ -96,6 +96,26 @@ struct ProvenanceStatementTests {
         #expect(with.count == without.count + 1)
     }
 
+    /// The sentence states counts of a full index (the owner's answer 829), which no file in the app holds. The bundled usage
+    /// index counts nearly the same notes, those of the documents in the volumes' bodies, so its count shows when the
+    /// sentence's has gone stale: an index version that stores source notes another way moves both.
+    @Test("The parse residual's figures agree with each other, and with the notes the bundled usage index counts")
+    func parseResidualFiguresAreCurrent() throws {
+        let text = ProvenanceSource.parseResidualDisclosure
+        let sentence = try #require(text.firstMatch(of: /On (?<day>[A-Z][a-z]+ \d{1,2}, \d{4}), FRUS Explorer counted (?<notes>[\d,]+) notes in the series and could not read (?<unread>[\d,]+) of them, or (?<share>[\d.]+)%\./))
+        let count = { (digits: Substring) in Int(digits.filter(\.isNumber)) }
+        let notes = try #require(count(sentence.notes)), unread = try #require(count(sentence.unread))
+        #expect(String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), Double(unread) / Double(notes) * 100) == sentence.share)
+        let usage = try #require(CollectionUsageIndexStore.shared).coverage.noteCount
+        #expect(abs(notes - usage) * 1_000 < usage, """
+            The export says that FRUS Explorer counted \(notes) source notes, and the bundled usage index counts \(usage). They \
+            differed by fewer than one in a thousand when the sentence was written. Count both of its figures again in a full \
+            index, by the rule in `parseResidualDisclosure`'s comment, and give the day.
+            """)
+        // The two sentences before the count: no volume for 1906 or earlier has a source note, and the notes begin after it.
+        #expect(!SourceNoteParser.volumeCanHaveSourceNotes("frus1906p1") && SourceNoteParser.volumeCanHaveSourceNotes("frus1907p1"))
+    }
+
     /// The two disclosures are independent, so one cannot be read as implying the other.
     @Test("The curated and parse-residual disclosures are independent")
     func disclosuresAreIndependent() {

@@ -199,7 +199,7 @@ public enum SeriesAnalyticsExport {
     /// and how many volumes carry them (row L118, the owner's answer 261).
     ///
     /// The count is the file's own, the volumes whose documents carry source notes, not the series' volumes: the
-    /// earliest are published correspondence and carry none. This line called them "all 523 cataloged volumes of the
+    /// earliest are published correspondence and carry none. This line called them, then 523, "all 523 cataloged volumes of the
     /// series", and a scope's volumes with notes "all 27" (Copy-1's finding 2). Every number on the dashboard comes from
     /// that one file, so the day also tells two plates drawn from different generations apart, which the *Artifact*
     /// line said a second time until L118.

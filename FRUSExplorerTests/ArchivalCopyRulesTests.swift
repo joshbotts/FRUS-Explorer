@@ -65,6 +65,7 @@ import Testing
 ///         and `Analytics/Archival/`), so `sources` names them there
 ///   1.11 — 2026-12-05 (row Copy-1b): Person Analytics' export statement and decade-share caveat moved into
 ///         FRUSCoreKit's `Analytics/Export/PersonAnalyticsExport.swift`, so `sources` names it
+///   1.12 — 2026-12-22 (row L171, the owner's answer 798): what Flows says of a collection with nothing to draw
 @Suite("Archival copy rules (#838)")
 struct ArchivalCopyRulesTests {
 
@@ -324,6 +325,29 @@ struct ArchivalCopyRulesTests {
                 deliberate change, change the ratification in `ArchivalFlowsView.intro` too.
                 """)
         }
+    }
+
+    /// A collection with nothing to draw says which way nothing runs, in the words of the layer the reader chose (the owner's
+    /// answer 798). One sentence served both layers and both directions: it said that no cross-reference ran, of a layer
+    /// that counts none, and that the references' style "postdates 1945".
+    @Test("Each layer and each direction with nothing to draw has a sentence of its own")
+    func nothingToDrawSaysWhichWay() {
+        func sentence(_ layer: ArchivalFlowLayer, _ direction: ArchivalFlowDirection, _ focus: String) -> String {
+            ArchivalFlowsView.noFlowsSentence(layer: layer, direction: direction, focus: focus)
+        }
+        // Four real ones in the file made at index version 81.
+        #expect(sentence(.betweenPrinted, .outgoing, "Henry Kissinger Papers")
+            == "No reference runs from Henry Kissinger Papers to another collection.")
+        #expect(sentence(.betweenPrinted, .incoming, "Fred Ikle Files")
+            == "No reference runs from another collection to Fred Ikle Files.")
+        #expect(sentence(.toUnprinted, .outgoing, "President’s Daily Diary")
+            == "No footnote on a document from President’s Daily Diary names unprinted material in another collection.")
+        #expect(sentence(.toUnprinted, .incoming, "Taylor Papers")
+            == "No footnote on a document from another collection names unprinted material in Taylor Papers.")
+        // A name that ends in an abbreviation's period keeps it inside the sentence, and lends it to the sentence's end.
+        let papers = "Papers of Arthur Schlesinger, Jr."
+        #expect(sentence(.betweenPrinted, .outgoing, papers) == "No reference runs from Papers of Arthur Schlesinger, Jr. to another collection.")
+        #expect(sentence(.betweenPrinted, .incoming, papers) == "No reference runs from another collection to Papers of Arthur Schlesinger, Jr.")
     }
 
     /// `Count by` is a Menu chip, never a segmented control.

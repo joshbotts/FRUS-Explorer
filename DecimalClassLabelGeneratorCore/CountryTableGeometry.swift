@@ -44,6 +44,9 @@ import PDFKit
 ///
 /// Version history:
 ///   1.0 — #1256: initial implementation
+///   1.1 — 2026-12-22 (L171, decision 1157): a code printed with an asterisk is read as its code. The table marks three so,
+///         each pointing at its row's note: Egypt's `74*` and Syria's `83*` (*\*See 86b.*, the United Arab Republic) and the
+///         Republic of Guinea's `70b*`, all from 1950 on
 enum CountryTableGeometry {
 
     /// One line of the table, with the geometry that places it.
@@ -144,8 +147,12 @@ enum CountryTableGeometry {
                     case 1, 2, 3:
                         // A cell holds one code. Where the scan welds two, the first is this
                         // column's and the rest belong to columns the loop reaches on their own.
-                        guard let token = line.text.split(separator: " ").first.map(String.init),
-                              isCode(token) else { continue }
+                        guard let printed = line.text.split(separator: " ").first.map(String.init)
+                        else { continue }
+                        // An asterisk points at the row's note and is no part of the code. Taken for one, it left Egypt and
+                        // Syria without their codes after 1950, and Guinea's row, which has no other, with none to open it.
+                        let token = printed.hasSuffix("*") ? String(printed.dropLast()) : printed
+                        guard isCode(token) else { continue }
                         codes[line.column - 1] = token
                         sawCode = true
                     default:

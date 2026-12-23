@@ -80,6 +80,11 @@ import SwiftData
 ///   1.16 — L165 (the owner's answer 742): every citation cites `entryAsRead`, which carries the dateline and the note
 ///          flag as well, so BibTeX, RIS, Zotero and a Chicago or Turabian note say the same whichever way the
 ///          document was opened; `printedDateline`
+///   1.17 — L171 (the owner's answer 747): a chapter opened as a page of its own has no document number
+///   1.18 — L173: `redrawAsClassified()`, which both pages call once the reader has corrected the document's type or
+///          taken the correction back; `load`, which they called, does nothing for a document already drawn
+///   1.19 — L173: `sourceNote` is asked for by `SourceNoteParser.sourceNote(_:inVolume:)`, so words of the book's own,
+///          such as "[Translation.]", are no document's source
 @Observable
 @MainActor
 public final class DocumentViewModel {
@@ -98,7 +103,8 @@ public final class DocumentViewModel {
     public var documentTitle: String?
 
     /// Canonical document number resolved from the parsed document (the div's `@n` — the
-    /// history.state.gov document number — falling back to the `<head>` leading number).
+    /// history.state.gov document number — falling back to the `<head>` leading number), or `nil`
+    /// for a section of the volume, which has none (`IndexingPipeline.documentNumber(of:)`).
     /// Set during `load`.
     ///
     /// Used by `formattedCitation` in preference to `entry.documentNumber`, which is `nil`
@@ -247,8 +253,8 @@ public final class DocumentViewModel {
     }
 
     /// The document as every citation this view model builds cites it — Copy Citation, its share
-    /// message, BibTeX, RIS and Zotero: the parsed number (`resolvedDocumentNumber`), else the
-    /// entry's, through `CitableDocumentNumber.resolve` (#1491). So a document printed without a
+    /// message, BibTeX, RIS and Zotero: the parsed number (`resolvedDocumentNumber`), or the entry's until
+    /// the document is read, through `CitableDocumentNumber.resolve` (#1491). So a document printed without a
     /// number is cited with none, as every export cites it, rather than with the editors'
     /// bracketed description as its number; and the four routes agree, where BibTeX, RIS and
     /// Zotero read the entry's number alone and dropped it for a document opened without one.
@@ -398,6 +404,10 @@ public final class DocumentViewModel {
         await Task.detached(priority: .utility) { TEIPublicationYear.read(from: url) }.value
     }
 
+    /// What the volume's file holds of the document, and the lookups it's drawn with: what ``redrawAsClassified()``
+    /// draws again. Set by `load`.
+    @ObservationIgnored private var parsed: (ast: FRUSDocumentAST, lookups: ReaderLookups)?
+
     // MARK: - Dependencies
 
     public let entry: DocumentBrowserEntry
@@ -416,7 +426,7 @@ public final class DocumentViewModel {
 
     /// The classification the document renders under — the override when one exists, else
     /// the parse. The header badge reads THIS, not the in-flight entry flag (which defaults
-    /// `false` at many construction sites). Set by `load`.
+    /// `false` at many construction sites). Set by `load`, and by ``redrawAsClassified()``.
     public private(set) var effectiveIsEditorialNote: Bool?
     /// Person mention store for "Find all mentions" feature. Optional — `nil` if the
     /// database could not be opened at boot or in test contexts that don't need it.
@@ -497,7 +507,7 @@ public final class DocumentViewModel {
                 terms = sqlTerms
             }
 
-            guard var ast = try await astResult else {
+            guard let ast = try await astResult else {
                 // L133: the copy has no such document. The Office may have published it since the copy was downloaded.
                 copyOutcome = await DocumentCopyCheck.outcome(
                     documentId: entry.documentId, volumeId: entry.volumeId, inCopy: .absent,
@@ -524,73 +534,15 @@ public final class DocumentViewModel {
             // L165: the dateline as the index stores it, for the same reason.
             printedDateline = IndexingPipeline.extractDateline(from: ast.nodes)
 
-            // #279 / W-4 (owner decision: the override restyles the body, not only the
-            // metadata). The parse's own shape is recorded first — it is the restore value
-            // and the "FRUS tags this as…" line — then the EFFECTIVE classification (the
-            // index column, which the override replay keeps current) reshapes the AST:
-            // unwrap the editorial-note container for an overridden-to-document, wrap the
-            // body for an overridden-to-note. Idempotent when nothing is overridden.
-            parsedIsEditorialNote = ast.isShapedAsEditorialNote
-            if let lookup = effectiveClassificationLookup,
-               let effective = await lookup(entry.volumeId, entry.documentId) {
-                effectiveIsEditorialNote = effective
-                ast = ast.applyingClassificationOverride(isEditorialNote: effective)
-            } else {
-                effectiveIsEditorialNote = ast.isShapedAsEditorialNote
-            }
-
             // Build lookup tables (FRUSCoreKit's `ReaderLookups`, which the web edition's reader
             // builds them with too)
             let lookups = ReaderLookups(persons: persons, terms: terms)
             personsByRef = lookups.personsByRef
             termsByRef   = lookups.termsByRef
 
-            // Extract document title from the first <head> element — through the INDEX's own
-            // extractor, not a second walk (#888). This derivation used `plainText`, which
-            // includes head-nested notes, so every 1955+ document's navigation title ran
-            // straight on into its archival source note ("…Embassy in the Soviet Union
-            // Source: Department of State, Central Foreign Policy File…") while the stored
-            // header — measured over all 316,839 rows of the live index — was already clean.
-            // One definition: `extractHeader` excludes footnote subtrees at any depth, and a
-            // title here is now the same string the index would store.
-            //
-            // Resolve the canonical document number from the parsed document (the div's
-            // `@n` — the history.state.gov number — with the head-text heuristic as
-            // fallback) so the citation carries it regardless of how this document was
-            // opened (a cross-reference tap, say, builds the entry without it).
-            resolvedDocumentNumber = ast.printedNumber
-                ?? IndexingPipeline.extractDocumentNumber(from: ast.nodes)
-            // Named by the same rule as every list (#1372): an editorial note whose printed head
-            // only says *Editorial Note* — 2,560 of them — is titled *Editorial Note 2*, so the
-            // title agrees with the row the reader tapped. Anything else keeps its printed head,
-            // and a document with no head keeps the title it was opened with.
-            let extracted = IndexingPipeline.extractHeader(from: ast.nodes)
-            printedHeading = extracted.isEmpty ? nil : extracted
-            let isEditorialNote: Bool = {
-                if case .editorialNote? = ast.nodes.first { return true }
-                return false
-            }()
-            if !extracted.isEmpty || isEditorialNote {
-                documentTitle = DocumentDisplayTitle.text(
-                    .init(header: extracted.isEmpty ? nil : extracted,
-                          documentNumber: resolvedDocumentNumber,
-                          isEditorialNote: isEditorialNote),
-                    documentId: entry.documentId)
-            }
-
-            // Store plain text for summarization before converting to render model
-            documentPlainText = SummarizationService.documentText(from: ast.nodes)
-
-            // Extract source note for Source Explorer
-            sourceNote = extractSourceNote(from: ast.nodes)
-
-            // Convert AST → render model with the reader's lookups (FRUSCoreKit's
-            // `ASTToRenderNodeConverter.init(readerOf:lookups:brokenRefs:)`): persons and terms by
-            // ref, `<abbr>` text against the glossary by term name, and dead cross-references
-            // degraded (issue #240) through the bundled broken-refs index.
-            var converter = ASTToRenderNodeConverter(readerOf: entry.volumeId, lookups: lookups,
-                                                     brokenRefs: BrokenRefsIndexStore.shared)
-            renderModel = converter.convert(ast)
+            // L173: kept, so that a correction of the document's type can draw it again without reading it again.
+            parsed = (ast, lookups)
+            await draw(ast, with: lookups)
 
             #if DEBUG
             print("[DocumentView] Loaded \(entry.volumeId)/\(entry.documentId) " +
@@ -603,6 +555,87 @@ public final class DocumentViewModel {
             #endif
         }
         isLoading = false
+    }
+
+    /// Draws the document again under the type it has now, once the reader has corrected it or taken the correction back
+    /// (#279 / W-4, L173): the body's shape, the page's badge, and the title and citations that name a note as one.
+    ///
+    /// From the parse that `load` kept, so the page stays up while it's done, nothing is read again and nothing can
+    /// fail. Until L173 both pages called `load` for this, which returns at once for a document already drawn. The
+    /// Research rail and the index had the new type, and the page kept the old one until the document was opened again.
+    ///
+    /// Does nothing before the document is drawn: the load under way asks for its type itself.
+    public func redrawAsClassified() async {
+        guard renderModel != nil, let parsed else { return }
+        await draw(parsed.ast, with: parsed.lookups)
+    }
+
+    /// Draws `parse` under the document's type, and sets what the page and its citations read from it. `load` draws
+    /// what it has parsed through this, and ``redrawAsClassified()`` draws the same parse again.
+    private func draw(_ parse: FRUSDocumentAST, with lookups: ReaderLookups) async {
+        var ast = parse
+
+        // #279 / W-4 (owner decision: the override restyles the body, not only the
+        // metadata). The parse's own shape is recorded first — it is the restore value
+        // and the "FRUS tags this as…" line — then the EFFECTIVE classification (the
+        // index column, which the override replay keeps current) reshapes the AST:
+        // unwrap the editorial-note container for an overridden-to-document, wrap the
+        // body for an overridden-to-note. Idempotent when nothing is overridden.
+        parsedIsEditorialNote = ast.isShapedAsEditorialNote
+        if let lookup = effectiveClassificationLookup,
+           let effective = await lookup(entry.volumeId, entry.documentId) {
+            effectiveIsEditorialNote = effective
+            ast = ast.applyingClassificationOverride(isEditorialNote: effective)
+        } else {
+            effectiveIsEditorialNote = ast.isShapedAsEditorialNote
+        }
+
+        // Extract document title from the first <head> element — through the INDEX's own
+        // extractor, not a second walk (#888). This derivation used `plainText`, which
+        // includes head-nested notes, so every 1955+ document's navigation title ran
+        // straight on into its archival source note ("…Embassy in the Soviet Union
+        // Source: Department of State, Central Foreign Policy File…") while the stored
+        // header — measured over all 316,839 rows of the live index — was already clean.
+        // One definition: `extractHeader` excludes footnote subtrees at any depth, and a
+        // title here is now the same string the index would store.
+        //
+        // Resolve the canonical document number from the parsed document (the div's
+        // `@n` — the history.state.gov number — with the head-text heuristic as
+        // fallback) so the citation carries it regardless of how this document was
+        // opened (a cross-reference tap, say, builds the entry without it). A chapter opened
+        // as a page of its own has none, whatever number opens its heading (row L171).
+        resolvedDocumentNumber = IndexingPipeline.documentNumber(of: ast)
+        // Named by the same rule as every list (#1372): an editorial note whose printed head
+        // only says *Editorial Note* — 2,560 of them — is titled *Editorial Note 2*, so the
+        // title agrees with the row the reader tapped. Anything else keeps its printed head,
+        // and a document with no head keeps the title it was opened with.
+        let extracted = IndexingPipeline.extractHeader(from: ast.nodes)
+        printedHeading = extracted.isEmpty ? nil : extracted
+        let isEditorialNote: Bool = {
+            if case .editorialNote? = ast.nodes.first { return true }
+            return false
+        }()
+        if !extracted.isEmpty || isEditorialNote {
+            documentTitle = DocumentDisplayTitle.text(
+                .init(header: extracted.isEmpty ? nil : extracted,
+                      documentNumber: resolvedDocumentNumber,
+                      isEditorialNote: isEditorialNote),
+                documentId: entry.documentId)
+        }
+
+        // Store plain text for summarization before converting to render model
+        documentPlainText = SummarizationService.documentText(from: ast.nodes)
+
+        // The note Source Explorer reads, where it says where the document is kept (the owner's answer 795).
+        sourceNote = SourceNoteParser.sourceNote(extractSourceNote(from: ast.nodes), inVolume: entry.volumeId)
+
+        // Convert AST → render model with the reader's lookups (FRUSCoreKit's
+        // `ASTToRenderNodeConverter.init(readerOf:lookups:brokenRefs:)`): persons and terms by
+        // ref, `<abbr>` text against the glossary by term name, and dead cross-references
+        // degraded (issue #240) through the bundled broken-refs index.
+        var converter = ASTToRenderNodeConverter(readerOf: entry.volumeId, lookups: lookups,
+                                                 brokenRefs: BrokenRefsIndexStore.shared)
+        renderModel = converter.convert(ast)
     }
 
     // MARK: - The Document as Read
@@ -624,7 +657,8 @@ public final class DocumentViewModel {
     /// own way.
     var entryAsRead: DocumentBrowserEntry {
         guard renderModel != nil else { return entry }
-        let number = resolvedDocumentNumber ?? entry.documentNumber
+        // The parse's number alone: a window that 1.1 left open on a chapter still passes the chapter's (row L171).
+        let number = resolvedDocumentNumber
         let passed = number != nil ? nil
             : ReadingHistoryTitle.documentTitle(stored: entry.header, volumeTitle: volumeEntry?.title,
                                                 volumeId: entry.volumeId, documentId: entry.documentId)
@@ -661,12 +695,11 @@ public final class DocumentViewModel {
     /// **The fallback passes through the display rule** (``ReadingHistoryTitle``), so a header
     /// that only names the volume (`volumeEntry`'s manifest title) or only the visit's own
     /// `volumeId · documentId` pair is not stored, and the visit reads by its identifiers. Both
-    /// reach this line in practice. `MacDocumentView` records a visit whatever the load's outcome,
-    /// so a `frusexplorer://` link, a Handoff or a History reopen into a volume that is not on the
-    /// Mac arrives with no parsed title and — for a link — the volume's title as its header. And
-    /// the History list reopens an untitled visit with the identifier pair it drew as its header,
-    /// which a headless document (either platform) or a failed Mac load would otherwise store as
-    /// a title that the row then draws twice.
+    /// reach this line for a document with no head: a `frusexplorer://` link opens it with the
+    /// volume's title as its header, and the History list reopens an untitled visit with the
+    /// identifier pair it drew, which would otherwise be stored as a title that the row then draws
+    /// twice. Until L173 the Mac recorded a visit whatever the load's outcome, so a link, a Handoff
+    /// or a History reopen into a volume that wasn't on the Mac brought them here too.
     var readingHistoryTitle: String? {
         if let documentTitle, !documentTitle.isEmpty { return documentTitle }
         return ReadingHistoryTitle.documentTitle(stored: entry.header,
@@ -676,8 +709,8 @@ public final class DocumentViewModel {
     }
 
     /// Inserts a `ReadingHistoryEntry` into the SwiftData context.
-    /// Call this once after the load, passing the active project ID — iOS calls it only after a
-    /// successful one, macOS after every attempt. The entry's `displayTitle` is
+    /// Call this once, after a load that read the document, passing the active project ID. Both
+    /// platforms do: until L173 the Mac called it after every attempt. The entry's `displayTitle` is
     /// ``readingHistoryTitle`` — the parsed title, not the opener's header (#1361), and never a
     /// header that only names the volume or the identifier pair.
     ///

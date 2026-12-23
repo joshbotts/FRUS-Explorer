@@ -350,17 +350,17 @@ extension FeatureInfoButton where Footer == EmptyView {
                                    defaultValue: "Documents counts how many published documents came out of a collection. Volumes counts how many volumes drew on it at all. Unprinted pointers counts something else entirely: editorial footnotes pointing at material there that FRUS did not print. The first two measure where FRUS historians found the documents they printed; the third measures where they sent readers to learn more. They are never added together because they measure different things. Switching the count changes the order and, especially for unprinted pointers, changes which collections appear at all — a thousand collections that supplied documents have no editorial footnotes pointing to unpublished documents, and about a hundred and ninety collections appear only under such footnotes, having supplied no printed document. A collection named only in a volume’s front matter has volumes but no documents.")),
                 FeatureInfoItem(
                     title: String(localized: "archival.info.umbrella.title", defaultValue: "Why Central Files is hidden"),
-                    detail: String(localized: "archival.info.umbrella.detail.v3",
-                                   defaultValue: "The State Department’s Central Files are cited by 158 volumes and supply more than eighteen thousand documents. That is over twice the next-largest collection, and its bar would flatten every other one. So it is hidden by default, and the chart states what it withheld. Turn the chip off to see it. The era-specific Central Files records are never hidden. Those records — Central Files 1964–66, 1967–69 and 1970–73 — are the Subject-Numeric File’s blocks of years, as the editors of later volumes cited them at the National Archives. Your Library counts the same citations under the Subject-Numeric File instead of listing them as collections.")),
+                    detail: String(localized: "archival.info.umbrella.detail.v4",
+                                   defaultValue: "The State Department’s Central Files are cited by 157 volumes and supply more than eighteen thousand documents. That is over twice the next-largest collection, and its bar would flatten every other one. So it is hidden by default, and the chart states what it withheld. Turn the chip off to see it. The era-specific Central Files records are never hidden. Those records — Central Files 1964–66, 1967–69 and 1970–73 — are the Subject-Numeric File’s blocks of years, as the editors of later volumes cited them at the National Archives. Your Library counts the same citations under the Subject-Numeric File instead of listing them as collections.")),
                 FeatureInfoItem(
                     title: String(localized: "archival.info.flows.title", defaultValue: "A flow is an editor’s footnote, not an archive’s"),
                     // R-3: the "N of M volumes" sentence is gone from here. It duplicated, with
                     // hardcoded numbers, the LIVE line the Flows chart prints from
-                    // `ArchivalFlowsData.volumesWithEdges` / `volumesScanned` — which is exactly
+                    // `ArchivalFlowsData.volumesBetweenCollections` / `volumesScanned` — which is exactly
                     // the split #838 made: a `FeatureInfoItem` is a static string and cannot hold
                     // a live value, so the why stays here and the how-many stays on the chart.
-                    detail: String(localized: "archival.info.flows.detail.v2",
-                                   defaultValue: "About 95% of the references behind Flows are footnotes. A linking ribbon means the editors annotated material from one collection with a reference directed toward material from another. It does not mean the two archives cite each other. Coverage is uneven because the cross-reference style this data comes from postdates 1945. Most volumes carry none, and the chart states how many do.")),
+                    detail: String(localized: "archival.info.flows.detail.v3",
+                                   defaultValue: "About 95% of the references behind Flows are footnotes. A linking ribbon means the editors annotated material from one collection with a reference directed toward material from another. It does not mean the two archives cite each other. Coverage is uneven: most volumes that cover the years before 1945 have no reference from one collection to another, because their source notes name no collection. The chart states how many volumes have one.")),
                 // #838(1): the STATIC half of the Flows caveats, moved off the page. The
                 // sentences that carry live values — the citation counts, the era span, the Ibid.
                 // and footnote shares, the coverage counts — stay on the chart as conditional
@@ -380,8 +380,8 @@ extension FeatureInfoButton where Footer == EmptyView {
                 FeatureInfoItem(
                     title: String(localized: "archival.info.flows.mixed.title",
                                   defaultValue: "Citations that cross filing systems are counted in neither diagram"),
-                    detail: String(localized: "archival.info.flows.mixed.detail",
-                                   defaultValue: "Some footnotes cross between the two filing systems — a document filed in a lot file or a presidential library pointing to a central-file number, or the reverse. There are about 1,900 of these across the series, and they are not spread evenly: a third of them come from two situations, the 1945 Potsdam volumes moving between Truman’s presidential file and the wartime file, and one 1952–54 conference volume moving between its lot file and its conference file. They are counted in neither diagram.")),
+                    detail: String(localized: "archival.info.flows.mixed.detail.v2",
+                                   defaultValue: "Some references cross between the two filing systems: from a document in a lot file or a presidential library to one with a central-file number, or the reverse. There are about 9,000 of these across the series. They are counted in neither diagram.")),
                 FeatureInfoItem(
                     title: String(localized: "archival.info.flows.browse.title",
                                   defaultValue: "You cannot browse these citations"),

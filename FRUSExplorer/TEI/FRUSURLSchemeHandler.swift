@@ -69,6 +69,7 @@ import WebKit
 ///   1.10 — Session 2026-10-23 (FRUS Explorer Light, S12c): `WholeVolumeLink` and `PageLink` moved into
 ///          FRUSCoreKit's `FRUSURLScheme.swift`, unchanged but public and `Sendable`, so the web edition sends
 ///          a page link where both readers do; `FollowedPageLink`, whose notice is a localized string, stays here
+///   1.11 — L173: `register(model:)` reads the links inside words of the book's own (`.printedMark`)
 final class FRUSURLSchemeHandler: NSObject, WKURLSchemeHandler, @unchecked Sendable {
 
     // MARK: - Callbacks
@@ -331,7 +332,7 @@ final class FRUSURLSchemeHandler: NSObject, WKURLSchemeHandler, @unchecked Senda
                  .boldText(let cs), .italicText(let cs), .smallCapsText(let cs),
                  .underlineText(let cs), .termText(let cs), .suppliedText(let cs),
                  .sicText(let cs), .corrText(let cs), .editorialNoteBlock(let cs),
-                 .titlePageBlock(let cs), .attachmentHeading(let cs):
+                 .titlePageBlock(let cs), .attachmentHeading(let cs), .printedMark(let cs):
                 scan(nodes: cs, persons: &persons, gloss: &gloss, broken: &broken)
 
             case .crossRefLink(_, _, let brokenInfo, _, let cs):

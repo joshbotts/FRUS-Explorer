@@ -80,7 +80,8 @@ pipeline had attached and the volume was indexed before either test looked, and 
 own premise, on `v2` @ `af64ceae` as on a branch. Now `FRUS_UI_TEST_HOLD_PIPELINE=1` and
 `FRUS_UI_TEST_FINISH_SEEDED_DOWNLOAD_ON_SIGNAL=1` hold each seam until the test posts a Darwin
 notification (`notify_post`, which crosses from the runner to the app in one simulator), and each
-test posts it once it has seen "Search Index Unavailable" or "Index Required". `BrowseSeamSignalTests`
+test posts it once it has seen "Preparing your index…" ("Search Index Unavailable" until L173) or "Index
+Required". `BrowseSeamSignalTests`
 (unit target) holds the names the two sides share. **Give the suite 600 seconds a test on the
 iPhone, not 300, and 1,500 on the iPad:**
 `testLevelStateSurvivesBackOnPushPath`, the phone's control, took 368 and 358 seconds in two runs
@@ -341,8 +342,9 @@ from Research at full width and turns the rail on there if it is off, so that th
 read as stored, never pinned by a launch argument, since an argument-domain default cannot be overwritten and would hide
 the very write it guards against. Then Project Home ▸ Recently Read opens the same document in the sheet, where the
 toggle must read off with no rail shown; a tap opens the rail as a sheet, with its tiles; a swipe closes it; and back at
-full width the document must show its rail column again. **It leaves the simulator's stored rail setting on**, which
-`AuxWindowCloseTests`' rail cases and `TwoPaneDocumentTests` need (their entry above). An iPhone skips it. **Whether the
+full width the document must show its rail column again. **It leaves the simulator's stored rail setting on.**
+`AuxWindowCloseTests` and `TwoPaneDocumentTests`, which need the rail, have pinned it open for themselves since L166
+(`AuxWindowCloseTests`' entry below). An iPhone skips it. **Whether the
 toggle reads on is not asked**: on the code before L19 XCUI read the toggle unselected while it was drawn on, tinted, in
 the run's own screenshot, so an `isSelected` check there could not fail; the tap is the guard. **Measured on L19's
 code:** passed on the iPad Pro 13-inch (M5), iOS 27.0 (191 s, with the binding below; 149 s before it). **On the code
@@ -799,13 +801,18 @@ Windowed Apps: 14 cases in two runs, none skipped. **Run it under 27.2** (#2253)
 cases but the relaunch ones to the abort under 27.0 (`9AB3A0C9`), six just after a Done, and the same 11 passed under
 27.2 in Windowed Apps (`6F46E6FA`).
 
-**Its four rail cases need the Research rail open, and so does `TwoPaneDocumentTests`** (found in
-A12, 2026-10-20). The rail's state is a persisted preference: on a simulator whose app holds
-`frus.document.researchPanel.visible = false`, as the iPad Pro 13-inch (M5) under iOS 27.0
-(`9AB3A0C9`) did that day, every document opens without it, and those tests fail once their walk
-reaches the document ("The document opened without its Research rail…", "The Research rail is not
-present…"). The key is in the app container's `Library/Preferences/bottsywattsy.FRUS-Explorer.plist`,
-which `simctl spawn … defaults` does not reach; the finding was the 2026-10-14 plan of record's §6g, and the plan of record from 2026-10-21 carries it in §5 (P2, test infrastructure).
+**Its four rail cases need the Research rail open, and so does `TwoPaneDocumentTests`, so both suites
+launch with it pinned open** (found in A12, 2026-10-20; pinned in L166, 2026-12-22, #2320), by the
+launch argument `-frus.document.researchPanel.visible YES`, as `BrowseRootSelectionTests` does. The
+rail's state is a persisted preference, and until then what an earlier suite left stored decided these
+tests: on a simulator whose app held `false`, as the iPad Pro 13-inch (M5) under iOS 27.0 (`9AB3A0C9`)
+did that day, every document opened without the rail, and they failed once their walk reached the
+document ("The document opened without its Research rail…", "The Research rail is not present…").
+Measured on L166's iPad Pro 13-inch (M5) under iOS 27.2 with `false` stored: without the argument both
+tests tried failed in those words; with it 6 of 6 passed, and `false` was still stored after. The
+argument outranks the stored value and hides the app's own writes to it, so a suite that tests the
+toggle can't use it (`RailAtCompactWidthTests`). The key is in the app container's
+`Library/Preferences/bottsywattsy.FRUS-Explorer.plist`, which `simctl spawn … defaults` does not reach.
 
 ```bash
 xcodebuild test \
@@ -1369,6 +1376,13 @@ VoiceOver reads it, its label then its value**: under iOS 27 a form's menu picke
 "Footnotes, Off", with an empty value. The first run waited on the value alone and failed at "Footnotes did not take
 Off" while its screen recording showed the picker at *Off*. **Measured on L44's code, iOS 27.0:** on the iPhone 17, on `8dea5088`, 2 passed (149 and 218 s), and the section's sheet passed alone (274 s) once its picker was read as VoiceOver reads it; on the final code, `cb1b9beb`, 3 passed (251, 150 and 223 s); on the iPad Pro 13-inch (M5), on `687350ab` before the replay onto L49, 3 passed (260, 143 and 223 s), the picker reading "Footnotes, Off" as its label.
 On the code before L44 each test fails at its first step row, which does not exist.
+Since L173 the first test also touches the line's sentence, on its last line, 11 points above *Undo*'s words, and requires the
+line and the template to stay. **On the code before L173** the touch put the template back, since a button with no style of
+its own answers for its whole row in a list; and with `.borderless` alone it did so still, since iOS gives a button the touches that
+land near it. **Measured on 2026-12-23, this test alone:** on the iPhone 17 (iOS 27.0) it failed at that touch on `b47112aa`,
+before L173, and with `.borderless` alone, and passed on L173's code (22 s); on the iPad Pro 13-inch (M5) (iOS 27.2) it failed
+with `.borderless` alone and passed on L173's code (25 s). With `.borderless` alone, on the iPhone, a touch straight above the
+words pressed *Undo* from 12 points away and not from 16.
 
 **`CollectionInspectorSwitchNamesTests` (L44, #2006, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an
 iPad, and nothing skips.** The seeded export collection's `d1` holds the project seeder's note and, with
@@ -2352,7 +2366,7 @@ Measured on 2026-10-10 under iOS 27.0, with the commands in the menu: **iPhone 1
 
 **Since L152 (2026-12-18) it measures the banner a reader with iCloud off sees.** A UI test's store opens without iCloud, so the tab shell drew *Local Only*, and every figure above measured that banner. With no account on the device, or iCloud off for the app, CloudKit reports the account unavailable, and the banner is *iCloud Account Issue*, which is taller from AX1 up: 375 points wide, it is 135.5, 227.5 and 356 pt tall at AX1, AX3 and AX5, where *Local Only* is 104.5, 184.5 and 240 (`SyncStatusBannerTextSizeTests`, at `1147f016`). The suite launches with `FRUS_UI_TEST_ICLOUD_OFF=1` (`UITestLaunch.iCloudOffEnvironment`), which in a DEBUG build has `AppState.iCloudStatusSummary` report no account, and fails when the banner it measured reads otherwise (`UITestLaunch.assertICloudOffBanner`). **The control** (`1147f016`, the switch with the banner as `v2` drew it; run g1, L152's iPhone SE (3rd generation) (`CB51E2EB…`) under iOS 27.0): 6 tests, 1 failed, at AX5, "The More menu has no Select Results". From the first result's top to the banner's head there were 215, 138, 102 and 36 pt at L, XXXL, AX1 and AX3. **With the banner's text held at AX1** (L152's fix, `862bdb85`, run g2, iOS 27.0): **iPhone SE (`CB51E2EB…`): 6 tests, 6 passed; iPhone 17 (`7EF2B86D…`): 6 tests, 6 passed.** There were 215, 138, 102, 82 and 36 pt on the SE at L, XXXL, AX1, AX3 and AX5, and 381, 303, 220, 165 and 119 on the iPhone 17. At AX5 on the SE only the top edge of the first result shows: given room, the rows above the list take their full height first.
 
-**Its Collocates test reads the mode picker's frame more than once, and the frame can move between the reads** (L152, offered as a finding). At `0ca1df3e`, with the account's banner forced by a throwaway switch (run m3, the SE under iOS 27.0), it failed: its comparison read the picker's top as 116 against the field's foot at 143.5, and its own message, which reads the frame again, gave 160. In g1 it passed, its printed line reading the picker from y 116 to 191 and More from 205 to 197, which can only be reads from two moments. In g2 the picker read 160 to 191 on the SE and 202 to 233 on the iPhone 17, under feet at 144 and 186, and it passed on both. So run this test again before reading a failure of it alone as a guard. L152 left it as it was.
+**Its Collocates test reads one snapshot, taken once the screen is at rest** (since L166, 2026-12-22, #2320). It reads the search field, the mode picker, More and Rank by from one snapshot after another until twenty in a row agree, and compares, prints and reports from that one. When the four change place ten times first, or don't agree in 30 seconds, it fails and gives the last two places they were in. Until then it asked for each frame on its own, about 50 ms apart, and in L152's run m3 (the SE under iOS 27.0, before the banner was capped) the column kept changing between two places 44 points apart: the comparison read the picker's top as 116 against the field's foot at 143.5, and the message gave 160. That run's printed line was picker y 116 to 191 and More 205 to 197, which can only be reads from two moments. Run g1, on the same app, passed. On L166's code, under iOS 27.0, the screen never moved: 10 of 10 on the SE (picker y 160 to 191, under a field that ends at 144) and 2 of 2 on the iPhone 17 (202 to 233, and 186). With L152's cap taken off the banner it kept changing between the two places again, and the test failed 9 times in 10: six at the Examine menu, which shuts or is missed while the column moves, and three on what it read. The tenth time the column came to rest in the right place. So this test doesn't guard the cap; `SyncStatusBannerTextSizeTests` does.
 ```bash
 xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone SE (3rd generation),OS=27.0" \

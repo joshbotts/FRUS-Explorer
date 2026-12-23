@@ -151,9 +151,9 @@ private struct HeatCell: Identifiable, Equatable {
 /// no scope analyzes the whole graph, exactly as before.
 ///
 /// ## No-index degradation
-/// When `appState.crossReferenceStore` is `nil` (index unavailable), a `ContentUnavailableView`
-/// placeholder is shown instead — mirroring how `AnalyticsView` handles a `nil`
-/// `analyticsService` and `PersonAnalyticsView` a `nil` `personMentionStore`.
+/// When `appState.crossReferenceStore` is `nil`, it says that the app is starting, or that its
+/// search index would not open, as `AnalyticsView` does of a `nil` `analyticsService` and
+/// `PersonAnalyticsView` of a `nil` `personMentionStore`.
 ///
 /// ## Platform placement
 /// - **macOS**: standalone `frus.crossRefAnalytics` Window.
@@ -193,6 +193,8 @@ private struct HeatCell: Identifiable, Equatable {
 ///          screen holds
 /// What keys a Cross-Reference Analytics window (UI review F-11, CW-9e).
 ///   1.10 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.11 — L173 (the owner's answer 799): with no index it says that the app is starting or that the index would not
+///          open, and no longer asks for a volume to be indexed
 ///
 /// ## An empty marker, deliberately — and the assessment that chose it
 /// This surface takes no parameters, so a window value carries no information and every value is
@@ -296,7 +298,7 @@ struct CrossReferenceAnalyticsView: View {
         NavigationStack {
             Group {
                 if appState.crossReferenceStore == nil {
-                    unavailablePlaceholder
+                    BootPlaceholderView().givesWayToIndexFailure(in: appState)
                 } else {
                     VStack(spacing: 0) {
                         scopeBar
@@ -1347,18 +1349,6 @@ struct CrossReferenceAnalyticsView: View {
             String(localized: "crossRefAnalytics.section.empty.title", defaultValue: "No Data"),
             systemImage: "point.3.connected.trianglepath.dotted",
             description: Text(text)
-        )
-    }
-
-    // MARK: - Placeholder
-
-    private var unavailablePlaceholder: some View {
-        ContentUnavailableView(
-            String(localized: "crossRefAnalytics.unavailable.title", defaultValue: "Cross-Reference Analytics Unavailable"),
-            systemImage: "point.3.connected.trianglepath.dotted",
-            description: Text(String(
-                localized: "crossRefAnalytics.unavailable.detail",
-                defaultValue: "The search index is not available. Index at least one volume to build the citation network."))
         )
     }
 

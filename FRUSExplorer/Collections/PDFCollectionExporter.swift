@@ -201,7 +201,9 @@ import ImageIO
 ///          The file carries an outline (#2108), which Preview lists in its sidebar: the contents rows, a document
 ///          nested under the section before it and a deeper section under a shallower one, each leading to the page
 ///          its row does (`outline(rows:pages:title:)`)
-///   1.36 — L172 (the owner's answer 739): a highlight's color is drawn behind its own words, where it was drawn a margin
+///   1.36 — L173: words of the book's own that a volume's file tags as a source note (`.printedMark`) are a paragraph of
+///          the text, where each was a note at the document's end or the *Source:* line
+///   1.37 — L172 (the owner's answer 739): a highlight's color is drawn behind its own words, where it was drawn a margin
 ///          to their left and a margin and 20 points below them, over other words
 final class PDFCollectionExporter: CollectionExporter {
 
@@ -1699,6 +1701,11 @@ final class PDFCollectionExporter: CollectionExporter {
             // #1516: the figure's head, image and captions, each on a line of its own. None of it
             // is flat text, so it is drawn with the highlight tracker parked.
             result.append(unpainted { figureAttributedString(figure, fontSize: fontSize) })
+        case .printedMark(let c):
+            // L173: words of the book's own, a paragraph of the text's. None of them is flat text either.
+            result.append(element(.paragraph) { unpainted { inlineAttributedString(c, fontSize: fontSize) } })
+            result.append(NSAttributedString(string: "\n\n",
+                                             attributes: makeAttrs(fontSize: fontSize, bold: false)))
         case .footnoteBody, .pageBreak, .elementSpace:
             // `.elementSpace` separates two inline elements; between blocks it separates nothing.
             break // handled separately
@@ -2000,6 +2007,9 @@ final class PDFCollectionExporter: CollectionExporter {
                                                   attributes: makeAttrs(fontSize: fontSize, bold: false))
             lines.append(unpainted { figureAttributedString(figure, fontSize: fontSize) })
             return lines
+        case .printedMark(let c):
+            // L173: words of the book's own inside a line, as in a postscript.
+            return unpainted { inlineAttributedString(c, fontSize: fontSize, bold: bold, italic: italic) }
         case .unknown(_, let c):
             return inlineAttributedString(c, fontSize: fontSize, bold: bold, italic: italic)
         default:

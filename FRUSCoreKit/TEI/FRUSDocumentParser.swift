@@ -184,6 +184,13 @@ import SourceNoteKit
 ///          dateline's date as an apparent typo; nothing the reader draws changes
 ///   2.21 — L112: a `<row>`'s `@role` is kept on `.tableRow` (`FRUSASTNode` 1.6), for Word's header rows. No index
 ///          version: nothing the index stores or the reader draws reads it
+///   2.22 — 2026-12-22 (L171, index version 81): a Sources section's published part is read by the rule the generators
+///          share (`CollectionKeying.PublishedSourcesPart`);
+///          and a section given a page of its own is marked as one (`FRUSDocumentAST.isSection`)
+///   2.23 — 2026-12-22 (L171, index version 81): front matter that is a historical text is marked as one
+///          (`FRUSDocumentAST.isHistoricalFrontMatter`, `VolumeSection.historicalFrontMatterKinds`)
+///   2.24 — 2026-12-22 (L171, index version 81, the owner's answer 797): a row of a volume's list of sources is joined as the
+///          page prints it, by the rule the generators share (`CollectionKeying.printedRow`)
 public actor FRUSDocumentParser {
 
     public init() {}
@@ -850,8 +857,9 @@ public enum VolumeSourceKind: String, Sendable {
     case item
     /// A *published* work (book, memoir, periodical), not an archival collection.
     /// Detected from the encodings the corpus actually uses — a `Published Sources`
-    /// pseudo-heading paragraph inside an ordinary sources div (~3,000 items across
-    /// ~160 volumes; the audit's §2.3 masquerading bucket), a whole published-sources
+    /// heading inside an ordinary sources div, in any of the wordings and places
+    /// `CollectionKeying.PublishedSourcesPart` knows (193 volumes; the audit's §2.3
+    /// masquerading bucket), a whole published-sources
     /// section head (frus1969-76v34/v36's p-encoded book lists), or a
     /// `<div type="listofworks">` section (the canonical TEI name; unused by the
     /// current 694-volume mirror but kept as the contract). Stored for completeness
@@ -921,7 +929,7 @@ public struct VolumeSourceEntry: Sendable {
     /// "79R01012A"). The corpus spells one job four ways — `79R01012A`, `79-R01012A`,
     /// `79–R01012A`, `79R–01012A` — so the raw form cannot be a join key.
     public let jobNumberNorm: String?
-    /// The entry's own text (whitespace-collapsed), excluding any nested child items.
+    /// The entry's own text as the page prints it (`CollectionKeying.printedRow`), excluding any nested child items.
     public let rawText: String
     /// The editors' description of this collection, where the encoding separates the two.
     ///
@@ -1329,7 +1337,9 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
                 // message under its own pagination — would otherwise be the page's answer. Its own
                 // breaks, in its nodes, are indexed as they always were.
                 documents.append(FRUSDocumentAST(documentId: docId, nodes: nodes,
-                                                 isFrontMatter: decision.isFrontMatter))
+                                                 isFrontMatter: decision.isFrontMatter,
+                                                 isHistoricalFrontMatter: decision.isHistoricalFrontMatter,
+                                                 isSection: true))
                 emitted.append((frame.openIndex, true))
             }
             if !stack.isEmpty {
@@ -1359,7 +1369,7 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
             // so the reader can open it by id. A section names no page, so it carries no start
             // page (#1503 review round 1).
             let docId = frame.attributes["xml:id"] ?? frame.attributes["id"] ?? ""
-            let doc = FRUSDocumentAST(documentId: docId, nodes: frame.children)
+            let doc = FRUSDocumentAST(documentId: docId, nodes: frame.children, isSection: true)
             documents.append(doc)
             emitted.append((frame.openIndex, true))
             foundTargetDocument = true
@@ -1427,6 +1437,9 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
         var nodes: [FRUSASTNode]?
         /// Whether the row is front matter (`document_cache.is_front_matter`).
         var isFrontMatter = false
+        /// Whether that front matter is a historical text, and not a page the volume's editors wrote (the owner's
+        /// answer 822). It goes by the section's kind alone, as ``isFrontMatter`` does for these kinds.
+        var isHistoricalFrontMatter = false
         /// The breaks a container of sections leaves, for ``finishParse()`` (#1510).
         var carried: [(divsOpenedBefore: Int, page: PageNumber)] = []
     }
@@ -1471,6 +1484,8 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
         let isFrontMatter = kind == "editorial-note"
             ? stack.contains { $0.elementName == "front" || $0.elementName == "back" }
             : VolumeSection.frontMatterKinds.contains(kind) && kind != "front"
+        // Index version 81: which of it is a historical text, for the choice that leaves the editors' pages out of Search.
+        let isHistorical = VolumeSection.historicalFrontMatterKinds.contains(kind)
 
         if frame.hasChildDocuments {
             // Its own text is what is written directly inside it. What a division inside it
@@ -1481,7 +1496,7 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
             guard Self.printsTextOfItsOwn(nodes) || Self.headingHoldsNote(nodes) else {
                 return SectionDecision(nodes: nil)
             }
-            return SectionDecision(nodes: nodes, isFrontMatter: isFrontMatter)
+            return SectionDecision(nodes: nodes, isFrontMatter: isFrontMatter, isHistoricalFrontMatter: isHistorical)
         }
 
         // Prose-only structural section (preface, press release, summary, etc.)
@@ -1494,7 +1509,8 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
         // noise to full-text search. The section becomes its own indexed
         // entity; children are not bubbled to the parent.
         guard Self.promotableQuasiDocumentKinds.contains(kind), !frame.children.isEmpty else { return nil }
-        var decision = SectionDecision(nodes: frame.children, isFrontMatter: isFrontMatter)
+        var decision = SectionDecision(nodes: frame.children, isFrontMatter: isFrontMatter,
+                                       isHistoricalFrontMatter: isHistorical)
         // #1510 (owner decision D1): a compilation, chapter or subchapter holding a section the
         // parser promotes is a CONTAINER, which history.state.gov shows as a list of what it
         // holds. One that holds nothing but its heading is not indexed at all; one with text of
@@ -3109,12 +3125,11 @@ private final class FullVolumeParserDelegate: NSObject, XMLParserDelegate, @unch
 /// RG 59 itself (display renders `rawText` only, so no distinction is ever needed).
 ///
 /// Published-works entries are marked `kind == .bibliography` (books and periodicals,
-/// not archival collections) and carry no extracted keys. The corpus encodes them
-/// three ways, all detected here:
-/// - a **pseudo-heading paragraph** inside an ordinary sources div —
-///   `<p><hi rend="strong">Published Sources</hi></p>` followed by `<item>` lists
-///   (the dominant shape: ~3,000 items across ~160 volumes; "Selected Published
-///   Sources", "Part B. Published Sources", and "Published References" variants);
+/// not archival collections) and carry no extracted keys. Three things mark them:
+/// - a **heading inside an ordinary sources div**, `Published Sources` or another wording of it, printed
+///   as a paragraph or as an item. `CollectionKeying.PublishedSourcesPart` holds the rule, which the two
+///   generators' extractors follow too (decision 1154): the wordings, the four places the heading is
+///   printed (193 volumes), and where the part ends;
 /// - a **whole `<div subtype="sources">` section headed** `Published sources`
 ///   (frus1969-76v34/v36, where the books are `<p rend="flushleft">` paragraphs);
 /// - a `<div type="listofworks">` section (no volume in the current 694-volume
@@ -3147,19 +3162,9 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
     /// exclude it without losing the data.
     private var sectionIsBibliography = false
 
-    /// Whether the parse position is inside a published-works subtree of an
-    /// ordinary sources section, opened by a pseudo-heading paragraph
-    /// (`<p><hi rend="strong">Published Sources</hi></p>` and variants — the
-    /// dominant corpus encoding for published works). Rows in the subtree are
-    /// marked `.bibliography`; see `didEndElement`'s `p` case for the exit rules.
-    private var inPublishedSubtree = false
-
-    /// Whether any row has been emitted since the published subtree opened. A long
-    /// narrative paragraph *after* the published rows ends the subtree (e.g.
-    /// frus1964-68v06 continues its sources div with a covert-actions note), but a
-    /// long editorial preamble *before* them must not (frus1952-54v13's "The
-    /// following publications … were particularly useful" leads its Part B list).
-    private var publishedSubtreeSawRows = false
+    /// The published part of an ordinary sources section, open or not: the rows that open inside it are
+    /// marked `.bibliography`. The rule is the shared one, `CollectionKeying.PublishedSourcesPart`.
+    private var publishedPart = CollectionKeying.PublishedSourcesPart()
 
     /// Accumulates the section-level `<head>` text (a published-sources head marks
     /// the whole section as bibliography).
@@ -3196,17 +3201,33 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
         var styledLead: String?
         /// The element depth of that opening `<hi>` while its text is still being read.
         var leadDepth: Int?
+        /// Whether the item opened inside the published part, and so is a published work.
+        var isPublishedWork: Bool
+        /// Whether the item's own words are the published part's heading, with the books in its list.
+        var opensPublishedPart = false
 
         /// The item as the shared sibling-heading rule reads it.
         var scope: CollectionKeying.OutlineItemScope {
             CollectionKeying.OutlineItemScope(
-                text: SourcesParserDelegate.collapseWhitespace(text),
+                text: CollectionKeying.printedRow(text),
                 siblingHeading: siblingHeading,
-                styledLead: styledLead.map(SourcesParserDelegate.collapseWhitespace))
+                styledLead: styledLead.map(CollectionKeying.printedRow))
         }
     }
     private var itemStack: [ItemFrame] = []
     private var listDepth = 0
+
+    /// A `<p>` open inside an item. Its words are the item's own, unless they're the published part's heading: then they
+    /// leave the item's text and make a row of their own.
+    private struct ItemParagraph {
+        /// The item's place on `itemStack`.
+        let item: Int
+        /// The paragraph's open order.
+        let order: Int
+        /// The item's text before the paragraph.
+        let textBefore: String
+    }
+    private var itemParagraph: ItemParagraph?
 
     /// Per open `<list>`, the childless repository heading now scoping the items after it (#1466).
     ///
@@ -3232,32 +3253,6 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
 
     private static let rgPat = try? NSRegularExpression(
         pattern: #"\bRG\s+(\d+\w*)\b|\bRecord Group\s+(\d+)\b"#, options: .caseInsensitive)
-
-    /// Anchored published-works heading shape, matched against a normalized candidate
-    /// (lowercased, whitespace collapsed, trailing periods stripped). Covers every
-    /// form the 694-volume mirror writes: `Published Sources` (×137 pseudo-heading
-    /// paragraphs), `Published sources` (section heads, frus1969-76v34/v36),
-    /// `Selected Published Sources` (×7), `Part B. Published Sources`, and
-    /// `Published References`.
-    private static let publishedHeadingPat = try? NSRegularExpression(
-        pattern: #"^(?:part [a-z][.:]? )?(?:selected )?published (?:sources|references)$"#)
-
-    /// Anchored unpublished-sources heading shape (`Unpublished Sources`,
-    /// `Part A. Unpublished Sources`) — closes a published subtree if one is open.
-    private static let unpublishedHeadingPat = try? NSRegularExpression(
-        pattern: #"^(?:part [a-z][.:]? )?unpublished sources$"#)
-
-    /// Normalizes a candidate heading and tests it against `pattern`. Candidates
-    /// longer than 60 characters are never headings (they are narrative paragraphs
-    /// that happen to contain the words).
-    private static func matchesHeading(_ text: String, _ pattern: NSRegularExpression?) -> Bool {
-        guard let pattern, text.count <= 60 else { return false }
-        var s = text.lowercased()
-        while s.hasSuffix(".") { s = String(s.dropLast()) }
-        s = s.trimmingCharacters(in: .whitespaces)
-        let ns = NSRange(s.startIndex..., in: s)
-        return pattern.firstMatch(in: s, range: ns) != nil
-    }
 
     // Deliberately excludes "listofabbreviations": that glossary is a `terms` section owned
     // by `TermsParserDelegate`; matching it here double-consumed it as bogus source items.
@@ -3291,14 +3286,30 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
             }
         }
         guard inSourcesSection, apparatusDepth == nil else { return }
-        if elementName == "div", CollectionKeying.isApparatusDivision(attributeDict) {
-            apparatusDepth = elementDepth
-            return
+        if elementName == "div" {
+            if CollectionKeying.isApparatusDivision(attributeDict) {
+                apparatusDepth = elementDepth
+                return
+            }
+            publishedPart.divisionOpened()
         }
+        append(CollectionKeying.rowEdge(of: elementName))
         switch elementName {
         case "list":
             listDepth += 1
             siblingHeadings.append(nil)
+            // The words before a list may be the published part's heading: an item's own, or those of the paragraph the
+            // list is printed in.
+            if let item = itemStack.indices.last {
+                if !itemStack[item].hasChildItems {
+                    let heading = publishedPart.read(CollectionKeying.printedRow(itemStack[item].text), inItem: item)
+                    itemStack[item].opensPublishedPart = heading == .published
+                    // An item that heads what isn't published opened inside the part that it ends.
+                    if heading == .unpublished { itemStack[item].isPublishedWork = false }
+                }
+            } else if inProse {
+                publishedPart.read(CollectionKeying.printedRow(proseBuffer), inItem: nil)
+            }
         case "head":
             // The section-level title. A published-sources head (frus1969-76v34/v36's
             // `<head>Published sources</head>` divs) marks the whole section as a
@@ -3311,12 +3322,17 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
             openCounter += 1
             if !itemStack.isEmpty { itemStack[itemStack.count - 1].hasChildItems = true }
             itemStack.append(ItemFrame(depth: max(0, listDepth - 1), order: openCounter,
-                                       siblingHeading: siblingHeadings.last ?? nil))
+                                       siblingHeading: siblingHeadings.last ?? nil,
+                                       isPublishedWork: publishedPart.isOpen))
         case "p":
-            // A narrative paragraph, but only at the top level — `<p>` never appears inside
-            // a collection `<item>` in this encoding, and treating it as one is exactly the
-            // bug that turned the "Note on Sources" prose into bogus source rows.
-            if itemStack.isEmpty {
+            // A narrative paragraph, but only at the top level. One inside a collection `<item>` is part of
+            // the item's text, and treating it as narrative is exactly the bug that turned the
+            // "Note on Sources" prose into bogus source rows; the one exception is the published part's
+            // heading, which `ItemParagraph` watches for.
+            if let item = itemStack.indices.last {
+                openCounter += 1
+                itemParagraph = ItemParagraph(item: item, order: openCounter, textBefore: itemStack[item].text)
+            } else {
                 openCounter += 1
                 proseOrder = openCounter
                 inProse = true
@@ -3348,8 +3364,12 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
 
     func parser(_ parser: XMLParser, foundCharacters string: String) {
         guard inSourcesSection, apparatusDepth == nil else { return }
-        // Characters belong to the innermost open item, else the section head or the
-        // current prose paragraph.
+        append(string)
+    }
+
+    /// Adds `string` to the innermost open item, else to the section head or the current prose paragraph: characters, or
+    /// what a tag leaves there (`CollectionKeying.rowEdge`), where an element opens and where it closes.
+    private func append(_ string: String) {
         if !itemStack.isEmpty {
             itemStack[itemStack.count - 1].text += string
             if itemStack[itemStack.count - 1].leadDepth != nil {
@@ -3373,6 +3393,7 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
             if elementDepth == skipped { apparatusDepth = nil }
             return
         }
+        append(CollectionKeying.rowEdge(of: elementName))
 
         switch elementName {
         case "list":
@@ -3384,8 +3405,7 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
             }
         case "head":
             if inSectionHead {
-                if Self.matchesHeading(Self.collapseWhitespace(sectionHeadBuffer),
-                                       Self.publishedHeadingPat) {
+                if CollectionKeying.sourcesHeading(CollectionKeying.printedRow(sectionHeadBuffer)) == .published {
                     sectionIsBibliography = true
                 }
                 inSectionHead = false
@@ -3393,13 +3413,13 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
             }
         case "item":
             if let frame = itemStack.popLast() {
-                let text = Self.collapseWhitespace(frame.text)
+                publishedPart.itemClosed(itemStack.count)
+                let text = CollectionKeying.printedRow(frame.text)
                 if !text.isEmpty {
                     let entry: VolumeSourceEntry
-                    if sectionIsBibliography || inPublishedSubtree {
+                    if sectionIsBibliography || frame.isPublishedWork {
                         // Published work, not an archival collection: no keys, so no
                         // match affordance can ever attach to it.
-                        publishedSubtreeSawRows = true
                         entry = VolumeSourceEntry(kind: .bibliography, depth: frame.depth,
                                                   isHeading: frame.isHeading, rawText: text)
                     } else {
@@ -3409,9 +3429,13 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
                         // childless heading printed before an item scopes it too (#1466).
                         let ancestors = CollectionKeying.scopeTexts(
                             open: itemStack.map(\.scope), closing: frame.scope)
-                        entry = Self.makeItemEntry(text: text, depth: frame.depth,
-                                                   isHeading: frame.isHeading,
-                                                   ancestorTexts: ancestors)
+                        // The published part's heading stays in the narrative flow, as it does
+                        // where it's printed as a paragraph.
+                        entry = frame.opensPublishedPart
+                            ? VolumeSourceEntry(kind: .prose, rawText: text)
+                            : Self.makeItemEntry(text: text, depth: frame.depth,
+                                                 isHeading: frame.isHeading,
+                                                 ancestorTexts: ancestors)
                         siblingHeadings[siblingHeadings.count - 1] = CollectionKeying.siblingHeading(
                             after: frame.scope, hadChildItems: frame.hasChildItems,
                             current: siblingHeadings.last ?? nil)
@@ -3422,7 +3446,7 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
             }
         case "p":
             if inProse && itemStack.isEmpty {
-                let text = Self.collapseWhitespace(proseBuffer)
+                let text = CollectionKeying.printedRow(proseBuffer)
                 if !text.isEmpty {
                     collected.append((proseOrder,
                                       VolumeSourceEntry(kind: proseKind(for: text), rawText: text)))
@@ -3431,6 +3455,14 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
                 inProse = false
                 proseBuffer = ""
                 proseIsFlushLeft = false
+            } else if let paragraph = itemParagraph, paragraph.item == itemStack.count - 1 {
+                itemParagraph = nil
+                let words = CollectionKeying.printedRow(
+                    String(itemStack[paragraph.item].text.dropFirst(paragraph.textBefore.count)))
+                if publishedPart.read(words, inItem: paragraph.item) == .published {
+                    itemStack[paragraph.item].text = paragraph.textBefore
+                    collected.append((paragraph.order, VolumeSourceEntry(kind: .prose, rawText: words)))
+                }
             }
         default:
             break
@@ -3450,13 +3482,13 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
             flushLeftOrders.removeAll()
             proseIsFlushLeft = false
             sectionIsBibliography = false
-            inPublishedSubtree = false
-            publishedSubtreeSawRows = false
+            publishedPart = CollectionKeying.PublishedSourcesPart()
             inSectionHead = false
             sectionHeadBuffer = ""
             inProse = false
             proseBuffer = ""
             itemStack.removeAll()
+            itemParagraph = nil
             listDepth = 0
             siblingHeadings = [nil]
             apparatusDepth = nil
@@ -3490,7 +3522,7 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
     /// for the section to close: a streaming parse cannot know whether an `<item>` is coming.
     ///
     /// ## What is deliberately not promoted
-    /// Only `.prose` rows. `proseKind(for:)` has already marked the published-works subtrees
+    /// Only `.prose` rows. `proseKind(for:)` has already marked the published part's rows
     /// `.bibliography`, and that matters here: **frus1950v07's 39 flushleft rows are books** —
     /// `Dean Acheson, Present at the Creation`, `John M. Allison, Ambassador from the
     /// Prairie` — sitting under a `Published Sources` pseudo-heading. Promoting them would
@@ -3571,60 +3603,20 @@ private final class SourcesParserDelegate: NSObject, XMLParserDelegate, @uncheck
     }
 
     /// Decides whether a closing top-level paragraph is narrative `.prose` or a
-    /// published-works `.bibliography` row, updating the published-subtree state.
+    /// published-works `.bibliography` row, and lets it open or end the published part.
     ///
-    /// Rules, derived from a full-corpus survey of the pseudo-heading encoding:
-    /// - in a whole-section bibliography (`listofworks` / published-sources head),
-    ///   every paragraph is `.bibliography` (frus1969-76v34/v36 encode their books
-    ///   as `<p rend="flushleft">`);
-    /// - a published pseudo-heading (`Published Sources` and variants) opens the
-    ///   subtree; an unpublished one closes it; the heading paragraphs themselves
-    ///   stay `.prose`, like every other pseudo-heading in the narrative flow;
-    /// - inside the subtree, paragraphs are `.bibliography` — p-encoded periodical
-    ///   citations (`The Christian Science Monitor.`) and short editorial
-    ///   annotations both belong to the published list;
-    /// - a **long narrative paragraph after the published rows closes the subtree**
-    ///   (frus1964-68v06 continues its sources div with a multi-paragraph covert-
-    ///   actions note) — but a long editorial *preamble* before any row does not
-    ///   (frus1952-54v13's "The following publications … were particularly useful"
-    ///   leads its Part B list), and neither does a `Note:` annotation *about* the
-    ///   list (frus1958-60v05's memoirs subsection).
+    /// - In a whole-section bibliography (`listofworks`, or a published-sources head), every paragraph is
+    ///   `.bibliography` (frus1969-76v34/v36 encode their books as `<p rend="flushleft">`).
+    /// - The two headings (`Published Sources`, `Unpublished Sources`, and their variants) stay `.prose`, like
+    ///   every other pseudo-heading in the narrative flow.
+    /// - Inside the published part, a paragraph is `.bibliography` whatever its length: a book, a periodical
+    ///   (`The Christian Science Monitor.`), or the editors' own words about the list, before it (frus1952-54v13's
+    ///   "The following publications … were particularly useful") or half-way through it (frus1951v03p1's on
+    ///   unofficial publications).
     private func proseKind(for text: String) -> VolumeSourceKind {
         if sectionIsBibliography { return .bibliography }
-        if Self.matchesHeading(text, Self.publishedHeadingPat) {
-            inPublishedSubtree = true
-            publishedSubtreeSawRows = false
-            return .prose
-        }
-        if Self.matchesHeading(text, Self.unpublishedHeadingPat) {
-            inPublishedSubtree = false
-            return .prose
-        }
-        guard inPublishedSubtree else { return .prose }
-        // #668 follow-up: a **flushleft** paragraph is a list entry by definition, so it can
-        // never be the narrative that ends the list. Without this conjunct a long book
-        // citation closes the published subtree and every book after it is reclassified.
-        // Measured in the owner's index: frus1950v07's `S. L. A. Marshall, The River and the
-        // Gauntlet …` is 208 characters — eight over the threshold — and closing the subtree
-        // there turned the **16 books after it** into archival collections, complete with
-        // catalog-resolution affordances. frus1952-54Guat lost its last published row the
-        // same way, at 207 characters. Both are flushleft; neither is narrative.
-        let isNarrativeExit = text.count > 200
-            && publishedSubtreeSawRows
-            && !proseIsFlushLeft
-            && !text.lowercased().hasPrefix("note:")
-        if isNarrativeExit {
-            inPublishedSubtree = false
-            return .prose
-        }
-        publishedSubtreeSawRows = true
-        return .bibliography
-    }
-
-    /// Collapses interior whitespace runs (hard line breaks, ragged TEI indentation) to
-    /// single spaces so a citation flows as one line instead of wrapping at its source column.
-    static func collapseWhitespace(_ s: String) -> String {
-        s.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        if publishedPart.read(text, inItem: nil) != nil { return .prose }
+        return publishedPart.isOpen ? .bibliography : .prose
     }
 
     /// Builds an `.item` entry: record group / lot file / repository / class key from the

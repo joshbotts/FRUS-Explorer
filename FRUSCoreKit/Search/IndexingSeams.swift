@@ -299,6 +299,51 @@ public protocol IndexedDocumentDonor: Sendable {
     func withdraw(volumeId: String) async
 }
 
+// MARK: - DocumentUserContentSource
+
+/// What a reader has written about one document, as `document_cache` holds it for Search: one text for
+/// all of the document's notes, one for its summary, and the ids of its tags. A `nil` field says the
+/// reader has nothing of that kind for the document, and leaves the index's column as it is.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (plan of record row L173, decision 1165): initial implementation
+public struct DocumentUserContent: Sendable, Equatable {
+    /// The document's id within its volume.
+    public let documentId: String
+    /// The text of the document's notes, for `note_text`.
+    public let noteText: String?
+    /// The text of the document's summary, for `summary_text`.
+    public let summaryText: String?
+    /// The ids of the document's tags, with a space between them, for `user_tag_ids`.
+    public let userTagIds: String?
+
+    /// Memberwise, spelled out because `public` suppresses the synthesized one.
+    public init(documentId: String, noteText: String?, summaryText: String?, userTagIds: String?) {
+        self.documentId = documentId
+        self.noteText = noteText
+        self.summaryText = summaryText
+        self.userTagIds = userTagIds
+    }
+}
+
+/// Where the pipeline reads what the reader has written about a volume's documents, to put it back into
+/// the rows a pass has just written: the app's SwiftData store (`StoredUserContent`, in
+/// `IndexingPipeline+App.swift`). A host whose readers' writing is not in the index's own columns, such
+/// as FRUS Explorer Light (`SearchUserSource.attachedStore(userId:)`), passes none.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (plan of record row L173, decision 1165): initial implementation
+public protocol DocumentUserContentSource: Sendable {
+    /// What the reader has written about the documents of `volumeId`: one value for each document with a
+    /// note, a summary or a tag, in any order.
+    ///
+    /// Called on the pipeline's actor, once for each volume a pass stores, when the volume's documents
+    /// have been written. It does not suspend, so that nothing else runs on the pipeline between the
+    /// read and the write: a note saved before it is in the answer, and the write of a note saved after
+    /// it comes after the answer's.
+    func userContent(inVolume volumeId: String) -> [DocumentUserContent]
+}
+
 // MARK: - IndexingPipeline + post-index passes
 
 extension IndexingPipeline {

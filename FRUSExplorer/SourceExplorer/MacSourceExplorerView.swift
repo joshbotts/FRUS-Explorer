@@ -112,6 +112,7 @@ import AppKit
 ///   1.21 — 2026-12-05 (#2071, L105): the box says so as well where the dateline misprints its date
 ///           (`documentRollsNote`). Mirrors SourceExplorerView 1.23.
 ///   1.22 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.23 — 2026-12-22 (row L173, the owner's answer 776): a catalog record that can't be saved says why
 struct MacSourceExplorerView: View {
 
     // MARK: - Input
@@ -790,8 +791,8 @@ struct MacSourceExplorerView: View {
                                                defaultValue: "Type"),
                                   value: String(localized: "source.explorer.lotFile.typeValue",
                                                defaultValue: "State Dept. Lot File"))
-                    // Curation is authoritative over the parser's record group, which defaults
-                    // every non-`F` lot to RG 59 and so mislabels at least one curated
+                    // Curation is authoritative over the parser's record group, which is RG 59 for a
+                    // non-`F` lot whose note prints none, and so mislabels at least one curated
                     // collection that NARA holds in RG 43 (#375). Mirrors the iOS
                     // `lotFilePanel` override — keep in sync.
                     // P-1: the `??` collapses two provenances into one String, so the curated
@@ -2069,7 +2070,7 @@ struct MacSourceExplorerView: View {
         panel.nameFieldStringValue = "\(result.naId).txt"
         panel.begin { response in
             guard response == .OK, let url = panel.url else { return }
-            try? naraExportText(result).write(to: url, atomically: true, encoding: .utf8)
+            ExportDestinationWriter.saveOrSayWhy(naraExportText(result), to: url)
         }
     }
 

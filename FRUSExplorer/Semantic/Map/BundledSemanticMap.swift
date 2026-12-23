@@ -33,6 +33,8 @@ import Foundation
 ///          statics
 ///   1.2 — 2026-12-18 (row L147, #2272): a second caller of ``prepare()`` waits for the load in flight; a test may
 ///          load the map again keeping what was loaded (`reloadForTesting()`), and count the loads finished
+///   1.3 — 2026-12-22 (row L166, #2320): `reloadForTesting()` waits for a load in flight, so that two suites may use it
+///          at once, and the reset that emptied the loader is gone
 @MainActor
 public enum BundledSemanticMap {
 
@@ -132,25 +134,23 @@ public enum BundledSemanticMap {
     }
 
     #if DEBUG
-    /// Resets to the unloaded state so a test can exercise `prepare()` again.
-    public static func resetForTesting() {
-        loadedIndex = nil
-        loadedVectors = nil
-        loadStarted = false
-        failure = nil
-        inFlight = nil
-    }
-
     /// How many loads have finished, so a test can tell a caller that waited for a load from one that returned before
     /// it (row L147).
     public private(set) static var loadsFinishedForTesting = 0
 
-    /// Lets the next ``prepare()`` load the map again, keeping what was loaded (row L147). Unlike
-    /// ``resetForTesting()``, it empties nothing under the suites that read the map meanwhile, since Swift Testing runs
-    /// suites side by side, and the map's model reads the loaded map at each step.
-    public static func reloadForTesting() {
+    /// Lets the next ``prepare()`` load the map again, keeping what was loaded (row L147). It empties nothing under the
+    /// suites that read the map meanwhile, since Swift Testing runs suites side by side, and the map's model reads the
+    /// loaded map at each step.
+    ///
+    /// It returns when no load is in flight (row L166, #2320). Two suites use it, and one that let go of the load the
+    /// other had begun would leave the next caller of ``prepare()`` nothing to wait for.
+    public static func reloadForTesting() async {
+        while let running = inFlight {
+            await running.value
+            // Whoever began that load clears `inFlight` when it goes on, so let it.
+            await Task.yield()
+        }
         loadStarted = false
-        inFlight = nil
     }
     #endif
 }

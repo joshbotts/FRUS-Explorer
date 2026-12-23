@@ -669,7 +669,59 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         left cut short, for the app to mark after a whole-library pass, which reports none on `progressStream`.
 ///         `removeVolume(_:)` and `removeAllVolumesFromIndex()` take their volumes out of the interrupted-indexing
 ///         sentinel, where one removed while it was marked stayed for good. Nothing stored changes
-///  4.85 — 2026-12-22 (plan of record row L172, the owner's answer 747): `datesByDocumentKey(_:)`,
+///  4.85 — 2026-12-22 (plan of record row L171, index version 81, the owner's answer 746): a volume's published sources
+///         are `bibliography` rows to the end of their part, wherever and however the volume prints its heading
+///         (`CollectionKeying.PublishedSourcesPart`). `currentDateIndexVersion` → 81
+///  4.86 — 2026-12-22 (L171, index version 81, the owner's answer 747): `documentNumber(of:)`, so a chapter with a page
+///         of its own takes no document number from its heading
+///  4.87 — 2026-12-22 (L171, index version 81, the owner's answer 750): footnotes store the files of Egypt, Syria and
+///         Guinea from 1950 on, which the bundled schedules now name. No code here changed
+///  4.88 — 2026-12-22 (L171, index version 81, the owner's answer 766): a file's letter and number, printed apart from
+///         its class, are joined to it (`FootnoteCitationScanner.joiningFileMarks(_:)`)
+///  4.89 — 2026-12-22 (L171, index version 81, the owner's answer 765): a file's initials are read in the prints
+///         version 80 left (`FootnoteCitationScanner.joiningInitials(_:)`, `givingQualifiersAsInitials(_:)`)
+///  4.90 — 2026-12-22 (L171, index version 81, the owner's answer 795): no document of a volume of 1906 or earlier
+///         stores a source note (`SourceNoteParser.volumeCanHaveSourceNotes(_:)`)
+///  4.91 — 2026-12-22 (L171, index version 81, the owner's answer 796): a document is filed by where its source note
+///         begins, not by an archive that a later remark names (`SourceNoteParser.opening(of:)`)
+///  4.92 — 2026-12-22 (L171, index version 81, the owner's answer 810): a lot stores no file where it would be the word
+///         "File", "Files" or "Folder" alone. No code here changed
+///  4.93 — 2026-12-22 (L171, index version 81, the owner's answer 814): a footnote's citation keeps a lot's name whole
+///         where the name holds parentheses. No code here changed
+///  4.94 — 2026-12-22 (L171, index version 81, the owner's answer 822): front matter that is a historical text stores 2 in
+///         `is_front_matter`, and the editors' own stores 1 as before (`DocumentCacheRow.frontMatterMark`)
+///  4.95 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 2): a lot's `lot_file_norm` ends where the
+///         lot's own form ends. No code here changed
+///  4.96 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 3): six documents leave the Central Decimal File
+///         for the Department's own later files. No code here changed
+///  4.97 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 4): a document in the Central Foreign Policy File
+///         stores the film number its own citation prints, in the usual form, and an N-Reel's documents are archival
+///         neighbors. No code here changed
+///  4.98 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 6): the parser reads a box of one digit, and the
+///         index leaves it out of `series_name` as it always has (`storedBox(_:)`)
+///  4.99 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 7): a lot's row stores the record group that its
+///         citation prints. No code here changed
+///  5.00 — 2026-12-22 (L171, index version 81, the owner's answer 797, part 1): a volume's list of sources is stored as the
+///         page prints it, by the one rule its three readers share; and a collection's documents are found however their
+///         notes type its name (`withStoredTyping(_:)`), which the shared list now prints without a tag's spaces
+///  5.01 — 2026-12-22 (L171, index version 81, the owner's answer 795): a mark of the book's own is no source note in a volume
+///         after 1906 either (`SourceNoteParser.isPrintedMark(_:)`)
+///  5.02 — 2026-12-22 (L171, index version 81, the owner's answer 797): a lot whose number is called one, "Lot No. 58 F 10", is
+///         stored. No code here changed
+///  5.03 — 2026-12-22 (plan of record row L173, decision 1165): every pass puts the reader's work
+///         back into the rows it writes (`restoreUserContent(inVolume:)`, from `storeIndexData`): the types they
+///         corrected, which a single volume's pass alone had put back, and their notes, summaries and tags, which
+///         no pass had, read from the host (`DocumentUserContentSource`). A rebuild had left Search without all four
+///         until the next launch. Nothing the parse gives changes, so no index version
+///  5.04 — 2026-12-22 (plan of record row L173, the owner's answer 799): a pipeline that cannot be made closes its
+///         connection, so a host that sets a damaged index aside gets back the room it takes. No index version
+///  5.05 — 2026-12-22 (plan of record row L173, part 14): `removeAllVolumesFromIndex()` over an index that opens but is
+///         damaged inside writes a new, empty one over it (`overwriteWithEmptyIndex()`), where one ruined page had
+///         stopped the wipe, or the passes after it. No index version
+///  5.06 — 2026-12-22 (plan of record row L173, the owner's answer 830): `vacuumIndex()` writes the log back and
+///         empties it, or the smaller index was in the log alone, and the file kept its size and what was deleted
+///         from it. No index version
+///  5.07 — 2026-12-22 (plan of record row L172, the owner's answer 747): `datesByDocumentKey(_:)`,
 ///         `dateMetadataByDocumentKey(_:)`, `documentSourcesByKey(_:)` and `externalCitationsByKey(_:)` find each
 ///         document by its table's key, where they read the whole table for every batch. The rows are the same, but that a
 ///         document asked for twice no longer has its citations twice when the two fall in different batches.
@@ -713,6 +765,13 @@ public actor IndexingPipeline {
     /// can ask which donor a host's initialiser passed (#1604): a host that passed none indexes as
     /// before and tells no search index anything, and no other test would say so.
     nonisolated let donor: (any IndexedDocumentDonor)?
+
+    /// What the reader has written, which every pass puts back into the rows it writes
+    /// (`restoreUserContent(inVolume:)`), or `nil`: the app's SwiftData store.
+    ///
+    /// Readable inside the module, and `nonisolated`, as `donor` is and for its reason: a host that
+    /// passed none indexes as before, and its reader's notes leave Search at the next rebuild.
+    nonisolated let userContent: (any DocumentUserContentSource)?
 
     /// Effective concurrency cap used by `indexAllVolumes`.
     ///
@@ -2068,7 +2127,83 @@ public actor IndexingPipeline {
     ///   - **A row read ahead of others in its note gives them a higher `citation_index`**: 24 rows in 21 notes move
     ///     so, among them `frus1955-57v21` d402's two *Ibid.* rows, which now follow the note's own citation. No row
     ///     is lost but the three re-keyed above.
-    public static let currentDateIndexVersion: Int = 80
+    /// - v80→81 — the one index of version 1.1.1's row L171 (plan of record of 2026-12-12). What a re-index stores
+    ///   differently:
+    ///   - **A volume's published sources, to the end of their part** (the owner's answer 746): *Published Sources*
+    ///     opens the part wherever a volume prints it, as a paragraph of the division or as a paragraph or an item of
+    ///     the list, in more wordings than version 80 knew, and no long paragraph ends it
+    ///     (`CollectionKeying.PublishedSourcesPart`). 205 `volume_sources` rows in 17 volumes become `bibliography`:
+    ///     175 stored as archival collections, in 14 volumes, 107 of them under a repository, and 30 stored as notes on
+    ///     the sources. Four headings printed as items become `prose`, and in three volumes the heading leaves the
+    ///     archive's name it had run into (`Washington National Records Center Published Sources`) for a row of its
+    ///     own.
+    ///   - **A chapter has no document number** (the owner's answer 747): 30 chapters of six volumes took the number
+    ///     that opens their heading (`documentNumber(of:)`). `frus1943CairoTehran` `ch7`, *7. The President's Log at
+    ///     Tehran*, was stored as Document 7, which is a message from Stalin.
+    ///   - **The files of Egypt, Syria and Guinea from 1950 on**, in a footnote (the owner's answer 750): a class is
+    ///     stored when it composes under a schedule, and the bundled file now reads the codes the lists of 1950 and
+    ///     1960 print with an asterisk, `74*`, `83*` and `70b*`. Version 81 stores 340 citations in 307 footnotes of
+    ///     179 documents that version 80 did not, 55 of them by an *Ibid.*, and 313 are to `974.7301`, the Suez Canal's
+    ///     file.
+    ///   - **A file's letter and number, printed apart from its class** (the owner's answer 766): `800.51 W 89
+    ///     France/507` is `800.51W89`, which version 80 stored as `800.51W`, and `352.1153 St 2/1` is `352.1153St2`,
+    ///     which it stored as `352.1153`. 2,671 source notes in 86 volumes change class so. Footnotes gain 75 rows,
+    ///     whose class now stands with its serial (`462.00 R 29/312`), and three change class.
+    ///   - **Initials that version 80 left** (the owner's answer 765): `740.0011 E.W/`, `740.00111A.R.–N.C./5`, `811.20
+    ///     (D) E.D.B./854` and the war files' misprints are read as the prints beside them are
+    ///     (`FootnoteCitationScanner.joiningInitials(_:)`). 246 source notes in 46 volumes change class. Footnotes gain
+    ///     10 rows, and six change class.
+    ///   - **No source notes in a volume of 1906 or earlier** (the owner's answer 795,
+    ///     `SourceNoteParser.volumeCanHaveSourceNotes(_:)`): 1,082 documents and 5 chapters in 24 volumes store no
+    ///     `source_note` and no `document_sources` row. Theirs was the book's own mark, "[Translation.]" or "No. 23.",
+    ///     and the mark stays in `body_text`. So do ten documents of seven later volumes, whose only note is such a mark
+    ///     ("Appendix “A”", `SourceNoteParser.isPrintedMark(_:)`).
+    ///   - **Filed by where the source note begins** (the owner's answer 796, `SourceNoteParser.opening(of:)`). The rules
+    ///     for the CIA, the Central Foreign Policy File and the National Archives searched the whole note, so a document
+    ///     went under the archive of a copy that a remark names: `frus1964-68v19` d513 opens "Johnson Library,
+    ///     President’s Appointment File" and was stored in the Central Files. They read the opening now. 1,487 documents
+    ///     in 198 volumes change archive, 1,038 of them to a presidential library. 271 keep theirs and take the name, the
+    ///     box, the lot or the job number of their own citation. In 843 more a remark's words leave the collection or the
+    ///     lot's file, or the library takes its one name.
+    ///   - **A lot's file is never the word "File", "Files" or "Folder" alone** (the owner's answer 810): 564 `lot_file`
+    ///     rows in 134 volumes stored one, from a series' own name or a remark ("ECA Cable File"). They store no
+    ///     `series_name` now.
+    ///   - **A lot's name with parentheses in it, whole** (the owner's answer 814,
+    ///     `FootnoteCitationScanner.endOfParentheses(inLotNameOf:openedAt:after:)`): a footnote's citation of "S/S–NSC
+    ///     (Miscellaneous) Files: Lot 66 D 95" began at "Files". 769 `external_citations` rows in 74 volumes take the
+    ///     whole name in `raw_text`, 730 of them lot 66 D 95's. No other column changes, and no other kind of row.
+    ///   - **Front matter that is a historical text** (the owner's answer 822,
+    ///     `VolumeSection.historicalFrontMatterKinds`): `is_front_matter` is 2 on 125 sections in 76 volumes, most of them
+    ///     a President's message to Congress, and stays 1 on the 978 pages the volumes' editors wrote. No column is
+    ///     added, and what asks whether the value is 0 answers as it did (`DocumentCacheRow.frontMatterMark`).
+    ///   - **A lot's number ends where its own form ends** (the owner's answer 797, `SourceNoteParser.lotFileNorm(_:)`): the
+    ///     lot's title, a folder or "Lot File" had run into `lot_file_norm` on 39 `document_sources` rows in 21 volumes
+    ///     (`64D563FILESOFTHEPOLICYPLANNINGSTAFF`), and an office's initial on two `volume_sources` rows (`80D212S`). Each
+    ///     now stores its lot's own key, so Archival Neighbors and a collection's documents count it with the others.
+    ///   - **Six documents filed under the Central Decimal File after it had closed** (the owner's answer 797): the five of
+    ///     `frus1989-92v31` that cite STARS alone (d6, d44, d59, d64, d247) are stored as the three that print "Central Foreign
+    ///     Policy File, STARS" are, era `cfpf`, and `frus1961-63v23` d477's "P9L THAI-US" as `POL THAI-US`, era
+    ///     `subject_numeric`.
+    ///   - **Film numbers and file numbers** (the owner's answer 797): 24 documents of the Central Foreign Policy File stored
+    ///     the film number of a telegram that a remark cites, and now store their own citation's, which is none for 23. Another
+    ///     20 documents and two footnotes store the number that they print in another form (`P–820123–1427`, `D750134—1067`).
+    ///     The 91 documents that cite an N-Reel store what they did, and Archival Neighbors matches it now. Three decimal file
+    ///     numbers are read where a sentence in lower case follows them (`frus1955-57v17` d83 and d127, `frus1958-60v06` d321).
+    ///   - **A box with its letter, or its number after a slash** (the owner's answer 797): three rows store the box as printed,
+    ///     `Box 11A` for `Box 11`, `Box 88H` for `Box 88` and `Box 14/15` for `Box 14`. The parser reads a box of one digit too,
+    ///     and the index still leaves it out (`storedBox(_:)`).
+    ///   - **A lot's record group, where its citation prints one** (the owner's answer 797,
+    ///     `SourceNoteParser.lotFileRecordGroup(_:citedIn:)`): ten `lot_file` rows in nine volumes store 330, 383 or 84, which
+    ///     stored the Department's 59.
+    ///   - **A lot whose number is called one** (the owner's answer 797): "Lot File No. 122, Box 50" was read as no source at all.
+    ///     Four documents store their lot, and ten National Archives notes of `frus1945-50Intel` store theirs beside the record
+    ///     group and box they had. Footnotes gain eight rows, and `volume_sources` one lot.
+    ///   - **A volume's list of sources as its page prints it** (the owner's answer 797, `CollectionKeying.printedRow(_:)`): the
+    ///     parser put nothing where a tag stands, a line break included, so `volume_sources` held "INR–NIEFiles" and "Lot 75 D
+    ///     88L/OES Subject". 222 rows in 39 volumes gain 228 spaces in `entry_text`, and nothing else in it moves. With them 46
+    ///     `series_name` values and 24 `decimal_class` ones are read as printed, 11 of those from rows that had no class
+    ///     (`POL S VIET`).
+    public static let currentDateIndexVersion: Int = 81
 
     /// UserDefaults key under which the installed date-index version is persisted.
     public static let dateIndexVersionKey = "frusExplorer.dateIndexVersion"
@@ -2882,6 +3017,8 @@ public actor IndexingPipeline {
     ///     passes `UserDefaults.standard` by default.
     ///   - resources: The bundled data files (`IndexingResources`). Required for the same reason.
     ///   - donor: What indexing tells a system search index, or `nil`.
+    ///   - userContent: What the reader has written, which each pass puts back into the rows it writes,
+    ///     or `nil` for a host that keeps no reader's writing in the index.
     public init(
         fts5Store: FTS5Store,
         databaseURL: URL,
@@ -2890,11 +3027,13 @@ public actor IndexingPipeline {
         stateTracker: IndexingStateTracker? = nil,
         concurrencyLimit: Int = 4,
         defaults: any IndexingStampStore,
-        donor: (any IndexedDocumentDonor)? = nil
+        donor: (any IndexedDocumentDonor)? = nil,
+        userContent: (any DocumentUserContentSource)? = nil
     ) throws {
         try self.init(fts5Store: fts5Store, databaseURL: databaseURL, volumesDirectory: volumesDirectory,
                       resources: resources, stateTracker: stateTracker, concurrencyLimit: concurrencyLimit,
-                      defaults: defaults, donor: donor, readOnly: false, immutable: false, userStore: nil)
+                      defaults: defaults, donor: donor, userContent: userContent,
+                      readOnly: false, immutable: false, userStore: nil)
     }
 
     /// Opens an index another program built, read-only and immutable, to search and browse it:
@@ -2936,7 +3075,8 @@ public actor IndexingPipeline {
         try self.init(fts5Store: fts5Store, databaseURL: databaseURL,
                       volumesDirectory: volumesDirectory ?? databaseURL.deletingLastPathComponent(),
                       resources: resources, stateTracker: nil, concurrencyLimit: 1,
-                      defaults: InMemoryIndexingStampStore(), donor: nil, readOnly: true, immutable: true,
+                      defaults: InMemoryIndexingStampStore(), donor: nil, userContent: nil,
+                      readOnly: true, immutable: true,
                       userStore: userStore)
     }
 
@@ -2973,7 +3113,8 @@ public actor IndexingPipeline {
         try self.init(fts5Store: fts5Store, databaseURL: databaseURL,
                       volumesDirectory: volumesDirectory ?? databaseURL.deletingLastPathComponent(),
                       resources: resources, stateTracker: nil, concurrencyLimit: 1,
-                      defaults: InMemoryIndexingStampStore(), donor: nil, readOnly: true, immutable: false,
+                      defaults: InMemoryIndexingStampStore(), donor: nil, userContent: nil,
+                      readOnly: true, immutable: false,
                       userStore: userStore)
     }
 
@@ -2989,6 +3130,7 @@ public actor IndexingPipeline {
         concurrencyLimit: Int,
         defaults: any IndexingStampStore,
         donor: (any IndexedDocumentDonor)?,
+        userContent: (any DocumentUserContentSource)?,
         readOnly: Bool,
         immutable: Bool,
         userStore: URL?
@@ -3002,6 +3144,7 @@ public actor IndexingPipeline {
         self.concurrencyLimit = concurrencyLimit
         self.defaults = defaults
         self.donor = donor
+        self.userContent = userContent
 
         let (stream, continuation) = AsyncStream.makeStream(of: IndexingProgress.self)
         _progress = stream
@@ -3045,12 +3188,19 @@ public actor IndexingPipeline {
                 sqlite3_close(h)
                 throw IndexingError.databaseOpenFailed(message: msg)
             }
-            if let userStore, let message = Self.attachUserStore(userStore, to: h) {
+            if let userStore, let message = Self.attach(userStore, as: Self.attachedUserStoreSchema, to: h) {
                 sqlite3_close(h)
                 throw IndexingError.databaseOpenFailed(message: message)
             }
         } else {
-            try Self.setupDatabase(h)
+            do {
+                try Self.setupDatabase(h)
+            } catch {
+                // L173: the pipeline is not made, so nothing else would close the connection, and it would hold a
+                // file that is damaged, and the room it takes, until the app quits.
+                sqlite3_close(h)
+                throw error
+            }
         }
         Self.registerExactWordFunction(h)
         SearchStatementStop.install(on: h)
@@ -3098,14 +3248,15 @@ public actor IndexingPipeline {
         if let db = auxDb { sqlite3_close_v2(db) }
     }
 
-    /// Attaches the store at `url` to `handle` as `attachedUserStoreSchema`, read-only: its
+    /// Attaches the database at `url` to `handle` as `schema`, read-only: its
     /// percent-encoded `file:` URL with `?mode=ro`, bound rather than spliced into the statement, so any
-    /// path attaches. Not `immutable`: the host writes to the store while it is attached.
+    /// path attaches. Not `immutable`: another connection writes to it while it is attached.
+    /// `handle` must be open with `SQLITE_OPEN_URI`.
     ///
-    /// - Returns: SQLite's message when the store could not be attached, or `nil`.
-    private static func attachUserStore(_ url: URL, to handle: OpaquePointer) -> String? {
+    /// - Returns: SQLite's message when the database could not be attached, or `nil`.
+    private static func attach(_ url: URL, as schema: String, to handle: OpaquePointer) -> String? {
         var stmt: OpaquePointer?
-        guard sqlite3_prepare_v2(handle, "ATTACH DATABASE ? AS \(attachedUserStoreSchema)", -1, &stmt, nil) == SQLITE_OK,
+        guard sqlite3_prepare_v2(handle, "ATTACH DATABASE ? AS \(schema)", -1, &stmt, nil) == SQLITE_OK,
               let stmt else {
             return String(cString: sqlite3_errmsg(handle))
         }
@@ -3201,10 +3352,6 @@ public actor IndexingPipeline {
         }
         await stateTracker?.markCompleted(volumeId: volumeId)
         emit(.completed(volumeCount: 1, documentCount: data.documentCache.count))
-        // #279 / W-4: re-assert this volume's classification overrides. The upsert just
-        // restored the parsed TEI values (deliberately — upstream fixes must propagate for
-        // every non-overridden document), so the user's corrections replay on top.
-        try? applyClassificationOverrides(classificationOverrides, volumeId: volumeId)
 
         finished = true
         emitUpdate(IndexingProgressUpdate(
@@ -3434,22 +3581,128 @@ public actor IndexingPipeline {
     /// making it suitable for the app-reset path where iterating 500+ entries would
     /// cause the UI to hang for tens of seconds.
     ///
+    /// ## An index that is damaged inside (L173)
+    /// An index with a ruined page in its middle opens. The page stops the wipe, which reads every page it frees, or, in
+    /// a table the wipe leaves alone, the volumes' passes after it. So where SQLite says that the index is damaged, a
+    /// new, empty one is written over it, with what a wipe keeps (`overwriteWithEmptyIndex()`).
+    ///
+    /// The interrupted-indexing sentinel is emptied after either (L167): an index that holds no volume holds
+    /// none in part.
+    ///
+    /// - Throws: What stopped the wipe, where it isn't damage, or what stopped the new index.
+    public func removeAllVolumesFromIndex() async throws {
+        try emptyIndex()
+        // An actor of its own, so it waits until the index is whole again (`wipeEveryVolume()`).
+        await stateTracker?.forgetAll()
+        logger.info("removeAllVolumesFromIndex: complete")
+    }
+
+    /// Leaves the index with no volume: wiped, or a new one where it is damaged (L173).
+    private func emptyIndex() throws {
+        do {
+            try wipeEveryVolume()
+        } catch where Self.isDamage(error) {
+            try overwriteWithEmptyIndex()
+            return
+        }
+        // The index is wiped by now, so where no new one can be made the passes go on with this one, and report each
+        // volume that they can't store.
+        if !isSound() { try? overwriteWithEmptyIndex() }
+    }
+
+    /// Whether `error` is SQLite saying that the index is damaged: a page that isn't what it should be, or a file that is
+    /// no database, extended codes included. A full disk, a lock or a read that failed is not damage, and a new index
+    /// written over a good one for that would lose it for nothing.
+    nonisolated static func isDamage(_ error: any Error) -> Bool {
+        guard case IndexingError.sqliteError(let code, _) = error else { return false }
+        return [SQLITE_CORRUPT, SQLITE_NOTADB].contains(code & 0xFF)
+    }
+
+    /// Whether SQLite finds the index sound, by its `quick_check`, which reads what the tables hold and stops at the first
+    /// fault. Over a wiped index of the whole series it takes about a tenth of a second.
+    private func isSound() -> Bool {
+        do {
+            let check = try auxPrepare("PRAGMA quick_check(1)")
+            defer { sqlite3_finalize(check) }
+            return try !auxStep(check) || auxColumnString(check, 0) == "ok"
+        } catch {
+            return !Self.isDamage(error)
+        }
+    }
+
+    /// Writes a new, empty index over this one, which is damaged (L173).
+    ///
+    /// SQLite's backup writes page by page and reads nothing it replaces, so no ruined page stops it, and every other
+    /// connection to the file reads the new index from its next statement on. The new index is made in memory by what
+    /// makes one at an opening.
+    ///
+    /// What a wipe leaves alone because no volume's file can give it back goes into the new index first: the documents an
+    /// update changed, with what the reader has looked at (`document_revisions`), and the names of the tags
+    /// (`user_tags`). A table that can't be read starts over. The person roll-up isn't carried over: with no members it
+    /// is out of date, and whatever refreshes it after a rebuild makes it again (`consolidatePersonRollupIfNeeded`).
+    private func overwriteWithEmptyIndex() throws {
+        logger.error("The index is damaged. Writing a new, empty one over it.")
+        let new = try Self.open(":memory:")
+        defer { sqlite3_close(new) }
+        // A file with a write-ahead log takes a copy of its own page size alone. The other is the text index's version.
+        for setting in ["page_size", "user_version"] {
+            try Self.exec("PRAGMA \(setting) = \(auxScalarInt("PRAGMA \(setting)"))", on: new)
+        }
+        try Self.exec(FTS5Schema.frusDocuments.createTableSQL(ifNotExists: true), on: new)
+        try Self.exec(FTS5Schema.frusDocuments.createVocabTableSQL(ifNotExists: true), on: new)
+        try Self.setupDatabase(new)
+
+        // An index that can't be attached is one whose tables can't be read, and each says so below.
+        _ = Self.attach(databaseURL, as: "damaged", to: new)
+        for (table, columns) in [("document_revisions", "volume_id, document_id, content_hash, body_hash, changed_at, "
+                                                        + "change_kind, reviewed_at, index_version"),
+                                 ("user_tags", "tag_id, name")] {
+            do {
+                try Self.exec("INSERT INTO main.\(table) (\(columns)) SELECT \(columns) FROM damaged.\(table)", on: new)
+            } catch {
+                logger.error("\(table, privacy: .public) can't be read, and starts over: \(error, privacy: .public)")
+            }
+        }
+
+        // A connection of its own: a copy can't be made onto one that is in the middle of reading.
+        let file = try Self.open(databaseURL.path)
+        defer { sqlite3_close(file) }
+        try Self.exec("PRAGMA busy_timeout = 5000", on: file)
+        let copy = sqlite3_backup_init(file, "main", new, "main")
+        let result = copy == nil ? sqlite3_errcode(file) : sqlite3_backup_step(copy, -1)
+        sqlite3_backup_finish(copy)
+        guard result == SQLITE_DONE else {
+            let message = String(cString: sqlite3_errmsg(file))
+            logger.error("No new index could be written: SQLite \(result, privacy: .public), \(message, privacy: .public)")
+            throw IndexingError.sqliteError(code: result, message: message)
+        }
+        // Gives back the room the damaged index took, unless something is reading it. The next checkpoint does then.
+        try? Self.exec("PRAGMA wal_checkpoint", on: file)
+        logger.info("A new, empty index is written over the damaged one.")
+    }
+
+    /// Opens the database at `path`, which must be there unless it is `:memory:`, to read and write.
+    private static func open(_ path: String) throws -> OpaquePointer {
+        var handle: OpaquePointer?
+        let result = sqlite3_open_v2(path, &handle, SQLITE_OPEN_READWRITE | SQLITE_OPEN_URI | SQLITE_OPEN_FULLMUTEX, nil)
+        guard result == SQLITE_OK, let handle else {
+            let message = handle.map { String(cString: sqlite3_errmsg($0)) } ?? "unknown"
+            sqlite3_close(handle)
+            throw IndexingError.sqliteError(code: result, message: message)
+        }
+        return handle
+    }
+
+    /// Empties every table that holds what the volumes' files say, and both text indexes.
+    ///
     /// The FTS5 sync triggers are dropped for the duration: per-row trigger
     /// maintenance across ~80k rows would take minutes, whereas the FTS5
     /// `delete-all` command plus an untriggered table delete is near-instant. The
     /// triggers are recreated before returning (also on failure).
     ///
-    /// The interrupted-indexing sentinel is emptied after it (L167): an index that holds no volume holds
-    /// none in part.
-    public func removeAllVolumesFromIndex() async throws {
-        try wipeIndexTables()
-        await stateTracker?.forgetAll()
-    }
-
-    /// `removeAllVolumesFromIndex()`'s deletes. **Never suspend in here**: the FTS5 sync triggers are
-    /// dropped until it returns, and a pass this actor let in meanwhile would store documents that no
-    /// search finds. So it is synchronous, and the sentinel, an actor of its own, is emptied after it.
-    private func wipeIndexTables() throws {
+    /// **Never suspend in here** (L167): the triggers are dropped until it returns, and a pass this actor let in
+    /// meanwhile would store documents that no search finds.
+    private func wipeEveryVolume() throws {
         for sql in FTS5Schema.frusDocuments.dropTriggerSQL() { try auxExec(sql) }
         for sql in FTS5Schema.userContent.dropTriggerSQL() { try auxExec(sql) }
         defer {
@@ -3474,7 +3727,6 @@ public actor IndexingPipeline {
             defer { sqlite3_finalize(stmt) }
             try auxStep(stmt)
         }
-        logger.info("removeAllVolumesFromIndex: complete")
     }
 
     /// Performs a bounded amount of FTS5 segment merging on both tables.
@@ -3573,12 +3825,17 @@ public actor IndexingPipeline {
     /// afterwards (`AppState.refreshReadOnlyStores`) or they read empty for the rest of the
     /// session — the #275 trap. The bulk-removal path already does this; any new caller must too.
     ///
+    /// ## The log
+    /// VACUUM writes the smaller index to the write-ahead log, and SQLite copies it into the file by itself only from a log
+    /// of a thousand pages. So a small index kept its size, with all that was deleted still in the file, and a large one
+    /// was left with a log as big as itself (L173). The log is written back and emptied here. If another connection is
+    /// still reading after five seconds, that is left for the next time it is written back.
+    ///
     /// Cost, measured on an FTS5 database of the same page size: **0.38 GiB of live data per
     /// second** on an M-series Mac, so about 7 s for a full-corpus store. Slower on device.
     public func vacuumIndex() async throws {
-        let stmt = try auxPrepare("VACUUM")
-        defer { sqlite3_finalize(stmt) }
-        try auxStep(stmt)
+        try auxExec("VACUUM")
+        try auxExec("PRAGMA wal_checkpoint(TRUNCATE)")
         logger.info("vacuumIndex: complete")
     }
 
@@ -7524,13 +7781,19 @@ public actor IndexingPipeline {
         // note). `document_sources` takes the seed's parse of a note rather than parsing it again: from
         // index version 76 every document's note was parsed twice, 20% of a volume's parse.
         var seededParses: [ParsedSourceNote?] = []
+        // The owner's answer 795: a volume of 1906 or earlier prints no source notes. What it tags as one is a mark of
+        // the book's own, "[Translation.]", whose words `extractBodyText(from:)` keeps.
+        let canHaveSourceNotes = SourceNoteParser.volumeCanHaveSourceNotes(volumeId)
 
         // #1978: `position` is the row's place in its volume, the order a fresh index writes them in.
         for (position, astDoc) in astDocs.enumerated() {
             let did = astDoc.documentId
             let header     = Self.extractHeader(from: astDoc.nodes)
             let dateline   = Self.extractDateline(from: astDoc.nodes)
-            let sourceNote = Self.extractSourceNote(from: astDoc.nodes)
+            // A mark of the book's own, "[Translation.]" or "Appendix “A”", is a source note in no volume (the owner's answer
+            // 795). After 1906 it's the only note of ten documents, and in the others it follows their source note.
+            let sourceNote = (canHaveSourceNotes ? Self.extractSourceNote(from: astDoc.nodes) : nil)
+                .flatMap { SourceNoteParser.isPrintedMark($0) ? nil : $0 }
             if let marking = Self.extractOpenerClassification(from: astDoc.nodes) {
                 openerClassifications[did] = marking
             }
@@ -7539,11 +7802,7 @@ public actor IndexingPipeline {
             // traversal that stops at the first accepted segment.
             let despatchSerial = Self.extractDespatchSerial(from: astDoc.nodes)
             let bodyText   = Self.extractBodyText(from: astDoc.nodes)
-            // Prefer the canonical history.state.gov document number — the div's `@n`,
-            // present for every document including early-volume ones unnumbered in print —
-            // so citations resolve to the HSG source. Fall back to the `<head>` leading
-            // number only if `@n` is somehow absent.
-            let docNumber  = astDoc.printedNumber ?? Self.extractDocumentNumber(from: astDoc.nodes)
+            let docNumber  = Self.documentNumber(of: astDoc)
 
             let isEditorialNote: Bool = {
                 guard let first = astDoc.nodes.first, case .editorialNote = first else { return false }
@@ -7706,6 +7965,7 @@ public actor IndexingPipeline {
                 userTagIds: nil, summaryText: nil, noteText: nil,
                 isEditorialNote: isEditorialNote,
                 isFrontMatter: astDoc.isFrontMatter,
+                isHistoricalFrontMatter: astDoc.isHistoricalFrontMatter,
                 despatchSerial: despatchSerial,
                 documentOrder: position,
                 datelineApparentTypo: Self.extractDatelineApparentTypo(from: astDoc.nodes)
@@ -8007,6 +8267,12 @@ public actor IndexingPipeline {
             // short leaves (#1566), which `finishIndexing(of:)` completes. Only `indexVolume` asks.
             if stopsBetweenBatches { try Task.checkCancellation() }
         }
+
+        // L173: the reader's work goes back into the rows just written. Placed HERE for the reason the
+        // subject rows below are: there are two store paths, and a call added to one of them left the
+        // other without it. After the last batch, so that a note saved while the batches were written
+        // is read, and before the volume's last write, so that a volume whose pass finished has it.
+        restoreUserContent(inVolume: data.volumeId)
 
         // --- Remaining auxiliary tables — separate transactions per operation ---
         //
@@ -8579,6 +8845,10 @@ public actor IndexingPipeline {
     /// The chain runs over ``ownFieldNodes(of:)``: for a document the TEI tags as an editorial
     /// note, over the nodes inside its wrapper, where the note is (#1854, index version 76). The
     /// generators' mirror, `DocumentNoteExtractor`, reads such a document the same way.
+    ///
+    /// The nodes don't say which volume they are from, so the caller asks
+    /// `SourceNoteParser.volumeCanHaveSourceNotes(_:)` first, and `SourceNoteParser.isPrintedMark(_:)` of the note it gets
+    /// (the owner's answer 795).
     public nonisolated static func extractSourceNote(from nodes: [FRUSASTNode]) -> String? {
         locateSourceNote(in: ownFieldNodes(of: nodes))
     }
@@ -8809,20 +9079,36 @@ public actor IndexingPipeline {
         FRUSASTNode.printedText(of: nodes).normalizedWhitespace
     }
 
+    /// The number a document is cited by, or `nil`: what the index stores as `document_number`, and what the reader titles
+    /// an open document by.
+    ///
+    /// It's the canonical history.state.gov number, the division's `@n`, which every document of the corpus carries, those
+    /// of early volumes unnumbered in print included. A document with no `@n`, as a volume the reader adds from a file may
+    /// hold, takes the number that opens its heading (``extractDocumentNumber(from:)``). A section never does, since the
+    /// number there is the chapter's (`FRUSDocumentAST.isSection`, decision 1155). Until index version 81 it did, and 30
+    /// chapters of six volumes were stored and cited as documents: `frus1943CairoTehran` `ch7` as Document 7, which is a
+    /// message from Stalin.
+    ///
+    /// Public in place of the two steps a host took over the parsed TEI until then, `printedNumber ??
+    /// extractDocumentNumber(from:)`.
+    public nonisolated static func documentNumber(of document: FRUSDocumentAST) -> String? {
+        document.printedNumber ?? (document.isSection ? nil : extractDocumentNumber(from: document.nodes))
+    }
+
     /// Fallback document-number extractor that reads the leading number of the `<head>`
     /// text (e.g. "17. Editorial Note" → "17"), returning `nil` when the head does not begin
     /// with a number.
     ///
     /// Used only when the authoritative `@n` (`FRUSDocumentAST.printedNumber`, the canonical
-    /// history.state.gov document number) is absent. Callers should prefer `@n`.
+    /// history.state.gov document number) is absent, and only for a document. Callers should ask
+    /// ``documentNumber(of:)``, which knows both rules.
     ///
     /// Reads an editorial note's head through its wrapper, as `extractHeader` does (#1372) — its
     /// own example above is a note's head. Every shipped document carries `@n`, so this changes
     /// no stored value; it keeps the two extractors from disagreeing about the same wrapper.
     ///
-    /// Public since FRUS Explorer Light's S25c follow-up: a host numbers a document it opens as the
-    /// app's `DocumentViewModel.load` does, `printedNumber ?? extractDocumentNumber(from:)` over the
-    /// parsed TEI, for the title it gives the document beside ``extractHeader(from:)``'s head.
+    /// Public since FRUS Explorer Light's S25c follow-up, for the number in the title a host gives a
+    /// document beside ``extractHeader(from:)``'s head.
     public nonisolated static func extractDocumentNumber(from nodes: [FRUSASTNode]) -> String? {
         if case .editorialNote(let children)? = nodes.first {
             return extractDocumentNumber(from: children)
@@ -9764,15 +10050,7 @@ public actor IndexingPipeline {
 
     /// Called from `init` (nonisolated context) to configure WAL mode and create tables.
     private static func setupDatabase(_ db: OpaquePointer) throws {
-        func exec(_ sql: String) throws {
-            var errmsg: UnsafeMutablePointer<CChar>?
-            let rc = sqlite3_exec(db, sql, nil, nil, &errmsg)
-            guard rc == SQLITE_OK else {
-                let msg = errmsg.map { String(cString: $0) } ?? "unknown"
-                sqlite3_free(errmsg)
-                throw IndexingError.sqliteError(code: rc, message: msg)
-            }
-        }
+        func exec(_ sql: String) throws { try Self.exec(sql, on: db) }
         // Schema-introspection helpers for idempotent migrations. `name`/`table` are always
         // hardcoded literals here, so string interpolation is safe (no user input).
         func tableExists(_ name: String) -> Bool {
@@ -9865,6 +10143,7 @@ public actor IndexingPipeline {
         try? exec("ALTER TABLE document_dates ADD COLUMN date_certainty TEXT")
         try exec("CREATE INDEX IF NOT EXISTS idx_doc_dates ON document_dates(date_iso)")
         try exec("CREATE INDEX IF NOT EXISTS idx_doc_dates_max ON document_dates(date_iso_max)")
+        // `is_front_matter` is 0, 1 or, since index version 81, 2: `DocumentCacheRow.frontMatterMark` says which.
         try exec("""
             CREATE TABLE IF NOT EXISTS document_cache (
                 volume_id TEXT NOT NULL,
@@ -10658,6 +10937,10 @@ public actor IndexingPipeline {
     /// until the next boot-time sync.) Keeping the same row also preserves its
     /// rowid, which the external-content FTS5 tables use as their key.
     ///
+    /// `is_editorial_note` is replaced, so that a type FRUS has since put right reaches every document
+    /// the reader has not corrected; `restoreUserContent(inVolume:)` then writes the reader's
+    /// corrections back, and what a row that is new to the index lacks.
+    ///
     /// The `DO UPDATE SET` list names the corpus columns, so only the
     /// `frus_documents` sync trigger (`AFTER UPDATE OF header, dateline,
     /// source_note, body_text`) fires — `user_content` is untouched.
@@ -10721,7 +11004,7 @@ public actor IndexingPipeline {
                 auxBindOptional(stmt, 10, row.summaryText)
                 auxBindOptional(stmt, 11, row.noteText)
                 sqlite3_bind_int(stmt, 12, row.isEditorialNote ? 1 : 0)
-                sqlite3_bind_int(stmt, 13, row.isFrontMatter  ? 1 : 0)
+                sqlite3_bind_int(stmt, 13, row.frontMatterMark)
                 auxBindOptional(stmt, 14, row.despatchSerial)
                 if let order = row.documentOrder {
                     sqlite3_bind_int64(stmt, 15, Int64(order))
@@ -11692,6 +11975,18 @@ public actor IndexingPipeline {
         CollectionKeying.centralFilesClass(parsed: parsed, note: rawText, volumeYear: volumeYear)
     }
 
+    /// The box as a National Archives row's `series_name` stores it, after its series: `Box 736`. `nil` for a box of one digit,
+    /// which is not stored.
+    ///
+    /// The parser reads one since index version 81 (the owner's answer 797), and Source Explorer shows it, since it parses the
+    /// note. The index leaves it out, as every version has, because a row's series and box together are the key of an Archives
+    /// Visit's target (`TripPacketBuilder.targetKey`), and a reader's choice for the target is saved under that key. To
+    /// store the short ones would take the saved choices of 1,085 documents from their targets. `1b` is a box of one digit too.
+    nonisolated private static func storedBox(_ box: String) -> String? {
+        let isOneDigit = box.first?.isNumber == true && box.dropFirst().allSatisfy(\.isLetter)
+        return isOneDigit ? nil : "Box \(box)"
+    }
+
     /// The era/columns mapping for each `ParsedSourceNote` case (everything except the
     /// cross-case `decimal_class` column, which `documentSourceRow` fills).
     ///
@@ -11718,7 +12013,7 @@ public actor IndexingPipeline {
                 lotFile: lot, seriesName: fid, citationEra: "lot_file", rawText: rawText,
                 lotFileNorm: SourceNoteParser.lotFileNorm(lot))
         case .naraCollection(let rg, let series, let lot, let box):
-            let sid = [series, box.map { "Box \($0)" }].compactMap { $0 }.joined(separator: ", ")
+            let sid = [series, box.flatMap(storedBox)].compactMap { $0 }.joined(separator: ", ")
             let era: String
             switch form {
             case .subjectNumeric: era = "subject_numeric"
@@ -12665,9 +12960,9 @@ public actor IndexingPipeline {
     /// name, such as one the Office publishes after this build, counts as its documents for the word cloud's
     /// Distinctive (row L137, #2239, the owner's answer 655).
     ///
-    /// Measured 2026-12-17 on a full index (553 volumes, 321,749 pages): the rule picks 314,646 pages, every one of
-    /// the 314,616 documents the bundled list names and 30 chapters the index numbers by their chapter, 21 of them in
-    /// Paris Peace Conference vol. XIII. It leaves out the 1,103 pages of front matter and 6,000 unnumbered chapters.
+    /// Measured on a full index at version 81 (553 volumes, 321,749 pages): the rule picks the 314,616 documents the
+    /// bundled list names and no other page. It leaves out the 1,103 pages of front matter and 6,030 chapters, 30 of which
+    /// the index numbered by their chapter, and the rule picked, until version 81 (decision 1155).
     ///
     /// Queried in chunks of 400 keys, as ``documentBodyTexts(forKeys:)`` is. A key with no `document_cache` row
     /// doesn't come back.
@@ -13482,8 +13777,7 @@ public actor IndexingPipeline {
     /// other wordings: a National-Archives-led RG 59 note, and a note parsed as the Central Foreign
     /// Policy File that gives a Subject-Numeric designation. A note it does not read keeps the
     /// fallback as it was: a lot file, a library collection, a named series, a record-group
-    /// series, and a library-led note the parser read as the Central Foreign Policy File from a
-    /// remark.
+    /// series, and a film number of the Central Foreign Policy File.
     ///
     /// `nonisolated static` so `AliasFallbackCentralFilesTests` asks the rule the query asks.
     nonisolated static func aliasFallbackServes(_ parsed: ParsedSourceNote, note: String) -> Bool {
@@ -13515,10 +13809,11 @@ public actor IndexingPipeline {
     /// 1. The authority's **canonical lot key** (`lotFileNorm`) — the record may be
     ///    lot-keyed even when the entry's own row carries no lot (a heading-level
     ///    series name whose lot lives on a sibling citation).
-    /// 2. Each of the authority's **merged name/alias forms**, in order, retried
+    /// 2. Each of the authority's **merged name/alias forms**, in order, and after each
+    ///    the other ways the index's notes type it (`withStoredTyping(_:)`), retried
     ///    through the same series-scoped path the entry would use (presidential
     ///    library → record group + series → bare series name); the first form with
-    ///    matches wins and is named in the returned `basis`.
+    ///    matches wins and is named in the returned `basis`, as the authority spells it.
     ///
     /// The fallback never runs when a direct path matched (most-specific-first), and
     /// nothing is persisted — the schema is unchanged.
@@ -13675,19 +13970,18 @@ public actor IndexingPipeline {
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .flatMap { Self.isLibraryRepository($0) ? $0 : nil }
         let bareRG = recordGroup?.trimmingCharacters(in: .whitespaces)
-        for form in fallback.names {
-            let name = form.trimmingCharacters(in: .whitespaces)
-            guard name.count >= 4, name != directSeries else { continue }
+        let forms = fallback.names.map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.count >= 4 }
+        for (name, stored) in try withStoredTyping(forms) where stored != directSeries {
             let r: (documents: [RelatedDocument], totalCount: Int)
             if let libraryRepo {
                 r = try relatedByPresidentialLibrary(library: libraryRepo,
-                                                     collection: name, limit: limit,
+                                                     collection: stored, limit: limit,
                                                      excluding: excluding, ordering: ordering)
             } else if let rg = bareRG, !rg.isEmpty {
-                r = try relatedByCollection(recordGroup: rg, series: name, limit: limit,
+                r = try relatedByCollection(recordGroup: rg, series: stored, limit: limit,
                                             excluding: excluding, ordering: ordering)
             } else {
-                r = try relatedBySeriesName(name, limit: limit, excluding: excluding,
+                r = try relatedBySeriesName(stored, limit: limit, excluding: excluding,
                                             ordering: ordering)
             }
             if r.totalCount > 0 {
@@ -14022,7 +14316,7 @@ public actor IndexingPipeline {
     /// (`baseDocumentSourceRow`), so the segment match is a prefix over that stored
     /// form: exact (`CFPF P820123`) or dash-continued (`CFPF P820123–1320`). Both the
     /// en dash the corpus prints and a plain hyphen are matched. The identifier is
-    /// fixed-width (P/D + six digits), so the prefix cannot swallow a longer segment.
+    /// fixed-width (P, D or N, then six digits), so the prefix cannot swallow a longer segment.
     private func relatedByCFPFFilm(
         prefix: String,
         limit: Int,
@@ -14677,7 +14971,54 @@ public actor IndexingPipeline {
     /// Files keeps the 2,150-character paragraph it was named by as a 13th alias, and
     /// as the alphabetically last of its 14 forms that paragraph falls outside this
     /// window. No source note's series begins with it, so neither count moves.
+    /// The other ways the index types these forms (`withStoredTyping(_:)`) aren't counted against it.
     private static let collectionMatchFormCap = 13
+
+    /// `names`, each followed by the other ways in which this index's own notes type it (the owner's answer 797, 2026-12-22).
+    ///
+    /// The queries below find a document by its `series_name`, letter for letter. The text of a note keeps a space at a tag, so
+    /// the Department's file of National Intelligence Estimates is stored as "INR – NIE Files" and "INR– NIE files", and the
+    /// shared list prints it "INR–NIE Files". Compared letter for letter, that name would find none of its documents, and nor
+    /// would 11 others that the list used to print with the notes' own spaces. The volumes also print a hyphen for a dash, and
+    /// two apostrophes. So this asks the index how it types each name (`CollectionKeying.typing(of:)`), and a collection's page
+    /// finds its documents however the list prints it.
+    ///
+    /// Measured over the source notes of the 553 volumes, against the list and the query as they were before: no collection's
+    /// page loses a document, and 66 find 1,281 more. *Central Files 1964–66* missed the 258 whose volumes print "1964-66",
+    /// and *Tom Johnson’s Notes of Meetings*, which had a space before its apostrophe in the list, found none of its 130.
+    ///
+    /// It reads the words before a stored series' first comma, which are what the list makes a collection's key from, and only
+    /// in the rows that begin with a name's own first word: 10 to 25 ms on an index of 264,793 notes.
+    ///
+    /// - Parameter names: The names of one record of the shared list, trimmed.
+    /// - Returns: Each name as the list has it, with a form of it to look for: the name itself, and then the index's, the
+    ///   commonest first.
+    private func withStoredTyping(_ names: [String]) throws -> [(name: String, stored: String)] {
+        let firstWords = Set(names.map { String($0.drop { !$0.isLetter && !$0.isNumber }.prefix { $0.isLetter || $0.isNumber }) })
+            .subtracting([""]).sorted()
+        guard !firstWords.isEmpty else { return names.map { ($0, $0) } }
+        let stmt = try auxPrepare("""
+            SELECT SUBSTR(series_name, 1, INSTR(series_name || ', ', ', ') - 1) AS lead
+            FROM document_sources
+            WHERE \(firstWords.map { _ in "series_name LIKE ? ESCAPE '\\'" }.joined(separator: " OR "))
+            GROUP BY lead ORDER BY COUNT(*) DESC, lead
+            """)
+        defer { sqlite3_finalize(stmt) }
+        for (i, word) in firstWords.enumerated() {
+            sqlite3_bind_text(stmt, Int32(i + 1), Self.likeEscaped(word) + "%", -1, SQLITE_TRANSIENT_IP)
+        }
+        var stored: [String: [String]] = [:]
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            guard let lead = auxColumnString(stmt, 0) else { continue }
+            stored[CollectionKeying.typing(of: lead), default: []].append(lead)
+        }
+        // LIKE takes a capital for its small letter, so a form that differs in no more than that is found already.
+        var seen = Set(names.map { $0.lowercased() })
+        return names.flatMap { name in
+            [(name, name)] + (stored[CollectionKeying.typing(of: name)] ?? [])
+                .filter { seen.insert($0.lowercased()).inserted }.map { (name, $0) }
+        }
+    }
 
     /// Builds the record-level OR-union `WHERE` clause over `document_sources ds` for
     /// one bundled collection-authority record — **the single source of truth** shared
@@ -14694,13 +15035,15 @@ public actor IndexingPipeline {
     ///   - unattributed records: bare comma-boundary series prefix
     ///     (`relatedBySeriesName` shape).
     ///
+    /// Each form is looked for as the index's own notes type it too (`withStoredTyping(_:)`).
+    ///
     /// Returns `nil` when the record yields no usable branch.
     private func collectionMatchClause(
         lotFileNorm: String?,
         repository: String?,
         recordGroup: String?,
         names: [String]
-    ) -> (clause: String, params: [String])? {
+    ) throws -> (clause: String, params: [String])? {
         var branches: [String] = []
         var params: [String] = []
 
@@ -14718,10 +15061,10 @@ public actor IndexingPipeline {
         }.flatMap { $0.isEmpty ? nil : $0 }
 
         var seenNames: Set<String> = []
-        for form in names {
-            let name = form.trimmingCharacters(in: .whitespaces)
-            guard name.count >= 4, seenNames.insert(name.lowercased()).inserted,
-                  seenNames.count <= Self.collectionMatchFormCap else { continue }
+        let forms = names.map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { $0.count >= 4 && seenNames.insert($0.lowercased()).inserted }
+            .prefix(Self.collectionMatchFormCap)
+        for (_, name) in try withStoredTyping(Array(forms)) {
             let esc = Self.likeEscaped(name)
             if isLibrary, let repo {
                 let keyword = Self.libraryKeyword(from: repo)
@@ -14776,7 +15119,7 @@ public actor IndexingPipeline {
         recordGroup: String?,
         names: [String]
     ) throws -> CollectionLocalStats {
-        guard let match = collectionMatchClause(
+        guard let match = try collectionMatchClause(
             lotFileNorm: lotFileNorm, repository: repository,
             recordGroup: recordGroup, names: names) else {
             return CollectionLocalStats(documentCount: 0, volumeCount: 0)
@@ -14945,7 +15288,7 @@ public actor IndexingPipeline {
         limit: Int = 30,
         scopeVolumeIds: Set<String>? = nil
     ) throws -> (documents: [RelatedDocument], totalCount: Int, basis: String?) {
-        guard let match = collectionMatchClause(
+        guard let match = try collectionMatchClause(
             lotFileNorm: lotFileNorm, repository: repository,
             recordGroup: recordGroup, names: names) else {
             return ([], 0, nil)
@@ -15253,6 +15596,7 @@ public actor IndexingPipeline {
             noteText: auxColumnString(stmt, 8),
             isEditorialNote: sqlite3_column_int(stmt, 9) != 0,
             isFrontMatter:   sqlite3_column_int(stmt, 10) != 0,
+            isHistoricalFrontMatter: sqlite3_column_int(stmt, 10) == DocumentCacheRow.historicalFrontMatterMark,
             despatchSerial:  auxColumnString(stmt, 11)
         )
     }
@@ -15413,24 +15757,14 @@ public actor IndexingPipeline {
         return result
     }
 
-    /// Applies column assignments to a single `document_cache` row, skipping the
-    /// write entirely when every assigned column already holds its new value.
-    ///
-    /// The `SET` list is built from `assignments` (column names are compile-time
-    /// constants at every call site, never user input). Naming only the columns
-    /// being changed matters: the FTS5 sync triggers are `AFTER UPDATE OF <cols>`,
-    /// so a summary/note write re-tokenizes only `user_content`, and a tags-only
-    /// write touches no FTS5 index at all.
-    ///
-    /// The value guard (`col IS NOT ?` disjunction — `IS NOT` so NULLs compare
-    /// correctly) makes redundant writes match zero rows, so no trigger fires and
-    /// no text is re-tokenized. This is what lets the boot-time SwiftData → index
-    /// sync replay every stored summary and note each launch at negligible cost:
-    /// in the steady state every statement is a no-op.
-    ///
-    /// Logs a warning when the document is not in the cache at all (the write is
-    /// then a no-op, matching the previous fetch-then-update behaviour).
     // MARK: - Classification overrides (#279 / W-4)
+
+    /// The corrections every pass puts back into a volume it stores (`restoreUserContent(inVolume:)`):
+    /// the set the last whole-set `applyClassificationOverrides` call was given. The launch, an iCloud
+    /// import once it has settled, an import of a research file and the store's persist-and-apply tail
+    /// each make one, so a correction made on another device is in it when that device's import has
+    /// settled, where it waited for the next launch until L173.
+    private(set) var classificationOverrides: [DocumentClassificationOverrideData] = []
 
     /// Applies the user's document-classification overrides into
     /// `document_cache.is_editorial_note` — the ONE seam every consumer reads live (search
@@ -15444,16 +15778,11 @@ public actor IndexingPipeline {
     /// whose volume is not indexed is a SILENT no-op — the override reactivates when the
     /// volume indexes, per the `PersonClusterOverride` rule — so no warning probe here.
     ///
-    /// Callers: the launch replay (after the summary/note replay), the per-volume replay
-    /// after `indexVolume` completes (a re-index restores the parsed TEI value by design —
-    /// the upsert keeps propagating upstream fixes for every non-overridden document — so
-    /// the override must be re-asserted), and the override store's persist-and-apply tail.
-    /// The override set cached on this actor for the per-volume replay after `indexVolume`
-    /// — refreshed by every whole-set `applyClassificationOverrides` call (boot, and the
-    /// store's persist-and-apply tail). A synced override arriving from another device
-    /// mid-session reaches this cache at the next boot replay.
-    private var classificationOverrides: [DocumentClassificationOverrideData] = []
-
+    /// Callers: the launch's replay (after the summaries and notes), the settled iCloud import, the
+    /// import of a research file, the override store's persist-and-apply tail, and
+    /// `restoreUserContent(inVolume:)` for each volume a pass stores: the upsert writes the type the
+    /// parse gives, by design, so that a type FRUS has put right reaches every document with no
+    /// correction, and the reader's corrections are written after it.
     public func applyClassificationOverrides(
         _ overrides: [DocumentClassificationOverrideData],
         volumeId: String? = nil
@@ -15516,6 +15845,64 @@ public actor IndexingPipeline {
         return header.isEmpty ? nil : header
     }
 
+    /// Puts the reader's work back into the rows of a volume a pass has just written: the types they
+    /// corrected, then their notes, summaries and tags (L173, decision 1165).
+    ///
+    /// No pass touches the records themselves, which are the host's. The index holds a copy of them for
+    /// Search, and a pass writes rows without it: a rebuild deletes the rows first, a volume new to the
+    /// index has none, and a volume indexed again takes the type its parse gives
+    /// (`documentCacheUpsertSQL`). Until L173 only `indexVolume` put anything back, and that the
+    /// corrected types alone; the rest waited for the next launch.
+    ///
+    /// **It writes, and never clears.** Clearing a column rests on the host's whole store having
+    /// loaded, and one volume says nothing of that: a reader with no note in this volume is the
+    /// ordinary case. The app clears in its own passes over the whole library.
+    ///
+    /// Each document's columns are written at once, so its words are indexed once, and those that
+    /// already hold their values are left alone. A failure is logged and never fails the pass: the
+    /// launch's replay writes what this could not.
+    private func restoreUserContent(inVolume volumeId: String) {
+        do {
+            try applyClassificationOverrides(classificationOverrides, volumeId: volumeId)
+        } catch {
+            logger.error("restoreUserContent: types failed for \(volumeId, privacy: .public): \(String(describing: error), privacy: .public)")
+        }
+        guard let documents = userContent?.userContent(inVolume: volumeId), !documents.isEmpty else { return }
+        do {
+            try inTransaction {
+                for document in documents {
+                    let columns: [(column: String, value: String?)] = [
+                        (column: "note_text", value: document.noteText),
+                        (column: "summary_text", value: document.summaryText),
+                        (column: "user_tag_ids", value: document.userTagIds),
+                    ].filter { $0.value != nil }
+                    guard !columns.isEmpty else { continue }
+                    try updateCacheColumns(volumeId: volumeId, documentId: document.documentId,
+                                           label: "restoreUserContent", assignments: columns)
+                }
+            }
+        } catch {
+            logger.error("restoreUserContent: notes, summaries and tags failed for \(volumeId, privacy: .public): \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// Applies column assignments to a single `document_cache` row, skipping the
+    /// write entirely when every assigned column already holds its new value.
+    ///
+    /// The `SET` list is built from `assignments` (column names are compile-time
+    /// constants at every call site, never user input). Naming only the columns
+    /// being changed matters: the FTS5 sync triggers are `AFTER UPDATE OF <cols>`,
+    /// so a summary/note write re-tokenizes only `user_content`, and a tags-only
+    /// write touches no FTS5 index at all.
+    ///
+    /// The value guard (`col IS NOT ?` disjunction — `IS NOT` so NULLs compare
+    /// correctly) makes redundant writes match zero rows, so no trigger fires and
+    /// no text is re-tokenized. This is what lets the boot-time SwiftData → index
+    /// sync replay every stored summary and note each launch at negligible cost:
+    /// in the steady state every statement is a no-op.
+    ///
+    /// Logs a warning when the document is not in the cache at all (the write is
+    /// then a no-op, matching the previous fetch-then-update behaviour).
     private func updateCacheColumns(
         volumeId: String,
         documentId: String,
@@ -15585,9 +15972,12 @@ public actor IndexingPipeline {
         else          { try inTransaction(body) }
     }
 
-    private func auxExec(_ sql: String) throws {
+    private func auxExec(_ sql: String) throws { try Self.exec(sql, on: auxDb) }
+
+    /// Runs `sql` on `db`, and reads no rows.
+    private static func exec(_ sql: String, on db: OpaquePointer?) throws {
         var errmsg: UnsafeMutablePointer<CChar>?
-        let rc = sqlite3_exec(auxDb, sql, nil, nil, &errmsg)
+        let rc = sqlite3_exec(db, sql, nil, nil, &errmsg)
         guard rc == SQLITE_OK else {
             let msg = errmsg.map { String(cString: $0) } ?? "unknown"
             sqlite3_free(errmsg)
@@ -16873,6 +17263,22 @@ struct DocumentCacheRow: Sendable {
     /// `true` when the document was promoted from a prose-only front-matter structural
     /// section (preface, introduction, prefatoryNote, terms, etc.).
     let isFrontMatter: Bool
+    /// `true` when that front matter is a historical text, such as a President's message to Congress, and not a page the
+    /// volume's editors wrote (`FRUSDocumentAST.isHistoricalFrontMatter`, index version 81).
+    let isHistoricalFrontMatter: Bool
+
+    /// What `document_cache.is_front_matter` holds for front matter that is a historical text.
+    static let historicalFrontMatterMark: Int32 = 2
+
+    /// What `document_cache.is_front_matter` holds for this row (the owner's answer 822, index version 81): 0 for a
+    /// document and for a section that is no front matter, 1 for front matter the volume's editors wrote, and 2 for
+    /// front matter that is a historical text. Before version 81 all front matter was 1.
+    ///
+    /// **So ask whether it is 0, and not whether it is 1**, for front matter of either sort. One column holds both facts,
+    /// and not a second column beside it, because `idx_document_cache_facet` opens on this one, and because SQLite
+    /// writes a stored row again in place only when it keeps its size: a new column makes every row longer, and the
+    /// first index pass after an update would write the whole table's text again for 125 rows.
+    var frontMatterMark: Int32 { isHistoricalFrontMatter ? Self.historicalFrontMatterMark : isFrontMatter ? 1 : 0 }
     /// The pre-1906 despatch/instruction serial printed above the document (#965), as the post
     /// numbered it — `74`, `25½`, `4 (Greek Series)`. `nil` for every document that prints none,
     /// which is the overwhelming majority: the serial is a pre-decimal-file convention.

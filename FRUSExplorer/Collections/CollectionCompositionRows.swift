@@ -45,6 +45,7 @@ import AppKit
 //   2.3 — L92: every control of the settings is a stop the Mac's ⚙ popover brings into view when the keyboard moves
 //          focus to it (`CollectionSettingsFocusFollower`, `collectionSettingsStop(_:)`); *Wording*'s fields draw no
 //          label of their own in the popover, where each read its word three times
+//   2.4 — L173: a change line can say that nothing changed, with no *Undo* (`CollectionChangeLine.onUndo`)
 
 // MARK: - collectionTemplatesInGrid
 
@@ -429,24 +430,39 @@ struct CollectionStepScreen<Content: View>: View {
 
 /// The line a choice writes where it was made, and its *Undo* (L44; the design's §4.3): what changed, old to new, for as
 /// long as the screen is open. VoiceOver says it when it appears, and *Undo* is the element after it (the design's §9).
+/// Since L173 a *Sort by Date* writes one at the top of the collection's list (`CollectionDateSortLine`), and on iPhone
+/// and iPad a touch on the sentence leaves the change as it is.
 struct CollectionChangeLine: View {
     /// What changed.
     let sentence: String
     /// The line's identifier, for the UI suites.
     let identifier: String
-    /// Puts the change back.
-    let onUndo: () -> Void
+    /// Puts the change back, or `nil` where the line says that nothing changed.
+    let onUndo: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(sentence)
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
+                #if os(iOS)
+                // iOS gives a button the touches that land near it, and a sentence of one line is that near to *Undo*:
+                // so the sentence takes its own, and does nothing with them (L173).
+                .contentShape(Rectangle())
+                .gesture(TapGesture())
+                .accessibilityRespondsToUserInteraction(false)
+                #endif
                 .accessibilityIdentifier(identifier)
-            Button(String(localized: "collection.settings.undo", defaultValue: "Undo"), systemImage: "arrow.uturn.backward",
-                   action: onUndo)
-                .accessibilityIdentifier("\(identifier).undo")
-                .collectionSettingsStop("\(identifier).undo")
+            if let onUndo {
+                Button(String(localized: "collection.settings.undo", defaultValue: "Undo"),
+                       systemImage: "arrow.uturn.backward", action: onUndo)
+                    #if os(iOS)
+                    // In a list a button with no style of its own answers for its whole row, the sentence too (L173).
+                    .buttonStyle(.borderless)
+                    #endif
+                    .accessibilityIdentifier("\(identifier).undo")
+                    .collectionSettingsStop("\(identifier).undo")
+            }
         }
         .padding(.vertical, 2)
         .onAppear { AccessibilityNotification.Announcement(sentence).post() }

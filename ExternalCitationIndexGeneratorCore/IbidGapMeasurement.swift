@@ -191,7 +191,7 @@ public enum IbidGapMeasurement {
             // Decision 191: each document's source note seeds an `Ibid.` that names a file of its
             // own, as the harvest seeds it (`ExternalCitationIndexRunner`).
             var sourceNotes: [String: String] = [:]
-            for note in DocumentNoteExtractor.extract(fromXML: data) where !note.documentId.isEmpty {
+            for note in DocumentNoteExtractor.extract(fromXML: data, volumeId: volumeId) where !note.documentId.isEmpty {
                 sourceNotes[note.documentId] = note.note
             }
             for document in DocumentFootnoteExtractor.extract(fromXML: data) {
