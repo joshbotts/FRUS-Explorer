@@ -74,6 +74,8 @@ import XCTest
 ///   1.8 — 2026-12-18 (row L147, the owner's answer 676): a header must begin below the bar as well as close under
 ///          it, and the cluster case reads Meaning's with the document's card shown, where on an iPhone it rose under
 ///          the bar (`expectTheHeaderUnderTheBar`)
+///   1.9 — 2026-12-23 (row L176, the owner's answer 831): the lines under the views and the two editorial headers in their
+///          new words, and the map's line under a president's term whole on an iPhone (`expectTheScopeLineWhole`)
 @MainActor
 final class SeriesMapsViewsTests: XCTestCase {
 
@@ -282,6 +284,7 @@ final class SeriesMapsViewsTests: XCTestCase {
         try choose("Meaning")
         XCTAssertTrue(app.staticTexts["semanticMap.scope.caption"].firstMatch.waitForExistence(timeout: Self.patience),
                       "The map lost the scope the views were given. Texts: \(texts())")
+        if isPhone { expectTheScopeLineWhole() }
 
         // L79: the day's card is the chronology's still, and opens Analytics' Chronology around its day; the map's window
         // closes for it, and Chronology shows its range in its two compact date pickers.
@@ -504,6 +507,22 @@ final class SeriesMapsViewsTests: XCTestCase {
             The card \(identifier) cuts its list short: \(list.height) points of the \(needed) its rows need; \
             list \(list), card \(card.frame)
             """)
+    }
+
+    /// Requires the line that says what the scope holds to be whole on an iPhone (row L176): as tall as its words need.
+    /// A line cut short keeps its whole text for VoiceOver, so only its height shows it. Kennedy's was three lines of its
+    /// five, "… and are in scope because the…", under a map with height to spare. The height its words need is UIKit's, at
+    /// the width the controls give them, which is the window's less 16 points on each side.
+    private func expectTheScopeLineWhole() {
+        let line = app.staticTexts["semanticMap.scope.caption"].firstMatch
+        let width = app.windows.firstMatch.frame.width - 32
+        let needed = (line.label as NSString).boundingRect(
+            with: CGSize(width: width, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading],
+            attributes: [.font: UIFont.preferredFont(forTextStyle: .caption2)], context: nil).height
+        // What the record measures: the line's height, and the map's room above it.
+        print("[SeriesMapsViewsTests] the scope's line is \(line.frame.height) points tall, and its words need \(needed); it begins at \(line.frame.minY)")
+        keepScreenshot(named: "The map, scoped to Kennedy")
+        XCTAssertGreaterThanOrEqual(line.frame.height, needed - 4, "The scope's line is cut short: \(line.label)")
     }
 
     /// Closes the shown card by its ×, which at a compact width brings the controls back in its place (row L100).
