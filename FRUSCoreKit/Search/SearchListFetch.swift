@@ -26,7 +26,7 @@ import Foundation
 ///
 /// Before anything of the index is in memory, 15,000 rows of a common word take about a second, and the first 25 a tenth of
 /// one. So a screen that lists its results by relevance asks for its first page, which is handed over while the rest is
-/// read (`SearchService.fetchList(parameters:limit:firstPage:wait:beforeTheRest:show:)`). It's the list's own first page, in
+/// read (`SearchService.fetchList(parameters:limit:firstPage:wait:show:beforeTheRest:)`). It's the list's own first page, in
 /// the same order and with its lines, so that no row changes when the rest arrives. By date no page is known until every
 /// row is.
 ///
@@ -97,16 +97,16 @@ extension SearchService {
     ///   - limit: The most rows the list holds.
     ///   - size: How many rows a first page has, or `nil` for a list that shows none before it's whole.
     ///   - wait: How long the first page waits for the rest.
-    ///   - beforeTheRest: Run once the first page and the count are in, before the rest is asked for. `nil` but in a test: a UI
-    ///     test waits there, to look at the page, and a unit test does there what a reader might do meanwhile.
     ///   - show: Called on the main actor with the first page, at most once, if the rest has not come by then. Never called
     ///     once this has returned.
+    ///   - beforeTheRest: Run once the first page and the count are in, before the rest is asked for. `nil` but in a test: a UI
+    ///     test waits there, to look at the page, and a unit test does there what a reader might do meanwhile.
     /// - Returns: The list.
     /// - Throws: What ``search(parameters:limit:offset:)`` throws, `CancellationError` included (#1680).
     nonisolated func fetchList(
         parameters: SearchParameters, limit: Int, firstPage size: Int? = nil, wait: Duration = firstPageWait,
-        beforeTheRest: (@Sendable () async throws -> Void)? = nil,
-        show: @escaping @MainActor @Sendable (SearchFirstPage) -> Void = { _ in }
+        show: @escaping @MainActor @Sendable (SearchFirstPage) -> Void = { _ in },
+        beforeTheRest: (@Sendable () async throws -> Void)? = nil
     ) async throws -> SearchListFetch {
         let clock = ContinuousClock()
         let sent = clock.now

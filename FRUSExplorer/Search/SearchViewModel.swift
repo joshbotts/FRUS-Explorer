@@ -144,7 +144,7 @@ import Observation
 ///   2.25 — 2026-12-23 (row L170, the owner's answer 849): the date chip names its days in words, and one day once
 ///   2.26 — 2026-12-23 (row L178, the owner's answer 862): a search lists 15,000 results, with words or without
 ///          (`searchHardLimit`; `filterOnlyHardLimit` is gone, and `keywordFetchCeiling` is `listCeiling`). Its rows come
-///          without their documents' text (`SearchService.fetchList(parameters:limit:firstPage:wait:beforeTheRest:show:)`), a page's
+///          without their documents' text (`SearchService.fetchList(parameters:limit:firstPage:wait:show:beforeTheRest:)`), a page's
 ///          lines are cut when it's shown (`cutLines()`), and a long list's first page is shown while the rest is read
 ///          (`firstPage`). `displayedResults` is kept rather than sorted at each read
 @Observable
@@ -1079,7 +1079,8 @@ final class SearchViewModel {
     /// L178). DEBUG builds only read the request; a release build has none.
     nonisolated static var listHold: (@Sendable () async throws -> Void)? {
         #if DEBUG
-        UITestListHold.requested.map { pause in { try await Task.sleep(for: pause) } }
+        guard let pause = UITestListHold.requested else { return nil }
+        return { try await Task.sleep(for: pause) }
         #else
         nil
         #endif
@@ -1730,9 +1731,8 @@ final class SearchViewModel {
             // this one then runs at once instead of after them. See `startRun()`.
             let fetch = Task { [searchService, weak self] in
                 try await searchService.fetchList(parameters: params, limit: fetchLimit, firstPage: firstPageSize,
-                                                  beforeTheRest: Self.listHold) { [weak self] in
-                    self?.showFirstPage($0, of: run)
-                }
+                                                  show: { [weak self] in self?.showFirstPage($0, of: run) },
+                                                  beforeTheRest: Self.listHold)
             }
             keywordFetchUnderWay = fetch
             defer { if keywordFetchUnderWay == fetch { keywordFetchUnderWay = nil } }
