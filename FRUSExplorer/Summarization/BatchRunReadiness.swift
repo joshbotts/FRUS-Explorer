@@ -238,17 +238,14 @@ enum BatchSavedSearch {
                       limit.formatted(.number.locale(locale)), total.formatted(.number.locale(locale)))
     }
 
-    /// How many results a saved search has: the index's own count of the match the run asks for, its person found in the
-    /// index first, as the run finds them (#2210).
+    /// How many results a saved search has: the index's own count of the match the run asks for.
     ///
     /// - Parameters:
-    ///   - parameters: The saved search's.
+    ///   - parameters: The saved search's, its person found in the index first, as the run finds them (#2210).
     ///   - service: The search service, `nil` until the index is open.
-    ///   - people: The index's people.
     /// - Returns: The count, or `nil` when it could not be had, or the task was cancelled: the index stops counting then.
-    static func total(of parameters: SearchParameters, in service: SearchService?,
-                      people: PersonMentionStore?) async -> Int? {
+    static func total(of parameters: SearchParameters, in service: SearchService?) async -> Int? {
         guard let service else { return nil }
-        return try? await service.searchCount(parameters: parameters.findingPerson(using: people))
+        return try? await service.searchCount(parameters: parameters)
     }
 }

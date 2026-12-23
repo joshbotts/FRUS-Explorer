@@ -307,13 +307,13 @@ struct BatchSavedSearchTests {
             for (words, finds) in [("treaty", true), ("zanzibar", false)] {
                 let parameters = SearchParameters(keywords: words)
                 let results = try await search.search(parameters: parameters, limit: BatchSavedSearch.limit)
-                let total = await BatchSavedSearch.total(of: parameters, in: search, people: nil)
+                let total = await BatchSavedSearch.total(of: parameters, in: search)
                 #expect(total == results.count && results.isEmpty == !finds, "\(words): \(results.count)")
             }
-            #expect(await BatchSavedSearch.total(of: SearchParameters(keywords: "treaty"), in: nil, people: nil) == nil)
+            #expect(await BatchSavedSearch.total(of: SearchParameters(keywords: "treaty"), in: nil) == nil)
             let cancelled = Task {
                 try? await Task.sleep(for: .seconds(60))
-                return await BatchSavedSearch.total(of: SearchParameters(keywords: "treaty"), in: search, people: nil)
+                return await BatchSavedSearch.total(of: SearchParameters(keywords: "treaty"), in: search)
             }
             cancelled.cancel()
             #expect(await cancelled.value == nil, "another search was chosen, and the first one's number came all the same")
