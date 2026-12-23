@@ -112,6 +112,8 @@ import SwiftUI
 ///          volume's own page does (`VolumeDownloadSection`), where it kept the documents of a volume that had gone.
 ///          The owner's answer 732: the page shows its section as an update leaves it, where it kept the documents
 ///          and the sections it had been opened with
+///   2.11 — L173 (the owner's answer 799): a section with no index says that the app is starting or that the index
+///          would not open, where both read "Search Index Unavailable"
 struct CompilationView: View {
 
     let vm: BrowserViewModel
@@ -303,7 +305,7 @@ struct CompilationView: View {
         }
         // 3. R-9: `indexingPipeline` is back-filled after boot, and this view can already be on
         //    screen when that happens. Making it an observable `var` is enough for the section
-        //    above to stop claiming "Search Index Unavailable", but the `.task` has already run
+        //    above to stop saying "Preparing your index…", but the `.task` has already run
         //    and DECLINED — `isIndexed` cannot answer without a pipeline, so it returns `false`
         //    and the gate above refuses, leaving the state at `.notStarted`. The task will not
         //    re-run on its own either: its key has not changed. So this kick is the only thing
@@ -692,30 +694,35 @@ struct CompilationView: View {
     /// was mute.
     private var pipelineUnavailable: Bool { vm.indexingPipeline == nil }
 
+    /// What the section says of its volume: a title, its symbol, and a line under it.
+    ///
+    /// Each claim is knowable in one state alone. With a pipeline we know the volume is unindexed;
+    /// without one we know nothing about it, and say why there is none: the index would not open,
+    /// or the app is still starting. Until L173 both of those read "Search Index Unavailable".
+    private var indexState: (title: String, symbol: String, detail: String?) {
+        if !pipelineUnavailable {
+            (String(localized: "browser.compilation.indexRequired", defaultValue: "Index Required"),
+             "magnifyingglass.circle",
+             String(localized: "browser.compilation.indexRequired.detail",
+                    defaultValue: "This volume must be indexed before its documents can be browsed."))
+        } else if appState.searchIndexFailure != nil {
+            (SearchIndexFailureCopy.title, "exclamationmark.triangle", SearchIndexFailureCopy.detail)
+        } else {
+            (String(localized: "boot.preparingIndex", defaultValue: "Preparing your index…"), "hourglass", nil)
+        }
+    }
+
     @ViewBuilder
     private var indexRequiredSection: some View {
         Section {
             VStack(alignment: .leading, spacing: 10) {
-                Label(
-                    pipelineUnavailable
-                        ? String(localized: "browser.compilation.indexUnavailable",
-                                 defaultValue: "Search Index Unavailable")
-                        : String(localized: "browser.compilation.indexRequired",
-                                 defaultValue: "Index Required"),
-                    systemImage: pipelineUnavailable
-                        ? "exclamationmark.triangle"
-                        : "magnifyingglass.circle"
-                )
-                .font(.headline)
-                // Two different claims, and only one of them is knowable in each state:
-                // with a pipeline we know the volume is unindexed; without one we know
-                // nothing about it and must say so instead of guessing.
-                Text(pipelineUnavailable
-                     ? (BrowserIndexingError.pipelineUnavailable.errorDescription ?? "")
-                     : String(localized: "browser.compilation.indexRequired.detail",
-                              defaultValue: "This volume must be indexed before its documents can be browsed."))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                Label(indexState.title, systemImage: indexState.symbol)
+                    .font(.headline)
+                if let detail = indexState.detail {
+                    Text(detail)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
                 Button {
                     guard let vol = volume else { return }
                     // Counted while it runs, for a run of the background task to wait for (L14).

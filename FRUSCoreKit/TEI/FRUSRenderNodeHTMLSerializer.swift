@@ -37,6 +37,7 @@ import SourceNoteKit
 /// |--------------------|------------------------------------|
 /// | `.pageBreak`       | `<span data-skip="1" …>`           |
 /// | `.footnoteMarker`  | `<button data-skip="1" …>`         |
+/// | `.printedMark`     | `<p class="body printed-mark" data-skip="1">`, or inside a line `<span class="printed-mark" data-skip="1">` |
 /// | `.figureBlock`     | `<figure class="frus-figure" data-skip="1">`, or inside a line `<span class="frus-figure in-line" data-skip="1">` |
 /// | `.elementSpace`    | `<span class="element-space" data-skip="1">` |
 /// | `.footnoteBody`    | `<aside data-skip="1" …>`          |
@@ -181,6 +182,10 @@ import SourceNoteKit
 ///          text in a `visually-hidden` span just before the chip, which the reader's page draws nowhere and leaves
 ///          out of a selection. Until L146 they were an `aria-label` on the chip's span, which has no role, so a
 ///          screen reader may pass over them; and a literal, where they are now a localized string
+///   1.22 — L173: words of the book's own that a volume's file tags as a source note (`.printedMark`) are drawn as
+///          text, in place of the archival symbol, its popover and an entry in the Footnotes list. They're `data-skip`,
+///          as a figure's captions are, so no offset moves, and they take a paragraph's style, so the page's
+///          stylesheet is what it was
 public struct FRUSRenderNodeHTMLSerializer {
 
     /// Where a figure's image comes from (#1516).
@@ -1053,6 +1058,10 @@ public struct FRUSRenderNodeHTMLSerializer {
             // not flat text, so data-skip — the offset engine and `injectHighlights` pass over it.
             return "<span class=\"element-space\" data-skip=\"1\"> </span>"
 
+        case .printedMark(let children):
+            // L173: inside a line, as in a postscript. `block(_:)` draws a mark that stands between blocks.
+            return "<span class=\"printed-mark\" data-skip=\"1\">\(inline(children))</span>"
+
         case .footnoteMarker(let id, let type, let seq, let label):
             // data-skip="1" — marker text is excluded from flat-text offset count.
             let domKey = FRUSRenderNode.footnoteDOMKey(id: id, sequentialNumber: seq)
@@ -1210,7 +1219,8 @@ public struct FRUSRenderNodeHTMLSerializer {
                     }
                 case .boldText(let children), .italicText(let children), .smallCapsText(let children),
                      .underlineText(let children), .termText(let children), .sicText(let children),
-                     .corrText(let children), .unknown(_, let children), .paragraph(let children):
+                     .corrText(let children), .unknown(_, let children), .paragraph(let children),
+                     .printedMark(let children):
                     if !holdsNoText(children) { return false }
                 case .elementSpace, .pageBreak, .lineBreak, .footnoteMarker, .listBlock:
                     continue
@@ -1423,10 +1433,17 @@ public struct FRUSRenderNodeHTMLSerializer {
     /// Renders an array of nodes as concatenated HTML (block context, no separator): the document
     /// body, an attachment, an editorial note, a title page, a footnote's blocks. A figure here
     /// stands between blocks and is drawn as a `<figure>` (#1516); anywhere else it is a `<span>`.
+    /// So does a mark of the book's own (L173), which is drawn as a paragraph of the text is.
     private func block(_ nodes: [FRUSRenderNode]) -> String {
         nodes.map { node -> String in
-            if case .figureBlock(let figure) = node { return figureHTML(figure, asBlock: true) }
-            return nodeToHTML(node)
+            switch node {
+            case .figureBlock(let figure):
+                return figureHTML(figure, asBlock: true)
+            case .printedMark(let children):
+                return "<p class=\"body printed-mark\" data-skip=\"1\">\(inline(children))</p>"
+            default:
+                return nodeToHTML(node)
+            }
         }.joined()
     }
 

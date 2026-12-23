@@ -265,6 +265,7 @@ struct TripPacketSheet: View {
                         description: Text(String(
                             localized: "packet.empty.noIndex.message",
                             defaultValue: "The packet reads source notes from the search index, which isn’t available yet. Finish indexing and try again.")))
+                        .givesWayToIndexFailure(in: appState)
                 case .noDocuments, nil:
                     ContentUnavailableView(
                         String(localized: "packet.empty.title", defaultValue: "Nothing to plan yet"),

@@ -33,7 +33,8 @@ import Foundation
 /// read differs from the careers harvest in four ways, each measured on the register at
 /// `ccc1f033`:
 /// - Only `<chief>` rows inside `<chiefs>` count: 5,350 served rows. The 393 `<other-nominees>`
-///   rows stay in `careers` and never reach `chiefs`.
+///   rows stay in `careers`, where each carries the register's note on it (version 3), and never
+///   reach `chiefs`.
 /// - Rows are keyed by the file's `<territory-id>`, never by a row's contemporary territory id.
 ///   Korea's rows, for example, carry `joseon-dynasty-1910`.
 /// - A row starts on the earlier of its appointment and start dates; the 49 rows stating neither
@@ -44,14 +45,23 @@ import Foundation
 ///
 /// Measured output: 641 rows over 427 people, 52 territories and 15 roles. Two rows carry `ex`:
 /// Pacheco's 1890 commissions to Guatemala and Honduras, both closed at 1891-06-30. The whole file
-/// is 530,712 bytes, and `careers` is byte-identical to version 1's.
+/// was 530,712 bytes, and `careers` byte-identical to version 1's.
+///
+/// ## Version 3: the register's own notes, titles and places in `careers`
+/// Four things, each a decision of the owner's of 2026-12-22, and none of them in `chiefs`, `names`
+/// or `roles`:
+/// - A post carries the row's own `<note>` (``ownNote(in:)``).
+/// - A mission to an international organization takes its title from `missions-orgs`.
+/// - Six places take names their ids can't give (``placeNames``).
+/// - The four posts at the U.S. Liaison Office in Beijing say so (``liaisonOfficeTitle``).
 ///
 /// Pure and file-system-light — the per-file parsers work on strings so tests need no checkout.
 public enum POCOMIndexBuilder {
 
     // MARK: - Role and place labels
 
-    /// Reads a role table (`roles-country-chiefs/`, `positions-principals/`) into `id → singular`.
+    /// Reads a role table (`roles-country-chiefs/`, `missions-orgs/`, `positions-principals/`) into
+    /// `id → singular`.
     ///
     /// Principal-position files are large — they carry an administrative history and the whole
     /// list of officeholders — so only the header is of interest here.
@@ -84,16 +94,53 @@ public enum POCOMIndexBuilder {
     /// - conjunctions and prepositions stay lower-case (`antigua-and-barbuda` → "Antigua and
     ///   Barbuda", not "Antigua And Barbuda").
     public static func humanize(territoryId: String) -> String {
-        var slug = territoryId.trimmed.lowercased()
-        if let range = slug.range(of: #"-\d{4}$"#, options: .regularExpression) {
-            slug.removeSubrange(range)
-        }
-        let words = slug.split(separator: "-").map(String.init)
+        let words = bareSlug(territoryId).split(separator: "-").map(String.init)
         return words.enumerated().map { index, word in
             if Self.acronyms.contains(word) { return word.uppercased() }
             return (index > 0 && Self.smallWords.contains(word)) ? word : word.capitalizedFirstLetter
         }.joined(separator: " ")
     }
+
+    /// An id in lower case, without the four-digit year that can end it.
+    private static func bareSlug(_ id: String) -> String {
+        let slug = id.trimmed.lowercased()
+        guard let year = slug.range(of: #"-\d{4}$"#, options: .regularExpression) else { return slug }
+        return String(slug[..<year.lowerBound])
+    }
+
+    /// The name a career shows for a place: ``placeNames``' where the id can't give it, and
+    /// ``humanize(territoryId:)``'s everywhere else.
+    static func placeName(territoryId: String) -> String {
+        placeNames[bareSlug(territoryId)] ?? humanize(territoryId: territoryId)
+    }
+
+    /// The places whose names their ids lose: an apostrophe, a hyphen, an order of words, a bracket,
+    /// and a dynasty for a country. Keyed without the year an id can end in.
+    ///
+    /// The register names no place, only ids, so these are the generator's own, and the first four names
+    /// are spelled as `volume-tag-taxonomy.json` spells them. All 176 places in the shipped careers were
+    /// read once at `ccc1f033`, and no other reads wrong.
+    static let placeNames: [String: String] = [
+        "cote-divoire": "Cote d’Ivoire",
+        "guinea-bissau": "Guinea-Bissau",
+        "micronesia-federated-states-of": "Federated States of Micronesia",
+        "congo-brazzaville": "Congo (Brazzaville)",
+        "congo-kinshasa": "Congo (Kinshasa)",
+        // Edwin V. Morgan's, 1905. The register files Korea before 1910 under the dynasty.
+        "joseon-dynasty": "Korea",
+    ]
+
+    /// The title a career shows for the bare role ``liaisonOfficeRole`` at ``liaisonOfficePlace``.
+    ///
+    /// **These are the app's words, and the only title in the file that isn't the register's.** Its title
+    /// for David Bruce, George Bush, Thomas Gates and Leonard Woodcock, 1973 to 1979, is "Chief" alone.
+    /// Its note on the China mission names the office they headed, and so do the volumes' own lists of
+    /// persons (`frus1969-76v18` for the first three, `frus1977-80v01` for Woodcock).
+    static let liaisonOfficeTitle = "Chief of the U.S. Liaison Office"
+    /// The register's role id for those four posts. No other post has it.
+    static let liaisonOfficeRole = "chief"
+    /// The register's id for the place of those four posts.
+    static let liaisonOfficePlace = "china"
 
     /// Conjunctions and prepositions that stay lower-case inside a label.
     static let smallWords: Set<String> = ["and", "of", "the", "for", "in", "to", "at", "on",
@@ -101,11 +148,10 @@ public enum POCOMIndexBuilder {
 
     /// Slug tokens that are organisation acronyms and must not be title-cased.
     ///
-    /// POCOM ships no label table for `missions-orgs` roles, so those 13 role ids fall through to
-    /// ``humanize(territoryId:)`` — and without this set they render "Representative to Nato" and
-    /// "Representative to Un", which is worse than showing the raw slug. Measured: 93 assignments
-    /// across 11 distinct org roles in the shipped index. The list is derived from the ids the
-    /// generator actually reported as unresolved, not guessed.
+    /// For an id no role table names, which ``humanize(territoryId:)`` then has to spell. Until version
+    /// 3 that was every mission to an international organization: this comment said the register has no
+    /// titles for them, and it has one in each of the 16 files of `missions-orgs`. The build reads those
+    /// now, and at `ccc1f033` no role is left to spell. This stays for one the register may add.
     static let acronyms: Set<String> = ["eu", "un", "unesco", "unido", "uneo", "unvo", "unafa",
                                         "nato", "oas", "oecd", "iaea", "icao", "us", "ussr", "uk"]
 
@@ -142,11 +188,17 @@ public enum POCOMIndexBuilder {
         public let appointed: String?
         public let started: String?
         public let ended: String?
+        /// The note inside `<ended>`: how the post ended.
         public let endNote: String?
+        /// The row's own note: what the register says of the post itself.
+        public let note: String?
     }
 
     /// Parses every `<chief>` in a mission file, or every `<principal>` in a principal-position
     /// file.
+    ///
+    /// Every one: a `<chief>` inside `<other-nominees>` too, which is somebody nominated or appointed who
+    /// never served as listed. A career keeps those posts, and ``RawAppointment/note`` says what happened.
     ///
     /// - Parameters:
     ///   - tag: `"chief"` or `"principal"`.
@@ -164,7 +216,8 @@ public enum POCOMIndexBuilder {
                 appointed: dateIn(block, "appointed"),
                 started: dateIn(block, "started"),
                 ended: dateIn(block, "ended"),
-                endNote: noteIn(block, "ended"))
+                endNote: noteIn(block, "ended"),
+                note: ownNote(in: block))
         }
     }
 
@@ -178,11 +231,34 @@ public enum POCOMIndexBuilder {
         return date
     }
 
-    /// The `<note>` inside a named event block, when it says something.
+    /// The `<note>` inside a named event block, when it says something. Folded to one line: five of the
+    /// shipped ones are wrapped inside the element.
     static func noteIn(_ block: String, _ event: String) -> String? {
         guard let inner = firstBlock(block, event),
-              let note = firstTag(inner, "note")?.trimmed, !note.isEmpty else { return nil }
+              let note = firstTag(inner, "note")?.collapsedWhitespace, !note.isEmpty else { return nil }
         return note
+    }
+
+    /// The register's note on the row itself, when it says something: the `<note>` that is the row's own
+    /// child and no event's, folded to one line and otherwise word for word.
+    ///
+    /// Each event has a `<note>` of its own, usually empty, and most rows' own is empty too, written
+    /// `<note/>`. A scan from the top of the row would take the first event's words for the row's, so the
+    /// events are cut out first. The element can carry a `type`, as 19 of the shipped notes do, all under
+    /// Secretary of State ad interim.
+    static func ownNote(in block: String) -> String? {
+        var rest = block
+        for event in ["appointed", "arrived", "started", "ended"] {
+            while let open = rest.range(of: "<\(event)>"),
+                  let close = rest.range(of: "</\(event)>", range: open.upperBound..<rest.endIndex) {
+                rest.removeSubrange(open.lowerBound..<close.upperBound)
+            }
+        }
+        guard let open = rest.range(of: #"<note(?:\s[^>]*)?>"#, options: .regularExpression),
+              !rest[open].hasSuffix("/>"),
+              let close = rest.range(of: "</note>", range: open.upperBound..<rest.endIndex) else { return nil }
+        let note = String(rest[open.upperBound..<close.lowerBound]).collapsedWhitespace
+        return note.isEmpty ? nil : note
     }
 
     // MARK: - Chiefs of mission (version 2)
@@ -372,9 +448,10 @@ public enum POCOMIndexBuilder {
                 .map { dir.appendingPathComponent($0) }
         }
 
-        // 1. Role labels, from both tables.
+        // 1. Role labels, from all three tables. A mission to an organization states its chief's title
+        //    in its own file, where a mission to a country only names a role.
         var roleNames: [String: String] = [:]
-        for url in xmlFiles("roles-country-chiefs") + xmlFiles("positions-principals") {
+        for url in xmlFiles("roles-country-chiefs") + xmlFiles("missions-orgs") + xmlFiles("positions-principals") {
             guard let xml = read(url), let role = parseRoleTable(xml: xml) else { continue }
             roleNames[role.id] = role.name
         }
@@ -430,7 +507,9 @@ public enum POCOMIndexBuilder {
             }
             let roleLabel: String
             if let id = appointment.roleId {
-                if let name = roleNames[id] {
+                if id == liaisonOfficeRole, appointment.placeId == liaisonOfficePlace {
+                    roleLabel = liaisonOfficeTitle
+                } else if let name = roleNames[id] {
                     roleLabel = name
                 } else {
                     // Reported, never silently dropped: an unresolved role id means the register
@@ -443,9 +522,9 @@ public enum POCOMIndexBuilder {
             }
             byPerson[appointment.personId, default: []].append(POCOMAssignment(
                 r: roleLabel,
-                p: appointment.placeId.map(humanize(territoryId:)),
+                p: appointment.placeId.map(placeName(territoryId:)),
                 ap: appointment.appointed, st: appointment.started,
-                en: appointment.ended, nt: appointment.endNote))
+                en: appointment.ended, nt: appointment.endNote, pn: appointment.note))
         }
 
         var careers: [String: POCOMCareer] = [:]

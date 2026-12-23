@@ -89,6 +89,8 @@ import SwiftData
 ///         that a newer one has replaced writes nothing
 ///   1.16 — 2026-12-21 (row L169, the owner's answer 728): the comma after a stored target's name goes inside its
 ///         closing quotation mark
+///   1.17 — L173 (the owner's answer 799): an index that would not open is said, where the targets were derived for
+///          good
 ///   1.18 — 2026-12-23 (row L175, the owner's answers 816 to 818): a document whose volume isn't indexed here says that, and
 ///         not that it has no notes, and keeps its two switches; a stored target has a name and says why it is there; the
 ///         records the Department of State still holds have a section; and the two counts and the filter are named as the
@@ -494,6 +496,7 @@ struct ArchiveVisitEditorView: View {
             BootPlaceholderView(detail: String(
                 localized: "archiveVisit.editor.deriving",
                 defaultValue: "Deriving research targets from the plan’s documents…"))
+                .givesWayToIndexFailure(in: appState)
                 .frame(maxHeight: .infinity)
         } else {
             switch tab {

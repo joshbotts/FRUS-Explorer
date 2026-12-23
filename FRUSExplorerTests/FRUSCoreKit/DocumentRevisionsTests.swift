@@ -47,6 +47,8 @@ import CSQLite
 ///          app's `DocumentChangeBanner`, inside a test the package runs
 ///   1.2 — 2026-11-17 (#1909): the file also holds `IndexedVolumeFileTests`, the record of the file
 ///          each volume was indexed from, the per-volume half of what an index records about its TEI
+///   1.3 — 2026-12-22 (L173): and `DamagedIndexTests`, what a wipe keeps of an index that is damaged inside
+///   1.4 — 2026-12-22 (L173, the owner's answer 830): and `IndexVacuumTests`, what an index takes up once it is made smaller
 @Suite("Document revisions — the change set recorded at index time")
 struct DocumentRevisionsTests {
 
@@ -1165,5 +1167,264 @@ struct IndexedVolumeFileTests {
             #expect(fromFile.volumeSources.contains { $0.jobNumber != nil }, "the fixture's Sources hold a job")
             #expect(fromBytes.structureSections == fromFile.structureSections)
         }
+    }
+}
+
+// MARK: - DamagedIndexFile
+
+/// Damages an index as a failing disk does, for a test: one page in its middle, so that the index still opens (L173).
+enum DamagedIndexFile {
+
+    /// Copies the index at `index` to `copy`, and writes over the first page of `table` in the copy.
+    ///
+    /// What is still in the write-ahead log goes into the file first, so nothing may be in the middle of reading the index.
+    static func make(from index: URL, at copy: URL, ruining table: String) throws {
+        var db: OpaquePointer?
+        defer { sqlite3_close(db) }
+        let opened = sqlite3_open(index.path, &db)
+        try #require(opened == SQLITE_OK)
+        /// The number `sql` answers with.
+        func number(_ sql: String) throws -> Int {
+            var statement: OpaquePointer?
+            defer { sqlite3_finalize(statement) }
+            try #require(sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK)
+            try #require(sqlite3_step(statement) == SQLITE_ROW, "\(sql) answers nothing")
+            return Int(sqlite3_column_int64(statement, 0))
+        }
+        try #require(try number("PRAGMA wal_checkpoint(TRUNCATE)") == 0, "something is reading the index")
+        let page = try number("SELECT rootpage FROM sqlite_master WHERE name = '\(table)'")
+        let size = try number("PRAGMA page_size")
+        try FileManager.default.copyItem(at: index, to: copy)
+        let file = try FileHandle(forWritingTo: copy)
+        defer { try? file.close() }
+        try file.seek(toOffset: UInt64((page - 1) * size))
+        try file.write(contentsOf: Data(repeating: 0xA5, count: size))
+    }
+
+    /// The first column of every row `sql` gives over the index at `url`, through a connection of its own.
+    @discardableResult
+    static func rows(_ sql: String, in url: URL) throws -> [String] {
+        var db: OpaquePointer?, statement: OpaquePointer?
+        defer { sqlite3_finalize(statement); sqlite3_close(db) }
+        try #require(sqlite3_open(url.path, &db) == SQLITE_OK)
+        try #require(sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, "\(String(cString: sqlite3_errmsg(db)))")
+        var rows: [String] = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            rows.append(sqlite3_column_text(statement, 0).map { String(cString: $0) } ?? "NULL")
+        }
+        return rows
+    }
+}
+
+// MARK: - DamagedIndexTests
+
+/// The wipe Rebuild From Scratch and Erase Everything share, over an index that opens but is damaged inside (L173).
+///
+/// ## What broke
+/// `removeAllVolumesFromIndex()` reads each page it frees, so a ruined page in a table it empties stopped it: the
+/// reader was told that none of their volumes could be indexed, however often they tried. A ruined page in a table it
+/// leaves alone let it finish, and then stopped the writes after it.
+///
+/// ## What these drive
+/// An index of two volumes made by the pipeline, a copy of it with one page overwritten, the wipe, and the pass over
+/// the volumes that follows it. The store is open from before the wipe to the end, as the app's is.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (L173): initial implementation
+@Suite("FRUSCoreKit — wiping an index that is damaged inside (L173)")
+struct DamagedIndexTests {
+
+    /// The volumes in the index.
+    private static let volumeIds = ["frus1958-60v01", "frus1958-60v02"]
+
+    /// A folder with two volumes and their index, which holds what a wipe keeps too: the names of two tags, and a
+    /// document that an update changed and the reader has looked at since.
+    private final class Library {
+        let folder: URL
+        let volumes: URL
+        let index: URL
+        /// The people browser's stamps and the rest, which outlive an index as the app's settings do.
+        let stamps = InMemoryIndexingStampStore()
+
+        init() async throws {
+            folder = FileManager.default.temporaryDirectory
+                .appendingPathComponent("damaged-index-\(UUID().uuidString)", isDirectory: true)
+            volumes = folder.appendingPathComponent("volumes", isDirectory: true)
+            index = folder.appendingPathComponent("frus.db")
+            try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+            for volumeId in DamagedIndexTests.volumeIds { try write(volumeId, saying: "Nothing to report.") }
+            let pipeline = try open(index).pipeline
+            try await pipeline.indexAllVolumes()
+            try write(DamagedIndexTests.volumeIds[0], saying: "Much to report.")
+            try await pipeline.indexVolume(DamagedIndexTests.volumeIds[0])
+            try #require(try await pipeline.markDocumentRevisionReviewed(volumeId: DamagedIndexTests.volumeIds[0],
+                                                                         documentId: "d2"))
+            try await pipeline.replaceUserTagNames([(id: "t1", name: "Escalation"), (id: "t2", name: "Back channels")])
+            try #require(try await pipeline.consolidatePersonRollupIfNeeded())
+        }
+
+        deinit { try? FileManager.default.removeItem(at: folder) }
+
+        /// Writes a volume of two documents and two people, whose second document says `words`.
+        private func write(_ volumeId: String, saying words: String) throws {
+            let xml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <TEI xmlns="http://www.tei-c.org/ns/1.0">
+                  <teiHeader><fileDesc><titleStmt><title>\(volumeId)</title></titleStmt>
+                  <publicationStmt><date>1990</date></publicationStmt>
+                  <sourceDesc><p>Test fixture</p></sourceDesc></fileDesc></teiHeader>
+                  <text>
+                    <front><div type="section" subtype="index" xml:id="persons"><head>Persons</head><list>
+                      <item><persName xml:id="p_HCA1">Herter, Christian A.</persName>, Secretary of State</item>
+                      <item><persName xml:id="p_DCD1">Dillon, C. Douglas</persName>, Under Secretary of State</item>
+                    </list></div></front>
+                    <body><div type="compilation" xml:id="comp1">
+                      <div type="document" xml:id="d1" n="1"><head>1. Telegram</head>
+                        <p><persName corresp="#p_HCA1">Herter</persName> saw the ambassador. See <ref target="#d2">Document 2</ref>.</p></div>
+                      <div type="document" xml:id="d2" n="2"><head>2. Letter</head>
+                        <p>\(words) <persName corresp="#p_DCD1">Dillon</persName></p></div>
+                    </div></body>
+                  </text>
+                </TEI>
+                """
+            try Data(xml.utf8).write(to: volumes.appendingPathComponent("\(volumeId).xml"))
+        }
+
+        /// Opens the index at `url` as a launch does.
+        func open(_ url: URL) throws -> (store: FTS5Store, pipeline: IndexingPipeline) {
+            let store = try FTS5Store(databaseURL: url)
+            return (store, try IndexingPipeline(fts5Store: store, databaseURL: url, volumesDirectory: volumes,
+                                                resources: .none, defaults: stamps))
+        }
+    }
+
+    /// Tables the wipe empties, the text indexes' own among them, and the four it leaves alone.
+    @Test("The wipe leaves a sound index with what no volume's file can give back in it, and the volumes fill it again",
+          arguments: ["document_cache", "cross_references", "persons", "volume_structures", "frus_documents_data",
+                      "user_content_idx", "document_revisions", "user_tags", "person_rollup", "person_rollup_member"])
+    func theWipeMendsTheIndex(ruined table: String) async throws {
+        let library = try await Library()
+        let changed = try await library.open(library.index).pipeline
+            .documentRevision(volumeId: Self.volumeIds[0], documentId: "d2")
+        try #require(changed?.changeKind == "body" && changed?.reviewedAt != nil)
+        let damaged = library.folder.appendingPathComponent("damaged.db")
+        try DamagedIndexFile.make(from: library.index, at: damaged, ruining: table)
+        try #require(try DamagedIndexFile.rows("PRAGMA quick_check(1)", in: damaged) != ["ok"], "the page isn't ruined")
+
+        // It opens, which sets it apart from an index damaged at its start. A search before the wipe has the store
+        // hold what it read of the old text index.
+        let (store, pipeline) = try library.open(damaged)
+        let ambassador = FTS5Query(keywords: ["ambassador"])
+        _ = try? await store.searchCount(query: ambassador)
+
+        try await pipeline.removeAllVolumesFromIndex()
+        #expect(try DamagedIndexFile.rows("PRAGMA integrity_check", in: damaged) == ["ok"], "the wipe left the index damaged")
+        #expect(try pipeline.allIndexedVolumeIds().isEmpty)
+        #expect(try await store.searchCount(query: ambassador) == 0, "the store goes on finding what was wiped")
+
+        try await pipeline.indexAllVolumes()
+        #expect(try pipeline.allIndexedVolumeIds() == Set(Self.volumeIds), "not every volume could be indexed")
+        #expect(try await store.searchCount(query: ambassador) == 2)
+
+        let kept = try await pipeline.documentRevision(volumeId: Self.volumeIds[0], documentId: "d2")
+        if table == "document_revisions" {
+            #expect(kept != nil && kept?.changeKind == nil, "a list that can't be read starts over")
+        } else {
+            #expect(kept == changed, "the list of documents that an update changed is lost")
+        }
+        #expect(try DamagedIndexFile.rows("SELECT name FROM user_tags ORDER BY name", in: damaged)
+                == (table == "user_tags" ? [] : ["Back channels", "Escalation"]))
+
+        #expect(try await pipeline.consolidatePersonRollupIfNeeded(), "nothing makes the people browser's list again")
+        #expect(try DamagedIndexFile.rows("SELECT COUNT(*) FROM person_rollup_member", in: damaged) == ["4"])
+        #expect(try DamagedIndexFile.rows("PRAGMA integrity_check", in: damaged) == ["ok"])
+    }
+
+    @Test("A sound index is emptied where it is, and no new one is written over it")
+    func aSoundIndexIsNotWrittenOver() async throws {
+        let library = try await Library()
+        let (_, pipeline) = try library.open(library.index)
+        // A new index would not have it.
+        try DamagedIndexFile.rows("CREATE TABLE mark (a)", in: library.index)
+        try await pipeline.removeAllVolumesFromIndex()
+        #expect(try pipeline.allIndexedVolumeIds().isEmpty)
+        #expect(try DamagedIndexFile.rows("SELECT name FROM sqlite_master WHERE name = 'mark'", in: library.index) == ["mark"])
+    }
+
+    /// As a full disk stops one.
+    @Test("A wipe that something other than damage stops says so, and the index is not written over")
+    func whatIsNotDamageStopsTheWipe() async throws {
+        let library = try await Library()
+        let (_, pipeline) = try library.open(library.index)
+        try DamagedIndexFile.rows("""
+            CREATE TRIGGER stop BEFORE DELETE ON document_cache BEGIN SELECT RAISE(ABORT, 'Stopped.'); END
+            """, in: library.index)
+        let error = await #expect(throws: IndexingError.self) { try await pipeline.removeAllVolumesFromIndex() }
+        if case .sqliteError(let code, _)? = error {
+            #expect(code & 0xFF == SQLITE_CONSTRAINT)
+        } else {
+            Issue.record("the wipe was stopped by \(String(describing: error))")
+        }
+        #expect(try pipeline.allIndexedVolumeIds() == Set(Self.volumeIds))
+        #expect(try DamagedIndexFile.rows("SELECT name FROM sqlite_master WHERE name = 'stop'", in: library.index) == ["stop"])
+    }
+
+    @Test("Damage is what SQLite calls damage, and nothing that passes or that a new index would not mend", arguments: [
+        (SQLITE_CORRUPT, true), (SQLITE_CORRUPT | (1 << 8), true), (SQLITE_NOTADB, true),
+        (SQLITE_BUSY, false), (SQLITE_BUSY | (2 << 8), false), (SQLITE_LOCKED, false), (SQLITE_NOMEM, false),
+        (SQLITE_READONLY, false), (SQLITE_IOERR, false), (SQLITE_IOERR | (1 << 8), false), (SQLITE_FULL, false),
+        (SQLITE_CANTOPEN, false), (SQLITE_CONSTRAINT, false),
+    ])
+    func whatIsDamage(_ code: Int32, _ isDamage: Bool) {
+        #expect(IndexingPipeline.isDamage(IndexingError.sqliteError(code: code, message: "")) == isDamage)
+        #expect(!IndexingPipeline.isDamage(IndexingError.volumeNotFound(volumeId: Self.volumeIds[0])))
+    }
+}
+
+// MARK: - IndexVacuumTests
+
+/// An index made smaller while it is open, as Compact Database, the removal of several volumes and a reset do it (L173).
+///
+/// ## What broke
+/// The smaller index is written to the write-ahead log, which SQLite copies into the file by itself only past a thousand
+/// pages. After a reset the file kept its size, and in it the words of the reader's notes. After Compact Database a large
+/// index had a log as big as itself beside it, and took up more room than before.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (L173, the owner's answer 830): initial implementation
+@Suite("FRUSCoreKit — an index made smaller while it is open (L173)")
+struct IndexVacuumTests {
+
+    @Test("The index and its log take up no more room than what is left in it", arguments: [0, 6])
+    func theRoomIsGivenBack(megabytesLeft: Int) async throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vacuumed-index-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let index = folder.appendingPathComponent("frus.db")
+        let store = try FTS5Store(databaseURL: index)
+        let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: index, volumesDirectory: folder,
+                                            resources: .none, defaults: InMemoryIndexingStampStore())
+        /// The index's file and its log, as they are on the disk.
+        func onDisk() throws -> [Data] {
+            try ["", "-wal"].map { try Data(contentsOf: URL(fileURLWithPath: index.path + $0)) }
+        }
+
+        // Ten megabytes in ten rows, of which some are deleted.
+        try DamagedIndexFile.rows("CREATE TABLE notes (words TEXT)", in: index)
+        try DamagedIndexFile.rows("""
+            INSERT INTO notes WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 10)
+            SELECT replace(hex(zeroblob(50000)), '00', 'a quixotic proposal ') FROM n
+            """, in: index)
+        try DamagedIndexFile.rows("DELETE FROM notes WHERE rowid > \(megabytesLeft)", in: index)
+        try #require(try onDisk().map(\.count).reduce(0, +) > 10_000_000)
+
+        try await pipeline.vacuumIndex()
+        let left = try onDisk(), size = left.map(\.count).reduce(0, +)
+        #expect(size < (megabytesLeft + 1) * 1_000_000, "the file has \(left[0].count) bytes, and the log \(left[1].count)")
+        if megabytesLeft == 0 {
+            #expect(left.allSatisfy { $0.range(of: Data("quixotic".utf8)) == nil }, "what was deleted is still on the disk")
+        }
+        #expect(try DamagedIndexFile.rows("SELECT COUNT(*) FROM notes", in: index) == ["\(megabytesLeft)"])
     }
 }

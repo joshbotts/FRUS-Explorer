@@ -384,6 +384,7 @@ struct ArchivalNeighborsContent: View {
                     ProgressView(String(localized: "archivalNeighbors.preparingIndex",
                                         defaultValue: "Preparing your index…"))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .givesWayToIndexFailure(in: appState)
                 } else if isLoading {
                     ProgressView()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -634,6 +635,7 @@ struct ArchivalNeighborsContent: View {
 ///          `didLoad` — the `.task` sits on a branch-swapping `Group`, so per the
 ///          documented Group gotcha every query ran twice.
 ///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.5 — L173 (the owner's answer 799): an index that would not open is said, where the list prepared one for good
 ///   1.6 — 2026-12-23 (row L175, the owner's answer 807): an empty list says why: no other document cites the source, the
 ///          document gives nothing to match on, or the search index didn't answer. All three said that indexing more volumes
 ///          may surface some. And the line past the thirtieth no longer sends the reader to Source Explorer, which stops there too

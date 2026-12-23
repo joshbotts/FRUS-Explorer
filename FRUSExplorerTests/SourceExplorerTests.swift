@@ -1420,6 +1420,24 @@ struct SubjectNumericExplorerTests {
         return load[skip.upperBound..<query.lowerBound].allSatisfy(\.isWhitespace)
     }
 
+    /// A window opened before L173, and brought back by the system after it, still holds the words of an early letter as
+    /// the letter's note. So each window asks the shared rule for the note it was opened with. This is a source scan: no
+    /// test opens the windows, and `SourceNoteParser.sourceNote(_:inVolume:)` has its own tests.
+    @Test("Each window that shows a document's note asks whether its volume has source notes (L173)")
+    func eachWindowAsksForItsNote() throws {
+        var windows = 0
+        for (path, view) in [("FRUSExplorer/App/FRUSExplorerApp.swift", "SourceExplorerView"),
+                             ("FRUSExplorer/App/SupportingViews.swift", "MacSourceExplorerView")] {
+            let code = try Self.code(path)
+            for call in code.components(separatedBy: "\(view)(").dropFirst() {
+                guard let note = call.firstMatch(of: /^\s*rawSourceNote:\s*(\S+)/) else { continue }
+                windows += 1
+                #expect(note.output.1.hasPrefix("SourceNoteParser.sourceNote("), "\(path) shows \(note.output.1)")
+            }
+        }
+        #expect(windows == 2, "the scan found \(windows) windows that show a document's note")
+    }
+
     /// The two Source Explorer views are hand-written per platform, and a change has reached one
     /// and missed the other before. Each must call the reader with the raw note and the document's
     /// day — the iOS view once, in `provenanceSection`; the Mac view in both of its boxes — draw

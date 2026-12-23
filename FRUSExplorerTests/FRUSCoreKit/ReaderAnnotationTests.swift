@@ -42,6 +42,10 @@ import Crypto
 ///          from a negative start and `render` to skip a highlight whose range throws
 ///   1.3 — L85 (#2132): `kSelectionJS`'s pin re-taken, when `drawnPartHolding` came to take a
 ///          footnote mark in the document's text as a drawn part
+///   1.4 — L173: `kSelectionJS`'s pin re-taken, when `drawnPartHolding` came to take words of the
+///          book's own (`.printed-mark`) as a drawn part
+///   1.5 — L173 (the owner's answer 794): `kHighlightsJS`'s pin re-taken, and `aTapSaysWhereItWas`,
+///          when a tap on a highlight came to say where the tapped letter stands
 @Suite("The reader's annotation scripts, as both hosts load them")
 struct ReaderAnnotationScriptTests {
 
@@ -57,6 +61,10 @@ struct ReaderAnnotationScriptTests {
     /// re-taken again on 2026-10-25, to 3,557 bytes, when `buildRanges` came to build no range from
     /// a negative start and `render` to skip a highlight whose range throws, where one such
     /// highlight left the reader drawing none of the document's (`aHighlightThatCannotBeBuiltIsSkippedAlone`).
+    /// It was re-taken on 2026-12-22 (L173), to 4,499 bytes, when a tap on a highlight came to say
+    /// where the tapped letter stands, so that the question about it can point there, and a tap just
+    /// past a text's last letter to be one on that letter, where it was read as one on the text's
+    /// first (`HighlightTapTests`, in WebKit, in Xcode). What it draws did not change.
     ///
     /// `kSelectionJS`'s was re-taken on 2026-12-02 (L85, #2132), from 8,549 bytes to 8,993, when
     /// `drawnPartHolding` came to take a footnote mark in the document's text as a drawn part: an
@@ -64,13 +72,18 @@ struct ReaderAnnotationScriptTests {
     /// Highlight and Excerpt, and it now maps where the mark stands (`FootnoteMarkSelectionTests`, in
     /// WebKit, in Xcode). The engine's and the renderer's pins did not move, so the flat text and
     /// every stored highlight's place in it are as they were.
+    ///
+    /// It was re-taken again on 2026-12-22 (L173), to 9,218 bytes, when the page came to draw words of
+    /// the book's own ("[Extract.]") that a volume's file tags as a source note. They're `data-skip`,
+    /// so without the script's change a drag that starts on them would map to -1 and lose Highlight and
+    /// Excerpt (`ListLabelSelectionTests.dragOverAPrintedMark`). The other two pins did not move.
     static let pins: [(name: String, script: String, sha256: String, bytes: Int)] = [
         ("kOffsetEngineJS", kOffsetEngineJS,
          "a5899b4968614a86cc50b8faf3e5d1ddcf7a9f93f1c21f6b87a861fc23f0ef3b", 805),
         ("kHighlightsJS", kHighlightsJS,
-         "21c2f36e9b9652904cee90177897387e0cd6c7e4dc5ad35bb429dc7915e083de", 3_557),
+         "ab8e768864c0fdfd78b246329540dbce42a48917bdd1d9cdb18f5336a5473c03", 4_499),
         ("kSelectionJS", kSelectionJS,
-         "a91e45273e5d3c29ffffd41fc981233d9b052d4e03393939fc2f3bd9cdd29c6c", 8_993),
+         "63cbe80fafd9fed9c88afc6988a286f4856a29420c83728e562863df38e241c4", 9_218),
     ]
 
     private static func sha256(_ text: String) -> String {
@@ -155,8 +168,23 @@ struct ReaderAnnotationScriptTests {
         #expect(kHighlightsJS.contains(
             "      try { ranges = buildRanges(h.startOffset, h.endOffset); } catch (_) { continue; }\n"
             + "      if (!ranges.length) continue;"))
-        #expect(kHighlightsJS.components(separatedBy: "buildRanges(").count == 3,
-                "the renderer builds a highlight's range in one place, inside the try")
+        #expect(kHighlightsJS.components(separatedBy: "buildRanges(").count == 4,
+                "the renderer builds a highlight's range in one place, inside the try, and the tap its letter's in one")
+    }
+
+    /// The map has no entry past a text node's last letter, so a caret there is on that letter (#1540 found
+    /// the same of a drag). `HighlightTapTests` taps both, in WebKit, in Xcode.
+    @Test("A tap on a highlight gives the tapped letter's box in the view's points, and a caret past a text's end is on its last letter")
+    func aTapSaysWhereItWas() {
+        #expect(kHighlightsJS.contains(
+            "  if (node.nodeType === Node.TEXT_NODE && localOff === node.length) localOff -= 1;\n"))
+        #expect(kHighlightsJS.contains(
+            "    const letter = buildRanges(tapOffset, tapOffset + 1)[0].getBoundingClientRect();"))
+        #expect(kHighlightsJS.contains(
+            "        x: (letter.x - page.x - shown.pageLeft) * shown.scale,\n"
+            + "        y: (letter.y - page.y - shown.pageTop) * shown.scale,\n"
+            + "        w: letter.width * shown.scale,\n"
+            + "        h: letter.height * shown.scale\n"))
     }
 
     @Test("The selection bridge reports offsets in the engine's map, and -1 for a footnote")

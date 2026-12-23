@@ -14,7 +14,10 @@
 
 import Foundation
 import SwiftData
+import SwiftUI
 import Testing
+import UIKit
+import WebKit
 @testable import FRUSExplorer
 
 // MARK: - Fixture helpers
@@ -399,6 +402,37 @@ struct ClassificationPipelineTests {
         }
     }
 
+    /// A page draws a document before the index has read its volume when the volume arrives while the page is open
+    /// (L173), and nothing draws the document again when the index has.
+    @Test("A document is drawn under the index's type, and under the reader's correction where the index has none yet")
+    @MainActor
+    func aPageDrawsTheCorrectionBeforeTheIndexHasTheDocument() async throws {
+        let volumeId = "frus1969-76v01"
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        // Not `withTempDir`, which takes no closure of the main actor's.
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSClassificationTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let (pipeline, _) = try await makeTestPipeline(dir: dir)
+        func drawn(_ documentId: String, by pipeline: IndexingPipeline?) async -> Bool? {
+            await DocumentClassificationOverrideStore.effective(
+                volumeId: volumeId, documentId: documentId, pipeline: pipeline, context: context)
+        }
+        DocumentClassificationOverrideStore.setOverride(
+            volumeId: volumeId, documentId: "d1", isEditorialNote: true, parsedIsEditorialNote: false, context: context)
+        #expect(await drawn("d1", by: pipeline) == true, "the correction is lost until the document is opened again")
+        #expect(await drawn("d1", by: nil) == true, "and so with no index at all")
+        #expect(await drawn("d2", by: pipeline) == nil, "a document with no correction is drawn as FRUS printed it")
+
+        // Once the index has the volume its answer stands, here before the correction has been put back into it.
+        try writeClassificationFixture(
+            to: dir.appendingPathComponent("volumes").appendingPathComponent("\(volumeId).xml"), volumeId: volumeId)
+        try await pipeline.indexVolume(volumeId)
+        #expect(await drawn("d1", by: pipeline) == false)
+        #expect(await drawn("d2", by: pipeline) == true)
+    }
+
     @Test("The override reaches the search type filter through the one seam")
     func overrideReachesSearchFilter() async throws {
         try await withTempDir { dir in
@@ -423,6 +457,431 @@ struct ClassificationPipelineTests {
             ])
             // After the override, the same query finds it — no per-consumer change needed.
             #expect(try await service.searchCount(parameters: params) == 1)
+        }
+    }
+}
+
+// MARK: - The page that's open
+
+/// The reader's web view over what a view model has drawn, put up as the iPhone's page puts it up: a spinner while the
+/// document is being read, then the page.
+private struct CorrectedPage: View {
+    let vm: DocumentViewModel
+    var footnoteAnchor: String?
+    var indexEntry: IndexEntryReveal?
+    let highlights: [DocumentHighlight]
+
+    var body: some View {
+        if vm.isLoading {
+            ProgressView()
+        } else if let model = vm.renderModel {
+            FRUSDocumentWebView(model: model, footnoteAnchor: footnoteAnchor, indexEntry: indexEntry)
+                .highlights(highlights)
+        }
+    }
+}
+
+/// A document open in a window: read from a file, under the type an index gives it, with corrections stored and applied
+/// by the calls the Research rail makes.
+@MainActor
+private final class OpenPage {
+
+    private static let volumeId = "frus1969-76v01"
+
+    let vm: DocumentViewModel
+    private let file: URL
+    private let pipeline: IndexingPipeline
+    private let container: ModelContainer
+    private let window: UIWindow
+    private let host: UIHostingController<CorrectedPage>
+
+    /// Opens a document for `body`, then takes its window down and removes its files: `d1`, a telegram, or `d2`, an
+    /// editorial note. Each has forty paragraphs of its own words, `p07w03` the third of the seventh, and a footnote in
+    /// each of the first thirty. Or `index`, an index of eighty entries, `in50` the fiftieth.
+    ///
+    /// - Parameters:
+    ///   - documentId: The document to open.
+    ///   - words: Words of the document that a highlight already covers, if any.
+    ///   - body: What the reader does.
+    static func with(_ documentId: String, highlighting words: String? = nil,
+                     _ body: @MainActor (OpenPage) async throws -> Void) async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSCorrectedPageTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let page = try await OpenPage(documentId, in: dir, highlighting: words)
+        defer { page.close() }
+        try await body(page)
+    }
+
+    private init(_ documentId: String, in dir: URL, highlighting words: String?) async throws {
+        func text(of id: String) -> String {
+            (1...40).map { p in
+                let words = (1...45).map { String(format: "p%02dw%02d", p, $0) }.joined(separator: " ")
+                let note = p > 30 ? "" : "<note n=\"\(p)\" xml:id=\"\(id)fn\(p)\">Note \(p), "
+                    + "long enough to take two lines of the page or more, so that the notes alone fill the view.</note>"
+                return "<p>\(words)\(note)</p>"
+            }.joined()
+        }
+        let (pipeline, _) = try await makeTestPipeline(dir: dir)
+        let file = dir.appendingPathComponent("volumes").appendingPathComponent("\(Self.volumeId).xml")
+        try """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <TEI xmlns="http://www.tei-c.org/ns/1.0">
+          <teiHeader><fileDesc><titleStmt><title>\(Self.volumeId)</title></titleStmt></fileDesc></teiHeader>
+          <text><body>
+            <div type="document" xml:id="d1" n="1"><head>Telegram From the Embassy</head>\(text(of: "d1"))</div>
+            <div type="document" subtype="editorial-note" xml:id="d2" n="2"><head>Editorial Note</head>\(text(of: "d2"))</div>
+          </body><back>
+            <div type="section" subtype="index" xml:id="index"><head>Index</head><list>\((1...80).map {
+                "<item xml:id=\"in\($0)\">Entry \($0), \($0)</item>" }.joined())</list></div>
+          </back></text>
+        </TEI>
+        """.write(to: file, atomically: true, encoding: .utf8)
+        try await pipeline.indexVolume(Self.volumeId)
+
+        let container = try ModelContainer.makeTestContainer()
+        let vm = DocumentViewModel(
+            entry: DocumentBrowserEntry(documentId: documentId, volumeId: Self.volumeId, header: ""),
+            volumeEntry: nil, parser: FRUSDocumentParser())
+        vm.effectiveClassificationLookup = { [context = container.mainContext] volumeId, documentId in
+            await DocumentClassificationOverrideStore.effective(volumeId: volumeId, documentId: documentId,
+                                                                pipeline: pipeline, context: context)
+        }
+        await vm.load(volumeURL: file)
+        let model = try #require(vm.renderModel, "the document couldn't be read")
+
+        var highlights: [DocumentHighlight] = []
+        if let words {
+            let flat = buildFlatText(from: model)
+            let range = try #require(flat.range(of: words), "\"\(words)\" is not in the document")
+            let start = flat.utf16.distance(from: flat.utf16.startIndex, to: range.lowerBound)
+            highlights = [DocumentHighlight(
+                volumeId: Self.volumeId, documentId: documentId, startOffset: start, endOffset: start + words.utf16.count,
+                renderingVersion: ASTToRenderNodeConverter.renderingVersion(for: model))]
+        }
+
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                 "the test host has no window scene to host the page in")
+        let window = UIWindow(windowScene: scene)
+        host = UIHostingController(rootView: CorrectedPage(vm: vm, highlights: highlights))
+        window.rootViewController = host
+        window.isHidden = false
+        window.layoutIfNeeded()
+        self.vm = vm
+        self.file = file
+        self.pipeline = pipeline
+        self.container = container
+        self.window = window
+    }
+
+    private func close() {
+        window.isHidden = true
+        window.rootViewController = nil
+    }
+
+    /// Removes the volume's file, so that nothing can read the document again.
+    func removeFile() throws { try FileManager.default.removeItem(at: file) }
+
+    /// Brings the reader to a footnote of the document on the page, as a link to one does.
+    func follow(toFootnote anchor: String) { host.rootView.footnoteAnchor = anchor }
+
+    /// Brings the reader to an entry of the index on the page, as a *See* reference in it does.
+    func follow(toIndexEntry anchor: String) { host.rootView.indexEntry = IndexEntryReveal(anchor: anchor, tap: 1) }
+
+    /// Corrects the document's type to `isEditorialNote`, or with `nil` takes the correction back, then has the page
+    /// follow, as the rail does.
+    func correct(to isEditorialNote: Bool?) async throws {
+        let context = container.mainContext, documentId = vm.entry.documentId
+        if let isEditorialNote {
+            DocumentClassificationOverrideStore.setOverride(
+                volumeId: Self.volumeId, documentId: documentId, isEditorialNote: isEditorialNote,
+                parsedIsEditorialNote: try #require(vm.parsedIsEditorialNote as Bool?), context: context)
+            await DocumentClassificationOverrideStore.saveAndApply(context: context, pipeline: pipeline)
+        } else {
+            let made = try #require(DocumentClassificationOverrideStore.override(
+                volumeId: Self.volumeId, documentId: documentId, context: context))
+            let restore = made.snapshot
+            DocumentClassificationOverrideStore.remove(made, context: context)
+            await DocumentClassificationOverrideStore.saveAndApply(context: context, pipeline: pipeline, restoring: restore)
+        }
+        await vm.redrawAsClassified()
+    }
+
+    // MARK: What the page shows
+
+    /// The web view on the page.
+    var webView: WKWebView? {
+        var views: [UIView] = [window]
+        while let view = views.popLast() {
+            if let web = view as? WKWebView { return web }
+            views += view.subviews
+        }
+        return nil
+    }
+
+    /// What the page shows, and where on it the reader is.
+    struct Shown: Decodable, Equatable {
+        /// Whether the document is drawn in the editorial note's block.
+        let isNote: Bool
+        /// How tall the page is.
+        let height: Double
+        /// How far down it the top of the view stands.
+        let scrolled: Double
+        /// The word asked about, or the first that begins in view; empty when there is none.
+        let word: String
+        /// How far below the top of the view that word stands.
+        let top: Double
+        /// The words under each highlight that's drawn.
+        let highlighted: [String]
+        /// The footnote that this page, since it was drawn, was brought to.
+        let footnote: String?
+    }
+
+    /// What the page shows once it has loaded and stands still, with `isReached` true of it: the page and its scroll view
+    /// are in two processes, so readings must agree. The last reading, after ten seconds.
+    ///
+    /// - Parameters:
+    ///   - word: The word to find, or `nil` for the first that begins in view.
+    ///   - isReached: What the page must have come to, such as the document's new shape.
+    func shown(_ word: String? = nil, when isReached: (Shown) -> Bool = { _ in true }) async throws -> Shown {
+        let script = #"""
+        (() => {
+          const root = document.querySelector('.frus-document');
+          if (document.readyState !== 'complete' || !root) { return null; }
+          const wanted = '\#(word ?? "")', words = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+          let word = '', top = 0;
+          while (!word && words.nextNode()) {
+            for (const found of words.currentNode.data.matchAll(/p\d\dw\d\d/g)) {
+              const range = new Range();
+              range.setStart(words.currentNode, found.index);
+              range.setEnd(words.currentNode, found.index + found[0].length);
+              const y = range.getBoundingClientRect().top;
+              if (wanted ? found[0] === wanted : y >= 0) { word = found[0]; top = y; break; }
+            }
+          }
+          return JSON.stringify({
+            isNote: !!root.querySelector('.editorial-note'), height: document.documentElement.scrollHeight,
+            scrolled: window.scrollY, word, top,
+            highlighted: [...CSS.highlights.values()].flatMap(drawn => [...drawn].map(range => range.toString())),
+            footnote: window.\#(FootnoteLanding.revealedGlobal) ?? null
+          });
+        })()
+        """#
+        var last: Shown?, agreeing = 0
+        for _ in 0..<200 where agreeing < 3 {
+            try await Task.sleep(for: .milliseconds(50))
+            guard let webView, let text = (try? await webView.evaluateJavaScript(script)) as? String else { continue }
+            let now = try JSONDecoder().decode(Shown.self, from: Data(text.utf8))
+            let scrolled = webView.scrollView.contentOffset.y + webView.scrollView.adjustedContentInset.top
+            agreeing = now == last && abs(now.scrolled - scrolled) < 1 && isReached(now) ? agreeing + 1 : 0
+            last = now
+        }
+        return try #require(last, "the page drew nothing")
+    }
+
+    /// Scrolls the page to `y`, as a finger does, and says what it shows there.
+    func scroll(to y: Double) async throws -> Shown {
+        let scrollView = try #require(webView, "the page has no web view").scrollView
+        scrollView.setContentOffset(CGPoint(x: 0, y: y - scrollView.adjustedContentInset.top), animated: false)
+        return try await shown()
+    }
+}
+
+// MARK: - EarlyLandingTests
+
+/// A document opened at one of its footnotes, as by a link in another document, comes to it, and so does an index at the
+/// entry a *See* reference names, though the page is asked for it before it has loaded (L173; the owner's answer 845).
+///
+/// SwiftUI updates the reader's view again before its page has loaded. The page was asked for the note then, didn't have
+/// it yet, and wasn't asked again, so all 15,633 links in the volumes to a footnote of another document opened that
+/// document at its top.
+///
+/// Version history:
+///   1.0 — L173: initial implementation
+@Suite("A page asked for a footnote or an index entry before it has loaded comes to it once it has (answer 845)")
+@MainActor
+struct EarlyLandingTests {
+
+    @Test("A document opened at a footnote comes to it, and leaves the reader where they go next")
+    func aFootnoteAskedForEarlyIsReached() async throws {
+        try await OpenPage.with("d1") { page in
+            page.follow(toFootnote: "d1fn20")
+            let arrived = try await page.shown(when: { $0.footnote != nil && $0.scrolled > 0 })
+            #expect(arrived.footnote == "fnote-x-d1fn20", "the document opens at its top, and the note is never come to")
+            #expect(arrived.scrolled > 0)
+            let left = try await page.scroll(to: 300)
+            page.follow(toFootnote: "d1fn20")
+            #expect(try await page.shown().scrolled == left.scrolled, "the reader is taken back to a note they have left")
+        }
+    }
+
+    @Test("An index asked for an entry before it has loaded comes to it")
+    func anIndexEntryAskedForEarlyIsReached() async throws {
+        try await OpenPage.with("index") { page in
+            page.follow(toIndexEntry: "in50")
+            let arrived = try await page.shown(when: { $0.footnote != nil && $0.scrolled > 0 })
+            #expect(arrived.footnote == "ix-in50", "the index stays at its top, and the entry is never come to")
+        }
+    }
+
+    @Test("A note the document doesn't hold is looked for once more when the page has loaded, and then let be")
+    func aMissingNoteIsLetBe() async throws {
+        try await OpenPage.with("d1") { page in
+            page.follow(toFootnote: "d1fn99")
+            let shown = try await page.shown()
+            #expect(shown.footnote == nil && shown.scrolled == 0)
+        }
+    }
+}
+
+// MARK: - CorrectedDocumentPageTests
+
+/// The page a reader has open is drawn again when they correct its document's type, and they stay where they are
+/// (#279, L173).
+///
+/// Until L173 both platforms' pages asked `DocumentViewModel.load` to draw it again, which returns at once for a
+/// document already drawn, and the web view told one page from another by the document's id, which is the same. So the
+/// Research rail and the index had the new type, and the page kept its old shape, badge and title until the document
+/// was opened again.
+///
+/// The reader's own web view is run here, in a window, over a view model that has read a real file and asks a real
+/// index. The two pages' own part, a few lines each, is read from their source: the rail can't be pressed here, and
+/// nothing on the Mac runs a unit test.
+///
+/// Version history:
+///   1.0 — L173: initial implementation
+@Suite("A corrected document is drawn again on the page that's open, where the reader is (#279, L173)", .serialized)
+@MainActor
+struct CorrectedDocumentPageTests {
+
+    /// A document, how FRUS tags it, and what the page is titled under each type.
+    struct Case: CustomTestStringConvertible, Sendable {
+        let documentId: String
+        let isNote: Bool
+        let title: String
+        let correctedTitle: String
+        var testDescription: String { isNote ? "an editorial note, corrected to a document" : "a document, corrected to an editorial note" }
+    }
+
+    /// A note headed only *Editorial Note* is titled with its number, as every list names it (#1372).
+    nonisolated static let cases = [
+        Case(documentId: "d1", isNote: false, title: "Telegram From the Embassy", correctedTitle: "Telegram From the Embassy"),
+        Case(documentId: "d2", isNote: true, title: "Editorial Note 2", correctedTitle: "Editorial Note"),
+    ]
+
+    @Test("A correction and its undo are each drawn: the body, the badge and the title, with nothing read again",
+          arguments: cases)
+    func aCorrectionIsDrawn(_ document: Case) async throws {
+        try await OpenPage.with(document.documentId) { page in
+            try #require(try await page.shown().isNote == document.isNote, "precondition: drawn as FRUS tags it")
+            let webView = page.webView
+            try page.removeFile()
+            for (step, isNote, title) in [(!document.isNote, !document.isNote, document.correctedTitle),
+                                          (nil, document.isNote, document.title)] as [(Bool?, Bool, String)] {
+                try await page.correct(to: step)
+                let name = step == nil ? "the undo" : "the correction"
+                #expect(page.vm.effectiveIsEditorialNote == isNote, "the page's badge doesn't follow \(name)")
+                #expect(page.vm.entryAsRead.isEditorialNote == isNote, "the citations don't follow \(name)")
+                #expect(page.vm.documentTitle == title)
+                #expect(page.vm.parsedIsEditorialNote == document.isNote, "what FRUS tags it as was lost")
+                #expect(try await page.shown(when: { $0.isNote == isNote }).isNote == isNote,
+                        "\(name) isn't drawn on the page")
+                #expect(page.vm.loadError == nil)
+                #expect(page.webView === webView, "the page was taken away while it was drawn again")
+            }
+        }
+    }
+
+    @Test("The reader stays on their line through a correction and its undo, though the lines break elsewhere",
+          arguments: cases)
+    func theReaderStaysOnTheirLine(_ document: Case) async throws {
+        try await OpenPage.with(document.documentId) { page in
+            _ = try await page.shown()
+            let before = try await page.scroll(to: 2_500)
+            try #require(before.scrolled > 2_400 && !before.word.isEmpty, "precondition: the reader is well down the page")
+            for (step, isNote) in [(!document.isNote, !document.isNote), (nil, document.isNote)] as [(Bool?, Bool)] {
+                try await page.correct(to: step)
+                let after = try await page.shown(before.word, when: { $0.isNote == isNote })
+                try #require(after.isNote == isNote, "the page isn't drawn again")
+                #expect(step == nil || abs(after.scrolled - before.scrolled) > 20,
+                        "the line is as far down the page as it was, so keeping that distance would have done")
+                #expect(abs(after.top - before.top) < 2,
+                        "\(before.word) stood \(before.top) below the top of the view, and now \(after.top)")
+            }
+        }
+    }
+
+    @Test("A highlight made before a correction is on the same words after it, and after its undo", arguments: cases)
+    func aHighlightStaysOnItsWords(_ document: Case) async throws {
+        let words = "p12w10 p12w11 p12w12"
+        try await OpenPage.with(document.documentId, highlighting: words) { page in
+            try #require(try await page.shown().highlighted == [words], "precondition: the highlight is drawn")
+            for (step, isNote) in [(!document.isNote, !document.isNote), (nil, document.isNote)] as [(Bool?, Bool)] {
+                try await page.correct(to: step)
+                let after = try await page.shown(when: { $0.isNote == isNote && !$0.highlighted.isEmpty })
+                try #require(after.isNote == isNote, "the page isn't drawn again")
+                #expect(after.highlighted == [words])
+            }
+        }
+    }
+
+    @Test("A reader who came for a footnote and read on isn't taken back to it")
+    func theFootnoteTheyCameForIsLeft() async throws {
+        try await OpenPage.with("d1") { page in
+            _ = try await page.shown()
+            page.follow(toFootnote: "d1fn20")
+            let arrived = try await page.shown(when: { $0.footnote != nil })
+            try #require(arrived.footnote == "fnote-x-d1fn20", "precondition: the page is brought to the footnote")
+            let before = try await page.scroll(to: 1_500)
+            try await page.correct(to: true)
+            let after = try await page.shown(before.word, when: \.isNote)
+            try #require(after.isNote, "the page isn't drawn again")
+            #expect(after.footnote == nil, "the page is brought to the footnote again")
+            #expect(abs(after.top - before.top) < 2, "the page went from \(before.scrolled) down to \(after.scrolled)")
+        }
+    }
+
+    @Test("Among the footnotes the reader stays as far from the page's end, and at its top they stay at its top",
+          arguments: [true, false])
+    func atTheEndsOfThePage(_ isAtTheEnd: Bool) async throws {
+        try await OpenPage.with("d1") { page in
+            let opened = try await page.shown()
+            let before = isAtTheEnd ? try await page.scroll(to: opened.height - 900) : opened
+            try #require(isAtTheEnd ? before.word.isEmpty : before.scrolled == 0, "precondition: \(before)")
+            try await page.correct(to: true)
+            let after = try await page.shown(when: \.isNote)
+            try #require(after.isNote, "the page isn't drawn again")
+            if isAtTheEnd {
+                #expect(abs((after.height - after.scrolled) - (before.height - before.scrolled)) < 2, "\(before), then \(after)")
+            } else {
+                #expect(after.scrolled == 0)
+            }
+        }
+    }
+
+    // MARK: The two pages' own lines
+
+    /// `path`'s code, comments blanked, with each run of space as one.
+    private static func code(_ path: String) throws -> String {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        return NaturalLanguageReadinessScanTests.code(try String(contentsOf: root.appending(path: path), encoding: .utf8))
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    @Test("Both pages draw the document again when the rail changes its type, and the Mac's window follows its title")
+    func bothPagesDrawItAgain() throws {
+        let phone = try Self.code("FRUSExplorer/DocumentView/DocumentView.swift")
+        #expect(phone.contains("onClassificationChanged: { Task { await vm.redrawAsClassified() } })"))
+        let mac = try Self.code("FRUSExplorer/App/MacDocumentView.swift")
+        #expect(mac.contains("onClassificationChanged: { Task { await vm.redrawAsClassified() "
+                             + "if vm.renderModel != nil { documentsRead[entry.id] = shown } } })"))
+    }
+
+    @Test("The Mac's web view and the iPhone's and iPad's each tell a corrected document from the page they show")
+    func bothWebViewsTellThemApart() throws {
+        let file = try Self.code("FRUSExplorer/TEI/FRUSDocumentWebView.swift")
+        for call in ["isEditorialNote: model.isDrawnAsEditorialNote", "context.coordinator.drawAgain(html, for: sig, in: webView)"] {
+            #expect(file.components(separatedBy: call).count == 3, "\(call) isn't in both web views")
         }
     }
 }

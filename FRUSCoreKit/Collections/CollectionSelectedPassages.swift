@@ -51,6 +51,8 @@ import Foundation
 ///   1.4 — L134 (#2217): "none chosen" in an entry that keeps a collection file's passages prints those, as an empty
 ///          selection does (``choosesNoHighlight(_:)``), and unchecking the last highlight there writes the empty
 ///          selection (``selection(afterSetting:included:in:highlightIds:keepsFilePassages:)``)
+///   1.5 — L173: words of the book's own that a volume's file tags as a source note (`.printedMark`), such as
+///          "[Extract.]", print with the head where they stand beside it, and otherwise with the text they head
 public enum CollectionSelectedPassages {
 
     // MARK: The sign (answer 1)
@@ -223,7 +225,7 @@ public enum CollectionSelectedPassages {
 
     /// The calls to notes in `model`'s body, in order and at their places in its flat text, where a note of it says an
     /// ellipsis is the source's; none where no note says so. The walk is `buildFlatText(from:)`'s, so a call in a list's
-    /// label or a table's caption, which are not flat text, is not read.
+    /// label, a table's caption or words of the book's own, which are not flat text, is not read.
     private static func sourceEllipsisCalls(in model: FRUSDocumentRenderModel) -> [Call] {
         var sourceKeys: Set<String> = []
         for note in model.footnotes {
@@ -251,7 +253,7 @@ public enum CollectionSelectedPassages {
                     rows.forEach { $0.forEach { walk($0.children) } }
                 case .listBlock(_, _, let items, _):
                     items.forEach { walk($0.children) }
-                case .figureBlock, .elementSpace, .pageBreak:
+                case .figureBlock, .elementSpace, .pageBreak, .printedMark:
                     break
                 default:
                     walk(children(of: node))
@@ -602,7 +604,7 @@ public enum CollectionSelectedPassages {
     /// - **the head:** the nodes before the heading that print no text (the source note's call, which the volumes before
     ///   1955 put above the heading, and a page break), then the heading, then the dateline (answer 2), each whole and
     ///   once, wherever a passage falls; with them the calls to a source note after the heading or inside an opener
-    ///   (L74), so the note prints as at Full depth;
+    ///   (L74), so the note prints as at Full depth, and words of the book's own beside the heading (L173);
     /// - **the passages**, in the document's order, each the document's nodes cut to its range as the volume prints them:
     ///   a paragraph begun inside one prints from there, and a call to a note at its last word goes with it;
     /// - **the sign** where words are left out (answer 1): before the first passage, between two, after the last; under it,
@@ -628,9 +630,9 @@ public enum CollectionSelectedPassages {
         let dateline = datelineNode(in: nodes)
         let head = [heading, dateline].compactMap { $0 }
         let leading = heading.map { leadingNodes(before: $0.path, in: nodes) } ?? []
-        // The calls to a source note beside the head that it and the nodes before the heading do not print (L74), which
-        // print with the head, so that the plan prints the note as at Full depth.
-        let besideHead = sourceCalls(besideHeadingAt: heading?.path, dateline: dateline?.path, in: nodes)
+        // What the head and the nodes before the heading do not print and that prints with them: the calls to a source note
+        // beside the head (L74), so that the plan prints the note as at Full depth, and words of the book's own (L173).
+        let besideHead = callsAndMarks(besideHeadingAt: heading?.path, dateline: dateline?.path, in: nodes)
         let skipped = Set(head.map(\.path) + leading.map { $0.path } + besideHead.map { $0.path })
 
         let headRanges = head.map(\.range)
@@ -717,12 +719,19 @@ public enum CollectionSelectedPassages {
         func precedesHeading(_ path: [Int]) -> Bool { heading.map { path.lexicographicallyPrecedes($0.path) } ?? true }
         let beforeHeading = besideHead.filter { precedesHeading($0.path) }
         let afterHeading = besideHead.filter { !precedesHeading($0.path) }
+        // Words of the book's own keep their side of the dateline (L173): "[Extract.]" stands above the place and the date
+        // in most despatches, and under them in the others.
+        func followsDateline(_ item: (path: [Int], node: FRUSRenderNode)) -> Bool {
+            guard case .printedMark = item.node, let dateline else { return false }
+            return dateline.path.lexicographicallyPrecedes(item.path)
+        }
         body += (leading + beforeHeading).sorted { $0.path.lexicographicallyPrecedes($1.path) }.map { $0.node }
         for node in head {
             body.append(node.node)
             segments.append((node.range, position))
             position += node.range.count
-            if node.path == heading?.path { body += afterHeading.map { $0.node } }
+            let isHeading = node.path == heading?.path
+            body += afterHeading.filter { followsDateline($0) != isHeading }.map { $0.node }
         }
 
         // The passages, each with the sign before it where words are left out before it. The top level's lengths are read
@@ -852,13 +861,17 @@ public enum CollectionSelectedPassages {
     /// call at the top level (6 documents). A source note inside the text, an attachment's, a list's or a closer's, belongs
     /// to what it stands in, and goes with it.
     ///
+    /// With them, words of the book's own at the heading's level (`.printedMark`, L173), as far as the document's text: the
+    /// "[Extract.]" under a despatch's heading says what the document is, whichever passages print. One further on heads
+    /// what follows it, and goes with that.
+    ///
     /// - Parameters:
     ///   - headingPath: The heading's path, or `nil` where the document has none.
     ///   - datelinePath: The head's dateline's path: it prints whole, with any call inside it.
     ///   - nodes: The document's top-level nodes.
-    /// - Returns: The calls, with their paths, in the document's order.
-    private static func sourceCalls(besideHeadingAt headingPath: [Int]?, dateline datelinePath: [Int]?,
-                                    in nodes: [FRUSRenderNode]) -> [(path: [Int], node: FRUSRenderNode)] {
+    /// - Returns: The calls and the words, with their paths, in the document's order.
+    private static func callsAndMarks(besideHeadingAt headingPath: [Int]?, dateline datelinePath: [Int]?,
+                                      in nodes: [FRUSRenderNode]) -> [(path: [Int], node: FRUSRenderNode)] {
         // The heading's level: the top level, or that of the editorial note wrapping it.
         var scope = nodes, prefix: [Int] = []
         var headingIndex = -1
@@ -879,15 +892,20 @@ public enum CollectionSelectedPassages {
             }
             for (index, child) in children(of: node).enumerated() { collect(child, at: path + [index]) }
         }
+        var textHasBegun = false
         for (index, node) in scope.enumerated() {
             switch node {
             case .footnoteMarker(_, .source, _, _) where index > headingIndex:
                 // One before the heading prints already, among the nodes that print no text.
                 calls.append((prefix + [index], node))
+            case .printedMark where index > headingIndex && !textHasBegun:
+                calls.append((prefix + [index], node))
             case .letterOpener:
                 collect(node, at: prefix + [index])
-            default:
+            case .dateline, .footnoteMarker, .printedMark, .pageBreak, .elementSpace:
                 break
+            default:
+                if index > headingIndex { textHasBegun = true }
             }
         }
         return calls
@@ -919,12 +937,16 @@ public enum CollectionSelectedPassages {
             let end = start + length
             position = end
             guard !skipped.contains(nodePath) else { continue }
-            // A node that prints no text stands at one point: inside the range, or for a call at its last word.
+            // A node that prints no text stands at one point: inside the range, for a call at its last word, and for words
+            // of the book's own at its first, since they head what follows them (L173).
             if length == 0 {
-                if case .footnoteMarker = node {
+                switch node {
+                case .footnoteMarker:
                     if range.lowerBound < start && start <= range.upperBound { kept.append(node) }
-                } else if range.lowerBound < start && start < range.upperBound {
-                    kept.append(node)
+                case .printedMark:
+                    if range.contains(start) { kept.append(node) }
+                default:
+                    if range.lowerBound < start && start < range.upperBound { kept.append(node) }
                 }
                 continue
             }
@@ -1014,7 +1036,7 @@ public enum CollectionSelectedPassages {
             guard !keptItems.isEmpty else { return nil }
             return .listBlock(type: type, heading: range.lowerBound <= start ? heading : nil, items: keptItems,
                               trailing: range.upperBound >= walk ? trailing : [])
-        case .footnoteMarker, .pageBreak, .figureBlock, .elementSpace:
+        case .footnoteMarker, .pageBreak, .figureBlock, .elementSpace, .printedMark:
             return nil
         }
     }
@@ -1026,10 +1048,11 @@ public enum CollectionSelectedPassages {
         flatText(of: [node]).utf16.count
     }
 
-    /// Whether a node prints no text of the flat text's: a call, a page break, a figure, the space between two elements.
+    /// Whether a node prints no text of the flat text's, and prints with the heading it stands above: a call, a page break,
+    /// words of the book's own (L173).
     private static func printsNoText(_ node: FRUSRenderNode) -> Bool {
         switch node {
-        case .footnoteMarker, .pageBreak: return true
+        case .footnoteMarker, .pageBreak, .printedMark: return true
         default: return false
         }
     }
@@ -1043,7 +1066,7 @@ public enum CollectionSelectedPassages {
              .termText(let c), .suppliedText(let c), .sicText(let c), .corrText(let c), .editorialNoteBlock(let c),
              .titlePageBlock(let c), .attachmentHeading(let c), .attachmentBlock(_, let c), .unknown(_, let c),
              .persNameLink(_, let c, _), .glossLink(_, let c, _), .crossRefLink(_, _, _, _, let c),
-             .footnoteBody(_, _, _, _, _, let c):
+             .footnoteBody(_, _, _, _, _, let c), .printedMark(let c):
             return c
         case .tableBlock(let caption, let rows):
             return (caption ?? []) + rows.flatMap { $0.flatMap(\.children) }

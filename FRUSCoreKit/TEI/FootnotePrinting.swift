@@ -26,6 +26,7 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — L34 (#1991, #2007): initial implementation
+///   1.1 — L173: `callKeys(in:)` reads the calls inside words of the book's own (`.printedMark`)
 public struct FootnotePrinting: Sendable, Equatable {
 
     /// The DOM keys (``FRUSRenderNode/footnoteDOMKey(id:sequentialNumber:)``) of the notes printed, or
@@ -137,7 +138,7 @@ extension FRUSDocumentRenderModel {
                  .salutation(let c), .paragraph(let c), .boldText(let c), .italicText(let c),
                  .smallCapsText(let c), .underlineText(let c), .termText(let c), .suppliedText(let c),
                  .sicText(let c), .corrText(let c), .editorialNoteBlock(let c), .titlePageBlock(let c),
-                 .attachmentHeading(let c), .attachmentBlock(_, let c), .unknown(_, let c),
+                 .attachmentHeading(let c), .attachmentBlock(_, let c), .unknown(_, let c), .printedMark(let c),
                  .persNameLink(_, let c, _), .glossLink(_, let c, _), .crossRefLink(_, _, _, _, let c):
                 c.forEach(walk)
             case .footnoteBody(_, _, _, _, _, let c):

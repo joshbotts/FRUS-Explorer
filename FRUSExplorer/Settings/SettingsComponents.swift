@@ -343,6 +343,103 @@ extension SettingsHeroCard where Visual == EmptyView {
     }
 }
 
+// MARK: - MeasuresAgainAfterDownloads
+
+/// Has Volumes & Storage measure the library again after a download (L173, the owner's answer 761).
+///
+/// The page measured as it opened and after its own removals, imports and indexing, and at no other time. A volume that
+/// arrived while it was open was in neither its count nor its list until the page was opened again: "5 of 553
+/// downloaded", 35 seconds after the sixth had arrived. Both hubs carry this, and so does the list of every volume that
+/// iPhone and iPad push over theirs, because a page behind another one hears nothing until the reader comes back to it.
+///
+/// ## When it measures
+/// A measurement reads the size of every file in the library, so there are two for a queue of downloads, however many
+/// volumes it holds:
+/// - **when the queue empties.** Each volume's file is in place before the volume leaves the queue. A queue the reader
+///   cancelled and one whose last download failed are measured too, since what had landed by then is here.
+/// - **when the indexing they started has ended** (`AppState.indexingBatch`), which settles the index's size. Until
+///   then each row and the hero's "not yet indexed" follow their own volume's pass, with no measurement
+///   (`DownloadedVolumesListModel.noteIndexed(_:)`).
+///
+/// A volume's match file lands after both. The Semantic Vectors section counts those itself, and tells the hero.
+///
+/// Version history:
+///   1.0 — L173: initial implementation
+struct MeasuresAgainAfterDownloads: ViewModifier {
+
+    /// The page's own measurement: its `loadReport()`.
+    let measure: @MainActor () async -> Void
+
+    @Environment(AppState.self) private var appState
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: appState.downloadQueue.isEmpty) { _, isEmpty in
+                if isEmpty { Task { await measure() } }
+            }
+            .onChange(of: appState.indexingBatch == nil) { _, hasEnded in
+                if hasEnded { Task { await measure() } }
+            }
+    }
+}
+
+// MARK: - OneMeasurementAtATime
+
+/// Runs a page's measurement once at a time, however many things ask for it (L173).
+///
+/// A run of downloads can bring ten match files a second, and each measurement reads the size of every one on the device.
+/// So one that is asked for while another is running doesn't run for itself: the one that is running finishes, and one
+/// more counts everything that has come since. A file that lands waits a second for the next, since a measurement can be
+/// quicker than a download, and one for each file is what this is to prevent. The reader's own press ends that wait.
+///
+/// Version history:
+///   1.0 — L173: initial implementation
+@MainActor
+final class OneMeasurementAtATime {
+
+    /// How long a measurement waits for what else is on its way.
+    private let pause: Duration
+    /// Whether a measurement is running, or is waiting to.
+    private var isUnderWay = false
+    /// Whether something has asked since the last one began.
+    private var isWanted = false
+    /// Whether the reader is one of those that asked.
+    private var isWantedAtOnce = false
+    /// The wait before the next one, while it lasts: a task of its own, so that a page's task that SwiftUI cancels, as
+    /// it does at the reader's press, doesn't end it.
+    private var wait: Task<Void, Never>?
+
+    /// - Parameter pause: The wait before a measurement that isn't wanted at once: a second, and another in a test.
+    init(pause: Duration = .seconds(1)) { self.pause = pause }
+
+    /// Runs `measure`, or leaves it to the one under way, which then runs it once more.
+    ///
+    /// - Parameters:
+    ///   - atOnce: Whether to measure without waiting, as a page does when it opens or its reader presses a button.
+    ///   - measure: The page's measurement, the same one each time.
+    func ask(atOnce: Bool, _ measure: @MainActor () async -> Void) async {
+        isWanted = true
+        if atOnce {
+            isWantedAtOnce = true
+            wait?.cancel()
+        }
+        guard !isUnderWay else { return }
+        isUnderWay = true
+        defer { isUnderWay = false }
+        while isWanted {
+            if !isWantedAtOnce {
+                let wait = Task { [pause] in _ = try? await Task.sleep(for: pause) }
+                self.wait = wait
+                await wait.value
+                self.wait = nil
+            }
+            isWanted = false
+            isWantedAtOnce = false
+            await measure()
+        }
+    }
+}
+
 // MARK: - SettingsStatusRow
 
 /// A row that states a condition and offers its remedy (S-2).
@@ -414,6 +511,31 @@ extension SettingsStatusRow where Action == EmptyView {
     /// A status row with no trailing control.
     init(label: String, detail: String, state: State = .ok) {
         self.init(label: label, detail: detail, state: state, action: { EmptyView() })
+    }
+}
+
+extension SearchIndexToRebuild {
+
+    /// The line under Rebuild From Scratch where asking left nothing to rebuild, in both storage hubs (L173).
+    @MainActor @ViewBuilder
+    var statusRow: some View {
+        switch self {
+        case .notMade:
+            SettingsStatusRow(
+                label: String(localized: "settings.hub.rebuild.notMade",
+                              defaultValue: "The app couldn’t build a new search index"),
+                detail: String(localized: "settings.hub.rebuild.notMade.detail",
+                               defaultValue: "Nothing was deleted. Make sure this device has free space, then choose Rebuild From Scratch again."),
+                state: .error)
+        case .kept:
+            SettingsStatusRow(
+                label: String(localized: "settings.hub.rebuild.kept",
+                              defaultValue: "The search index opened this time, so the app kept it"),
+                detail: String(localized: "settings.hub.rebuild.kept.detail",
+                               defaultValue: "Nothing was deleted or rebuilt."))
+        case .ready, .starting:
+            EmptyView()
+        }
     }
 }
 

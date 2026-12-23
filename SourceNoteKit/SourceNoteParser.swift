@@ -1740,6 +1740,21 @@ public struct SourceNoteParser {
     /// The last year whose volumes print no source notes (``volumeCanHaveSourceNotes(_:)``).
     private static let lastYearWithoutSourceNotes = 1906
 
+    /// `note`, where it can say where its document is kept, and `nil` where it can't: the volume has no source notes
+    /// (``volumeCanHaveSourceNotes(_:)``), or the note's words are only a mark of the book's own (``isPrintedMark(_:)``).
+    ///
+    /// For whatever hands a document's note on: the page to Source Explorer, and the index to a collection's *Source:*
+    /// line. An index made before the rule still holds the marks, and so does a window that was opened before it. The
+    /// page asks it of each note too, by the note's own words, to know which notes to draw as words.
+    ///
+    /// - Parameters:
+    ///   - note: The note as the page or the index has it.
+    ///   - volumeId: The id of its volume. A caller that knows none gets the note back.
+    public static func sourceNote(_ note: String?, inVolume volumeId: String?) -> String? {
+        guard let note, let volumeId else { return note }
+        return volumeCanHaveSourceNotes(volumeId) && !isPrintedMark(note) ? note : nil
+    }
+
     /// Whether a note's own words are only a mark of the book's own, which cites nothing: "[Enclosure]", "[Extract]",
     /// "Tab A", "[Annex 1—Tab A]".
     ///

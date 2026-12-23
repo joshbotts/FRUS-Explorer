@@ -33,8 +33,9 @@ import Foundation
 /// - `GENERATED_DATE` (optional): pins the `generated` stamp for a reproducible build.
 public enum POCOMIndexRunner {
 
-    /// Current schema version of the generated index. Version 2 adds `chiefs`, `names` and `roles`.
-    public static let indexVersion = 2
+    /// Current schema version of the generated index. Version 2 added `chiefs`, `names` and `roles`;
+    /// version 3 adds the register's own note on a post in `careers`.
+    public static let indexVersion = 3
 
     /// The fewest `chiefs` rows a build may write.
     ///
