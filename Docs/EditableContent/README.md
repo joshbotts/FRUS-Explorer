@@ -24,11 +24,11 @@ The single `Docs/EditableContent.md` was split by app area on 2026-09-28 so each
 | [02-Research-Guide.md](02-Research-Guide.md) | FRUS Research Guide | 40 KB | 11 | 0 | — |
 | [03-Repository-README.md](03-Repository-README.md) | Repository README | 12 KB | 1 | 0 | — |
 | [04-Series-Analytics.md](04-Series-Analytics.md) | Series Analytics (About the Series dashboards) | 27 KB | 33 | 0 | — |
-| [05-Analytics.md](05-Analytics.md) | Analytics — Corpus, Person, Cross-Reference, Chronology, Word Cloud, and Series Maps: the semantic map and the series' chronology and cross-references | 287 KB | 535 | 0 | — |
+| [05-Analytics.md](05-Analytics.md) | Analytics — Corpus, Person, Cross-Reference, Chronology, Word Cloud, and Series Maps: the semantic map and the series' chronology and cross-references | 289 KB | 538 | 0 | — |
 | [06-Archives.md](06-Archives.md) | Archives — Archival Analytics, Source Explorer, Archives Visits | 152 KB | 300 | 0 | — |
-| [07-Search-and-Browse.md](07-Search-and-Browse.md) | Search & Browse | 297 KB | 680 | 0 | — |
+| [07-Search-and-Browse.md](07-Search-and-Browse.md) | Search & Browse | 300 KB | 684 | 0 | — |
 | [08-Reading-Research-Collections.md](08-Reading-Research-Collections.md) | Reading, Research & Collections (and export method statements) | 473 KB | 855 | 0 | — |
-| [09-Settings-and-App.md](09-Settings-and-App.md) | Settings & app-wide messages | 213 KB | 474 | 0 | — |
+| [09-Settings-and-App.md](09-Settings-and-App.md) | Settings & app-wide messages | 214 KB | 475 | 0 | — |
 
 **Proofs.** [Proofs/](Proofs/) holds each analytics export as a reader gets it: the plate under its figure and the head of its CSV, with real values, under one fixed host, and after each paragraph the keys of the strings it was built from. A test writes them, so they are for reading, not editing: change a block here, and once it is written back the proof shows the finished text. [Proofs/Screens/](Proofs/Screens/) holds the same for the text of the main paths' screens, Search, the reader, Collections and the first run, in each state a reader can be in. Its [README](Proofs/README.md) lists them.
 

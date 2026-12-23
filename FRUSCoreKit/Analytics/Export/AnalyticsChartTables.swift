@@ -58,6 +58,10 @@ public struct CorpusSeriesPoint: Sendable, Equatable {
 ///   1.5 — 2026-12-13 (row L126, #2216): the five tables that hold a share or a score write it for the reader's region
 ///         on screen and in one fixed form in the CSV (`ChartInspectorData.csvLocale`), and the three that read the
 ///         region by default take a `locale:`, as the other two did
+///   1.6 — 2026-12-22 (row L172, the owner's answer 836): the Corpus Analytics series table gives no share of documents
+///         when it counts occurrences, where it divided the occurrences by the documents
+///   1.7 — 2026-12-22 (row L172, the owner's answer 837): the word cloud's Distinctive table takes the ranking, and leaves
+///         the last cell empty for a word the reference doesn't hold, where it printed 0
 public enum AnalyticsChartTables {
 
     /// The Corpus Analytics series table: one row per (term, period).
@@ -72,6 +76,11 @@ public enum AnalyticsChartTables {
     /// omitted from the chart (a divide-by-zero guard), and here it appears as a row with a count
     /// but an empty share and an empty plotted value.
     ///
+    /// **Under Occurrences it has no share column** (row L172, the owner's answer 836). A share is of the period's
+    /// documents, and occurrences divided by documents is a rate, which passes 100: for *Berlin* in 1961 the column
+    /// said 118.4, where 599 of 3,705 documents, 16.2%, hold the word. The period's documents stay, since they say how
+    /// much text the count is out of.
+    ///
     /// - Parameters:
     ///   - id: A stable per-chart key, also the inspector sheet's identity.
     ///   - title: The chart's title.
@@ -79,11 +88,13 @@ public enum AnalyticsChartTables {
     ///   - seriesByTerm: Each charted term with its points, in chip (color) order.
     ///   - totals: The corpus document totals keyed the same way as `denominatorKey`; empty when the
     ///     axis has no denominator.
-    ///   - isNormalized: Whether the chart is plotting shares rather than raw counts.
+    ///   - isNormalized: Whether the chart is plotting shares rather than raw counts. Occurrences have no share, so
+    ///     under them it plots the counts whatever this says (`CorpusAnalyticsExport.isNormalized` never asks for both).
+    ///   - unit: What the counts are of, which names their column and decides whether they have a share.
     ///   - locale: The locale that writes a share's decimal on screen; the user's own unless a test passes one.
     /// - Returns: The table backing this chart. It states the numbers the chart plots
     ///   (`ChartInspectorData.audioGraph`, #1616): one series a term, a point for each period the
-    ///   chart draws, and none where a share has no denominator.
+    ///   chart draws, and none where a share has no denominator. The plotted value is the last column.
     public static func corpusSeriesTable(
         id: String,
         title: String,
@@ -94,7 +105,9 @@ public enum AnalyticsChartTables {
         unit: AnalyticsValueUnit = .documents,
         locale: Locale = .autoupdatingCurrent
     ) -> ChartInspectorData {
-        let columns = [
+        let hasShares = unit == .documents
+        let plotsShares = isNormalized && hasShares
+        var columns = [
             String(localized: "analytics.export.column.term", defaultValue: "Term"),
             periodColumn,
             // Derived, not written out: the audit's primary silent-lie site was occurrence counts
@@ -102,9 +115,12 @@ public enum AnalyticsChartTables {
             // unit the chart used makes that impossible rather than merely discouraged.
             unit.exportColumnHeader,
             String(localized: "analytics.export.column.corpusTotal", defaultValue: "Indexed documents in period"),
-            String(localized: "analytics.export.column.share", defaultValue: "Share of indexed documents (%)"),
-            String(localized: "analytics.export.column.plotted", defaultValue: "Plotted value"),
         ]
+        if hasShares {
+            columns.append(String(localized: "analytics.export.column.share", defaultValue: "Share of indexed documents (%)"))
+        }
+        let plotted = String(localized: "analytics.export.column.plotted", defaultValue: "Plotted value")
+        columns.append(plotted)
         func share(of point: CorpusSeriesPoint) -> Double? {
             guard let total = point.denominatorKey.flatMap({ totals[$0] }), total > 0 else { return nil }
             return Double(point.count) / Double(total) * 100
@@ -116,7 +132,7 @@ public enum AnalyticsChartTables {
                 // The Plotted cell as a number, and no point where the cell is empty. The x is
                 // the one the cell's reader gave: a year's label is its year, and any other
                 // label (`1960s`, a month, a subseries) is a category.
-                if let value = isNormalized ? share(of: point).map(shareValue) : Double(point.count) {
+                if let value = plotsShares ? share(of: point).map(shareValue) : Double(point.count) {
                     plottedPoints.append(AXChartPoint(
                         label: point.periodLabel,
                         x: AXChartDescriptorBuilder.numeric(point.periodLabel),
@@ -127,20 +143,21 @@ public enum AnalyticsChartTables {
         }
         return ChartInspectorData(
             id: id, title: title, columns: columns, locale: locale,
-            audioGraph: ChartAudioGraph(xLabel: columns[1], yLabel: columns[5], series: graphSeries)
+            audioGraph: ChartAudioGraph(xLabel: periodColumn, yLabel: plotted, series: graphSeries)
         ) { locale in
             seriesByTerm.flatMap { series in
                 series.points.map { point in
                     let share = share(of: point).map { formatShare($0, locale: locale) } ?? ""
-                    return [
+                    var cells = [
                         series.term,
                         point.periodLabel,
                         "\(point.count)",
                         point.denominatorKey.flatMap { totals[$0] }.map(String.init) ?? "",
-                        share,
-                        // Matches `normalizedValue`: no denominator ⇒ the chart plots nothing here.
-                        isNormalized ? share : "\(point.count)",
                     ]
+                    if hasShares { cells.append(share) }
+                    // Matches `normalizedValue`: no denominator ⇒ the chart plots nothing here.
+                    cells.append(plotsShares ? share : "\(point.count)")
+                    return cells
                 }
             }
         }
@@ -476,15 +493,21 @@ public enum AnalyticsChartTables {
     /// Both raw counts travel with each row so a reader can recompute the statistic, and the effect
     /// size travels beside the significance because G² alone conflates effect with sample size.
     ///
+    /// **A word the reference doesn't hold has an empty last cell** (row L172, the owner's answer 837). The reference
+    /// keeps the words the series uses at least so many times, so such a word is used fewer times than that, which is
+    /// not never: *Friedrichstrasse* occurs 64 times in `frus1961-63v14` and 73 in the series, and this column said 0,
+    /// where the screen and a collection's export say it has no count. It takes the ranking itself, whose
+    /// `isUnpriced(_:)` tells the two apart, so no caller can pass the 0 on.
+    ///
     /// - Parameters:
     ///   - title: The cloud's scope title.
-    ///   - scores: Each ranked term with its two statistics and the two counts they come from.
+    ///   - ranking: The Distinctive ranking the cloud shows: each word with its two statistics and the two counts they
+    ///     come from, and how rare a word the reference counts.
     ///   - locale: The locale that writes the statistics on screen; the user's own unless a test passes one.
     /// - Returns: The table backing the cloud's distinctive words.
     public static func wordCloudKeynessTable(
         title: String,
-        scores: [(term: String, logLikelihood: Double, logRatio: Double,
-                  scopeCount: Int, referenceCount: Int)],
+        ranking: KeynessCloud.Ranking,
         locale: Locale = .autoupdatingCurrent
     ) -> ChartInspectorData {
         let columns = [
@@ -500,12 +523,12 @@ public enum AnalyticsChartTables {
                    defaultValue: "Occurrences in reference corpus"),
         ]
         return ChartInspectorData(id: "wordcloud.keyness", title: title, columns: columns, locale: locale) { locale in
-            scores.enumerated().map { index, row in
+            ranking.scores.enumerated().map { index, row in
                 [
                     "\(index + 1)", row.term,
                     row.logLikelihood.formatted(.number.precision(.fractionLength(0...3)).locale(locale)),
                     row.logRatio.formatted(.number.precision(.fractionLength(0...3)).locale(locale)),
-                    "\(row.scopeCount)", "\(row.referenceCount)",
+                    "\(row.scopeCount)", ranking.isUnpriced(row) ? "" : "\(row.referenceCount)",
                 ]
             }
         }

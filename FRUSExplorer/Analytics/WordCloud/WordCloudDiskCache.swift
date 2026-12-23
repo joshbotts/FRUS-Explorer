@@ -9,8 +9,8 @@
 import CryptoKit
 import Foundation
 
-/// Persists expensive word-cloud results (corpus and large subseries) to disk so
-/// they survive relaunch and need not be recomputed every time the view opens.
+/// Persists expensive word-cloud results (the corpus, and the scopes `WordCloudLoader.keepsOnDisk(_:)` names) to
+/// disk so they survive relaunch and need not be recomputed every time the view opens.
 ///
 /// Entries live under `Library/Caches/WordCloud/` as JSON. The cache key folds in
 /// the scope signature, stopword policy, term limit, and an index fingerprint

@@ -112,6 +112,9 @@ import SwiftData
 ///          ask for it through `showsIndexingGuide`.
 ///   1.20 — L136 (#2243, the owner's answer 600): each tab passes the shell's keyboard state to its banner's
 ///          reserve, which judges the room with no banner up while the keyboard is down
+///   1.21 — 2026-12-23 (row L172, the owner's answer 857): the card a queue leaves is about the queue
+///          (`AppState.finishedIndexing`), its Search → opens the queue's volumes, and it waits while another screen, such
+///          as the Research Guide, is over it (`FinishedIndexingBanner`, `WindowCover`)
 struct MainTabView: View {
 
     @Environment(AppState.self) private var appState
@@ -483,7 +486,7 @@ struct MainTabView: View {
         switch IndexingInsetState.resolve(
             keyboardIsVisible: keyboardIsVisible,
             hasBatch: appState.indexingBatch != nil,
-            hasCompletedMetadata: appState.completedIndexingMetadata != nil,
+            hasCompletedMetadata: appState.finishedIndexing != nil,
             downloadQueueIsEmpty: appState.downloadQueue.isEmpty,
             syncIsWorthShowing: SyncStatusBanner.isWorthShowing(appState.iCloudStatusSummary)
         ) {
@@ -535,28 +538,50 @@ struct MainTabView: View {
             }
             }
         case .summary:
-            if let meta = appState.completedIndexingMetadata {
-            let title = appState.manifestStore.entry(forVolumeId: meta.volumeId)?.displayTitle
-            IndexingSummaryCard(
-                metadata: meta,
-                volumeTitle: title,
-                queueVolumeCount: appState.completedIndexingBatchVolumeCount,
-                onSearchVolume: { volumeId in
-                    appState.openSearch(SearchParameters(volumeIds: [volumeId]), from: SceneID(sceneIDToken))
-                    appState.openTab(.search, from: SceneID(sceneIDToken))
-                    appState.completedIndexingMetadata = nil
-                    appState.completedIndexingBatchVolumeCount = nil
-                },
-                onDismiss: {
-                    appState.completedIndexingMetadata = nil
-                    appState.completedIndexingBatchVolumeCount = nil
-                }
-            )
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            if let finished = appState.finishedIndexing {
+            FinishedIndexingBanner(subject: finished, scene: SceneID(sceneIDToken))
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         case .none:
             EmptyView()
         }
+    }
+}
+
+// MARK: - FinishedIndexingBanner
+
+/// The card over the tab bar once indexing stops, whose seconds count only while the reader can see it (row L172).
+///
+/// A queue takes minutes, and the reader can be anywhere when it ends: under the Research Guide, which the first queue of
+/// several volumes after a launch opens by itself, or in Analytics, a word cloud or Search's filters, each a sheet over the
+/// whole of an iPhone's window. So the card asks its window what is over it, and knows none of them by name.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L172, the owner's answer 857): initial implementation, from `MainTabView.indexingBanner`
+struct FinishedIndexingBanner: View {
+    /// What was indexed.
+    let subject: IndexingSummaryCard.Subject
+    /// The window the card is in, whose Search its button opens.
+    let scene: SceneID
+    /// How long the card stays in sight. A test shortens it.
+    var stays: Duration = .seconds(6)
+
+    @Environment(AppState.self) private var appState
+    /// Tells whether another screen is over this window.
+    @State private var cover = WindowCover()
+
+    var body: some View {
+        IndexingSummaryCard(
+            subject: subject,
+            isCovered: { [cover] in cover.isCovered },
+            stays: stays,
+            onSearch: { volumeIds in
+                appState.openSearch(SearchParameters(volumeIds: volumeIds), from: scene)
+                appState.openTab(.search, from: scene)
+            },
+            onDismiss: { appState.dismissFinishedIndexing() }
+        )
+        .background(WindowCoverReader(cover: cover))
     }
 }
 
@@ -1050,6 +1075,47 @@ struct IndexingGuideSheetModifier: ViewModifier {
                     .onAppear { appState.indexingGuideDidAppear() }
             }
     }
+}
+
+// MARK: - What is over a window (row L172)
+
+/// Tells whether a view's window is covered, for a view that counts only the time it can be seen (`FinishedIndexingBanner`).
+///
+/// UIKit presents a sheet, a full-screen cover, an alert and a popover alike from the window's root controller, whichever
+/// view asked for it, so one question to the root answers for all of them. It's a question and not a value to observe:
+/// UIKit doesn't say when the answer changes.
+@MainActor
+final class WindowCover {
+    /// The view whose window is asked about, or `nil` until SwiftUI has built it (`WindowCoverReader`).
+    weak var view: UIView?
+
+    /// Whether the view can't be seen: it's in no window, the app is in the background, or another screen is over its
+    /// window. A search field in use is presented as a screen is, and covers nothing. One on its way out doesn't count.
+    var isCovered: Bool {
+        guard let window = view?.window, window.windowScene?.activationState != .background else { return true }
+        var over = window.rootViewController?.presentedViewController
+        while let screen = over, screen is UISearchController || screen.isBeingDismissed {
+            over = screen.presentedViewController
+        }
+        return over != nil
+    }
+}
+
+/// Gives a `WindowCover` the view whose window it asks about. It draws nothing and takes no touches.
+struct WindowCoverReader: UIViewRepresentable {
+    /// The cover to tell. It's a plain object that no view observes, so writing to it here redraws nothing.
+    let cover: WindowCover
+
+    /// Builds the view and gives it to the cover.
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        cover.view = view
+        return view
+    }
+
+    /// Gives the view to the cover again, in case the banner was made anew with another.
+    func updateUIView(_ uiView: UIView, context: Context) { cover.view = uiView }
 }
 
 // MARK: - Scene session reader (#1368)

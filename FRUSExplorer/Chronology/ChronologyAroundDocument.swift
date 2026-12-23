@@ -58,10 +58,10 @@ enum ChronologyAroundDocument {
 
     /// Chronology's range for a document, read from the device's index.
     ///
-    /// One read of the index's dates (`dateMetadataByDocumentKey`), which matches on the two ids joined
-    /// and so reads every row: about 20 ms on a Mac, with the index's pages in memory, and 270 ms
-    /// without, measured on R12's full index. It runs on the index's own actor, off the main thread,
-    /// once for each document the rail shows.
+    /// One read of the index's dates (`dateMetadataByDocumentKey`), by the document's key since row L172:
+    /// 0.2 ms over a full index on a Mac, where it read every row and took about 20 ms with the index's
+    /// pages in memory, and 270 ms without. It runs on the index's own actor, off the main thread, once for
+    /// each document the rail shows.
     ///
     /// - Parameters:
     ///   - volumeID: The document's volume.

@@ -33,6 +33,8 @@ import SwiftData
 ///          documents those this device has indexed (`indexedVolumeIds`), and what it amounts to here (`coverage`)
 ///   1.5 — 2026-12-12: #2210 (L124) — a saved search by person finds its person in the index as it stands
 ///          (`personMentionStore`), as Search does when it is opened
+///   1.6 — 2026-12-22: L172 (the owner's answers 740 and 786) — a date range is every document dated in it, where it was
+///          the earliest 5,000; and a saved search counted in part says how much of it (`searchCut`)
 @MainActor
 struct WordCloudScopeResolver {
 
@@ -50,6 +52,9 @@ struct WordCloudScopeResolver {
         /// the cloud says beside its count and in its exports. `nil` for every other scope, and for a corpus whose
         /// record has gone.
         var coverage: WorkingCorpusResolution? = nil
+        /// How much of a saved search the keys are, where it has more results than the cloud counts (L172), which the
+        /// cloud says under its title and in its exports. `nil` for every other scope, and for a search counted whole.
+        var searchCut: SavedSearchCut? = nil
     }
 
     /// Manifest store for volume/subseries titles and membership.
@@ -133,14 +138,21 @@ struct WordCloudScopeResolver {
             let title = saved?.name ?? String(localized: "wordcloud.scope.search",
                                               defaultValue: "Saved search")
             var keys: [WordCloudDocumentKey] = []
+            var searchCut: SavedSearchCut?
             if let saved, let searchService {
-                let results = try await searchService.search(
-                    parameters: saved.searchParameters.findingPerson(using: personMentionStore),
-                    limit: SearchViewModel.searchHardLimit
-                )
+                let parameters = await saved.searchParameters.findingPerson(using: personMentionStore)
+                let limit = SearchViewModel.searchHardLimit
+                let results = try await searchService.search(parameters: parameters, limit: limit)
                 keys = results.map { WordCloudDocumentKey(volumeId: $0.volumeId, documentId: $0.documentId) }
+                // A list as long as the limit may be a longer one cut (L172). The search gives only what it was asked
+                // for, so its count is a second read, of the same match under the same filters. One that fails fails
+                // the cloud, as the search itself would: a cloud that can't tell doesn't pass for the whole search.
+                if results.count >= limit {
+                    searchCut = SavedSearchCut(counted: results.count,
+                                               total: try await searchService.searchCount(parameters: parameters))
+                }
             }
-            return Resolved(scope: scope, title: title, keys: keys, isCorpus: false)
+            return Resolved(scope: scope, title: title, keys: keys, isCorpus: false, searchCut: searchCut)
 
         case let .customScope(id):
             // #258 Phase 5. Dereference the record (never copy the member list into the
@@ -205,10 +217,13 @@ struct WordCloudScopeResolver {
             return Resolved(scope: scope, title: title, keys: keys, isCorpus: false)
 
         case let .dateRange(startISO, endISO):
+            // Every document dated in the range (L172, the owner's answer 740). It was the earliest 5,000, under the
+            // whole range's title: 1961 to 1963, which holds 10,892, stopped at April 14, 1962, six months before the
+            // Cuban missile crisis. The read is Chronology's own for the save of a range, which takes the documents its
+            // list does, with no limit and none of their display fields.
             let range = DateRange(earliest: startISO, latest: endISO)
-            let rows = (try await pipeline?.documentsInDateRange(
-                range, scopeVolumeIds: nil, ascending: true, limit: Self.dateRangeKeyLimit)) ?? []
-            let keys = rows.map { WordCloudDocumentKey(volumeId: $0.volumeId, documentId: $0.documentId) }
+            let entries = (try await pipeline?.documentDatesInDateRange(range)) ?? []
+            let keys = entries.map { WordCloudDocumentKey(volumeId: $0.volumeId, documentId: $0.documentId) }
             return Resolved(
                 scope: scope,
                 title: WordCloudScope.dateRangeTitle(startISO: startISO, endISO: endISO),
@@ -216,10 +231,6 @@ struct WordCloudScopeResolver {
             )
         }
     }
-
-    /// Hard cap on documents pulled for a date-range cloud, mirroring the Chronology
-    /// browser's load limit so a very wide range stays responsive.
-    private static let dateRangeKeyLimit = 5000
 
     /// A working corpus's `"volumeId/documentId"` keys as the count's keys, split at the first `/`, in their order; a
     /// key with no `/` is skipped, never invented into a document (`CorporaAxis.volumeSections`' rule).

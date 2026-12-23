@@ -558,6 +558,9 @@ struct WordCloudMainArea<TermsSurface: View>: View {
 ///          Distinctive's two notes on the floor it ranked over say one in the singular, through `CountCopy.phrase`
 ///   1.20 — L173 (the owner's answer 799): with no index it says that the app is starting, or that the index would
 ///          not open and what to do about it
+///   1.21 — 2026-12-22 (row L172, the owner's answers 740, 786 and 857): a saved search's cloud says under its count that it
+///          counts the search's first results, and of how many, and so do its files. While a range of dates is
+///          counted, the bar's text says how long that can take, and that closing the cloud stops it
 
 struct WordCloudView: View {
 
@@ -616,6 +619,9 @@ struct WordCloudView: View {
     /// What a working corpus amounts to on this device (L65): the sentence the cloud states beside its count and in
     /// its exports. `nil` for every other scope.
     @State private var coverage: WorkingCorpusResolution?
+    /// How much of a saved search the cloud counts, handed back with the count (L172); `nil` for every other scope, and
+    /// for a search counted whole.
+    @State private var searchCut: SavedSearchCut?
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var placements: [PlacedWord] = []
@@ -1161,7 +1167,7 @@ struct WordCloudView: View {
     private var cloudProvenance: AnalyticsProvenance {
         WordCloudAnalyticsExport.provenance(
             title: title, result: result, lens: lens, lensLabel: lens.label, coverage: coverage,
-            tuning: WordCloudSettings.tuning, excludeBoilerplate: excludeBoilerplate,
+            searchCut: searchCut, tuning: WordCloudSettings.tuning, excludeBoilerplate: excludeBoilerplate,
             hiddenByHand: hiddenWords.union(sessionHiddenWords).count,
             globalStops: WordCloudSettings.globalStopwords.count,
             lensStops: WordCloudSettings.lensStopwords(lens).count,
@@ -1172,12 +1178,7 @@ struct WordCloudView: View {
     private func exportCSV() {
         let table: ChartInspectorData
         if let ranking {
-            table = AnalyticsChartTables.wordCloudKeynessTable(
-                title: title,
-                scores: ranking.scores.map {
-                    (term: $0.term, logLikelihood: $0.logLikelihood, logRatio: $0.logRatio,
-                     scopeCount: $0.scopeCount, referenceCount: $0.referenceCount)
-                })
+            table = AnalyticsChartTables.wordCloudKeynessTable(title: title, ranking: ranking)
         } else {
             table = AnalyticsChartTables.wordCloudTable(
                 title: title,
@@ -1202,7 +1203,7 @@ struct WordCloudView: View {
     /// - Returns: The caption line.
     private func cloudFigureCaption(statement: AnalyticsProvenance, drawnTerms: Int) -> String {
         WordCloudAnalyticsExport.figureCaption(
-            statement: statement, result: result, lens: lens, coverage: coverage,
+            statement: statement, result: result, lens: lens, coverage: coverage, searchCut: searchCut,
             drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)
     }
 
@@ -1294,6 +1295,15 @@ struct WordCloudView: View {
                         .foregroundStyle(coverage.isComplete ? Color.secondary : FRUSTheme.warningText)
                         // The cloud's own line, which a UI test tells from the row's same sentence under the sheet.
                         .accessibilityIdentifier("wordcloud.header.coverage")
+                }
+                // How much of a saved search the cloud counts, where that isn't all of it (L172, the owner's words). Under
+                // Distinctive the line above may count a few documents fewer, since it leaves out front matter.
+                if let searchCut {
+                    Text(searchCut.sentence())
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("wordcloud.header.searchCut")
                 }
                 // A word lens counted without the lemmatiser counts printed forms, so
                 // "negotiate" and "negotiated" are two words here and one on a device whose
@@ -1447,7 +1457,13 @@ struct WordCloudView: View {
     /// else is quick and should not be made to sound slow. A working corpus can hold as many
     /// documents as a large subseries (L65): measured at its budget of 7,500, its count took 19 s
     /// on the Mac and 136 s in the iPhone 17 simulator, so it is told as a subseries is.
-    private var loadingMessage: String {
+    ///
+    /// A range of dates counts every document dated in it, so a long one is warned about as the corpus
+    /// is (row L172): over the full library, 1961 to 1963 took 83 s on the Mac and 107 s in the iPhone 17
+    /// simulator, and World War II 166 s and 126 s.
+    /// - Parameter scope: What the cloud is of.
+    /// - Returns: The sentence under the progress bar.
+    nonisolated static func loadingMessage(for scope: WordCloudScope) -> String {
         switch scope {
         case .corpus:
             return String(localized: "wordcloud.loading.corpus.v2",
@@ -1458,6 +1474,9 @@ struct WordCloudView: View {
         case .workingCorpus:
             return String(localized: "wordcloud.loading.workingCorpus",
                           defaultValue: "Reading this working corpus’s documents. A large corpus can take a few minutes.")
+        case .dateRange:
+            return String(localized: "wordcloud.loading.dateRange",
+                          defaultValue: "Processing the documents dated in this range. A range of several years can take a few minutes, and longer on an older device. The app keeps the finished cloud, but closing this screen before it’s finished stops the count.")
         default:
             return String(localized: "wordcloud.loading", defaultValue: "Building word cloud…")
         }
@@ -1465,32 +1484,7 @@ struct WordCloudView: View {
 
 
     private var loadingView: some View {
-        VStack(spacing: 12) {
-            if let fraction = progressModel.fraction {
-                ProgressView(value: fraction)
-                    .progressViewStyle(.linear)
-                    .frame(maxWidth: 240)
-                Text(verbatim: "\(Int(fraction * 100))%")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-            } else {
-                ProgressView()
-            }
-            // **"A moment" was never true, and there is no longer a precompute to make it true.**
-            // A corpus cloud runs the on-device language tagger over every indexed document —
-            // hundreds of thousands of them — which is minutes, not moments. The background
-            // precompute that was supposed to hide this cost was removed: it ran the same work
-            // until iOS terminated the app for CPU use, and any result it did write was
-            // invalidated by the next volume indexed. So the honest thing is to say the cost up
-            // front. The progress bar above is determinate for exactly these scopes, so the
-            // reader can see it moving rather than trusting a spinner.
-            Text(loadingMessage)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding()
+        WordCloudLoadingView(fraction: progressModel.fraction, message: Self.loadingMessage(for: scope))
     }
 
     private var emptyView: some View {
@@ -1781,7 +1775,7 @@ struct WordCloudView: View {
         }
 
         do {
-            let (computed, loadedTitle, loadedCoverage) = try await WordCloudLoader.load(
+            let (computed, loadedTitle, loadedCoverage, loadedCut) = try await WordCloudLoader.load(
                 scope: scope, excludeBoilerplate: excludeBoilerplate,
                 hiddenWords: hiddenWords, limit: Self.termLimit, lens: lens,
                 appState: appState, modelContext: modelContext, progress: handler
@@ -1789,6 +1783,7 @@ struct WordCloudView: View {
             if Task.isCancelled { return }
             title = loadedTitle
             coverage = loadedCoverage
+            searchCut = loadedCut
             result = computed
         } catch is CancellationError {
             return
@@ -2178,6 +2173,61 @@ struct WordCloudView: View {
         /// word re-runs the spiral packer — the placed set backfills from the fetched
         /// surplus rather than relying on a term-count change.
         let hidden: Set<String>
+    }
+}
+
+/// What stands where a cloud will be while it is counted: a bar, or a spinner until the count says how far it is, over what
+/// the count takes.
+///
+/// It scrolls where it is taller than its room. At the largest text sizes the sentences on a range of dates, and on the whole
+/// series, are taller than an iPhone's screen, and what was cut off was their last clause: that closing the screen stops the
+/// count.
+///
+/// Version history:
+///   1.0 — row L172: lifted out of `WordCloudView`, and made to scroll
+struct WordCloudLoadingView: View {
+    /// How much of the count is done, from 0 to 1, or `nil` until it says.
+    let fraction: Double?
+    /// What the count takes: `WordCloudView.loadingMessage(for:)`.
+    let message: String
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+                .scrollBounceBehavior(.basedOnSize)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// The bar and the text, as wide as the screen and as tall as they need.
+    private var content: some View {
+        VStack(spacing: 12) {
+            if let fraction {
+                ProgressView(value: fraction)
+                    .progressViewStyle(.linear)
+                    .frame(maxWidth: 240)
+                Text(verbatim: "\(Int(fraction * 100))%")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            } else {
+                ProgressView()
+            }
+            // **"A moment" was never true, and there is no longer a precompute to make it true.**
+            // A corpus cloud runs the on-device language tagger over every indexed document —
+            // hundreds of thousands of them — which is minutes, not moments. The background
+            // precompute that was supposed to hide this cost was removed: it ran the same work
+            // until iOS terminated the app for CPU use, and any result it did write was
+            // invalidated by the next volume indexed. So the honest thing is to say the cost up
+            // front. The progress bar above is determinate for exactly these scopes, so the
+            // reader can see it moving rather than trusting a spinner.
+            Text(message)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding()
     }
 }
 

@@ -134,11 +134,10 @@ extension RelatedDocumentsRequest {
     /// dateline reads 1829) or a time read as a year (`October 22, 1515Z`). The door's year is kept
     /// as the fallback for an index that cannot answer.
     ///
-    /// Read through `IndexingPipeline.documentDates(for:)`, which finds the row by the table's key.
-    /// `datesByDocumentKey(_:)` returns the same dictionary but matches on a concatenation of the
-    /// two columns, which no index serves: on a full library that is a scan of all 316,768 rows,
-    /// 17 ms warm against 0.03 ms by the key (the two statements in `sqlite3` on the M5 Mac,
-    /// 2026-10-19), and this runs at every load of the list and every verdict.
+    /// Read through `IndexingPipeline.documentDates(for:)`, which finds the row by the table's key, since this
+    /// runs at every load of the list and every verdict: 0.03 ms in `sqlite3` on the M5 Mac over a full library
+    /// (2026-10-19). Until row L172 `datesByDocumentKey(_:)`, which returns the same dictionary, read all of the
+    /// table's 316,768 rows for it, 17 ms warm.
     ///
     /// - Parameter pipeline: The live index; `nil` (not open yet) leaves the door's year.
     /// - Returns: The year, or `nil` for an anchor that neither the index nor its dateline dates.

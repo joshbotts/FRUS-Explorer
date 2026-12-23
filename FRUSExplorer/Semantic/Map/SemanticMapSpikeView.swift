@@ -2892,9 +2892,12 @@ struct SemanticMapSpikeView: View {
                 // and they are not subject headings, were not chosen by an editor, and do not mean
                 // every document in the region is about them. A reader who takes "maize cottonseed
                 // oversea" for a topic label will over-read every region on the map.
+                //
+                // The last says where else the groups are, which Browse calls clusters (row L172, the
+                // owner's answer 745); its list says that the map draws them.
                 Text(String(
                     localized: "semanticMap.region.whatItIs",
-                    defaultValue: "A region is a group the corpus fell into on its own — documents whose meaning an AI model detected to be alike, found by mathematical clustering rather than chosen by a human editor. Its name reflects the most distinctive words in a sample of those documents. It is NOT a subject heading, so read it as a hint at what the group is about rather than a claim about every document in it."))
+                    defaultValue: "A region is a group the corpus fell into on its own — documents whose meaning an AI model detected to be alike, found by mathematical clustering rather than chosen by a human editor. Its name reflects the most distinctive words in a sample of those documents. It is NOT a subject heading, so read it as a hint at what the group is about rather than a claim about every document in it. Browse lists the same groups under Clusters."))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

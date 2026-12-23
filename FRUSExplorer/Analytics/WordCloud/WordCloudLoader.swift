@@ -26,6 +26,9 @@ import SwiftData
 ///   1.3 — L117 (answer 242): a subseries' or a subject category's count kept on disk is given the index's fingerprint
 ///          (`persistentUnder:`, where it took `persistent:`)
 ///   1.4 — L117 (answer 242): the fingerprint is read before the scope's documents
+///   1.5 — 2026-12-22: L172 (the owner's answer 740) — a date range, which now counts every document dated in it, reports
+///          its progress and is kept on disk, as a subseries is (`keepsOnDisk(_:)`, `reportsProgress(_:)`); and how much
+///          of a saved search was counted is handed back with the result (answer 786)
 @MainActor
 enum WordCloudLoader {
 
@@ -62,8 +65,9 @@ enum WordCloudLoader {
     ///   - appState: Provides the services and manifest.
     ///   - modelContext: SwiftData context for collection/tag/saved-search resolution.
     ///   - progress: Optional per-chunk progress callback (heavy scopes, and a working corpus, only).
-    /// - Returns: The computed result, a display title, and for a working corpus what it amounts to on this device (L65),
-    ///   or an empty result with an empty title when the word-frequency service is unavailable.
+    /// - Returns: The computed result, a display title, for a working corpus what it amounts to on this device (L65), and
+    ///   for a saved search how much of it was counted where that isn't all (L172), or an empty result with an empty title
+    ///   when the word-frequency service is unavailable.
     static func load(
         scope: WordCloudScope,
         excludeBoilerplate: Bool,
@@ -73,22 +77,14 @@ enum WordCloudLoader {
         appState: AppState,
         modelContext: ModelContext,
         progress: WordCloudProgress? = nil
-    ) async throws -> (result: WordCloudResult, title: String, coverage: WorkingCorpusResolution?) {
-        guard let service = appState.wordFrequencyService else { return (.empty, "", nil) }
+    ) async throws -> (result: WordCloudResult, title: String, coverage: WorkingCorpusResolution?,
+                       searchCut: SavedSearchCut?) {
+        guard let service = appState.wordFrequencyService else { return (.empty, "", nil, nil) }
 
-        // Subseries and subject-category clouds span many volumes and are drawn from a
-        // small, shared, stable set of signatures — worth the persistent disk cache and a
-        // progress readout. Custom scopes are user-specific and unbounded, so they stay
-        // transient (Phase 5).
-        let isPersistentScope: Bool = {
-            if case .subseries = scope { return true }
-            if case .subjectCategory = scope { return true }
-            return false
-        }()
         // The index's fingerprint, read before the scope's documents (L117, answer 242), for the count kept on disk
         // (`persistentUnder:`): a store pass that finishes after it changes it, and the count is then not kept. The
         // series' cloud reads its own, in `WordFrequencyService.corpusTopTerms`.
-        let fingerprint = isPersistentScope ? await service.indexFingerprint() : nil
+        let fingerprint = keepsOnDisk(scope) ? await service.indexFingerprint() : nil
 
         let resolver = WordCloudScopeResolver(
             manifestStore: appState.manifestStore,
@@ -105,15 +101,6 @@ enum WordCloudLoader {
         let extras = hiddenWords.union(WordCloudSettings.extraStopwords(for: lens))
         let tuning = WordCloudSettings.tuning
 
-        // A working corpus is held in memory and not on disk, as a collection is, and reports its progress as a
-        // subseries does (L65): a corpus at the record's budget of 7,500 documents (1945's first 7,500 by date, on a
-        // full index at version 76) counted in 19 s on the Mac and in 136 s in the iPhone 17 simulator, long enough to
-        // want the bar. The plan's L65 record has the measurement.
-        let reportsProgress: Bool = {
-            if isPersistentScope { return true }
-            if case .workingCorpus = scope { return true }
-            return false
-        }()
         let cacheSignature = Self.cacheSignature(for: scope, keys: resolved.keys)
         let result: WordCloudResult
         if resolved.isCorpus {
@@ -126,10 +113,34 @@ enum WordCloudLoader {
                 signature: cacheSignature, keys: resolved.keys,
                 limit: limit, includeDiplomaticStopwords: excludeBoilerplate,
                 extraStopwords: extras, lens: lens, tuning: tuning,
-                persistentUnder: fingerprint, progress: reportsProgress ? progress : nil
+                persistentUnder: fingerprint, progress: reportsProgress(scope) ? progress : nil
             )
         }
-        return (result, resolved.title, resolved.coverage)
+        return (result, resolved.title, resolved.coverage, resolved.searchCut)
+    }
+
+    /// Whether a count of `scope` is kept on disk, so that a later launch need not make it again.
+    ///
+    /// A subseries, a subject and a date range (L172, the owner's answer 740) each span many volumes, take long enough
+    /// to be worth keeping, and are decided by the index alone, whose fingerprint the kept count is under. A scope the
+    /// reader builds changes with nothing indexed, so it is held in memory. The series' own cloud is kept too, by
+    /// `WordFrequencyService.corpusTopTerms`, and never asks this.
+    static func keepsOnDisk(_ scope: WordCloudScope) -> Bool {
+        switch scope {
+        case .subseries, .subjectCategory, .dateRange: true
+        case .document, .volume, .corpus, .collection, .userTag, .savedSearch, .customScope, .workingCorpus: false
+        }
+    }
+
+    /// Whether a count of `scope` tells the reader how far it has come: every scope kept on disk, and a working corpus.
+    ///
+    /// A working corpus is held in memory and not on disk, as a collection is, and reports its progress as a subseries
+    /// does (L65): a corpus at the record's budget of 7,500 documents (1945's first 7,500 by date, on a full index at
+    /// version 76) counted in 19 s on the Mac and in 136 s in the iPhone 17 simulator, long enough to want the bar. The
+    /// plan's L65 record has the measurement. The series' own count always reports its progress.
+    static func reportsProgress(_ scope: WordCloudScope) -> Bool {
+        if case .workingCorpus = scope { return true }
+        return keepsOnDisk(scope)
     }
 
     /// The signature a count of `scope` over `keys` is kept under: in memory, and for a persistent scope on disk.

@@ -1508,6 +1508,15 @@ final class SearchViewModel {
         return true
     }
 
+    /// What the percentage on the rows means, which the list says as its first row, or `nil` where it doesn't
+    /// (`SemanticScoreCopy.listNote(inMeaningMode:route:page:rankedWithin:showsAPercentage:)`, row L172).
+    var scoreNote: String? {
+        SemanticScoreCopy.listNote(
+            inMeaningMode: searchMode == .meaning, route: executedRoute, page: currentPage,
+            rankedWithin: semanticDisclosure?.rankedWithin,
+            showsAPercentage: !beyondLibraryHits.isEmpty || pagedResults.contains { $0.semanticScore != nil })
+    }
+
     /// Where a ranking's unranked rows begin in the list as shown, and how many it shows (#1577 lane 4): the line
     /// that counts them goes above the first. `nil` outside a ranking of a held list, with every row ranked, and under
     /// a date order, where the unranked rows are no longer together at the end

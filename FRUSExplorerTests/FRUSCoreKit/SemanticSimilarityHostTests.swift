@@ -40,6 +40,8 @@ import FTS5Store
 ///
 /// Version history:
 ///   1.0 — 2026-11-23: FRUS Explorer Light's S26a
+///   1.1 — row L172: the reach, Related Documents' section past the library and the leads over `frus1951-54Iran`, whose
+///          second edition prints two documents the first withheld
 @Suite("FRUSCoreKit — the semantic axis over a host's tiers and shards")
 @MainActor
 struct SemanticSimilarityHostTests {
@@ -66,40 +68,54 @@ struct SemanticSimilarityHostTests {
             requestShard: { log.record($0) })
     }
 
-    /// The anchor volume indexed by the kit's pipeline, as a TEI file of its documents by the bundled
-    /// index's ids, each a numbered head and a line of text.
+    /// The anchor volume indexed by the kit's pipeline (``withVolumesIndexed(_:_:withheld:_:)``).
     private static func withAnchorVolumeIndexed<T>(
         _ index: SemanticVectorIndex, _ body: (IndexingPipeline) async throws -> T
     ) async throws -> T {
-        let ids = try #require(index.documentIDs(forVolume: anchorVolume))
-        let documents = ids.enumerated().map { offset, id in
-            """
-                <div type="document" xml:id="\(id)" n="\(offset + 1)">
-                  <head>\(offset + 1). Despatch \(id)</head><p>The canal question, again.</p></div>
-            """
-        }.joined(separator: "\n")
-        let xml = """
-            <?xml version="1.0" encoding="UTF-8"?>
-            <TEI xmlns="http://www.tei-c.org/ns/1.0" xmlns:frus="http://history.state.gov/frus/ns/1.0">
-              <teiHeader><fileDesc><titleStmt><title>\(anchorVolume)</title></titleStmt>
-              <publicationStmt><date>1895</date></publicationStmt>
-              <sourceDesc><p>Test fixture</p></sourceDesc></fileDesc></teiHeader>
-              <text><body>
-            \(documents)
-              </body></text>
-            </TEI>
-            """
+        try await withVolumesIndexed([anchorVolume], index, body)
+    }
+
+    /// `volumeIDs` indexed by the kit's pipeline, each as a TEI file of its documents by the bundled
+    /// index's ids: a numbered head and a line of text, or, for those of `withheld` (`"volumeId/documentId"`),
+    /// the head and the bracketed source note FRUS prints in place of pages not declassified.
+    private static func withVolumesIndexed<T>(
+        _ volumeIDs: [String], _ index: SemanticVectorIndex, withheld: Set<String> = [],
+        _ body: (IndexingPipeline) async throws -> T
+    ) async throws -> T {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("FRUSSemanticHost-\(UUID().uuidString)", isDirectory: true)
         let volumes = dir.appendingPathComponent("volumes", isDirectory: true)
         try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
-        try Data(xml.utf8).write(to: volumes.appendingPathComponent("\(anchorVolume).xml"))
+        for volumeID in volumeIDs {
+            let ids = try #require(index.documentIDs(forVolume: volumeID))
+            let documents = ids.enumerated().map { offset, id in
+                let text = withheld.contains("\(volumeID)/\(id)")
+                    ? "<note rend=\"inline\" type=\"source\">[Source: Department of State. Secret. 2 pages not declassified.]</note>"
+                    : "<p>The canal question, again.</p>"
+                return """
+                    <div type="document" xml:id="\(id)" n="\(offset + 1)">
+                      <head>\(offset + 1). Despatch \(id)</head>\(text)</div>
+                """
+            }.joined(separator: "\n")
+            let xml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <TEI xmlns="http://www.tei-c.org/ns/1.0" xmlns:frus="http://history.state.gov/frus/ns/1.0">
+                  <teiHeader><fileDesc><titleStmt><title>\(volumeID)</title></titleStmt>
+                  <publicationStmt><date>1895</date></publicationStmt>
+                  <sourceDesc><p>Test fixture</p></sourceDesc></fileDesc></teiHeader>
+                  <text><body>
+                \(documents)
+                  </body></text>
+                </TEI>
+                """
+            try Data(xml.utf8).write(to: volumes.appendingPathComponent("\(volumeID).xml"))
+        }
         let database = dir.appendingPathComponent("index.db")
         let pipeline = try IndexingPipeline(fts5Store: try FTS5Store(databaseURL: database), databaseURL: database,
                                             volumesDirectory: volumes, resources: .none,
                                             defaults: InMemoryIndexingStampStore())
-        try await pipeline.indexVolume(anchorVolume)
+        for volumeID in volumeIDs { try await pipeline.indexVolume(volumeID) }
         return try await body(pipeline)
     }
 
@@ -357,5 +373,77 @@ struct SemanticSimilarityHostTests {
         #expect(await SemanticProjectReach.reach(seedKeys: Array(seeds), weights: zero, host: held) == .none)
         let unloaded = Self.host(index: nil, corpus: nil, shards: nil, indexed: [Self.anchorVolume], log: ShardRequestLog())
         #expect(await SemanticProjectReach.reach(seedKeys: Array(seeds), weights: .default, host: unloaded) == .none)
+    }
+
+    // MARK: - A volume with two editions (row L172)
+
+    /// The first edition of the Iran volume, which withheld documents 148 and 149, and its second, which prints them.
+    private static let firstEdition = "frus1951-54Iran", secondEdition = "frus1951-54IranEd2"
+    /// What the first edition withheld: those two, and document 214 of the seven both editions withhold.
+    private static let withheldInTheFirst: Set<String> = ["d148", "d149", "d214"]
+
+    @Test("A reader with one edition isn't sent to the other for documents they have, but is for the two it alone prints")
+    func theSecondEditionIsNotBeyondTheLibrary() async throws {
+        let (index, corpus) = try BundledTiersFixture.tiers()
+        let withheld = Set(Self.withheldInTheFirst.map { "\(Self.firstEdition)/\($0)" })
+        try await Self.withVolumesIndexed([Self.firstEdition], index, withheld: withheld) { pipeline in
+            let host = Self.host(index: index, corpus: corpus, shards: try SyntheticShardFolder(index: index),
+                                 indexed: [Self.firstEdition], pipeline: pipeline, log: ShardRequestLog())
+            // Project Home. The second edition was its first suggestion, for 287 documents, all of them the reader's.
+            let seeds = (1...10).map { "\(Self.firstEdition)/d\($0)" }
+            let reach = await SemanticProjectReach.reach(seedKeys: seeds, weights: .default, host: host)
+            #expect(reach.seedsProbed == 10)
+            #expect(!reach.isEmpty && !reach.volumes.map(\.volumeID).contains(Self.secondEdition), "\(reach.volumes)")
+
+            // Related Documents, from document 147: the section counted 129 of the second edition's documents.
+            let leads = await SemanticSimilarityGenerator.offIndexSection(
+                for: Self.key(Self.firstEdition, "d147"), limit: 120, scopeVolumeIds: nil, host: host)
+            let inTheSecond = leads.rows.compactMap(index.document(at:)).filter { $0.volumeID == Self.secondEdition }
+            #expect(Set(inTheSecond.map(\.documentID)) == ["d148", "d149"])
+            #expect(leads.volumes.first { $0.volumeID == Self.secondEdition }?.count == 2)
+            #expect(leads.volumes.reduce(0) { $0 + $1.count } == leads.documentCount)
+        }
+    }
+
+    @Test("Every document of the other edition is the reader's but one theirs withheld and the other prints")
+    func rowsHeldInAnotherEdition() async throws {
+        let (index, corpus) = try BundledTiersFixture.tiers()
+        func documents(ofRowsHeld rows: [Int]) -> Set<String> { Set(rows.compactMap(index.document(at:)).map(\.documentID)) }
+        let all = Set(try #require(index.documentIDs(forVolume: Self.firstEdition)))
+        let withheld = Set(Self.withheldInTheFirst.map { "\(Self.firstEdition)/\($0)" })
+        try await Self.withVolumesIndexed([Self.firstEdition], index, withheld: withheld) { pipeline in
+            let rows = await SemanticProjectReach.rowsHeldInAnotherEdition(
+                held: [Self.firstEdition], index: index, corpus: corpus, pipeline: pipeline)
+            // Document 214 is the reader's: withheld in both editions, whose vectors for it are the same.
+            #expect(documents(ofRowsHeld: rows) == all.subtracting(["d148", "d149"]))
+        }
+        // The other way about: the second edition prints all three, so the first has nothing for its reader.
+        try await Self.withVolumesIndexed([Self.secondEdition], index) { pipeline in
+            let rows = await SemanticProjectReach.rowsHeldInAnotherEdition(
+                held: [Self.secondEdition], index: index, corpus: corpus, pipeline: pipeline)
+            #expect(documents(ofRowsHeld: rows) == all)
+        }
+        // With no index to read the pages from, each held page counts.
+        #expect(documents(ofRowsHeld: await SemanticProjectReach.rowsHeldInAnotherEdition(
+            held: [Self.firstEdition], index: index, corpus: corpus, pipeline: nil)) == all)
+    }
+
+    @Test("A project's leads read the withheld pages from the index")
+    func theLeadsReadTheWithheldPages() async throws {
+        let (index, _) = try BundledTiersFixture.tiers()
+        let withheld = Set(Self.withheldInTheFirst.map { "\(Self.firstEdition)/\($0)" })
+            .union(["\(Self.secondEdition)/d214"])
+        try await Self.withVolumesIndexed([Self.firstEdition, Self.secondEdition], index, withheld: withheld) { pipeline in
+            let documents = ["d147", "d148", "d149", "d150", "d214"]
+            func leads(from held: String, to other: String) async -> Set<String> {
+                let perSeed = [(seed: "\(held)/d147", related: documents.map { (key: "\(other)/\($0)", score: 1.0) })]
+                return Set(await ProjectLeadsAggregator.leads(
+                    perSeedRelated: perSeed, seedKeys: Set(documents.map { "\(held)/\($0)" }), dismissedKeys: [],
+                    limit: 24, in: pipeline).map(\.key))
+            }
+            #expect(await leads(from: Self.firstEdition, to: Self.secondEdition)
+                    == ["\(Self.secondEdition)/d148", "\(Self.secondEdition)/d149"])
+            #expect(await leads(from: Self.secondEdition, to: Self.firstEdition).isEmpty)
+        }
     }
 }

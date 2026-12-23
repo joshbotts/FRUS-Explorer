@@ -138,7 +138,8 @@ actor WordFrequencyService {
     ///   - persistentFingerprint: The index's fingerprint (``indexFingerprint()``), read before `keys` were (L117,
     ///     answer 242). When given, the result is also read from and written to the on-disk cache under it, so heavy
     ///     scopes survive relaunch, and written only if the fingerprint reads the same after the count. Reserved for the
-    ///     series, subseries and subject categories. `nil`, the default, keeps the count off the disk.
+    ///     series, subseries, subject categories and date ranges (`WordCloudLoader.keepsOnDisk(_:)`). `nil`, the
+    ///     default, keeps the count off the disk.
     ///   - progress: Optional per-chunk progress callback `(processed, total)`.
     /// - Returns: The computed word-cloud result.
     func topTerms(

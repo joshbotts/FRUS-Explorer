@@ -52,6 +52,8 @@ import SwiftUI
 ///          to do for itself and onboarding not at all (`vectorsArrived`)
 ///   1.5 — #1759: the drift field is cached beside its layout, now that it settles its words clear
 ///          of one another (`WordCloudDriftField.settle`)
+///   1.6 — row L172 (the owner's answer 789): the reader's Hidden Words are left out, as every other cloud leaves them out
+///          (``shown(_:hiding:)``)
 struct WordCloudBackdropView: View {
 
     /// Which scope's vocabulary to show.
@@ -145,6 +147,10 @@ struct WordCloudBackdropView: View {
     static let ambientLenses: [WordCloudLens] = [.concepts, .topics, .sentiment]
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The settings' revision, which moves with every change to Hidden Words, one that arrives from another device
+    /// included. Watched, so that a word hidden while a cloud is on screen leaves it, and in the layouts' key, so that
+    /// none is drawn from a layout packed with it (row L172).
+    @AppStorage(WordCloudSettings.Keys.revision) private var settingsRevision = 0
     /// The app's state, when the host has it in the environment — read for ``vectorsArrived`` only,
     /// and optional so a host without it (a preview, a test) still renders.
     @Environment(AppState.self) private var appState: AppState?
@@ -325,6 +331,8 @@ struct WordCloudBackdropView: View {
         /// Predates the drift work; surfaced here because both renderers now build the key
         /// through one function.
         let exclusion: [Int]
+        /// The settings' revision the words were chosen under: a word hidden since is in the layouts packed before.
+        let settingsRevision: Int
     }
 
     /// Collapses exclusion rects onto the same 8 pt grid the box uses.
@@ -348,11 +356,35 @@ struct WordCloudBackdropView: View {
         let lens: WordCloudLens
     }
 
+    /// A bundled list's words as a cloud shows them: without the words the reader hides (row L172).
+    ///
+    /// The lists ship with the app, made before any reader hid a word, so the clouds that drift behind the launch, the
+    /// welcome, an indexing run and a pending search showed words that every other cloud leaves out. The comparison is a live
+    /// cloud's: a hidden word is kept trimmed and lowercased, and is held against the form a cloud shows, the word's
+    /// dictionary form, which is the form these lists hold.
+    ///
+    /// - Parameters:
+    ///   - terms: The list, most frequent first.
+    ///   - hidden: The words hidden from the lens (`WordCloudSettings.extraStopwords(for:)`): from every cloud and from its own.
+    /// - Returns: The words left, in their order; the list itself where nothing is hidden.
+    static func shown(_ terms: [TermCount], hiding hidden: Set<String>) -> [TermCount] {
+        hidden.isEmpty ? terms : terms.filter { !hidden.contains($0.term) }
+    }
+
+    /// One lens's words for this surface's scope, the hidden ones left out, with the count its colors are scaled by: the most
+    /// frequent shown, or, where every word is hidden, the list's own. `nil` only where the app has no list, so that a lens
+    /// whose words are all hidden keeps its turn and the lenses after it their names (``driftSnapshot(size:)``).
+    private func source(for candidate: WordCloudLens)
+        -> (terms: [TermCount], provenance: BundledCloudVectors.Provenance, maxCount: Int)? {
+        guard let bundled = BundledCloudVectors.terms(forScope: scope, lens: candidate),
+              let most = bundled.terms.first?.count else { return nil }
+        let terms = Self.shown(bundled.terms, hiding: WordCloudSettings.extraStopwords(for: candidate))
+        return (terms, bundled.provenance, terms.first?.count ?? most)
+    }
+
     private func resolve(size: CGSize) -> Resolved? {
-        guard size.width > 40, size.height > 40,
-              let source = BundledCloudVectors.terms(forScope: scope, lens: lens),
-              let maxCount = source.terms.first?.count
-        else { return nil }
+        guard size.width > 40, size.height > 40, let source = source(for: lens) else { return nil }
+        let maxCount = source.maxCount
 
         // Quantised to a coarse grid, and PACKED at the quantised size, not the real one.
         //
@@ -369,7 +401,7 @@ struct WordCloudBackdropView: View {
         let box = Self.quantised(size)
         let key = LayoutKey(width: Int(box.width), height: Int(box.height),
                             lens: lens, scopeKey: scopeKey, composition: composition,
-                            exclusion: Self.exclusionSignature(exclusionZones))
+                            exclusion: Self.exclusionSignature(exclusionZones), settingsRevision: settingsRevision)
         if let cached = layouts[key] {
             return Resolved(words: cached, provenance: source.provenance, maxCount: maxCount, lens: lens)
         }
@@ -398,8 +430,8 @@ struct WordCloudBackdropView: View {
         var layers: [WordCloudDriftCanvas.Snapshot.Layer] = []
 
         for candidate in lenses {
-            guard let source = BundledCloudVectors.terms(forScope: scope, lens: candidate),
-                  let maxCount = source.terms.first?.count else { continue }
+            guard let source = source(for: candidate) else { continue }
+            let maxCount = source.maxCount
             // An empty placement is KEPT, not skipped. The chip reads its lens from
             // `lensIndex`, the canvas derives its layer from the same clock, and the two
             // agree only while layer index == lens index. Dropping a lens here would shift
@@ -438,7 +470,7 @@ struct WordCloudBackdropView: View {
     private func layout(for candidate: WordCloudLens, terms: [TermCount], box: CGSize) -> [PlacedWord] {
         let key = LayoutKey(width: Int(box.width), height: Int(box.height),
                             lens: candidate, scopeKey: scopeKey, composition: composition,
-                            exclusion: Self.exclusionSignature(exclusionZones))
+                            exclusion: Self.exclusionSignature(exclusionZones), settingsRevision: settingsRevision)
         if let cached = layouts[key] { return cached }
         let placed = Self.packedWords(terms: terms, box: box, composition: composition,
                                       exclusionZones: exclusionZones)
@@ -484,7 +516,7 @@ struct WordCloudBackdropView: View {
                             box: CGSize) -> WordCloudDriftField {
         let key = LayoutKey(width: Int(box.width), height: Int(box.height),
                             lens: candidate, scopeKey: scopeKey, composition: composition,
-                            exclusion: Self.exclusionSignature(exclusionZones))
+                            exclusion: Self.exclusionSignature(exclusionZones), settingsRevision: settingsRevision)
         if let cached = fields[key] { return cached }
         let field = Self.settledField(placed: placed, box: box, composition: composition,
                                       exclusionZones: exclusionZones)

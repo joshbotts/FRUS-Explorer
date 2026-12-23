@@ -196,6 +196,8 @@ struct SavedAnalyticsQuery: Codable, Identifiable, Equatable {
 ///         closing quotation mark, and the exact-word message's straight quotation marks are curly
 ///   1.21 — L173 (the owner's answer 799): with no index it says that the app is starting or that the index would not
 ///          open, and no longer asks for a volume to be indexed
+///   1.22 — 2026-12-22 (row L172, the owner's answer 836): the exported figure's bars are the screen's (`termSegments`),
+///         so a figure saved under Occurrences draws occurrences, where it drew documents
 struct AnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -834,15 +836,7 @@ struct AnalyticsView: View {
         } else {
             switch chartAxis {
             case .byYear, .byDecade:
-                let raw: [(period: Int, volumeId: String, count: Int)] = chartAxis == .byYear
-                    ? yearVolumeData.filter { $0.year >= yearRangeStart && $0.year <= yearRangeEnd }
-                        .map { (period: $0.year, volumeId: $0.volumeId, count: $0.count) }
-                    : yearVolumeData.compactMap {
-                        let decade = ($0.year / 10) * 10
-                        guard decade + 9 >= yearRangeStart && decade <= yearRangeEnd else { return nil }
-                        return (period: decade, volumeId: $0.volumeId, count: $0.count)
-                    }
-                let coloring = sourceColoring(raw)
+                let coloring = termSegments
                 let titles = resolvedSourceTitles(coloring.series)
                 VStack(alignment: .leading, spacing: 10) {
                     // The chart hides Swift Charts' legend, so the figure must carry the color key
@@ -1740,11 +1734,13 @@ struct AnalyticsView: View {
     /// One legend entry: a source series key and its total over the rendered slice.
     private typealias SourceSeries = AnalyticsSourceColoring.SourceSeries
 
-    /// The volume folding at this view's series count: FRUSCoreKit's
-    /// `AnalyticsSourceColoring.sourceColoring(_:seriesCount:)`, which was this view's own.
-    private func sourceColoring(_ raw: [(period: Int, volumeId: String, count: Int)])
-        -> (segments: [SourceSegment], series: [SourceSeries]) {
-        AnalyticsSourceColoring.sourceColoring(raw, seriesCount: seriesCount)
+    /// A single term's bars, for the chart on screen and the exported figure alike (row L172): FRUSCoreKit's
+    /// `AnalyticsSourceColoring.termSegments`, over what this view holds. The bars follow the Measure picker (#1305),
+    /// as the axis, the gray curve and the totals do.
+    private var termSegments: (segments: [SourceSegment], series: [SourceSeries]) {
+        AnalyticsSourceColoring.termSegments(
+            documents: yearVolumeData, occurrences: occurrenceYearVolumeData, unit: valueUnit, axis: chartAxis,
+            years: yearRangeStart...yearRangeEnd, seriesCount: seriesCount)
     }
 
     /// Color for a source series — palette by rank, gray for the folded "Other".
@@ -2159,25 +2155,11 @@ struct AnalyticsView: View {
                                             defaultValue: "%@ docs"))
     }
 
-    /// The per-(year, volume) series the bar SEGMENTS are drawn from, following the Measure
-    /// picker (#1305).
-    ///
-    /// Before this, the segments were always document counts: under Occurrences the chart drew
-    /// document counts beneath an axis titled *Occurrences*, with an occurrence fit line over them
-    /// and an occurrence total beneath. Every surface followed the picker except the bars.
-    private var segmentSeries: [YearVolumeFrequency] {
-        valueUnit == .occurrences ? occurrenceYearVolumeData : yearVolumeData
-    }
-
     private var yearChartSection: some View {
         let data = filteredYearData
         let totalAllYears = yearData.reduce(0) { $0 + $1.count }
         let totalFiltered = data.reduce(0) { $0 + $1.count }
-        // Per-(year, volume) segments over the same filtered slice the chart renders.
-        let raw = segmentSeries
-            .filter { $0.year >= yearRangeStart && $0.year <= yearRangeEnd }
-            .map { (period: $0.year, volumeId: $0.volumeId, count: $0.count) }
-        let coloring = sourceColoring(raw)
+        let coloring = termSegments
         let scale = sourceScale(coloring.series)
         return VStack(alignment: .leading, spacing: 8) {
             Text(
@@ -2242,14 +2224,7 @@ struct AnalyticsView: View {
         let data = filteredDecadeData
         let totalAll = decadeData.reduce(0) { $0 + $1.count }
         let totalFiltered = data.reduce(0) { $0 + $1.count }
-        // Bucket the per-(year, volume) data into decades, keeping decades that
-        // intersect the active year range (matching `filteredDecadeData`).
-        let raw: [(period: Int, volumeId: String, count: Int)] = segmentSeries.compactMap {
-            let decade = ($0.year / 10) * 10
-            guard decade + 9 >= yearRangeStart && decade <= yearRangeEnd else { return nil }
-            return (period: decade, volumeId: $0.volumeId, count: $0.count)
-        }
-        let coloring = sourceColoring(raw)
+        let coloring = termSegments
         let scale = sourceScale(coloring.series)
         return VStack(alignment: .leading, spacing: 8) {
             Text(
