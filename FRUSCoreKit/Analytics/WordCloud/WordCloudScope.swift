@@ -53,6 +53,8 @@ import WordCloudKit
 ///          the device's by default
 ///   1.6 — 2026-11-29: L65 (plan of record decisions 263 and 266) — `.workingCorpus(id:)`, a working corpus named by
 ///          its record's id, as a collection is; signature `workingcorpus:<id>`, since `corpus` is the whole series'
+///   1.7 — 2026-12-23: L170 (the owner's answer 849) — `dateRangeTitle(startISO:endISO:in:locale:)` says one day once,
+///          and Search's date filter is titled by it too
 /// #752/M-31: `Codable` so the scope can key a value-based `WindowGroup` on iPad. The word cloud
 /// was the only Research-rail tool without a scene of its own, which is why it alone rode a
 /// cross-window hand-off and opened in the wrong window from a standalone document window.
@@ -204,17 +206,27 @@ public enum WordCloudScope: Hashable, Sendable, Identifiable, Codable {
         DateRange.firstMoment(ofDay: iso, in: timeZone)
     }
 
-    /// A readable title for a date-range scope, e.g. "Feb 1969 – Dec 1969".
+    /// A range of days in words: "Oct 16, 1962 – Oct 28, 1962", and "Oct 22, 1962" for a range of one day. It titles a
+    /// word cloud's range, and Search's date filter (the owner's answer 849).
     ///
-    /// Each day is named in words at its first moment in `timeZone`, the device's unless a test passes another; a
-    /// string that names no day is printed as it is.
-    public static func dateRangeTitle(startISO: String, endISO: String, in timeZone: TimeZone = .current) -> String {
+    /// Each day is named at its first moment in `timeZone`, so it is the day the string names; a string that names no
+    /// day is printed as it is.
+    ///
+    /// - Parameters:
+    ///   - startISO: The range's first day, as `yyyy-MM-dd`.
+    ///   - endISO: Its last.
+    ///   - timeZone: The zone the days are read and written in: the device's unless a test passes another.
+    ///   - locale: The locale that writes them: the reader's own unless a test passes one.
+    /// - Returns: The two days, or the one.
+    public static func dateRangeTitle(startISO: String, endISO: String, in timeZone: TimeZone = .current,
+                                      locale: Locale = .autoupdatingCurrent) -> String {
         let display = DateFormatter()
-        display.locale = .autoupdatingCurrent
+        display.locale = locale
         display.timeZone = timeZone
         display.setLocalizedDateFormatFromTemplate("MMM d, yyyy")
         let start = day(fromISO: startISO, in: timeZone).map(display.string(from:)) ?? startISO
         let end = day(fromISO: endISO, in: timeZone).map(display.string(from:)) ?? endISO
+        guard start != end else { return start }
         return String(format: String(localized: "wordcloud.scope.dateRange.title %@ %@",
                                       defaultValue: "%@ – %@"), start, end)
     }

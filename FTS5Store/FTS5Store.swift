@@ -425,6 +425,11 @@ public actor FTS5Store {
 
     /// Returns (documentId, volumeId) pairs for all documents matching the query.
     ///
+    /// **A bare `MATCH`, which no longer counts what the app's Search finds** (#2321). A phrase here can run from a
+    /// document's heading into its text, since the index holds them as one. Search leaves such a match out
+    /// (`IndexingPipeline.documentKeysMatching`), and Corpus Analytics asks for its documents there. Nothing in the app
+    /// calls this.
+    ///
     /// Unlike `search(query:limit:offset:)`, this method omits `snippet()` and
     /// `bm25()` calls, making it significantly cheaper for analytics workloads
     /// that need document identifiers but not ranked snippets.

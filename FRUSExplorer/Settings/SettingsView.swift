@@ -1935,6 +1935,8 @@ struct DisplaySettingsView: View {
 ///   1.1 — S-5b: shared with macOS; `SettingsSearchPane` deleted
 ///   1.2 — 2026-12-21 (row L169, the owner's answer 728): a mark that follows a quotation goes inside its closing
 ///         quotation mark
+///   1.3 — 2026-12-23 (row L170, the owner's answers 822 and 832): the default document type has Search's three names, and
+///         the section says what *Documents Only* leaves out
 struct SearchDefaultsView: View {
     @AppStorage(SearchDefaults.scopeDocumentsKey) private var scopeDocuments    = true
     @AppStorage(SearchDefaults.scopeNotesKey)     private var scopeNotes        = true
@@ -1998,17 +2000,14 @@ struct SearchDefaultsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Section(String(localized: "settings.search.typeFilter.header",
-                           defaultValue: "Default Document Type")) {
+            // The three names Search has, and what the second leaves out (the owner's answers 822 and 832).
+            Section {
                 Picker(String(localized: "settings.search.typeFilter.label",
                               defaultValue: "Default type filter"),
                        selection: $defaultTypeFilter) {
-                    Text(String(localized: "settings.search.typeFilter.all",
-                                defaultValue: "Documents & Editorial Notes")).tag("all")
-                    Text(String(localized: "settings.search.typeFilter.docs",
-                                defaultValue: "Primary Documents Only")).tag("documentsOnly")
-                    Text(String(localized: "settings.search.typeFilter.editorialNotes",
-                                defaultValue: "Editorial Notes Only")).tag("editorialNotesOnly")
+                    ForEach([DocumentTypeFilter.all, .documentsOnly, .editorialNotesOnly], id: \.self) { choice in
+                        Text(choice.settingsName).tag(choice.rawValue)
+                    }
                 }
                 .pickerStyle(.inline)
                 .labelsHidden()
@@ -2016,6 +2015,11 @@ struct SearchDefaultsView: View {
                     String(localized: "settings.search.typeFilter.a11y",
                            defaultValue: "Default document type filter")
                 )
+            } header: {
+                Text(String(localized: "settings.search.typeFilter.header",
+                            defaultValue: "Default Document Type"))
+            } footer: {
+                Text(DocumentTypeFilter.documentsOnlySettingsNote)
             }
 
             Section {

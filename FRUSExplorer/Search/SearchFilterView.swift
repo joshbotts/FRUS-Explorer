@@ -37,7 +37,7 @@ import SwiftData
 /// ## Toolbar
 /// - **Done** (confirmationAction) — always visible; dismisses the sheet, and on iOS the host then runs a
 ///   search on screen again if the filters changed
-/// - **Clear** (cancellationAction) — visible only when `vm.hasActiveFilters`;
+/// - **Clear** (cancellationAction) — visible only when `vm.hasActiveFilters(in:)` says a filter this search reads is set;
 ///   clears all filter fields and the person search text
 ///
 /// ## Removed Advanced-Text Controls (Session 2026-06-08)
@@ -78,9 +78,30 @@ import SwiftData
 ///   1.12 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.13 — 2026-12-21 (row L169, the owner's answer 728): the period after a name no list holds goes inside its
 ///         closing quotation mark
+///   1.14 — 2026-12-22 (row L170, the owner's answer 789): Search Scope is here for a Keywords search alone, the only one
+///         that reads it, by the engine the host passes (`searchMode`)
+///   1.15 — 2026-12-22 (row L170, the owner's answers 822 and 832): *Document Type* says what *Documents only* leaves out
+///   1.16 — 2026-12-23 (row L170, the owner's answer 857): the help under the two days says what they find. It said that a
+///         month or a year is treated as January 1, which the index hasn't done since its version 5
+///   1.17 — 2026-12-23 (row L170, the owner's answers 860 and 865): *Document Type* is a menu on an iPhone and in a narrow iPad window,
+///         where three segments cut *Editorial notes only* short, and a list of its three names there at the largest text sizes
 struct SearchFilterView: View {
 
     @Bindable var vm: SearchViewModel
+
+    /// The engine the host's search runs on, which decides whether the panel has its *Search Scope* section: a Keywords
+    /// search reads those choices, and a Meaning search reads none of them (the owner's answer 789).
+    ///
+    /// The host's, never `vm`'s: on the Mac `vm` is the panel's own view model, whose `searchMode` nothing sets. While a
+    /// list is held it is the engine the field runs (`SearchLayerDirection.fieldEngine`), so words looked for in a held
+    /// Meaning list have the section, and a question asked of a held keyword list has none.
+    let searchMode: SearchMode
+
+    /// Whether the window that Filters opened over is a narrow one: an iPhone's, or an iPad's too narrow for two columns.
+    ///
+    /// The host says so, because Filters can't tell. It's a sheet, and on an iPad a sheet reports a compact width over the widest
+    /// window. The Mac's panel has no *Document Type*, the only section that asks.
+    var windowIsCompact = false
 
     /// The query to count user tags against, or `nil` to show no counts.
     ///
@@ -100,6 +121,8 @@ struct SearchFilterView: View {
     var tagCountVersion: Int = 0
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
+    /// The reader's text size, which decides whether *Document Type* can be a menu (``documentTypeSection``).
+    @Environment(\.dynamicTypeSize) private var textSize
     /// Where a saved search keeps the person the reader chose for it.
     @Environment(\.modelContext) private var modelContext
 
@@ -161,7 +184,7 @@ struct SearchFilterView: View {
                 Text(String(localized: "search.filters.title", defaultValue: "Filters"))
                     .font(.headline)
                 Spacer()
-                if vm.hasActiveFilters {
+                if vm.hasActiveFilters(in: searchMode) {
                     Button(String(localized: "search.filters.clear", defaultValue: "Clear"),
                            role: .destructive) {
                         clearAllFilters()
@@ -198,7 +221,7 @@ struct SearchFilterView: View {
                 // This is the one intentional divergence between the two bodies, and
                 // `FilterPanelCollapseTests` is updated to say so rather than being worked around.
                 if !vm.availableUserTags.isEmpty    { userTagsSection }
-                scopeSection
+                if searchMode == .keywords          { scopeSection }
                 resultPreviewSection
             }
             .formStyle(.grouped)
@@ -250,9 +273,9 @@ struct SearchFilterView: View {
                 personSection
                 documentTypeSection
                 if !vm.availableUserTags.isEmpty    { userTagsSection }
-                scopeSection
+                if searchMode == .keywords          { scopeSection }
                 resultPreviewSection
-                if vm.hasActiveFilters              { clearSection }
+                if vm.hasActiveFilters(in: searchMode) { clearSection }
             }
             .modifier(PersonFieldAboveItsPeople(isListing: foundPeople != nil))
             .sheet(isPresented: $showSubjectFacet) {
@@ -279,7 +302,7 @@ struct SearchFilterView: View {
                         dismiss()
                     }
                 }
-                if vm.hasActiveFilters {
+                if vm.hasActiveFilters(in: searchMode) {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(String(localized: "search.filters.clear",
                                       defaultValue: "Clear"),
@@ -425,6 +448,13 @@ struct SearchFilterView: View {
         }
     }
 
+    /// What the two days find, which stands under them. A document has a first day and a last in the index, and the filter
+    /// asks for one whose first is no later than *To* and whose last is no earlier than *From*.
+    static var dateRangeNote: String {
+        String(localized: "search.daterange.help.v2",
+               defaultValue: "Documents with no date the app can read are left out. One dated to a span is found when any of its days is in your range. Most editorial notes have a span, often all the years their volume covers.")
+    }
+
     private var dateRangeSection: some View {
         Section {
             Toggle(
@@ -455,8 +485,7 @@ struct SearchFilterView: View {
                     displayedComponents: .date
                 )
                 .id("to \(vm.dateRangeRevision)")
-                Text(String(localized: "search.daterange.help",
-                            defaultValue: "Documents without a parseable date are excluded. Documents with only a year or month in their dateline are treated as January 1 of that period and may appear as false positives near range boundaries."))
+                Text(Self.dateRangeNote)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -470,31 +499,49 @@ struct SearchFilterView: View {
 
     // MARK: - Document Type
 
+    /// The three choices, with what *Documents only* leaves out under them in a Keywords search, whichever is chosen, so
+    /// that a reader sees it before choosing. A Meaning search finds no front matter, so there is less to say there.
+    ///
+    /// They're segments where the window is wide, and a menu where it's narrow. *Editorial notes only* needs 119 points, and a
+    /// third of the row on an iPhone 17 is 113, so as a segment it read "Editorial notes…".
+    ///
+    /// At the accessibility text sizes a narrow window has each name on a row of its own, with a checkmark at the one chosen. The
+    /// name wraps there, and a form's row has no room for a menu whose choice does (iOS 27.0): in its own style the choice is cut
+    /// in the middle, "Editoria…tes only", and in the menu style the row is a line too short, so the letters lose their edges.
     private var documentTypeSection: some View {
         Section {
-            Picker(
-                String(localized: "search.doctype.label",
-                       defaultValue: "Document type"),
-                selection: $vm.documentTypeFilter
-            ) {
-                Text(String(localized: "search.doctype.all",
-                            defaultValue: "All"))
-                    .tag(DocumentTypeFilter.all)
-                Text(String(localized: "search.doctype.documents",
-                            defaultValue: "Documents only"))
-                    .tag(DocumentTypeFilter.documentsOnly)
-                Text(String(localized: "search.doctype.editorial",
-                            defaultValue: "Editorial notes only"))
-                    .tag(DocumentTypeFilter.editorialNotesOnly)
+            if windowIsCompact, textSize.isAccessibilitySize {
+                documentTypePicker.pickerStyle(.inline).labelsHidden()
+            } else if windowIsCompact {
+                // A menu, as *Preview length* is below it, in the style a form gives a picker. Its own name and choice are what
+                // VoiceOver reads. A label added here, as the segments have, takes the place of both.
+                documentTypePicker.pickerStyle(.automatic)
+            } else {
+                documentTypePicker
+                    .pickerStyle(.segmented)
+                    .accessibilityLabel(
+                        String(localized: "search.doctype.a11y",
+                               defaultValue: "Document type filter")
+                    )
             }
-            .pickerStyle(.segmented)
-            .accessibilityLabel(
-                String(localized: "search.doctype.a11y",
-                       defaultValue: "Document type filter")
-            )
         } header: {
             Text(String(localized: "search.section.doctype",
                         defaultValue: "Document Type"))
+        } footer: {
+            if searchMode == .keywords { Text(DocumentTypeFilter.documentsOnlyNote) }
+        }
+    }
+
+    /// The choice itself, in whichever style ``documentTypeSection`` gives it.
+    private var documentTypePicker: some View {
+        Picker(
+            String(localized: "search.doctype.label",
+                   defaultValue: "Document type"),
+            selection: $vm.documentTypeFilter
+        ) {
+            ForEach([DocumentTypeFilter.all, .documentsOnly, .editorialNotesOnly], id: \.self) { choice in
+                Text(choice.searchName).tag(choice)
+            }
         }
     }
 
@@ -1398,6 +1445,9 @@ struct SearchFilterView: View {
 
     // MARK: - Search Scope
 
+    /// What a Keywords search reads: the document text, the summaries, the research notes and, on iPhone and iPad, front
+    /// matter. Each body leaves it out of a Meaning search, which reads none of them (``searchMode``). The choices keep
+    /// what they held, and come back with the next Keywords search.
     private var scopeSection: some View {
         Section {
             Toggle(

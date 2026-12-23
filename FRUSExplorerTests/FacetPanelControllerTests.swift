@@ -393,14 +393,14 @@ struct FacetPanelControllerTests {
         let first = ResultSetFacets(
             matchCount: 10,
             years: [FacetBucket(key: "1948", label: "1948", count: 4)], undatedCount: 1,
-            volumes: [], people: [], documentTypes: [], provenance: [],
+            volumes: [], people: [], documentTypes: [], editorsFrontMatterCount: 0, provenance: [],
             provenanceCoverage: ProvenanceCoverage(parsed: 0, withRecordGroup: 0, matchCount: 10),
             subjects: [], subjectCoverage: 0, subjectsPrepared: true, bounds: [.years: FacetBound(shown: 1, total: 3)])
         let second = ResultSetFacets(
             matchCount: 10,
             years: [], undatedCount: 0,
             volumes: [FacetBucket(key: "v1", label: "v1", count: 10)], people: [],
-            documentTypes: [], provenance: [],
+            documentTypes: [], editorsFrontMatterCount: 0, provenance: [],
             provenanceCoverage: ProvenanceCoverage(parsed: 0, withRecordGroup: 0, matchCount: 10),
             subjects: [], subjectCoverage: 0, subjectsPrepared: true, bounds: [.volumes: FacetBound(shown: 1, total: 1)])
 
@@ -410,6 +410,26 @@ struct FacetPanelControllerTests {
         #expect(merged.volumes.count == 1)
         #expect(merged.bounds[.years] == FacetBound(shown: 1, total: 3))
         #expect(merged.bounds[.volumes] == FacetBound(shown: 1, total: 1))
+    }
+
+    /// The line under Document type counts the matches in neither of its rows (the owner's answer 822). It is drawn from the
+    /// panel's joined facets, so it would go as soon as another section loaded, and leave two rows that add up to too few.
+    @Test("The matches in neither of Document type's rows stay counted while other sections load, and are counted again with the rows")
+    func theMatchesInNoRowStayWithTheRows() {
+        func facets(_ types: [String: Int], inNoRow: Int) -> ResultSetFacets {
+            ResultSetFacets(
+                matchCount: 10, years: [], undatedCount: 0, volumes: [], people: [],
+                documentTypes: types.map { FacetBucket(key: $0.key, label: $0.key, count: $0.value) },
+                editorsFrontMatterCount: inNoRow, provenance: [],
+                provenanceCoverage: ProvenanceCoverage(parsed: 0, withRecordGroup: 0, matchCount: 10),
+                subjects: [], subjectCoverage: 0, subjectsPrepared: true, bounds: [:])
+        }
+        let opened = FacetPanelController.merge(facets(["0": 4], inNoRow: 6), into: nil, section: .documentType)
+        #expect(opened.editorsFrontMatterCount == 6)
+        let years = FacetPanelController.merge(facets([:], inNoRow: 0), into: opened, section: .years)
+        #expect(years.documentTypes == opened.documentTypes && years.editorsFrontMatterCount == 6)
+        let again = FacetPanelController.merge(facets(["0": 10], inNoRow: 0), into: years, section: .documentType)
+        #expect(again.documentTypes.map(\.count) == [10] && again.editorsFrontMatterCount == 0)
     }
 }
 

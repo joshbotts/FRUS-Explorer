@@ -186,6 +186,11 @@ import SwiftUI
 ///         loaded, whatever Checklist Mode hides, and Facets' tooltip no longer says the counts come before narrowing
 ///   1.42 — L173 (the owner's answer 799): an index that would not open is said, where the window prepared one for
 ///          good
+///   1.43 — 2026-12-22 (row L170, the owner's answers 789 and 832): the Type menu has Search's own names, and its token's
+///         help says what *Documents only* leaves out, in place of help on the menu's items, which a Mac shows nowhere; and
+///         the panel behind Advanced… is told the engine the window searches with
+///   1.44 — 2026-12-23 (row L170): the Type and Front matter filters over the results show their value, which a borderless
+///         menu had left out
 struct MacSearchWindowView: View {
 
     @Environment(AppState.self) private var appState
@@ -1426,14 +1431,14 @@ struct MacSearchWindowView: View {
     }
 
     /// The token's text: field name in secondary, value in accent, chevron when it can be edited.
+    ///
+    /// The name and the value are one text, because a borderless menu on the Mac draws the first text of its label and no
+    /// other. As two, the Type and Front matter filters, which edit in such a menu, showed no value: "Type" alone, with
+    /// *Documents only* chosen. VoiceOver was still told it, by the token's own label.
     private func filterTokenBody(_ token: SearchFilterToken) -> some View {
         HStack(spacing: 4) {
-            Text(token.field.displayName)
+            Text("\(Text(token.field.displayName).foregroundStyle(.secondary)) \(Text(token.value).fontWeight(.medium).foregroundStyle(Color.accentColor))")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Text(token.value)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(Color.accentColor)
             if canOpenEditor(for: token.field) {
                 Image(systemName: "chevron.down")
                     .font(.caption2)
@@ -1499,22 +1504,17 @@ struct MacSearchWindowView: View {
     private func inlineEditorMenuItems(for field: SearchFilterField) -> some View {
         switch field {
         case .type:
-            // The trio stays exclusive and keeps `DocumentTypeFilter.searchUIOptions`' wording, so
-            // the menu and the Advanced popover's picker (where it survives, on iOS) agree.
-            ForEach(DocumentTypeFilter.searchUIOptions, id: \.label) { option in
+            // The trio stays exclusive, under the names Filters has for it on iPhone and iPad.
+            ForEach([DocumentTypeFilter.all, .documentsOnly, .editorialNotesOnly], id: \.self) { choice in
                 Button {
-                    searchVM.setDocumentTypeFilter(option.filter)
+                    searchVM.setDocumentTypeFilter(choice)
                 } label: {
-                    if searchVM.parameters.documentTypeFilter == option.filter {
-                        Label(option.label, systemImage: "checkmark")
+                    if searchVM.parameters.documentTypeFilter == choice {
+                        Label(choice.searchName, systemImage: "checkmark")
                     } else {
-                        Text(option.label)
+                        Text(choice.searchName)
                     }
                 }
-                // The three explanations the removed Type row carried in its tooltips. They say
-                // what each option DOES, which the three-word labels do not, so they follow the
-                // control rather than being retired with the row.
-                .help(documentTypeHelpText(for: option.filter))
             }
         case .frontMatter:
             Button {
@@ -1590,6 +1590,11 @@ struct MacSearchWindowView: View {
     /// The hover text naming where a token's value is edited.
     private func editorHelpText(for field: SearchFilterField) -> String {
         switch field.editor {
+        case .inlineMenu where searchVM.parameters.documentTypeFilter == .documentsOnly && field == .type:
+            // Said on the token, since a menu's item shows no help: macOS 27.3 gives it neither to the pointer nor to
+            // VoiceOver, and the three this menu's items had were never seen (row L170, 2026-12-22).
+            return String(localized: "search.token.editor.documentsOnly.help",
+                          defaultValue: "Change this filter’s value. Documents only leaves out editorial notes and the front matter that a volume’s editors wrote, such as its preface.")
         case .inlineMenu:
             return String(localized: "search.token.editor.menu.help",
                           defaultValue: "Change this filter’s value")
@@ -1701,7 +1706,9 @@ struct MacSearchWindowView: View {
                 // `filterVM` is the sheet's own view model and `syncToFilterVM` copies
                 // `phrase` but not `keywords`, so counting against its own parameters
                 // would describe a different result set than the one behind the sheet.
+                // Nor does it hold the window's engine, which is passed for the same reason (the owner's answer 789).
                 SearchFilterView(vm: filterVM,
+                                 searchMode: searchVM.searchMode,
                                  tagCountScope: searchVM.userTagCountScope,
                                  tagCountVersion: searchVM.executedSearchVersion)
                     .frame(width: 480, height: 560)
@@ -2720,20 +2727,6 @@ struct MacSearchWindowView: View {
 
     // MARK: - Tooltip Helpers
 
-    private func documentTypeHelpText(for filter: DocumentTypeFilter) -> String {
-        switch filter {
-        case .all:
-            return String(localized: "search.docType.both.help",
-                          defaultValue: "Include both primary-source documents and editorial notes in results")
-        case .documentsOnly:
-            return String(localized: "search.docType.documents.help",
-                          defaultValue: "Restrict results to numbered primary-source documents only")
-        case .editorialNotesOnly:
-            return String(localized: "search.docType.editorialNotes.help",
-                          defaultValue: "Restrict results to FRUS editorial notes only")
-        }
-    }
-
     private func sortOrderHelpText(for order: SearchSortOrder) -> String {
         switch order {
         case .relevance:
@@ -3293,20 +3286,6 @@ private struct TipNoteItem: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
-}
-
-// MARK: - DocumentTypeFilter helpers
-
-extension DocumentTypeFilter {
-    struct UIOption {
-        let label: String
-        let filter: DocumentTypeFilter
-    }
-    static let searchUIOptions: [UIOption] = [
-        UIOption(label: "Both",              filter: .all),
-        UIOption(label: "Primary documents", filter: .documentsOnly),
-        UIOption(label: "Editorial notes",   filter: .editorialNotesOnly),
-    ]
 }
 
 #endif // os(macOS)

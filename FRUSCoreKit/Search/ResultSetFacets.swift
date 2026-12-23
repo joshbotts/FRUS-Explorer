@@ -432,6 +432,8 @@ public struct ProvenanceCoverage: Sendable, Equatable {
 /// Version history:
 ///   1.0 — R-1a: initial implementation
 ///   1.1 — FRUS Explorer Light: public, for the web edition's facets
+///   1.2 — 2026-12-22 (row L170, the owner's answer 822): `editorsFrontMatterCount`, and *Document type* counts a document
+///          as *Documents only* keeps one
 public struct ResultSetFacets: Sendable, Equatable {
 
     /// How many documents the match contains — the denominator for every count here.
@@ -452,8 +454,17 @@ public struct ResultSetFacets: Sendable, Equatable {
     /// Person buckets, descending by count, resolved through the rollup.
     public let people: [FacetBucket]
 
-    /// Primary vs editorial note.
+    /// The match's documents, keyed `0`, and its editorial notes, keyed `1`, each counted as the filter that its row sets
+    /// counts it (the owner's answer 822).
     public let documentTypes: [FacetBucket]
+
+    /// How many matched documents are front matter that a volume's editors wrote, such as its preface, and so are in neither
+    /// row of ``documentTypes``. Zero unless the section was asked for.
+    ///
+    /// Reported rather than dropped, as ``undatedCount`` is: without it the two rows would add up to less than the match
+    /// and nothing would say why. It has no row of its own because no filter chooses it, and the panel draws a row that
+    /// can't be chosen like one that can.
+    public let editorsFrontMatterCount: Int
 
     /// Provenance-era buckets, descending by count.
     public let provenance: [FacetBucket]
@@ -506,7 +517,7 @@ public struct ResultSetFacets: Sendable, Equatable {
     public static func empty(matchCount: Int = 0) -> ResultSetFacets {
         ResultSetFacets(
             matchCount: matchCount, years: [], undatedCount: 0, volumes: [], people: [],
-            documentTypes: [], provenance: [],
+            documentTypes: [], editorsFrontMatterCount: 0, provenance: [],
             provenanceCoverage: ProvenanceCoverage(parsed: 0, withRecordGroup: 0,
                                                    matchCount: matchCount),
             subjects: [], subjectCoverage: 0, subjectsPrepared: true, bounds: [:])

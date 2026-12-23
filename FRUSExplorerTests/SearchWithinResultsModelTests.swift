@@ -71,6 +71,8 @@ private final class LayerMeaningSearch: MeaningSearchRunning {
 
     /// The scores a ranking gives, by key; a member with none is not ranked.
     var rankScores: [String: Double] = [:]
+    /// How many of the closest matches a run says its filters were applied to.
+    var filtersAskedOf: Int?
     private(set) var runs = 0
     private(set) var reranks = 0
     /// The base and the gate the last ranking was given.
@@ -82,7 +84,7 @@ private final class LayerMeaningSearch: MeaningSearchRunning {
             results: LayerFixture.meaningRows, beyondLibrary: [],
             disclosure: SemanticSearchBackend.Disclosure(
                 unscoredCandidates: 0, unscoredVolumes: 0, downloadingVolumes: 0,
-                filtersApplied: false, filteredOut: 0, beyondUncheckedByFilters: false))
+                filtersApplied: false, filteredOut: 0, beyondUncheckedByFilters: false, filtersAskedOf: filtersAskedOf))
     }
 
     func rerank(query: String, base: [SearchResult],
@@ -887,6 +889,12 @@ private final class HeldMeaningSearch: MeaningSearchRunning {
         set { ranking.rankScores = newValue }
     }
 
+    /// How many of the closest matches a run says its filters were applied to.
+    var filtersAskedOf: Int? {
+        get { ranking.filtersAskedOf }
+        set { ranking.filtersAskedOf = newValue }
+    }
+
     func run(query: String, parameters: SearchParameters) async throws -> SemanticSearchBackend.Outcome {
         runs += 1
         if holding { await withCheckedContinuation { waiting = $0 } }
@@ -1274,5 +1282,95 @@ struct SearchLayerSwapScreenWiringTests {
         }
         // VoiceOver hears what a swap will do as it starts; the layer's header follows, as for any layer.
         #expect(view.contains(Self.squeezed("AccessibilityNotification.Announcement(SearchLayerCopy.swapHelp(swap)).post()")))
+    }
+}
+
+// MARK: - The filters a Meaning run records (the owner's answer 833)
+
+/// The search log's row for a Meaning run names the filters it ran under, through the iPhone and iPad view model: those it
+/// was sent with, how many of the closest matches they were applied to, and in a ranking of a held list, what became of its
+/// front matter. How each reads is `SearchLogFiltersTests`'; the Mac's window signs by the same lines, which
+/// `SemanticSetRecordAndCopyTests` reads.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (row L170, the owner's answer 833): initial implementation
+@Suite("The search log and a Meaning search's filters, through the iPhone and iPad view model")
+@MainActor
+struct MeaningRowViewModelTests {
+
+    /// A view model with its stand-in engine, whose runs say they applied their filters to 100 matches, and what the last
+    /// search recorded as its scope.
+    private func screen() async throws
+        -> (dir: URL, vm: SearchViewModel, engine: HeldMeaningSearch, signature: () throws -> String?, container: ModelContainer) {
+        let (dir, vm) = try await LayerFixture.makeViewModel()
+        let engine = HeldMeaningSearch()
+        engine.filtersAskedOf = 100
+        vm.semanticBackend = engine
+        let (container, context, defaults) = try makeTrail()
+        let signature = { () throws -> String? in
+            vm.recordSearchHistory(projectId: nil, indexedVolumeCount: 1, in: context, defaults: defaults)
+            return try TrailRow.all(in: context).last?.scopeSignature
+        }
+        return (dir, vm, engine, signature, container)
+    }
+
+    /// Filters can be changed while the first question of a session waits for its model, and wait themselves for the next
+    /// search. The row read them as it was written, so it would have named a filter that no search had used.
+    @Test("A run is recorded with the filters it was sent with, not with one changed while it ran")
+    func aFilterChangedWhileItRan() async throws {
+        let (dir, vm, engine, signature, container) = try await screen()
+        defer { try? FileManager.default.removeItem(at: dir); _ = container }
+        vm.searchMode = .meaning
+        vm.keywords = "how did the embassy report"
+        vm.facetYearKeys = ["1953"]
+        engine.holding = true
+        let running = Task { await vm.search() }
+        for _ in 0..<200 where engine.runs == 0 { await Task.yield() }
+        try #require(engine.runs == 1, "precondition: the question is being answered")
+        vm.facetYearKeys = nil
+        vm.documentTypeFilter = .documentsOnly
+        engine.release()
+        #expect(await running.value)
+        #expect(try signature() == "route=semantic;engine=on-device;filters=set;years=1953;top=100")
+        // The next search is sent with them as they stand.
+        #expect(await vm.search())
+        #expect(try signature() == "route=semantic;engine=on-device;filters=set;type=documents;top=100")
+        vm.documentTypeFilter = .all
+        #expect(await vm.search())
+        #expect(try signature() == "route=semantic;engine=on-device;filters=none")
+    }
+
+    @Test("A question over a held list records its filters, front matter among them, and no number of matches")
+    func aRankingOfAList() async throws {
+        let (dir, vm, _, signature, container) = try await screen()
+        defer { try? FileManager.default.removeItem(at: dir); _ = container }
+        vm.documentTypeFilter = .documentsOnly
+        vm.keywords = "containment"
+        #expect(await vm.search())
+        try #require(vm.holdBase(meaningAvailable: true) != nil)
+        vm.keywords = "which talks failed"
+        #expect(await vm.search())
+        let row = try #require(try signature())
+        #expect(row.hasPrefix("route=semantic;engine=on-device;docs=10/"))
+        #expect(row.hasSuffix(";filters=set;type=documents;edfront=0;base=keywords:10:containment"), "\(row)")
+    }
+
+    @Test("A corpus saved from a Meaning list records its filters as the log does, and no field a keyword search looks in")
+    func aCorpusSavedFromTheList() async throws {
+        let (dir, vm, _, _, container) = try await screen()
+        defer { try? FileManager.default.removeItem(at: dir); _ = container }
+        vm.searchMode = .meaning
+        vm.includeNotes = false
+        vm.keywords = "how did the embassy report"
+        #expect(await vm.search())
+        #expect(vm.resultSetScope.captureProvenanceDescription == "Meaning search — the 10 closest matches")
+        vm.facetYearKeys = ["1953"]
+        #expect(await vm.search())
+        let filtered = "Meaning search — the 10 closest matches (years 1953; filters applied only to the 100 closest matches)"
+        #expect(vm.resultSetScope.captureProvenanceDescription == filtered)
+        // Held for words, and put back: the record comes back with the rows.
+        try #require(vm.holdBase(meaningAvailable: true) != nil)
+        vm.leaveBase()
+        #expect(vm.resultSetScope.captureProvenanceDescription == filtered)
     }
 }

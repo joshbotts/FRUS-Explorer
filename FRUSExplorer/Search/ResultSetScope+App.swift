@@ -21,14 +21,19 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — 2026-12-09 (row Copy-6m): initial implementation, when `ResultSetScope` moved into FRUSCoreKit
+///   1.1 — 2026-12-22 (row L170, the owner's answer 833): told the route, so that a Meaning list is described as one
 extension ResultSetScope {
 
-    /// What narrowed a list beyond its words (``narrowing(ofRowsSignedBy:resources:locale:)``), read with the app's
-    /// bundled data files and the reader's locale.
+    /// What narrowed a list beyond its words (``narrowing(ofRowsSignedBy:route:askedOf:resources:locale:)``), read with the
+    /// app's bundled data files and the reader's locale.
     ///
-    /// - Parameter signature: The rows' filter signature, or `nil` when no rows have arrived.
+    /// - Parameters:
+    ///   - signature: The rows' filter signature, or `nil` when no rows have arrived.
+    ///   - route: The route that produced the rows.
+    ///   - askedOf: How many of a Meaning search's closest matches the filters were applied to, where the ranking held more.
     /// - Returns: The phrases, or none when nothing narrowed the list or the signature does not decode.
-    static func narrowing(ofRowsSignedBy signature: String?) -> [String] {
-        narrowing(ofRowsSignedBy: signature, resources: .bundled, locale: .autoupdatingCurrent)
+    static func narrowing(ofRowsSignedBy signature: String?, route: ExecutedSearchRoute, askedOf: Int?) -> [String] {
+        narrowing(ofRowsSignedBy: signature, route: route, askedOf: askedOf, resources: .bundled,
+                  locale: .autoupdatingCurrent)
     }
 }

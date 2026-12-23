@@ -209,6 +209,94 @@ struct IndexHealthRowTests {
     }
 }
 
+// MARK: - LineOrColumnTests (L170)
+
+/// Where `LineOrColumn` stands its views, at the width where they stop fitting and one point under it.
+///
+/// `IndexHealthRowTests` reads its first use, a status and two buttons, in the app's own row. These read the two that came with
+/// the owner's answer 860: one view after another, for a headnote's buttons, and each in its share of the line, for All Notes'
+/// filters, whose places an `HStack` of flexible frames gives here beside it.
+///
+/// Version history:
+///   1.0 — L170: initial implementation
+@Suite("A row stands on one line where all of it fits, and one below the other where it doesn't (L170)")
+@MainActor
+struct LineOrColumnTests {
+
+    /// Where each of `row`'s blocks stands in a row `width` points wide, from the row's own corner, by their numbers.
+    private func corners(of row: some View, blocks: Int, in width: CGFloat) async throws -> [CGPoint] {
+        let frames = SampleFrames()
+        let host = try HostedView(row.frame(width: width, alignment: .topLeading).coordinateSpace(.named("row"))
+            .environment(\.blockFrames, frames), in: .init(style: .light, contrast: .normal))
+        defer { host.close() }
+        for _ in 0..<100 where frames.frames.count < blocks {
+            host.window.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        return try (0..<blocks).map { try #require(frames.frames["\($0)"], "block \($0) wasn't laid out").origin }
+    }
+
+    /// Whether `row`'s blocks stand at `places` in a row `width` points wide. The window centers the row, so in an odd width all
+    /// of it stands half a point off, and each block at the pixel nearest its place.
+    private func expect(_ row: some View, in width: CGFloat, at places: [CGPoint],
+                        sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        let corners = try await corners(of: row, blocks: places.count, in: width)
+        #expect(zip(corners, places).allSatisfy { abs($0.x - $1.x) < 0.5 && abs($0.y - $1.y) < 0.5 },
+                "in \(width) points they stand at \(corners), and not at \(places)", sourceLocation: sourceLocation)
+    }
+
+    @Test("One after another, 14 points apart, down to the width they take; and 8 points under each other in less")
+    func fromTheStart() async throws {
+        let row = LineOrColumn(line: .fromTheStart, spacing: 14, rowSpacing: 8) {
+            Block(number: 0, width: 60); Block(number: 1, width: 80); Block(number: 2, width: 90, height: 30)
+        }
+        let line = [CGPoint(x: 0, y: 5), CGPoint(x: 74, y: 5), CGPoint(x: 168, y: 0)]
+        try await expect(row, in: 258, at: line)
+        try await expect(row, in: 400, at: line)
+        try await expect(row, in: 257, at: [CGPoint(x: 0, y: 0), CGPoint(x: 0, y: 28), CGPoint(x: 0, y: 56)])
+    }
+
+    @Test("In shares, each stands where an HStack of flexible frames has it", arguments: [250, 370, 423, 432, 700] as [CGFloat])
+    func inShares(_ width: CGFloat) async throws {
+        let row = LineOrColumn(line: .shares(upTo: [220, 200]), spacing: 12, rowSpacing: 10) {
+            Block(number: 0, width: 110); Block(number: 1, width: 80)
+        }
+        let stack = HStack(spacing: 12) {
+            Block(number: 0, width: 110).frame(maxWidth: 220); Block(number: 1, width: 80).frame(maxWidth: 200)
+        }.frame(maxWidth: .infinity)
+        let (here, there) = (try await corners(of: row, blocks: 2, in: width), try await corners(of: stack, blocks: 2, in: width))
+        for (mine, its) in zip(here, there) { #expect(abs(mine.x - its.x) < 1 && abs(mine.y - its.y) < 1, "\(here) and \(there)") }
+    }
+
+    @Test("In shares, one that is wider than its share sends the other under it")
+    func aShareTooNarrow() async throws {
+        let row = LineOrColumn(line: .shares(upTo: [220, 200]), spacing: 12, rowSpacing: 10) {
+            Block(number: 0, width: 180); Block(number: 1, width: 80)
+        }
+        // A share is 180 points in the first, and 179 in the second.
+        try await expect(row, in: 372, at: [CGPoint(x: 0, y: 0), CGPoint(x: 242, y: 0)])
+        try await expect(row, in: 370, at: [CGPoint(x: 0, y: 0), CGPoint(x: 0, y: 30)])
+    }
+
+    /// A block of one size that says where it stands in the row.
+    private struct Block: View {
+        let number: Int
+        let width: CGFloat
+        var height: CGFloat = 20
+        @Environment(\.blockFrames) private var frames
+
+        var body: some View {
+            Color.clear.frame(width: width, height: height)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("row")) } action: { frames?.frames["\(number)"] = $0 }
+        }
+    }
+}
+
+private extension EnvironmentValues {
+    /// Where `LineOrColumnTests`' blocks say they stand.
+    @Entry var blockFrames: SampleFrames?
+}
+
 // MARK: - SettingsRowValueTests (L174)
 
 /// A Settings row's value stands under its title at the accessibility text sizes, and at its side at every other

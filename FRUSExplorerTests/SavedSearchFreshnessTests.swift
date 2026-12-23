@@ -278,6 +278,48 @@ struct SavedSearchFreshnessEvaluatorTests {
                 "nothing is new: the badge and its baseline count the same search")
     }
 
+    /// *Documents only* keeps a historical text printed in front and leaves out a page the editors wrote, and an index from
+    /// before version 81 has one mark for both, so it leaves out both (the owner's answer 822). A count taken on one would
+    /// be short, and the text would read as new once the update had made the index again.
+    @Test("A Documents only search is counted once the index can tell which front matter to leave out, and not before")
+    func documentsOnlyWaitsForTheIndex() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSFreshness-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let suite = "SavedSearchFreshness-\(UUID().uuidString)"
+        let stamps = makeIsolatedStamps(suite)
+        defer { removeIsolatedStamps(suite) }
+        let (pipeline, store) = try await makeTestPipeline(dir: dir, isolatedStamps: suite)
+        try writeVolume(to: dir.appendingPathComponent("volumes/frus1969-76v01.xml"), volumeId: "frus1969-76v01",
+                        docs: [("d1", "vietnam negotiations"), ("d2", "vietnam ceasefire")])
+        try await pipeline.indexVolume("frus1969-76v01")
+        let service = SearchService(fts5Store: store, pipeline: pipeline)
+        let (container, context) = try makeContext()
+        _ = container
+
+        /// What a saved search of `type` counts on this index, once it has been run and looked at.
+        func counted(_ type: DocumentTypeFilter, frontMatter: Bool = true) async throws -> Int? {
+            let search = SavedSearch(name: "Vietnam", parameters: SearchParameters(
+                keywords: "vietnam", documentTypeFilter: type, includeFrontMatter: frontMatter))
+            context.insert(search)
+            await SavedSearchFreshnessEvaluator.recordRun(of: search, service: service, people: nil, indexedVolumeCount: 1,
+                                                          context: context, device: "iPhone")
+            #expect(search.freshness?.lastRunAt != nil, "the run is recorded, with a count or without")
+            #expect(await SavedSearchFreshnessEvaluator.newResultCount(
+                for: search, service: service, people: nil, context: context, device: "iPhone") == nil)
+            return search.freshness?.matchCountAtLastRun
+        }
+        stamps.set(80, forKey: IndexingPipeline.dateIndexVersionKey)
+        #expect(try await counted(.documentsOnly) == nil)
+        // No other search asks the index to tell them apart.
+        #expect(try await counted(.documentsOnly, frontMatter: false) == 2)
+        #expect(try await counted(.all) == 2)
+        #expect(try await counted(.editorialNotesOnly) == 0)
+        stamps.set(IndexingPipeline.historicalFrontMatterIndexVersion, forKey: IndexingPipeline.dateIndexVersionKey)
+        #expect(try await counted(.documentsOnly) == 2)
+    }
+
     /// A saved search keeps the number its person had when it was saved, and the next rebuild of the people gives that
     /// number to someone else (#2210). Here it has gone from Ayub Khan, with one document, to Adenauer, with three, so a
     /// count by the number finds two documents that are new to nobody.

@@ -378,17 +378,16 @@ struct DocumentGateParityTests {
             let keys = try await pipeline.documentKeysMatchingFilters(
                 SearchSQLFilters(documentIds: GateFixture.scatteredGate,
                                  documentTypeFilter: .documentsOnly))
-            // The preface is front matter, which is not an editorial note; d999 and "nonsense" are not
-            // in the index.
+            // The preface is front matter that the volume's editors wrote, which *Documents only* leaves out as it does an
+            // editorial note (the owner's answer 822); d999 and "nonsense" are not in the index.
             let expected = Set(GateFixture.scatteredGate.filter { key in
-                if key == "\(GateFixture.mainVolume)/preface" { return true }
                 guard key.hasPrefix("\(GateFixture.mainVolume)/d"),
                       let index = Int(key.dropFirst("\(GateFixture.mainVolume)/d".count)) else {
                     return key.hasPrefix("\(GateFixture.tieVolume)/") || key.hasPrefix("\(GateFixture.bulkVolume)/")
                 }
                 return index <= GateFixture.mainCount && !GateFixture.isNote(index)
             })
-            #expect(keys == expected, "the gate's indexed documents, less its editorial notes")
+            #expect(keys == expected, "the gate's indexed documents, less its editorial notes and the preface")
         }
     }
 

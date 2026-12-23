@@ -52,7 +52,7 @@ public enum FacetNarrowing: Sendable, Equatable {
     /// number renumbered on every rebuild, so a chip showing the integer names nothing — and
     /// the bucket that was tapped already knows the person's display name.
     case person(Int, label: String?)
-    /// Restrict to primary documents or editorial notes.
+    /// Restrict to documents or to editorial notes.
     case documentType(DocumentTypeFilter)
     /// Restrict to documents carrying one `(category, subcategory)` subject bucket (#308).
     case subject(Int)

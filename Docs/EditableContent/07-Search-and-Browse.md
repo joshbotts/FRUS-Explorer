@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §7, §16, §17, §18.1, §18.7, §18.8, §19, §20, §21, §22, §23. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 696 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 698 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -279,13 +279,13 @@ The volumes you’re downloading appear here as each one arrives.
 
 *Source: `FRUSExplorer/Search/SearchView.swift, SearchSheet.swift`*
 
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | lines: 1536–1537 | key: search.mode.help.v2 -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | lines: 1538–1539 | key: search.mode.help.v2 -->
 
 Read your results as a timeline, as your search term in context, or as the words that occur near it, or break them down by year, volume, person, document type, archival provenance, and subject.
 
 <!-- END SOURCE: search.mode.help.v2 -->
 
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | lines: 1281–1282 | key: search.facets.on.help.v3 -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | lines: 1286–1287 | key: search.facets.on.help.v3 -->
 
 Break your results down by year, volume, person, document type, archival provenance, and subject
 
@@ -322,7 +322,7 @@ Show every occurrence of your term on its own line, aligned — for the document
 <!-- END SOURCE: search.cap.tooltip.unknownTotal.one/.many -->
 
 #### Search on the Mac — the count over a list cut short
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | lines: 2199–2208 | keys: search.overCap.loaded.one, search.overCap.loaded.many, search.overCap.firstLoaded.one, search.overCap.firstLoaded.many -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | lines: 2206–2215 | keys: search.overCap.loaded.one, search.overCap.loaded.many, search.overCap.firstLoaded.one, search.overCap.firstLoaded.many -->
 
 *Interpolated with the matches, which choose the form, and the number loaded; or, where the total could not be counted, with the number loaded.*
 
@@ -664,7 +664,7 @@ Checklist Mode hides the results you’ve reviewed. These facets still count the
 #### Subject facet — footer
 
 <!-- The app shows the subject data's caption (`subjects.caption`, §16.4) before this sentence, where the old account stood (#1905). -->
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1053–1054 | key: search.subject.facet.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1100–1101 | key: search.subject.facet.footer -->
 
 Choose a sub-category: categories themselves are headings, because each one reaches most of the series. The volume count beside each row says how many it selects, and the volume picker then fills with the matches you have indexed.
 
@@ -675,7 +675,7 @@ Choose a sub-category: categories themselves are headings, because each one reac
 #### Subject facet — picker footer
 
 <!-- The app shows the subject data's caption (`subjects.caption`, §16.4) before this sentence, where the old account stood (#1905). -->
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1583–1584 | key: search.subject.facet.picker.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1633–1634 | key: search.subject.facet.picker.footer -->
 
 A volume appears when any document in it carries the subject — mentioned is enough. Categories are headings, not filters — every one of them reaches most of the series — so open a category and choose a sub-category, and check the volume count beside each. For finer subjects, browse the Subject index.
 
@@ -951,7 +951,7 @@ The set is fixed at capture. Re-running the query later may find different docum
 
 <!-- END SOURCE: corpus.save.footer -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 686–687 | key: corpus.save.truncated.total %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 690–691 | key: corpus.save.truncated.total %@ %@ -->
 
 *Interpolated with the captured and total counts. Since #1577 lane 6 it is also the warning over a ranking of a whole match that could rank none of it, whose rows are then the held list's own, the highest-scoring of the documents it ranked inside; the total is then theirs.*
 
@@ -959,7 +959,7 @@ These %1$@ documents are the highest-scoring of %2$@ matching documents. Counts 
 
 <!-- END SOURCE: corpus.save.truncated.total %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 673–674 | key: corpus.save.truncated.unknown %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 677–678 | key: corpus.save.truncated.unknown %@ -->
 
 *Interpolated with the captured count.*
 
@@ -991,7 +991,7 @@ These %1$@ documents are the %2$@ closest to your question of %3$@ matching docu
 
 <!-- END SOURCE: corpus.save.rankedWholeMatch.unranked %@ %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 715–716 | key: corpus.save.checklistHiding %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 719–720 | key: corpus.save.checklistHiding %@ -->
 
 *Interpolated with the hidden count.*
 
@@ -1007,7 +1007,7 @@ Checklist Mode is hiding %@ reviewed document. It won’t be in this corpus.
 
 <!-- END SOURCE: corpus.save.checklistHiding.one -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 636–637 | key: corpus.save.meaning -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 640–641 | key: corpus.save.meaning -->
 
 *The Save Working Corpus sheet's warning for a list saved from a Meaning search (#1598).*
 
@@ -1031,7 +1031,7 @@ Meaning search — the %@ closest matches
 
 <!-- END SOURCE: corpus.save.source.meaning %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 733–734 | key: corpus.save.source.meaning.one -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 737–738 | key: corpus.save.source.meaning.one -->
 
 *The same, when the search returned one row.*
 
@@ -1175,13 +1175,13 @@ Opening a result does not hide it while Log Research Sessions is off in Settings
 
 <!-- END SOURCE: search.checklist.hiddenBanner.v2 %@ -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 891–892 | key: search.corpus.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 938–939 | key: search.corpus.footer -->
 
 A working corpus is a fixed set of documents. Applying one searches only inside it. Manage them in Settings or in Browse, where corpora can be combined into new ones.
 
 <!-- END SOURCE: search.corpus.footer -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 961–962 | key: search.corpus.noneIndexed %@ -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1008–1009 | key: search.corpus.noneIndexed %@ -->
 
 *Interpolated with the corpus name.*
 
@@ -1578,19 +1578,19 @@ Choose the working corpora to make the new one from. Nothing was saved.
 
 *Source: `FRUSExplorer/Export/QueryMethodAppendix.swift, ResearchDataExportView.swift`*
 
-<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | key: appendix.caveat.snapshot -->
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | key: appendix.caveat.snapshot.v2 -->
 
-Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.
+Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again. Run today, in other volumes or a newer version of FRUS Explorer, the same search may give a different count.
 
-<!-- END SOURCE: appendix.caveat.snapshot -->
+<!-- END SOURCE: appendix.caveat.snapshot.v2 -->
 
-<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | QueryMethodAppendix.caveats(place:locale:) | lines: 654–655 | key: appendix.caveat.snapshot.server -->
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | QueryMethodAppendix.caveats(place:locale:) | lines: 657–658 | key: appendix.caveat.snapshot.server.v2 -->
 
 *On a server (#2197): the web edition prints this in place of the sentence above. A project's searches may have run on the web edition's server or, before the project came to it, in the app on a device, so it names either. The app never prints it.*
 
-Each count is what the search found when it ran, in the volumes indexed on the server or device that ran it at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.
+Each count is what the search found when it ran, in the volumes indexed on the server or device that ran it at the time. FRUS Explorer does not run the search again. Run today, in other volumes or a newer version of FRUS Explorer, the same search may give a different count.
 
-<!-- END SOURCE: appendix.caveat.snapshot.server -->
+<!-- END SOURCE: appendix.caveat.snapshot.server.v2 -->
 
 <!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | key: appendix.caveat.zero.one -->
 
@@ -1598,7 +1598,7 @@ One of these searches found nothing. No document in the volumes downloaded at th
 
 <!-- END SOURCE: appendix.caveat.zero.one -->
 
-<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | QueryMethodAppendix.caveats(place:locale:) | lines: 672–673 | key: appendix.caveat.zero.one.server -->
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | QueryMethodAppendix.caveats(place:locale:) | lines: 675–676 | key: appendix.caveat.zero.one.server -->
 
 *On a server (#2197): in place of the sentence above, whose “downloaded” is a device's word. The app never prints it.*
 
@@ -1614,7 +1614,7 @@ Of these searches, %@ found nothing. No document in the volumes downloaded at th
 
 <!-- END SOURCE: appendix.caveat.zero.many %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | QueryMethodAppendix.caveats(place:locale:) | lines: 675–676 | key: appendix.caveat.zero.many.server %@ -->
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | QueryMethodAppendix.caveats(place:locale:) | lines: 678–679 | key: appendix.caveat.zero.many.server %@ -->
 
 *On a server (#2197): in place of the sentence above. `%@` is the count, grouped, as above. The app never prints it.*
 
@@ -1625,13 +1625,13 @@ Of these searches, %@ found nothing. No document in the volumes indexed at the t
 <!-- The Meaning route's own caveat (#1127): its counts are a ranked top-K, not a match total, and
      its zeros are not term absence — different claims than the keyword rows make. Both sentences
      are the caveat; neither may be dropped for brevity. -->
-<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | lines: 686–687 | key: appendix.caveat.semantic.one -->
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | lines: 689–690 | key: appendix.caveat.semantic.one -->
 
 One search ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match the search, so its count is the length of that ranked list, not a number of matches. A zero there does not mean that any term is absent.
 
 <!-- END SOURCE: appendix.caveat.semantic.one -->
 
-<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | QueryMethodAppendix.caveats(place:locale:) | lines: 693–694 | key: appendix.caveat.semantic.one.server -->
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | QueryMethodAppendix.caveats(place:locale:) | lines: 696–697 | key: appendix.caveat.semantic.one.server -->
 
 *On a server (#2197): in place of the sentence above. A search by meaning is ranked where it ran, on the web edition's server or, for a search kept from the app, on a device, so it names either. The app never prints it.*
 
@@ -1639,7 +1639,7 @@ One search ran by meaning rather than by keywords. An AI model on the server or 
 
 <!-- END SOURCE: appendix.caveat.semantic.one.server -->
 
-<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | lines: 689–690 | key: appendix.caveat.semantic.many %@ -->
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | lines: 692–693 | key: appendix.caveat.semantic.many %@ -->
 
 *`%@` is the count, grouped; it printed through `%lld` until 1.1's copy pass, which put it after “Of these searches,” so that the sentence doesn't open on a count (the owner's answer 400).*
 
@@ -1647,7 +1647,7 @@ Of these searches, %@ ran by meaning rather than by keywords. An AI model on the
 
 <!-- END SOURCE: appendix.caveat.semantic.many %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | QueryMethodAppendix.caveats(place:locale:) | lines: 696–697 | key: appendix.caveat.semantic.many.server %@ -->
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | QueryMethodAppendix.caveats(place:locale:) | lines: 699–700 | key: appendix.caveat.semantic.many.server %@ -->
 
 *On a server (#2197): in place of the sentence above, for the same reason. `%@` is the count, grouped, as above. The app never prints it.*
 
@@ -1710,7 +1710,7 @@ Coverage counts the documents in each working corpus that you opened, annotated,
 
 <!-- END SOURCE: appendix.coverage.preamble.device -->
 
-<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | QueryMethodAppendix.coverageLines(place:locale:) | lines: 358–359 | key: appendix.coverage.preamble.server -->
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | QueryMethodAppendix.coverageLines(place:locale:) | lines: 361–362 | key: appendix.coverage.preamble.server -->
 
 *The same sentence on a server (#2197), when no project heads the export: the web edition records what each reader opened, annotated or placed in a collection on its server. The app never prints it.*
 
@@ -2228,13 +2228,13 @@ Meaning Search
 *Owner decisions behind the wording (2026-09-17): the prefix row warns that a long prefix misses forms, because it is matched against word stems (Q6); the NEAR row says OR, NOT and parentheses cannot go inside and that only NOT NEAR(…) excludes, and describes no fallback (Q7); there is no person note (Q1); and in Meaning mode the Meaning-mode note replaces the rows (Q3).*
 
 #### 1. All the words — `berlin crisis`
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .allWords | lines: 365–366 | key: search.tips.allWords.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .allWords | lines: 413–414 | key: search.tips.allWords.detail | shared: iOS+macOS (single edit point) -->
 
 Finds documents containing every word, in any order.
 
 <!-- END SOURCE: search.tips.allWords.detail -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .allWords | lines: 364–364 | key: search.tips.allWords.spoken | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .allWords | lines: 412–412 | key: search.tips.allWords.spoken | shared: iOS+macOS (single edit point) -->
 
 *Spoken by VoiceOver in place of the example chip `berlin crisis`, before the detail. Name every symbol in words.*
 
@@ -2243,13 +2243,13 @@ berlin crisis
 <!-- END SOURCE: search.tips.allWords.spoken -->
 
 #### 2. Other forms of a word — `negotiate`
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .stemming | lines: 370–371 | key: search.tips.stemming.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .stemming | lines: 418–419 | key: search.tips.stemming.detail | shared: iOS+macOS (single edit point) -->
 
 Each word also matches its other forms, so negotiate finds negotiated and negotiations.
 
 <!-- END SOURCE: search.tips.stemming.detail -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .stemming | lines: 369–369 | key: search.tips.stemming.spoken | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .stemming | lines: 417–417 | key: search.tips.stemming.spoken | shared: iOS+macOS (single edit point) -->
 
 *Spoken by VoiceOver in place of the example chip `negotiate`, before the detail. Name every symbol in words.*
 
@@ -2258,13 +2258,13 @@ negotiate
 <!-- END SOURCE: search.tips.stemming.spoken -->
 
 #### 3. A phrase — `"cold war"`
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .phrase | lines: 375–376 | key: search.tips.phrase.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .phrase | lines: 423–424 | key: search.tips.phrase.detail | shared: iOS+macOS (single edit point) -->
 
 Words in double quotation marks, straight or curly, must appear together and in that order. A phrase cannot contain quotation marks of its own.
 
 <!-- END SOURCE: search.tips.phrase.detail -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .phrase | lines: 374–374 | key: search.tips.phrase.spoken | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .phrase | lines: 422–422 | key: search.tips.phrase.spoken | shared: iOS+macOS (single edit point) -->
 
 *Spoken by VoiceOver in place of the example chip `"cold war"`, before the detail. Name every symbol in words.*
 
@@ -2273,13 +2273,13 @@ quote, cold war, quote
 <!-- END SOURCE: search.tips.phrase.spoken -->
 
 #### 4. Either word — `rusk OR bundy`
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .either | lines: 380–381 | key: search.tips.either.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .either | lines: 428–429 | key: search.tips.either.detail | shared: iOS+macOS (single edit point) -->
 
 Finds documents with either word. OR divides everything before it from everything after it, so use parentheses to limit it.
 
 <!-- END SOURCE: search.tips.either.detail -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .either | lines: 379–379 | key: search.tips.either.spoken | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .either | lines: 427–427 | key: search.tips.either.spoken | shared: iOS+macOS (single edit point) -->
 
 *Spoken by VoiceOver in place of the example chip `rusk OR bundy`, before the detail. Name every symbol in words.*
 
@@ -2288,13 +2288,13 @@ rusk OR bundy
 <!-- END SOURCE: search.tips.either.spoken -->
 
 #### 5. Searching for and, or, not — `"will not intervene"`
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .operatorWords | lines: 386–387 | key: search.tips.operatorWords.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .operatorWords | lines: 434–435 | key: search.tips.operatorWords.detail | shared: iOS+macOS (single edit point) -->
 
 AND, OR and NOT work in any case, so put a phrase that contains and, or or not in quotation marks.
 
 <!-- END SOURCE: search.tips.operatorWords.detail -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .operatorWords | lines: 384–385 | key: search.tips.operatorWords.spoken | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .operatorWords | lines: 432–433 | key: search.tips.operatorWords.spoken | shared: iOS+macOS (single edit point) -->
 
 *Spoken by VoiceOver in place of the example chip `"will not intervene"`, before the detail. Name every symbol in words.*
 
@@ -2303,13 +2303,13 @@ quote, will not intervene, quote
 <!-- END SOURCE: search.tips.operatorWords.spoken -->
 
 #### 6. Leaving a word out — `vietnam -laos`
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .exclude | lines: 391–392 | key: search.tips.exclude.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .exclude | lines: 439–440 | key: search.tips.exclude.detail | shared: iOS+macOS (single edit point) -->
 
 A minus sign touching a word, or NOT before it, leaves out documents containing that word, wherever it sits among the words typed with it.
 
 <!-- END SOURCE: search.tips.exclude.detail -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .exclude | lines: 390–390 | key: search.tips.exclude.spoken | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .exclude | lines: 438–438 | key: search.tips.exclude.spoken | shared: iOS+macOS (single edit point) -->
 
 *Spoken by VoiceOver in place of the example chip `vietnam -laos`, before the detail. Name every symbol in words.*
 
@@ -2318,13 +2318,13 @@ vietnam, minus sign, laos
 <!-- END SOURCE: search.tips.exclude.spoken -->
 
 #### 7. Exclusions and OR — `(cold OR war) -korea`
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .excludeAcrossOr | lines: 397–398 | key: search.tips.excludeAcrossOr.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .excludeAcrossOr | lines: 445–446 | key: search.tips.excludeAcrossOr.detail | shared: iOS+macOS (single edit point) -->
 
 An exclusion does not reach across OR. To exclude a word from every alternative, put the alternatives in parentheses.
 
 <!-- END SOURCE: search.tips.excludeAcrossOr.detail -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .excludeAcrossOr | lines: 395–396 | key: search.tips.excludeAcrossOr.spoken | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .excludeAcrossOr | lines: 443–444 | key: search.tips.excludeAcrossOr.spoken | shared: iOS+macOS (single edit point) -->
 
 *Spoken by VoiceOver in place of the example chip `(cold OR war) -korea`, before the detail. Name every symbol in words.*
 
@@ -2333,13 +2333,13 @@ open parenthesis, cold OR war, close parenthesis, minus sign, korea
 <!-- END SOURCE: search.tips.excludeAcrossOr.spoken -->
 
 #### 8. Groups — `(aqaba OR tiran) navig*`
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .group | lines: 403–404 | key: search.tips.group.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .group | lines: 451–452 | key: search.tips.group.detail | shared: iOS+macOS (single edit point) -->
 
 Parentheses group alternatives, and the group must match along with the words beside it.
 
 <!-- END SOURCE: search.tips.group.detail -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .group | lines: 401–402 | key: search.tips.group.spoken | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .group | lines: 449–450 | key: search.tips.group.spoken | shared: iOS+macOS (single edit point) -->
 
 *Spoken by VoiceOver in place of the example chip `(aqaba OR tiran) navig*`, before the detail. Name every symbol in words.*
 
@@ -2348,13 +2348,13 @@ open parenthesis, aqaba OR tiran, close parenthesis, navig, star
 <!-- END SOURCE: search.tips.group.spoken -->
 
 #### 9. Leaving a group out — `vietnam -(laos OR cambodia)`
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .excludeGroup | lines: 409–410 | key: search.tips.excludeGroup.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .excludeGroup | lines: 457–458 | key: search.tips.excludeGroup.detail | shared: iOS+macOS (single edit point) -->
 
 NOT, or a minus sign touching the parenthesis, leaves out everything the group matches. A minus sign followed by a space is ignored.
 
 <!-- END SOURCE: search.tips.excludeGroup.detail -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .excludeGroup | lines: 407–408 | key: search.tips.excludeGroup.spoken | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .excludeGroup | lines: 455–456 | key: search.tips.excludeGroup.spoken | shared: iOS+macOS (single edit point) -->
 
 *Spoken by VoiceOver in place of the example chip `vietnam -(laos OR cambodia)`, before the detail. Name every symbol in words.*
 
@@ -2363,7 +2363,7 @@ vietnam, minus sign, open parenthesis, laos OR cambodia, close parenthesis
 <!-- END SOURCE: search.tips.excludeGroup.spoken -->
 
 #### 10. Prefixes — `negoti*`
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .prefix | lines: 414–415 | key: search.tips.prefix.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .prefix | lines: 462–463 | key: search.tips.prefix.detail | shared: iOS+macOS (single edit point) -->
 
 Finds words beginning with these letters. Keep the prefix short, because it is matched against word stems: negotiat* misses negotiations, which negoti* finds.
 
@@ -2371,7 +2371,7 @@ Finds words beginning with these letters. Keep the prefix short, because it is m
 
 Note: reworded in place before shipping (#1299 follow-up). It said "negoti* finds negotiations, but negotiat* finds nothing", which a reader who tried it would find false: `negotiat*` still matches a word whose own stem keeps those letters — *negotiatory*, printed 21 times in the shipped corpus, and a run of misspellings such as *negotiatons*. What it misses is every form whose stem is *negoti*: negotiate, negotiated, negotiating, negotiations, negotiator.
 
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .prefix | lines: 413–413 | key: search.tips.prefix.spoken | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .prefix | lines: 461–461 | key: search.tips.prefix.spoken | shared: iOS+macOS (single edit point) -->
 
 *Spoken by VoiceOver in place of the example chip `negoti*`, before the detail. Name every symbol in words.*
 
@@ -2380,13 +2380,13 @@ negoti, star
 <!-- END SOURCE: search.tips.prefix.spoken -->
 
 #### 11. Words near each other — `NEAR(military europe, 5)`
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .near | lines: 420–421 | key: search.tips.near.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .near | lines: 468–469 | key: search.tips.near.detail | shared: iOS+macOS (single edit point) -->
 
 Finds the words within 5 words of each other, in either order, or within 10 when you leave out the number. The words may be phrases or prefixes. OR, NOT, AND, a minus sign and parentheses cannot go inside one, and a search that puts them there is refused rather than run as something else. Only NOT NEAR(…) excludes a NEAR; a minus sign before it does not.
 
 <!-- END SOURCE: search.tips.near.detail -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .near | lines: 418–419 | key: search.tips.near.spoken | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .near | lines: 466–467 | key: search.tips.near.spoken | shared: iOS+macOS (single edit point) -->
 
 *Spoken by VoiceOver in place of the example chip `NEAR(military europe, 5)`, before the detail. Name every symbol in words.*
 
@@ -2395,7 +2395,7 @@ NEAR, open parenthesis, military europe, comma, 5, close parenthesis
 <!-- END SOURCE: search.tips.near.spoken -->
 
 #### 12. A word without stemming — `=containment`
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .exactWord | lines: 425–426 | key: search.tips.exactWord.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .exactWord | lines: 473–474 | key: search.tips.exactWord.detail | shared: iOS+macOS (single edit point) -->
 
 Turns off stemming for this word, so containment no longer matches contain or containing. Capitalization, a single accent, and/or punctuation at either end still do not matter. The = is ignored where a match need not contain the word, such as one side of an OR, and always on a prefix, inside NEAR(…), or on a word the index splits into several terms, such as anti-Communist or U.S.S.R.
 
@@ -2403,7 +2403,7 @@ Turns off stemming for this word, so containment no longer matches contain or co
 
 Note: reworded in place before shipping (#1299 follow-up). It said the mark "matches the word only as you typed it", but the exact-word filter folds capitalization, a single accent and punctuation at either end — `=Hull`, typed for Cordell Hull, still counts every ship's hull — so a reader could have cited a count as capitalized-only when it was not. It also left out NEAR(…): inside one the mark is dropped, and `NEAR(=containment policy, 5)` still finds *containers policy*. Round 2 added the last case, which both user manuals and the Corpus Analytics Multiple words row already named: a word the index splits into several terms has no single word to filter on, so `=anti-Communist` still counts *anti-Communists* (the corpus prints 4,578 of the one and 185 of the other). `SearchTipsTests` requires the row to name it.
 
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .exactWord | lines: 424–424 | key: search.tips.exactWord.spoken | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .exactWord | lines: 472–472 | key: search.tips.exactWord.spoken | shared: iOS+macOS (single edit point) -->
 
 *Spoken by VoiceOver in place of the example chip `=containment`, before the detail. Name every symbol in words.*
 
@@ -2412,7 +2412,7 @@ equals sign, containment
 <!-- END SOURCE: search.tips.exactWord.spoken -->
 
 #### 13. A search needs a word — `-korea`
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .needsAWord | lines: 430–431 | key: search.tips.needsAWord.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) detail .needsAWord | lines: 478–479 | key: search.tips.needsAWord.detail | shared: iOS+macOS (single edit point) -->
 
 A search needs a word to find. A query made only of exclusions does not run, and an OR alternative made only of exclusions is left out and marked NOT APPLIED in the Query Inspector, unless its parentheses sit beside a word to search for.
 
@@ -2420,7 +2420,7 @@ A search needs a word to find. A query made only of exclusions does not run, and
 
 Note: reworded in place before shipping (#1299 follow-up). Without the last clause it said every such alternative is left out, which steered a reader away from a query that works: `war (cold OR -korea)` is searched exactly — the *war* documents that mention *cold* or do not mention *korea* — and nothing is marked. `cold OR -korea`, `(cold OR -korea)` on its own, and `war OR (cold OR -korea)` still leave `-korea` out. The user manuals' §7.2 explain the whole rule.
 
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .needsAWord | lines: 429–429 | key: search.tips.needsAWord.spoken | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTip.init(id:) spokenExample .needsAWord | lines: 477–477 | key: search.tips.needsAWord.spoken | shared: iOS+macOS (single edit point) -->
 
 *Spoken by VoiceOver in place of the example chip `-korea`, before the detail. Name every symbol in words.*
 
@@ -2433,28 +2433,28 @@ minus sign, korea
 *iOS and iPadOS show the dates note and the iOS scope note under the rows; the macOS panel shows the dates note and the macOS scope note. In Meaning mode both show the Meaning-mode note instead of the rows.*
 
 ##### Dates (both platforms)
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTipNote.text | lines: 491–492 | key: search.tips.note.dates | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTipNote.text | lines: 539–540 | key: search.tips.note.dates | shared: iOS+macOS (single edit point) -->
 
 A date filter keeps documents whose dates overlap the range you set, and leaves out documents with no date.
 
 <!-- END SOURCE: search.tips.note.dates -->
 
 ##### Search scope (iOS and iPadOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTipNote.text | lines: 494–495 | key: search.tips.note.scope.ios | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTipNote.text | lines: 542–543 | key: search.tips.note.scope.ios | shared: iOS+macOS (single edit point) -->
 
 Filters → Search Scope sets what a search reads. Its defaults live in Settings → Reading & Search → Search, and a change made in Filters is not saved as a default.
 
 <!-- END SOURCE: search.tips.note.scope.ios -->
 
 ##### Search scope (macOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTipNote.text | lines: 497–498 | key: search.tips.note.scope.mac | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTipNote.text | lines: 545–546 | key: search.tips.note.scope.mac | shared: iOS+macOS (single edit point) -->
 
 The Search in chips set what this window searches. Their defaults live in Settings → Reading & Search → Search, and a change made with the chips is not saved as a default.
 
 <!-- END SOURCE: search.tips.note.scope.mac -->
 
 ##### Meaning mode (both platforms)
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTipNote.text | lines: 500–501 | key: search.tips.note.meaningMode | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchTipNote.text | lines: 548–549 | key: search.tips.note.meaningMode | shared: iOS+macOS (single edit point) -->
 
 These tips are for Keywords search. A Meaning search reads your words as a whole, so quotation marks, AND, OR, NOT, a minus sign, parentheses, *, NEAR and = have no special effect.
 
@@ -2468,7 +2468,7 @@ Why it is true: a meaning search hands your words to the model as typed, and onl
 
 *Shown when a submitted keyword search holds nothing it can search for, such as a lone quotation mark. A query of exclusions alone, such as `-korea`, is told `search.empty.exclusionsOnly` instead (L129, #2226), and one whose parentheses are nested too deep has the sentence below this one (row L169, your answer 728), each under the same title. Until L169 one message answered this and the nesting both, with “for example” before two reasons that were often neither one the reader’s. It replaced "The operation couldn’t be completed. (FRUSExplorer.FTS5Error error 5.)" on iOS, where the same code also answered a search with document text, summaries and research notes all turned off; that case now has its own message, below. Both platforms show it under the title Search Error: on the Mac the Search window rendered no search error at all until #1299, so this message, the empty-scope message and the Meaning-mode errors had all been an empty result list there.*
 
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchQueryRefusal.errorDescription | lines: 578–579 | key: search.error.refusedQuery | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchQueryRefusal.errorDescription | lines: 626–627 | key: search.error.refusedQuery | shared: iOS+macOS (single edit point) -->
 
 A search needs a word to find. Add a term to search for.
 
@@ -2478,7 +2478,7 @@ A search needs a word to find. Add a term to search for.
 
 *Shown when a submitted keyword search puts parentheses inside each other more than 32 deep, the most the app reads. `\(FTS5InlineQueryParser.maximumGroupDepth)` prints that 32. New in row L169 (your answer 728); the message above answered such a search until then. The title is the same, Search Error.*
 
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchQueryRefusal.errorDescription | lines: 581–582 | key: search.error.nestedTooDeeply | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchQueryRefusal.errorDescription | lines: 629–630 | key: search.error.nestedTooDeeply | shared: iOS+macOS (single edit point) -->
 
 A search can’t run with parentheses nested more than \(FTS5InlineQueryParser.maximumGroupDepth) deep. Take some out, and search again.
 
@@ -2498,7 +2498,7 @@ Order results by relevance or by document date
 
 *Shown when a submitted keyword search puts a boolean, a minus sign, a nested group or an unparseable distance inside a `NEAR(…)` — `NEAR(military OR europe, 5)`, `NEAR(military -europe, 5)`, `NEAR(military europe, 3.5)`. Until #1304 the app DEGRADED these: it dropped the NEAR keyword and searched the parentheses as an ordinary boolean group, so the distance was looked for as a word and a minus sign became a corpus-wide exclusion — a plausible count for a search nobody typed. The `%@` is the NEAR as the reader typed it, quoted back so they can see which one. Keep the sentence saying nothing was searched: the reader's next question is whether a partial search ran, and it did not.*
 
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchQueryRefusal.errorDescription | lines: 590–591 | key: search.error.malformedNear %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchQueryRefusal.errorDescription | lines: 638–639 | key: search.error.malformedNear %@ | shared: iOS+macOS (single edit point) -->
 
 %@ cannot be searched as written: a NEAR(…) holds only words, phrases and prefixes, with an optional distance. OR, NOT, AND, a minus sign and parentheses cannot go inside one. Nothing was searched, because dropping the NEAR would run a different search.
 
@@ -2518,7 +2518,7 @@ No expression. %@ holds something a NEAR can’t: AND, OR, NOT, a minus sign, pa
 
 *Shown on iPhone and iPad when a keyword search could run but Include document text, Include summaries and Include research notes under Filters ▸ Search Scope are all off, so there is nowhere to search. A query that cannot run gets the message above instead, whatever the scope. The same section's Include front matter toggle does not count and is usually still on, so the message names the three it means rather than saying every scope is off. Until #1299's follow-up it read "The operation couldn’t be completed. (FRUSExplorer.FTS5Error error 5.)". Keep "Filters ▸ Search Scope" and the names of the three toggles, and do not say "every": `SearchRefusalMessageTests` requires all three. The Mac never shows it — its Search window stops a search with all three Search in chips off before it runs, with the macOS message below.*
 
-<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchQueryRefusal.errorDescription | lines: 586–587 | key: search.error.emptyScope.ios | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | SearchQueryRefusal.errorDescription | lines: 634–635 | key: search.error.emptyScope.ios | shared: iOS only -->
 
 Document text, summaries, and research notes are all turned off, so there is nothing to search. Turn one on in Filters → Search Scope.
 
@@ -2526,7 +2526,7 @@ Document text, summaries, and research notes are all turned off, so there is not
 
 #### A search with every Search in chip turned off (macOS)
 
-<!-- SOURCE: FRUSExplorer/App/MacSearchViewModel.swift | MacSearchError.errorDescription | lines: 2455–2456 | key: search.error.emptyScope | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacSearchViewModel.swift | MacSearchError.errorDescription | lines: 2461–2462 | key: search.error.emptyScope | shared: macOS only -->
 
 *Shown in the Search window, under the title Search Error, when Documents, Notes and Summaries are all turned off.*
 
@@ -2536,7 +2536,7 @@ Enable at least one of Documents, Notes, or Summaries to search.
 
 #### An empty search (iOS)
 
-<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.search() | lines: 1602–1603 | key: search.error.empty | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.search() | lines: 1607–1608 | key: search.error.empty | shared: iOS only -->
 
 *Shown under the title Search Error when a search runs with nothing typed and no filter that searches on its own.*
 
@@ -2546,7 +2546,7 @@ Enter a keyword, phrase, or prefix to search.
 
 #### The title above every search error
 
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.resultsSection | lines: 2152–2152 | key: search.error.title | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.resultsSection | lines: 2143–2143 | key: search.error.title | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
 
 *The heading over each message above, on both platforms. The key is declared twice with the same text — in `SearchView.swift` on iOS and in `SearchSheet.swift`'s `searchErrorView` on the Mac, which adopted it in #1299 — so keep the two the same.*
 
@@ -2559,28 +2559,28 @@ Search Error
 *The chrome around the rows above. On iOS and iPadOS the rows open in a sheet, from four places the owner chose (2026-09-17): the More menu, a link on the Search screen before a search in Keywords mode, a link under the Query Inspector when a query cannot run or runs narrower than typed, and the Find menu. On the Mac they open in a panel under the results, from the Tips button and the Find menu. No keyboard shortcut and no new actions-bar icon (Q2).*
 
 ##### Sheet title (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3267–3267 | key: search.tips.title -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3291–3291 | key: search.tips.title -->
 
 Search Tips
 
 <!-- END SOURCE: search.tips.title -->
 
 ##### Sheet section: the syntax rows (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3256–3256 | key: search.tips.section.syntax -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3280–3280 | key: search.tips.section.syntax -->
 
 Typing a search
 
 <!-- END SOURCE: search.tips.section.syntax -->
 
 ##### Sheet section: the notes (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3263–3263 | key: search.tips.section.filters -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3287–3287 | key: search.tips.section.filters -->
 
 Filters and scope
 
 <!-- END SOURCE: search.tips.section.filters -->
 
 ##### More menu item (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.moreMenuItems | lines: 1681–1681 | key: search.tips.open -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.moreMenuItems | lines: 1683–1683 | key: search.tips.open -->
 
 *After Look up an abbreviation, and never between the two save items. The menu is labelled More search actions.*
 
@@ -2589,7 +2589,7 @@ Search Tips
 <!-- END SOURCE: search.tips.open -->
 
 ##### More menu hint (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.moreMenu .controlHelp detail | lines: 1715–1716 | key: search.moreActions.help.v4 -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.moreMenu .controlHelp detail | lines: 1717–1718 | key: search.moreActions.help.v4 -->
 
 *The VoiceOver hint and Large Content Viewer detail for the More menu. It lists the menu's contents, so it is re-keyed whenever an item joins: `.v2` named the abbreviation lookup and the tips, `.v3` added Select Results (#1576), and `.v4` adds Search Within These Results (#1577 lane 4).*
 
@@ -2808,7 +2808,7 @@ Leave selection and clear the checkboxes
 <!-- END SOURCE: search.selection.toggle.off.help -->
 
 ##### Link to the sheet (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.linkTitle | lines: 3240–3240 | key: search.tips.link -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.linkTitle | lines: 3264–3264 | key: search.tips.link -->
 
 *One string for both links: under the prompt on the Search screen before a search (Keywords mode only), and under the Query Inspector when a query cannot run or runs narrower than typed.*
 
@@ -2826,14 +2826,14 @@ Search Tips…
 <!-- END SOURCE: menu.find.searchTips -->
 
 ##### Tips button (macOS)
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchInputRow | lines: 891–891 | key: search.tips.button -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchInputRow | lines: 896–896 | key: search.tips.button -->
 
 Tips
 
 <!-- END SOURCE: search.tips.button -->
 
 ##### Tips button help (macOS)
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchInputRow .help | lines: 898–899 | key: search.tips.help.v2 -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchInputRow .help | lines: 903–904 | key: search.tips.help.v2 -->
 
 *The tooltip. Replaces `search.tips.help`, which promised a stemming tip the panel never had and named neither groups, NEAR nor exact words.*
 
@@ -2842,7 +2842,7 @@ Show or hide the search tips: phrases, OR and NOT, exclusions, groups, prefixes,
 <!-- END SOURCE: search.tips.help.v2 -->
 
 ##### Panel heading (macOS)
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.tipsPanel | lines: 2694–2694 | key: search.tips.header -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.tipsPanel | lines: 2701–2701 | key: search.tips.header -->
 
 *Shown in capitals above the rows.*
 
@@ -3527,7 +3527,7 @@ Retry
 *The Search screen's explanatory text outside the Search Tips (§7.13) and the result-set copy §7 already carries: the filter and project-scope footers, the Meaning-mode prompts and notices, the facet panel's coverage lines, the collocation refusals, and the notice when a saved corpus had to be truncated.*
 
 #### The person filter was cleared — \(…) is no longer in the…
-<!-- SOURCE: FRUSExplorer/App/MacSearchViewModel.swift | MacSearchViewModel.refreshPersonRollupBinding | lines: 1434–1435 | key: search.person.filterDropped | same text also in: FRUSExplorer/Search/SearchViewModel.swift -->
+<!-- SOURCE: FRUSExplorer/App/MacSearchViewModel.swift | MacSearchViewModel.refreshPersonRollupBinding | lines: 1441–1442 | key: search.person.filterDropped | same text also in: FRUSExplorer/Search/SearchViewModel.swift -->
 <!-- The same key and wording are declared in each file named above; an edit here is applied to all of them. -->
 
 The person filter was cleared — \(before.label ?? "that person") is no longer in the indexed corpus.
@@ -3535,7 +3535,7 @@ The person filter was cleared — \(before.label ?? "that person") is no longer 
 <!-- END SOURCE: search.person.filterDropped -->
 
 #### Person row — Also printed as “\(…)”
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | PersonMatchRow.spelling | lines: 1673–1674 | key: search.personref.match.printed -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | PersonMatchRow.spelling | lines: 1723–1724 | key: search.personref.match.printed -->
 
 Also printed as “\($0)”
 
@@ -3544,7 +3544,7 @@ Also printed as “\($0)”
 <!-- END SOURCE: search.personref.match.printed -->
 
 #### These are \(…) of the \(…) whose names match. Type more…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.note(on:for:) | lines: 644–645 | key: search.personref.matches.cut -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.note(on:for:) | lines: 691–692 | key: search.personref.matches.cut -->
 
 These are \(matches.people.count.formatted()) of the \(CountCopy.people(matches.total)) whose names match. Type more of the name to see the others.
 
@@ -3553,7 +3553,7 @@ These are \(matches.people.count.formatted()) of the \(CountCopy.people(matches.
 <!-- END SOURCE: search.personref.matches.cut -->
 
 #### No name in your volumes’ lists of persons matches “\(…)”.
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.note(on:for:) | lines: 639–640 | key: search.personref.matches.none -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.note(on:for:) | lines: 686–687 | key: search.personref.matches.none -->
 
 No name in your volumes’ lists of persons matches “\(name)”.
 
@@ -3562,7 +3562,7 @@ No name in your volumes’ lists of persons matches “\(name)”.
 <!-- END SOURCE: search.personref.matches.none -->
 
 #### People appear here once the app finishes indexing your…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.findPeople | lines: 593–594 | key: search.personref.matches.notYet -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.findPeople | lines: 640–641 | key: search.personref.matches.notYet -->
 
 People appear here once the app finishes indexing your volumes.
 
@@ -3580,7 +3580,7 @@ One of \(CountCopy.people(people))
 <!-- END SOURCE: search.narrowing.person.oneOf -->
 
 #### This search was saved with a filter that can’t tell…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.choiceNote | lines: 631–632 | key: search.personref.choose -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.choiceNote | lines: 678–679 | key: search.personref.choose -->
 
 This search was saved with a filter that can’t tell \(CountCopy.people(vm.peopleToChooseFrom.count)) apart. Choose the one you meant, and the search finds every document that mentions them. The app updates your saved search with your choice.
 
@@ -3589,7 +3589,7 @@ This search was saved with a filter that can’t tell \(CountCopy.people(vm.peop
 <!-- END SOURCE: search.personref.choose -->
 
 #### The app updated your saved search with the person you chose.…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.choiceNote | lines: 627–628 | key: search.personref.chosen -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.choiceNote | lines: 674–675 | key: search.personref.chosen -->
 
 The app updated your saved search with the person you chose. If you meant someone else, choose them from this list.
 
@@ -3607,21 +3607,21 @@ One person
 <!-- END SOURCE: search.narrowing.person -->
 
 #### Tooltip — How to read these results. The concordance covers %@; the…
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchToolbar | lines: 1176–1177 | key: search.reading.help %@ | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchToolbar | lines: 1181–1182 | key: search.reading.help %@ | shared: macOS only -->
 
 How to read these results. The concordance covers %@; the others cover the whole retained set.
 
 <!-- END SOURCE: search.reading.help %@ -->
 
 #### Tooltip — Open advanced filters — date range, volume scope, document…
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.advancedFiltersButton | lines: 1674–1675 | key: search.filter.advanced.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.advancedFiltersButton | lines: 1679–1680 | key: search.filter.advanced.help | shared: macOS only -->
 
 Open advanced filters — date range, volume scope, document type, person, search scope. Changes apply immediately.
 
 <!-- END SOURCE: search.filter.advanced.help -->
 
 #### This breakdown stops at \(…) of its \(…) rows.
-<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | FacetPanelCopy.stoppedAt(_:locale:) | lines: 900–903 | keys: facets.bound.one, facets.bound.many -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | FacetPanelCopy.stoppedAt(_:locale:) | lines: 940–943 | keys: facets.bound.one, facets.bound.many -->
 
 **One:** This breakdown stops at %2$@ of its %1$@ row.
 
@@ -3630,7 +3630,7 @@ Open advanced filters — date range, volume scope, document type, person, searc
 <!-- END SOURCE: facets.bound.one/.many -->
 
 #### Subject data covers \(…) of \(…) matches.
-<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | FacetPanelCopy.subjectsCoverage(_:locale:) | lines: 940–943 | keys: facets.subjects.coverage.one, facets.subjects.coverage.many -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | FacetPanelCopy.subjectsCoverage(_:locale:) | lines: 980–983 | keys: facets.subjects.coverage.one, facets.subjects.coverage.many -->
 
 **One:** Subject data covers %2$@ of %1$@ match.
 
@@ -3651,7 +3651,7 @@ Detected topics from the Office of the Historian, matched by name — not the vo
 <!-- END SOURCE: facets.subjects.provenance -->
 
 #### Ranks the collections behind all %lld volumes these matches…
-<!-- SOURCE: FRUSExplorer/Search/FacetPanelView.swift | FacetPanelView.archivalProfileButton | lines: 1321–1324 | keys: facets.provenance.openProfile.detail.one, facets.provenance.openProfile.detail.many -->
+<!-- SOURCE: FRUSExplorer/Search/FacetPanelView.swift | FacetPanelView.archivalProfileButton | lines: 1333–1336 | keys: facets.provenance.openProfile.detail.one, facets.provenance.openProfile.detail.many -->
 
 **One:** Ranks the collections behind the %@ volume these matches sit in — whole volumes, not the matches themselves.
 
@@ -3669,7 +3669,7 @@ Detected topics from the Office of the Historian, matched by name — not the vo
 <!-- END SOURCE: search.empty.severalEmpty -->
 
 #### History limits results to the 1 document you’ve collected…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 397–398 | key: search.projectscope.footer.history.one -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 420–421 | key: search.projectscope.footer.history.one -->
 
 History limits results to the 1 document you’ve collected, annotated, or opened in this project.
 
@@ -3677,7 +3677,7 @@ History limits results to the 1 document you’ve collected, annotated, or opene
 
 #### Filters — Result Preview’s footer
 
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.resultPreviewSection | lines: 311–312 | key: search.filter.resultPreview.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.resultPreviewSection | lines: 334–335 | key: search.filter.resultPreview.footer | shared: iOS+macOS (single edit point) -->
 
 How many lines of a document’s text each result on this screen shows.
 
@@ -3685,7 +3685,7 @@ How many lines of a document’s text each result on this screen shows.
 
 #### Filters and Add Documents — the preview length’s name
 
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3163–3163 | key: search.snippet.override.label | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3187–3187 | key: search.snippet.override.label | shared: iOS+macOS (single edit point) -->
 
 Preview length
 
@@ -3693,42 +3693,60 @@ Preview length
 
 #### Filters and Add Documents — the preview length’s first choice
 
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3165–3166 | key: search.snippet.override.followGlobal | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3189–3190 | key: search.snippet.override.followGlobal | shared: iOS+macOS (single edit point) -->
 
 Same as Settings
 
 <!-- END SOURCE: search.snippet.override.followGlobal -->
 
 #### History limits results to the \(…) documents you’ve…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 399–400 | key: search.projectscope.footer.history.other -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 422–423 | key: search.projectscope.footer.history.other -->
 
 History limits results to the %@ documents you’ve collected, annotated, or opened in this project.
 
 <!-- END SOURCE: search.projectscope.footer.history.other -->
 
 #### Choose History to search only what you’ve engaged, or Focus…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 423–424 | key: search.projectscope.footer.off -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 446–447 | key: search.projectscope.footer.off -->
 
 Choose History to search only what you’ve engaged, or Focus to discover across the volumes your project’s subjects define.
 
 <!-- END SOURCE: search.projectscope.footer.off -->
 
-#### Documents without a parseable date are excluded. Documents…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.dateRangeSection | lines: 458–459 | key: search.daterange.help -->
+#### Footer — Documents only leaves out editorial notes and…
+<!-- SOURCE: FRUSExplorer/Search/SearchModels.swift | DocumentTypeFilter.documentsOnlyNote | key: search.doctype.documents.note -->
 
-Documents without a parseable date are excluded. Documents with only a year or month in their dateline are treated as January 1 of that period and may appear as false positives near range boundaries.
+Documents only leaves out editorial notes and the front matter that a volume’s editors wrote, such as its preface.
 
-<!-- END SOURCE: search.daterange.help -->
+*Under the three document types in Filters, in a Keywords search. A Meaning search never finds front matter, so the line isn't there.*
+
+<!-- END SOURCE: search.doctype.documents.note -->
+
+#### Tooltip — Change this filter’s value. Documents only leaves out…
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.editorHelpText(for:) | key: search.token.editor.documentsOnly.help | shared: macOS only -->
+
+Change this filter’s value. Documents only leaves out editorial notes and the front matter that a volume’s editors wrote, such as its preface.
+
+*On the Type filter over the results, while it is Documents only. The three choices in its menu have no tooltips: a Mac shows none on a menu's items.*
+
+<!-- END SOURCE: search.token.editor.documentsOnly.help -->
+
+#### Documents with no date the app can read are left out. One…
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.dateRangeNote | lines: 454–455 | key: search.daterange.help.v2 -->
+
+Documents with no date the app can read are left out. One dated to a span is found when any of its days is in your range. Most editorial notes have a span, often all the years their volume covers.
+
+<!-- END SOURCE: search.daterange.help.v2 -->
 
 #### Counts are how many of your closest matches carry that tag.
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.countFooterText | lines: 714–715 | key: search.usertags.countFooter.meaning -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.countFooterText | lines: 761–762 | key: search.usertags.countFooter.meaning -->
 
 Counts are how many of your closest matches carry that tag.
 
 <!-- END SOURCE: search.usertags.countFooter.meaning -->
 
 #### My Volume Scopes — \(…) saved
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.customScopeSection | lines: 858–859 | key: search.scope.custom.saved -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.customScopeSection | lines: 905–906 | key: search.scope.custom.saved -->
 
 \(customScopes.count.formatted()) saved
 
@@ -3737,14 +3755,14 @@ Counts are how many of your closest matches carry that tag.
 <!-- END SOURCE: search.scope.custom.saved -->
 
 #### Footer — Applying a scope fills the volume picker with its indexed…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.customScopeSection | lines: 861–862 | key: search.scope.custom.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.customScopeSection | lines: 908–909 | key: search.scope.custom.footer -->
 
 Applying a scope fills the volume picker with its indexed members. Manage scopes in Settings.
 
 <!-- END SOURCE: search.scope.custom.footer -->
 
 #### Subseries and volumes combine: results include every…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.volumeScopeFooter | lines: 1188–1189 | key: search.scope.volume.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.volumeScopeFooter | lines: 1235–1236 | key: search.scope.volume.footer -->
 
 Subseries and volumes combine: results include every document in the chosen subseries plus any individually chosen volumes. Only indexed volumes are listed.
 

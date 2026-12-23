@@ -2430,7 +2430,7 @@ xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
 
 **`FilterVolumeListTests` (2026-10-15, in `MeaningResultsSeamTests.swift`) runs on any iPhone or iPad, and nothing skips.** It guards Search's Filters volume list (`SearchViewModel.availableVolumes`), which gates My Working Corpora, My Volume Scopes, By Subject and Limit to Volumes, and which Search read only when the tab appeared until 2026-10-15 (the `MeaningResultsSeamTests` entry above has the finding). The defect needs a volume indexed after the Search tab first appears. `MeaningResultsSeamTests` meets that only where the window opens on Search and boot's read of the index loses the race; this suite makes it certain with two of `UITestBrowseSeams`' seams. `FRUS_UI_TEST_COLD_SEEDED_VOLUME` un-indexes the fixture at launch, and `FRUS_UI_TEST_FINISH_SEEDED_DOWNLOAD_ON_SIGNAL` finishes its download when the test, on Search, posts the signal; the app's own post-download closure then indexes it, as after any download. The test reads Filters ▸ Limit to Volumes ▸ Volumes before the signal, for the premise (the fixture's row, "Kennedy-Khrushchev", is not there), and again once a keyword search for the fixture's phrase lists its documents (the row is there). A simulator that holds other indexed volumes draws Volumes from the start, so the test looks for the fixture's own row; where none is indexed, the Person header with no Volumes row above it is the answer.
 
-Measured on 2026-10-15 under iOS 27.0. **On the code before the fix it failed at its last assertion on both devices**, with the volume indexed and its documents listed: iPhone 17 (`80CF0F18…`, 84 s), whose app logged the list at 0 volumes after the index had marked the fixture, and iPad Pro 13-inch (M5) (`9AB3A0C9…`, 114 s), whose list stayed at the two other volumes it holds. **With the fix: iPhone 17, 1 test, 1 passed (103 s); iPad Pro 13-inch (M5), 1 test, 1 passed (107 s).**
+Measured on 2026-10-15 under iOS 27.0. **On the code before the fix it failed at its last assertion on both devices**, with the volume indexed and its documents listed: iPhone 17 (`80CF0F18…`, 84 s), whose app logged the list at 0 volumes after the index had marked the fixture, and iPad Pro 13-inch (M5) (`9AB3A0C9…`, 114 s), whose list stayed at the two other volumes it holds. **With the fix: iPhone 17, 1 test, 1 passed (103 s); iPad Pro 13-inch (M5), 1 test, 1 passed (107 s).** Measured again on 2026-12-23, with Document Type a menu on the iPhone (row L170, at `4b27ee12b`): iPhone 17 under iOS 27.0, 1 passed (27 s); iPad Pro 13-inch (M5) (`6F46E6FA…`) under 27.2, 1 passed (26 s).
 ```bash
 xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
@@ -2445,9 +2445,12 @@ fixture is the spoken-row volume (`FRUS_UI_TEST_SEED_SPOKEN_VOLUME`, which `Sear
 describes): a keyword search for "xylograph" lists three rows, its document, its editorial note and its preface. Each
 test chooses Filters ▸ Document Type ▸ Editorial notes only and closes the sheet, by Done in two tests and in one by a
 drag from its navigation bar to the window's foot, and requires "1 result" and the note's row alone. The second test
-then chooses Clear and Done, and requires "3 results" and all three rows. **The Document Type section is below the
-sheet's fold on both devices.** So the test first raises the sheet to its full height by a drag on its own navigation
-bar, then swipes the app up until the segment is hittable. Two ways failed on the iPad Pro 13-inch, each at "offers no
+then chooses Clear and Done, and requires "3 results" and all three rows. **Document Type is a menu on the iPhone and three
+segments on the iPad** (row L170, the owner's answer 860), and a test fails where the device shows the other. (At the
+accessibility text sizes the iPhone lists the three names, which these tests don't reach.) On the
+iPhone it requires the row to read *Document type, Editorial notes only* once that is chosen. **The Document Type section
+is below the sheet's fold on both devices.** So the test first raises the sheet to its full height by a drag on its own
+navigation bar, then swipes the app up until the control is hittable. Two ways failed on the iPad Pro 13-inch, each at "offers no
 Editorial notes only segment after 8 swipes". A drag from just below the sheet's bar moved nothing in all three tests,
 probably because it began on the Limit by date switch. A swipe at the app's centre, which landed at the medium sheet's
 top edge, moved nothing in two of three; the recording shows eight swipes and a sheet that never moved.
@@ -2457,6 +2460,8 @@ Measured on 2026-11-15 under iOS 27.0, each device alone under the heavy-job loc
 (479 s)**. **The control** (the sheet's `onDismiss` taken out, iPhone 17): 3 tests, 3 failed, each at its first count
 after the sheet closed ("the results header does not read “1 result”: the list was not searched again under the filters
 the chips describe").
+Measured again on 2026-12-23, with Document Type a menu on the iPhone (row L170, at `4b27ee12b`): **iPhone 17 (`80CF0F18`)
+under iOS 27.0: 3 tests, 3 passed (98 s)**; **iPad Pro 13-inch (M5) (`6F46E6FA`) under 27.2: 3 tests, 3 passed (117 s)**.
 ```bash
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.0" \
@@ -2486,13 +2491,18 @@ Measured on 2026-11-27 under iOS 27.0, each device alone under the heavy-job loc
 passed (95 and 35 s)**; **iPad Pro 13-inch (M5) (`9AB3A0C9`): each test alone on a fresh boot, 1 passed and 1 passed (73 and
 112 s)**. **The control** (the hand-off's read, the search's two days and the chip put back in GMT, as before the fix,
 iPhone 17): 2 tests, 2 failed, the first at From showing Sep 30, 1962 and the second at From showing Sep 5, 1962 under the
-chip *1962-09-06 to 1962-10-31*: a pick keeps the time of day of the date the picker held, there 20:00 EDT, which is the
-next day in GMT. **On the iPad, run each test alone on a fresh boot.** In one run of both on one boot the first passed, and
+chip *1962-09-06 to 1962-10-31* (the chip has named its days in words since row L170): a pick keeps the time of day of the
+date the picker held, there 20:00 EDT, which is the next day in GMT. **On the iPad, run each test alone on a fresh boot.** In one run of both on one boot the first passed, and
 then `backboardd` aborted in Metal as the second launched the app (`-[MTLTextureDescriptorInternal validateWithDevice:]`
 under `CA::OGL::FlattenNode::retain_surface`, #1620's frames), and the test "crashed with signal kill". Each alone, booted
 afresh with the app removed, passed. **On the iPhone, leave the app installed.** With the app removed, its first launch
 indexed the spoken-row volume and opened the while-indexing guide over Search, and the first test failed at "Filters did
-not open"; with the app left installed both passed.
+not open"; with the app left installed both passed. **On the iPad, leave it installed too** (row L170, 2026-12-23): under
+iOS 27.2 the guide came up there as well, the test's tap on Filters closed it, and both tests failed in the same words.
+
+Measured again on 2026-12-23, with the chip's days in words (row L170), the app left installed: **iPhone 17 (`80CF0F18`)
+under iOS 27.0 at `f668cf8e9`: 2 tests, 2 passed (13 and 20 s)**; **iPad Pro 13-inch (M5) (`6F46E6FA`) under 27.2 at
+`2db32df83`, each alone on a fresh boot: 1 passed and 1 passed (22 and 38 s)**.
 ```bash
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
@@ -2508,7 +2518,9 @@ compact pickers are set a month at a time through their calendars and the manife
 iPhone Chronology is a sheet over Browse, on an iPad a window. The mark that the range loaded is the range bar's *Search in
 this range*, which is in the tree at every text size, where the list's first row is not at the largest.
 - *The hand-offs.* `testSearchInThisRangeHandsSearchTheDaysTheScreenShows` runs the app in Tokyo's zone (`TZ=Asia/Tokyo`)
-  and requires Search's *Narrowed by* chip, *Remove the 1962-01-01 to 1962-03-31 filter*, after *Search in this range*.
+  and requires Search's *Narrowed by* chip, *Remove the Jan 1, 1962 – Mar 31, 1962 filter*, after *Search in this
+  range*. (The chip has named its days in words since row L170; the control below read it as it was, with the days as
+  they are stored. `SearchDateChip`, in the same file, finds it for this class and for `FilterDateRangeHandOffTests`.)
   `testSearchInThisRangeNamesTheLoadedRangeAfterThePickersMove` runs it in New York's, moves From to the 5th through its
   calendar without Show (L57's route: a tap fixed at the picker's place closes the calendar), and requires the same chip.
 - *What is on screen after a hand-off* (L148). `testSearchInThisRangeBringsTheMainWindowToTheFront` and
@@ -2565,7 +2577,10 @@ passed alone after); **under 27.0, 3 passed** (Tokyo 99 s, the pickers 133 s, AX
 (`80CF0F18`) under 27.0 at `4629f655`, the class in one run: 4 passed** (Tokyo 21 s, the pickers 25 s, the main
 window 31 s, the word cloud 21 s); **iPad Pro 13-inch (M5) (`6F46E6FA`) under 27.2 at `bde61eb0`, each alone on a
 fresh boot with the app uninstalled first: 4 passed** (Tokyo 59 s, the pickers 54 s, the main window 49 s, the word
-cloud 45 s).
+cloud 45 s). And on 2026-12-23, with the chip's days in words (row L170): **iPhone 17 (`80CF0F18`) under 27.0 at `f668cf8e9`,
+the class in one run: 4 passed** (Tokyo 23 s, the pickers 30 s, the main window 25 s, the word cloud 36 s); **iPad Pro
+13-inch (M5) (`6F46E6FA`) under 27.2 at `4b27ee12b`, each alone on a fresh boot with the app uninstalled first: 4
+passed** (Tokyo 40 s, the pickers 52 s, the main window 40 s, the word cloud 44 s).
 ```bash
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \

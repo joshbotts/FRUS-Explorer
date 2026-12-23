@@ -14,7 +14,16 @@ import SwiftUI
 /// tester can read it, copy it, or export it to send to the developer — complementing the
 /// server-side CloudKit Console logs. Everything shown is on the redaction allow-list: event
 /// types, timing, and error codes only — never record identifiers, account identity, or content.
+///
+/// Version history:
+///   1.0 — #188-C.1: initial implementation
+///   1.1 — L170 (the owner's answer 860): the grouped style on the Mac too, so the page has the margins of the ones beside it in
+///         Data & Recovery. Without it the words and the buttons touched the sheet's edge, and the log's last line was cut
 struct SyncDiagnosticsView: View {
+
+    /// How tall the box that the log scrolls in may be. The Mac's status bar shows this page in a popover, and gives it less, so
+    /// that the two buttons under it are in sight there too.
+    var logHeight: CGFloat = 340
 
     /// The human-readable log dump (env header + one line per event).
     @State private var text = ""
@@ -44,7 +53,7 @@ struct SyncDiagnosticsView: View {
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .frame(maxHeight: 340)
+                    .frame(maxHeight: logHeight)
                 }
             }
 
@@ -79,6 +88,7 @@ struct SyncDiagnosticsView: View {
                 .disabled(!hasEntries)
             }
         }
+        .formStyle(.grouped)
         .navigationTitle(String(localized: "settings.syncDiag.title", defaultValue: "Sync Log"))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)

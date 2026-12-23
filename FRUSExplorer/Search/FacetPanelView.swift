@@ -428,6 +428,8 @@ final class FacetPanelController {
             volumes: section == .volumes ? new.volumes : base.volumes,
             people: section == .people ? new.people : base.people,
             documentTypes: section == .documentType ? new.documentTypes : base.documentTypes,
+            editorsFrontMatterCount: section == .documentType
+                ? new.editorsFrontMatterCount : base.editorsFrontMatterCount,
             provenance: section == .provenance ? new.provenance : base.provenance,
             provenanceCoverage: section == .provenance
                 ? new.provenanceCoverage : base.provenanceCoverage,
@@ -466,6 +468,8 @@ final class FacetPanelController {
 ///         verb or pronoun a count governs agrees with it (the owner's answer 668), and "all" gives way at one
 ///   1.9 — 2026-12-21 (row L169, the owner's answer 728): Checklist Mode's note takes no count, so the panel no longer
 ///         takes `displayedCount`
+///   1.10 — 2026-12-22 (row L170, the owner's answers 822 and 832): a line under Document type counts the front matter that the
+///         volumes' editors wrote, which is in neither row
 struct FacetPanelView: View {
 
     /// The panel's state.
@@ -851,9 +855,11 @@ struct FacetPanelView: View {
                 }
             } else if let facets = controller.facets {
                 let buckets = rows(for: kind, in: facets)
+                // The matches in neither of Document type's rows (the owner's answer 822).
+                let inNoRow = kind == .documentType ? FacetPanelCopy.editorsFrontMatter(facets) : nil
                 if buckets.isEmpty {
-                    Text(String(localized: "facets.none",
-                                defaultValue: "Nothing to break down here."))
+                    Text(inNoRow ?? String(localized: "facets.none",
+                                           defaultValue: "Nothing to break down here."))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 } else {
@@ -877,6 +883,12 @@ struct FacetPanelView: View {
                         // Reported, not dropped: otherwise the bars sum to less than the
                         // match with nothing explaining the gap.
                         Text(FacetPanelCopy.undated(facets.undatedCount))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    if let inNoRow {
+                        // Reported for the same reason: the two rows add up to less than the match.
+                        Text(inNoRow)
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
