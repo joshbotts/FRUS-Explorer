@@ -93,6 +93,8 @@ import XCTest
 ///         narrower than the screen now closes before the main window comes forward; `tearDown` closes a document's own
 ///         window by its scene, which each case that opens one reads from the app switcher first, where it took the card
 ///         at one end of the switcher's list
+///   1.9 — L166 (#2320): launches with the Research rail open, which the rail cases open their tools from, where it
+///         took the setting an earlier suite left stored
 @MainActor
 final class AuxWindowCloseTests: XCTestCase {
 
@@ -139,7 +141,9 @@ final class AuxWindowCloseTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         app = XCUIApplication()
         app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
-        app.launchArguments = UITestLaunch.arguments()
+        // The rail cases need the Research rail. Its setting is stored, so a suite that closed it would leave it
+        // closed for this one (#2320).
+        app.launchArguments = UITestLaunch.arguments() + ["-frus.document.researchPanel.visible", "YES"]
     }
 
     override func tearDown() async throws {

@@ -9992,3 +9992,33 @@ Row L171 of the plan of record from 2026-12-12, built from `v2` at `73aec70f` (#
 **Found.** Four documents lose their classification chip with their mark, since the index keeps a marking on its source note's row (33 in all have none for that reason). The label table names only the countries that source notes' files cite. Nineteen files stand under two records at one archive, since volumes print their names with a comma, a colon, a hyphen or none, and one of them is drawn twice under one label in two collection networks. A version of `DocumentNoteExtractor` that takes no volume had to become internal, or a caller could have missed answer 795. And one for the next index row: comparing a collection's name with what the notes store, letter for letter, broke when the names were cleaned, and only a count of what each page finds showed it.
 
 **Records.** The plan: the row's record, decisions 1253 to 1280, and L164's Merged line. The generators' runbook: ten entries. The kit's runbook. EditableContent: 8 texts re-keyed, 3 blocks added, 70 ranges and the Amendment-Log's bullet. Three proofs. The web edition's note, on the pull request.
+
+## Session 2026-12-22 — L166, three timing faults in the tests: a test that emptied a map every suite shares, one that measured a screen while it moved, and two settings that belonged to the whole process (#2320)
+
+Row L166 of the plan of record from 2026-12-12 (decision 1131), built from `v2` at `73aec70fb` (#2325) on `claude/l166-test-timing`, in a session and worktree of its own. L147, L152 and L156 had each found one of the three. The orchestrator added two of the same kind, and two items that L161 had found. No index version, no stored property, and nothing a reader sees.
+
+**What was wrong.** Swift Testing runs suites side by side in one process, and the main actor keeps two of them from running at once but not from taking turns.
+- **`bundledMapLoads`** emptied the loaded semantic map and loaded it again. Any suite that looked in between found none. Two tests did the same to the semantic vectors.
+- **The Collocates test** asked for the mode picker's place up to five times, on a screen that kept changing between two. One line of its output held places from two moments.
+- **`AppState`'s two indexing settings** were the process's. One test set the settle to an hour, and a queue in another suite that settled then would have stood for that hour.
+- **The citation style's two tests** each wrote and removed the same key in the app's own settings.
+- **`TwoPaneDocumentTests` and `AuxWindowCloseTests`** need the Research rail, and took whatever an earlier suite had left stored.
+- **The color picker's test** in `RichTextRestingCapTests` asked for the picker once and waited 15 seconds. iOS gives the picker's own process three seconds to start and then drops it, and after that no wait is long enough. On a boot's first run it can take longer, and the test has failed there now and then since October.
+
+**The fix.**
+- **The loaders** load again and keep what they hold until the new load succeeds. The hook for it waits until no load is in flight, since two suites use each. The three resets that emptied a loader are gone.
+- **The Collocates test** reads one snapshot after another until twenty in a row agree, and uses that one throughout. Ten changes of place first are a failure of their own.
+- **The two settings** are each `AppState`'s, at 2 and 15 seconds as before.
+- **The citation style** can be read and written in defaults the caller passes.
+- **The rail** is pinned open by a launch argument.
+- **The color picker's test** asks again, up to five times.
+
+**The defects, shown first** (decision 183), by builds with throwaway switches that put each one back: the plan's record has the table, and the test that guards each one failed. The citation style's two tests have no guard. As they were, run side by side, they read a wrong style in nearly half of 2,000 tries.
+
+**Found out on the way.** The 44 points were the app's, not the test's. The tab shell's banner, 356 points tall at the largest text size, kept being squeezed and growing back, and L152's cap on its text is what stopped it: with the cap out, the screen changed place 45 times in 60 snapshots, and with it none. The runbook had given one run's printed line as another's.
+
+**Checks:** the plan's record. The landing set, at `6d5b71864` over L171's tested head: the unit target, 9,884 tests in 1,252 suites with 17 skipped, one test more than L171's run; `swift test`, 6,327 tests in 752 suites; the Mac build; and the hygiene checks. Nothing failed.
+
+**Records.** The plan: the row's record, decisions 1281 to 1289, L171's Merged line, and a sentence of L164's record corrected. The UI runbook: the Collocates test's entry, `AuxWindowCloseTests`' and `RailAtCompactWidthTests`'.
+
+**Of the same kind, listed and left; found, and left;** and **not run:** the plan's record.

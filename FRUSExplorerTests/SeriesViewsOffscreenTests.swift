@@ -933,7 +933,7 @@ struct SeriesMapChoiceTests {
         // The map first, and the vectors with it, so that the load below reads the map at once.
         await BundledSemanticMap.prepare()
         try #require(BundledSemanticMap.index != nil, "the bundled map did not load")
-        BundledSemanticMap.reloadForTesting()
+        await BundledSemanticMap.reloadForTesting()
         let before = BundledSemanticMap.loadsFinishedForTesting
         // All four are queued on the main actor before this test first waits, so the last three ask while the first
         // one's load is under way.
