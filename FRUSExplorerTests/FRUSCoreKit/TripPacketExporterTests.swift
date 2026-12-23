@@ -1080,7 +1080,7 @@ struct TripPacketExporterTests {
         let inquiry = text.components(separatedBy: "## Advance inquiry")[1]
             .components(separatedBy: "## What this packet covers")[0]
         #expect(inquiry.contains("RG 59 · Entry A1 558 · Records of the Policy Planning Staff, "
-                                 + "1947-1953 · NAID 555 · 1947-1953"), """
+                                 + "1947-1953 · NAID 555\n"), """
             The effective-inquiry spec asks records be identified by RG + entry + series \
             title, with NAID links — the fields the builder used to compute and discard.
             """)
@@ -1834,7 +1834,7 @@ struct TripPacketExporterTests {
                                     dividedLots: [["Restricted - Partly", "Unrestricted"], ["Unrestricted", "Unrestricted"]], withoutNote: 2)
         let whole = "Of the 5 series that FRUS Explorer matched to this plan's source notes, 3 are restricted or have no recorded access status."
         // None excluded: the block opens on its counts, as before.
-        #expect(Self.coverage(model, excluding: []) == Self.coverage(model))
+        #expect(Self.coverage(model, excluding: []) == TripPacketExporter(model: model, projectName: "P").coverageReport)
         #expect(Self.coverage(model).contains(whole) && !Self.coverage(model).contains("leaves out the"))
 
         let one = Self.coverage(model, excluding: ["lot|60D0"])

@@ -2282,7 +2282,7 @@ struct SourceExplorerEvaluationTests {
         let label = CentralFilesSerialLabel(homes: homes)
         #expect(label == .despatch)
         #expect(label.title(serial: "74") == "Despatch No. 74")
-        #expect(label.caption.contains("post’s own serial"))
+        #expect(label.caption.contains("post’s own number"))
     }
 
     @Test("A note leads to a neutral No.")

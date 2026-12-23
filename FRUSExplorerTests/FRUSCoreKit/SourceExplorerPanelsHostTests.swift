@@ -60,14 +60,15 @@ struct SourceExplorerPanelsHostTests {
         #expect(periods.flatMap(\.filingManuals).allSatisfy { $0.url.host == "www.archives.gov" })
     }
 
-    @Test("Archival Neighbors: a lot's basis names the lot, and a note with no parse matches nothing")
+    @Test("Archival Neighbors: a lot's basis names the lot, and a document with no note, or a note with no parse, matches nothing")
     func archivalNeighbors() throws {
         let note = "Department of State, Conference Files: Lot 60 D 224, CF 1626."
         let basis = try #require(SourceExplorerPanels.archivalNeighborBasis(
             for: SourceNoteParser().parse(note), note: note, documentYear: nil, documentDay: nil))
         #expect(basis.hasPrefix("Same lot file — "), "\(basis)")
         #expect(basis.contains("60"), "\(basis)")
-        #expect(SourceExplorerPanels.relatedEmptyState(for: nil, note: "") == .unmatched)
+        #expect(SourceExplorerPanels.relatedEmptyState(for: nil, note: "") == .noSourceNote)
+        #expect(SourceExplorerPanels.relatedEmptyState(for: nil, note: "Not printed.") == .unmatched)
         #expect(SourceExplorerPanels.relatedMatchKey(for: nil, note: "") == nil)
         #expect(SourceExplorerPanels.archivalNeighborBasis(for: nil, note: "", documentYear: nil, documentDay: nil) == nil)
     }

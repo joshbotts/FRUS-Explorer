@@ -503,9 +503,10 @@ struct CentralFilesDatelineTests {
         #expect(try answers(for: dayton) == [line(.despatches, .high, dayton.geoKey, dayton.roll)])
         #expect(try homes(of: dayton).first?.classification.rationale
                 == "From William L. Dayton, U.S. Envoy Extraordinary and Minister Plenipotentiary to France (1861–1864), to the Department of State: a despatch.")
+        // Volume 28. Volume 27, whose title misprints its last day as `May 1S, 1861`, was offered beside it until row L175.
         let corwin = Letter("frus1865p3 d520", "Mr. Corwin to Mr. Seward",
                "Mexico, June 29, 1861.",
-               ["Correspondence.", "Mexico.", "Correspondence with French legation."], "mexico", "189112633")
+               ["Correspondence.", "Mexico.", "Correspondence with French legation."], "mexico", "189113067")
         #expect(try answers(for: corwin) == [line(.despatches, .high, corwin.geoKey, corwin.roll)])
         let unnamed = Letter("frus1865p3 d586", "The United States Minister in Paris to the Minister of Foreign Affairs.",
                "Paris, September 12, 1865.",
