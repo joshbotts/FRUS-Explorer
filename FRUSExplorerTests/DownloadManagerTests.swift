@@ -653,6 +653,38 @@ struct DownloadManagerTests {
                 "the vectors figure counts the excluded tree once, on its own")
     }
 
+    /// The whole report, over a tree laid out as the app's is. Until L174 (the owner's answer 801) the search model's 310 MB
+    /// were counted in the index, which seemed to grow by them when a reader downloaded it.
+    @Test("The storage report counts the search model apart from the index, and each file once")
+    func storageReportCountsTheModelApart() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("report-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        func write(_ bytes: Int, _ path: String) throws {
+            let url = dir.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(count: bytes).write(to: url)
+        }
+        try write(1_000, "frus.db")
+        try write(100, "frus.db-wal")
+        try write(700, "Volumes/frus1900.xml")
+        try write(300, "SemanticVectors/frus1900.vec")
+        try write(5_000, "SemanticModel/embeddinggemma-2.gguf")
+        let dm = DownloadManager(volumesDirectory: dir.appendingPathComponent("Volumes", isDirectory: true),
+                                 concurrencyLimit: 1, downloadTask: makeMockDownloadTask(), onStateChanged: { _ in })
+        let report = try await dm.storageReport(indexDirectory: dir)
+        #expect(report.totalIndexBytes == 1_100)
+        #expect(report.totalModelBytes == 5_000)
+        #expect(report.totalVectorBytes == 300)
+        #expect(report.totalVolumesBytes == 700)
+        #expect(report.grandTotalBytes == DownloadManager.directorySize(at: dir), "every file once")
+        let bar = StorageUsageBreakdown.make(
+            volumeBytes: report.totalVolumesBytes, indexBytes: report.totalIndexBytes, summaryBytes: 0,
+            vectorBytes: report.totalVectorBytes, figureBytes: report.totalFigureBytes, modelBytes: report.totalModelBytes)
+        #expect(bar.segments.map(\.label) == ["Volumes", "Index", "Match Files", "Search Model"])
+        #expect(bar.segments.map(\.bytes) == [700, 1_100, 300, 5_000])
+    }
+
     /// #926 item 3: the missing-XML guard used to return before the teardown callback,
     /// so any path that removed the file first left the volume's semantic shard and
     /// index rows behind. Teardown must not depend on which artifact vanished first.
@@ -1597,7 +1629,7 @@ struct FigureStorageDisplayTests {
                                        figureBytes: 25_443_143)
         model.report = StorageReport(totalVolumesBytes: entry.volumeFileBytes, totalIndexBytes: 0,
                                      totalSummariesBytes: 0, totalVectorBytes: 0,
-                                     totalFigureBytes: entry.figureBytes, perVolume: [entry])
+                                     totalFigureBytes: entry.figureBytes, totalModelBytes: 0, perVolume: [entry])
         let whole = ByteCountFormatter.string(fromByteCount: 29_443_143, countStyle: .file)
         let xmlAlone = ByteCountFormatter.string(fromByteCount: 4_000_000, countStyle: .file)
         #expect(whole != xmlAlone)
@@ -1610,7 +1642,7 @@ struct FigureStorageDisplayTests {
         let bar = StorageUsageBreakdown.make(volumeBytes: 600, indexBytes: 300, summaryBytes: 0,
                                              vectorBytes: 0, figureBytes: 100)
         #expect(bar.segments.map(\.id) == ["xml", "figures", "index"])
-        #expect(bar.segments.map(\.label) == ["XML", "Figures", "Index"])
+        #expect(bar.segments.map(\.label) == ["Volumes", "Figures", "Index"])
         #expect(bar.segments[1].bytes == 100 && bar.segments[1].share == 0.1)
         #expect(bar.totalBytes == 1_000)
         // A library with no figure images draws no such segment, as before.
@@ -1648,6 +1680,8 @@ struct FigureStorageDisplayTests {
         let arguments = try #require(WindowTargetingTests.balancedBlock(in: source, from: make.lowerBound, open: "(", close: ")"))
         #expect(arguments.contains("figureBytes: report.totalFigureBytes"),
                 "\(file) draws its storage bar without the figure images: \(arguments)")
+        #expect(arguments.contains("modelBytes: report.totalModelBytes"),
+                "\(file) draws its storage bar without the search model, which the hero's total counts (L174): \(arguments)")
         // The inline rows: every byte count formatted from a per-volume entry is the whole volume's.
         let formatted = source.matches(of: /fromByteCount: Int64\(entry\.([A-Za-z]+)\)/).map { String($0.output.1) }
         #expect(formatted == ["totalBytes"], "\(file) sizes a volume's row by \(formatted)")

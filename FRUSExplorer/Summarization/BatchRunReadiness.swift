@@ -27,7 +27,7 @@ enum ScopeType: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .volume:       return String(localized: "bg.summarizer.scope.type.volume",      defaultValue: "Volume")
         case .subseries:    return String(localized: "bg.summarizer.scope.type.subseries",   defaultValue: "Subseries")
-        case .userTag:      return String(localized: "bg.summarizer.scope.type.userTag",     defaultValue: "User Tag")
+        case .userTag:      return String(localized: "bg.summarizer.scope.type.userTag",     defaultValue: "Tag")
         case .savedSearch:  return String(localized: "bg.summarizer.scope.type.savedSearch", defaultValue: "Saved Search")
         case .dateRange:    return String(localized: "bg.summarizer.scope.type.dateRange",   defaultValue: "Date Range")
         case .customScope:  return String(localized: "bg.summarizer.scope.type.customScope", defaultValue: "My Volume Scopes")

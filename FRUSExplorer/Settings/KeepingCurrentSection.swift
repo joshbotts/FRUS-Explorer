@@ -68,7 +68,7 @@ struct KeepingCurrentSection: View {
                     label: String(localized: "settings.hub.corrections.upToDate",
                                   defaultValue: "All downloaded volumes are up to date"),
                     detail: String(localized: "settings.hub.corrections.upToDate.detail",
-                                   defaultValue: "Nothing has changed upstream since you downloaded them."),
+                                   defaultValue: "Your volumes in the app’s catalog match their published copies."),
                     state: .ok
                 )
             }
@@ -120,9 +120,9 @@ struct KeepingCurrentSection: View {
             .disabled(model.isChecking || hasNoVolumes)
             .controlHelp(
                 String(localized: "settings.hub.corrections.a11y",
-                       defaultValue: "Check downloaded volumes for upstream corrections"),
+                       defaultValue: "Check your volumes against the published copies"),
                 detail: String(localized: "settings.hub.corrections.help",
-                               defaultValue: "Compares each downloaded volume against the FRUS repository and lists any that changed since you downloaded them"),
+                               defaultValue: "Compares your volumes with the published copies, and lists any that differ"),
                 systemImage: "arrow.triangle.2.circlepath"
             )
 
@@ -165,7 +165,7 @@ struct KeepingCurrentSection: View {
                                   defaultValue: "Check for Corrections"),
                     systemImage: "arrow.triangle.2.circlepath",
                     detail: String(localized: "settings.hub.corrections.detail",
-                                   defaultValue: "Re-download volumes changed upstream.")
+                                   defaultValue: "Lists your volumes that differ from the published copies.")
                 )
             }
         }

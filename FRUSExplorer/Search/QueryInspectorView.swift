@@ -422,6 +422,36 @@ struct QueryZeroResultView: View {
     }
 }
 
+// MARK: - DeletedTagZeroResultView
+
+/// What a search that found nothing says when it filters by a tag that has been deleted: the reason, and a way to search
+/// without it (L174, the owner's answers 787 and 811).
+///
+/// Shown in place of `QueryZeroResultView`'s two sentences and of a Meaning search's own, on both platforms.
+///
+/// Version history:
+///   1.0 — L174: initial implementation
+struct DeletedTagZeroResultView: View {
+
+    /// How many of the search's tags have been deleted; at least one.
+    let deleted: Int
+    /// Runs the search again without them.
+    let onSearchWithout: () -> Void
+
+    var body: some View {
+        ContentUnavailableView {
+            Label(ZeroResultCopy.title, systemImage: "tag.slash")
+        } description: {
+            Text(DeletedTagCopy.emptyResult(deleted: deleted))
+        } actions: {
+            Button(DeletedTagCopy.searchWithout(deleted: deleted), action: onSearchWithout)
+                .accessibilityIdentifier("search.deletedTag.searchWithout")
+        }
+        // Fills the results area on the Mac, where nothing else in the column grows (`EmptyLibraryNotice`).
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
 // MARK: - EmptyLibraryNotice
 
 /// What a search shows, and the Subseries list filtered to downloaded volumes, while no volume on the device can be

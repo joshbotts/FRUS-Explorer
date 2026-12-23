@@ -153,7 +153,7 @@ struct SettingsTests {
             totalIndexBytes: 100_000,
             totalSummariesBytes: 50_000,
             totalVectorBytes: 0,
-            perVolume: [entry]
+            totalModelBytes: 0, perVolume: [entry]
         )
         #expect(report.grandTotalBytes == 650_000)
         #expect(report.perVolume.first?.volumeFileBytes == 200_000)

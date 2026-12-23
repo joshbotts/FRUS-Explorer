@@ -53,6 +53,8 @@ import SwiftData
 ///          the retired session tables. The "Ongoing" fallback 1.1 added is gone with the defect
 ///          that made it necessary. Bounded page + "Show More", like the History surface.
 ///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.4 — L174 (the owner's answer 789): a session that lasted less than a second, most often one with a single event,
+///          has no length in its line, where it read "0s"
 struct SessionLogView: View {
 
     @Environment(\.modelContext) private var modelContext
@@ -130,9 +132,9 @@ struct SessionLogView: View {
             .buttonStyle(.plain)
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
-                Text(String(format: String(localized: "sessionLog.showing %lld %lld",
-                                           defaultValue: "Showing the most recent %lld of %lld recorded activities."),
-                            Int64(snapshot.loadedActivities), Int64(snapshot.totalActivities)))
+                Text(String(format: String(localized: "sessionLog.showing %@ %@",
+                                           defaultValue: "Showing the most recent %1$@ of %2$@ events."),
+                            snapshot.loadedActivities.formatted(), snapshot.totalActivities.formatted()))
                 Text(String(localized: "sessionLog.oldestPartial",
                             defaultValue: "The oldest session listed may reach further back than the activity loaded."))
             }
@@ -146,6 +148,28 @@ struct SessionLogView: View {
     private func refresh() {
         snapshot = SessionLogSnapshot.fetch(from: modelContext, limit: pageLimit)
     }
+
+    // MARK: - A session's length
+
+    /// How long a session lasted, as its row prints it: "Ongoing" while the next activity would still join it; otherwise
+    /// "12s", "5m" or "1h 5m"; and nothing for one that lasted less than a second, since a single event has no length.
+    ///
+    /// No `endedAt`-is-nil fallback: a derived session always has both bounds.
+    ///
+    /// - Parameters:
+    ///   - session: The session.
+    ///   - now: The reference time; a test passes its own.
+    nonisolated static func length(of session: DerivedResearchSession, asOf now: Date = .now) -> String? {
+        if session.isOngoing(asOf: now) {
+            return String(localized: "sessionLog.ongoing", defaultValue: "Ongoing")
+        }
+        let interval = session.duration
+        guard interval >= 1 else { return nil }
+        if interval < 60 { return "\(Int(interval))s" }
+        if interval < 3_600 { return "\(Int(interval / 60))m" }
+        let minutes = Int(interval.truncatingRemainder(dividingBy: 3_600) / 60)
+        return "\(Int(interval / 3_600))h \(minutes)m"
+    }
 }
 
 // MARK: - SessionRowView
@@ -153,25 +177,6 @@ struct SessionLogView: View {
 private struct SessionRowView: View {
     let session: DerivedResearchSession
     @State private var isExpanded = false
-
-    /// "Ongoing" while the next activity would still join this session; otherwise a duration.
-    ///
-    /// No `endedAt`-is-nil fallback: a derived session always has both bounds.
-    private var durationString: String {
-        if session.isOngoing() {
-            return String(localized: "sessionLog.ongoing", defaultValue: "Ongoing")
-        }
-        let interval = session.duration
-        if interval < 60 {
-            return "\(Int(interval))s"
-        } else if interval < 3_600 {
-            return "\(Int(interval / 60))m"
-        } else {
-            let h = Int(interval / 3_600)
-            let m = Int((interval.truncatingRemainder(dividingBy: 3_600)) / 60)
-            return "\(h)h \(m)m"
-        }
-    }
 
     var body: some View {
         DisclosureGroup(isExpanded: $isExpanded) {
@@ -189,12 +194,14 @@ private struct SessionRowView: View {
                     Text("·")
                         .font(.caption)
                         .foregroundStyle(.tertiary)
-                    Text(durationString)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text("·")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
+                    if let length = SessionLogView.length(of: session) {
+                        Text(length)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text("·")
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
+                    }
                     // Two forms, via the shared helper: the single `%lld events` format
                     // rendered "1 events" for every one-event session, which is most of them.
                     Text(ResearchSessionsSummary.events(session.activityCount))

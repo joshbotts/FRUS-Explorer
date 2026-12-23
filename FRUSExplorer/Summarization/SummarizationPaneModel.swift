@@ -65,6 +65,15 @@ struct PromptSummaryTally: Equatable, Sendable {
     /// Document summaries produced by `promptId`.
     func count(for promptId: UUID) -> Int { byPrompt[promptId] ?? 0 }
 
+    /// What **Generated so far** leaves out, for the footer under it, on both platforms.
+    static func headnoteDraftsNote(_ count: Int) -> String {
+        CountCopy.phrase(count,
+                         one: String(localized: "settings.summarization.headnotes.v2.one",
+                                     defaultValue: "The count above leaves out %@ collection headnote draft."),
+                         many: String(localized: "settings.summarization.headnotes.v2.many",
+                                      defaultValue: "The count above leaves out %@ collection headnote drafts."))
+    }
+
     /// The prompt row's second line.
     ///
     /// A prompt that has produced nothing says so in words rather than "0 summaries generated",
@@ -109,19 +118,23 @@ enum BatchRunReceipt {
         switch state {
         case .idle:
             return String(localized: "settings.summarization.lastRun.none",
-                          defaultValue: "No runs this session")
+                          defaultValue: "None since you opened the app")
         case .running(let tally, _, _):
             if tally.attemptable > 0 {
-                return String(format: String(localized: "settings.summarization.lastRun.running %lld %lld",
-                                             defaultValue: "Running · %lld of %lld"),
-                              Int64(tally.finished), Int64(tally.attemptable))
+                return String(format: String(localized: "settings.summarization.lastRun.running %@ %@",
+                                             defaultValue: "Running · %1$@ of %2$@"),
+                              tally.finished.formatted(), tally.attemptable.formatted())
             }
             return String(localized: "settings.summarization.lastRun.enumerating",
-                          defaultValue: "Running · enumerating")
+                          defaultValue: "Running · finding the documents")
         case .completed(let tally):
             if tally.isEntirelySkipped {
                 return String(localized: "settings.summarization.lastRun.allSkipped",
                               defaultValue: "Nothing to do · all already summarized")
+            }
+            if tally.foundNothing {
+                return String(localized: "settings.summarization.lastRun.noDocuments",
+                              defaultValue: "Nothing to do · no matching documents")
             }
             let docs = CountCopy.phrase(tally.succeeded,
                                         one: String(localized: "settings.summarization.lastRun.doc.one",
@@ -130,17 +143,17 @@ enum BatchRunReceipt {
                                                      defaultValue: "%@ documents"))
             // A run with failures is not "Completed" — the word is the whole point of #560.
             if tally.failed > 0 {
-                return String(format: String(localized: "settings.summarization.lastRun.partial %lld %lld",
-                                             defaultValue: "Finished · %lld summarized, %lld failed"),
-                              Int64(tally.succeeded), Int64(tally.failed))
+                return String(format: String(localized: "settings.summarization.lastRun.partial %@ %@",
+                                             defaultValue: "Finished · %1$@ summarized, %2$@ failed"),
+                              tally.succeeded.formatted(), tally.failed.formatted())
             }
             return String(localized: "settings.summarization.lastRun.completed",
                           defaultValue: "Completed · \(docs)")
         case .cancelled(let tally):
             if tally.succeeded > 0 {
-                return String(format: String(localized: "settings.summarization.lastRun.cancelled.partial %lld",
-                                             defaultValue: "Stopped · %lld summarized"),
-                              Int64(tally.succeeded))
+                return String(format: String(localized: "settings.summarization.lastRun.cancelled.partial %@",
+                                             defaultValue: "Stopped · %@ summarized"),
+                              tally.succeeded.formatted())
             }
             return String(localized: "settings.summarization.lastRun.cancelled",
                           defaultValue: "Canceled")

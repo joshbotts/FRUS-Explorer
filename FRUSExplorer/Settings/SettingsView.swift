@@ -240,7 +240,7 @@ struct SettingsView: View {
             // that it did. Previously this was a hardcoded "check console for details"
             // placeholder with no code visible anywhere in the running app.
             let guidance = String(localized: "settings.icloud.localOnly.detail",
-                                  defaultValue: "iCloud sync is unavailable. Notes, tags, and collections won’t sync across devices. Check that you are signed in to iCloud in Settings and that FRUS Explorer has iCloud access.")
+                                  defaultValue: "The app couldn’t open the research that syncs with iCloud, so it’s keeping a separate set on this device. Your earlier notes and collections don’t show here, and what you add now won’t sync. Update the app if you can, then quit it and open it again. If that doesn’t help, use Export as JSON to save what you’ve added, then choose Fix iCloud Sync, both in Data & Recovery. That clears both sets from this device and downloads what iCloud has, so any earlier work that never reached iCloud is lost.")
             // Computed via an immediately-invoked closure rather than an `if`/`else`
             // directly in this @ViewBuilder body — a plain `if let … else …` whose
             // branches only assign to `detail` makes the result-builder transform try
@@ -269,14 +269,14 @@ struct SettingsView: View {
         case .zoneMissing:
             // A silent failure — never reported by sync events, which is why it outranks them.
             iCloudStatusCell(
-                label: String(localized: "settings.icloud.zoneMissing", defaultValue: "Private Zone Missing"),
+                label: String(localized: "settings.icloud.zoneMissing", defaultValue: "iCloud Copy Missing"),
                 systemImage: "exclamationmark.icloud.fill",
                 color: .red,
-                // "Reset iCloud Sync below" named a control that no longer exists — the
-                // recovery ladder moved into Data & Recovery in S-4b and the rung is called
-                // "Fix iCloud Sync". Both platforms now name the one true path.
+                // It sent the reader to Fix iCloud Sync, which clears this device's copy and downloads
+                // iCloud's: with none there, what may be the only copy (L174, answer 791). The Mac's
+                // chip says the same in its help (`statusBar.sync.zoneMissing.help`).
                 detail: String(localized: "settings.icloud.zoneMissing.detail",
-                               defaultValue: "The iCloud sync zone is missing. Data cannot upload or download until it is recreated. Force-quit and relaunch the app, or use Settings → Data & Recovery → Fix iCloud Sync.")
+                               defaultValue: "The app can’t find your research in iCloud, so nothing syncs. This device may hold the only copy, so first save it with Export as JSON, in Data & Recovery. Then quit the app and open it again. Don’t use Fix iCloud Sync, which would clear this device’s copy.")
             )
 
         case .stopped(let run):
@@ -294,7 +294,7 @@ struct SettingsView: View {
                 label: String(localized: "settings.icloud.error", defaultValue: "Sync Error"),
                 systemImage: "exclamationmark.icloud",
                 color: FRUSTheme.warningText,
-                detail: message
+                detail: SyncFailedCopy.fullDetail(message)
             )
 
         case .syncing:
@@ -319,7 +319,8 @@ struct SettingsView: View {
                     )
                     .labelStyle(.titleAndIcon)   // see `iCloudStatusCell` — not optional
                     .foregroundStyle(.green)
-                    Text(date, style: .relative)
+                    // "2 min, 14 sec ago", which counts up on screen. It read "2 min, 14 sec" until L174.
+                    Text("\(Text(date, style: .relative)) \(String(localized: "settings.icloud.synced.ago", defaultValue: "ago"))")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -352,25 +353,29 @@ struct SettingsView: View {
     /// Enabled) carry the same style for the same reason: their exact construction, probed in the
     /// same `Form`, had the same gap.
     /// `ICloudStatusSummaryTests` fails if a `Label` in this section is added without it.
+    ///
+    /// The detail runs from the left, across the row, under the status it explains. Until L174 it stood beside the name
+    /// and set from the right, which suited a line or two; some of these run to ten on an iPhone.
     private func iCloudStatusCell(
         label: String,
         systemImage: String,
         color: Color,
         detail: String
     ) -> some View {
-        LabeledContent(
-            String(localized: "settings.icloud.status", defaultValue: "Status")
-        ) {
-            VStack(alignment: .trailing, spacing: 2) {
+        VStack(alignment: .leading, spacing: 4) {
+            LabeledContent(
+                String(localized: "settings.icloud.status", defaultValue: "Status")
+            ) {
                 Label(label, systemImage: systemImage)
                     .labelStyle(.titleAndIcon)
                     .foregroundStyle(color)
-                Text(detail)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.trailing)
             }
+            Text(detail)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -442,6 +447,7 @@ struct SideloadCatalogueNoticeRow: View {
 ///   1.2 — S-3b: row → editor; "New Tag…" ends the list; the empty state says where tags come from
 ///   1.3 — #1275: the reader's own order, set here by drag in Reorder mode or by Move to Top / Up /
 ///          Down, and read live so a reorder anywhere re-renders the list
+///   1.4 — L174 (the owner's answer 788): the swipe's Delete asks first, with the words of the tag's own page
 private struct UserTagsView: View {
 
     @Environment(\.modelContext) private var modelContext
@@ -472,6 +478,8 @@ private struct UserTagsView: View {
     @State private var pendingNewTag: UserTag? = nil
     /// How much is attached to each tag, fetched once per appearance rather than per row.
     @State private var counts: ResearchItemCounts = .empty
+    /// The question the swipe's Delete asks, and of which tag (L174).
+    @State private var deleting = RowDeleteQuestion()
 
     var body: some View {
         Form {
@@ -498,15 +506,13 @@ private struct UserTagsView: View {
                         }
                         .buttonStyle(.plain)
                         // Swipes stay as shortcuts — everything they do is also a row in the editor.
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button(role: .destructive) {
-                                UserTagAdmin.deleteCascading(tag, context: modelContext,
-                                                             pipeline: appState?.indexingPipeline)
-                                counts = ResearchItemCounts.fetch(from: modelContext)
-                            } label: {
-                                Label(String(localized: "settings.tags.delete.swipe",
-                                             defaultValue: "Delete"), systemImage: "trash")
-                            }
+                        .swipesToDelete {
+                            deleting.ask(.about(tag, tally: counts.tag(tag.id), in: modelContext), of: tag.id)
+                        }
+                        .asksToDelete(row: tag.id, $deleting) {
+                            UserTagAdmin.deleteCascading(tag, context: modelContext,
+                                                         pipeline: appState?.indexingPipeline)
+                            counts = ResearchItemCounts.fetch(from: modelContext)
                         }
                         .swipeActions(edge: .leading, allowsFullSwipe: false) {
                             Button {
@@ -540,12 +546,13 @@ private struct UserTagsView: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(String(localized: "settings.tags.list.footer.grammar",
-                                defaultValue: "Tags are global — they are not scoped to a project."))
+                                defaultValue: "Your tags work in every project."))
                     Text(String(localized: "settings.tags.list.footer.order",
-                                defaultValue: "This order is also the order of your tags in the note editor, the document tag picker and Search."))
+                                defaultValue: "This order is also the order of your tags in the note editor, the document tag picker, and Search."))
                 }
             }
         }
+        .drawnAnewForVoiceOver()
         #if os(iOS)
         // Edit mode is the LIST's, not a section's: set on the Section it flips the Reorder button
         // while UIKit never enters editing, so no drag handles appear (measured on iPad mini).
@@ -620,6 +627,23 @@ private struct ProjectHomeReadingHost: View {
 }
 #endif
 
+// MARK: - WorkingCorporaRow
+
+/// What the row that opens Working Corpora, under Projects, says of them.
+enum WorkingCorporaRow {
+
+    /// "3 corpora", or "3 corpora · 1 not fully indexed": a corpus with nothing indexed is one of those (L174; until then a
+    /// bare number, and "partly indexed").
+    static func detail(count: Int, notFullyIndexed: Int) -> String {
+        let corpora = CountCopy.phrase(count,
+                                       one: String(localized: "settings.corpora.detail.one", defaultValue: "%@ corpus"),
+                                       many: String(localized: "settings.corpora.detail.many", defaultValue: "%@ corpora"))
+        guard notFullyIndexed > 0 else { return corpora }
+        return corpora + " · " + String(format: String(localized: "settings.corpora.detail.notFullyIndexed %@",
+                                                       defaultValue: "%@ not fully indexed"), notFullyIndexed.formatted())
+    }
+}
+
 // MARK: - ProjectsSettingsView
 
 /// iOS Settings → Research → Projects — the hub for the research trio (S-3b).
@@ -645,6 +669,7 @@ private struct ProjectHomeReadingHost: View {
 ///   1.3 — #1275: the reader's own order, set here by drag in Reorder mode or by Move to Top / Up /
 ///          Down, and shared by the Active Project picker
 ///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.5 — L174 (the owner's answer 788): the swipe's Delete asks first, with the words of the project's own page
 private struct ProjectsSettingsView: View {
 
     @Environment(AppState.self) private var appState
@@ -679,6 +704,8 @@ private struct ProjectsSettingsView: View {
     @State private var showEditor = false
     /// How much is filed under each project, fetched once per appearance rather than per row.
     @State private var counts: ResearchItemCounts = .empty
+    /// The question the swipe's Delete asks, and of which project (L174).
+    @State private var deleting = RowDeleteQuestion()
 
     var body: some View {
         Form {
@@ -714,14 +741,14 @@ private struct ProjectsSettingsView: View {
                 }
             } footer: {
                 Text(String(localized: "settings.projects.active.footer",
-                            defaultValue: "The active project scopes the notes, collections, history, and searches you see. Global Context shows everything."))
+                            defaultValue: "The app files your new notes, collections, Archives Visits, summaries, and history under the active project. Your lists still show everything, whichever project is active. In Global Context, new work belongs to no project."))
             }
 
             // 2. The list itself.
             Section {
                 if projects.isEmpty {
                     Text(String(localized: "settings.projects.empty.where",
-                                defaultValue: "No projects yet. A project keeps one line of research — its notes, collections, history and searches — separate from the rest."))
+                                defaultValue: "No projects yet. A project gathers the notes, collections, Archives Visits, summaries, and history of one line of research."))
                         .foregroundStyle(.secondary)
                         .font(.callout)
                 } else {
@@ -742,15 +769,12 @@ private struct ProjectsSettingsView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button(role: .destructive) {
-                                ProjectAdminService.delete(project, context: modelContext,
-                                                           appState: appState)
-                                counts = ResearchItemCounts.fetch(from: modelContext)
-                            } label: {
-                                Label(String(localized: "settings.projects.delete.swipe",
-                                             defaultValue: "Delete"), systemImage: "trash")
-                            }
+                        .swipesToDelete {
+                            deleting.ask(.project(named: project.name), of: project.id)
+                        }
+                        .asksToDelete(row: project.id, $deleting) {
+                            ProjectAdminService.delete(project, context: modelContext, appState: appState)
+                            counts = ResearchItemCounts.fetch(from: modelContext)
                         }
                         .swipeActions(edge: .leading, allowsFullSwipe: false) {
                             Button {
@@ -780,7 +804,7 @@ private struct ProjectsSettingsView: View {
                 Text(String(localized: "settings.projects.list.header", defaultValue: "All Projects"))
             } footer: {
                 Text(String(localized: "settings.projects.list.footer.order",
-                            defaultValue: "This order is also the order of the Active Project picker, the project switcher and the note editor's project list."))
+                            defaultValue: "This order is also the order of the Active Project picker, the project switcher, and the note editor’s project list."))
             }
 
             // 3. The two lists that share this grammar.
@@ -812,9 +836,10 @@ private struct ProjectsSettingsView: View {
                 Text(String(localized: "settings.projects.related.header", defaultValue: "Related"))
             } footer: {
                 Text(String(localized: "settings.projects.related.footer",
-                            defaultValue: "Open Tags to rename, merge or delete a tag. Open Volume Scopes to edit or delete a scope — scopes cannot be merged."))
+                            defaultValue: "Open Tags to rename, merge, or delete a tag. Open Volume Scopes to edit or delete a scope — scopes cannot be merged."))
             }
         }
+        .drawnAnewForVoiceOver()
         #if os(iOS)
         // Edit mode is the LIST's, not a section's — see UserTagsView. Only the project rows carry
         // `onMove`, so they are the only rows that show a handle.
@@ -897,13 +922,7 @@ private struct ProjectsSettingsView: View {
         }
         let resolver = WorkingCorpusResolver(indexedVolumeIds: appState.indexedVolumeIds)
         let partial = workingCorpora.filter { !resolver.resolve($0).isComplete }.count
-        guard partial > 0 else {
-            return String(format: String(localized: "settings.corpora.detail %lld",
-                                         defaultValue: "%lld"), Int64(workingCorpora.count))
-        }
-        return String(format: String(localized: "settings.corpora.detail.partial %lld %lld",
-                                     defaultValue: "%lld · %lld partly indexed"),
-                      Int64(workingCorpora.count), Int64(partial))
+        return WorkingCorporaRow.detail(count: workingCorpora.count, notFullyIndexed: partial)
     }
 
     private var scopesDetail: String {
@@ -936,6 +955,14 @@ struct MergeTagSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var selectedTagId: UUID? = nil
+
+    /// What the merge does to the tag's uses and then to the tag, whose name the reader gave: the period after it goes
+    /// inside its quotation mark, and isn't doubled after a name that ends in one (L174).
+    nonisolated static func explanation(merging name: String) -> String {
+        SemanticMapPlateScope.insideQuotes(String(
+            localized: "settings.tags.merge.explanation",
+            defaultValue: "The app switches every note, document, and saved search that uses “\(name)” to the tag you choose. Then it deletes “\(name)”."))
+    }
 
     @ViewBuilder
     private func mergeTagRow(tag: UserTag) -> some View {
@@ -982,7 +1009,7 @@ struct MergeTagSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(String(localized: "settings.tags.merge.source.header",
-                                defaultValue: "Merge ‘\(sourceTag.name)’ into:"))
+                                defaultValue: "Merge “\(sourceTag.name)” into:"))
                         .font(.callout.weight(.medium))
 
                     ForEach(allTags) { tag in
@@ -991,8 +1018,7 @@ struct MergeTagSheet: View {
 
                     Divider()
 
-                    Text(String(localized: "settings.tags.merge.explanation",
-                                defaultValue: "All notes tagged ‘\(sourceTag.name)’ will be re-tagged with the selected tag. ‘\(sourceTag.name)’ will be deleted."))
+                    Text(Self.explanation(merging: sourceTag.name))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -1035,14 +1061,13 @@ struct MergeTagSheet: View {
         NavigationStack {
             Form {
                 Section(String(localized: "settings.tags.merge.source.header",
-                               defaultValue: "Merge ‘\(sourceTag.name)’ into:")) {
+                               defaultValue: "Merge “\(sourceTag.name)” into:")) {
                     ForEach(allTags) { tag in
                         mergeTagRow(tag: tag)
                     }
                 }
 
-                Text(String(localized: "settings.tags.merge.explanation",
-                            defaultValue: "All notes tagged ‘\(sourceTag.name)’ will be re-tagged with the selected tag. ‘\(sourceTag.name)’ will be deleted."))
+                Text(Self.explanation(merging: sourceTag.name))
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -1094,6 +1119,8 @@ struct MergeTagSheet: View {
 ///   1.2 — 2026-10-09: #1590 — the New Prompt sheet is presented from an item
 ///          (`NewPromptRequest`) that carries the copy Use as Template or Duplicate made, where a
 ///          Bool beside a sibling `@State` opened the first one of a visit blank
+///   1.3 — L174 (the owner's answer 788): a prompt's swipe to Delete asks first. It was `.onDelete`, where one long
+///          swipe deleted a prompt with no question and no undo
 private struct SummarizationPromptsSettingsView: View {
 
     @Environment(AppState.self) private var appState
@@ -1109,6 +1136,8 @@ private struct SummarizationPromptsSettingsView: View {
     @State private var showRunSheet = false
     /// Per-prompt summary counts, tallied once per appearance rather than per row.
     @State private var tally: PromptSummaryTally = .empty
+    /// The question the swipe's Delete asks, and of which prompt (L174).
+    @State private var deleting = RowDeleteQuestion()
 
     var body: some View {
         Form {
@@ -1116,6 +1145,7 @@ private struct SummarizationPromptsSettingsView: View {
             promptsSection
             generateSection
         }
+        .drawnAnewForVoiceOver()
         .navigationTitle(String(localized: "settings.pane.summarization",
                                 defaultValue: "Summarization"))
         #if os(iOS)
@@ -1149,7 +1179,7 @@ private struct SummarizationPromptsSettingsView: View {
                     label: String(localized: "settings.summarization.availability.label",
                                   defaultValue: "Apple Intelligence"),
                     detail: String(localized: "settings.summarization.availability.ready",
-                                   defaultValue: "Ready — summaries generate on this device."),
+                                   defaultValue: "Ready. Apple Intelligence writes summaries on this device."),
                     state: .ok
                 )
             } else {
@@ -1159,9 +1189,9 @@ private struct SummarizationPromptsSettingsView: View {
                                   defaultValue: "Apple Intelligence"),
                     detail: AppleIntelligenceAvailability.current.unavailableSentence(
                         notEligible: String(localized: "settings.summarization.availability.unavailable",
-                                            defaultValue: "Not available on this device. Prompts still edit and sync to your other devices, where they are used for generation."),
+                                            defaultValue: "Not available on this device. You can still edit your prompts, and use them on a device that has Apple Intelligence once they sync."),
                         consequence: String(localized: "settings.summarization.availability.unavailable.prompts",
-                                            defaultValue: "Prompts still edit and sync to your other devices, where they are used for generation.")),
+                                            defaultValue: "You can still edit your prompts, and use them on a device that has Apple Intelligence once they sync.")),
                     state: .warning
                 )
             }
@@ -1237,10 +1267,14 @@ private struct SummarizationPromptsSettingsView: View {
                         }
                         .tint(.accentColor)
                     }
-                }
-                .onDelete { offsets in
-                    for i in offsets { modelContext.delete(user[i]) }
-                    refreshTally()
+                    .swipesToDelete {
+                        deleting.ask(.prompt(named: prompt.name, summaries: tally.count(for: prompt.id)),
+                                     of: prompt.id)
+                    }
+                    .asksToDelete(row: prompt.id, $deleting) {
+                        modelContext.delete(prompt)
+                        refreshTally()
+                    }
                 }
             }
 
@@ -1268,7 +1302,7 @@ private struct SummarizationPromptsSettingsView: View {
                                   defaultValue: "New Batch Run…"),
                     systemImage: "sparkles",
                     detail: String(localized: "settings.summarization.newRun.detail",
-                                   defaultValue: "Scope, prompt and progress.")
+                                   defaultValue: "Scope, prompt, and progress.")
                 )
             }
             .buttonStyle(.plain)
@@ -1276,7 +1310,7 @@ private struct SummarizationPromptsSettingsView: View {
             SettingsNavRow(
                 label: String(localized: "settings.summarization.generated",
                               defaultValue: "Generated so far"),
-                value: "\(tally.documentSummaries)"
+                value: tally.documentSummaries.formatted()
             )
 
             SettingsStatusRow(
@@ -1300,14 +1334,9 @@ private struct SummarizationPromptsSettingsView: View {
     /// says so when there are drafts that would otherwise appear to be missing from it.
     private var headnoteFooter: String {
         let base = String(localized: "settings.summarization.generate.footer",
-                          defaultValue: "Runs continue in the background if you allow it — set per run.")
+                          defaultValue: "Runs continue after you leave the app if “Continue in the background” is on in New Batch Run. The switch applies to every run.")
         guard tally.headnoteDrafts > 0 else { return base }
-        let drafts = tally.headnoteDrafts == 1
-            ? String(localized: "settings.summarization.headnotes.one",
-                     defaultValue: "1 collection headnote draft isn’t counted above.")
-            : String(format: String(localized: "settings.summarization.headnotes.many %lld",
-                                    defaultValue: "%lld collection headnote drafts aren’t counted above."),
-                     Int64(tally.headnoteDrafts))
+        let drafts = PromptSummaryTally.headnoteDraftsNote(tally.headnoteDrafts)
         return base + " " + drafts
     }
 
@@ -1346,6 +1375,8 @@ private struct SummarizationPromptsSettingsView: View {
 ///          R-2a, but the copy still listed only notes/projects/tags/collections/highlights/
 ///          summaries, so the screen under-stated its own reach. New key (`…warning.trail`)
 ///   1.3 — R-5 P3b-1: `performReset` clears `document_revisions` — the one site that may
+///   1.4 — L174 (the owner's answers 794 and 815): both questions hang on the button; the queries kept in Corpus Analytics
+///          go too; and while the app can't use iCloud it says what the erase can't reach
 struct EraseEverythingView: View {
 
     @Environment(AppState.self) private var appState
@@ -1378,9 +1409,11 @@ struct EraseEverythingView: View {
                 // standing rule, the key is minted anew rather than rewritten in place.
                 // W-4 (#279) supersedes `…inventory.visits` the same way: the reset now deletes
                 // document-classification corrections too. L47 supersedes `…inventory.corrections`:
-                // the reset now deletes the collection templates the reader saved.
-                Text(String(localized: "settings.erase.warning.inventory.templates",
-                            defaultValue: "This deletes every downloaded volume and the search index. It deletes all of your research notes, projects, tags, collections, highlights, and AI-generated summaries. It also deletes your saved searches, working corpora, custom volume scopes, archive visit plans, project leads, collection templates, and any person-identity or document-classification corrections you have made. It deletes your whole research trail as well: every document you opened, every search you ran, and every collection you exported. Erasing your data here will erase it from your other devices too. Your app preferences are kept. This cannot be undone."))
+                // the reset now deletes the collection templates the reader saved. L174 (the owner's answer
+                // 815) supersedes `…inventory.templates`: it now takes the queries the reader saved in Corpus
+                // Analytics, names the prompts they wrote and the keys it keeps, and says what it can't reach
+                // while the app can't use iCloud. The words are in `inventory(reachesICloud:)`.
+                Text(Self.inventory(reachesICloud: reachesICloud))
                     .foregroundStyle(.secondary)
             } header: {
                 Text(String(localized: "settings.erase.header", defaultValue: "What This Removes"))
@@ -1401,6 +1434,38 @@ struct EraseEverythingView: View {
                     }
                 }
                 .disabled(isResetting)
+                // Both on the button, so that each question's arrow points at it on an iPhone and an iPad (L174, answer 794).
+                .confirmationDialog(
+                    String(localized: "settings.erase.confirm1.title",
+                           defaultValue: "Erase everything?"),
+                    isPresented: $showFirstConfirmation,
+                    titleVisibility: .visible
+                ) {
+                    Button(String(localized: "settings.erase.confirm1.proceed",
+                                  defaultValue: "Continue"), role: .destructive) {
+                        showSecondConfirmation = true
+                    }
+                    Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
+                           role: .cancel) {}
+                } message: {
+                    Text(Self.firstQuestion(reachesICloud: reachesICloud))
+                }
+                .confirmationDialog(
+                    String(localized: "settings.erase.confirm2.title",
+                           defaultValue: "This cannot be undone"),
+                    isPresented: $showSecondConfirmation,
+                    titleVisibility: .visible
+                ) {
+                    Button(String(localized: "settings.erase.confirm2.proceed",
+                                  defaultValue: "Erase Everything"), role: .destructive) {
+                        performReset()
+                    }
+                    Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
+                           role: .cancel) {}
+                } message: {
+                    Text(String(localized: "settings.erase.confirm2.message",
+                                defaultValue: "Export your research data first if you might want it back."))
+                }
 
                 if let resetError {
                     Label(resetError, systemImage: "exclamationmark.triangle")
@@ -1409,7 +1474,7 @@ struct EraseEverythingView: View {
                 }
             } footer: {
                 Text(String(localized: "settings.erase.footer",
-                            defaultValue: "You will be asked twice. Afterwards the app returns to onboarding as if newly installed."))
+                            defaultValue: "The app asks you twice. Afterwards it goes back to its welcome."))
             }
         }
         #if os(macOS)
@@ -1420,38 +1485,45 @@ struct EraseEverythingView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .confirmationDialog(
-            String(localized: "settings.erase.confirm1.title",
-                   defaultValue: "Erase everything?"),
-            isPresented: $showFirstConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "settings.erase.confirm1.proceed",
-                          defaultValue: "Continue"), role: .destructive) {
-                showSecondConfirmation = true
-            }
-            Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
-                   role: .cancel) {}
-        } message: {
-            Text(String(localized: "settings.erase.confirm1.message",
-                        defaultValue: "Everything listed above will be deleted from this device and from iCloud."))
+    }
+
+    // MARK: - What it takes, in words
+
+    /// Whether erasing here reaches iCloud now, and through it the reader's other devices.
+    private var reachesICloud: Bool { Self.reachesICloud(appState.iCloudStatusSummary) }
+
+    /// Whether an erase reaches iCloud in `status` (L174, the owner's answer 815).
+    ///
+    /// It can't while the app can't use the account, nor when it couldn't open the research that syncs and opened a
+    /// separate set in its place. The system takes the synced research off a device whose iCloud is off for the app, and
+    /// brings all of it back once iCloud is on again (`Planning/iCloud-Sync-Switch-Assessment-2026-11-28.md`, section 7,
+    /// measured on an iPhone), so an erase then has nothing of iCloud's to delete.
+    nonisolated static func reachesICloud(_ status: ICloudStatusSummary) -> Bool {
+        switch status {
+        case .localOnly, .accountUnavailable: false
+        case .zoneMissing, .stopped, .failed, .syncing, .succeeded, .idle: true
         }
-        .confirmationDialog(
-            String(localized: "settings.erase.confirm2.title",
-                   defaultValue: "This cannot be undone"),
-            isPresented: $showSecondConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "settings.erase.confirm2.proceed",
-                          defaultValue: "Erase Everything"), role: .destructive) {
-                performReset()
-            }
-            Button(String(localized: "settings.connections.cancel", defaultValue: "Cancel"),
-                   role: .cancel) {}
-        } message: {
-            Text(String(localized: "settings.erase.confirm2.message",
-                        defaultValue: "Export your research data first if you might want it back."))
-        }
+    }
+
+    /// The screen's whole account of what is about to go, and of what stays.
+    nonisolated static func inventory(reachesICloud: Bool) -> String {
+        let elsewhere = reachesICloud
+            ? String(localized: "settings.erase.warning.otherDevices",
+                     defaultValue: "Erasing your data here will erase it from your other devices too.")
+            : String(localized: "settings.erase.warning.otherDevices.unreachable",
+                     defaultValue: "The app can’t use iCloud on this device, so what’s in iCloud and on your other devices stays for now. It can come back here once the app can use iCloud again.")
+        return String(format: String(localized: "settings.erase.warning.inventory.v2 %@",
+                                     defaultValue: "This deletes every volume on this device and the search index. It deletes all of your research notes, projects, tags, collections, highlights, and AI-generated summaries. It also deletes your saved searches, saved Corpus Analytics queries, working corpora, custom volume scopes, Archives Visits, project leads, collection templates, the summarization prompts you wrote, and any person-identity or document-classification corrections you have made. It deletes your whole research trail as well: every document you opened, every search you ran, and every collection you exported. %@ Your app preferences are kept, and so are your NARA and Zotero keys. This cannot be undone."),
+                      elsewhere)
+    }
+
+    /// The first of the two questions.
+    nonisolated static func firstQuestion(reachesICloud: Bool) -> String {
+        reachesICloud
+            ? String(localized: "settings.erase.confirm1.message",
+                     defaultValue: "Everything listed above will be deleted from this device and from iCloud.")
+            : String(localized: "settings.erase.confirm1.message.unreachable",
+                     defaultValue: "This deletes the volumes and research you see in the app. What’s in iCloud and on your other devices stays for now.")
     }
 
     private func performReset() {
@@ -1479,6 +1551,9 @@ struct EraseEverythingView: View {
                     }
                 }
                 await MainActor.run {
+                    // The queries saved and recently run in Corpus Analytics are the reader's work too, kept in this
+                    // device's settings, which the inventory above doesn't reach (L174).
+                    appState.clearAnalyticsQueries(AnalyticsQueryLists.List.allCases)
                     appState.activeProjectId = nil
                     appState.hasCompletedOnboarding = false
                     appState.hasFinishedOnboardingWithoutVolumes = false
@@ -1551,7 +1626,7 @@ struct SyncSettingsSection<Leading: View>: View {
                     Text(String(localized: "settings.sync.toggle",
                                 defaultValue: "Sync Settings Across Devices"))
                     Text(String(localized: "settings.sync.toggle.detail",
-                                defaultValue: "Word-cloud filters & stop lists, citation style, default document mode, and research logging."))
+                                defaultValue: "Word Cloud’s filters, thresholds, and hidden words; your citation style; how documents open; and Log Research Sessions."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1563,7 +1638,7 @@ struct SyncSettingsSection<Leading: View>: View {
             }
             if !appState.cloudKitSyncEnabled {
                 Text(String(localized: "settings.sync.unavailable",
-                            defaultValue: "Settings sync needs iCloud. Sign in to iCloud and enable it for FRUS Explorer to turn this on."))
+                            defaultValue: "The app couldn’t open your iCloud data when it started, so you can’t turn this on now. Quit the app and open it again."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1573,7 +1648,7 @@ struct SyncSettingsSection<Leading: View>: View {
 
     private var footerText: Text {
         Text(String(localized: "settings.sync.footer",
-                    defaultValue: "When this is on, the device shares the settings above with your other devices that also have it on. Turning it on adopts the settings already in iCloud. Leave it off to keep this device’s settings separate."))
+                    defaultValue: "Your research syncs through iCloud whether this is on or off. The switch is only for the settings above. When you turn it on, this device takes any settings already in iCloud, and shares its own changes with your other devices that have it on."))
     }
 }
 
@@ -1658,10 +1733,10 @@ struct DisplaySettingsView: View {
         switch ReadingWidth.currentLadder {
         case .phone:
             return String(localized: "settings.display.readingWidth.footer.phone",
-                          defaultValue: "How long a document’s lines may grow: about 63 characters at Narrow, 77 at Standard and 100 at Wide, at Medium text. In portrait the screen is narrower than all three.")
+                          defaultValue: "How long a document’s lines may grow: about 63 characters at Narrow, 77 at Standard, and 100 at Wide, at Medium text. In portrait the screen is narrower than all three.")
         case .wide:
             return String(localized: "settings.display.readingWidth.footer.wide",
-                          defaultValue: "How long a document’s lines may grow: about 77 characters at Narrow, 100 at Standard and 145 at Wide, at Medium text. A narrower window, or the Research panel beside the document, makes them shorter.")
+                          defaultValue: "How long a document’s lines may grow: about 77 characters at Narrow, 100 at Standard, and 145 at Wide, at Medium text. A narrower window, or the Research rail beside the document, makes them shorter.")
         }
     }
 
@@ -1685,7 +1760,7 @@ struct DisplaySettingsView: View {
                             defaultValue: "Text Size"))
             } footer: {
                 Text(String(localized: "settings.display.textSize.footer",
-                            defaultValue: "Adjusts the body text size in the Document view."))
+                            defaultValue: "Changes the size of a document’s text, its headings and footnotes included."))
             }
 
             Section {
@@ -1722,7 +1797,7 @@ struct DisplaySettingsView: View {
                             defaultValue: "Chart Colors"))
             } footer: {
                 Text(String(localized: "settings.display.chartColors.footer.v2",
-                            defaultValue: "How many colors the Chronology and Corpus Analytics charts use for their volumes. When more volumes contribute than there are colors, the last color is a gray “Other volumes” holding the rest, so a chart names one volume fewer than its colors. Each chart can override this per view."))
+                            defaultValue: "How many colors the Chronology and Corpus Analytics charts use for their volumes. When more volumes contribute than there are colors, the last color is a gray “Other volumes” holding the rest, so a chart names one volume fewer than its colors. To change it for one chart, use Colors per chart in that chart’s menu."))
             }
 
             Section {
@@ -1748,10 +1823,10 @@ struct DisplaySettingsView: View {
                 // collision the localized-key lesson warns about.
                 #if os(macOS)
                 Text(String(localized: "settings.display.citationStyle.footer.mac",
-                            defaultValue: "Used for Copy Citation, Share Citation, and the citation popover’s default. The popover can still switch styles per-presentation for comparison."))
+                            defaultValue: "Used when you copy or share a citation. Cite, in the Research rail, opens with it and lets you compare the others. New collections start with it too, and each can choose its own."))
                 #else
                 Text(String(localized: "settings.display.citationStyle.footer",
-                            defaultValue: "Used when copying or sharing a citation."))
+                            defaultValue: "Used when you copy or share a citation. New collections start with it too, and each can choose its own."))
                 #endif
             }
 
@@ -1820,8 +1895,14 @@ struct DisplaySettingsView: View {
             } header: {
                 Text(String(localized: "settings.display.tips.header", defaultValue: "Discovery Tips"))
             } footer: {
+                // Each platform's own: the page-turn edges and the ways to read a result set have no tip on the Mac (L174).
+                #if os(macOS)
+                Text(String(localized: "settings.display.tips.footer.mac",
+                            defaultValue: "Tips point out controls that are easy to miss, such as the rows in Search’s Facets and the reference list in the cross-reference graph. A tip stops appearing once you use its control, close it, or have seen it three times. This brings them all back."))
+                #else
                 Text(String(localized: "settings.display.tips.footer",
-                            defaultValue: "Tips point out controls that are easy to miss — the Research button, the page-turn edges, the ways to read a result set. Each retires once you use the control it describes. This brings them all back."))
+                            defaultValue: "Tips point out controls that are easy to miss, such as the page-turn edges and the ways to read a result set. A tip stops appearing once you use its control, close it, or have seen it three times. This brings them all back."))
+                #endif
             }
         }
         #if os(macOS)
@@ -1878,7 +1959,7 @@ struct SearchDefaultsView: View {
             Section(header: Text(String(localized: "settings.search.scope.header",
                                         defaultValue: "Default Search Scope")),
                     footer: Text(String(localized: "settings.search.scope.footer",
-                                        defaultValue: "These defaults can be overridden per-session in the Search filter panel. At least one scope stays on — searching nothing has no result to show."))) {
+                                        defaultValue: "Search starts with these, and at least one stays on. You can change them in its filters. If Search is already open, it keeps the settings it has until you change them there. Meaning search ignores them and covers only the documents."))) {
                 Toggle(String(localized: "settings.search.scope.documents",
                               defaultValue: "Documents"),
                        isOn: $scopeDocuments)
@@ -1897,10 +1978,10 @@ struct SearchDefaultsView: View {
                 .disabled(isOnlyEnabledScope(scopeNotes))
                 .accessibilityLabel(
                     String(localized: "settings.search.scope.notes.a11y",
-                           defaultValue: "Include research notes in search results by default")
+                           defaultValue: "Search your research notes by default")
                 )
                 Text(String(localized: "settings.search.scope.notes.detail",
-                            defaultValue: "Include your research notes in search results."))
+                            defaultValue: "Find documents by the words in your notes on them."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Toggle(String(localized: "settings.search.scope.summaries",
@@ -1909,10 +1990,10 @@ struct SearchDefaultsView: View {
                 .disabled(isOnlyEnabledScope(scopeSummaries))
                 .accessibilityLabel(
                     String(localized: "settings.search.scope.summaries.a11y",
-                           defaultValue: "Include AI summaries in search results by default")
+                           defaultValue: "Search AI summaries by default")
                 )
                 Text(String(localized: "settings.search.scope.summaries.detail",
-                            defaultValue: "Include generated summary text in search results."))
+                            defaultValue: "Find documents by the words in their AI summaries."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -1946,12 +2027,12 @@ struct SearchDefaultsView: View {
                 }
             } footer: {
                 Text(String(localized: "settings.search.classificationCorrections.footer",
-                            defaultValue: "Documents you have reclassified between “document” and “editorial note.” This filter, badges, counts, and exports follow your corrections."))
+                            defaultValue: "The documents you’ve reclassified as editorial notes, and the editorial notes you’ve reclassified as documents. Search’s filters, badges, counts, and exports follow your corrections. The charts in the FRUS Research Guide don’t."))
             }
 
             Section {
                 Picker(String(localized: "settings.search.snippet.label",
-                              defaultValue: "Snippet length"),
+                              defaultValue: "Preview length"),
                        selection: $snippetLineCount) {
                     ForEach(1...10, id: \.self) { n in
                         Text(SearchDefaults.snippetLinesLabel(n)).tag(n)
@@ -1961,7 +2042,7 @@ struct SearchDefaultsView: View {
                 Text(String(localized: "settings.search.snippet.header", defaultValue: "Result Preview"))
             } footer: {
                 Text(String(localized: "settings.search.snippet.footer",
-                            defaultValue: "How many lines of matched context each search result shows. Individual search screens can override this default."))
+                            defaultValue: "How many lines of a document’s text each search result shows. Search and Add Documents can each use a different number."))
             }
         }
         #if os(macOS)

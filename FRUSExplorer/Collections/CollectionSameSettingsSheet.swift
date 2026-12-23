@@ -318,10 +318,10 @@ struct CollectionSameSettingsSheet: View {
         return CollectionOwnSettings.followedWords(setting, by: source, promptName: promptName)
     }
 
-    /// A prompt's name by its id, or *None* where no prompt has it.
+    /// A prompt's name by its id, or *Prompt not found* where no prompt has it (L174).
     private func promptName(_ id: UUID) -> String {
         allPrompts.first { $0.id == id }?.name
-            ?? String(localized: "collection.inspector.override.prompt.none", defaultValue: "None")
+            ?? CollectionOwnSettings.promptNotFound
     }
 
     /// Gives `targets` the source's settings, saves, and writes the line with *Undo*.

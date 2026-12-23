@@ -31,11 +31,13 @@ import SwiftUI
 ///   with the account's own explanation. This used to arrive titled **iCloud Sync Failed**, because
 ///   the health check wrote the account's description into the sync-event state and the banner read
 ///   that state raw: a researcher who had simply never signed in was told a sync had failed.
-/// - **iCloud Sync Zone Missing** — the private zone is gone, so nothing uploads or downloads.
+/// - **iCloud Copy Missing** — the private zone is gone, so nothing uploads or downloads, and this
+///   device may hold the only copy of the research.
 ///   Added with the summary: it is the silent failure the zone check exists for, and it lived only
 ///   in Settings, three taps away — the problem #665 solved for failures. It is safe to announce
-///   only because a FAILED zone listing now records "unknown" rather than "missing", and a
-///   successful setup re-checks, so neither a network blip nor a first launch reads as a deletion.
+///   only because a FAILED zone listing records "unknown" rather than "missing", and so does one
+///   taken before the launch's setup has ended (L174), so neither a network blip nor a first launch
+///   reads as a deletion. It says nothing of Fix iCloud Sync, which would clear this device's copy.
 /// - **iCloud Sync Stopped** — an upload failed in an earlier launch and none has succeeded since
 ///   (#1531, lane SYNC). The reader has relaunched already, so it promises no retry: sync has
 ///   stopped on this device and the changes are kept here. It does not go quiet for an import that
@@ -44,7 +46,7 @@ import SwiftUI
 ///   and that relaunching tries again (#1531). It used to show the observer's redacted reason —
 ///   "CKErrorDomain partialFailure (2)" after the build-48 update — which told a researcher nothing
 ///   they could act on. The reason is still one tap away: **Details** opens the Settings root,
-///   whose iCloud Sync row shows it as **Sync Error**, and Sync Diagnostics logs every event. An
+///   whose iCloud Sync row shows it as **Sync Error**, and the Sync Log keeps every event. An
 ///   upload that failed earlier in this launch keeps it up until an upload succeeds.
 ///
 /// It says **nothing** while sync is healthy, and nothing while a sync is merely in flight. A
@@ -84,6 +86,8 @@ import SwiftUI
 ///          `SyncStatusBannerLineFitTests` lifts to see whether a line wants a third on the narrowest iPhone
 ///   1.7 — L152 (the owner's answer 671): the text stops growing at the first accessibility size, on iPhone
 ///          and iPad, which `SyncStatusBannerTextSizeTests` holds
+///   1.8 — L174 (the owner's answer 791): a missing zone is titled *iCloud Copy Missing*, and its line sends the reader
+///          to Details, where it sent them to Fix iCloud Sync
 struct SyncStatusBanner: View {
 
     /// The one iCloud status to show — `AppState.iCloudStatusSummary`.
@@ -133,9 +137,9 @@ struct SyncStatusBanner: View {
         case .zoneMissing:
             return Content(
                 title: String(localized: "sync.banner.zoneMissing.title",
-                              defaultValue: "iCloud Sync Zone Missing"),
+                              defaultValue: "iCloud Copy Missing"),
                 detail: String(localized: "sync.banner.zoneMissing.detail",
-                               defaultValue: "Nothing syncs until it’s recreated. Relaunch, or use Fix iCloud Sync."),
+                               defaultValue: "Nothing syncs, and this device may hold the only copy. See Details."),
                 systemImage: "exclamationmark.icloud.fill",
                 tint: .red)
         case .stopped:
@@ -151,7 +155,7 @@ struct SyncStatusBanner: View {
                 tint: .red)
         case .failed:
             // #1531: what the reader needs, not the error. The redacted message stays where it was:
-            // the Settings row Details opens and the macOS status bar show it, and Sync Diagnostics
+            // the Settings row Details opens and the macOS status bar show it, and the Sync Log
             // logs the same error's domain and code.
             //
             // This is the wording for ONE failed sync event: the most recent event failed, and the

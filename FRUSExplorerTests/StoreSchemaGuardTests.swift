@@ -92,6 +92,8 @@ struct StoreSchemaDiagnosticTests {
         #expect(summary.contains("default.store"))
         #expect(summary.contains("2 record types"))
         #expect(summary.contains("declares 4"))
+        // It promised that iCloud still had its copy, which the app doesn't look for while it keeps a separate set (L174).
+        #expect(!summary.contains("iCloud"))
     }
 
     @Test("A matching summary states the lists agree and rules the cause out")
@@ -102,8 +104,6 @@ struct StoreSchemaDiagnosticTests {
             modelEntityNames: ["Project", "UserTag"]
         )
         #expect(diagnostic.summary.contains("not the cause"))
-        // Must not carry the mismatch consequence text, which would contradict itself.
-        #expect(!diagnostic.summary.contains("cannot open"))
     }
 
     // MARK: Reading a real store

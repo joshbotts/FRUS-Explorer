@@ -2057,7 +2057,7 @@ struct LanguageAnalysisSummaryTests {
     func fullyWorkingReadsWorking() {
         let summary = LanguageAnalysisSummary(status: Self.settled(.fullyWorking))
         #expect(summary.value == "Working")
-        #expect(summary.detail == "Dictionary forms, parts of speech and names all work on this device.")
+        #expect(summary.detail == "Dictionary forms, parts of speech, and names all work on this device.")
     }
 
     @Test("A verdict missing capabilities names each one, in the canary's order, and says the app checks again",
@@ -2074,7 +2074,7 @@ struct LanguageAnalysisSummaryTests {
     func limitedNamesWhatIsMissing(health: NaturalLanguageHealth, missing: String) {
         let summary = LanguageAnalysisSummary(status: Self.settled(health))
         #expect(summary.value == "Limited")
-        #expect(summary.detail == "Not working right now: \(missing). FRUS Explorer checks again each time you come back to it.",
+        #expect(summary.detail == "Not working right now: \(missing). The app checks again each time you come back to it.",
                 "\(summary.detail)")
     }
 }

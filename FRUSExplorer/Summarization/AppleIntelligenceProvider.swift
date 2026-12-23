@@ -385,10 +385,10 @@ enum AppleIntelligenceAvailability: Equatable, Sendable {
     static let notEnabledSentence: String = {
         #if os(macOS)
         String(localized: "ai.availability.notEnabled.mac",
-               defaultValue: "Apple Intelligence is turned off on this Mac. Turn it on in System Settings ▸ Apple Intelligence & Siri to generate summaries here.")
+               defaultValue: "Apple Intelligence is turned off on this Mac. Turn it on in System Settings → Apple Intelligence & Siri to generate summaries here.")
         #else
         String(localized: "ai.availability.notEnabled",
-               defaultValue: "Apple Intelligence is turned off on this device. Turn it on in Settings ▸ Apple Intelligence & Siri to generate summaries here.")
+               defaultValue: "Apple Intelligence is turned off on this device. Turn it on in Settings → Apple Intelligence & Siri to generate summaries here.")
         #endif
     }()
 

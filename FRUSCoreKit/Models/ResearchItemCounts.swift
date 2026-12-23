@@ -141,7 +141,7 @@ extension ResearchItemCounts.ProjectTally {
     /// as a broken counter rather than a new project.
     public var summary: String {
         guard notes > 0 || collections > 0 else {
-            return String(localized: "settings.list.project.empty", defaultValue: "Nothing filed yet")
+            return String(localized: "settings.list.project.empty", defaultValue: "No notes or collections yet")
         }
         var parts: [String] = []
         if notes > 0 {

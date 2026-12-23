@@ -223,6 +223,8 @@ enum UITestScopeSeeder {
 ///   1.2 — L50: ``coverageValue`` and the coverage collection
 ///   1.3 — L47: a saved template with the coverage collection (``savedTemplateName``)
 ///   1.4 — L83: the export collection's author line, when a test names one (``authorLineEnvironmentKey``)
+///   1.5 — L174: the export collection's summary prompt is a record in the store, as an export that writes a summary needs,
+///          unless a test asks for one that's gone (``missingPromptEnvironmentKey``)
 enum UITestProjectSeeder {
 
     /// The launch-environment key a UI test sets to request the seed.
@@ -246,6 +248,10 @@ enum UITestProjectSeeder {
 
     /// The launch-environment key whose value, where a test sets one, is the export collection's author line (L83).
     static let authorLineEnvironmentKey = "FRUS_UI_TEST_SEED_AUTHOR_LINE"
+
+    /// The launch-environment key that, at `1`, leaves the export collection's summary prompt out of the store, as a prompt
+    /// deleted since (L174): its d4 has a summary to write, so the export sheet says that the prompt can't be found.
+    static let missingPromptEnvironmentKey = "FRUS_UI_TEST_SEED_PROMPT_GONE"
 
     /// The value that also asks for the coverage collection (L50).
     static let coverageValue = "coverage"
@@ -312,7 +318,9 @@ enum UITestProjectSeeder {
     @MainActor
     private static func seedExportCollection(context: ModelContext) {
         let volumeId = "frus1961-63v06"
-        let promptId = UUID()
+        let prompt = SummarizationPrompt(name: "UI Test Prompt", promptText: "Summarize this document.")
+        let promptId = prompt.id
+        if ProcessInfo.processInfo.environment[missingPromptEnvironmentKey] != "1" { context.insert(prompt) }
         let collection = Collection(name: exportCollectionName)
         collection.authorLine = ProcessInfo.processInfo.environment[authorLineEnvironmentKey]
         collection.defaultIncludeHeadnote = true

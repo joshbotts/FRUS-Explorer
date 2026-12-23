@@ -87,7 +87,7 @@ private struct StoreSchemaMismatchAlert: ViewModifier {
         guard let diagnostic = appState.storeSchemaMismatch else { return "" }
         return diagnostic.summary + "\n\n" + String(
             localized: "storeSchema.alert.recovery",
-            defaultValue: "To rebuild this device’s copy from iCloud, use Settings ▸ Data & Recovery ▸ Fix iCloud Sync, then quit and reopen the app."
+            defaultValue: "This build is using a separate local store, so nothing you add here will sync. A build that declares the same record types can still open this data. To start again from iCloud’s copy instead, use Settings → System → Data & Recovery → Fix iCloud Sync, then quit and reopen the app. That clears both stores, and this build can’t check whether iCloud has a copy, so make sure it does first."
         )
     }
     #endif

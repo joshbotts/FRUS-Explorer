@@ -158,6 +158,16 @@ struct SettingsPaneModelTests {
         }
     }
 
+    /// Search's sentences send a reader here for a volume's match file, by the name of a button (row L174, the owner's
+    /// answer 804). Until then none of these found this pane. "Meaning" finds it for the search model too.
+    @Test("Settings' search finds the match files by their names, and by the ones they had")
+    func matchFilesAreFindable() {
+        for query in ["match files", "Match File", "vectors", "semantic", "meaning", "Download Missing Match Files",
+                      "Download Match Files for Every Volume", "download match"] {
+            #expect(SettingsPane.volumesStorage.matches(query), "no match for \(query)")
+        }
+    }
+
     /// S-4b merged Research Data, Sync Diagnostics and Reset App. The recovery ladder is only
     /// findable if the door answers for all three of the rows it replaced.
     @Test("Data & Recovery answers for the three rows it absorbed")

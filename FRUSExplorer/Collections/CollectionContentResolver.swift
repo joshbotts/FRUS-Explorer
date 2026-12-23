@@ -161,7 +161,9 @@ import SwiftData
 ///   1.22 — L84: `leadsWithIntroduction(_:)`, whether a resolve leads with the collection's introduction, which the
 ///          preview tells its renderer so that *Show Parts* marks it
 ///   1.23 — 2026-12-12: #2210 (L124) — a smart collection's search by person finds its person in the index as it stands
-///   1.24 — L168: the data source's `presidentialHandovers`, the bundled list the Chronology places the documents of the
+///   1.24 — L174 (the owner's answer 789): the data source says which summary prompts the store holds, and `exportTally`
+///          which of those an export needs are gone
+///   1.25 — L168: the data source's `presidentialHandovers`, the bundled list the Chronology places the documents of the
 ///          days two presidents share by
 @MainActor
 class CollectionContentResolver {
@@ -393,7 +395,8 @@ class CollectionContentResolver {
     /// - Parameter collection: The smart collection whose saved search to execute.
     /// - Returns: One reference per search result, `sortOrder` ascending.
     /// - Throws: `CollectionResolveError.searchServiceUnavailable` /
-    ///   `.savedSearchMissing`, or any search execution error.
+    ///   `.savedSearchMissing`, `.savedSearchTagDeleted` for a search that a deleted tag left with nothing (L174), or any
+    ///   search execution error.
     func smartRefs(for collection: Collection) async throws -> [SmartDocumentRef] {
         guard let searchId = collection.savedSearchId else { return [] }
         guard let searchService = appState.searchService else {
@@ -409,9 +412,13 @@ class CollectionContentResolver {
         // limit is `defaultPageSize` (20), which silently truncated smart-collection
         // exports. Mirror the live saved search's hard limit, through FRUSCoreKit's run (S18b).
         // Its person is found in the index as it stands, as Search finds them (#2210).
-        return try await SmartCollectionSnapshot.documentRefs(
+        let refs = try await SmartCollectionSnapshot.documentRefs(
             parameters: savedSearch.searchParameters.findingPerson(using: appState.personMentionStore),
             searchService: searchService, limit: SearchViewModel.searchHardLimit)
+        if refs.isEmpty, appState.filtersByDeletedTag(savedSearch.searchParameters.userTagIds, in: modelContext) {
+            throw CollectionResolveError.savedSearchTagDeleted
+        }
+        return refs
     }
 
     /// The figure images `items` print, each once, in reading order: FRUSCoreKit's
@@ -630,6 +637,8 @@ class CollectionContentResolver {
                 .map(Self.values)
         }
 
+        func holdsSummaryPrompt(_ id: UUID) -> Bool { resolver.holdsSummaryPrompt(id) }
+
         func zoteroTags(volumeId: String, documentId: String) -> [String] {
             ZoteroJSONExporter.fetchTagsAndNotes(documentId: documentId, volumeId: volumeId,
                                                  context: resolver.modelContext).tags
@@ -695,8 +704,8 @@ class CollectionContentResolver {
     /// highlights where they print.
     ///
     /// It runs the export's own assembly in its preview purpose over the store alone (`TallySource`): no volume is
-    /// parsed or readied, no figure image fetched, no index read and Apple Intelligence never asked, so the sheet can
-    /// say it as it opens. Only the documents are resolved, with the headings whose section defaults reach them; the
+    /// parsed or readied, no figure image fetched, no index read (but for one heading, where a document's own prompt is
+    /// gone) and Apple Intelligence never asked, so the sheet can say it as it opens. Only the documents are resolved, with the headings whose section defaults reach them; the
     /// collection's prose, passages and apparatus blocks print as the export prints them and are not counted. A smart
     /// collection runs its saved search, as its export does.
     ///
@@ -717,7 +726,26 @@ class CollectionContentResolver {
         let items = try await assembly.resolve(
             entries: counted.map { CollectionContentAssembly.Entry(CollectionEntryExport($0), proseParagraphs: nil) },
             introduction: nil, purpose: .preview)
-        return CollectionExportTally(documents: items.documents, options: CollectionExportOptions(composing: values))
+        var tally = CollectionExportTally(documents: items.documents, options: CollectionExportOptions(composing: values))
+        tally.missingPrompts = await named(CollectionMissingPrompts(
+            needing: items.documents.filter { $0.bodyDepth == .summaryOnly && $0.summaryText == nil },
+            collectionPromptId: collection.summaryPromptId, holds: holdsSummaryPrompt))
+        return tally
+    }
+
+    /// `missing` with the one document its sentence names given its heading from the index, since the count reads none
+    /// (L174). A document not indexed goes by its volume and number, as in the editor's lists.
+    private func named(_ missing: CollectionMissingPrompts) async -> CollectionMissingPrompts {
+        guard missing.documents.count == 1, missing.documents[0].name == nil else { return missing }
+        var named = missing
+        named.documents[0].name = try? await appState.indexingPipeline?.documentHeader(
+            volumeId: missing.documents[0].volumeId, documentId: missing.documents[0].documentId)
+        return named
+    }
+
+    /// Whether the store holds the summary prompt with `id` (L174). A store that can't be read isn't taken to have lost it.
+    private func holdsSummaryPrompt(_ id: UUID) -> Bool {
+        (try? modelContext.fetchCount(FetchDescriptor<SummarizationPrompt>(predicate: #Predicate { $0.id == id }))) != 0
     }
 
     /// The data source `exportTally` resolves through: the researcher's store, each kind of record fetched once, and a
@@ -771,6 +799,7 @@ class CollectionContentResolver {
                                   recency: { $0.recency }).map(AppContentSource.values)
         }
 
+        func holdsSummaryPrompt(_ id: UUID) -> Bool { resolver.holdsSummaryPrompt(id) }
         func zoteroTags(volumeId: String, documentId: String) -> [String] { [] }
         func userTags() -> [UserTagExport] { [] }
         func tagAssignments() -> [DocumentTagAssignmentExport] { [] }
@@ -937,7 +966,8 @@ class CollectionContentResolver {
     /// under one prompt.
     ///
     /// What is stored is read first, and prints on any device (#2018): Apple Intelligence, the summarization service and
-    /// the prompt's record are asked for only when a document has no stored summary. Where Apple Intelligence cannot
+    /// the prompt's record are asked for only when a document has no stored summary. The assembly has looked for each such
+    /// prompt before this is called (`holdsSummaryPrompt`, L174), so one that isn't here went in the meantime. Where Apple Intelligence cannot
     /// write one here, the export stops with `CollectionSummaryExportError`, which says how many documents have none and
     /// why; it checked Apple Intelligence first, and ended "The export could not be rendered." with every summary stored.
     private func resolveSummaries(

@@ -532,7 +532,7 @@ this table:
 
 | File | Goes in | Size | Fingerprint |
 |---|---|---|---|
-| [paste/privacy.txt](paste/privacy.txt) | `/privacy` | 13,015 bytes | `b14b21cf` |
+| [paste/privacy.txt](paste/privacy.txt) | `/privacy` | 13,129 bytes | `70bb585b` |
 | [paste/support.txt](paste/support.txt) | `/support` | 6,761 bytes | `3b6e41a5` |
 | [paste/quick-start-ios.txt](paste/quick-start-ios.txt) | `/quick-start-ios` | 26,880 bytes | `924327ff` |
 | [paste/quick-start-mac.txt](paste/quick-start-mac.txt) | `/quick-start-mac` | 27,366 bytes | `92d97354` |

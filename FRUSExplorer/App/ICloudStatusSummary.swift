@@ -42,7 +42,7 @@ import CloudKit
 /// 6. **Syncing**, 7. **Succeeded**, 8. **Idle** — the event stream, when nothing above applies.
 ///
 /// A surface shows one of these and nothing else. The facts it drops are not lost: every event
-/// and health check is recorded by `SyncDiagnosticsLog`, which Data & Recovery ▸ Sync Diagnostics
+/// and health check is recorded by `SyncDiagnosticsLog`, which Data & Recovery ▸ Sync Log
 /// shows in full.
 ///
 /// Version history:
@@ -50,6 +50,7 @@ import CloudKit
 ///   1.1 — `SyncStatusBanner` reads it too, so all three surfaces show the same one status
 ///   1.2 — #1531: `.stopped`, from an upload failure remembered across launches
 ///          (``SyncExportFailureMemory``); an unrecovered upload keeps a failure on screen
+///   1.3 — L174 (the owner's answer 791): ``FixICloudSync``, which says from this status whether Fix iCloud Sync can help
 enum ICloudStatusSummary: Equatable, Sendable {
     /// The container fell back to a local store; `diagnostic` is `AppState.cloudKitInitError`.
     case localOnly(diagnostic: String?)
@@ -128,10 +129,12 @@ extension AppState {
     /// iOS Settings root came to show three contradictory status rows for a signed-out device.
     ///
     /// In a DEBUG build a UI test can launch the app as a reader with iCloud off sees it
-    /// (``ICloudStatusSummary/isUITestICloudOff``, L152), and this reports no account.
+    /// (``ICloudStatusSummary/isUITestICloudOff``, L152), and this reports no account; or as one whose copy in iCloud is
+    /// missing (``ICloudStatusSummary/isUITestICloudCopyMissing``, L174).
     var iCloudStatusSummary: ICloudStatusSummary {
         #if DEBUG
         if ICloudStatusSummary.isUITestICloudOff { return .accountUnavailable(.noAccount) }
+        if ICloudStatusSummary.isUITestICloudCopyMissing { return .zoneMissing }
         #endif
         return ICloudStatusSummary.resolve(
             cloudKitEnabled: cloudKitSyncEnabled,
@@ -141,6 +144,54 @@ extension AppState {
             zoneVerified: cloudKitZoneVerified,
             unrecoveredExport: unrecoveredExport
         )
+    }
+}
+
+// MARK: - FixICloudSync
+
+/// Whether Settings → Data & Recovery → **Fix iCloud Sync** can help now (L174, the owner's answer 791).
+///
+/// The action clears this device's copy of the reader's research the next time the app starts, and downloads iCloud's.
+/// Where iCloud has nothing to download, all it can do is clear what may be the only copy. Until L174 the row was offered
+/// in every state, and the words for a missing copy told the reader to use it.
+///
+/// ## The two states it's off in
+/// Each is what `AppState.checkCloudKitHealth()` last found: iCloud holds no copy of the research, or the app can't use the
+/// account. The check runs at launch and each time the app comes back to the front, so the row turns off and on again with
+/// no relaunch.
+///
+/// It's on in every other state. Before the first check answers, nothing is known against it. In **Local Only** the app
+/// never looks in iCloud, and the action may be the repair, for a store that this build can't open.
+///
+/// ## Once it's asked for
+/// The clearing waits for the next launch (`PendingStoreReset`), and until then the row says so and offers to cancel
+/// (answer 792). A missing copy outranks the waiting, since the app withdraws the request then: carried out at the next
+/// launch, it would clear what may be the only copy (`AppState.checkCloudKitHealth()`).
+///
+/// Version history:
+///   1.0 — L174: initial implementation
+enum FixICloudSync: Equatable, Sendable {
+    /// The reader can ask for it.
+    case offered
+    /// The reader has asked for it, and the app hasn't been reopened since.
+    case waiting
+    /// Off: the app looked in iCloud, and found no copy of the reader's research.
+    case offCopyMissing
+    /// Off: the app can't use the iCloud account, so nothing can be downloaded.
+    case offAccountUnavailable
+
+    /// What the action can do now.
+    ///
+    /// - Parameters:
+    ///   - status: The one iCloud status every surface shows.
+    ///   - isWaiting: Whether it has been asked for since the app started (`AppState.isFixICloudSyncWaiting`).
+    init(status: ICloudStatusSummary, isWaiting: Bool) {
+        switch status {
+        case .zoneMissing: self = .offCopyMissing
+        case _ where isWaiting: self = .waiting
+        case .accountUnavailable: self = .offAccountUnavailable
+        case .localOnly, .stopped, .failed, .syncing, .succeeded, .idle: self = .offered
+        }
     }
 }
 
@@ -209,15 +260,39 @@ enum SyncStoppedCopy {
         let parts = [run.message, run.schemaIdentifiers.map { $0.joined(separator: ", ") }]
             .compactMap { $0 }.filter { !$0.isEmpty }
         guard !parts.isEmpty else { return nil }
-        return String(format: String(localized: "sync.stopped.diagnostic %@",
-                                     defaultValue: "Diagnostic: %@"),
-                      parts.joined(separator: " · "))
+        return diagnosticLine(parts.joined(separator: " · "))
+    }
+
+    /// "Diagnostic: CKErrorDomain networkFailure", for a report. ``SyncFailedCopy`` ends in the same line.
+    static func diagnosticLine(_ code: String) -> String {
+        String(format: String(localized: "sync.stopped.diagnostic %@", defaultValue: "Diagnostic: %@"), code)
     }
 
     /// The detail followed by the diagnostic, as the Settings row and the chip's popover show it.
     static func fullDetail(_ run: UnrecoveredExport) -> String {
         guard let diagnostic = diagnostic(run) else { return detail(run) }
         return "\(detail(run))\n\n\(diagnostic)"
+    }
+}
+
+// MARK: - SyncFailedCopy
+
+/// What the Settings row and the Mac's popover say of a sync that failed in this launch (L174, the owner's answer 815). Until
+/// then both showed only the code, "CKErrorDomain networkFailure".
+///
+/// Version history:
+///   1.0 — L174: initial implementation
+enum SyncFailedCopy {
+
+    /// What happened, that nothing is lost, and what to try. The Mac's chip shows this alone, as its help.
+    static var detail: String {
+        String(localized: "sync.failed.detail",
+               defaultValue: "The app couldn’t finish syncing with iCloud. Your changes are kept on this device. To try again, quit the app and reopen it.")
+    }
+
+    /// The same, with the error's code under it for a report.
+    static func fullDetail(_ message: String) -> String {
+        message.isEmpty ? detail : detail + "\n\n" + SyncStoppedCopy.diagnosticLine(message)
     }
 }
 
@@ -376,5 +451,12 @@ extension ICloudStatusSummary {
     /// Version history:
     ///   1.0 — L152: initial implementation
     static let isUITestICloudOff = ProcessInfo.processInfo.environment["FRUS_UI_TEST_ICLOUD_OFF"] == "1"
+
+    /// Whether a UI test launched the app as a reader whose copy in iCloud is missing sees it:
+    /// `FRUS_UI_TEST_ICLOUD_COPY_MISSING=1`, in a DEBUG build (L174). `AppState.iCloudStatusSummary` then reports the
+    /// missing copy, so the banner, the Settings root's iCloud row and Data & Recovery's **Fix iCloud Sync** read as they
+    /// do there. As with ``isUITestICloudOff``, nothing else changes, and it is read once.
+    static let isUITestICloudCopyMissing =
+        ProcessInfo.processInfo.environment["FRUS_UI_TEST_ICLOUD_COPY_MISSING"] == "1"
 }
 #endif

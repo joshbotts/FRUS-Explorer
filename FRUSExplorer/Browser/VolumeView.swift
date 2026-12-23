@@ -796,7 +796,7 @@ struct VolumeDownloadSection: View {
 /// Volume again with no word of what had happened, and on the Mac its Corpus Browser kept saying
 /// "Downloading…". The notice takes the place of Download Volume while the failure stands
 /// (`AppState.downloadFailures`), and its line is Keeping Current's for the same failure
-/// (`KeepingCurrentCopy.failure(_:)`): "The download failed: no connection.", and so on. Retry queues
+/// (`KeepingCurrentCopy.failure(_:)`): "The download took too long…", and so on. Retry queues
 /// the volume again, which forgets the failure. The page that shows it posts ``announcement(for:)``
 /// as the failure arrives.
 ///

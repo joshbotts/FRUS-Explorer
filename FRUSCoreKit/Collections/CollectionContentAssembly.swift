@@ -23,14 +23,22 @@ import SourceNoteKit
 ///   1.1 — 2026-10-27 (FRUS Explorer Light, S18b): moved into FRUSCoreKit with the assembly that throws
 ///          `summaryPromptMissing`, public, so a host outside the app shows the app's messages
 ///   1.2 — L44 (J11): `summaryPromptMissing` names the screen that holds the prompt
-public enum CollectionResolveError: Error, LocalizedError {
+///   1.3 — L174 (the owner's answer 787): `savedSearchTagDeleted`
+///   1.4 — L174 (the owner's answer 789): `summaryPromptsNotFound`
+public enum CollectionResolveError: Error, LocalizedError, Equatable {
     /// The FTS5-backed `SearchService` was unavailable while resolving a smart collection.
     case searchServiceUnavailable
     /// The smart collection's linked `SavedSearch` no longer exists.
     case savedSearchMissing
+    /// The linked saved search filters by a tag that has been deleted, and found nothing: tags combine with "and"
+    /// (L174). Until then the collection said only that it has no documents.
+    case savedSearchTagDeleted
     /// An `.export` resolve found `.summaryOnly` documents but the collection has no
     /// summarization prompt configured.
     case summaryPromptMissing
+    /// An `.export` resolve has summaries to write, under prompts the researcher's store doesn't hold (L174). Until then the
+    /// export said only that it "could not be rendered", or that Apple Intelligence was missing.
+    case summaryPromptsNotFound(CollectionMissingPrompts)
 
     /// User-facing description — the exact strings the export sheet showed pre-extraction.
     public var errorDescription: String? {
@@ -41,11 +49,16 @@ public enum CollectionResolveError: Error, LocalizedError {
         case .savedSearchMissing:
             return String(localized: "export.smart.missingSearch",
                           defaultValue: "The linked saved search could not be found. It may have been deleted.")
+        case .savedSearchTagDeleted:
+            return String(localized: "export.smart.deletedTag",
+                          defaultValue: "The linked saved search filters by a tag that has been deleted, here or on another device, so this collection has no documents.")
         case .summaryPromptMissing:
             // L44 (the third review's J11): it named a "Composition section" that no screen has had since the
             // Composer's redesign; the prompt is under the collection settings' first step.
             return String(localized: "export.summaryNoPrompt",
                           defaultValue: "Choose a summary prompt in the collection’s settings, under Documents, to export summaries.")
+        case .summaryPromptsNotFound(let missing):
+            return missing.sentences
         }
     }
 }
@@ -80,7 +93,8 @@ public enum CollectionResolveError: Error, LocalizedError {
 ///   1.5 — L54: `printedPages(for:)`, which the Bibliography prints under its volume's entry, and
 ///          `administrationProfiles`, whose terms the Chronology heads its documents by, each with a default of none; the
 ///          archival indexes carry the label tables and the scans Sources & Archives reads (`ArchivalIndexes` 1.1)
-///   1.6 — L168: `presidentialHandovers`, by which the Chronology puts a document of a day the presidency changed under
+///   1.6 — L174: `holdsSummaryPrompt(_:)`, by default always true
+///   1.7 — L168: `presidentialHandovers`, by which the Chronology puts a document of a day the presidency changed under
 ///          the president in office when it was written, with a default of none
 @MainActor
 public protocol CollectionContentDataSource {
@@ -157,6 +171,11 @@ public protocol CollectionContentDataSource {
     /// document's rail shows them in), a headnote draft included, if any.
     func summary(volumeId: String, documentId: String, promptId: UUID) -> GeneratedSummaryExport?
 
+    /// Whether the store holds the summary prompt with `id` (L174). An `.export` asks for each prompt it has to write a
+    /// summary under, before it asks for any summary, and says which setting names one that's gone. The default is that it
+    /// does, so a host that doesn't answer stops where it did.
+    func holdsSummaryPrompt(_ id: UUID) -> Bool
+
     /// The names a document's Zotero item lists as its tags.
     func zoteroTags(volumeId: String, documentId: String) -> [String]
 
@@ -210,6 +229,9 @@ extension CollectionContentDataSource {
 
     /// No administrations (L54): the Chronology prints no heading.
     public var administrationProfiles: AdministrationProfilesIndex? { nil }
+
+    /// Every prompt is taken to be there (L174), and `generateSummaries` stops as it did where one isn't.
+    public func holdsSummaryPrompt(_ id: UUID) -> Bool { true }
 
     /// No list (L168): the Chronology goes by each document's first day.
     public var presidentialHandovers: PresidentialHandovers? { nil }
@@ -762,8 +784,14 @@ public struct CollectionContentAssembly {
             structuralRefs, headingValues: headingValues { $0.includeSourceNoteOverride })
         let secFootnotes = CollectionOutline.sectionOverrideValues(
             structuralRefs, headingValues: headingValues { $0.includeFootnotesOverride })
+        // The heading goes with its prompt, so that an export can say which section's prompt is gone (L174).
         let secPrompt = CollectionOutline.sectionOverrideValues(
-            structuralRefs, headingValues: headingValues { $0.summaryPromptIdOverride })
+            structuralRefs, headingValues: headingValues { heading in
+                heading.summaryPromptIdOverride.map {
+                    (id: $0, origin: CollectionSummaryPromptOrigin.section(sortOrder: heading.sortOrder,
+                                                                           title: heading.text ?? ""))
+                }
+            })
         let secRelated = CollectionOutline.sectionOverrideValues(
             structuralRefs, headingValues: headingValues { $0.includeRelatedDocuments })
         // A section's headnote default (L43; J24): its own field, read on headings only.
@@ -776,7 +804,8 @@ public struct CollectionContentAssembly {
                 includeNotes: secNotes[i],
                 includeSourceNote: secSourceNote[i],
                 includeFootnotes: secFootnotes[i],
-                summaryPromptId: secPrompt[i],
+                summaryPromptId: secPrompt[i]?.id,
+                summaryPromptOrigin: secPrompt[i]?.origin,
                 includeRelatedDocuments: secRelated[i],
                 includeHeadnote: secHeadnote[i])
         }
@@ -1146,6 +1175,8 @@ public struct CollectionContentAssembly {
         var includeFootnotes: Bool? = nil
         /// Section summary-prompt default (Phase 5).
         var summaryPromptId: UUID? = nil
+        /// The heading that sets it (L174).
+        var summaryPromptOrigin: CollectionSummaryPromptOrigin? = nil
         /// Section related-documents default (A10, Phase 5).
         var includeRelatedDocuments: Bool? = nil
         /// Section headnote default (L43; J24), from the heading's own `headnoteDefault`.
@@ -1485,6 +1516,8 @@ public struct CollectionContentAssembly {
         let sourceNoteOverride = ref.includeSourceNoteOverride ?? section.includeSourceNote
         let footnotesOverride = ref.includeFootnotesOverride ?? section.includeFootnotes
         let promptOverride = ref.summaryPromptIdOverride ?? section.summaryPromptId
+        let promptOrigin: CollectionSummaryPromptOrigin = ref.summaryPromptIdOverride != nil
+            ? .document : section.summaryPromptOrigin ?? .collection
 
         // Highlights (when highlights apply here and body is full). The entry's
         // selectedHighlightIds filter the set (A8): empty means all. A highlight's colour reads
@@ -1656,7 +1689,8 @@ public struct CollectionContentAssembly {
             relatedDocumentCitations: relatedCitations,
             zoteroItem: zoteroItem,
             passages: passages,
-            settledPages: settledPages
+            settledPages: settledPages,
+            summaryPromptOrigin: promptOrigin
         ))
     }
 
@@ -2132,7 +2166,9 @@ public struct CollectionContentAssembly {
     /// `summaryPromptIdOverride`, else the collection's `summaryPromptId` — Phase 5), so
     /// one collection can mix prompts; a collection with no overrides forms exactly one
     /// group under the collection prompt, reproducing the prior behavior including the
-    /// `summaryPromptMissing` error when none is configured.
+    /// `summaryPromptMissing` error when none is configured. A prompt the store no longer
+    /// holds stops an export with `summaryPromptsNotFound`, once a document needs a summary
+    /// written under it (L174).
     public func applySummaryPhase(
         to items: [CollectionExportItem],
         purpose: Purpose
@@ -2153,6 +2189,16 @@ public struct CollectionContentAssembly {
         var summaries: [String: GeneratedSummaryExport] = [:]
         switch purpose {
         case .export:
+            // A prompt that's gone is said before anything is written (L174), and before Apple Intelligence is asked
+            // about: where a summary is stored for every document that follows it, nothing needs it.
+            let missing = CollectionMissingPrompts(
+                needing: summaryDocs.filter { doc in
+                    effectivePrompt(doc).map {
+                        storedSummary(volumeId: doc.volumeId, documentId: doc.documentId, promptId: $0) == nil
+                    } ?? false
+                },
+                collectionPromptId: collection.summaryPromptId, holds: source.holdsSummaryPrompt)
+            guard missing.isEmpty else { throw CollectionResolveError.summaryPromptsNotFound(missing) }
             // Deterministic group order (by prompt id) so progress and failures are stable.
             let groups = Dictionary(grouping: summaryDocs, by: { effectivePrompt($0) })
                 .sorted { ($0.key?.uuidString ?? "") < ($1.key?.uuidString ?? "") }

@@ -32,6 +32,7 @@ import AppKit
 ///   1.0 — V-3 follow-up: initial implementation
 ///   1.1 — 2026-10-18 (#1545, plan of record decision 26): **Email Feedback File** writes a mail draft
 ///         to ``SemanticFeedbackMail/address`` with the file attached, beside Share Feedback File
+///   1.2 — L174: the address breaks across two lines with no hyphen (``SemanticFeedbackMail/shown(at:)``)
 struct SemanticFeedbackView: View {
 
     /// Verdict totals, loaded on appear.
@@ -45,6 +46,8 @@ struct SemanticFeedbackView: View {
     #endif
     /// Whether the clear-confirmation is showing.
     @State private var isConfirmingClear = false
+    /// The reader's text size, which says how the address is shown.
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         Form {
@@ -52,36 +55,28 @@ struct SemanticFeedbackView: View {
                 Text(String(
                     localized: "settings.semanticFeedback.what",
                     defaultValue: """
-                        The “Semantically similar (experimental)” axis in Related Documents finds \
-                        documents by an AI model’s scoring of the meaning of their language rather than by citations or \
-                        archival provenance. It contributes to every Related Documents list unless \
-                        you lower its weight there. It is still experimental: how well it works on \
-                        nineteenth-century material is not established, which is what the verdicts \
-                        below are for.
+                        The “Semantically similar (experimental)” axis in Related Documents finds documents \
+                        whose language an AI model scores as close in meaning, rather than by citations or \
+                        archival provenance. It contributes to every Related Documents list unless you lower \
+                        its weight there to zero. It’s still experimental: no one knows yet how well it works \
+                        on nineteenth-century material, and that’s what your verdicts below are for.
                         """))
                 Text(String(
                     localized: "settings.semanticFeedback.unknown",
                     defaultValue: """
-                        What we do not know is how good it is before 1900. The automatic check we \
-                        can run relies on the editors’ cross-references, and that citation style \
-                        only becomes common after 1945 — so it reaches barely 500 early documents \
-                        out of the whole corpus. Nineteenth-century volumes are exactly where this \
-                        axis is meant to help most, and exactly where nothing has measured it.
+                        An automatic check can’t answer that question. It relies on the editors’ \
+                        cross-references, and that citation style was rare before 1900, so the check reaches \
+                        fewer than 1,000 early documents in the whole series. Nineteenth-century volumes are \
+                        where the axis should help most, and where it has been measured least.
                         """))
                 .foregroundStyle(.secondary)
             } header: {
                 Text(String(localized: "settings.semanticFeedback.about.header",
-                            defaultValue: "About this experiment"))
+                            defaultValue: "About the “Semantically similar” axis"))
             }
 
             Section {
-                Text(String(
-                    localized: "settings.semanticFeedback.how",
-                    defaultValue: """
-                        Long-press (or right-click) any related document that shows the magnifier \
-                        icon, then choose whether the match was helpful. Nineteenth-century \
-                        verdicts are worth the most.
-                        """))
+                Text(Self.howToGive)
             } header: {
                 Text(String(localized: "settings.semanticFeedback.how.header",
                             defaultValue: "How to give feedback"))
@@ -92,15 +87,15 @@ struct SemanticFeedbackView: View {
                     LabeledContent(
                         String(localized: "settings.semanticFeedback.total",
                                defaultValue: "Verdicts recorded"),
-                        value: "\(summary.total)")
+                        value: summary.total.formatted())
                     LabeledContent(
                         String(localized: "settings.semanticFeedback.helpful",
                                defaultValue: "Marked helpful"),
-                        value: "\(summary.helpful)")
+                        value: summary.helpful.formatted())
                     // The era split is on screen rather than only in the export, because it is what
                     // says whether the feedback can answer the question it replaced.
                     ForEach(summary.byEra, id: \.era) { row in
-                        LabeledContent(Self.eraLabel(row.era), value: "\(row.count)")
+                        LabeledContent(Self.eraLabel(row.era), value: row.count.formatted())
                     }
                 } else {
                     ProgressView()
@@ -109,17 +104,8 @@ struct SemanticFeedbackView: View {
                 Text(String(localized: "settings.semanticFeedback.recorded.header",
                             defaultValue: "Recorded on this device"))
             } footer: {
-                Text(String(
-                    localized: "settings.semanticFeedback.privacy.v2",
-                    defaultValue: """
-                        Stored on-device and not synced to iCloud. Each verdict records the two documents, \
-                        your judgment, the match score, which release of the vectors it applies to, and \
-                        when you made it. The app shares none of this on its own: to contribute your \
-                        verdicts, choose Prepare Feedback File, then send the file to \
-                        \(SemanticFeedbackMail.address). Where this device can send mail, Email Feedback \
-                        File drafts that message with the file attached; Share Feedback File lets you \
-                        share it another way.
-                        """))
+                Text(Self.whereVerdictsGo(address: SemanticFeedbackMail.shown(at: textSize)))
+                    .accessibilityLabel(Self.whereVerdictsGo(address: SemanticFeedbackMail.address))
             }
 
             Section {
@@ -156,27 +142,28 @@ struct SemanticFeedbackView: View {
                                 defaultValue: "Clear Recorded Feedback"))
                 }
                 .disabled((summary?.total ?? 0) == 0)
+                // On the button, so that the question's arrow points at it on an iPhone and an iPad (L174, answer 794).
+                .confirmationDialog(
+                    String(localized: "settings.semanticFeedback.clear.confirm",
+                           defaultValue: "Delete every recorded verdict on this device?"),
+                    isPresented: $isConfirmingClear, titleVisibility: .visible
+                ) {
+                    Button(String(localized: "settings.semanticFeedback.clear.confirmAction",
+                                  defaultValue: "Delete Feedback"), role: .destructive) {
+                        Task {
+                            await SemanticFeedbackLog.shared.clear()
+                            exportURL = nil
+                            await reload()
+                        }
+                    }
+                    Button(String(localized: "common.cancel", defaultValue: "Cancel"), role: .cancel) {}
+                }
             }
         }
         .formStyle(.grouped)
         .navigationTitle(String(localized: "settings.semanticFeedback.title",
                                 defaultValue: "Semantic Match Feedback"))
         .task { await reload() }
-        .confirmationDialog(
-            String(localized: "settings.semanticFeedback.clear.confirm",
-                   defaultValue: "Delete every recorded verdict on this device?"),
-            isPresented: $isConfirmingClear, titleVisibility: .visible
-        ) {
-            Button(String(localized: "settings.semanticFeedback.clear.confirmAction",
-                          defaultValue: "Delete Feedback"), role: .destructive) {
-                Task {
-                    await SemanticFeedbackLog.shared.clear()
-                    exportURL = nil
-                    await reload()
-                }
-            }
-            Button(String(localized: "common.cancel", defaultValue: "Cancel"), role: .cancel) {}
-        }
         #if os(iOS)
         .sheet(item: $mailAttachment) { url in
             SemanticFeedbackMailComposer(draft: .current, attachmentURL: url) {
@@ -213,6 +200,33 @@ struct SemanticFeedbackView: View {
         exportURL = url
     }
 
+    /// What a verdict holds, and how to send the file to `address`: ``SemanticFeedbackMail/address``, or as the screen shows it.
+    static func whereVerdictsGo(address: String) -> String {
+        String(
+            localized: "settings.semanticFeedback.privacy.v2",
+            defaultValue: """
+                Stored on-device and not synced to iCloud. Each verdict records the two documents, \
+                your judgment, the match score, which release of the match files it applies to, \
+                and when you made it. The app shares none of this on its own: to contribute your \
+                verdicts, choose Prepare Feedback File, then send the file to \
+                \(address). Where this device can send mail, Email Feedback \
+                File drafts that message with the file attached; Share Feedback File lets you \
+                share it another way.
+                """)
+    }
+
+    /// How to give a verdict, in each platform's own words. A semantic match is marked with ``SemanticGlyph``'s feature
+    /// mark, seven dots in a circle. It said a magnifier until L174, which marks *Similar wording*, whose rows have no such menu.
+    static var howToGive: String {
+        #if os(macOS)
+        String(localized: "settings.semanticFeedback.how.mac",
+               defaultValue: "In Related Documents, right-click a document marked with seven dots in a circle, then choose whether the match was helpful. Verdicts are worth the most when you start from a nineteenth-century document.")
+        #else
+        String(localized: "settings.semanticFeedback.how",
+               defaultValue: "In Related Documents, long-press a document marked with seven dots in a circle, then choose whether the match was helpful. Verdicts are worth the most when you start from a nineteenth-century document.")
+        #endif
+    }
+
     /// A readable label for a stored era value.
     ///
     /// The stored value is `CoverageEra`'s raw `Int` as a string — the app's own banding, so a
@@ -224,7 +238,7 @@ struct SemanticFeedbackView: View {
     static func eraLabel(_ raw: String) -> String {
         guard let value = Int(raw), let era = CoverageEra(rawValue: value) else {
             return String(localized: "settings.semanticFeedback.era.unknown",
-                          defaultValue: "Undated anchor")
+                          defaultValue: "Undated documents")
         }
         return era.label
     }
@@ -242,6 +256,14 @@ struct SemanticFeedbackMail: Equatable, Sendable {
 
     /// Where the verdicts go, the address the owner named on 2026-10-18.
     static let address = "feedback@frusexplorer.app"
+
+    /// ``address`` as the screen shows it at `size`. At the accessibility text sizes it has an invisible place for the line to
+    /// break: at the largest it's longer than an iPhone's line, which broke with a hyphen that read as part of the address
+    /// (L174, the owner's answer 854). At the other sizes it fits on a line, and with no such place it stays whole. Nothing is
+    /// sent to this, and VoiceOver reads ``address``.
+    static func shown(at size: DynamicTypeSize) -> String {
+        size.isAccessibilitySize ? address.replacingOccurrences(of: "frusexplorer", with: "frus\u{200B}explorer") : address
+    }
 
     /// The attachment's name, the one Prepare Feedback File writes.
     static let fileName = "frus-semantic-feedback.json"

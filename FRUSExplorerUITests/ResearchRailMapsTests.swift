@@ -340,8 +340,8 @@ final class ResearchRailMapsTests: XCTestCase {
             XCTAssertTrue(more.waitForExistence(timeout: Self.patience),
                           "The reader's toolbar has no rail toggle or overflow")
             more.tap()
-            let item = app.buttons["Research panel"].firstMatch
-            XCTAssertTrue(item.waitForExistence(timeout: Self.patience), "The toolbar's overflow has no Research panel")
+            let item = app.buttons["Research rail"].firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: Self.patience), "The toolbar's overflow has no Research rail")
             item.tap()
         }
         XCTAssertTrue(cite.waitForExistence(timeout: Self.patience), "The rail did not open: no Cite tile")

@@ -1757,8 +1757,12 @@ struct CollectionTests {
         }
 
         // Prompt configured but nothing stored: preview keeps the nil summary (placeholder
-        // territory); export attempts generation and fails (no AI service in tests).
-        let promptId = UUID()
+        // territory); export attempts generation and fails (no AI service in tests). The
+        // prompt is a record in the store: since L174 an export looks for it first
+        // (`CollectionMissingPromptExportTests`).
+        let prompt = SummarizationPrompt(name: "Preview", promptText: "Summarize.")
+        context.insert(prompt)
+        let promptId = prompt.id
         coll.summaryPromptId = promptId
         let unstored = try await resolver.resolve(collection: coll, entries: [entry],
                                                   allNotes: [], purpose: .preview)
