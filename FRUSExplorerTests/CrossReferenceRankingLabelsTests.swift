@@ -1300,3 +1300,36 @@ struct CrossReferenceUndownloadedBannerTests {
         }
     }
 }
+
+// MARK: - VolumeConnectionPanelTests
+
+/// The panel over a volume's graph is as tall as what it holds (row L176).
+///
+/// It measured itself with every text on one line and only then took its width, so its frame stayed as tall for a long
+/// name as for a short one. What didn't fit was drawn over the Back button above it and below its own edge.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L176): initial implementation
+@Suite("The panel over a volume's graph is as tall as what it holds (row L176)")
+@MainActor
+struct VolumeConnectionPanelTests {
+
+    /// The panel as an iPhone's graph gives it room, over a volume named `name` that cites the central volume and is cited
+    /// by it.
+    private func fitted(_ name: String) -> CGSize {
+        UIHostingController(rootView: VolumeConnectionPanel(
+            name: name, title: "A title",
+            referencesTo: VolumeConnectionGraphView.referencesTo(name, count: 124),
+            referencesFrom: VolumeConnectionGraphView.referencesFrom(name, count: 42),
+            onExplore: {})
+        ).sizeThatFits(in: CGSize(width: 390, height: 800))
+    }
+
+    @Test("A name of two lines makes the panel taller, by a line for the name and one for each count, and no wider")
+    func longNamesMakeItTaller() {
+        let short = fitted("FRUS, 1943, vol. I")
+        let long = fitted("FRUS, The Conference of Berlin (The Potsdam Conference), 1945, vol. II")
+        #expect(short.width == VolumeConnectionPanel.width && long.width == VolumeConnectionPanel.width, "\(short), \(long)")
+        #expect(long.height > short.height + 30, "\(long.height) for a long name, \(short.height) for a short one")
+    }
+}

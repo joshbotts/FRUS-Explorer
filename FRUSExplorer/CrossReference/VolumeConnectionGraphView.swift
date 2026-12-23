@@ -928,50 +928,19 @@ struct VolumeConnectionGraphView: View {
         .animation(.spring(response: 0.25, dampingFraction: 0.85), value: vm.displayedPartnerId)
     }
 
-    @ViewBuilder
     private func infoPanel(for partnerId: String) -> some View {
-        let title    = catalogueEntry(partnerId)?.displayTitle ?? partnerId
-        let inCount  = vm.inboundCount(for: partnerId)
-        let outCount = vm.outboundCount(for: partnerId)
-
-        GroupBox {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(vm.name(of: partnerId))
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
-
-                Text(title)
-                    .font(.headline)
-                    .lineLimit(3)
-
-                Divider()
-
-                if inCount > 0 {
-                    Label(Self.referencesTo(vm.name(of: vm.centralVolumeId), count: inCount), systemImage: "arrow.left")
-                        .font(.caption)
-                        .foregroundStyle(.blue)
-                }
-                if outCount > 0 {
-                    Label(Self.referencesFrom(vm.name(of: vm.centralVolumeId), count: outCount), systemImage: "arrow.right")
-                        .font(.caption)
-                        .foregroundStyle(.green)
-                }
-
-                if let store = appState.crossReferenceStore {
-                    Button(String(localized: "volumeGraph.exploreConnections",
-                                  defaultValue: "Explore connections")) {
-                        Task { await vm.recenterOn(volumeId: partnerId, from: store, naming: catalogueEntry) }
-                    }
-                    .buttonStyle(.bordered)
-                    .font(.caption)
-                    .padding(.top, 2)
-                    .help(String(localized: "volumeGraph.exploreConnections.help",
-                                 defaultValue: "Recenter the graph on this volume to explore its own cross-volume references"))
-                }
-            }
-        }
-        .frame(maxWidth: 260)
-        .fixedSize()
+        let central = vm.name(of: vm.centralVolumeId)
+        let citesCentral = vm.inboundCount(for: partnerId)
+        let citedByCentral = vm.outboundCount(for: partnerId)
+        let store = appState.crossReferenceStore
+        return VolumeConnectionPanel(
+            name: vm.name(of: partnerId),
+            title: catalogueEntry(partnerId)?.displayTitle ?? partnerId,
+            referencesTo: citesCentral > 0 ? Self.referencesTo(central, count: citesCentral) : nil,
+            referencesFrom: citedByCentral > 0 ? Self.referencesFrom(central, count: citedByCentral) : nil,
+            onExplore: store.map { store in
+                { Task { await vm.recenterOn(volumeId: partnerId, from: store, naming: catalogueEntry) } }
+            })
     }
 
     /// "124 references to FRUS, 1943, vol. I": how often the panel's volume cites the one at the centre (the owner's
@@ -1019,5 +988,73 @@ struct VolumeConnectionGraphView: View {
     private var resetViewportGesture: some Gesture {
         TapGesture(count: 2)
             .onEnded { vm.resetViewport(animated: !reduceMotion) }
+    }
+}
+
+// MARK: - VolumeConnectionPanel
+
+/// The panel over a volume's graph: the volume the reader chose or points at, how often it and the volume at the centre
+/// cite each other, and a way to move the graph to it.
+///
+/// It is 260 points wide and as tall as what it holds. Until row L176 its height was that of its text on single lines, so
+/// a title of two or three lines ran past the panel's top and bottom, and the names that row gave volumes would have
+/// covered Back.
+///
+/// Version history:
+///   1.0 — 2026-12-23 (row L176): out of `VolumeConnectionGraphView`, so that a test can measure it
+struct VolumeConnectionPanel: View {
+    /// The volume's name, "FRUS, 1943, vol. I".
+    let name: String
+    /// Its title, as a screen shows one.
+    let title: String
+    /// How often it cites the volume at the centre, in words, or `nil` where it doesn't.
+    let referencesTo: String?
+    /// How often the volume at the centre cites it, in words, or `nil` where it doesn't.
+    let referencesFrom: String?
+    /// Moves the graph to it, or `nil` where there is no index to read it from.
+    let onExplore: (() -> Void)?
+
+    /// The panel's width.
+    static let width: CGFloat = 260
+
+    var body: some View {
+        GroupBox {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(name)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Color.accentColor)
+
+                Text(title)
+                    .font(.headline)
+                    .lineLimit(3)
+
+                Divider()
+
+                if let referencesTo {
+                    Label(referencesTo, systemImage: "arrow.left")
+                        .font(.caption)
+                        .foregroundStyle(.blue)
+                }
+                if let referencesFrom {
+                    Label(referencesFrom, systemImage: "arrow.right")
+                        .font(.caption)
+                        .foregroundStyle(.green)
+                }
+
+                if let onExplore {
+                    Button(String(localized: "volumeGraph.exploreConnections",
+                                  defaultValue: "Explore connections"), action: onExplore)
+                    .buttonStyle(.bordered)
+                    .font(.caption)
+                    .padding(.top, 2)
+                    .help(String(localized: "volumeGraph.exploreConnections.help",
+                                 defaultValue: "Recenter the graph on this volume to explore its own cross-volume references"))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        // The height at this width, and not the height of single lines: the order matters.
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: Self.width)
     }
 }
