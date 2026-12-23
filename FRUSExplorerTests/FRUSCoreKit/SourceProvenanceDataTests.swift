@@ -871,6 +871,34 @@ struct SourceProvenanceDataTests {
         }
     }
 
+    /// Row L176, the owner's answer 866. Drawn 370 points wide, as an iPhone 17 draws it.
+    @Test("On an iPhone the regions' bars have room, where a legend of the names under them left the tallest a sliver")
+    @MainActor func theRegionsBarsHaveRoom() throws {
+        let totals = try Self.regions(of: nil).regionTotals
+        let withLegend = try Self.tallestBar(SeriesGeographyDashboard.regionTotalsBars(totals, hasLegend: true))
+        let without = try Self.tallestBar(SeriesGeographyDashboard.regionTotalsBars(totals, hasLegend: false))
+        #expect(without >= 80, "\(without) points, and \(withLegend) with the legend")
+        #expect(withLegend < 40, "the legend leaves room now, \(withLegend) points of it, and an iPhone could have it back")
+    }
+
+    /// The longest unbroken run of chart colour in any column of `chart`, in points.
+    @MainActor
+    private static func tallestBar(_ chart: some View) throws -> Int {
+        let image = try RenderedText.image(of: chart, width: 370, scale: 2)
+        let pixels = try RenderedText.pixels(of: image)
+        var tallest = 0
+        for x in 0..<image.width {
+            var run = 0
+            for y in 0..<image.height {
+                let i = (y * image.width + x) * 4
+                let channels = (0..<3).map { Int(pixels[i + $0]) }
+                run = (channels.max() ?? 0) - (channels.min() ?? 0) >= 40 ? run + 1 : 0
+                tallest = max(tallest, run)
+            }
+        }
+        return tallest / 2
+    }
+
     /// The bundled volumes' regions, or some of the volumes'.
     private static func regions(of volumes: Set<String>?) throws -> SeriesGeographyData {
         let tags = try JSONDecoder().decode([TagTaxonomyEntry].self, from: Data(contentsOf: try #require(

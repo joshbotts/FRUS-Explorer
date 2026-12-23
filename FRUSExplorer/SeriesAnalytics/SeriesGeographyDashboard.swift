@@ -60,7 +60,7 @@ import Charts
 ///   1.11 — 2026-12-23 (row L176, the owner's answer 866): the chart by decade draws every decade that the years chosen
 ///          touch, the 1860s among them, and says so where the reader's own years cut one (`SeriesDecades`); and where it
 ///          has one decade it draws a bar, where it was blank. The caption over the regions' bars no longer says "across the
-///          whole series", which it said under any scope
+///          whole series", which it said under any scope; and on an iPhone those bars have no legend to repeat their names
 struct SeriesGeographyDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead
@@ -301,37 +301,50 @@ struct SeriesGeographyDashboard: View {
                 scopeLabel: scope.label, yearRange: nil, catalog: seriesCatalog, figure: .regionTotals),
             figureHeight: 260
         ) {
-            Chart {
-                ForEach(data.regionTotals) { total in
-                    BarMark(
-                        x: .value(
-                            String(localized: "series.geography.totals.x", defaultValue: "Region"),
-                            total.region.displayName
-                        ),
-                        y: .value(
-                            String(localized: "series.geography.totals.y", defaultValue: "Volumes"),
-                            total.volumeCount
-                        )
-                    )
-                    .foregroundStyle(by: .value(
-                        String(localized: "series.geography.region.legend", defaultValue: "Region"),
-                        total.region.displayName
-                    ))
-                    .accessibilityLabel(Text(total.region.displayName))
-                    .accessibilityValue(Text(total.volumeCount, format: .number))
-                }
-            }
-            .chartForegroundStyleScale(domain: GeographicRegion.ordered.map(\.displayName))
-            .chartXAxis {
-                AxisMarks { value in
-                    AxisValueLabel(orientation: .vertical)
-                    AxisTick()
-                }
-            }
-            .chartXAxisLabel(String(localized: "series.geography.totals.x", defaultValue: "Region"))
-            .chartYAxisLabel(String(localized: "series.geography.totals.y", defaultValue: "Volumes"))
-            .seriesChartHeight(260)
+            Self.regionTotalsBars(data.regionTotals, hasLegend: !isCompactWidth)
         }
+    }
+
+    /// The bars themselves, one for each region with its name under it. Static and internal so a test draws the bars the card
+    /// shows.
+    ///
+    /// - Parameters:
+    ///   - totals: `SeriesGeographyData.regionTotals`.
+    ///   - hasLegend: Whether the names stand in a legend too. On an iPhone it took four lines of the chart's 260 points, and
+    ///     the names under the bars most of the rest: the tallest bar was 16 points high, with the axis's four numbers printed
+    ///     over each other (row L176, the owner's answer 866).
+    static func regionTotalsBars(_ totals: [SeriesGeographyData.RegionTotal], hasLegend: Bool) -> some View {
+        Chart {
+            ForEach(totals) { total in
+                BarMark(
+                    x: .value(
+                        String(localized: "series.geography.totals.x", defaultValue: "Region"),
+                        total.region.displayName
+                    ),
+                    y: .value(
+                        String(localized: "series.geography.totals.y", defaultValue: "Volumes"),
+                        total.volumeCount
+                    )
+                )
+                .foregroundStyle(by: .value(
+                    String(localized: "series.geography.region.legend", defaultValue: "Region"),
+                    total.region.displayName
+                ))
+                .accessibilityLabel(Text(total.region.displayName))
+                .accessibilityValue(Text(total.volumeCount, format: .number))
+            }
+        }
+        .chartForegroundStyleScale(domain: GeographicRegion.ordered.map(\.displayName))
+        .chartLegend(hasLegend ? .automatic : .hidden)
+        .chartXAxis {
+            AxisMarks { value in
+                AxisValueLabel(orientation: .vertical)
+                AxisTick()
+            }
+        }
+        .chartXAxisLabel(String(localized: "series.geography.totals.x", defaultValue: "Region"))
+        .chartYAxisLabel(String(localized: "series.geography.totals.y", defaultValue: "Volumes"))
+        .seriesChartHeight(260)
     }
 
     // MARK: - Chart 3: Most-covered countries
