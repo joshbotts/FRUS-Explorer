@@ -843,8 +843,8 @@ struct SearchView: View {
                 .sheet(isPresented: $vm.showFilterPanel, onDismiss: filterSheetDismissed) {
                     // iOS's filter sheet shares this view model, so its parameters ARE the
                     // search's — but pass them explicitly anyway, because macOS's do not.
-                    SearchFilterView(vm: vm, searchMode: vm.searchMode, tagCountScope: vm.userTagCountScope,
-                                     tagCountVersion: vm.executedSearchVersion)
+                    SearchFilterView(vm: vm, searchMode: vm.searchMode, windowIsCompact: windowIsCompact,
+                                     tagCountScope: vm.userTagCountScope, tagCountVersion: vm.executedSearchVersion)
                         .environment(appState)
                         .modelContainer(modelContext.container)
                 }

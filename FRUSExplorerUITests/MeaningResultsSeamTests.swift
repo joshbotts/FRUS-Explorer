@@ -636,6 +636,8 @@ final class FilterVolumeListTests: XCTestCase {
 ///
 /// Version history:
 ///   1.0 — #1918 (L18, IPS-1): initial implementation
+///   1.1 — row L170 (the owner's answer 860): Document Type is a menu on the iPhone and segments on the iPad, and each test
+///         fails where the device shows the other
 @MainActor
 final class FilterSheetDoneTests: XCTestCase {
 
@@ -756,29 +758,43 @@ final class FilterSheetDoneTests: XCTestCase {
                       file: file, line: line)
     }
 
-    /// Chooses one of Document Type's three segments. The section is below the sheet's fold at its medium height, on an
-    /// iPhone and on an iPad alike, so the sheet is first raised to its full height by its own navigation bar, and then
-    /// swiped up until the segment can be tapped.
+    /// Chooses one of Document Type's three: from its menu on an iPhone, and as a segment on an iPad, whose window is wide here.
+    /// The section is below the sheet's fold at its medium height, on an iPhone and on an iPad alike, so the sheet is first
+    /// raised to its full height by its own navigation bar, and then swiped up until the control can be tapped.
     ///
     /// Two ways failed on the iPad Pro 13-inch (M5) under iOS 27.0. A drag from just below the sheet's bar moved nothing,
     /// probably because it began on the Limit by date switch. A swipe at the app's centre, which landed at the medium
     /// sheet's top edge, moved nothing in two runs of three (its recording shows eight swipes and the sheet still).
-    private func chooseDocumentType(_ segment: String, file: StaticString = #filePath, line: UInt = #line) {
-        let button = app.segmentedControls.buttons[segment].firstMatch
-        if !(button.exists && button.isHittable) {
+    private func chooseDocumentType(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let isPhone = UIDevice.current.userInterfaceIdiom == .phone
+        let control = isPhone ? app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Document type'")).firstMatch
+                              : app.segmentedControls.buttons[name].firstMatch
+        if !(control.exists && control.isHittable) {
             app.navigationBars["Filters"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
                 .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)))
         }
         var swipes = 0
-        while !(button.exists && button.isHittable) && swipes < 8 {
+        while !(control.exists && control.isHittable) && swipes < 8 {
             app.swipeUp()
             swipes += 1
         }
-        XCTAssertTrue(button.exists && button.isHittable,
-                      "Filters ▸ Document Type offers no \(segment) segment after \(swipes) swipes",
+        XCTAssertTrue(control.exists && control.isHittable,
+                      "Filters ▸ Document Type offers no \(isPhone ? "menu" : "\(name) segment") after \(swipes) swipes",
                       file: file, line: line)
-        button.tap()
-        XCTAssertTrue(button.isSelected, "\(segment) is not selected after a tap on it", file: file, line: line)
+        control.tap()
+        guard isPhone else {
+            XCTAssertTrue(control.isSelected, "\(name) is not selected after a tap on it", file: file, line: line)
+            return
+        }
+        let item = app.buttons[name].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: Self.patience), "Document Type's menu has no \(name)", file: file, line: line)
+        item.tap()
+        // What VoiceOver reads of the row: its name and the choice, which iOS gives as the label or as the value.
+        var reads = ""
+        let deadline = Date().addingTimeInterval(Self.patience)
+        repeat { reads = [control.label, (control.value as? String) ?? ""].filter { !$0.isEmpty }.joined(separator: ", ") }
+        while !reads.hasSuffix(name) && Date() < deadline
+        XCTAssertEqual(reads, "Document type, \(name)", "What the row reads after \(name) is chosen", file: file, line: line)
     }
 
     /// Closes Filters with its navigation bar's Done, and waits for it to go.

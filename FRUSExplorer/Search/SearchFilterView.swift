@@ -83,6 +83,8 @@ import SwiftData
 ///   1.15 — 2026-12-22 (row L170, the owner's answers 822 and 832): *Document Type* says what *Documents only* leaves out
 ///   1.16 — 2026-12-23 (row L170, the owner's answer 857): the help under the two days says what they find. It said that a
 ///         month or a year is treated as January 1, which the index hasn't done since its version 5
+///   1.17 — 2026-12-23 (row L170, the owner's answer 860): *Document Type* is a menu on an iPhone and in a narrow iPad window,
+///         where three segments cut *Editorial notes only* short
 struct SearchFilterView: View {
 
     @Bindable var vm: SearchViewModel
@@ -94,6 +96,12 @@ struct SearchFilterView: View {
     /// list is held it is the engine the field runs (`SearchLayerDirection.fieldEngine`), so words looked for in a held
     /// Meaning list have the section, and a question asked of a held keyword list has none.
     let searchMode: SearchMode
+
+    /// Whether the window that Filters opened over is a narrow one: an iPhone's, or an iPad's too narrow for two columns.
+    ///
+    /// The host says so, because Filters can't tell. It's a sheet, and on an iPad a sheet reports a compact width over the widest
+    /// window. The Mac's panel has no *Document Type*, the only section that asks.
+    var windowIsCompact = false
 
     /// The query to count user tags against, or `nil` to show no counts.
     ///
@@ -491,27 +499,40 @@ struct SearchFilterView: View {
 
     /// The three choices, with what *Documents only* leaves out under them in a Keywords search, whichever is chosen, so
     /// that a reader sees it before choosing. A Meaning search finds no front matter, so there is less to say there.
+    ///
+    /// They're segments where the window is wide, and a menu where it's narrow. *Editorial notes only* needs 119 points, and a
+    /// third of the row on an iPhone 17 is 113, so as a segment it read "Editorial notes…".
     private var documentTypeSection: some View {
         Section {
-            Picker(
-                String(localized: "search.doctype.label",
-                       defaultValue: "Document type"),
-                selection: $vm.documentTypeFilter
-            ) {
-                ForEach([DocumentTypeFilter.all, .documentsOnly, .editorialNotesOnly], id: \.self) { choice in
-                    Text(choice.searchName).tag(choice)
-                }
+            if windowIsCompact {
+                // Its own name and choice are what VoiceOver reads. A label added here, as the segments have, takes the place of both.
+                documentTypePicker.pickerStyle(.menu)
+            } else {
+                documentTypePicker
+                    .pickerStyle(.segmented)
+                    .accessibilityLabel(
+                        String(localized: "search.doctype.a11y",
+                               defaultValue: "Document type filter")
+                    )
             }
-            .pickerStyle(.segmented)
-            .accessibilityLabel(
-                String(localized: "search.doctype.a11y",
-                       defaultValue: "Document type filter")
-            )
         } header: {
             Text(String(localized: "search.section.doctype",
                         defaultValue: "Document Type"))
         } footer: {
             if searchMode == .keywords { Text(DocumentTypeFilter.documentsOnlyNote) }
+        }
+    }
+
+    /// The choice itself, in whichever style ``documentTypeSection`` gives it.
+    private var documentTypePicker: some View {
+        Picker(
+            String(localized: "search.doctype.label",
+                   defaultValue: "Document type"),
+            selection: $vm.documentTypeFilter
+        ) {
+            ForEach([DocumentTypeFilter.all, .documentsOnly, .editorialNotesOnly], id: \.self) { choice in
+                Text(choice.searchName).tag(choice)
+            }
         }
     }
 

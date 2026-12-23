@@ -39,6 +39,7 @@ import Testing
 ///   1.2 — 2026-12-22 (row L170, the owner's answer 789): ``FilterSearchScopeTests``, *Search Scope* in a Keywords search
 ///         alone
 ///   1.3 — 2026-12-23 (row L170, the owner's answer 857): ``FilterDateHelpTests``, the help under the date filter's two days
+///   1.4 — 2026-12-23 (row L170, the owner's answer 860): ``FilterDocumentTypeTests``, *Document Type*'s names, each whole
 @Suite("Filter panel collapse and ordering")
 struct FilterPanelCollapseTests {
 
@@ -438,6 +439,104 @@ struct FilterPersonFieldTests {
             try? await Task.sleep(for: .milliseconds(20))
         }
         return condition()
+    }
+}
+#endif
+
+#if os(iOS)
+// MARK: - FilterDocumentTypeTests
+
+/// *Document Type* shows each of its names whole: as a menu in a narrow window, and as segments in a wide one (the owner's
+/// answer 860).
+///
+/// ## The defect it stops
+/// The three were segments at every width. A segment on an iPhone 17 has room for 105 points of text, and *Editorial notes
+/// only* takes about 119, so at the usual text size it read "Editorial notes…".
+///
+/// ## What it measures
+/// Filters is hosted at an iPhone's width and at an iPad's sheet's. Each segment is chosen in turn, since the chosen one is
+/// drawn heavier, and its label says how wide its words are and how much room they have.
+///
+/// Version history:
+///   1.0 — 2026-12-23: L170
+@Suite("Filters ▸ Document Type, each name whole") @MainActor
+struct FilterDocumentTypeTests {
+
+    /// 402 points is an iPhone 17's screen, and 375 the narrowest the app runs on.
+    @Test("In a narrow window the choice is a menu, where segments would cut a name", arguments: [402, 375] as [CGFloat])
+    func inANarrowWindow(_ width: CGFloat) async throws {
+        #expect(try await Self.segments(windowIsCompact: true, width: width).names.isEmpty, "Filters still has segments")
+        let segments = try await Self.segments(windowIsCompact: false, width: width)
+        #expect(segments.cut.contains("Editorial notes only"), "the control: as segments the name is whole here, so this test can't fail")
+    }
+
+    /// 540 points is the sheet's width on an iPad, whose own size class is compact over the widest window.
+    @Test("In a wide window the choice is three segments, each name whole")
+    func inAWideWindow() async throws {
+        let segments = try await Self.segments(windowIsCompact: false, width: 540)
+        #expect(segments.names == ["All", "Documents only", "Editorial notes only"])
+        #expect(segments.cut.isEmpty, "cut: \(segments.cut)")
+    }
+
+    /// The window's own width is what Filters is told: in the sheet the size class says compact on every iPad.
+    @Test("Search tells Filters how wide its window is")
+    func theHostSaysHowWideItsWindowIs() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appending(path: "FRUSExplorer/Search/SearchView.swift"), encoding: .utf8)
+        #expect(source.contains("windowIsCompact: windowIsCompact,"))
+    }
+
+    /// Filters hosted in a window `width` points wide, tall enough to draw every row: the names of its segments, and those it cuts.
+    private static func segments(windowIsCompact: Bool, width: CGFloat) async throws -> (names: [String], cut: Set<String>) {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let container = try ModelContainer(
+            for: Schema(ModelContainer.frusModelTypes),
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let scene = try #require(
+            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+            "The test host has no window scene to host Filters in")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: width, height: 2_000)
+        window.rootViewController = UIHostingController(
+            rootView: SearchFilterView(vm: SearchViewModel(searchService: fixture.service), searchMode: .keywords,
+                                       windowIsCompact: windowIsCompact)
+                .environment(AppState()).modelContainer(container))
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        /// Whether every row of the form is drawn, so that a control that isn't there isn't one still to come.
+        func isDrawn() -> Bool {
+            guard let form = all(UICollectionView.self, in: window).first, form.numberOfSections > 0 else { return false }
+            return form.visibleCells.count == (0..<form.numberOfSections).reduce(0) { $0 + form.numberOfItems(inSection: $1) }
+        }
+        let deadline = ContinuousClock.now.advanced(by: .seconds(20))
+        repeat {
+            window.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(50))
+        } while !isDrawn() && ContinuousClock.now < deadline
+        try #require(isDrawn(), "Filters didn't draw every row")
+
+        let controls = all(UISegmentedControl.self, in: window)
+        var cut: Set<String> = []
+        for control in controls {
+            for chosen in 0..<control.numberOfSegments {
+                control.selectedSegmentIndex = chosen
+                control.setNeedsLayout()
+                control.layoutIfNeeded()
+                for label in all(UILabel.self, in: control) where label.intrinsicContentSize.width > label.bounds.width + 0.5 {
+                    cut.insert(label.text ?? "")
+                }
+            }
+        }
+        return (controls.flatMap { control in (0..<control.numberOfSegments).compactMap(control.titleForSegment(at:)) }, cut)
+    }
+
+    /// Every view of one kind in `view`'s tree, `view` included, outermost first.
+    private static func all<Kind: UIView>(_ kind: Kind.Type, in view: UIView) -> [Kind] {
+        [view as? Kind].compactMap(\.self) + view.subviews.flatMap { all(kind, in: $0) }
     }
 }
 #endif
