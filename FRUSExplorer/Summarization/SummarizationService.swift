@@ -100,16 +100,23 @@ public enum SummarizationStep: Sendable, Equatable {
 ///          (``answer(from:request:prompt:)``)
 ///   1.7 — 2026-11-01: a built-in template's answer to a part of the document loses what it copied of
 ///          that part word for word (``CopiedPassages``)
+///   1.8 — 2026-12-22 (L173, answer 799): `useIndex(_:)`, for an index that opens after the launch
 actor SummarizationService {
 
     // MARK: - Init
 
     private let modelContainer: ModelContainer
-    private let indexingPipeline: IndexingPipeline?
+    private var indexingPipeline: IndexingPipeline?
 
     init(modelContainer: ModelContainer, indexingPipeline: IndexingPipeline? = nil) {
         self.modelContainer = modelContainer
         self.indexingPipeline = indexingPipeline
+    }
+
+    /// Writes each new summary into `pipeline`'s index from now on: for an index that opens after the launch, which
+    /// made this service without one (L173).
+    func useIndex(_ pipeline: IndexingPipeline) {
+        indexingPipeline = pipeline
     }
 
     // MARK: - Public

@@ -285,6 +285,19 @@ enum DocumentSheet: Identifiable {
 ///          where a document opened from a cross-reference read `d34`
 ///   3.28 — L165 (the owner's answer 742): Handoff sends the document's own heading once it's read, where it sent what
 ///          the route in had passed (`DocumentViewModel.entryAsRead`); the bar falls back to the same name (`title(of:)`)
+///   3.29 — L173 (the owner's answer 752): a document whose volume wasn't here loads when the volume arrives
+///          (`DocumentLoadFollower`), and asks the index again once it has read the volume, where the page waited to
+///          be opened again
+///   3.30 — L173 (the owner's answer 747): a document in a volume the catalogue doesn't list says that the app can't
+///          download it, where it sent the reader to Browse, which doesn't list it either
+///   3.31 — L173: a cross-reference into such a volume says so too, and its alert offers no **Download Volume**, which
+///          did nothing
+///   3.32 — L173: a document whose type the reader corrects is drawn again where they are, with its badge and title,
+///          where the page kept its old shape until it was opened again
+///   3.33 — L173 (the owner's answer 799): the graph's sheet says that the index would not open, where it was about
+///          to appear for good
+///   3.34 — L173 (the owner's answer 794): *Remove Highlight* points at the highlight that was tapped, where it pointed
+///          at the page
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -387,8 +400,10 @@ struct DocumentView: View {
     /// captures the A9 anchors (offsets + rendering version) instead of freezing
     /// text-only. Nil'd whenever a selection with no valid offsets replaces it.
     @State private var lastValidSelectionRange: (Int, Int)? = nil
-    /// Offsets of a tapped highlight pending the user's delete confirmation.
-    @State private var highlightToDelete: (Int, Int)? = nil
+    /// The highlight tapped last. It's kept once the reader has answered, so that the question doesn't move as it closes.
+    @State private var tappedHighlight: HighlightTap?
+    /// Whether the reader is asked to remove ``tappedHighlight``.
+    @State private var isAskingToRemoveHighlight = false
 
     // MARK: Keyboard + find state (CW-6)
 
@@ -638,16 +653,15 @@ struct DocumentView: View {
             // It recorded the open a second time, ~50 lines from
             // `DocumentViewModel.recordReadingHistory` below, into a store nothing but the session
             // log read — the duplication this wave exists to remove. Reading history is the trail.
+            loadIfItWaited()
             bootstrapViewModel()
         }
-        // F-19's transient half: a restored window can outrace the boot — `downloadManager` is
-        // nil for the first beats of a relaunch, and `bootstrapViewModel` cannot retry (it
-        // guards on `vm == nil`, and the vm exists from the first attempt). When the manager
-        // arrives, kick the load the gate refused.
-        .onChange(of: appState.downloadManager != nil) { _, hasManager in
-            guard hasManager, loadGate == .awaitingBoot else { return }
-            startLoadIfPossible()
-        }
+        // The page loads when what it waits for is here: the app's start, for a restored window that
+        // outraces the boot (F-19), or the document's volume (L173, the owner's answer 752).
+        // `bootstrapViewModel` cannot retry: it guards on `vm == nil`, and the vm exists from the
+        // first attempt.
+        .modifier(DocumentLoadFollower(volumeId: entry.volumeId, gate: loadGate,
+                                       load: loadIfItWaited, readIndexAgain: readIndexAgain))
         // vm.documentTitle is set after the document loads; it provides a real
         // title for cross-reference targets, which are created with header: "".
         // Falls back to entry.header (known at browse time) or to entry.documentId
@@ -863,21 +877,7 @@ struct DocumentView: View {
     // MARK: - Bootstrap
 
     /// Why the document has not started loading, when it has not (iPad review F-19).
-    ///
-    /// The old shape inferred this at render time from "no model and no error" and showed one
-    /// spinner for every cause — including a volume the user deleted, which left a RESTORED
-    /// Stage-Manager window on "Opening document…" forever with no message and no door out.
-    /// Recording the cause is what lets the view say it, and the boot race retry below is what
-    /// lets the transient half heal instead of also spinning forever.
-    private enum LoadGate: Equatable {
-        /// Nothing blocking — loading has been kicked (or is about to be).
-        case open
-        /// `appState.downloadManager` was still nil — the app is booting; retried on arrival.
-        case awaitingBoot
-        /// The volume is not on this device — the honest dead end, stated.
-        case volumeMissing
-    }
-    @State private var loadGate: LoadGate = .open
+    @State private var loadGate: DocumentLoadGate = .open
 
     private func bootstrapViewModel() {
         guard vm == nil else { return }
@@ -894,12 +894,31 @@ struct DocumentView: View {
         guard let vm else { return }
         // #279 / W-4: the effective classification (index value, overrides applied) — the
         // badge and the body's shape both follow it.
-        vm.effectiveClassificationLookup = { [weak appState] volumeId, documentId in
-            guard let pipeline = appState?.indexingPipeline else { return nil }
-            return (try? await pipeline.effectiveIsEditorialNote(
-                volumeId: volumeId, documentId: documentId)) ?? nil
+        vm.effectiveClassificationLookup = { [weak appState, modelContext] volumeId, documentId in
+            await DocumentClassificationOverrideStore.effective(volumeId: volumeId, documentId: documentId,
+                                                                pipeline: appState?.indexingPipeline,
+                                                                context: modelContext)
         }
         startLoadIfPossible()
+    }
+
+    /// Loads the document that had to wait, if what it waited for is here (L173, the owner's answer 752). The follower
+    /// calls it when that comes, and so does the reader's return to this page, since it may have come behind another
+    /// tab. The first call opens the gate, so the document loads once, and its visit is recorded once.
+    private func loadIfItWaited() {
+        guard loadGate != .open else { return }
+        startLoadIfPossible()
+    }
+
+    /// Asks the index again for what this page shows from it, once the index has read the document's volume (L173):
+    /// the documents before and after, and the change a volume update made.
+    private func readIndexAgain() {
+        Task {
+            await vm?.loadAdjacentEntries(pipeline: appState.indexingPipeline)
+            revision = await DocumentChangeBanner.revision(volumeId: entry.volumeId,
+                                                           documentId: entry.documentId,
+                                                           pipeline: appState.indexingPipeline)
+        }
     }
 
     /// Kicks the volume load when the gate allows it — callable again when the boot race
@@ -908,8 +927,8 @@ struct DocumentView: View {
     private func startLoadIfPossible() {
         guard let vm, vm.renderModel == nil, !vm.isLoading else { return }
         // The two causes the one spinner used to hide, now recorded apart: a nil manager is
-        // the app booting (transient — the `.onChange` below retries); an undownloaded volume
-        // is a fact about this device (stated on screen, resolved in Browse).
+        // the app booting; an undownloaded volume is a fact about this device, stated on screen.
+        // `DocumentLoadFollower` loads the document when either has passed.
         guard let dm = appState.downloadManager else {
             loadGate = .awaitingBoot
             return
@@ -973,8 +992,11 @@ struct DocumentView: View {
                                  defaultValue: "Volume Not Downloaded"),
                           systemImage: "arrow.down.circle.dotted")
                 } description: {
-                    Text(ReaderCopy.volumeMissingDetail(volume: ReaderCopy.volumeName(
-                        entry.volumeId, entry: appState.manifestStore.entry(forVolumeId: entry.volumeId))))
+                    // L173 (the owner's answer 747): Browse lists no volume that the catalogue doesn't.
+                    Text(appState.manifestStore.downloadableEntry(forVolumeId: entry.volumeId) == nil
+                         ? ReaderCopy.volumeNotListedDetail
+                         : ReaderCopy.volumeMissingDetail(volume: ReaderCopy.volumeName(
+                             entry.volumeId, entry: appState.manifestStore.entry(forVolumeId: entry.volumeId))))
                 }
             case .awaitingBoot:
                 // The graph scene's #753 treatment, at the level every presentation shares.
@@ -1018,13 +1040,13 @@ struct DocumentView: View {
             ),
             presenting: crossRefDownloadVolumeId
         ) { volumeId in
-            Button(String(localized: "document.crossref.download.confirm",
-                          defaultValue: "Download Volume")) {
-                if let dm = appState.downloadManager,
-                   let entry = appState.manifestStore.entry(forVolumeId: volumeId) {
-                    Task { await dm.enqueueDownload(entry) }
+            // L173: only where the catalogue has an address for the volume. Without one the button did nothing.
+            if let download = appState.manifestStore.downloadableEntry(forVolumeId: volumeId) {
+                Button(String(localized: "document.crossref.download.confirm",
+                              defaultValue: "Download Volume")) {
+                    if let dm = appState.downloadManager { Task { await dm.enqueueDownload(download) } }
+                    crossRefDownloadVolumeId = nil
                 }
-                crossRefDownloadVolumeId = nil
             }
             Button(String(localized: "document.crossref.download.viewGraph",
                           defaultValue: "View Connections")) {
@@ -1035,8 +1057,10 @@ struct DocumentView: View {
                 crossRefDownloadVolumeId = nil
             }
         } message: { volumeId in
-            Text(ReaderCopy.crossReferenceDownloadMessage(volume: ReaderCopy.volumeName(
-                volumeId, entry: appState.manifestStore.entry(forVolumeId: volumeId))))
+            let name = ReaderCopy.volumeName(volumeId, entry: appState.manifestStore.entry(forVolumeId: volumeId))
+            Text(appState.manifestStore.downloadableEntry(forVolumeId: volumeId) == nil
+                 ? ReaderCopy.crossReferenceNotListedMessage(volume: name)
+                 : ReaderCopy.crossReferenceDownloadMessage(volume: name))
         }
         // Single consolidated sheet driven by the DocumentSheet enum (F-024).
         // One .sheet modifier is cheaper than 7 and makes the "only one sheet at a
@@ -1122,9 +1146,11 @@ struct DocumentView: View {
                     // store is nil during search-infrastructure boot and briefly while the read-only
                     // stores are recreated after an in-session reindex, so this is reachable, not
                     // theoretical. Says "still starting" instead, reusing #753's placeholder.
+                    // An index that would not open is said in its place (L173).
                     BootPlaceholderView(
                         detail: String(localized: "graphSheet.preparing.detail",
                                        defaultValue: "The cross-reference graph will appear in a moment."))
+                        .givesWayToIndexFailure(in: appState)
                         .presentationDetents([.medium, .large], selection: $graphSheetDetent)
                 }
             case .summarizePromptPicker:
@@ -1202,31 +1228,6 @@ struct DocumentView: View {
                     .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
             }
-        }
-        .confirmationDialog(
-            String(localized: "highlight.delete.title", defaultValue: "Remove Highlight"),
-            isPresented: Binding(
-                get:  { highlightToDelete != nil },
-                set:  { if !$0 { highlightToDelete = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button(
-                String(localized: "highlight.delete.confirm", defaultValue: "Remove"),
-                role: .destructive
-            ) {
-                if let (start, end) = highlightToDelete {
-                    deleteHighlight(startOffset: start, endOffset: end)
-                }
-                highlightToDelete = nil
-            }
-            Button(String(localized: "highlight.delete.cancel", defaultValue: "Cancel"),
-                   role: .cancel) {
-                highlightToDelete = nil
-            }
-        } message: {
-            Text(String(localized: "highlight.delete.message",
-                        defaultValue: "This highlight will be permanently removed."))
         }
         // Trailing Research rail — a regular-width iPad only (Phase D; L19, IPA-6; R6a, F8). It shows
         // while `panelVisible` is on, and never where the rail is the `.researchRail` bottom sheet instead
@@ -1889,13 +1890,9 @@ struct DocumentView: View {
             },
             onOpenTool: { tool in openRailTool(tool, vm: vm) },
             onClassificationChanged: {
-                // #279 / W-4: the body's shape follows the effective classification, so a
-                // reclassification reloads the render model in place — never a stale body
-                // beside a fresh badge.
-                Task {
-                    guard let dm = appState.downloadManager else { return }
-                    await vm.load(volumeURL: dm.volumeURL(for: entry.volumeId))
-                }
+                // #279 / W-4: the body's shape, the badge and the title follow the document's type, never one of them
+                // alone. L173: drawn again where it is, since `load` does nothing for a document already on screen.
+                Task { await vm.redrawAsClassified() }
             })
         // #338 step 2: the rail was presented via `.inspector` (iPad) / `.researchRail` sheet
         // (iPhone) — neither reliably inherited `\.sceneID` (review Finding 1), so publish it
@@ -2142,8 +2139,24 @@ struct DocumentView: View {
             // it offers (a footnote selection gets Look Up in NARA and Note) and clears the
             // selection after one is chosen; this performs it.
             .onSelectionVerb { verb in performSelectionVerb(verb, vm: vm) }
-            .onHighlightTapped  { start, end in highlightToDelete = (start, end) }
+            .onHighlightTapped { tap in
+                tappedHighlight = tap
+                isAskingToRemoveHighlight = true
+            }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // L173 (the owner's answer 794): a highlight has no button of its own, and the question's arrow points at the
+            // view that carries it, so that view is a clear one laid over the letter that was tapped.
+            .overlay {
+                let letter = tappedHighlight?.rect ?? .zero
+                Color.clear
+                    .frame(width: max(letter.width, 1), height: max(letter.height, 1))
+                    .allowsHitTesting(false)
+                    .highlightRemovalConfirmation(isPresented: $isAskingToRemoveHighlight) {
+                        guard let tappedHighlight else { return }
+                        deleteHighlight(startOffset: tappedHighlight.start, endOffset: tappedHighlight.end)
+                    }
+                    .position(x: letter.midX, y: letter.midY)
+            }
 
             documentEdgeNavigationOverlay(vm: vm)
             }

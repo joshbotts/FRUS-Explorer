@@ -1170,31 +1170,29 @@ public struct CompilationRetryAction {
 ///
 /// Version history:
 ///   1.0 — Wave R / R-9: initial implementation
+///   1.1 — L173 (the owner's answer 799): `pipelineUnavailable` says what the app says everywhere of an index that
+///          would not open, and no longer that only reinstalling rebuilds it
 public enum BrowserIndexingError: LocalizedError, Equatable {
 
     /// `AppState` has no `IndexingPipeline`, so nothing can be indexed or index-checked.
     ///
-    /// Two ways to get here, and the message has to hold for both:
+    /// Two ways to get here:
     /// 1. The transient boot race this fix removes — the view model captured `nil` before
     ///    `bootDownloadManager()` assigned the pipeline. Relaunching clears it (so does the
     ///    back-fill, which is why the UI should no longer reach this state).
-    /// 2. `FTS5Store` / `IndexingPipeline` construction genuinely threw at boot
-    ///    (`FRUSExplorerApp` builds both with `try?`). Then the pipeline is `nil` for the whole
-    ///    session no matter what the user taps, and only a relaunch — or, if the database file
-    ///    itself is damaged, a reinstall — can restore it.
+    /// 2. The index would not open at boot, which the launch records
+    ///    (`AppState.searchIndexFailure`). Then the pipeline is `nil` until a relaunch opens it or
+    ///    Rebuild From Scratch makes a new one, no matter what the user taps here.
+    ///
+    /// The message is the second's. In the first, `CompilationView` draws the boot's own wait, and
+    /// keeps *Index Now* off.
     case pipelineUnavailable
 
     /// A user-facing explanation, deliberately free of "try again": in case 2 retrying the
     /// button cannot help, and promising otherwise is what made the original defect so opaque.
     public var errorDescription: String? {
         switch self {
-        case .pipelineUnavailable:
-            // One literal, not a `+` chain: `defaultValue` is a `String.LocalizationValue`,
-            // which is expressible by a literal but has no `+`.
-            return String(
-                localized: "browser.indexing.pipelineUnavailable",
-                defaultValue: "FRUS Explorer could not open its search index. This volume cannot be indexed or checked until you restart. Relaunch the app. If the message comes back, the index database is damaged and only reinstalling will rebuild it."
-            )
+        case .pipelineUnavailable: SearchIndexFailureCopy.message
         }
     }
 }

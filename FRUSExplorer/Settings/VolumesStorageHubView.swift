@@ -40,7 +40,8 @@ import UniformTypeIdentifiers
 /// change to its model type, so CloudKit drip-importing notes/summaries/collections/history rows
 /// re-rendered it continuously; left open overnight that pegged a CPU core (Session 160).
 /// `indexedVolumeIds` snapshots on the same cadence, replacing the old per-row `indexedStatus`
-/// dictionary.
+/// dictionary, and takes in each volume as its pass ends (`DownloadedVolumesListModel.noteIndexed(_:)`,
+/// L173).
 ///
 /// Version history:
 ///   1.0 — S-2c: initial implementation, merging `DownloadsSettingsView` +
@@ -55,6 +56,11 @@ import UniformTypeIdentifiers
 ///   1.4 — L20 (#1920, HCD-2): Cancel All above Active Downloads' rows, which asks first
 ///   1.5 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///      verb or pronoun a count governs agrees with it (the owner's answer 668), and "all" gives way at one
+///   1.6 — L173 (the owner's answer 761): measured again when the download queue empties and when the indexing it
+///          started has ended (`MeasuresAgainAfterDownloads`), on the page and on the list of every volume, so a volume
+///          that arrives while either is open is counted and listed
+///   1.7 — L173 (the owner's answer 799): Rebuild From Scratch works on an index that would not open, and says so
+///          where that leaves nothing to rebuild
 struct VolumesStorageHubView: View {
 
     // MARK: - Batch tracking
@@ -136,6 +142,9 @@ struct VolumesStorageHubView: View {
     }
     /// Number of volumes that failed during the most recent indexing run.
     @State private var bulkIndexingFailureCount: Int? = nil
+    /// What Rebuild From Scratch came to where it left nothing to rebuild, for the line under it. The line goes when
+    /// the reader leaves the page or asks for a rebuild again (L173).
+    @State private var notRebuilt: SearchIndexToRebuild? = nil
     /// Non-nil while a Settings-triggered bulk indexing batch is active.
     @State private var settingsBatch: BatchKind? = nil
     /// The interrupted volume currently being re-indexed, or `"all"` during the sweep.
@@ -218,6 +227,9 @@ struct VolumesStorageHubView: View {
             // exists for asking again without leaving the screen.
             if appState.isOnline { await appState.manifestStore.refresh() }
         }
+        // L173 (the owner's answer 761): a volume that arrives while the page is open is counted and listed.
+        .modifier(MeasuresAgainAfterDownloads(measure: loadReport))
+        .onDisappear { notRebuilt = nil }
         .fileImporter(
             isPresented: $isImporting,
             allowedContentTypes: [.xml],
@@ -240,6 +252,7 @@ struct VolumesStorageHubView: View {
             Button(String(localized: "settings.hub.rebuild.confirm",
                           defaultValue: "Delete & Rebuild"), role: .destructive) {
                 bulkIndexingFailureCount = nil
+                notRebuilt = nil
                 Task { await rebuildIndex() }
             }
             Button(String(localized: "settings.hub.rebuild.cancel",
@@ -449,6 +462,8 @@ struct VolumesStorageHubView: View {
                                 onReindex: { volumeId in await reindexVolume(volumeId) },
                                 onRemove: { volumeId in await removeVolumes([volumeId]) }
                             )
+                            // The page is behind the list, and hears nothing of a download there (L173).
+                            .modifier(MeasuresAgainAfterDownloads(measure: loadReport))
                             .environment(appState)
                         } label: {
                             Text(String(localized: "settings.hub.downloaded.showAll",
@@ -568,7 +583,9 @@ struct VolumesStorageHubView: View {
                 .foregroundStyle(.red)
             }
             .buttonStyle(.plain)
-            .disabled(actionsBusy || appState.indexingPipeline == nil)
+            .disabled(actionsBusy || !appState.canRebuildSearchIndex)
+
+            notRebuilt?.statusRow
 
             if let failures = bulkIndexingFailureCount, failures > 0 {
                 SettingsStatusRow(
@@ -1157,14 +1174,25 @@ struct VolumesStorageHubView: View {
     /// inside `storeIndexData` — that is what clears rows orphaned by deleted volumes, duplicate
     /// page ranges from earlier bugs, and accumulated FTS5 b-tree fragmentation.
     ///
-    /// User data (notes, highlights, summaries, collections, tags) lives in SwiftData and is
-    /// completely unaffected.
+    /// The reader's notes, highlights, summaries, collections and tags are SwiftData records, which
+    /// this does not touch. Search reads a copy of the notes, summaries and tags, and of the document
+    /// types the reader corrected, from the index: the wipe takes that copy too, and the pass puts it
+    /// back into each volume's rows as it stores them (L173, `IndexingPipeline.restoreUserContent`).
+    ///
+    /// An index that would not open at the launch is opened again first, or a new one made in its place (L173, answer
+    /// 799). Where that leaves nothing to rebuild, a line under the button says so.
     private func rebuildIndex() async {
-        guard let pipeline = appState.indexingPipeline else { return }
         appState.indexWorkInFlight.begin()
         defer { appState.indexWorkInFlight.end() }
         let total = storageReport?.perVolume.count ?? 0
         settingsBatch = .rebuildAll(total: total)
+        let index = await appState.searchIndexToRebuild()
+        guard case .ready(let pipeline) = index else {
+            notRebuilt = index
+            settingsBatch = nil
+            await loadReport()
+            return
+        }
         // The wipe, the pass and the re-read of which volumes the index now holds (#1526): the
         // pass reports no volume as it finishes it, so without the re-read the app treated nothing
         // as indexed until a relaunch.

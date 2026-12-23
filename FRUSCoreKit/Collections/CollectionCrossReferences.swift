@@ -67,6 +67,7 @@ import Foundation
 ///          document itself, so in each copy of an index entered twice its own
 ///   1.4 — L113 (#2107): a page the index did not settle leads to the address `FRUSCanonicalURL.pageURL(volumeId:page:)`
 ///          gives, the one rule the readers' offer of a printed page reads too; the address is the one it was
+///   1.5 — L173: `forEachNode(in:_:)` walks into words of the book's own (`.printedMark`)
 public struct CollectionCrossReferences: Sendable, Equatable {
 
     /// Where a reference leads.
@@ -285,7 +286,7 @@ public struct CollectionCrossReferences: Sendable, Equatable {
                      .salutation(let c), .paragraph(let c), .boldText(let c), .italicText(let c),
                      .smallCapsText(let c), .underlineText(let c), .termText(let c), .suppliedText(let c),
                      .sicText(let c), .corrText(let c), .editorialNoteBlock(let c), .titlePageBlock(let c),
-                     .attachmentHeading(let c), .attachmentBlock(_, let c), .unknown(_, let c),
+                     .attachmentHeading(let c), .attachmentBlock(_, let c), .unknown(_, let c), .printedMark(let c),
                      .persNameLink(_, let c, _), .glossLink(_, let c, _), .crossRefLink(_, _, _, _, let c),
                      .footnoteBody(_, _, _, _, _, let c):
                     walk(c)

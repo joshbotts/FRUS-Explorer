@@ -148,7 +148,7 @@ struct BrowserViewTests {
         let message = BrowserIndexingError.pipelineUnavailable.errorDescription ?? ""
         #expect(!message.isEmpty, "The error must carry a user-readable message")
         #expect(!message.lowercased().contains("try again"),
-                "The message must not promise that retrying helps — when FTS5Store failed to open at boot the pipeline is nil for the whole session and no number of taps can change that")
+                "The message must not promise that retrying helps — when the index would not open at boot, no number of taps here can change that. Opening the app again may, and Rebuild From Scratch does (L173)")
     }
 
     @Test("R-9: isIndexed answers false with no pipeline, which is why the banner could lie")

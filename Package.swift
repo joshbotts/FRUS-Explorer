@@ -423,7 +423,8 @@ let package = Package(
         /// Mission data — so a person's posts and dates can be shown beside their FRUS mentions.
         /// Keyed by POCOM slug, which `person-authority-index.json` schema v2 supplies. Version 2 adds
         /// the 1861–1906 chiefs-of-mission table (`chiefs`, `names`, `roles`) that Source Explorer's
-        /// pre-1906 addressee rule reads to tell an instruction from a note.
+        /// pre-1906 addressee rule reads to tell an instruction from a note. Version 3 gives a career's
+        /// post the register's own note on it, which says when the post was never taken up.
         .target(
             name: "POCOMIndexGeneratorCore",
             path: "POCOMIndexGeneratorCore",

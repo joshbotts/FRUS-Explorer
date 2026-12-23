@@ -224,6 +224,12 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///   4.42 — L167: `interruptedVolumeIds` takes in a volume when its pass fails, and is read again after a
 ///          whole-library pass. A volume leaves it when a pass finishes it, when it is removed, and when the
 ///          index is wiped
+///   4.43 — L173 (the owner's answer 761): `markVolumeIndexed(_:)` tells `downloadedVolumes` too, so Volumes & Storage's
+///          "not yet indexed" follows each pass while the page is open; and `semanticShardsGeneration`, which its Semantic
+///          Vectors section hears a match file come or go by
+///   4.44 — L173 (the owner's answer 799): `searchIndexFailure`, a search index that would not open at the launch, where
+///          a missing pipeline had also meant that the app was starting; and `searchIndexToRebuild()`, which opens it
+///          again or makes a new one in its place when the reader asks for a rebuild
 
 // MARK: - CloudKitSyncState
 
@@ -1041,6 +1047,20 @@ final class AppState {
             ?? true
     }
 
+    /// Moves on each time a volume's match file may have come to this device or left it by the app's own doing (L173):
+    /// - a fetch the app started has ended, with the file or with a failure (``fetchSemanticShardIfNeeded(for:reason:)``);
+    /// - a run of Settings' two Download buttons has ended (``downloadAllSemanticShards(scope:)``);
+    /// - a volume removed, or Reset Local Data, has taken its file with it.
+    ///
+    /// Nothing reads its value. Volumes & Storage hears it and counts the files again, where it kept the count it opened
+    /// with: a volume's match file lands after its text, when the page has done measuring.
+    private(set) var semanticShardsGeneration = 0
+
+    /// Says that a match file may have come or gone, so that a page that counts them counts again (L173).
+    func semanticShardsDidChange() {
+        semanticShardsGeneration &+= 1
+    }
+
     /// Progress of a manual shard download, or `nil` when none is running.
     ///
     /// **A count, not a byte figure**, and the distinction is the same one #925 made: a shard is
@@ -1142,6 +1162,7 @@ final class AppState {
             semanticShardDownload?.completed += 1
         }
         semanticShardDownload = nil
+        semanticShardsDidChange()
     }
 
     /// Asks a running manual download to stop after the shard in flight.
@@ -1353,7 +1374,7 @@ final class AppState {
         // less than its label is a defect; one that governs more than the reader expects is worse.
         guard Self.startsAutomaticShardFetch(
             reason: reason, automaticDownloads: Self.automaticSemanticShardDownloads) else { return false }
-        Task.detached(priority: .utility) {
+        Task.detached(priority: .utility) { [weak self] in
             guard await store.shard(for: volumeID) == nil else { return }
             guard await fetcher.hasShard(for: volumeID) else { return }
             do {
@@ -1363,6 +1384,7 @@ final class AppState {
                 print("[AppState] semantic shard fetch failed for \(volumeID): \(error)")
                 #endif
             }
+            await self?.semanticShardsDidChange()
         }
         return true
     }
@@ -1693,8 +1715,16 @@ final class AppState {
     // MARK: - Search Infrastructure
 
     /// The shared indexing pipeline. Created at boot by `FRUSExplorerApp` alongside
-    /// `DownloadManager`; `nil` if the database could not be opened.
+    /// `DownloadManager`; `nil` until then, and for as long as the database will not open
+    /// (``searchIndexFailure``).
     var indexingPipeline: IndexingPipeline?
+
+    /// The search index that would not open at this launch, or `nil` when it opened or the app is still starting
+    /// (L173, answer 799).
+    ///
+    /// What the app says of an index it cannot open, and Rebuild From Scratch, go by this and not by a missing
+    /// ``indexingPipeline``, which is missing while the app starts as well.
+    var searchIndexFailure: SearchIndexFailure?
 
     /// The shared search service. Created at boot alongside `indexingPipeline`;
     /// `nil` if the FTS5 database could not be opened.
@@ -1899,7 +1929,9 @@ final class AppState {
     }
 
     func refreshReadOnlyStores() {
-        guard let databaseURL else { return }
+        // L173: a store opens its file at its first read, so over an index that would not open it would stand here as
+        // if there were one, and a page would list nothing in place of saying what is wrong.
+        guard let databaseURL, searchIndexFailure == nil else { return }
         crossReferenceStore = try? CrossReferenceStore(databaseURL: databaseURL,
                                                        volumes: manifestStore.bundledEntries)
         personMentionStore = try? PersonMentionStore(databaseURL: databaseURL)
@@ -3119,6 +3151,44 @@ final class AppState {
         await passesThatFollow()
     }
 
+    /// Whether Rebuild From Scratch has something to do: an index to rebuild, or one that would not open to open again
+    /// or replace. Both hubs' buttons go by it.
+    var canRebuildSearchIndex: Bool { indexingPipeline != nil || searchIndexFailure != nil }
+
+    /// The index for Rebuild From Scratch to rebuild, opened again, or made anew, when the launch could not open it
+    /// (L173, answer 799). Both hubs ask this first.
+    func searchIndexToRebuild() async -> SearchIndexToRebuild {
+        if let indexingPipeline { return .ready(indexingPipeline) }
+        guard let failure = searchIndexFailure else { return .starting }
+        let index: OpenedSearchIndex
+        do {
+            index = try await failure.file.openAgainOrReplace()
+        } catch {
+            Self.searchIndexLog.error("No new search index: \(SearchIndexFile.reason(for: error), privacy: .public)")
+            return .notMade
+        }
+        await startSearchIndex(index, after: failure)
+        return index.isReplacement ? .ready(index.pipeline) : .kept
+    }
+
+    /// Starts everything the launch would have started with an index, with one opened since (L173).
+    ///
+    /// Only then is ``searchIndexFailure`` cleared, so a page that says what is wrong goes on saying it until there is an
+    /// index.
+    func startSearchIndex(_ index: OpenedSearchIndex, after failure: SearchIndexFailure) async {
+        await failure.start(index)
+        searchIndexFailure = nil
+        guard index.isReplacement else { return }
+        // Empty as it is, it counts as this version's: the rebuild fills it with this version's rows. Marked now and not
+        // when it is full, a rebuild that is cut short is finished at the next launch, as a download still waiting for
+        // its index is, and not started over.
+        await index.pipeline.markDateReindexComplete()
+        await index.pipeline.markFTSRebuildReindexComplete()
+    }
+
+    /// The log of an index that would not open, at the launch or at Rebuild From Scratch.
+    nonisolated static let searchIndexLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "SearchIndex")
+
     /// Settings ▸ Rebuild Index: wipes the search index, rebuilds it from every downloaded volume,
     /// and re-reads which volumes it now holds. Both hubs call this.
     ///
@@ -3207,12 +3277,14 @@ final class AppState {
         land(answer, indexedVolumeEdits[firstEdit...])
     }
 
-    /// Records that `volumeId` finished indexing, and counts the pass (``finishedIndexingPasses``). An
-    /// empty id — the end-of-pass signal of a whole-index pass, which names no volume — is ignored.
+    /// Records that `volumeId` finished indexing, here and in what Volumes & Storage shows (``downloadedVolumes``), and
+    /// counts the pass (``finishedIndexingPasses``). An empty id — the end-of-pass signal of a whole-index pass, which
+    /// names no volume — is ignored.
     func markVolumeIndexed(_ volumeId: String) {
         guard !volumeId.isEmpty else { return }
         indexedVolumeIds.insert(volumeId)
         interruptedVolumeIds.remove(volumeId)
+        downloadedVolumes.noteIndexed(volumeId)
         finishedIndexingPasses[volumeId, default: 0] += 1
         if indexedVolumeReadsInFlight > 0 { indexedVolumeEdits.append(.indexed(volumeId)) }
     }

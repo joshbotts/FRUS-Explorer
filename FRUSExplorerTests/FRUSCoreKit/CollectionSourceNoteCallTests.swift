@@ -21,14 +21,19 @@ import Testing
 /// Three documents whose source note the volume calls where the selected passages depth's cut did not keep the call (L74;
 /// §5's *Found by L70*), each shaped as its volume prints one, indexed by the kit's pipeline and parsed by its parser:
 ///
-/// - `frus1861` d5, published 1861: the source note *[Extract.]* on a line of its own right after the heading, as the
-///   volume's despatches print it (`frus1861` d5 to d8 among 530 documents before 1925);
+/// - `frus1909` d32, published 1914: the file's number on a line of its own right after the heading (four documents of
+///   1908 to 1917 print one so);
 /// - `frus1945-50Intel` d171, published 1996: the heading, a dateline at the top level, then the source note;
 /// - `frus1948v01p2` d2, published 1976: the source note inside an opener that stands before the heading, after the file's
 ///   name.
 ///
+/// Until L173 the first was a despatch of `frus1861` whose line after the heading is *[Extract.]*. Those are words of the
+/// book's own, which now print as text (the owner's answer 795), and ``despatch`` and ``enclosures`` hold them for
+/// `CollectionPrintedMarkTests`.
+///
 /// Version history:
 ///   1.0 — L74: initial implementation, with the gap's suite
+///   1.1 — L173: `frus1909` d32 in place of `frus1861` d5; ``despatch`` and ``enclosures`` are the printed words' own
 enum SourceNoteCallFixtures {
 
     /// One fixture document: where it is, its XML, the words of its source note, and the paragraph a passage takes.
@@ -39,6 +44,25 @@ enum SourceNoteCallFixtures {
         let sourceWords: String
         let passage: String
     }
+
+    static let fileNumber = Document(
+        volume: "frus1909", id: "d32", xml: PrintedMarkFixtures.despatch.body, sourceWords: "File No. 14867/7.",
+        passage: "I inclose for the embassy’s information copy of a note")
+
+    /// `frus1867p2` d154, whose two enclosures each open with a letter the file tags as a source note (L173).
+    static let enclosures = Document(
+        volume: "frus1867p2", id: "d154", xml: PrintedMarkFixtures.enclosures.body, sourceWords: "A.",
+        passage: "I have the honor to transmit to your excellency a copy of a communication received from my government.")
+
+    /// `frus1952-54v09p1` d339, a letter with a source note, whose enclosure stands under a mark (L173).
+    static let laterEnclosure = Document(
+        volume: "frus1952-54v09p1", id: "d339", xml: PrintedMarkFixtures.laterEnclosure.body,
+        sourceWords: "886A.2553/4–1654", passage: "I should like to call your attention to the prospective conclusion")
+
+    /// `frus1948v02` d260, whose only note is a mark (L173).
+    static let laterAppendix = Document(
+        volume: "frus1948v02", id: "d260", xml: PrintedMarkFixtures.laterAppendix.body, sourceWords: "Appendix “A”",
+        passage: "The Ministers-President will assume the powers delegated to them on 1 July 1948")
 
     static let despatch = Document(
         volume: "frus1861", id: "d5",
@@ -80,15 +104,19 @@ enum SourceNoteCallFixtures {
         sourceWords: "Lot 57D688",
         passage: "Mr. McCloy reported on a conversation which he had with Professor Bohr on the prospects of the Russians.")
 
-    static let documents = [despatch, directive, memorandum]
+    /// The documents that print a source note.
+    static let documents = [fileNumber, directive, memorandum]
+
+    /// Every document here, those that print words of the book's own among them (L173).
+    static let all = documents + [despatch, enclosures, laterEnclosure, laterAppendix]
 
     /// Writes each fixture volume, its one document numbered as the corpus numbers it.
     static func writeVolumes(to directory: URL) throws -> [String: URL] {
         var urls: [String: URL] = [:]
-        for doc in documents {
+        for doc in all {
             let xml = """
             <?xml version="1.0" encoding="UTF-8"?>
-            <TEI xmlns="http://www.tei-c.org/ns/1.0">
+            <TEI xmlns="http://www.tei-c.org/ns/1.0" xmlns:frus="http://history.state.gov/frus/ns/1.0">
               <teiHeader><fileDesc><titleStmt><title>\(doc.volume)</title></titleStmt>
               <publicationStmt><date>1969</date></publicationStmt>
               <sourceDesc><p>Test fixture</p></sourceDesc></fileDesc></teiHeader>
@@ -112,31 +140,54 @@ enum SourceNoteCallFixtures {
         try FileManager.default.createDirectory(at: volumesDirectory, withIntermediateDirectories: true)
         let urls = try writeVolumes(to: volumesDirectory)
         let (pipeline, _) = try await makeTestPipeline(dir: directory, volumesDir: volumesDirectory)
-        for doc in documents { try await pipeline.indexVolume(doc.volume) }
-        let ids = Set(documents.map(\.volume))
+        for doc in all { try await pipeline.indexVolume(doc.volume) }
+        let ids = Set(all.map(\.volume))
         let store = FixtureContentStore(manifestEntries: try testManifestEntries().filter { ids.contains($0.volumeId) },
                                         indexingPipeline: pipeline)
-        for doc in documents {
+        for doc in all {
             store.asts["\(doc.volume)/\(doc.id)"] = try await FRUSDocumentParser().parseDocument(
                 documentId: doc.id, volumeURL: try #require(urls[doc.volume]))
         }
         return store
     }
 
-    /// The web page a collection of `doc` alone exports to at `depth`, its footnotes on and its *Source note* as given,
-    /// with the document's paragraph as its one highlight.
+    /// `doc`'s render model, converted from the store's parse as the assembly converts it.
     @MainActor
-    static func page(_ doc: Document, depth: CollectionBodyDepth, sourceNote: Bool, store: FixtureContentStore)
-        async throws -> String {
+    static func model(_ doc: Document, store: FixtureContentStore) throws -> FRUSDocumentRenderModel {
         let ast = try #require(store.asts["\(doc.volume)/\(doc.id)"])
         var converter = ASTToRenderNodeConverter(volumeId: doc.volume)
-        let model = converter.convert(ast)
-        store.highlightRecords = [try OmissionMarkFixtures.highlight(doc.passage, in: model, volume: doc.volume)]
+        return converter.convert(ast)
+    }
+
+    /// A collection of `doc` alone at `depth`, its footnotes on and its *Source note* as given, with the document's
+    /// paragraph as its one highlight.
+    @MainActor
+    static func collection(_ doc: Document, depth: CollectionBodyDepth, sourceNote: Bool, store: FixtureContentStore)
+        throws -> CollectionExport {
+        store.highlightRecords = [try OmissionMarkFixtures.highlight(doc.passage, in: try model(doc, store: store),
+                                                                     volume: doc.volume)]
         var collection = OmissionMarkFixtures.collection(doc.volume, doc.id)
         collection.defaultBodyDepth = depth.rawValue
         collection.includeFootnotes = true
         collection.includeSourceNote = sourceNote
-        return try await SelectedPassagesFixtures.page(collection, store: store)
+        return collection
+    }
+
+    /// The web page that collection exports to.
+    @MainActor
+    static func page(_ doc: Document, depth: CollectionBodyDepth, sourceNote: Bool, store: FixtureContentStore)
+        async throws -> String {
+        try await SelectedPassagesFixtures.page(
+            try collection(doc, depth: depth, sourceNote: sourceNote, store: store), store: store)
+    }
+
+    /// The items `collection` resolves to through `store`, as the Word and PDF exporters take them.
+    @MainActor
+    static func items(_ collection: CollectionExport, store: FixtureContentStore) async throws -> [CollectionExportItem] {
+        try await CollectionContentAssembly(collection: collection, notes: [], source: store,
+                                            locale: Locale(identifier: "en_US"))
+            .resolve(entries: collection.entries.map { CollectionContentAssembly.Entry($0, proseParagraphs: nil) },
+                     introduction: nil, purpose: .export)
     }
 }
 
@@ -180,7 +231,7 @@ struct CollectionSourceNoteCallGapTests {
     }
 
     @Test("A source note on a line after the heading, before 1925, prints at Selected passages as at Full")
-    func rightAfterTheHeading() async throws { try await printsAsAtFull(F.despatch) }
+    func rightAfterTheHeading() async throws { try await printsAsAtFull(F.fileNumber) }
 
     @Test("A source note after the heading and a dateline, from 1992, prints at Selected passages as at Full")
     func afterTheDateline() async throws { try await printsAsAtFull(F.directive) }
@@ -328,6 +379,167 @@ struct CollectionSourceNoteCallCutTests {
         let cut = P.cut(model, passages: [start.location..<start.location + start.length])
         #expect(cut.model.sourceNoteKeys == [FRUSRenderNode.footnoteDOMKey(id: "d9fn1", sequentialNumber: 1)],
                 "\(cut.model.sourceNoteKeys)")
+    }
+}
+
+// MARK: - Words of the book's own in a collection's exports (L173)
+
+/// What a collection prints of words of the book's own that a volume's file tags as a source note, such as "[Extract.]"
+/// (the owner's answer 795).
+///
+/// Until L173 they were a note. With *Source note* on, an export printed "Source: [Extract.]" after the text and left
+/// out every other such mark of the document; with it off, each was an unnumbered footnote. `pdf` is the PDF's half, in
+/// `CollectionSelectedPassagesAppTests`.
+@Suite("L173: an export prints words of the book's own in their place, and never as a source note")
+@MainActor
+struct CollectionPrintedMarkTests {
+
+    typealias F = SourceNoteCallFixtures
+    typealias P = CollectionSelectedPassages
+
+    /// `words` without white space, so that what prints after what can be read whatever elements hold it.
+    func compact(_ words: String) -> String { PrintedMarkFixtures.compact(words) }
+
+    @Test("The web page prints the words once, under the heading, at Full and at Selected passages, Source note off and on")
+    func webPage() async throws {
+        try await withOmissionMarksDirectory { dir in
+            let store = try await F.store(in: dir)
+            for (depth, next) in [(CollectionBodyDepth.full, "No. 12.]"), (.selectedPassages, "Legation of the United States")] {
+                for sourceNote in [false, true] {
+                    let words = OmissionMarkFixtures.printedWords(
+                        try await F.page(F.despatch, depth: depth, sourceNote: sourceNote, store: store))
+                    let at = "\(depth), Source note \(sourceNote): \(words)"
+                    #expect(words.components(separatedBy: "[Extract.]").count == 2, "the words don't print once at \(at)")
+                    #expect(compact(words).contains(compact("Mr. Adams to Mr. Seward.[Extract.]" + next)), "\(at)")
+                    #expect(!words.contains("Source:"), "\(at)")
+                    #expect(words.contains(F.despatch.passage), "\(at)")
+                }
+            }
+        }
+    }
+
+    @Test("The web page keeps every enclosure's letter above it, Source note off and on")
+    func everyEnclosureKeepsItsLetter() async throws {
+        try await withOmissionMarksDirectory { dir in
+            let store = try await F.store(in: dir)
+            for sourceNote in [false, true] {
+                let words = OmissionMarkFixtures.printedWords(
+                    try await F.page(F.enclosures, depth: .full, sourceNote: sourceNote, store: store))
+                for mark in PrintedMarkFixtures.enclosures.marks {
+                    #expect(compact(words).contains(compact(mark.drawn + mark.next)),
+                            "“\(mark.drawn)” isn't above its enclosure, Source note \(sourceNote): \(words)")
+                }
+                #expect(!words.contains("Source:"), "Source note \(sourceNote): \(words)")
+                #expect(words.contains("For this despatch see instruction No. 36"), "the document's own footnote is gone")
+            }
+        }
+    }
+
+    @Test("A later document prints its enclosure's mark above it and its own source note, and none where a mark is the only note")
+    func laterVolumes() async throws {
+        try await withOmissionMarksDirectory { dir in
+            let store = try await F.store(in: dir)
+            for (doc, fixture) in [(F.laterEnclosure, PrintedMarkFixtures.laterEnclosure),
+                                   (F.laterAppendix, PrintedMarkFixtures.laterAppendix)] {
+                for sourceNote in [false, true] {
+                    let words = compact(OmissionMarkFixtures.printedWords(
+                        try await F.page(doc, depth: .full, sourceNote: sourceNote, store: store)))
+                    let at = "\(doc.id), Source note \(sourceNote): \(words)"
+                    for mark in fixture.marks {
+                        #expect(words.contains(compact(mark.drawn + mark.next)), "“\(mark.drawn)” isn't above its text, \(at)")
+                        #expect(words.components(separatedBy: compact(mark.drawn)).count == 2, "it doesn't print once, \(at)")
+                    }
+                    let source = sourceNote ? fixture.sourceNote : nil
+                    #expect(words.components(separatedBy: "Source:").count == (source == nil ? 1 : 2), "\(at)")
+                    if let source { #expect(words.contains(compact("Source:" + source)), "\(at)") }
+                }
+            }
+        }
+    }
+
+    @Test("Word prints the words as a paragraph of the text, and neither as a footnote nor as a source")
+    func word() async throws {
+        try await withOmissionMarksDirectory { dir in
+            let store = try await F.store(in: dir)
+            for (doc, words, source) in [(F.despatch, ["[Extract.]"], nil), (F.enclosures, ["A.", "B."], nil),
+                                         (F.laterEnclosure, ["[Enclosure]"], "Source: 886A.2553/4–1654"),
+                                         (F.laterAppendix, ["Appendix “A”"], nil)] as [(F.Document, [String], String?)] {
+                for sourceNote in [false, true] {
+                    let collection = try F.collection(doc, depth: .full, sourceNote: sourceNote, store: store)
+                    let data = DocxCollectionExporter().documentData(
+                        metadata: CollectionExportMetadata(name: "L173", note: nil),
+                        items: try await F.items(collection, store: store),
+                        options: CollectionExportOptions(composing: collection))
+                    let package = String(decoding: data, as: UTF8.self)
+                    let text = try #require(CrossReferenceLinkFixtures.part("word/document.xml", root: "w:document", in: package))
+                    let paragraphs = text.matches(of: /<w:p(?: [^>]*)?>.*?<\/w:p>/.dotMatchesNewlines()).map { paragraph in
+                        String(paragraph.output).matches(of: /<w:t(?: [^>]*)?>([^<]*)<\/w:t>/).map { String($0.output.1) }.joined()
+                    }
+                    for mark in words {
+                        #expect(paragraphs.filter { $0 == mark }.count == 1,
+                                "\(doc.id): “\(mark)” isn't one paragraph, Source note \(sourceNote): \(paragraphs)")
+                    }
+                    #expect(paragraphs.filter { $0.contains("Source:") } == (sourceNote ? [source].compactMap { $0 } : []),
+                            "\(doc.id), Source note \(sourceNote): \(paragraphs)")
+                    let notes = CrossReferenceLinkFixtures.part("word/footnotes.xml", root: "w:footnotes", in: package) ?? ""
+                    for mark in words { #expect(!notes.contains(">\(mark)<"), "\(notes)") }
+                }
+            }
+        }
+    }
+
+    // MARK: The cut to chosen passages
+
+    /// Each node of `nodes` in a word, or by its text: a paragraph's, or the book's own words.
+    private func shape(_ nodes: [FRUSRenderNode]) -> [String] {
+        func text(_ nodes: [FRUSRenderNode]) -> String {
+            buildFlatText(from: FRUSDocumentRenderModel(documentId: "", bodyNodes: [.paragraph(nodes)], footnotes: []))
+        }
+        return nodes.map { node in
+            switch node {
+            case .heading: return "heading"
+            case .dateline: return "dateline"
+            case .printedMark(let words): return "words " + text(words)
+            default: return text([node])
+            }
+        }
+    }
+
+    @Test("Words beside the heading print with it, on their side of the dateline; words further on go with what they head")
+    func wordsBesideTheHeading() {
+        func words(_ text: String) -> FRUSRenderNode { .printedMark([.plainText(text)]) }
+        let model = FRUSDocumentRenderModel(documentId: "d1", bodyNodes: [
+            words("No. 7."), .heading([.plainText("Mr. Adams to Mr. Seward.")]), words("[Translation.]"),
+            .dateline([.plainText("London, June 14, 1861.")]), words("[Extract.]"),
+            .paragraph([.plainText("Lord John Russell received me.")]), words("A."),
+            .paragraph([.plainText("The enclosure’s first paragraph.")]),
+            .paragraph([.plainText("The enclosure’s last paragraph.")]),
+        ], footnotes: [])
+        let flat = buildFlatText(from: model)
+        func cut(_ passage: String) -> [String] {
+            let range = (flat as NSString).range(of: passage)
+            return shape(P.cut(model, passages: [range.location..<range.location + range.length]).model.bodyNodes)
+        }
+        let head = ["words No. 7.", "heading", "words [Translation.]", "dateline", "words [Extract.]"]
+        let sign = "Left out of this collection."
+        #expect(cut("Lord John Russell received me.") == head + ["Lord John Russell received me.", sign])
+        #expect(cut("The enclosure’s first paragraph.") == head + [sign, "words A.", "The enclosure’s first paragraph.", sign])
+        #expect(cut("The enclosure’s last paragraph.") == head + [sign, "The enclosure’s last paragraph."])
+    }
+
+    @Test("A passage that begins at an enclosure's heading prints the enclosure's letter; one further on does not")
+    func anEnclosuresLetter() async throws {
+        let model = try await PrintedMarkFixtures.model(PrintedMarkFixtures.enclosures)
+        let flat = buildFlatText(from: model) as NSString
+        let heading = flat.range(of: "Mr. Kilpatrick to Mr. Covarrubias").location
+        let text = flat.range(of: "I have the honor to transmit to your excellency")
+        #expect(heading != NSNotFound && text.location != NSNotFound)
+        func words(_ passage: Range<Int>) -> [String] {
+            FRUSRenderNodeHTMLSerializer().serialize(P.cut(model, passages: [passage]).model)
+                .matches(of: /printed-mark" data-skip="1">([^<]*)</).map { String($0.output.1) }
+        }
+        #expect(words(heading..<text.location + text.length) == ["A."])
+        #expect(words(text.location..<text.location + text.length) == [])
     }
 }
 

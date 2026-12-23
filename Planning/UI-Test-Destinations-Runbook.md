@@ -80,7 +80,8 @@ pipeline had attached and the volume was indexed before either test looked, and 
 own premise, on `v2` @ `af64ceae` as on a branch. Now `FRUS_UI_TEST_HOLD_PIPELINE=1` and
 `FRUS_UI_TEST_FINISH_SEEDED_DOWNLOAD_ON_SIGNAL=1` hold each seam until the test posts a Darwin
 notification (`notify_post`, which crosses from the runner to the app in one simulator), and each
-test posts it once it has seen "Search Index Unavailable" or "Index Required". `BrowseSeamSignalTests`
+test posts it once it has seen "Preparing your index…" ("Search Index Unavailable" until L173) or "Index
+Required". `BrowseSeamSignalTests`
 (unit target) holds the names the two sides share. **Give the suite 600 seconds a test on the
 iPhone, not 300, and 1,500 on the iPad:**
 `testLevelStateSurvivesBackOnPushPath`, the phone's control, took 368 and 358 seconds in two runs
@@ -1375,6 +1376,13 @@ VoiceOver reads it, its label then its value**: under iOS 27 a form's menu picke
 "Footnotes, Off", with an empty value. The first run waited on the value alone and failed at "Footnotes did not take
 Off" while its screen recording showed the picker at *Off*. **Measured on L44's code, iOS 27.0:** on the iPhone 17, on `8dea5088`, 2 passed (149 and 218 s), and the section's sheet passed alone (274 s) once its picker was read as VoiceOver reads it; on the final code, `cb1b9beb`, 3 passed (251, 150 and 223 s); on the iPad Pro 13-inch (M5), on `687350ab` before the replay onto L49, 3 passed (260, 143 and 223 s), the picker reading "Footnotes, Off" as its label.
 On the code before L44 each test fails at its first step row, which does not exist.
+Since L173 the first test also touches the line's sentence, on its last line, 11 points above *Undo*'s words, and requires the
+line and the template to stay. **On the code before L173** the touch put the template back, since a button with no style of
+its own answers for its whole row in a list; and with `.borderless` alone it did so still, since iOS gives a button the touches that
+land near it. **Measured on 2026-12-23, this test alone:** on the iPhone 17 (iOS 27.0) it failed at that touch on `b47112aa`,
+before L173, and with `.borderless` alone, and passed on L173's code (22 s); on the iPad Pro 13-inch (M5) (iOS 27.2) it failed
+with `.borderless` alone and passed on L173's code (25 s). With `.borderless` alone, on the iPhone, a touch straight above the
+words pressed *Undo* from 12 points away and not from 16.
 
 **`CollectionInspectorSwitchNamesTests` (L44, #2006, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an
 iPad, and nothing skips.** The seeded export collection's `d1` holds the project seeder's note and, with

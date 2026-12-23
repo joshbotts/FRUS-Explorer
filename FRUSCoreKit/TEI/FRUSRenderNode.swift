@@ -54,6 +54,10 @@ import Foundation
 ///          `.elementSpace`, the space between two inline elements. Neither is flat text: a figure
 ///          was already skipped by every offset walker, and `.elementSpace` falls into the same
 ///          arms, so every document's flat text is byte-identical.
+///   1.9 — L173: `.printedMark`, words of the book's own that a volume's file tags as a source note
+///          (the owner's answer 795). A `.footnoteMarker` until then, and no more flat text than that
+///          was, so every document's flat text is byte-identical. The switches with a `default:` arm
+///          were each read by hand, for the reason 1.5 gives.
 public indirect enum FRUSRenderNode: Sendable {
 
     // MARK: Block Elements
@@ -122,6 +126,18 @@ public indirect enum FRUSRenderNode: Sendable {
     /// as its body through ``footnoteDOMKey(id:sequentialNumber:)`` — the two must agree or the
     /// popover does not open, and they no longer share a label to agree on.
     case footnoteMarker(id: String?, type: FootnoteType, sequentialNumber: Int, displayLabel: String?)
+
+    // MARK: Printed Marks (L173)
+
+    /// Words the book prints in its text that the volume's file tags as a source note: `[Translation.]`,
+    /// `[Extract.]`, `No. 263.`, `[Enclosure]` (the owner's answer 795). The children are the note's own.
+    ///
+    /// Drawn as text where the note stands: a line of its own between blocks, and part of the line
+    /// inside one. It cites nothing, so no archival symbol stands for it and no list of notes holds it.
+    ///
+    /// **None of it is flat text**, as none of the note was. Every renderer draws it and no offset walker
+    /// counts it, as with a figure's captions, so no highlight offset moves and no `renderingVersion`.
+    case printedMark([FRUSRenderNode])
 
     // MARK: Interactive Elements
 
@@ -585,7 +601,7 @@ public extension FRUSDocumentRenderModel {
                      .salutation(let c), .paragraph(let c), .boldText(let c), .italicText(let c),
                      .smallCapsText(let c), .underlineText(let c), .termText(let c),
                      .editorialNoteBlock(let c), .suppliedText(let c), .sicText(let c), .corrText(let c),
-                     .titlePageBlock(let c), .attachmentHeading(let c):
+                     .titlePageBlock(let c), .attachmentHeading(let c), .printedMark(let c):
                     walk(c)
                 case .persNameLink(_, let c, _), .glossLink(_, let c, _), .crossRefLink(_, _, _, _, let c),
                      .attachmentBlock(_, let c), .unknown(_, let c), .footnoteBody(_, _, _, _, _, let c):
@@ -626,7 +642,7 @@ public extension FRUSDocumentRenderModel {
 ///
 /// Only `.plainText`, `.formulaText`, and `.lineBreak` leaf nodes contribute
 /// characters. All container nodes recurse in array order. `.pageBreak`,
-/// `.footnoteMarker`, `.figureBlock` and `.elementSpace` are skipped, and so are a `.listBlock`'s heading,
+/// `.footnoteMarker`, `.printedMark`, `.figureBlock` and `.elementSpace` are skipped, and so are a `.listBlock`'s heading,
 /// labels and other non-item children (#1371) and a `.tableBlock`'s caption (#1495) — a list
 /// contributes its items and a table its cells. This matches the character
 /// positions stored in `DocumentHighlight.startOffset`/`endOffset`, and exactly
@@ -688,7 +704,7 @@ private func appendFlatText(from nodes: [FRUSRenderNode], into flat: inout Strin
         case .footnoteBody(_, _, _, _, _, let cs):
             appendFlatText(from: cs, into: &flat)
         default:
-            // .pageBreak, .footnoteMarker, .figureBlock, .elementSpace — contribute no characters
+            // .pageBreak, .footnoteMarker, .printedMark, .figureBlock, .elementSpace — contribute no characters
             break
         }
     }
@@ -861,7 +877,7 @@ private func appendFlatTextBlocks(
             appendFlatTextBlocks(from: cs, into: &blocks, current: &current)
             flushFlatTextBlock(&blocks, &current)
         default:
-            // .pageBreak, .footnoteMarker, .figureBlock, .elementSpace — contribute no characters
+            // .pageBreak, .footnoteMarker, .printedMark, .figureBlock, .elementSpace — contribute no characters
             break
         }
     }

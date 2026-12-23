@@ -1334,6 +1334,7 @@ final class SemanticMapModel {
 ///   1.16 — 2026-12-21 (row L169, the owner's answer 728): a mark that follows a quotation goes inside its closing
 ///         quotation mark, and none is added to a saved region's name that ends in a mark of its own; the
 ///         cross-references' method says its markers are on the graph
+///   1.17 — L173 (the owner's answer 799): the graph's sheet says that the index would not open
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
@@ -1800,6 +1801,7 @@ struct SemanticMapSpikeView: View {
                 BootPlaceholderView(
                     detail: String(localized: "graphSheet.preparing.detail",
                                    defaultValue: "The cross-reference graph will appear in a moment."))
+                    .givesWayToIndexFailure(in: appState)
                     .presentationDetents([.medium, .large], selection: $graphSheetDetent)
             }
         }

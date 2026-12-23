@@ -38,6 +38,9 @@ import Foundation
 ///   1.3 — 2026-11-14 (FRUS Explorer Light, S21g's follow-up): the lifespan tests run in the package too,
 ///         `PersonLifespan` being FRUSCoreKit's, and `PersonSubjectAffinityTests` moved here from
 ///         `VolumeSubjectProfilesTests.swift` with the ranking it tests: the person sheet's two rules
+///   1.4 — 2026-12-22 (row L173): POCOM index version 3, with the register's own note on a post, its titles
+///         for the missions to international organizations and six places' proper names; and how a post
+///         ended, without the loose "on" the register's notes stop at
 @Suite("POCOM index and authority schema v2")
 struct POCOMIndexTests {
 
@@ -154,10 +157,16 @@ struct POCOMIndexTests {
         let undated = POCOMAssignment(r: "Consul", p: "Peru", ap: nil, st: nil, en: nil, nt: nil)
         #expect(undated.dateRangeText == nil, "no invented dates for an undated post")
 
-        // Falls back to the appointment date when the register has no service date.
+        // An appointment with neither a start nor an end was often never taken up, so the line says
+        // what the date is. It read "from 1882" until version 3, which claimed the post was held.
         let appointedOnly = POCOMAssignment(r: "Minister", p: "Siam", ap: "1882",
                                             st: nil, en: nil, nt: nil)
-        #expect(appointedOnly.dateRangeText == "from 1882")
+        #expect(appointedOnly.dateRangeText == "Appointed 1882")
+
+        // An end makes it a span again: Francis Meloy's Lebanon, 1976.
+        let appointedAndEnded = POCOMAssignment(r: "Ambassador", p: "Lebanon", ap: "1976-05-01",
+                                                st: nil, en: "1976-06-16", nt: nil)
+        #expect(appointedAndEnded.dateRangeText == "1976-05-01 – 1976-06-16")
     }
 
     @Test("Partial dates are shown as the register writes them")
@@ -167,6 +176,19 @@ struct POCOMIndexTests {
         let bareYear = POCOMAssignment(r: "Minister", p: "Siam", ap: nil, st: "1882",
                                        en: "1885", nt: nil)
         #expect(bareYear.dateRangeText == "1882 – 1885")
+    }
+
+    /// Two of the register's posts are of one day, Richard Cooper's here and Frank Wisner's of January 20, 1993, both
+    /// *Secretary of State ad interim*. Each read as the same date twice (L173).
+    @Test("A post of one day has its day once", arguments: [("1980-05-03", "1980-05-03"),
+                                                            ("1980-05-04", "1980-05-03 – 1980-05-04")])
+    func aOneDayPostHasItsDayOnce(_ end: String, _ line: String) {
+        let appointed = POCOMAssignment(r: "Secretary of State ad interim", p: nil, ap: "1980-05-03",
+                                        st: nil, en: end, nt: nil)
+        #expect(appointed.dateRangeText == line)
+        let started = POCOMAssignment(r: "Secretary of State ad interim", p: nil, ap: nil,
+                                      st: "1980-05-03", en: end, nt: nil)
+        #expect(started.dateRangeText == line)
     }
 
     @Test("A post inside the Department shows no place")
@@ -210,6 +232,268 @@ struct POCOMIndexTests {
         let index = try decode(POCOMIndex.self, achesonJSON)
         let career = try #require(index.career(forSlug: "acheson-dean-gooderham"))
         #expect(Set(career.a.map(\.id)).count == career.a.count)
+    }
+
+    @Test("Two posts that differ only in how they ended, or in their notes, are still two rows")
+    func postsAlikeInAllButTheirNotesKeepDistinctIdentities() throws {
+        // Francis X. Taylor's real rows. The register files both under ambassador-at-large with one
+        // appointment and one start, so an id made of the title, the place and those two dates gives
+        // both rows one identity, and SwiftUI draws the first row's notes twice.
+        let index = try decode(POCOMIndex.self, """
+            {"version":3,"careers":{"taylor-francis-xavier":{"n":"Taylor, Francis Xavier",
+              "a":[{"r":"Ambassador at Large","ap":"2001-07-12","st":"2001-07-13",
+                    "pn":"Commissioned as Coordinator for Counter-Terrorism with the rank of Ambassador at Large."},
+                   {"r":"Ambassador at Large","ap":"2001-07-12","st":"2001-07-13","en":"2004-11-15",
+                    "pn":"With the rank of Ambassador at Large while serving as Director for the Office to Monitor and Combat Trafficking in Persons"}]}}}
+            """)
+        let career = try #require(index.career(forSlug: "taylor-francis-xavier"))
+        #expect(career.a.count == 2)
+        #expect(Set(career.a.map(\.id)).count == 2)
+    }
+
+    // MARK: - What the register says of a post (version 3)
+
+    @Test("A post's own note decodes, and a file from before version 3 has none")
+    func ownNoteDecodes() throws {
+        let index = try decode(POCOMIndex.self, """
+            {"version":3,"careers":{"luce-ann-clare-boothe":{"n":"Luce, Ann Clare Boothe",
+              "a":[{"r":"Ambassador Extraordinary and Plenipotentiary","p":"Brazil",
+                    "ap":"1959-04-28","pn":"Declined appointment."}]}}}
+            """)
+        let luce = try #require(index.career(forSlug: "luce-ann-clare-boothe")?.a.first)
+        #expect(luce.pn == "Declined appointment.")
+
+        let before = try decode(POCOMIndex.self, achesonJSON)
+        let acheson = try #require(before.career(forSlug: "acheson-dean-gooderham"))
+        #expect(acheson.a.count == 3)
+        #expect(acheson.a.allSatisfy { $0.pn == nil && $0.endNoteText == nil })
+    }
+
+    /// Every note in the register at `ccc1f033` that stops at a loose "on", but for "Left post on", with what
+    /// the page prints. The register keeps the day apart from the words, and the page prints that day above
+    /// them. The last isn't loose at its end: it's the one note whose missing day falls inside the sentence.
+    static let endNotes: [(note: String, shown: String)] = [
+        ("Presented recall on", "Presented recall"),
+        ("Died at post on", "Died at post"),
+        ("Normal relations interrupted on", "Normal relations interrupted"),
+        ("Assassinated at post on", "Assassinated at post"),
+        ("Promoted to Ambassador Extraordinary and Plenipotentiary on",
+         "Promoted to Ambassador Extraordinary and Plenipotentiary"),
+        ("Relinquished charge on", "Relinquished charge"),
+        ("Left Australia on", "Left Australia"),
+        ("Algeria severed diplomatic relations with the United States on",
+         "Algeria severed diplomatic relations with the United States"),
+        ("All U.S. diplomatic personnel were withdrawn from Brazzaville on",
+         "All U.S. diplomatic personnel were withdrawn from Brazzaville"),
+        ("Appointment terminated on", "Appointment terminated"),
+        ("Austria-Hungary severed relations with the United States on",
+         "Austria-Hungary severed relations with the United States"),
+        ("Declared persona non grata by Government of Hungary on",
+         "Declared persona non grata by Government of Hungary"),
+        ("Departure requested by Government of Iraq on", "Departure requested by Government of Iraq"),
+        ("Embassy Belgrade closed on", "Embassy Belgrade closed"),
+        ("Embassy near the Government of Poland in England was terminated on",
+         "Embassy near the Government of Poland in England was terminated"),
+        ("Germany declared war on the United States on", "Germany declared war on the United States"),
+        ("Government of Belgium in England terminated on", "Government of Belgium in England terminated"),
+        ("Government of Greece transferred to Egypt on", "Government of Greece transferred to Egypt"),
+        ("Hungary severed diplomatic relations with the United States on",
+         "Hungary severed diplomatic relations with the United States"),
+        ("In anticipation of German occupation, the King left Yugoslavia on",
+         "In anticipation of German occupation, the King left Yugoslavia"),
+        ("Japan assumed direction of Korean foreign relations on",
+         "Japan assumed direction of Korean foreign relations"),
+        ("Left Kaunas on", "Left Kaunas"),
+        ("Left London on", "Left London"),
+        ("Legation Copenhagen closed on", "Legation Copenhagen closed"),
+        ("Legation Oslo closed on", "Legation Oslo closed"),
+        ("Legation closed on", "Legation closed"),
+        ("Montenegro was absorbed into the Kingdom of the Serbs, Croats, and Slovenes on",
+         "Montenegro was absorbed into the Kingdom of the Serbs, Croats, and Slovenes"),
+        ("Presented credentials as Ambassador on", "Presented credentials as Ambassador"),
+        ("Recall requested by Government of Ecuador on", "Recall requested by Government of Ecuador"),
+        ("Recalled on", "Recalled"),
+        ("Relieved of active functions pertaining to Legation Sofia on",
+         "Relieved of active functions pertaining to Legation Sofia"),
+        ("Relieved of active functions pertaining to the Legation in Belgrade on",
+         "Relieved of active functions pertaining to the Legation in Belgrade"),
+        ("Superseded on", "Superseded"),
+        ("Syria severed diplomatic relations with the United States on",
+         "Syria severed diplomatic relations with the United States"),
+        ("The United States severed diplomatic relations with Finland on",
+         "The United States severed diplomatic relations with Finland"),
+        ("The United States severed diplomatic relations with Germany on",
+         "The United States severed diplomatic relations with Germany"),
+        ("The United States severed diplomatic relations with the Dominican Republic on",
+         "The United States severed diplomatic relations with the Dominican Republic"),
+        ("Turkey severed diplomatic relations with the United States on",
+         "Turkey severed diplomatic relations with the United States"),
+        ("Japan declared war on the United States on (local time)",
+         "Japan declared war on the United States (local time)"),
+    ]
+
+    /// A post with this note on its end, and an end date unless told otherwise.
+    private func ended(_ note: String?, on end: String? = "1956-12-27") -> POCOMAssignment {
+        POCOMAssignment(r: "Ambassador", p: "Italy", ap: "1953-03-02", st: "1953-05-04", en: end, nt: note)
+    }
+
+    @Test("A note on how a post ended loses its loose \"on\", and no other word", arguments: endNotes)
+    func endNotesLoseTheirLooseOn(note: String, shown: String) {
+        #expect(ended(note).endNoteText == shown)
+    }
+
+    @Test("\"Left post on\" goes when the dates above it end on that day")
+    func leftPostOnGoes() {
+        #expect(ended("Left post on").endNoteText == nil)
+        // No post in the register has this note and no end. If one came, the note would be all the
+        // page knew of its end, so it stays, without the loose word.
+        #expect(ended("Left post on", on: nil).endNoteText == "Left post")
+        #expect(ended(nil).endNoteText == nil)
+    }
+
+    @Test("A note that reads whole stays as the register has it", arguments: [
+        "Left Colombo", "Superseded", "Left Lisbon", "Left Ceylon",
+        "Title changed to Chief of Protocol for the White House, 1946-07-15 (see below)",
+        // Not the register's: an "on" that belongs to its sentence.
+        "Died on the voyage home", "Retired on grounds of health",
+    ])
+    func wholeEndNotesStay(note: String) {
+        #expect(ended(note).endNoteText == note)
+    }
+
+    /// The bundled file, whole: 1,676 notes on how a post ended, of which 1,365 go, 73 lose a word and 238 stay.
+    @Test("Every note the bundled index has on how a post ended reads whole")
+    func bundledEndNotesReadWhole() throws {
+        let index = try #require(POCOMIndexStore.shared, "pocom-index.json should be bundled and decodable")
+        var gone = 0, trimmed = 0, whole = 0
+        for (slug, career) in index.careers {
+            for post in career.a {
+                guard let raw = post.nt else {
+                    #expect(post.endNoteText == nil, "\(slug)")
+                    continue
+                }
+                guard let text = post.endNoteText else {
+                    #expect(raw == "Left post on" && post.en != nil, "\(slug): \(raw)")
+                    gone += 1
+                    continue
+                }
+                #expect(!text.hasSuffix(" on") && !text.contains(" on ("), "\(slug): \(text)")
+                #expect(!text.contains("\n") && !text.contains("  "), "\(slug): \(text)")
+                if text == raw { whole += 1 } else { trimmed += 1 }
+            }
+        }
+        #expect(gone == 1_365)
+        #expect(trimmed == 73)
+        #expect(whole == 238)
+    }
+
+    /// Through the store, by name. Each was nominated or appointed to a post and never held it, and until
+    /// version 3 the page listed the post and said nothing of that.
+    @Test("The bundled index says what became of a post that was never taken up")
+    func bundledNomineesSayWhatHappened() throws {
+        let index = try #require(POCOMIndexStore.shared, "pocom-index.json should be bundled and decodable")
+        func post(_ slug: String, _ place: String) throws -> POCOMAssignment {
+            try #require(index.career(forSlug: slug)?.a.first { $0.p == place }, "\(slug), \(place)")
+        }
+
+        let luce = try post("luce-ann-clare-boothe", "Brazil")
+        #expect(luce.titleText == "Ambassador Extraordinary and Plenipotentiary — Brazil")
+        #expect(luce.dateRangeText == "Appointed 1959-04-28")
+        #expect(luce.endNoteText == nil)
+        #expect(luce.pn == "Declined appointment.")
+
+        let clark = try post("clark-mark-wayne", "Holy See")
+        #expect(index.career(forSlug: "clark-mark-wayne")?.a.count == 1, "the note is on the whole of his Career")
+        #expect(clark.dateRangeText == nil)
+        #expect(clark.pn == "Not commissioned; nomination of October 20, 1951, not confirmed by the Senate.")
+
+        let meloy = try post("meloy-francis-edward", "Lebanon")
+        #expect(meloy.dateRangeText == "1976-05-01 – 1976-06-16")
+        #expect(meloy.endNoteText == "Assassinated at post")
+        #expect(meloy.pn == "Had not presented credentials prior to his assassination.")
+
+        // Not a nominee: the note the owner saw, one of 546 on posts that were held.
+        let kennan = try #require(index.career(forSlug: "kennan-george-frost")?.a.first { $0.p == "Russia" })
+        #expect(kennan.pn == "Commissioned to the Union of Soviet Socialist Republics. The Government of the Soviet Union declared Kennan persona non grata on October 3, 1952, and he did not return to post.")
+    }
+
+    @Test("The bundled index's own notes are whole sentences of plain text, for some 600 posts")
+    func bundledOwnNotesAreClean() throws {
+        let index = try #require(POCOMIndexStore.shared, "pocom-index.json should be bundled and decodable")
+        #expect(index.version >= 3)
+        let notes = index.careers.values.flatMap(\.a).compactMap(\.pn)
+        #expect(notes.count >= 600, "610 at the register's ccc1f033; \(notes.count) here")
+        for note in notes {
+            #expect(!note.isEmpty)
+            #expect(note.allSatisfy { !$0.isNewline }, "\(note)")
+            #expect(!note.contains("  ") && !note.contains("<") && !note.contains("&"), "\(note)")
+        }
+    }
+
+    /// The register's own titles for its missions to international organizations, with how many bundled posts
+    /// carry each. The register has them in `missions-orgs`; until version 3 the generator made titles from
+    /// the ids instead, "Representative to Usoarn" among them.
+    static let internationalTitles: [(title: String, posts: Int)] = [
+        ("Representative of the U.S.A. to the United Nations", 23),
+        ("U.S. Permanent Representative on the Council of the North Atlantic Treaty Organization", 17),
+        ("Permanent Representative of the U.S.A. to the Organization of American States (Washington)", 11),
+        ("Representative of the U.S.A. to the European Union, with the rank and status of Ambassador Extraordinary and Plenipotentiary", 10),
+        ("Representative of the U.S.A. to the Organization for Economic Cooperation and Development (Paris)", 10),
+        ("Representative of the U.S.A. to the European Office of the United Nations (Geneva)", 9),
+        ("Representative of the U.S.A. to the International Atomic Energy Agency (Vienna)", 6),
+        ("Representative of the U.S.A. on the Council of the International Civil Aviation Organization (Montreal)", 2),
+        ("U.S. Permanent Representative to the United Nations Educational, Scientific and Cultural Organization", 2),
+        ("Representative of the U.S.A. to the United Nations Industrial Development Organization (Vienna)", 2),
+        ("Ambassador Extraordinary and Plenipotentiary to the U.S. Office for Arms Reduction Negotiations (Geneva)", 2),
+        ("U.S. Representative to the United Nations Agencies for Food and Agriculture (Rome)", 1),
+        ("Representative of the U.S.A. to the Vienna Office of the United Nations (Vienna)", 1),
+    ]
+
+    @Test("Every international post in the bundled index has the register's title")
+    func bundledInternationalTitles() throws {
+        let index = try #require(POCOMIndexStore.shared, "pocom-index.json should be bundled and decodable")
+        let posts = index.careers.values.flatMap(\.a)
+        for (title, count) in Self.internationalTitles {
+            #expect(posts.filter { $0.r == title }.count == count, "\(title)")
+        }
+        #expect(Self.internationalTitles.reduce(0) { $0 + $1.posts } == 96, "table guard")
+        // A title made from an id starts "Representative" and isn't one of these. Charles Thomsen's, in the
+        // Marshall Islands, is the register's whole title.
+        let real = Set(Self.internationalTitles.map(\.title)).union(["Representative"])
+        let made = Set(posts.map(\.r).filter { $0.hasPrefix("Representative") }).subtracting(real)
+        #expect(made.isEmpty, "made from ids: \(made.sorted())")
+    }
+
+    @Test("Six places in the bundled index have their proper names")
+    func bundledPlaces() throws {
+        let index = try #require(POCOMIndexStore.shared, "pocom-index.json should be bundled and decodable")
+        let places = Set(index.careers.values.flatMap(\.a).compactMap(\.p))
+        for made in ["Cote Divoire", "Guinea Bissau", "Micronesia Federated States of",
+                     "Congo Brazzaville", "Congo Kinshasa", "Joseon Dynasty"] {
+            #expect(!places.contains(made), "\(made)")
+        }
+        for name in ["Cote d’Ivoire", "Guinea-Bissau", "Federated States of Micronesia",
+                     "Congo (Brazzaville)", "Congo (Kinshasa)", "Korea"] {
+            #expect(places.contains(name), "\(name)")
+        }
+    }
+
+    @Test("Four posts in Beijing name the Liaison Office, and no bundled post reads \"Chief\" alone")
+    func bundledLiaisonOffice() throws {
+        let index = try #require(POCOMIndexStore.shared, "pocom-index.json should be bundled and decodable")
+        let posts = index.careers.flatMap { slug, career in career.a.map { (slug: slug, post: $0) } }
+        let liaison = posts.filter { $0.post.r == "Chief of the U.S. Liaison Office" }
+        #expect(liaison.map(\.post.titleText) == Array(repeating: "Chief of the U.S. Liaison Office — China", count: 4))
+        #expect(liaison.compactMap { ($0.post.st ?? $0.post.ap)?.prefix(4) }.sorted() == ["1973", "1974", "1976", "1977"])
+        #expect(!posts.contains { $0.post.r == "Chief" })
+    }
+
+    @Test("No two posts in one bundled career share an identity")
+    func bundledIdentitiesAreDistinct() throws {
+        let index = try #require(POCOMIndexStore.shared, "pocom-index.json should be bundled and decodable")
+        for (slug, career) in index.careers {
+            #expect(Set(career.a.map(\.id)).count == career.a.count, "\(slug)")
+        }
     }
 
     // MARK: - Year formatting
