@@ -63,6 +63,17 @@ struct SeriesAnalyticsCopyTests {
         #expect(geography.contains("then: [CountCopy.phrase(catalog.totalVolumes,"))
     }
 
+    // MARK: - Regions
+
+    @Test("The chart of regions draws a row for every region in every decade, and its table and VoiceOver leave the zeros out")
+    func regionsChart() throws {
+        let page = try Self.source("FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift")
+        #expect(page.contains("let bands = SeriesGeographyData.stacked(shares)"))
+        #expect(page.contains("ForEach(bands) { point in"))
+        #expect(page.contains(".accessibilityHidden(point.share == 0)"))
+        #expect(page.contains("inspector: ChartInspectorAdapters.regionTrendTable(shares),"))
+    }
+
     // MARK: - An administration
 
     /// Kennedy's documents in the file that ships, as row L168 counted them.

@@ -120,7 +120,8 @@ public enum GeographicRegion: Int, CaseIterable, Sendable, Hashable {
 ///   1.1 — Analytics SA (x-axis bounds): `regionShareByDecade(in:)` year-range
 ///          filter for the editable dashboard year range
 ///   1.2 — 2026-11-12 (FRUS Explorer Light, S24b): moved into FRUSCoreKit, public
-///   1.3 — 2026-12-23 (L176, the owner's answer 793): a volume's decade goes by the years in its title
+///   1.3 — 2026-12-23 (L176, the owner's answer 793): a volume's decade goes by the years in its title, which gives the
+///          1990s one volume; and ``stacked(_:)``, the rows of a chart with no hole in it
 public struct SeriesGeographyData: Sendable {
 
     // MARK: Point types
@@ -309,6 +310,25 @@ public struct SeriesGeographyData: Sendable {
     /// - Returns: The in-range decade shares, order preserved.
     public func regionShareByDecade(in domain: ClosedRange<Int>) -> [RegionDecadeShare] {
         regionShareByDecade.filter { domain.contains($0.decade) }
+    }
+
+    /// The rows the stacked chart draws: `shares`, with a zero for each region that no volume of a decade covers.
+    ///
+    /// A band with no point in a decade ends at the decade before it, or begins as a vertical edge, and leaves a white hole
+    /// in the stack. No volume covers South and Central Asia before the 1910s. And the 1990s have one volume, *START I,
+    /// 1989–1991*, since a volume counts by the years in its title (row L176); its one region is Europe, so every other band
+    /// ended at the 1980s. The chart of source notes has drawn its zeros since #1543.
+    ///
+    /// The tables and VoiceOver list `shares` itself: "Near East, 1990s, 0%" says nothing that a missing line doesn't.
+    ///
+    /// - Parameter shares: Rows from ``regionShareByDecade(in:)``.
+    /// - Returns: A row for every region in each decade of `shares`, by decade and then in the regions' order.
+    public static func stacked(_ shares: [RegionDecadeShare]) -> [RegionDecadeShare] {
+        Dictionary(grouping: shares, by: \.decade).sorted { $0.key < $1.key }.flatMap { decade, rows in
+            GeographicRegion.ordered.map { region in
+                rows.first { $0.region == region } ?? RegionDecadeShare(decade: decade, region: region, share: 0)
+            }
+        }
     }
 
     /// The decade of the middle year one volume covers, or `nil` when nothing

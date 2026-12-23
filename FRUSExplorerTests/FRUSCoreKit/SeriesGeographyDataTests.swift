@@ -303,6 +303,35 @@ struct SeriesGeographyDataTests {
         #expect(data.topCountries.isEmpty)
     }
 
+    // MARK: - The shipped volumes
+
+    /// The regions of the volumes that ship, by the tags that ship.
+    private static func shipped() throws -> SeriesGeographyData {
+        let url = try #require(appBundledURL(forResource: "volume-tag-taxonomy", withExtension: "json"))
+        let tags = try JSONDecoder().decode([TagTaxonomyEntry].self, from: Data(contentsOf: url))
+        let places = Dictionary(tags.filter { $0.category == "places" }
+            .map { ($0.slug, GeographicRegion.from(subcategory: $0.subcategory)) }, uniquingKeysWith: { first, _ in first })
+        return SeriesGeographyData(entries: try testManifestEntries(), placeRegions: places)
+    }
+
+    /// Row L176. A band with no point in a decade left a white hole in the chart: every region but Europe in the 1990s, whose
+    /// one volume is START I's, and South and Central Asia before the 1910s.
+    @Test("bundled manifest: the stacked chart has a row for every region in every decade, and only the zeros are added")
+    func theStackHasNoHole() throws {
+        let listed = try Self.shipped().regionShareByDecade(in: 1861...1993)
+        let bands = SeriesGeographyData.stacked(listed)
+        let decades = Dictionary(grouping: bands, by: \.decade)
+        #expect(Set(decades.keys) == Set(listed.map(\.decade)) && decades.count >= 13)
+        for (decade, rows) in decades {
+            #expect(rows.map(\.region) == GeographicRegion.ordered, "\(decade)")
+            #expect(abs(rows.reduce(0) { $0 + $1.share } - 1) < 1e-9, "\(decade)")
+        }
+        #expect(bands.map(\.decade) == bands.map(\.decade).sorted())
+        #expect(bands.filter { $0.share > 0 } == listed, "the rows with a volume are those the tables list, in their order")
+        #expect(bands.contains { $0.decade == 1990 && $0.region == .nearEast && $0.share == 0 })
+        #expect(bands.contains { $0.decade == 1900 && $0.region == .southCentralAsia && $0.share == 0 })
+    }
+
     // MARK: - The introduction's claims
 
     /// The page said that early volumes concentrate on Europe and the Western Hemisphere and that postwar ones "widen into
@@ -310,11 +339,7 @@ struct SeriesGeographyDataTests {
     /// it says now is read here from the volumes and the tags that ship, so a new volume that makes it false fails this.
     @Test("bundled manifest: the introduction's claims on how the regions' shares moved hold of the shipped volumes")
     func introductionHoldsOfTheShippedVolumes() throws {
-        let url = try #require(appBundledURL(forResource: "volume-tag-taxonomy", withExtension: "json"))
-        let tags = try JSONDecoder().decode([TagTaxonomyEntry].self, from: Data(contentsOf: url))
-        let places = Dictionary(tags.filter { $0.category == "places" }
-            .map { ($0.slug, GeographicRegion.from(subcategory: $0.subcategory)) }, uniquingKeysWith: { first, _ in first })
-        let data = SeriesGeographyData(entries: try testManifestEntries(), placeRegions: places)
+        let data = try Self.shipped()
         let shares = Dictionary(grouping: data.regionShareByDecade, by: \.decade)
             .mapValues { Dictionary($0.map { ($0.region, $0.share) }, uniquingKeysWith: +) }
         let decades = shares.keys.sorted()

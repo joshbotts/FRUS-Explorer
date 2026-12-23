@@ -54,6 +54,8 @@ import Charts
 ///   1.9 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///          verb or pronoun a count governs agrees with it (the owner's answer 668); and the caveat's lone `%` is
 ///          doubled, where "totals 100%." drew as "totals 100."
+///   1.10 — 2026-12-23 (row L176): the regions' chart draws a zero for a region with no volume in a decade
+///          (`SeriesGeographyData.stacked(_:)`), where its band ended and left a white hole
 struct SeriesGeographyDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead
@@ -209,6 +211,8 @@ struct SeriesGeographyDashboard: View {
     private var regionTrendChart: some View {
         let domain = effectiveDomain(userStart: yearStart, userEnd: yearEnd, kind: .coverage)
         let shares = data.regionShareByDecade(in: domain)
+        // Every region in every decade, a zero where it has no volume, so that the stack has no hole in it (row L176).
+        let bands = SeriesGeographyData.stacked(shares)
         return chartCard(
             title: String(localized: "series.geography.trend.title",
                           defaultValue: "Regional emphasis over time"),
@@ -225,7 +229,7 @@ struct SeriesGeographyDashboard: View {
             figureHeight: 280
         ) {
             Chart {
-                ForEach(shares) { point in
+                ForEach(bands) { point in
                     AreaMark(
                         x: .value(
                             String(localized: "series.geography.trend.x", defaultValue: "Coverage decade"),
@@ -245,6 +249,7 @@ struct SeriesGeographyDashboard: View {
                         defaultValue: "\(point.region.displayName), \(String(point.decade))s"
                     )))
                     .accessibilityValue(Text(point.share, format: FloatingPointFormatStyle<Double>.Percent.percent.precision(.fractionLength(0))))
+                    .accessibilityHidden(point.share == 0)
                 }
             }
             .chartForegroundStyleScale(domain: GeographicRegion.ordered.map(\.displayName))
