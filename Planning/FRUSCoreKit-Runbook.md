@@ -315,6 +315,8 @@ Row L175 of the plan of record from 2026-12-12 rewrites the words of Source Expl
 
 **A volume's lists of persons and of sources.** `IndexingPipeline.canShow(_:of:)`, new and public, says whether the index has either. `isVolumeIndexed(_:)` is `true` from a pass's first documents on, and a pass stores the two lists at its end, so a page that goes by it draws an empty list while the pass runs. A volume that is indexed again keeps its earlier lists until the new ones take their place.
 
+**Documents by number.** `CrossReference/DocumentNodeKey.swift` has `DocumentPlace`, new and public: where a document stands in a list by volume, and in a volume by the document's number. It is `IndexingPipeline.relatedDocumentOrderSQL` (#1643) for a list that Swift sorts, and `ArchivalNeighbourOrderTests` holds the two to one order. A visit's documents and the concordance aligned by volume (`KWICSort.volume`) went by the letters of the ids, 1, 10, 100, 2. A host that sorts documents by volume should sort by it, over places it makes once: `DocumentPlace.sorted(_:byKey:)`.
+
 **What stayed as it was:** every key a stored plan is kept by, the packet's file format, and the classifier's homes for a letter before 1906, but for the films that run backward.
 
 ## Access, suites and checks

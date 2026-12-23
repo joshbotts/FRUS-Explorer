@@ -39,7 +39,8 @@ public struct DocumentNodeKey: Hashable, Sendable {
 ///
 /// A document's id is text, and in the order of its letters a list reads 1, 10, 100, 2. This is the order the index lists documents in
 /// (`IndexingPipeline.relatedDocumentOrderSQL`, #1643, which says what the series' ids are made of), for a list that Swift sorts: an
-/// Archives Visit's documents (row L175). `ArchivalNeighbourOrderTests` holds the two to one order.
+/// Archives Visit's documents, and the concordance aligned by volume (row L175). `ArchivalNeighbourOrderTests` holds the two to one
+/// order.
 ///
 /// A place is read from the id once, when it is made, so sort by places made beforehand (``sorted(_:byKey:)``).
 ///

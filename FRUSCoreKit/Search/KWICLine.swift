@@ -204,6 +204,7 @@ enum KWICBuilder {
 /// Version history:
 ///   1.0 — R-3b: initial implementation
 ///   1.1 — FRUS Explorer Light: public, for the web edition's concordance
+///   1.2 — 2026-12-23 (row L175, the owner's answer 856): ``volume`` goes by the documents' numbers
 public enum KWICSort: String, CaseIterable, Sendable {
     /// By the word immediately before the match — how repeated formulae surface.
     case leftContext
@@ -212,7 +213,7 @@ public enum KWICSort: String, CaseIterable, Sendable {
     /// Chronological. Undated documents sort last rather than as the empty string, which would put
     /// them first and read as "earliest".
     case date
-    /// By volume, then position within the document — the order the corpus itself is in.
+    /// By volume, then the document's number, then the position in the document — the order the corpus itself is in.
     case volume
 
     public var pickerLabel: String {
@@ -249,10 +250,11 @@ public enum KWICSort: String, CaseIterable, Sendable {
                 }
             }
         case .volume:
-            return lines.sorted { a, b in
-                if a.volumeId != b.volumeId { return a.volumeId < b.volumeId }
-                if a.documentId != b.documentId { return a.documentId < b.documentId }
-                return a.offset < b.offset
+            // The documents by number, and not by their ids' letters, which read 1, 10, 100, 2 (row L175, the owner's answer 856).
+            // Then each document's lines, as they stand in it.
+            let documents = Dictionary(grouping: lines) { "\($0.volumeId)/\($0.documentId)" }
+            return DocumentPlace.sorted(Array(documents), byKey: \.key).flatMap { document in
+                document.value.sorted { $0.offset < $1.offset }
             }
         }
     }
