@@ -558,8 +558,9 @@ struct WordCloudMainArea<TermsSurface: View>: View {
 ///          Distinctive's two notes on the floor it ranked over say one in the singular, through `CountCopy.phrase`
 ///   1.20 — L173 (the owner's answer 799): with no index it says that the app is starting, or that the index would
 ///          not open and what to do about it
-///   1.21 — 2026-12-22 (row L172, the owner's answers 740 and 786): a saved search's cloud says under its count that it
-///          counts the search's first results, and of how many, and so do its files
+///   1.21 — 2026-12-22 (row L172, the owner's answers 740, 786 and 857): a saved search's cloud says under its count that it
+///          counts the search's first results, and of how many, and so do its files. While a range of dates is
+///          counted, the bar's text says how long that can take, and that closing the cloud stops it
 
 struct WordCloudView: View {
 
@@ -1456,7 +1457,13 @@ struct WordCloudView: View {
     /// else is quick and should not be made to sound slow. A working corpus can hold as many
     /// documents as a large subseries (L65): measured at its budget of 7,500, its count took 19 s
     /// on the Mac and 136 s in the iPhone 17 simulator, so it is told as a subseries is.
-    private var loadingMessage: String {
+    ///
+    /// A range of dates counts every document dated in it, so a long one is warned about as the corpus
+    /// is (row L172): over the full library, 1961 to 1963 took 83 s on the Mac and 107 s in the iPhone 17
+    /// simulator, and World War II 166 s and 126 s.
+    /// - Parameter scope: What the cloud is of.
+    /// - Returns: The sentence under the progress bar.
+    nonisolated static func loadingMessage(for scope: WordCloudScope) -> String {
         switch scope {
         case .corpus:
             return String(localized: "wordcloud.loading.corpus.v2",
@@ -1467,6 +1474,9 @@ struct WordCloudView: View {
         case .workingCorpus:
             return String(localized: "wordcloud.loading.workingCorpus",
                           defaultValue: "Reading this working corpus’s documents. A large corpus can take a few minutes.")
+        case .dateRange:
+            return String(localized: "wordcloud.loading.dateRange",
+                          defaultValue: "Processing the documents dated in this range. A range of several years can take a few minutes, and longer on an older device. The app keeps the finished cloud, but closing this screen before it’s finished stops the count.")
         default:
             return String(localized: "wordcloud.loading", defaultValue: "Building word cloud…")
         }
@@ -1493,7 +1503,7 @@ struct WordCloudView: View {
             // invalidated by the next volume indexed. So the honest thing is to say the cost up
             // front. The progress bar above is determinate for exactly these scopes, so the
             // reader can see it moving rather than trusting a spinner.
-            Text(loadingMessage)
+            Text(Self.loadingMessage(for: scope))
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

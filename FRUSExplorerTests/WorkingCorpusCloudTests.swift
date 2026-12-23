@@ -477,6 +477,17 @@ struct DateRangeCloudTests {
         #expect(WordCloudLoader.reportsProgress(.workingCorpus(id: id)) && !WordCloudLoader.keepsOnDisk(.workingCorpus(id: id)))
     }
 
+    /// A long range takes minutes, and the text under its bar said "Building word cloud…", as a volume's does.
+    @Test("While a range of dates is counted, the cloud says how long that can take, and that closing it stops the count")
+    func aRangeSaysWhatItsCountTakes() {
+        let sentence = WordCloudView.loadingMessage(for: Self.range)
+        #expect(sentence.hasPrefix("Processing the documents dated in this range. "))
+        #expect(sentence.contains("a few minutes"))
+        #expect(sentence.hasSuffix("closing this screen before it’s finished stops the count."))
+        #expect(WordCloudView.loadingMessage(for: .volume(volumeId: "vol1")) == "Building word cloud…",
+                "a volume's cloud, which is quick, is made to sound slow")
+    }
+
     /// The number of terms asked for is part of what a count is kept under, so the two have to ask for one number.
     @Test("A comparison asks for the count the Word Cloud asks for, so the cloud it is opened from is not counted twice")
     func aComparisonReusesTheCount() throws {
