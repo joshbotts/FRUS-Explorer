@@ -330,7 +330,9 @@ final class SettingsDeleteQuestionTests: XCTestCase {
             if now == frame { break }
             frame = now
         }
-        let asked = element.frame
+        // A button's frame is its row's. The arrow points at its name, a text inside it.
+        let words = element.staticTexts.firstMatch
+        let asked = words.exists ? words.frame : element.frame
         let middle = CGPoint(x: asked.midX, y: asked.midY)
         let cell = app.cells.allElementsBoundByIndex.map(\.frame).first { $0.contains(middle) } ?? asked
         print("[L174] \(name): popover \(frame), row \(cell), asked \(asked)")
@@ -343,8 +345,8 @@ final class SettingsDeleteQuestionTests: XCTestCase {
     /// Why `popover` doesn't point at what asked, or `nil` when it does. An arrow has no frame to read, so this knows a
     /// question by the three places the system puts one (iOS 27.0, L174):
     /// - **above or below the row,** clear of its middle, with the facing edge at the row's (`VolumeRemovalTests`' rule);
-    /// - **beside what was tapped,** across from its middle, with the facing side at its own: a short name leaves an iPhone
-    ///   the room, and the arrow points left at the name;
+    /// - **beside the name of what was tapped,** across from its middle, with the facing side at the name's end: a short one
+    ///   leaves an iPhone the room, and the arrow points left at it;
     /// - **over the row, from the row's own edge,** where the question is taller than the room above the row and below it,
     ///   as Fix iCloud Sync's is on an iPhone.
     private func anchorFailure(_ popover: CGRect, row: CGRect, asked: CGRect, screen: CGRect) -> String? {
