@@ -2164,7 +2164,7 @@ Open Document
 
 *(L176, your answer 839.)*
 
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesAnalyticsCopy.swift | TopCollectionsCopy.method | lines: 255–256 | key: series.provenance.topCollections.method.v5 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesAnalyticsCopy.swift | TopCollectionsCopy.method | lines: 268–269 | key: series.provenance.topCollections.method.v5 | shared: iOS+macOS (single edit point) -->
 
 The colors show who holds the records, not the eleven kinds of source note above, and the Categories menu doesn’t change this list. The list counts whole eras, so years that end partway through an era still count all of it. The first era takes in the volumes for years before 1900, which the charts above leave out.
 

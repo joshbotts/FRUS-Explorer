@@ -44,6 +44,19 @@ enum SeriesAnalyticsCopy {
             name))
     }
 
+    /// What stands in place of a president's volumes where the scope has no document of that term dated to one day, in the
+    /// owner's words (answer 861). It said "No volumes attributed."
+    ///
+    /// The page leaves out documents dated to a span until the switch above the list is on. So under 1952–54 Kennedy has a
+    /// bar and no volume: 12 documents of his term, all in the volume on Guatemala. Nothing else can empty the list, since a
+    /// president with no document at all in the scope has no bar to choose.
+    ///
+    /// Markdown: the switch's name is bold.
+    static var noVolumeToList: String {
+        String(localized: "series.admin.volumes.empty",
+               defaultValue: "In this scope, this administration’s documents are all dated to a span of days. To list their volumes, turn on **Include documents dated to a span**.")
+    }
+
     // MARK: - How the series grew
 
     /// The caption under the running total. It said that "the digitized corpus" had grown, over a chart that counts volumes by

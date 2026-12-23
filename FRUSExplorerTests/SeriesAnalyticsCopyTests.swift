@@ -77,6 +77,33 @@ struct SeriesAnalyticsCopyTests {
             == "10,376 (9,431 dated to one day, and 945 to a span)")
     }
 
+    /// The owner's words (answer 861), and that they are true wherever they can stand.
+    @Test("An empty list of a president's volumes says why, and it is so in each of the ten places where one can be empty")
+    @MainActor
+    func anEmptyListOfVolumes() throws {
+        #expect(SeriesAnalyticsCopy.noVolumeToList == "In this scope, this administration’s documents are all dated to a span of "
+            + "days. To list their volumes, turn on **Include documents dated to a span**.")
+        let index = try #require(AdministrationProfilesStore().index)
+        let subseries = Dictionary(grouping: try testManifestEntries(), by: \.subseries).mapValues { Set($0.map(\.volumeId)) }
+        var empty: [String: Int] = [:]
+        for (name, volumes) in subseries {
+            let off = AdministrationProfilesData(index: index, includeEditorialNotes: false, scopeVolumeIds: volumes)
+            let on = AdministrationProfilesData(index: index, includeEditorialNotes: true, scopeVolumeIds: volumes)
+            for profile in off.profiles where off.volumeShares(for: profile.id).isEmpty {
+                empty["\(profile.id) \(name)"] = profile.rangeDocCount
+                #expect(profile.pointDocCount == 0 && profile.rangeDocCount > 0, "\(profile.id), \(name)")
+            }
+            #expect(on.profiles.allSatisfy { !on.volumeShares(for: $0.id).isEmpty }, "\(name), with the switch on")
+        }
+        #expect(empty.count == 10 && empty["kennedy 1952-54"] == 12, "\(empty)")
+        // With no scope chosen no list is empty, so "in this scope" always has one.
+        let whole = AdministrationProfilesData(index: index, includeEditorialNotes: false)
+        #expect(whole.profiles.allSatisfy { !whole.volumeShares(for: $0.id).isEmpty })
+        // The switch has that name, on the same page.
+        #expect(try Self.source("FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift")
+            .contains("defaultValue: \"Include documents dated to a span\""))
+    }
+
     // MARK: - No data
 
     @Test("A page whose data can't be read says what to do, and each says which data")

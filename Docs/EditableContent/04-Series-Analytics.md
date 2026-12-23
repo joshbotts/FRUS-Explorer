@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §4, §18.4. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 39 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 40 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -113,7 +113,7 @@ No administration has documents in this scope and these years. Choose another sc
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesAnalyticsCopy.swift | SeriesAnalyticsCopy.documents(_:oneDay:span:locale:) | lines: 86–87 | key: series.admin.docs.dayAndSpan %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesAnalyticsCopy.swift | SeriesAnalyticsCopy.documents(_:oneDay:span:locale:) | lines: 99–100 | key: series.admin.docs.dayAndSpan %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 %1$@ (%2$@ dated to one day, and %3$@ to a span) *(L176. For Kennedy, “10,376 (9,431 dated to one day, and 945 to a span).” With the switch off, the first number alone.)*
 
@@ -158,6 +158,16 @@ Each volume’s share is the part of its documents dated in this administration.
 
 <!-- END SOURCE: series.admin.volumes.caption -->
 
+#### Volume list — in a scope with none to list
+
+*In place of the volumes, where every document of the term in the scope is dated to a span and the switch above is off. The switch’s name is in bold.*
+
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesAnalyticsCopy.swift | SeriesAnalyticsCopy.noVolumeToList | lines: 56–57 | key: series.admin.volumes.empty | shared: iOS+macOS (single edit point) -->
+
+In this scope, this administration’s documents are all dated to a span of days. To list their volumes, turn on **Include documents dated to a span**.
+
+<!-- END SOURCE: series.admin.volumes.empty -->
+
 #### Scope caveat — shown while a scope is active
 <!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesAnalyticsCopy.swift | SeriesAnalyticsCopy.administrationsScopeLine(_:) | lines: 42–43 | key: series.admin.caveats.scope %@ | shared: iOS+macOS (single edit point) -->
 
@@ -181,7 +191,7 @@ Note: `%@` is the scope’s name: a subseries, a subject, or a volume scope of t
 
 *(L176, your answer 839: the words you approved for Archival Analytics, each with its own subject.)*
 
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesAnalyticsCopy.swift | SeriesAnalyticsCopy.noData(_:) | lines: 108–130 | keys: series.empty.title, series.empty.message, series.geography.empty.title, series.geography.empty.message, series.provenance.empty.title, series.provenance.empty.message, series.admin.empty.title, series.admin.empty.message | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesAnalyticsCopy.swift | SeriesAnalyticsCopy.noData(_:) | lines: 121–143 | keys: series.empty.title, series.empty.message, series.geography.empty.title, series.geography.empty.message, series.provenance.empty.title, series.provenance.empty.message, series.admin.empty.title, series.admin.empty.message | shared: iOS+macOS (single edit point) -->
 
 **Production:** No Data on Volumes
 
@@ -277,7 +287,7 @@ How many volumes were printed in each year, colored by era.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesAnalyticsCopy.swift | SeriesAnalyticsCopy.cumulativeCaption(_:isScoped:locale:) | lines: 60–69 | keys: series.chart.cumulative.caption.v2.one, series.chart.cumulative.caption.v2.many, series.chart.cumulative.caption.scoped.one, series.chart.cumulative.caption.scoped.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesAnalyticsCopy.swift | SeriesAnalyticsCopy.cumulativeCaption(_:isScoped:locale:) | lines: 73–82 | keys: series.chart.cumulative.caption.v2.one, series.chart.cumulative.caption.v2.many, series.chart.cumulative.caption.scoped.one, series.chart.cumulative.caption.scoped.many | shared: iOS+macOS (single edit point) -->
 
 **One:** The series has grown to the %@ volume in the app’s catalog. It is counted from the year it was printed.
 
@@ -357,7 +367,7 @@ The app found no named collection in these volumes’ source notes. Before 1948,
 <!-- END SOURCE: series.provenance.topCollections.empty -->
 
 #### The largest collection here has %@. To see both, open…
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesAnalyticsCopy.swift | TopCollectionsCopy.centralFiles(_:weight:locale:) | lines: 248–249 | key: series.provenance.topCollections.umbrella.v3 %@ -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesAnalyticsCopy.swift | TopCollectionsCopy.centralFiles(_:weight:locale:) | lines: 261–262 | key: series.provenance.topCollections.umbrella.v3 %@ -->
 
 The largest collection here has %@. To see both, open Archival Analytics. *(Follows the sentence Archival Analytics prints: “The ranking leaves out the Central Files cited without years, which 12,076 documents name.” L176, your answer 839.)*
 
@@ -376,7 +386,7 @@ The app couldn’t read its document counts, so these bars count volumes.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesAnalyticsCopy.swift | TopCollectionsCopy.howMany(_:share:of:locale:) | lines: 184–205 | keys: series.provenance.topCollections.list.some %@ %@ %@, series.provenance.topCollections.list.one, series.provenance.topCollections.list.all, series.provenance.topCollections.share.one %@ %@, series.provenance.topCollections.share.many %@ %@, series.provenance.topCollections.whose.series, series.provenance.topCollections.whose.volumes, series.provenance.topCollections.whose.volume | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesAnalyticsCopy.swift | TopCollectionsCopy.howMany(_:share:of:locale:) | lines: 197–218 | keys: series.provenance.topCollections.list.some %@ %@ %@, series.provenance.topCollections.list.one, series.provenance.topCollections.list.all, series.provenance.topCollections.share.one %@ %@, series.provenance.topCollections.share.many %@ %@, series.provenance.topCollections.whose.series, series.provenance.topCollections.whose.volumes, series.provenance.topCollections.whose.volume | shared: iOS+macOS (single edit point) -->
 
 **Some of them:** The list shows %1$@ of the %2$@ collections that %3$@.
 
@@ -402,7 +412,7 @@ The app couldn’t read its document counts, so these bars count volumes.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesAnalyticsCopy.swift | TopCollectionsCopy.drawing(_:) | lines: 214–228 | keys: series.provenance.topCollections.of.series, series.provenance.topCollections.of.eras.many %@, series.provenance.topCollections.of.eras.one %@, series.provenance.topCollections.of.scope.many, series.provenance.topCollections.of.scope.one, series.provenance.topCollections.of.scopeEras.many %@, series.provenance.topCollections.of.scopeEras.one %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SeriesAnalytics/SeriesAnalyticsCopy.swift | TopCollectionsCopy.drawing(_:) | lines: 227–241 | keys: series.provenance.topCollections.of.series, series.provenance.topCollections.of.eras.many %@, series.provenance.topCollections.of.eras.one %@, series.provenance.topCollections.of.scope.many, series.provenance.topCollections.of.scope.one, series.provenance.topCollections.of.scopeEras.many %@, series.provenance.topCollections.of.scopeEras.one %@ | shared: iOS+macOS (single edit point) -->
 
 **The whole series:** the whole series draws on
 

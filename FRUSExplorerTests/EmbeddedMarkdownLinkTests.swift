@@ -218,6 +218,10 @@ struct EmbeddedMarkdownLinkTests {
         "semanticMap.nearest.filesMissing": (
             "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
             "Text(AttributedString(markdownBody: SemanticMapNearest.text(absence)))"),
+        // A president's volumes, where the scope has only documents dated to a span (row L176, answer 861).
+        "series.admin.volumes.empty": (
+            "FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift",
+            "Text(AttributedString(markdownBody: SeriesAnalyticsCopy.noVolumeToList))"),
         "about.frus.description": (
             "FRUSExplorer/Settings/AboutView.swift",
             "AttributedString(markdownBody: Self.frusDescriptionRaw)"),

@@ -503,9 +503,10 @@ struct AdministrationProfilesDashboard: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             if rows.isEmpty {
-                Text(String(localized: "series.admin.volumes.empty", defaultValue: "No volumes attributed."))
+                Text(AttributedString(markdownBody: SeriesAnalyticsCopy.noVolumeToList))
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
