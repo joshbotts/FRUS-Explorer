@@ -316,7 +316,7 @@ public enum CollocationAnalysis {
     public static func printedFormsNote(for wordForm: WordCloudWordForm) -> String? {
         guard wordForm == .printed else { return nil }
         return String(localized: "search.collocation.printedForms.note",
-                      defaultValue: "Compared as printed: this device’s language analysis isn’t reducing words to their dictionary forms right now, so “negotiate” and “negotiated” count as two words, here and in the corpus reference. A device that does reduce them (a Mac, or another iPhone or iPad) can rank these neighbors differently.")
+                      defaultValue: "Compared as printed: this device’s language analysis isn’t reducing words to their dictionary forms right now, so “negotiate” and “negotiated” count as two words, here and in the series’ word counts. A device that does reduce them (a Mac, or another iPhone or iPad) can rank these words differently.")
     }
 
     /// Why a collocation could not be produced.

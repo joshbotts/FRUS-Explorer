@@ -216,6 +216,12 @@ struct CrossReferenceGraphTests {
 
         let clusterNodes = nodes.filter(\.isCluster)
         #expect(clusterNodes.count == 3)
+        // A cluster names its volume as the host does, and by its id where the host has no name (row L176).
+        let named = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
+            graph: graph, centralKey: centralKey, expandedClusterKeys: [], downloadedVolumeIds: [],
+            volumeName: { $0 == "vol-a" ? "FRUS, 1969–1976, vol. I" : nil }).nodes.filter(\.isCluster).map(\.accessibilityLabel)
+        #expect(named.contains("12 inbound documents from FRUS, 1969–1976, vol. I") && named.contains("12 inbound documents from vol-b"),
+                "\(named)")
 
         // All cluster keys present as edges to central
         #expect(edges.count == 3)
@@ -2578,6 +2584,10 @@ struct CrossReferenceGraphCaptureTests {
         #expect(label == "frus1952-54v02p1, Doc. 16")
         #expect(CrossReferenceGraphCapture.documentLabel(volumeId: "v", documentId: "ch4", documentNumber: nil)
                 == "v, ch4")
+        // Where the host names the volume, which the app does from its catalog (row L176).
+        #expect(CrossReferenceGraphCapture.documentLabel(
+            volumeId: "frus1952-54v02p1", volumeName: "FRUS, 1952–1954, vol. II, pt. 1", documentId: "d16", documentNumber: "16")
+                == "FRUS, 1952–1954, vol. II, pt. 1, Doc. 16")
         let taken = capture(threeHopGraph())
         let corpus = taken.workingCorpus(documentLabel: label, stamp: "Nov 27, 2026 at 10:41 AM")
         #expect(corpus.name == "Cross-references of frus1952-54v02p1, Doc. 16 — Nov 27, 2026 at 10:41 AM")

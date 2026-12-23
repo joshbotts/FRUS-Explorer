@@ -96,8 +96,8 @@ struct CountsOfOneTests {
         let dated = DisplayNode(id: "date/1962-03",
                                 kind: .dateCluster(label: "March 1962", count: 1, memberKeys: ["frus1961-63v05/d1"]),
                                 metadata: nil, isDownloaded: true)
-        #expect(inbound.accessibilityLabel == "1 inbound document from volume frus1961-63v05")
-        #expect(outbound.accessibilityLabel == "1 outbound document to volume frus1961-63v05")
+        #expect(inbound.accessibilityLabel == "1 inbound document from frus1961-63v05")
+        #expect(outbound.accessibilityLabel == "1 outbound document to frus1961-63v05")
         #expect(dated.accessibilityLabel == "1 document around March 1962 — expands")
     }
 }

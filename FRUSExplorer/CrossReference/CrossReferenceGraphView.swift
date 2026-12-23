@@ -403,7 +403,7 @@ struct CrossReferenceGraphView: View {
         #if os(macOS)
         .frame(minWidth: 640, minHeight: 520)
         #endif
-        .task { await vm.loadGraph() }
+        .task { await vm.loadGraph(naming: { appState.manifestStore.entry(forVolumeId: $0) }) }
         .onChange(of: vm.graphDegree) {
             vm.degreePickerChanged()
             // Deep neighbourhoods read better as a list — surface it alongside.
