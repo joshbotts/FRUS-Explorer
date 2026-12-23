@@ -10243,3 +10243,23 @@ Row L178 of the plan of record from 2026-12-12, built from `v2` at `e4c9bd8d` (#
 **Found.** **A test that reads a limit by name hides from a search for its number:** one with a list sized between the old limit and the new failed in the landing set, and nothing in it said 7,500. **A wait can be hidden by order alone:** the same three questions of the index, the page, the count and the rest, asked in that order, let the screen settle once. And **a test that waits for a time races every other test on the Mac;** one that runs at a step doesn't.
 
 **Records.** The plan: the row's record, decisions 1473 to 1484, and L176's Merged line. The kit's runbook. `SearchFirstPageScreenTests`' row and entry. Both manuals. EditableContent: one text, ten notes and the ranges its log counts. The search screen's proof. The draft of a server's interface. The web edition's note, on the pull request.
+
+## Session 2026-12-23 — R14, FRUS Explorer 1.1.1 (1866) made ready for TestFlight: both notes, the bump, and what an archive needs (the owner's answers 867, 868 and 872)
+
+The first part of row R14 of the plan of record from 2026-12-12, on `claude/r14-testflight-1866-5baed9`, in its own session and an existing worktree. No app code, no index version, no stored property, no CloudKit change.
+
+**Why.** The owner asked for an early build of 1.1.1 once L178 had landed. The candidate's long checks and the device pass follow the upload, on the same build.
+
+**What it did:**
+- **The notes were written while four rows were still to land,** from those rows' drafts, and the owner approved them that day. Once the rows' code was in one branch, each label that the notes quote was looked up in it. No line had to change.
+- **The bump was a script, tried on copies,** so at the head it took a second. It reads and checks all seven files before it writes one.
+- **An archive's two checks ran in the row's own worktree,** where the build can be archived, since each checkout keeps its own copy of what they read.
+
+**Found out on the way.**
+- The first draft said that a Mac's windows come back as they were. They do only if the Mac keeps windows when it quits, and Search and Chronology start afresh. The manual says so. The draft didn't, until it was checked against the manuals and the code.
+- The NARA key is in a keychain item that iCloud can carry. So a fault in the iPhone's Settings can reach a Mac that never had it, and both notes tell a tester to look.
+- A note that names what is new in fifty-odd pull requests fills the 4,000 characters. The Mac's ran over three times while it was written (4,027, 4,012 and 4,011) and the other once (4,009), so each word that went in had to be worth one that came out.
+
+**Checks:** the record's. In the landing set, `swift test` ran 6,654 tests and the unit target 10,556, 17 of them skipped as before, and none failed.
+
+**Records.** The plan: the row's record, decisions 1485 to 1487, L178's Merged line, and *1.1.1 ships with index version 81* where it waited on L171. The README, its mirror and the Amendment Log's bullet. Both TestFlight notes.

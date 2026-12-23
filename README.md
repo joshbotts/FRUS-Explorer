@@ -14,7 +14,7 @@ Office's editorial work — all of it working offline once volumes are downloade
 It is an independent, private-capacity project, developed with [Claude Code](https://claude.ai/code),
 and is **not** an official product of the Office of the Historian or the U.S. Department of State.
 Its commentary is about research method and makes no interpretive claims about the history of U.S.
-foreign policy. Current build: **1865** (version 1.1).
+foreign policy. Current build: **1866** (version 1.1.1).
 
 ## Screenshots
 
@@ -135,7 +135,7 @@ Apache 2.0. See [LICENSE](LICENSE) for the full license text.
 
 All source files carry the Apache 2.0 license header.
 
-The optional natural-language search feature downloads Google's [EmbeddingGemma 2](https://huggingface.co/google/embeddinggemma-2) model at the user's request and runs it on-device. The model weights are never part of this repository; Google licenses the model under the Apache License, Version 2.0. The app downloads it unmodified (the ggml-org Q8_0 GGUF build, SHA-256-pinned in the semantic artifacts) and embeds [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT) to run it. See [NOTICE](NOTICE). Builds 42 to 50 used EmbeddingGemma 300m, under the Gemma Terms of Use, and asked the reader to accept those terms before the download.
+The optional Meaning search downloads Google's [EmbeddingGemma 2](https://huggingface.co/google/embeddinggemma-2) model at the user's request and runs it on-device. The model weights are never part of this repository; Google licenses the model under the Apache License, Version 2.0. The app downloads it unmodified (the ggml-org Q8_0 GGUF build, SHA-256-pinned in the semantic artifacts) and embeds [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT) to run it. See [NOTICE](NOTICE). Builds 42 to 50 used EmbeddingGemma 300m, under the Gemma Terms of Use, and asked the reader to accept those terms before the download.
 
 ## Contributing
 

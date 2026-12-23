@@ -1,35 +1,41 @@
-# Testing FRUS Explorer 1.1 (iOS)
+# Testing FRUS Explorer 1.1.1 (iOS)
 
-**Release candidate of 1.1,** the update to 1.0 (1861).
+**First early build of 1.1.1,** the update to 1.1 (1865).
 
-**First launch re-indexes your library once,** from 1.0 or any earlier 1.1 build: for the whole series, about 20 minutes on an iPhone or iPad. Leave FRUS Explorer open: the screen stays awake, and you can read meanwhile.
+**First launch re-indexes your library once,** from 1.1 or any earlier build: for the whole series, about 13 minutes on a recent iPhone or iPad. Leave FRUS Explorer open: the screen stays awake, and you can read meanwhile.
 
-## New since 1.0 (1861)
+## New since 1.1 (1865)
 
-- **Collection settings in two steps,** *Documents* and *Apparatus*, each saying what it follows, and a section's own in **Section Defaults…**. **Save as Template…** keeps step 1's; a document's **Same Settings for Others…** passes its choices on.
-- **A collection's own facts:** a citation style, each document's opening line, your own labels, *See also* and a date line. Chicago and Turabian give the *Chicago Manual of Style*'s note, with a short form on a second mention.
-- **Selected passages,** a fourth *Body depth*: only the passages you select print, and the editors' marks of omission stay beside *Left out of this collection.*
-- **Exports:** a web page, a PDF and Word print the same parts in the same order, on Letter or A4, with page numbers in Word. PDFs are tagged for VoiceOver; a web page's cross-references lead to the cited document.
-- **New blocks:** Note on the Text, *Documents Cited, Not Included*, Abbreviations & Terms, Archival Files Cited and the word cloud's terms; Sources & Archives by file class, the Bibliography by volume and the Chronology by administration. Headnotes name their writer.
-- **iPad:** in landscape, a document's settings open beside the preview; **Show Parts** names each part of a collection and its documents; tap one to reach its setting.
-- **Working corpora:** saved from the graph's **Save As** and Chronology's **This Range**; **Combine…**, **Documents in Common…** and **Subtract…**, each saying how it was made. A corpus can scope a word cloud or a batch summary.
-- **Series Maps,** once *Semantic Analytics*: **Meaning**, **Timeline** and **Cross-References** draw the series as a model reads it, by day and by citation, each with its own header. **Your Research** scopes it to a tag, a collection, a working corpus or a saved search; Meaning zooms to its documents, ringed when 100 or fewer. Tap a day or a document for its card.
-- **Browse:** a volume's page opens on its contents, its annotations, tags and top subjects folded.
-- **Archives:** Source Explorer's **Unprinted Material** reads footnotes citing central files after 1963; an Archives Visit lists the classes they cite.
-- **Zotero:** a send Zotero asks to wait says so, and **Finish Sending** completes one cut short, nothing twice.
-- **Plainer wording,** on screen and in exports: tell us where it reads oddly.
+- **Search's Person filter,** in **Filters**, finds each person in every volume that names them, however it spells the name. A search you saved by typing a name may ask once which person you meant.
+- **Longer lists:** a search lists up to 15,000 results, where 1.1 stopped at 1,000, the best matches first while the rest loads. A working corpus holds 15,000 documents, up from 7,500.
+- **Stricter matches:** an exact phrase no longer runs from a document's heading into its text, and **Documents only** leaves out the front matter a volume's editors wrote. A search you saved can find fewer documents.
+- **Facets** opens over a Meaning search's results too, from the binoculars menu.
+- **Research rail:** **On the Map** opens any of the three series maps on your document, and **Meanwhile** opens Chronology on the documents dated within a week of it.
+- **Archives** has new figures: a document is filed by the archive its source note names first, the list of collections has fewer doubles and no published books, and **Flows** counts references to a page.
+- **Source Explorer** goes by a letter's dateline to find its film, for letters up to August 14, 1906, and says which cables the Department of State still holds.
+- **Archives Visits** call a lot file by the name *FRUS* prints, and list every document behind a target.
+- **Word clouds** of a range of dates count every document in it, which can take a few minutes the first time.
+- **Collections:** **Sort by Date** says what moved, and can be undone. *Documents Cited, Not Included* links to history.state.gov.
+- **Deletes ask first** when you swipe a tag, project, prompt, working corpus or saved search.
+- **Years and presidents:** a volume counts under the years in its title. A document from a day two presidents shared counts under the one in office when it was written.
+- **iPad windows** come back on what you opened them for. The first time you open this build, one may come back on Browse.
+- **Plainer wording** in Settings, Archives and Analytics: tell us where it reads oddly.
 
-**Fixed since 1.0 (1861):** many things, on every tab.
+**Fixed since 1.1 (1865):** many things, on every tab.
+
+**Two things to check from 1.0 and 1.1:**
+- Save again any figure, table or cloud you cite. Some numbers were wrong or partial, above all with **Occurrences** in Corpus Analytics, with **Distinctive** words, or over a long range of dates.
+- In Settings, **Cancel** replaced your NARA key with what you had typed. If NARA searches fail, enter your key again.
 
 ## What to test
 
-1. **The re-index:** once it ends, are your notes, highlights, tags and collections all there?
-2. **Settings:** in a collection of a few documents of *1946, Volume VI*, try each citation style and opening, then export a web page, a PDF and Word on A4. Do the three agree? Do the web page's links work?
-3. **Selected passages:** set a document's *Body depth* to it, select two passages and export. Is the rest left out, with *Left out of this collection.* in its place?
-4. **Sync:** on one of two devices on one iCloud account, set a citation style and a date line, and save a template. Does the other show them?
-5. **Working corpora:** in a document's **Graph**, **Save As** ▸ **Working Corpus…**, then **Combine…** it with another. Does the new one say how it was made?
-6. **iPad:** in landscape, turn on **Show Parts** and tap a part, then the collection's title. Does each setting come into view?
-7. **Zotero:** go offline part-way through a send, then **Finish Sending**. Is any item in Zotero twice?
-8. **Series Maps:** **Your Research** ▸ **Tag** ▸ one of your tags. Is **Meaning** zoomed to its documents? Does **Timeline** show them?
+1. **The re-index:** how long did it take, and on which device? Then, does Search find a word from one of your own notes?
+2. **Person:** a row on Browse names the new filter. Choose **Open Search**, then in **Filters** type *Kennedy* and choose John F. Kennedy. Are the results his?
+3. **Long lists:** search for *treaty*. How soon do the first results come, and the rest? Choose **Save as Working Corpus…**. Does it reach your other devices?
+4. **A long cloud:** in Chronology, show 1961 to 1963, then **This Range** ▸ **Word Cloud for this range**. How long does it take, and does your device get hot?
+5. **On the Map:** in a document's Research rail, try each of the three. Does each show that document?
+6. **Films:** open a letter of spring 1906, then **Sources**. Does a film listed cover its date? Does a touch open only one link?
+7. **iPad:** open **Meanwhile** from a document, and restart the iPad with its window open. Does it come back on the same days?
+8. **Citations:** open a document from a cross-reference, and export its citation. Are the title, place and date its own?
 
 Report device, iOS version, taps, expected, actual and a document id. Thanks!
