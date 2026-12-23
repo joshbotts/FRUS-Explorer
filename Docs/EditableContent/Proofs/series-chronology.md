@@ -4,7 +4,7 @@
 
 What a reader gets from the chronology beside the semantic map: the figure and its table, a row a decade, in the map's four situations, with the map colored by region, and by era over the collection, so that a lens other than the regions' is read in place.
 
-Read from the bundled files: semantic-map-index.json (generated 2026-10-15), the series maps' index (generated 2026-12-19, corpus e971439b), the semantic vectors' index, and administration-profiles-index.json.
+Read from the bundled files: semantic-map-index.json (generated 2026-10-15), the series maps' index (generated 2026-12-19, corpus e971439b), the semantic vectors' index, administration-profiles-index.json and presidential-handovers.json.
 
 Taken as given: the device has indexed the working corpus's three volumes. The chronology's counts read no color, so none is passed.
 
@@ -178,7 +178,7 @@ The map scoped to John F. Kennedy's term, from the bundled administration profil
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> Of the 10,374 documents dated in the Kennedy administration, from January 20, 1961, to November 21, 1963, the day before Johnson took office, the figure draws the 9,429 dated to a single day. Each decade has its own row, with columns for every day. Those columns show a scaled count of the documents that were dated to that day. The colors come from similarity clusters measured by an AI model. Each row marks its densest month and busiest day.
+> Of the 10,376 documents dated in the Kennedy administration, from January 20, 1961, to November 22, 1963, the day Johnson took office, the figure draws the 9,431 dated to a single day. Each decade has its own row, with columns for every day. Those columns show a scaled count of the documents that were dated to that day. The colors come from similarity clusters measured by an AI model. Each row marks its densest month and busiest day.
 
 ¶3 · caveat · `seriesMaps.chronology.plate.scope.term %@ %@` · `semanticMap.plate.scope.term %@ %@ %@ %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.cluster.plateSentence` · `seriesMaps.chronology.plate.marks`
 
@@ -206,8 +206,8 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 #
 # Method and caveats
 # Dating: each document is drawn on the day its editors dated it, and only when that date is a single day on or after January 1, 1860. A document dated earlier, or to a span of days, months, or years, is counted but not drawn.
-# Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. Every count in this export is taken inside the current scope. In scope: the 10,374 documents on the map dated in the term, January 20, 1961, to November 21, 1963, in 31 volumes. Of them, 945 are dated to a span rather than a day, and are in scope because the span overlaps the term.
-# In scope: 9,429 documents placed on the day each is dated. Not drawn: 945 dated to a span of days, months or years.
+# Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. Every count in this export is taken inside the current scope. In scope: the 10,376 documents on the map dated in the term, January 20, 1961, to November 22, 1963, in 31 volumes. Of them, 945 are dated to a span rather than a day, and are in scope because the span overlaps the term.
+# In scope: 9,431 documents placed on the day each is dated. Not drawn: 945 dated to a span of days, months or years.
 # How to read it: each decade has its own row, with a column for every day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so that a quiet decade still shows. A column’s colors stack its documents by the color lens. Each row shades its densest month and marks its busiest day.
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.

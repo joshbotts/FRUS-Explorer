@@ -91,7 +91,7 @@ public enum SeriesMapsExport {
             .day().month(.wide).year())
     }
 
-    /// A day in words as the first of two in a sentence, "January 20, 1961," before "to November 21, 1963": a name
+    /// A day in words as the first of two in a sentence, "January 20, 1961," before "to November 22, 1963": a name
     /// the locale writes with a comma before its year takes one after it too, as American usage pairs them (the owner's
     /// ruling in row *1.1's copy pass*, answer 399), and one without ("20 January 1961") is left as it is. The method
     /// appendix's date filter follows the same rule (`SearchScopeSignature.datesPhrase(_:locale:)`).

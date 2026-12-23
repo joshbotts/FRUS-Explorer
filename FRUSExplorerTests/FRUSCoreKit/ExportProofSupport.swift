@@ -844,6 +844,7 @@ struct ExportProofSituations {
         let smallReading = SemanticMapScopeReading(kind: .collection, documentKeys: small, source: .record)
         let term = try #require(SemanticMapTerm(profile: kennedy))
         let termMask = SemanticMapColouring.scopeMask(term: term, dates: maps.dates, map: map.map, index: map.index,
+                                                      handovers: try PresidentialHandoversTests.bundled(),
                                                       eraForVolume: { _ in nil })
         situations = [
             Situation(title: "1. The whole series",
@@ -892,7 +893,7 @@ struct ExportProofSituations {
     var filesRead: String {
         "Read from the bundled files: semantic-map-index.json (generated \(map.mapIndex.generated)), "
             + "the series maps' index (generated \(maps.index.generated), corpus \(String(maps.index.corpusCommit.prefix(8)))), "
-            + "the semantic vectors' index, and administration-profiles-index.json."
+            + "the semantic vectors' index, administration-profiles-index.json and presidential-handovers.json."
     }
 }
 

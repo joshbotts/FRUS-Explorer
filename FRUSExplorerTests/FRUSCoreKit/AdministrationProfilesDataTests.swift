@@ -483,8 +483,17 @@ struct AdministrationProfilesDataTests {
         // bound where the bound names the corpus's instant, which put 126 documents' first day one day later and 25
         // of them on their last (point 303,451 → 303,476, range 11,165 → 11,140), Nixon 13,609 → 13,610 and Ford
         // 4,336 → 4,338. No document changed administration.
-        #expect(nixon?.pointDocCount == 13610)
-        #expect(ford?.pointDocCount == 4338)
+        // L168 did change some: 55 documents dated on the day the presidency changed count for the outgoing president,
+        // who was in office when each was written, where every such day was the incoming one's. Nixon gains two of August
+        // 9, 1974 and gives one of January 20, 1969 to Johnson, 13,610 → 13,611; Ford gives those two up and gains three
+        // of January 20, 1977, 4,338 → 4,339. The totals stand.
+        #expect(nixon?.pointDocCount == 13611)
+        #expect(ford?.pointDocCount == 4339)
+        #expect(index.totalDocumentsPointDated == 303_476 && index.totalDocumentsRangeDated == 11_140)
+        let points = Dictionary(uniqueKeysWithValues: index.administrations.map { ($0.id, $0.pointDocCount) })
+        #expect(points["f-roosevelt"] == 65_381 && points["truman"] == 52_993, "23 more, and 22 fewer")
+        // Each document of one day counts once: the 434 left over are dated before Lincoln's first.
+        #expect(points.values.reduce(0, +) == index.totalDocumentsPointDated - 434)
         #expect(nixon?.president == "Richard M. Nixon")
         #expect(ford?.president == "Gerald R. Ford")
 
@@ -494,6 +503,15 @@ struct AdministrationProfilesDataTests {
         #expect(derived.profiles.count == 26)
         #expect(derived.profiles.allSatisfy { $0.documentCount > 0 })
         #expect(derived.mostDocumentedProfile != nil)
+
+        // The volumes counted as the dashboard opens, with the documents dated to a span left out. In four of them the
+        // new president's one document dated to a day was written before the change, so they leave that president's
+        // count (L168): Carter's go from 36 to 34 and Reagan's from 17 to 15. With the spans counted, both stand.
+        let counted = Dictionary(uniqueKeysWithValues: derived.profiles.map { ($0.id, $0.volumeCount) })
+        #expect(counted["carter"] == 34 && counted["reagan"] == 15)
+        let withSpans = AdministrationProfilesData(index: index, includeEditorialNotes: true).profiles
+        #expect(withSpans.first { $0.id == "carter" }?.volumeCount == 37)
+        #expect(withSpans.first { $0.id == "reagan" }?.volumeCount == 17)
 
         // Grover Cleveland's two non-consecutive terms decode as DISTINCT
         // administrations (the chart keys x-position on the id, so they never

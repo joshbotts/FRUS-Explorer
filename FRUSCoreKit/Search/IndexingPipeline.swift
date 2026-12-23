@@ -727,7 +727,9 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         document asked for twice no longer has its citations twice when the two fall in different batches.
 ///         `textsFoundAlone(among:userContentMatch:corpusMatch:exactTerms:corpusColumns:)` (the owner's answer 823) says
 ///         which results a reader's own note or summary found alone
-///  5.08 — 2026-12-23 (plan of record row L175, the owner's answer 820): `canShow(_:of:)`, whether the index has a volume's
+///  5.08 — 2026-12-22 (plan of record row L168): `printedDate(from:)`, what a document's own `<date>` says of the hour, for
+///         a document dated on a day the presidency changed (`PresidentialHandovers`). Nothing stored changes
+///  5.09 — 2026-12-23 (plan of record row L175, the owner's answer 820): `canShow(_:of:)`, whether the index has a volume's
 ///         list of persons or of sources, which a pass stores last. No index version
 public actor IndexingPipeline {
 
@@ -9625,6 +9627,8 @@ public actor IndexingPipeline {
         let notBefore: String?
         let notAfter: String?
         let inDateline: Bool
+        /// What the date prints, which ``printedDate(from:)`` reads (L168).
+        let children: [FRUSASTNode]
     }
 
     /// Recursively collects all `.date` AST nodes, tagging each with whether it appears
@@ -9641,7 +9645,7 @@ public actor IndexingPipeline {
             case .date(let when, let from, let to, let notBefore, let notAfter, _, let children):
                 results.append(DateNodeInfo(when: when, from: from, to: to,
                                             notBefore: notBefore, notAfter: notAfter,
-                                            inDateline: inDateline))
+                                            inDateline: inDateline, children: children))
                 results.append(contentsOf: collectDateNodes(children, inDateline: inDateline))
             case .dateline(let children):
                 results.append(contentsOf: collectDateNodes(children, inDateline: true))
@@ -9833,6 +9837,19 @@ public actor IndexingPipeline {
             return (v, .exact, n)
         }
         return nil
+    }
+
+    /// What the `<date>` that decides a document's first day says of the hour (row L168): the time it prints and its
+    /// writer's clock, for the few documents ``PresidentialHandovers`` places by them. The index stores days alone.
+    ///
+    /// A `<date>` with only a `@notBefore` prints no time of its own, but the bound's offset is still its writer's clock.
+    ///
+    /// - Parameter nodes: The document's parsed nodes.
+    /// - Returns: The date, or `nil` for a document with no `<date>` that dates it.
+    nonisolated static func printedDate(from nodes: [FRUSASTNode]) -> PrintedDate? {
+        guard let node = winningMinDateAttribute(from: collectDateNodes(nodes, inDateline: false))?.node else { return nil }
+        return PrintedDate(value: node.when ?? node.from, bounds: [node.notBefore, node.notAfter],
+                           text: FRUSASTNode.printedText(of: node.children))
     }
 
     /// The `<date>` attribute that decides the document's END day, in the same priority

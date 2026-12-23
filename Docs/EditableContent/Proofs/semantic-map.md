@@ -4,7 +4,7 @@
 
 What a reader gets from the semantic map's Export menu: the figure, whose plate is the text printed under the picture, and the regions CSV, whose preamble heads the file. Each is shown in four situations, with the map colored by region, as it opens, a slice's figure in a fifth, figures of part of the map in a sixth, and a scope of volumes in a seventh.
 
-Read from the bundled files: semantic-map-index.json (generated 2026-10-15), the series maps' index (generated 2026-12-19, corpus e971439b), the semantic vectors' index, and administration-profiles-index.json.
+Read from the bundled files: semantic-map-index.json (generated 2026-10-15), the series maps' index (generated 2026-12-19, corpus e971439b), the semantic vectors' index, administration-profiles-index.json and presidential-handovers.json.
 
 Taken as given, as the screen sets them: the figure's map is 1,144 by 900 points; the camera shows the whole map, as it opens, except for the working corpus and the collection, which the map frames as it frames any set of the reader's own; the region names are the kit's choice for that camera; and the device has indexed the working corpus's three volumes.
 
@@ -238,7 +238,7 @@ The map scoped to John F. Kennedy's term, from the bundled administration profil
 
 ¶4 · caveat · `semanticMap.plate.regions %@` · `semanticMap.plate.measurement` · `semanticMap.plate.names`
 
-> This figure only colors the 10,374 documents dated in the Kennedy administration, from January 20, 1961, to November 21, 1963, the day before Johnson took office. It names only their regions.
+> This figure only colors the 10,376 documents dated in the Kennedy administration, from January 20, 1961, to November 22, 1963, the day Johnson took office. It names only their regions.
 
 ¶5 · caveat · `semanticMap.plate.scope %@` · `semanticMap.plate.scope.term %@ %@ %@ %@` · `semanticMap.plate.scope.regions`
 
@@ -264,7 +264,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Corpus: the map covers all 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, and draws them whether or not a volume has been downloaded. Only the 3 volumes indexed on this device can be opened from it. This table counts only documents inside the current scope. In scope: the 10,374 documents on the map dated in the term, January 20, 1961, to November 21, 1963, in 31 volumes. Of them, 945 are dated to a span rather than a day, and are in scope because the span overlaps the term.
+# Corpus: the map covers all 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, and draws them whether or not a volume has been downloaded. Only the 3 volumes indexed on this device can be opened from it. This table counts only documents inside the current scope. In scope: the 10,376 documents on the map dated in the term, January 20, 1961, to November 22, 1963, in 31 volumes. Of them, 945 are dated to a span rather than a day, and are in scope because the span overlaps the term.
 # How to read position: documents near each other are alike in meaning, but the distance and direction between far-apart regions mean nothing. The map has no axis, scale, or origin.
 # The semantic map is experimental. An AI model and a clustering algorithm placed documents in similarity clusters, drawn on the map as colored regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer named each cluster from the most distinctive words in a sample of its documents.
 # Coverage: 140 regions cover 226,557 documents. The other 88,059 sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name.
@@ -307,7 +307,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 
 The metadata's method also holds these lines, which no table's does.
 
-> Corpus: the map covers all 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, and draws them whether or not a volume has been downloaded. Only the 3 volumes indexed on this device can be opened from it. In scope: the 10,374 documents on the map dated in the term, January 20, 1961, to November 21, 1963, in 31 volumes. Of them, 945 are dated to a span rather than a day, and are in scope because the span overlaps the term.
+> Corpus: the map covers all 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, and draws them whether or not a volume has been downloaded. Only the 3 volumes indexed on this device can be opened from it. In scope: the 10,376 documents on the map dated in the term, January 20, 1961, to November 22, 1963, in 31 volumes. Of them, 945 are dated to a span rather than a day, and are in scope because the span overlaps the term.
 
 A line of the figure's method · `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.scope.term %@ %@ %@ %@` · `semanticMap.scope.term.spans.many %@`
 

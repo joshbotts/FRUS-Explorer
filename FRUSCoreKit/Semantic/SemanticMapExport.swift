@@ -848,9 +848,9 @@ public enum SemanticMapExport {
 /// holds, named as the reader chose them, so that one sentence can say what the map's figure or a series map's colors,
 /// labels or draws of them.
 ///
-/// **A term names its successor**, since the day it ends on is the day before the successor took office (row L97,
+/// **A term names its successor**, since the day it ends on is the day the successor took office (rows L97 and L168,
 /// ``SemanticMapColouring/scopeSummary(term:mask:locale:)``): "dated in the Kennedy administration, from January 20,
-/// 1961, to November 21, 1963, the day before Johnson took office". A plate names a president by surname, as the
+/// 1961, to November 22, 1963, the day Johnson took office". A plate names a president by surname, as the
 /// owner's lines do, and the days that follow tell the two Johnsons, Roosevelts and Bushes apart.
 ///
 /// Version history:
@@ -861,6 +861,8 @@ public enum SemanticMapExport {
 ///         screen that quote a name the reader gave, as it does an export's
 ///   1.3 — 2026-12-21: row L169 (the owner's answer 738) — `quotedList(_:locale:)`, which sets the commas of a list of
 ///         names; a map's capture names its scope by `phrase(locale:)`
+///   1.4 — 2026-12-22: row L168 (the owner's answer 743) — a term ends on the day the successor took office, where it
+///         ended the day before
 public enum SemanticMapPlateScope: Sendable, Equatable {
     /// One of the reader's own sets, by its kind and its name.
     case set(SemanticMapScopeRecord.Kind, name: String)
@@ -914,8 +916,7 @@ public enum SemanticMapPlateScope: Sendable, Equatable {
     }
 
     /// Where the scope's documents are, as the words that follow their count: "in the working corpus “…”", "tagged
-    /// “…”", "dated in the Kennedy administration, from …, the day before Johnson took office", "in the 26 volumes of
-    /// “…”".
+    /// “…”", "dated in the Kennedy administration, from …, the day Johnson took office", "in the 26 volumes of “…”".
     ///
     /// - Parameter locale: The locale that writes the days and groups a count of volumes.
     /// - Returns: The phrase.
@@ -944,7 +945,7 @@ public enum SemanticMapPlateScope: Sendable, Equatable {
                                              defaultValue: "dated in the %1$@ administration, from %2$@"),
                               president, first)
             }
-            let last = SeriesMapsExport.dayName(endDay - 1, locale: locale)
+            let last = SeriesMapsExport.dayName(endDay, locale: locale)
             guard let successor else {
                 return String(format: String(localized: "semanticMap.plate.scope.term.days %@ %@ %@",
                                              defaultValue: "dated in the %1$@ administration, from %2$@, to %3$@"),
@@ -952,7 +953,7 @@ public enum SemanticMapPlateScope: Sendable, Equatable {
             }
             return String(format: String(
                 localized: "semanticMap.plate.scope.term %@ %@ %@ %@",
-                defaultValue: "dated in the %1$@ administration, from %2$@, to %3$@, the day before %4$@ took office"),
+                defaultValue: "dated in the %1$@ administration, from %2$@, to %3$@, the day %4$@ took office"),
                 president, first, last, Self.surname(successor))
         case let .volumes(name, volumeCount):
             switch (name, volumeCount) {

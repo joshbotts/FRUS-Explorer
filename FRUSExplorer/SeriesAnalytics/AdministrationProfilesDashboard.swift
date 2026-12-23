@@ -256,7 +256,7 @@ struct AdministrationProfilesDashboard: View {
     /// A short framing paragraph above the charts.
     private var intro: some View {
         Text(String(localized: "series.admin.intro",
-                    defaultValue: "Whose foreign policy does Foreign Relations of the United States document? Every dated document is assigned to the presidential administration in office when the events it records took place. These charts show how many documents each administration draws, and how densely the series covers each term. Select any administration to see which volumes carry its record."))
+                    defaultValue: "Whose foreign policy does Foreign Relations of the United States document? Every dated document is assigned to the presidential administration in office on its date. These charts show how many documents each administration draws, and how densely the series covers each term. Select any administration to see which volumes carry its record."))
             .font(.callout)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)

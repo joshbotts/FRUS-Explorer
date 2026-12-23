@@ -442,10 +442,12 @@ public enum SeriesAnalyticsExport {
     }
 
     /// What any-overlap attribution costs: the per-administration counts are not exclusive, so
-    /// they sum past the corpus.
+    /// they sum past the corpus. And where a document dated on the day the presidency changed counts
+    /// (row L168, the owner's answer 743), which is once: the profiles count it by the list and the
+    /// rule of `PresidentialHandovers`.
     public static var adminOverlapCaveat: String {
         String(localized: "series.export.caveat.adminOverlap",
-               defaultValue: "Attribution: a document counts toward every administration its date range overlaps. The counts therefore overlap each other and add up to more than the whole series. A term ends on the day the next president takes office. A document dated on a succession day therefore belongs to the incoming president. These counts measure whose foreign policy the documents cover, not when the volumes were published.")
+               defaultValue: "Attribution: a document counts toward every administration its date range overlaps. The counts therefore overlap each other and add up to more than the whole series. A document dated on the day the presidency changed counts once, for the president in office when it was written. If the document does not show when that was, it counts for the president who held office for most of that working day. These counts measure whose foreign policy the documents cover, not when the volumes were published.")
     }
 
     /// Coverage by presidential administration — the one dashboard that *does* read document

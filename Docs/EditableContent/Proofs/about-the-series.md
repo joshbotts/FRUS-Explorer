@@ -4,7 +4,7 @@
 
 What a reader gets from the four dashboards of About the Series: each chart's figure and CSV. In each situation the first chart of a dashboard is written in full, and its other charts by what differs.
 
-Read from the bundled files: manifest.json (553 volumes), source-provenance-index.json (generated 2026-12-23), administration-profiles-index.json (generated 2026-12-19) and document-subject-index.json.
+Read from the bundled files: manifest.json (553 volumes), source-provenance-index.json (generated 2026-12-23), administration-profiles-index.json (generated 2026-12-22) and document-subject-index.json.
 
 Taken as given: FRUS Explorer read the live listing of published volumes on the day of the export, when it named the 553 volumes this version offers.
 
@@ -493,7 +493,7 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 
 ¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `series.plate.coloring.party` · `analytics.export.credit %@`
 
-> The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 19, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.
+> The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 22, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.
 
 ¶3 · caveat · `series.plate.covers.documents %@ %@` · `series.plate.admin.bars` · `series.plate.adminDocuments.length` · `series.plate.admin.party`
 
@@ -525,9 +525,9 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 #
 # Method and caveats
 # Dating: each document is placed by the date range its editors gave it. The volumes record those dates at five hours behind UTC, so where the document’s own dateline names the same moment, its day is taken from the dateline; otherwise the day at five hours behind UTC stands. There is no fallback to the volume’s start year. An undated document is attributed to no administration and drops out.
-# Corpus: these figures come from the documents of the whole published FRUS series, 553 volumes, as counted on December 19, 2026. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+# Corpus: these figures come from the documents of the whole published FRUS series, 553 volumes, as counted on December 22, 2026. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 # Year range: this selects which administrations appear, by whether the president’s term overlaps the range. It does not re-count documents. An administration shown here carries its full count even when only part of its term falls inside the range.
-# Attribution: a document counts toward every administration its date range overlaps. The counts therefore overlap each other and add up to more than the whole series. A term ends on the day the next president takes office. A document dated on a succession day therefore belongs to the incoming president. These counts measure whose foreign policy the documents cover, not when the volumes were published.
+# Attribution: a document counts toward every administration its date range overlaps. The counts therefore overlap each other and add up to more than the whole series. A document dated on the day the presidency changed counts once, for the president in office when it was written. If the document does not show when that was, it counts for the president who held office for most of that working day. These counts measure whose foreign policy the documents cover, not when the volumes were published.
 # Editorial notes: excluded. Editorial-note documents carry a span of dates rather than a single date; excluding them also withholds a volume whose only tie to an administration is such a note.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
@@ -560,7 +560,7 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `series.admin.perYear.title`
 
-> The figure covers the 553 volumes FRUS Explorer counted in the series on December 19, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of volumes that cover the administration, divided by the years of its term. Its color marks the president’s party, as the legend shows.
+> The figure covers the 553 volumes FRUS Explorer counted in the series on December 22, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of volumes that cover the administration, divided by the years of its term. Its color marks the president’s party, as the legend shows.
 
 ¶3 on its plate · `series.plate.covers.volumes %@ %@` · `series.plate.admin.bars` · `series.plate.adminPerYear.length` · `series.plate.admin.party`
 
@@ -570,7 +570,7 @@ Everything else is as above. What differs:
 
 Its plate does not print: “Documents per administration”
 
-Its plate does not print: “The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 19, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.”
+Its plate does not print: “The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 22, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.”
 
 Its plate does not print: “A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.”
 
@@ -1069,7 +1069,7 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `series.plate.coloring.party` · `analytics.export.credit %@`
 
-> The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 19, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.
+> The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 22, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.
 
 ¶3 · caveat · `series.plate.covers.documents %@ %@` · `series.plate.admin.bars` · `series.plate.adminDocuments.length` · `series.plate.admin.party`
 
@@ -1105,10 +1105,10 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 #
 # Method and caveats
 # Dating: each document is placed by the date range its editors gave it. The volumes record those dates at five hours behind UTC, so where the document’s own dateline names the same moment, its day is taken from the dateline; otherwise the day at five hours behind UTC stands. There is no fallback to the volume’s start year. An undated document is attributed to no administration and drops out.
-# Corpus: these figures come from the documents of the whole published FRUS series, 553 volumes, as counted on December 19, 2026. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+# Corpus: these figures come from the documents of the whole published FRUS series, 553 volumes, as counted on December 22, 2026. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 # Scoped to 1961-63: every figure below is counted again from that subset’s volumes alone, so it cannot be compared with a whole-series export.
 # Year range: this selects which administrations appear, by whether the president’s term overlaps the range. It does not re-count documents. An administration shown here carries its full count even when only part of its term falls inside the range.
-# Attribution: a document counts toward every administration its date range overlaps. The counts therefore overlap each other and add up to more than the whole series. A term ends on the day the next president takes office. A document dated on a succession day therefore belongs to the incoming president. These counts measure whose foreign policy the documents cover, not when the volumes were published.
+# Attribution: a document counts toward every administration its date range overlaps. The counts therefore overlap each other and add up to more than the whole series. A document dated on the day the presidency changed counts once, for the president in office when it was written. If the document does not show when that was, it counts for the president who held office for most of that working day. These counts measure whose foreign policy the documents cover, not when the volumes were published.
 # Editorial notes: excluded. Editorial-note documents carry a span of dates rather than a single date; excluding them also withholds a volume whose only tie to an administration is such a note.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
@@ -1142,7 +1142,7 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `series.admin.perYear.title`
 
-> The figure covers the 553 volumes FRUS Explorer counted in the series on December 19, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of volumes that cover the administration, divided by the years of its term. Its color marks the president’s party, as the legend shows.
+> The figure covers the 553 volumes FRUS Explorer counted in the series on December 22, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of volumes that cover the administration, divided by the years of its term. Its color marks the president’s party, as the legend shows.
 
 ¶3 on its plate · `series.plate.covers.volumes %@ %@` · `series.plate.admin.bars` · `series.plate.adminPerYear.length` · `series.plate.admin.party`
 
@@ -1152,7 +1152,7 @@ Everything else is as above. What differs:
 
 Its plate does not print: “Documents per administration”
 
-Its plate does not print: “The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 19, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.”
+Its plate does not print: “The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 22, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.”
 
 Its plate does not print: “A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.”
 
@@ -1651,7 +1651,7 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `series.plate.coloring.party` · `analytics.export.credit %@`
 
-> The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 19, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.
+> The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 22, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.
 
 ¶3 · caveat · `series.plate.covers.documents %@ %@` · `series.plate.admin.bars` · `series.plate.adminDocuments.length` · `series.plate.admin.party`
 
@@ -1687,10 +1687,10 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 #
 # Method and caveats
 # Dating: each document is placed by the date range its editors gave it. The volumes record those dates at five hours behind UTC, so where the document’s own dateline names the same moment, its day is taken from the dateline; otherwise the day at five hours behind UTC stands. There is no fallback to the volume’s start year. An undated document is attributed to no administration and drops out.
-# Corpus: these figures come from the documents of the whole published FRUS series, 553 volumes, as counted on December 19, 2026. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+# Corpus: these figures come from the documents of the whole published FRUS series, 553 volumes, as counted on December 22, 2026. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 # Scoped to Arms Control and Disarmament · Nuclear Weapons: every figure below is counted again from that subset’s volumes alone, so it cannot be compared with a whole-series export.
 # Year range: this selects which administrations appear, by whether the president’s term overlaps the range. It does not re-count documents. An administration shown here carries its full count even when only part of its term falls inside the range.
-# Attribution: a document counts toward every administration its date range overlaps. The counts therefore overlap each other and add up to more than the whole series. A term ends on the day the next president takes office. A document dated on a succession day therefore belongs to the incoming president. These counts measure whose foreign policy the documents cover, not when the volumes were published.
+# Attribution: a document counts toward every administration its date range overlaps. The counts therefore overlap each other and add up to more than the whole series. A document dated on the day the presidency changed counts once, for the president in office when it was written. If the document does not show when that was, it counts for the president who held office for most of that working day. These counts measure whose foreign policy the documents cover, not when the volumes were published.
 # Editorial notes: excluded. Editorial-note documents carry a span of dates rather than a single date; excluding them also withholds a volume whose only tie to an administration is such a note.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
@@ -1724,7 +1724,7 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `series.admin.perYear.title`
 
-> The figure covers the 553 volumes FRUS Explorer counted in the series on December 19, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of volumes that cover the administration, divided by the years of its term. Its color marks the president’s party, as the legend shows.
+> The figure covers the 553 volumes FRUS Explorer counted in the series on December 22, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of volumes that cover the administration, divided by the years of its term. Its color marks the president’s party, as the legend shows.
 
 ¶3 on its plate · `series.plate.covers.volumes %@ %@` · `series.plate.admin.bars` · `series.plate.adminPerYear.length` · `series.plate.admin.party`
 
@@ -1734,7 +1734,7 @@ Everything else is as above. What differs:
 
 Its plate does not print: “Documents per administration”
 
-Its plate does not print: “The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 19, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.”
+Its plate does not print: “The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 22, 2026. Each bar is a presidential administration, in the order they served. Its length counts the documents dated within that president’s term. Its color marks the president’s party, as the legend shows.”
 
 Its plate does not print: “A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes are left out. The years shown decide which administrations appear. An administration keeps its full count even when only part of its term falls within those years.”
 
