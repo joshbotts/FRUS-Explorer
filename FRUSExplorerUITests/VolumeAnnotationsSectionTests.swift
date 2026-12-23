@@ -648,13 +648,13 @@ final class VolumeDownloadFailureAnnouncementTests: XCTestCase {
         XCTAssertEqual(notify_post(Self.startDownloadSignal), UInt32(NOTIFY_STATUS_OK),
                        "The system refused to post \(Self.startDownloadSignal), so no download will start")
         var heard: [String] = []
-        for _ in 1...80 where !heard.contains(where: { $0.contains(UndownloadedVolumeWalk.failureLine) }) {
+        for _ in 1...80 where !heard.contains(where: { $0.contains(UndownloadedVolumeWalk.failureLineStart) }) {
             RunLoop.current.run(until: Date().addingTimeInterval(0.25))
             let spoken = try voiceOver.currentSpeech().utterance
             if heard.last != spoken { heard.append(spoken) }
         }
         try voiceOver.disable()
-        XCTAssertTrue(heard.contains { $0.contains(UndownloadedVolumeWalk.failureLine) }, """
+        XCTAssertTrue(heard.contains { $0.contains(UndownloadedVolumeWalk.failureLineStart) }, """
             VoiceOver did not say "\(UndownloadedVolumeWalk.failureLine)" within twenty seconds of the \
             download's start. It said: \(heard)
             """)
@@ -682,6 +682,10 @@ enum UndownloadedVolumeWalk {
 
     /// What the page says when its download failed as with no connection: Keeping Current's words.
     static let failureLine = "The download failed because this device isn’t connected to the internet."
+
+    /// How ``failureLine`` starts, for a test that listens: VoiceOver's service gives the first 64 characters of what it says
+    /// and no more (iOS 27.0, L174).
+    static let failureLineStart = "The download failed because this device isn’t connected"
 
     /// The page's "Downloading…" line.
     static func downloading(in app: XCUIApplication) -> XCUIElement {
