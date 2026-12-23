@@ -1190,11 +1190,16 @@ struct HubRemovalRoutingTests {
         #expect(HubCopy.rebuildMessage(0) == "The app deletes its search index and starts a new one. " + kept)
     }
 
-    /// It asked to read "all 0 volumes" (L174, the owner's answer 801).
-    @Test("Rebuild From Scratch is dimmed with no volume to read again", arguments: ["VolumesStorageHubView", "MacVolumesStorageHub"])
+    /// It asked to read "all 0 volumes" (L174, the owner's answer 801). An index that would not open is made anew whether or not
+    /// there are volumes to read (L173, answer 799).
+    @Test("Rebuild From Scratch is dimmed with no volume to read again, unless the index would not open",
+          arguments: ["VolumesStorageHubView", "MacVolumesStorageHub"])
     func rebuildIsDimmedWithNothingToRead(hub: String) throws {
         let code = Self.code(try Self.source("FRUSExplorer/Settings/\(hub).swift"))
-        #expect(code.contains("private var hasNothingToRebuild: Bool { storageReport?.perVolume.isEmpty ?? false }"))
+        #expect(code.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).contains("""
+            private var hasNothingToRebuild: Bool { \
+            appState.searchIndexFailure == nil && storageReport?.perVolume.isEmpty ?? false }
+            """))
         let button = try #require(code.range(of: "\"settings.hub.rebuild.button\""))
         let dimmed = try #require(code.range(of: ".disabled(", range: button.upperBound..<code.endIndex))
         #expect(code[dimmed.lowerBound...].prefix(while: { $0 != "\n" }).contains("hasNothingToRebuild"))
