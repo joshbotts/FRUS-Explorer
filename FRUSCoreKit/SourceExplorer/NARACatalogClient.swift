@@ -203,7 +203,8 @@ extension NARACatalogKeyProvider {
 ///          shows a series' scope note; an empty note reads as none
 ///   1.10 — 2026-12-23 (row L175, the owner's answer 807): `centralFilesPage(year:fileIdentifier:)`, the rule behind
 ///          `decimalFilePeriodURL`, so that the sentence under the link fits the page it opens; and the errors say what
-///          happened and what to do, with no status code
+///          happened and what to do, with no status code. `manualSearchURL(query:recordGroup:groups:)`: the manual search looks
+///          in the note's own record group (the owner's answer 842)
 public actor NARACatalogClient {
 
     // MARK: - Dependencies
@@ -245,9 +246,33 @@ public actor NARACatalogClient {
     /// hits). The older `search?q=…&f.parentDescriptionNaId=<naId>` form is inert — today's catalog
     /// ignores that facet and returns the same unscoped result set for any value — so it is not used.
     public nonisolated func resolveRG59CentralFiles(fileIdentifier: String) -> URL {
-        var components = URLComponents(string: "\(Self.catalogBase)/search-within/\(Self.rg59NaId)")!
-        components.queryItems = [URLQueryItem(name: "q", value: fileIdentifier)]
-        return components.url ?? URL(string: "\(Self.catalogBase)/search-within/\(Self.rg59NaId)?q=\(fileIdentifier)")!
+        manualSearchURL(query: fileIdentifier, recordGroupNaId: Self.rg59NaId)
+    }
+
+    /// The NARA Catalog's own search page for what a note cites, within the record group that the note gives.
+    ///
+    /// Until row L175 the link under a search that found nothing went to Record Group 59 whatever the note's group. 2,628 of the 10,173
+    /// National Archives notes at index version 81 give another one, 1,228 of them Record Group 330, the Office of the Secretary of
+    /// Defense's. A lot in Record Group 84 went to a search of the whole catalog, which ignores the record-group number that its
+    /// address carried (seen on 2026-12-23: draft cards of Record Group 147).
+    ///
+    /// - Parameters:
+    ///   - query: What to search for: a series' name, or a lot's number.
+    ///   - recordGroup: The group, as a note gives it (`330`) or as the parser writes it (`RG-330`).
+    ///   - groups: The bundled list of record groups with their NAIDs. It has all but 5 of the 32 that National Archives notes
+    ///     give, and those 5 are on 8 notes. For one that it hasn't, the search is of the whole catalog.
+    public nonisolated func manualSearchURL(query: String, recordGroup: String?, groups: VolumeSourcesIndex?) -> URL {
+        let group = CollectionKeying.bareRG(recordGroup)
+        return manualSearchURL(query: query, recordGroupNaId: groups?.resolution(recordGroup: group, lotFile: nil)?.naId
+                               ?? (group == "59" ? Self.rg59NaId : nil))
+    }
+
+    /// The NARA Catalog's search page for `query`, within the record that `recordGroupNaId` names, or of the whole catalog.
+    private nonisolated func manualSearchURL(query: String, recordGroupNaId: String?) -> URL {
+        let page = Self.catalogBase + (recordGroupNaId.map { "/search-within/\($0)" } ?? "/search")
+        var components = URLComponents(string: page)!
+        components.queryItems = [URLQueryItem(name: "q", value: query)]
+        return components.url ?? URL(string: page)!
     }
 
     // MARK: - Decimal File Period Routing (static URLs — no API call)
@@ -521,17 +546,11 @@ public actor NARACatalogClient {
         URL(string: "https://aad.archives.gov/aad/series-list.jsp?cat=WR43")!
     }
 
-    /// Returns a NARA Catalog search URL pre-scoped to RG 84 for a given lot number.
+    /// Returns a NARA Catalog search URL within RG 84 (NAID 413), the diplomatic posts' records, for a given lot number.
     ///
-    /// Used as the fallback URL for F-designator lot files (RG 84 diplomatic
-    /// post records) when the `variantControlNumber_is` query returns zero results.
+    /// The app's views ask ``manualSearchURL(query:recordGroup:groups:)``, which gives the same page for such a lot.
     public nonisolated func resolveRG84LotFile(lotNumber: String) -> URL {
-        var components = URLComponents(string: "\(Self.catalogBase)/search")!
-        components.queryItems = [
-            URLQueryItem(name: "q",                              value: "Lot \(lotNumber)"),
-            URLQueryItem(name: "description.recordGroupNumber",  value: "84"),
-        ]
-        return components.url ?? URL(string: "\(Self.catalogBase)/search")!
+        manualSearchURL(query: "Lot \(lotNumber)", recordGroupNaId: "413")
     }
 
     // MARK: - CIA Research URL (static — no API call)

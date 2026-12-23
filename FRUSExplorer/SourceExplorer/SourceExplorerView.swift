@@ -776,7 +776,8 @@ struct SourceExplorerView: View {
         // answers it with no API key. Until this the panel went straight to the key prompt.
         lotCardSections(for: .naraCollection(recordGroup: recordGroup, series: series,
                                              lotFile: lotFile, box: box))
-        let fb = client.resolveRG59CentralFiles(fileIdentifier: [series, lotFile].compactMap { $0 }.joined(separator: " "))
+        let fb = client.manualSearchURL(query: [series, lotFile].compactMap { $0 }.joined(separator: " "),
+                                        recordGroup: recordGroup, groups: VolumeSourcesIndexStore.shared)
         naraResultSection(requiresKey: true, fallbackURL: fb)
     }
 
@@ -1514,16 +1515,9 @@ struct SourceExplorerView: View {
         lotCardSections(for: .lotFile(recordGroup: recordGroup, lotNumber: lotNumber,
                                       fileIdentifier: fileIdentifier))
 
-        // Fallback: pre-scoped NARA Catalog search for the lot number.
-        // Use RG 84 fallback URL for F-designator (post record) lot files.
-        let fb: URL = {
-            let rg = effectiveRG ?? "RG-59"
-            if rg == "RG-84" {
-                return client.resolveRG84LotFile(lotNumber: lotNumber)
-            }
-            return client.resolveRG59CentralFiles(fileIdentifier: "Lot \(lotNumber)")
-        }()
-        naraResultSection(requiresKey: true, fallbackURL: fb)
+        // Fallback: a NARA Catalog search for the lot number, within the lot's own record group.
+        naraResultSection(requiresKey: true, fallbackURL: client.manualSearchURL(
+            query: "Lot \(lotNumber)", recordGroup: effectiveRG ?? "RG-59", groups: VolumeSourcesIndexStore.shared))
     }
 
     /// The hand-curated outcome for a lot NARA's catalogue does not resolve by control
