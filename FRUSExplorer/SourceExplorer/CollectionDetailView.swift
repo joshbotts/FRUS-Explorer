@@ -596,7 +596,7 @@ struct CollectionDetailView: View {
                     .disabled(isFetchingPlanSeeds)
                 } else {
                     Text(String(localized: "collection.detail.local.empty",
-                                defaultValue: "None of your indexed volumes cites this collection. The volumes that do are listed below, under Cited Across the Series."))
+                                defaultValue: "No document in your indexed volumes cites this collection. The volumes that cite it, or list it as a source, are below, under Cited Across the Series."))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }

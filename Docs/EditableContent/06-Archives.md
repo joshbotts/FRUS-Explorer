@@ -3179,7 +3179,7 @@ The dateline is abroad, so this is likely a despatch from the U.S. mission, or a
 #### None of your indexed volumes cites this collection. The…
 <!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.localSection | lines: 598–599 | key: collection.detail.local.empty -->
 
-None of your indexed volumes cites this collection. The volumes that do are listed below, under Cited Across the Series.
+No document in your indexed volumes cites this collection. The volumes that cite it, or list it as a source, are below, under Cited Across the Series.
 
 <!-- END SOURCE: collection.detail.local.empty -->
 
