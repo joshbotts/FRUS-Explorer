@@ -297,6 +297,71 @@ struct ChronologyQueryTests {
         }
     }
 
+    /// Two volumes whose documents are all dated June 1, 1964, but for the first volume's d3, of the day after. Each volume
+    /// writes them d100, d9, d10, d2, so its own order, its ids' text and its numbers are three different orders. The first
+    /// volume has a map with no number too, which its text would put first.
+    private func seedOneDay(_ dir: URL) async throws -> IndexingPipeline {
+        let (pipeline, _) = try await makeChronPipeline(dir: dir)
+        let volDir = dir.appendingPathComponent("volumes")
+        func dated(_ id: String, _ day: String, head: String) -> (id: String, xml: String) {
+            (id, "<dateline><date when=\"\(day)\">\(day)</date></dateline><head>\(head)</head><p>Body.</p>")
+        }
+        for volume in ["frus1964-68v02", "frus1964-68v01"] {
+            var documents = ["d100", "d9", "d10", "d2"].map { dated($0, "1964-06-01", head: "\($0.dropFirst()). Memo") }
+            if volume == "frus1964-68v01" {
+                documents += [dated("appendix", "1964-06-01", head: "A paper with no number"), dated("d3", "1964-06-02", head: "3. Memo")]
+            }
+            try writeChronVolume(to: volDir.appendingPathComponent("\(volume).xml"), volumeId: volume, documents: documents)
+            try await pipeline.indexVolume(volume)
+        }
+        return pipeline
+    }
+
+    /// The documents of `seedOneDay`'s busy day, as Chronology lists them.
+    private static let oneDay = ["d2", "d9", "d10", "d100"].map { "frus1964-68v01/\($0)" }
+        + ["d2", "d9", "d10", "d100"].map { "frus1964-68v02/\($0)" } + ["frus1964-68v01/appendix"]
+
+    @Test("The documents of one day go by volume and number, 9 before 10, oldest first, newest first and in chosen volumes")
+    func oneDaysDocumentsGoByVolumeAndNumber() async throws {
+        try await withChronTempDir { dir in
+            let pipeline = try await seedOneDay(dir)
+            let day = Self.oneDay, after = "frus1964-68v01/d3"
+            for range in [DateRange(earliest: "1964-06-01", latest: "1964-06-30"), DateRange(earliest: nil, latest: nil)] {
+                let oldest = try await pipeline.documentsInDateRange(range, scopeVolumeIds: nil, ascending: true, limit: 100)
+                #expect(oldest.map(\.id) == day + [after], "\(range)")
+                // The days turn round; the documents of one day don't.
+                let newest = try await pipeline.documentsInDateRange(range, scopeVolumeIds: nil, ascending: false, limit: 100)
+                #expect(newest.map(\.id) == [after] + day, "\(range)")
+                // Volumes chosen send SQLite to their own rows, which come in the same order.
+                let scoped = try await pipeline.documentsInDateRange(range, scopeVolumeIds: ["frus1964-68v02", "frus1964-68v01"],
+                                                                     ascending: true, limit: 100)
+                #expect(scoped.map(\.id) == day + [after], "\(range)")
+                // A list cut at its limit keeps the first of the day by that order.
+                let cut = try await pipeline.documentsInDateRange(range, scopeVolumeIds: nil, ascending: true, limit: 3)
+                #expect(cut.map(\.id) == Array(day.prefix(3)), "\(range)")
+            }
+        }
+    }
+
+    @Test("Chronology reads the dates by their index and sorts a day at a time, whatever the range")
+    func theDatesAreReadInTheirOwnOrder() async throws {
+        try await withChronTempDir { dir in
+            let pipeline = try await seedOneDay(dir)
+            for range in [DateRange(earliest: "1964-06-01", latest: "1964-06-30"), DateRange(earliest: nil, latest: "1964-06-30"),
+                          DateRange(earliest: nil, latest: nil)] {
+                for ascending in [true, false] {
+                    let plan = try await pipeline.documentsInDateRangePlanForTesting(range, scopeVolumeIds: nil, ascending: ascending,
+                                                                                     limit: 5000, userSource: .index)
+                    #expect(plan.contains("dd USING INDEX idx_doc_dates"), "\(range): \(plan)")
+                    // "FOR LAST n TERMS": the days come in order from the index. A sort of the whole table reads "FOR ORDER BY",
+                    // and took 1.3 seconds on a full index with no range.
+                    #expect(plan.contains("USE TEMP B-TREE FOR LAST"), "\(range): \(plan)")
+                    #expect(!plan.contains("USE TEMP B-TREE FOR ORDER BY"), "\(range): \(plan)")
+                }
+            }
+        }
+    }
+
     @Test("dateBucketCounts groups by month")
     func bucketCountsByMonth() async throws {
         try await withChronTempDir { dir in
@@ -436,15 +501,16 @@ struct ChronologyQueryTests {
 /// index, which keeps its reader's summaries in `summary_text`, and over a copy stripped of the writing and
 /// opened read-only, as such a host serves one, with and without a store of its readers' writing attached
 /// (`HostServedIndex`). From the index, the default and the app's call, each statement is the text and binds
-/// it was before the function took a source, by the pipeline's statement trace (`SearchStatementTextTests`'
-/// hook) and a pin taken at `v2` `21c77370`. The suite imports the kit `@testable`, so it cannot show that the
-/// parameter is public; a host's own build does.
+/// it was before the function took a source, but for the order of one day's documents (row L178), by the pipeline's
+/// statement trace (`SearchStatementTextTests`' hook) and a pin. The suite imports the kit `@testable`, so it cannot show
+/// that the parameter is public; a host's own build does.
 ///
 /// The fixture is `ChronologyQueryTests`' two volumes: d4 (1969, a year alone), d1 and d2 (February 15,
 /// 1969), d3 (March 3–5, 1969), and the later volume's d1 (May 5, 1978).
 ///
 /// Version history:
 ///   1.0 — 2026-11-22 (FRUS Explorer Light, #1927): initial implementation
+///   1.1 — 2026-12-23 (row L178, the owner's answer 856): the pin is taken again, for one day's documents by volume and number
 @Suite("FRUSCoreKit — Chronology's rows with a reader's summaries, as a host reads them")
 struct ChronologyUserSourceTests {
 
@@ -712,7 +778,7 @@ struct ChronologyUserSourceTests {
         RangeLoad(range: year1969, scope: [], ascending: false, limit: 5000),
     ]
 
-    @Test("From the index, the default, every load runs the statement it ran before the function took a source, by its text and binds, and passing the index runs the same")
+    @Test("From the index, the default, every load runs the pinned statement, by its text and binds, and passing the index runs the same")
     func fromTheIndexEveryLoadRunsItsStatement() async throws {
         try await withChronTempDir { dir in
             let built = try await appIndex(in: dir)
@@ -727,8 +793,10 @@ struct ChronologyUserSourceTests {
             let text = statements.joined(separator: "\n")
             let digest = SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
             // Taken at `v2` 21c77370, the tree before #1927, by running these loads with the function as it was
-            // there: so it says the index's statements are the text and binds they were.
-            let pinned = (count: 6, sha256: "1f41296fc41648434d444c9d38bcd24dfa2d34a801a72f3e39e238235612f888")
+            // there: so it says the index's statements are the text and binds they were. Taken again for row L178 (the
+            // owner's answer 856): the documents of one day go by volume and number, and the four loads with no volumes name
+            // the dates' index. With those two put back the record is the old pin's, 1f41296f…, byte for byte.
+            let pinned = (count: 6, sha256: "592822ed09a3599f4310efe9dc852c381264ad6f6e74a8486e18af4494bb5f56")
             if statements.count != pinned.count || digest != pinned.sha256 {
                 let record = FileManager.default.temporaryDirectory
                     .appendingPathComponent("ChronologyStatementText-\(digest.prefix(12)).txt")

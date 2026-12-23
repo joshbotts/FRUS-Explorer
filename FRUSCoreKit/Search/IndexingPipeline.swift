@@ -739,6 +739,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///  5.12 — 2026-12-23 (plan of record row L178, the owner's answer 856): a search with filters and no words, such as
 ///         Find all mentions of a person, lists its documents by volume and number, 9 before 10, where it went by the
 ///         text of their ids (`documentNumberOrderSQL(of:)`). No index version
+///  5.13 — 2026-12-23 (row L178, the same answer): Chronology lists the documents of one day in that order too, and
+///         `searchDocuments(…omittingText:…)` leaves a list's text unread. No index version
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -7429,7 +7431,8 @@ public actor IndexingPipeline {
     /// The statement ``documentsInDateRange(_:scopeVolumeIds:ascending:limit:userSource:kind:)`` runs, and
     /// its binds in order (FRUS-Explorer#1927).
     ///
-    /// From the index, the statement the function has always run, byte for byte. From an attached store,
+    /// From the index, the statement the function has always run, but for the order of one day's documents and the index
+    /// named for its sake (row L178). From an attached store,
     /// the same statement, but for each row's summary, which is the user's row of `user_search` for the
     /// document: the user's summaries are gathered once a statement, in one scan of the table, since FTS5
     /// indexes none of its unindexed columns, `user_id`, `volume_id` and `document_id` among them, so a
@@ -7456,17 +7459,25 @@ public actor IndexingPipeline {
         }
 
         let order = ascending ? "ASC" : "DESC"
+        // The documents of one day go by volume, and in a volume by number, 9 before 10, as the app's other lists do (row
+        // L178, the owner's answer 856); those with no number after those with one. They went by the text of their ids,
+        // whatever the volume: April 12, 1945, began with 1047 of 1945's volume IV, 145 and 146 of volume I and 174 of V.
+        let sameDay = "dc.document_number IS NULL, \(documentNumberOrderSQL(of: "dd"))"
+        // THE DATES' INDEX IS NAMED where the read has no volumes, for the order's sake: SQLite then sorts a day at a time and
+        // stops at the limit. Left to choose, over a range open at both ends it sorts the whole table by this longer order, 1.3
+        // s on a full index where it takes 25 ms. Of a few volumes it looks up their rows, as it did.
+        let byDate = scopeVolumeIds?.isEmpty ?? true ? " INDEXED BY idx_doc_dates" : ""
         switch userSource {
         case .index:
             let sql = """
                 SELECT dd.volume_id, dd.document_id, dc.header, dc.dateline, dc.summary_text,
                        dd.date_iso, dd.date_iso_max, dd.date_precision, dd.date_certainty,
                        dc.is_editorial_note, dc.is_front_matter, dc.document_number
-                FROM document_dates dd
+                FROM document_dates dd\(byDate)
                 JOIN document_cache dc
                   ON dc.volume_id = dd.volume_id AND dc.document_id = dd.document_id
                 WHERE \(parts.joined(separator: " AND "))
-                ORDER BY dd.date_iso \(order), dc.document_number IS NULL, dd.document_id ASC
+                ORDER BY dd.date_iso \(order), \(sameDay)
                 LIMIT \(limit)
                 """
             return (sql, args)
@@ -7480,12 +7491,12 @@ public actor IndexingPipeline {
                 SELECT dd.volume_id, dd.document_id, dc.header, dc.dateline, summaries.s,
                        dd.date_iso, dd.date_iso_max, dd.date_precision, dd.date_certainty,
                        dc.is_editorial_note, dc.is_front_matter, dc.document_number
-                FROM document_dates dd
+                FROM document_dates dd\(byDate)
                 JOIN document_cache dc
                   ON dc.volume_id = dd.volume_id AND dc.document_id = dd.document_id
                 LEFT JOIN summaries ON summaries.v = dd.volume_id AND summaries.d = dd.document_id
                 WHERE \(parts.joined(separator: " AND "))
-                ORDER BY dd.date_iso \(order), dc.document_number IS NULL, dd.document_id ASC
+                ORDER BY dd.date_iso \(order), \(sameDay)
                 LIMIT \(limit)
                 """
             return (sql, [userId] + args)
