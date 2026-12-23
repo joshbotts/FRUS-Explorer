@@ -183,8 +183,10 @@ struct POCOMIndexBuilderTests {
 
     @Test("Organisation acronyms are upper-cased, not title-cased")
     func humanizesOrgAcronyms() {
-        // POCOM ships no label table for missions-orgs roles, so these 13 ids fall through to
-        // the humaniser. Without the acronym set they render "Representative to Nato".
+        // What the humaniser does with an id no role table names. Until version 3 these were such
+        // ids, because the build didn't read `missions-orgs`, where the register states their titles
+        // (`orgPostsTakeTheRegistersTitle`). The function is the fallback still, so its spelling stays
+        // pinned: without the acronym set it renders "Representative to Nato".
         #expect(POCOMIndexBuilder.humanize(territoryId: "representative-to-nato")
                 == "Representative to NATO")
         #expect(POCOMIndexBuilder.humanize(territoryId: "representative-to-un")
@@ -437,8 +439,9 @@ struct POCOMIndexBuilderTests {
 
     /// `careers` as the builder at `ab37a469` encoded it over ``goldenCheckoutFiles``, with the
     /// runner's encoder options. That builder predates the version-2 tables. Captured by running
-    /// it, not written by hand, and it keeps the nominee Pinckney: excluding nominees from careers
-    /// is a separate decision.
+    /// it, not written by hand, and it keeps the nominee Pinckney: a career lists the posts a person was
+    /// named to and never held (the owner's decision of 2026-12-22), and version 3 gives each the
+    /// register's note on it. No row here has such a note, so version 3 encodes these as version 1 did.
     static let careersGolden = #"{"bigelow-john":{"a":[{"ap":"1865-03-15","en":"1866-12-23","nt":"Presented recall on","p":"France","r":"Envoy Extraordinary and Minister Plenipotentiary","st":"1865-04-23"}],"b":1817,"d":1911,"n":"Bigelow, John"},"dayton-william-lewis":{"a":[{"ap":"1861-03-18","en":"1864-12-01","nt":"Died at post on","p":"France","r":"Envoy Extraordinary and Minister Plenipotentiary","st":"1861-05-19"}],"b":1807,"d":1864,"n":"Dayton, William Lewis"},"pinckney-charles-cotesworth":{"a":[{"ap":"1796-09-09","p":"France","r":"Minister Plenipotentiary"}],"b":1746,"d":1825,"n":"Pinckney, Charles Cotesworth"},"seward-william-henry":{"a":[{"ap":"1861-03-05","en":"1869-03-04","r":"Secretary of State","st":"1861-03-06"}],"b":1801,"d":1872,"n":"Seward, William Henry"}}"#
 
     // MARK: - Version 2: fixture builders
@@ -525,7 +528,7 @@ struct POCOMIndexBuilderTests {
         #expect(index.names.keys.sorted() == ["dayton-william-lewis"])
         #expect(stats.servedChiefRows == 1)
         #expect(stats.otherNomineeChiefRows == 1)
-        // Careers still harvest the nomination; nominee exclusion there is out of scope.
+        // A career keeps the nomination, and says what became of it (`postsCarryTheirOwnNote`).
         #expect(index.careers["nominee-person"]?.a.count == 1)
     }
 
@@ -872,6 +875,201 @@ struct POCOMIndexBuilderTests {
         let firstBytes = try POCOMIndexRunner.encode(first)
         let secondBytes = try POCOMIndexRunner.encode(second)
         #expect(firstBytes == secondBytes)
+    }
+
+    // MARK: - Version 3: the row's own note, the register's titles, and its places
+
+    /// Real rows from the register at `ccc1f033`, whole but for the fields nothing reads. Between them
+    /// they hold every shape a row's own note takes: said once and short, wrapped inside the element,
+    /// carrying a `type`, and empty beside an event's note that isn't.
+    static let notedCheckoutFiles: [String: String] = [
+        "people/l/luce-ann-clare-boothe.xml": personXML("luce-ann-clare-boothe", surname: "Luce", forename: "Ann Clare Boothe"),
+        "people/c/clark-mark-wayne.xml": personXML("clark-mark-wayne", surname: "Clark", forename: "Mark Wayne"),
+        "people/m/meloy-francis-edward.xml": personXML("meloy-francis-edward", surname: "Meloy", forename: "Francis Edward"),
+        "people/c/christopher-warren-minor.xml": personXML("christopher-warren-minor", surname: "Christopher", forename: "Warren Minor"),
+        "roles-country-chiefs/ambassador-e-p.xml": """
+            <role mode="active"><id>ambassador-e-p</id><class>chief</class>
+            <names><singular>Ambassador Extraordinary and Plenipotentiary</singular></names></role>
+            """,
+        "missions-countries/brazil.xml": notedMission("brazil", served: "", nominees: """
+            <chief><id>br-1959-luce-01</id><person-id>luce-ann-clare-boothe</person-id>
+            <role-title-id>ambassador-e-p</role-title-id><contemporary-territory-id>brazil</contemporary-territory-id>
+            <appointed><date>1959-04-28</date><note/></appointed><arrived><date/><note/></arrived>
+            <started><date/><note/></started><ended><date/><note/></ended>
+            <note>Declined appointment.</note></chief>
+            """),
+        "missions-countries/holy-see.xml": notedMission("holy-see", served: "", nominees: """
+            <chief><id>va-1951-clar-01</id><person-id>clark-mark-wayne</person-id>
+            <role-title-id>ambassador-e-p</role-title-id><contemporary-territory-id>holy-see</contemporary-territory-id>
+            <appointed><date/><note/></appointed><arrived><date/><note/></arrived>
+            <started><date/><note/></started><ended><date/><note/></ended>
+            <note>Not commissioned; nomination of October 20, 1951, not confirmed by the
+                Senate.</note></chief>
+            """),
+        "missions-countries/lebanon.xml": notedMission("lebanon", served: "", nominees: """
+            <chief><id>lb-1976-melo-01</id><person-id>meloy-francis-edward</person-id>
+            <role-title-id>ambassador-e-p</role-title-id><contemporary-territory-id>lebanon</contemporary-territory-id>
+            <appointed><date>1976-05-01</date><note/></appointed><arrived><date/><note/></arrived>
+            <started><date/><note/></started>
+            <ended><date>1976-06-16</date><note>Assassinated at post on</note></ended>
+            <note>Had not presented credentials prior to his assassination.</note></chief>
+            """),
+        "missions-countries/guatemala.xml": notedMission("guatemala", served: """
+            <chief><id>gt-1973-melo-01</id><person-id>meloy-francis-edward</person-id>
+            <role-title-id>ambassador-e-p</role-title-id><contemporary-territory-id>guatemala</contemporary-territory-id>
+            <appointed><date>1973-12-19</date><note/></appointed><arrived><date/><note/></arrived>
+            <started><date>1974-02-07</date><note/></started>
+            <ended><date>1976-04-19</date><note>Left post on</note></ended>
+            <note/></chief>
+            """, nominees: ""),
+        "positions-principals/secretary-ad-interim.xml": """
+            <principal-position><id>secretary-ad-interim</id>
+            <names><singular>Secretary of State ad interim</singular></names>
+            <principals><principal><id>inte-1980-chri</id><person-id>christopher-warren-minor</person-id>
+            <role-title-id>secretary-ad-interim</role-title-id>
+            <appointed><date>1980-04-28</date><note/></appointed><started><date/><note/></started>
+            <ended><date>1980-05-02</date><note/></ended>
+            <note type="coterminousposition">Deputy Secretary of State; Acting Secretary of
+                State</note></principal></principals></principal-position>
+            """,
+    ]
+
+    /// A country-mission file holding `served` and `nominees`, each written out as the register writes a row.
+    static func notedMission(_ territory: String, served: String, nominees: String) -> String {
+        "<country-mission><territory-id>\(territory)</territory-id><chiefs>\(served)</chiefs>"
+            + "<other-nominees>\(nominees)</other-nominees></country-mission>"
+    }
+
+    @Test("A post carries the register's own note, folded to one line, whether or not it was taken up")
+    func postsCarryTheirOwnNote() throws {
+        let (index, _) = try buildCheckout(Self.notedCheckoutFiles)
+        func posts(_ slug: String) throws -> [POCOMAssignment] { try #require(index.careers[slug]).a }
+
+        // Luce declined. Until version 3 the file held the appointment and not a word about that.
+        let luce = try #require(try posts("luce-ann-clare-boothe").first)
+        #expect(luce.ap == "1959-04-28")
+        #expect(luce.pn == "Declined appointment.")
+        #expect(luce.nt == nil, "the row's own note is not a note on how the post ended")
+
+        // Clark's row has no date at all, so its note is the whole of what the register says.
+        let clark = try #require(try posts("clark-mark-wayne").first)
+        #expect(clark.ap == nil && clark.st == nil && clark.en == nil)
+        #expect(clark.pn == "Not commissioned; nomination of October 20, 1951, not confirmed by the Senate.",
+                "a note wrapped inside the element folds to one line")
+
+        // Meloy's Lebanon has both notes, and each stays in its own field.
+        let lebanon = try #require(try posts("meloy-francis-edward").first { $0.p == "Lebanon" })
+        #expect(lebanon.nt == "Assassinated at post on")
+        #expect(lebanon.pn == "Had not presented credentials prior to his assassination.")
+
+        // 19 of the shipped notes sit in a `<note>` with a `type`, all of them under Secretary of State ad interim.
+        let christopher = try #require(try posts("christopher-warren-minor").first)
+        #expect(christopher.pn == "Deputy Secretary of State; Acting Secretary of State")
+    }
+
+    @Test("An empty <note/> of the row's own never borrows the note on how the post ended")
+    func emptyOwnNoteBorrowsNothing() throws {
+        // The trap: a scan for `<note>` steps over `<note/>` and lands on the next one, or, read
+        // from the top of the row, on the first event's.
+        let (index, _) = try buildCheckout(Self.notedCheckoutFiles)
+        let guatemala = try #require(index.careers["meloy-francis-edward"]?.a.first { $0.p == "Guatemala" })
+        #expect(guatemala.nt == "Left post on", "fixture guard: this row has a note on its end")
+        #expect(guatemala.pn == nil)
+    }
+
+    @Test("A post with no note of its own encodes as it did before version 3")
+    func postsWithoutNotesEncodeAsBefore() throws {
+        let (index, _) = try buildCheckout(Self.notedCheckoutFiles)
+        let guatemala = try #require(index.careers["meloy-francis-edward"]?.a.first { $0.p == "Guatemala" })
+        let json = String(decoding: try POCOMIndexRunner.makeEncoder().encode(guatemala), as: UTF8.self)
+        #expect(json == #"{"ap":"1973-12-19","en":"1976-04-19","nt":"Left post on","p":"Guatemala","r":"Ambassador Extraordinary and Plenipotentiary","st":"1974-02-07"}"#)
+    }
+
+    @Test("A note on how a post ended folds its line break too")
+    func endNotesFoldWhitespace() throws {
+        // Five shipped notes were wrapped inside the element, and reached the page with the break
+        // and its twenty spaces. This is Montenegro's.
+        let xml = """
+            <chiefs><chief><id>x</id><person-id>dodge</person-id>
+            <ended><date>1918-12-01</date><note>Montenegro was absorbed into the Kingdom of the Serbs, Croats, and Slovenes
+                                on</note></ended><note/></chief></chiefs>
+            """
+        let only = try #require(POCOMIndexBuilder.parseAppointments(xml: xml, tag: "chief").first)
+        #expect(only.endNote == "Montenegro was absorbed into the Kingdom of the Serbs, Croats, and Slovenes on")
+    }
+
+    @Test("An international post takes the register's own title, not one made from its id")
+    func orgPostsTakeTheRegistersTitle() throws {
+        var files = Self.people(["kampelman-max-m", "austin-warren-robinson"])
+        files["missions-orgs/representative-to-usoarn.xml"] = """
+            <org-mission><id>representative-to-usoarn</id><category>international-organization</category>
+            <names><singular>Ambassador Extraordinary and Plenipotentiary to the U.S. Office for Arms Reduction
+                    Negotiations (Geneva)</singular><plural>x</plural></names>
+            <chiefs><chief><id>usoa-1985-kamp</id><person-id>kampelman-max-m</person-id>
+            <role-title-id>representative-to-usoarn</role-title-id>
+            <appointed><date>1985-03-05</date><note/></appointed><note/></chief></chiefs></org-mission>
+            """
+        files["missions-orgs/representative-to-un.xml"] = """
+            <org-mission><id>representative-to-un</id><category>international-organization</category>
+            <names><singular>Representative of the U.S.A. to the United Nations</singular><plural>x</plural></names>
+            <chiefs><chief><id>un-1947-aust</id><person-id>austin-warren-robinson</person-id>
+            <role-title-id>representative-to-un</role-title-id>
+            <appointed><date>1947-01-13</date><note/></appointed><note/></chief></chiefs></org-mission>
+            """
+        let (index, stats) = try buildCheckout(files)
+        #expect(index.careers["kampelman-max-m"]?.a.map(\.r)
+                == ["Ambassador Extraordinary and Plenipotentiary to the U.S. Office for Arms Reduction Negotiations (Geneva)"])
+        #expect(index.careers["austin-warren-robinson"]?.a.map(\.r)
+                == ["Representative of the U.S.A. to the United Nations"])
+        #expect(stats.unknownRoleIds.isEmpty, "every org role resolves: \(stats.unknownRoleIds.sorted())")
+        #expect(index.roles.isEmpty, "the roles table is the country missions' chiefs alone")
+    }
+
+    @Test("Six places take the names their ids don't spell", arguments: [
+        ("cote-divoire", "Cote d’Ivoire"),
+        ("guinea-bissau", "Guinea-Bissau"),
+        ("micronesia-federated-states-of", "Federated States of Micronesia"),
+        ("congo-brazzaville", "Congo (Brazzaville)"),
+        ("congo-kinshasa", "Congo (Kinshasa)"),
+        ("joseon-dynasty-1910", "Korea"),
+    ])
+    func placesTakeTheirNames(id: String, name: String) {
+        #expect(POCOMIndexBuilder.placeName(territoryId: id) == name)
+        #expect(POCOMIndexBuilder.humanize(territoryId: id) != name, "fixture guard: the id alone doesn't give it")
+    }
+
+    @Test("Every other place still reads as its id does", arguments: [
+        ("afghanistan", "Afghanistan"), ("guinea", "Guinea"), ("papua-new-guinea", "Papua New Guinea"),
+        ("korea", "Korea"), ("czechoslovakia-1993", "Czechoslovakia"), ("trinidad-and-tobago", "Trinidad and Tobago"),
+    ])
+    func otherPlacesAreUnchanged(id: String, name: String) {
+        #expect(POCOMIndexBuilder.placeName(territoryId: id) == name)
+    }
+
+    @Test("The bare role Chief is named only in Beijing, and only in careers")
+    func liaisonOfficeIsNamed() throws {
+        var files = Self.people(["bruce-david-kirkpatrick-este", "someone-else", "early-chief"])
+        files["roles-country-chiefs/chief.xml"] = """
+            <role mode="active"><id>chief</id><class>chief</class><names><singular>Chief</singular></names></role>
+            """
+        func row(_ id: String, _ person: String, _ territory: String, _ appointed: String, ended: String) -> String {
+            "<chief><id>\(id)</id><person-id>\(person)</person-id><role-title-id>chief</role-title-id>"
+                + "<contemporary-territory-id>\(territory)</contemporary-territory-id>"
+                + "<appointed><date>\(appointed)</date><note/></appointed><started><date/><note/></started>"
+                + "<ended><date>\(ended)</date><note/></ended><note/></chief>"
+        }
+        files["missions-countries/china.xml"] = Self.missionXML("china", chiefs: [
+            row("cn-1973-bruc-01", "bruce-david-kirkpatrick-este", "china", "1973-03-15", ended: "1974-09-25"),
+            // Not in the register: a row inside the version-2 window, so `roles` has the bare role to label.
+            row("cn-1870-earl-01", "early-chief", "china", "1870-01-01", ended: "1871-01-01"),
+        ])
+        files["missions-countries/peru.xml"] = Self.missionXML("peru", chiefs: [
+            row("pe-1973-some-01", "someone-else", "peru", "1973-03-15", ended: "1974-09-25"),
+        ])
+        let (index, _) = try buildCheckout(files)
+        #expect(index.careers["bruce-david-kirkpatrick-este"]?.a.map(\.r) == ["Chief of the U.S. Liaison Office"])
+        #expect(index.careers["someone-else"]?.a.map(\.r) == ["Chief"], "the register's word stands anywhere else")
+        #expect(index.roles == ["chief": "Chief"], "the version-2 tables keep the register's label")
     }
 
     // MARK: - Version 2: the runner's refusal

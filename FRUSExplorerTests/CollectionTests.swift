@@ -8326,7 +8326,8 @@ struct CollectionEditorNamingTests {
     /// settings field), or if either follow saves (the marker project, or the editor's own description written back).
     @Test("An entry, a rename and a description from one outside change reach the real editor, which writes none back (#1416, #1413)")
     func anOutsideEntryRenameAndDescriptionReachTheRealEditor() async throws {
-        try await Self.withRealEditor(named: "Cuban Missile Crisis", note: "The editor's note", documents: ["d1"],
+        // Two documents from the start, since a second one brings a row of its own besides: *Sort by Date* (L173).
+        try await Self.withRealEditor(named: "Cuban Missile Crisis", note: "The editor's note", documents: ["d1", "d2"],
                                       pushed: true) { collection, editor, activeProject in
             let context = try #require(collection.modelContext, "The hosted collection is in no context")
             try #require(await Self.settle { editor.title == "Cuban Missile Crisis" },
@@ -8339,7 +8340,7 @@ struct CollectionEditorNamingTests {
 
             // One outside change: the Add to Collection picker's append, a rename and a new description, together.
             let added = CollectionDocumentDiscovery.appendToCollection(
-                documentId: "d2", volumeId: "frus1961-63v11", collection: collection, modelContext: context)
+                documentId: "d3", volumeId: "frus1961-63v11", collection: collection, modelContext: context)
             collection.name = "Berlin Crisis"
             collection.note = "Their note"
             try #require(await Self.settle { editor.title == "Berlin Crisis" },
@@ -8374,8 +8375,8 @@ struct CollectionEditorNamingTests {
             #expect(collection.note == "Their note",
                     "The editor's next edit wrote \"\(collection.note ?? "nil")\" over the description")
             let entryIds = Set((collection.documentEntries ?? []).map(\.id))
-            #expect(entryIds.contains(added.id) && entryIds.count == 2,
-                    "The collection holds \(entryIds.count) entries after the editor's edit, not the two it was given")
+            #expect(entryIds.contains(added.id) && entryIds.count == 3,
+                    "The collection holds \(entryIds.count) entries after the editor's edit, not the three it was given")
         }
     }
 
@@ -9453,12 +9454,13 @@ struct CollectionEntryOrderingTests {
     }
 
     /// The REAL iOS editor, hosted: a document added elsewhere becomes a row of its outline — the state its live
-    /// preview and export sheet read too. Counted from the form's own `UICollectionView`, on any iOS device.
+    /// preview and export sheet read too. Counted from the form's own `UICollectionView`, on any iOS device. It holds two
+    /// documents from the start, since a second one brings a row of its own besides: *Sort by Date* (L173).
     @Test("A document added elsewhere appears in the open editor")
     func aDocumentAddedElsewhereAppearsInTheOpenEditor() async throws {
         let container = try ModelContainer.makeTestContainer()
         let context = container.mainContext
-        let (collection, _) = try Self.openCollection(["d1"], in: context)
+        let (collection, _) = try Self.openCollection(["d1", "d2"], in: context)
         let editor = try RealEditorHost(collection: collection, container: container, appState: AppState())
 
         var failure: (any Error)?
@@ -9469,7 +9471,7 @@ struct CollectionEntryOrderingTests {
             try? await Task.sleep(for: .milliseconds(300))
             let before = editor.formRowCount
             CollectionDocumentDiscovery.appendToCollection(
-                documentId: "d2", volumeId: Self.volume, collection: collection, modelContext: context)
+                documentId: "d3", volumeId: Self.volume, collection: collection, modelContext: context)
             #expect(await Self.settle { editor.formRowCount == before + 1 },
                     "The open editor still lists \(editor.formRowCount) rows after a document was added elsewhere (\(before) before)")
         } catch { failure = error }
@@ -9484,14 +9486,15 @@ struct CollectionEntryOrderingTests {
     /// The follow never fires for the value it starts on, so the REAL iOS editor must open in the order it follows. It
     /// is opened over an entry deleted but not saved — which `documentEntries` still lists (#1359) — and then a document
     /// is added elsewhere. An editor that opened in step lists one row more; one that opened listing the deleted entry
-    /// lists the same number, because the follow drops that entry in the same update that brings the new one in.
+    /// lists the same number, because the follow drops that entry in the same update that brings the new one in. Two
+    /// documents are left either way, so that *Sort by Date* has its row throughout (L173).
     @Test("An editor opened over an entry deleted but not yet saved does not list it")
     func anEditorOpensInStepWithTheModel() async throws {
         let container = try ModelContainer.makeTestContainer()
         let context = container.mainContext
         // No autosave: a save would take the entry out of `documentEntries` and hide what the editor opened with.
         context.autosaveEnabled = false
-        let (collection, opened) = try Self.openCollection(["d1", "d2"], in: context)
+        let (collection, opened) = try Self.openCollection(["d1", "d2", "d3"], in: context)
         let deletedId = opened[1].id
         context.delete(opened[1])
         try #require(collection.documentEntries?.contains { $0.id == deletedId } == true,
@@ -9505,7 +9508,7 @@ struct CollectionEntryOrderingTests {
             try? await Task.sleep(for: .milliseconds(300))
             let before = editor.formRowCount
             CollectionDocumentDiscovery.appendToCollection(
-                documentId: "d3", volumeId: Self.volume, collection: collection, modelContext: context)
+                documentId: "d4", volumeId: Self.volume, collection: collection, modelContext: context)
             #expect(await Self.settle { editor.formRowCount == before + 1 },
                     "The editor lists \(editor.formRowCount) rows after a document was added (\(before) before): it opened listing the deleted entry")
         } catch { failure = error }
@@ -9739,6 +9742,7 @@ struct CollectionApparatusRowsTests {
     enum Row {
         case heading(String, level: Int = 1)
         case document(String)
+        case note
         case block(CollectionGeneratedBlockType)
     }
 
@@ -9816,26 +9820,36 @@ struct CollectionApparatusRowsTests {
         context.insert(collection)
         var outline: [CollectionEntry] = []
         for (index, row) in rows.enumerated() {
-            let entry: CollectionEntry
-            switch row {
-            case let .heading(text, level):
-                entry = CollectionEntry(collectionId: collection.id, documentId: "", volumeId: "", sortOrder: index)
-                entry.entryKind = .heading
-                entry.text = text
-                entry.level = level
-            case let .document(id):
-                entry = CollectionEntry(collectionId: collection.id, documentId: id, volumeId: "v1", sortOrder: index)
-            case let .block(type):
-                entry = CollectionEntry(collectionId: collection.id, documentId: "", volumeId: "", sortOrder: index)
-                entry.entryKind = .generated
-                entry.generatedBlockType = type.rawValue
-            }
+            let entry = Self.entry(row, collectionId: collection.id, sortOrder: index)
             entry.collection = collection
             context.insert(entry)
             outline.append(entry)
         }
         try context.save()
         return (collection, outline)
+    }
+
+    /// The entry `row` is, detached, at `sortOrder`.
+    static func entry(_ row: Row, collectionId: UUID, sortOrder: Int) -> CollectionEntry {
+        let entry: CollectionEntry
+        switch row {
+        case let .heading(text, level):
+            entry = CollectionEntry(collectionId: collectionId, documentId: "", volumeId: "", sortOrder: sortOrder)
+            entry.entryKind = .heading
+            entry.text = text
+            entry.level = level
+        case let .document(id):
+            entry = CollectionEntry(collectionId: collectionId, documentId: id, volumeId: "v1", sortOrder: sortOrder)
+        case .note:
+            entry = CollectionEntry(collectionId: collectionId, documentId: "", volumeId: "", sortOrder: sortOrder)
+            entry.entryKind = .prose
+            entry.text = "A note."
+        case let .block(type):
+            entry = CollectionEntry(collectionId: collectionId, documentId: "", volumeId: "", sortOrder: sortOrder)
+            entry.entryKind = .generated
+            entry.generatedBlockType = type.rawValue
+        }
+        return entry
     }
 
     /// A block's name in `names(_:)`.
@@ -9850,6 +9864,468 @@ struct CollectionApparatusRowsTests {
         }
     }
 }
+
+// MARK: - CollectionDateSortTests (L173)
+
+/// *Sort by Date* says what it did to the reader's order, and *Undo* puts that order back (L173; the owner's answers 747
+/// and 786). Until then a choice in the menu replaced the order arranged by hand, saved it and synced it, with no word
+/// and no way back.
+///
+/// The fixture is a collection as a reader arranges one: a document ahead of the first heading, two sections, a note
+/// inside one, and a Bibliography at the end. The collection "opened again" is read through a second context, as an
+/// editor that opens it seeds its outline.
+///
+/// Version history:
+///   1.0 — L173: initial implementation
+@Suite("Sort by Date says what it did, and Undo puts the reader's own order back (L173)")
+@MainActor
+struct CollectionDateSortTests {
+
+    // MARK: The order before, after, and after Undo
+
+    /// By date the five run d3, d5, d2, d4, d1, through the places documents already hold. d3 leaves *Berlin* for the
+    /// place ahead of it, d5 leaves *Cuba* for *Berlin*, and d1 goes under *Cuba*: three in another section.
+    @Test("Across the Whole Collection: the documents by date, the headings and the note in place, and Undo")
+    func wholeCollectionThenUndo() throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        let (collection, start) = try Self.collection(Self.arranged, in: context)
+        var outline = start
+        #expect(Self.names(outline) == ["d1", "§Berlin", "d2", "note", "d3", "§Cuba", "d4", "d5", "[bibliography]"])
+
+        let sort = CollectionDateSort.apply(.wholeCollection, to: &outline, in: collection,
+                                            documentDates: Self.dates, manifest: [], after: nil)
+        try context.save()
+        let sorted = ["d3", "§Berlin", "d5", "note", "d2", "§Cuba", "d4", "d1", "[bibliography]"]
+        #expect(Self.names(outline) == sorted)
+        #expect(try Self.openedAgain(collection, in: container) == sorted, "the sort is not the order it opens in again")
+        #expect(sort.documentCount == 5)
+        #expect(sort.changedSectionCount == 3)
+        #expect(sort.sentence(locale: Self.english)
+                == "Sorted 5 documents by date. That moved 3 of them to another section.")
+
+        sort.undo(outline: &outline, in: collection)
+        try context.save()
+        #expect(outline.map(\.id) == start.map(\.id), "Undo left \(Self.names(outline))")
+        #expect(outline.map(\.sortOrder) == Array(0..<9))
+        #expect(try Self.openedAgain(collection, in: container) == Self.names(start), "Undo is lost when it opens again")
+        withExtendedLifetime(container) {}
+    }
+
+    @Test("Within Each Section: each section's documents by date, none in another section, and Undo")
+    func withinSectionsThenUndo() throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        let (collection, start) = try Self.collection(Self.arranged, in: context)
+        var outline = start
+
+        let sort = CollectionDateSort.apply(.withinSections, to: &outline, in: collection,
+                                            documentDates: Self.dates, manifest: [], after: nil)
+        try context.save()
+        let sorted = ["d1", "§Berlin", "d3", "note", "d2", "§Cuba", "d5", "d4", "[bibliography]"]
+        #expect(Self.names(outline) == sorted)
+        #expect(try Self.openedAgain(collection, in: container) == sorted)
+        #expect(sort.changedSectionCount == 0)
+        #expect(sort.sentence(locale: Self.english) == "Sorted 5 documents by date.")
+
+        sort.undo(outline: &outline, in: collection)
+        try context.save()
+        #expect(outline.map(\.id) == start.map(\.id), "Undo left \(Self.names(outline))")
+        #expect(try Self.openedAgain(collection, in: container) == Self.names(start))
+        withExtendedLifetime(container) {}
+    }
+
+    /// The reader who sees three documents in another section chooses the other scope next. The list is in date order by
+    /// then, so that sort moves nothing, and until the line kept the reader's own order it said so and offered no Undo.
+    @Test("A second sort keeps the way back to the reader's own order, whether it moves anything or not",
+          arguments: [[CollectionDateSortScope.wholeCollection, .withinSections], [.withinSections, .wholeCollection],
+                      [.wholeCollection, .wholeCollection]])
+    func aSecondSortKeepsTheWayBack(_ scopes: [CollectionDateSortScope]) throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        let (collection, start) = try Self.collection(Self.arranged, in: context)
+        var outline = start
+        var held: CollectionDateSort?
+        for scope in scopes {
+            held = CollectionDateSort.apply(scope, to: &outline, in: collection, documentDates: Self.dates,
+                                            manifest: [], after: held)
+        }
+        let sort = try #require(held)
+        #expect(Self.names(outline) == ["d3", "§Berlin", "d5", "note", "d2", "§Cuba", "d4", "d1", "[bibliography]"])
+        #expect(sort.sentence(locale: Self.english)
+                == "Sorted 5 documents by date. That moved 3 of them to another section.")
+        sort.undo(outline: &outline, in: collection)
+        #expect(outline.map(\.id) == start.map(\.id), "Undo left \(Self.names(outline))")
+        #expect(outline.map(\.sortOrder) == Array(0..<9))
+        withExtendedLifetime(container) {}
+    }
+
+    /// A row moved between two sorts is the reader's own arrangement again, so the second sort's Undo puts back that one
+    /// and not the first's.
+    @Test("A sort after the reader has moved a row puts back the order with the row where they moved it")
+    func aSortAfterAMoveStartsAgain() throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        let (collection, start) = try Self.collection(Self.arranged, in: context)
+        var outline = start
+        let first = CollectionDateSort.apply(.wholeCollection, to: &outline, in: collection,
+                                             documentDates: Self.dates, manifest: [], after: nil)
+        outline = try #require(CollectionOutline.applyingMove(outline, fromIndex: 0, toOffset: 3))
+        let arrangedAgain = outline.map(\.id)
+        let second = CollectionDateSort.apply(.wholeCollection, to: &outline, in: collection,
+                                              documentDates: Self.dates, manifest: [], after: first)
+        #expect(second.changedOrder)
+        second.undo(outline: &outline, in: collection)
+        #expect(outline.map(\.id) == arrangedAgain, "Undo left \(Self.names(outline))")
+        withExtendedLifetime(container) {}
+    }
+
+    /// A document's section is the heading right above it, of any depth, so one that goes from a section into its
+    /// subsection has moved, as the choice that keeps documents in their sections would have kept it.
+    @Test("A document that a sort takes into a subsection has moved to another section")
+    func aSubsectionIsAnotherSection() throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        let (collection, start) = try Self.collection(
+            [.heading("Berlin"), .document("d1"), .heading("The wall", level: 2), .document("d3")], in: context)
+        var outline = start
+        let sort = CollectionDateSort.apply(.wholeCollection, to: &outline, in: collection,
+                                            documentDates: Self.dates, manifest: [], after: nil)
+        #expect(Self.names(outline) == ["§Berlin", "d3", "§The wall", "d1"])
+        #expect(sort.changedSectionCount == 2)
+        withExtendedLifetime(container) {}
+    }
+
+    // MARK: Nothing moved
+
+    /// A sort that moves nothing says so, offers no Undo, and writes nothing: the Bibliography keeps the room an append
+    /// left ahead of it (#1995), which numbering the rows again would take.
+    @Test("Documents already in date order: the line says so, there is nothing to undo, and nothing is written")
+    func nothingMoved() throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        let (collection, start) = try Self.collection(
+            [.document("d3"), .heading("Cuba"), .document("d5"), .document("d4"), .block(.bibliography)], in: context)
+        start[4].sortOrder = 1_005
+        try context.save()
+        var outline = start
+        for scope in CollectionDateSortScope.allCases {
+            let sort = CollectionDateSort.apply(scope, to: &outline, in: collection,
+                                                documentDates: Self.dates, manifest: [], after: nil)
+            #expect(!sort.changedOrder)
+            #expect(sort.sentence(locale: Self.english) == "These documents were already in date order.")
+            #expect(outline.map(\.id) == start.map(\.id))
+            #expect(outline.map(\.sortOrder) == [0, 1, 2, 3, 1_005], "\(scope) numbered rows it did not move")
+        }
+        withExtendedLifetime(container) {}
+    }
+
+    // MARK: How long Undo is offered
+
+    /// What a reader can do to the list after a sort: add to it, move a row, remove one.
+    enum LaterChange: CaseIterable { case added, moved, removed }
+
+    @Test("Undo is offered until the reader adds, moves or removes something, and then puts nothing back",
+          arguments: LaterChange.allCases)
+    func aLaterChangeEndsIt(_ change: LaterChange) throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        let (collection, start) = try Self.collection(Self.arranged, in: context)
+        var outline = start
+        let sort = CollectionDateSort.apply(.wholeCollection, to: &outline, in: collection,
+                                            documentDates: Self.dates, manifest: [], after: nil)
+        #expect(sort.stands(in: outline))
+
+        switch change {
+        case .added:
+            CollectionEntryOrdering.appendBlock(kind: .prose, to: collection, outline: &outline, modelContext: context)
+        case .moved:
+            outline = try #require(CollectionOutline.applyingMove(outline, fromIndex: 0, toOffset: 3))
+        case .removed:
+            context.delete(outline.remove(at: 2))
+        }
+        CollectionEntryOrdering.renumber(outline, in: collection)
+        #expect(!sort.stands(in: outline))
+
+        let left = outline.map(\.id)
+        sort.undo(outline: &outline, in: collection)
+        #expect(outline.map(\.id) == left, "Undo undid more than the sort")
+        #expect(outline.map(\.sortOrder) == Array(0..<outline.count))
+        withExtendedLifetime(container) {}
+    }
+
+    #if os(iOS)
+    /// The editors' own follow, through SwiftUI's `onChange`: the sort itself leaves the line up, and the first change
+    /// after it takes the line away for good, though the reader then puts the row back where it was.
+    @Test("An editor keeps the line through the sort, and drops it for good at the next change")
+    func theEditorDropsTheLineAtTheNextChange() async throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        let (collection, start) = try Self.collection(Self.arranged, in: context)
+        let host = try DateSortFollowHost(outline: start)
+        var sorted = start
+        let sort = CollectionDateSort.apply(.wholeCollection, to: &sorted, in: collection,
+                                            documentDates: Self.dates, manifest: [], after: nil)
+        (host.outline, host.sort) = (sorted, sort)
+        try? await Task.sleep(for: .milliseconds(300))
+        #expect(host.sort == sort, "the sort's own change of order took its line away")
+
+        host.outline = try #require(CollectionOutline.applyingMove(sorted, fromIndex: 0, toOffset: 3))
+        var waited = 0
+        while host.sort != nil, waited < 200 { try? await Task.sleep(for: .milliseconds(10)); waited += 1 }
+        #expect(host.sort == nil, "a row was moved and the line, with its Undo, is still up")
+
+        host.outline = sorted
+        try? await Task.sleep(for: .milliseconds(300))
+        #expect(host.sort == nil, "the line came back when the row did")
+        host.close()
+        withExtendedLifetime(container) {}
+    }
+
+    /// The taps are the calls UIKit makes for one on a row, as `RealEditorHost.openSettings()` makes them. The second row
+    /// is the line as Collection settings draws it after a choice, five times over. The third is one of the same make
+    /// whose button has no style, and the tap on its row presses that. They can't show that iOS also gives a button the
+    /// touches that land near it: `CollectionTemplateStepsTests` touches the sentence itself, on a device.
+    @Test("A tap on the line's row leaves the change as it is, a sort's or a setting's")
+    func theSentenceIsNoButton() async throws {
+        let container = try ModelContainer.makeTestContainer()
+        let (collection, start) = try Self.collection(Self.arranged, in: container.mainContext)
+        var sorted = start
+        let sort = CollectionDateSort.apply(.wholeCollection, to: &sorted, in: collection,
+                                            documentDates: Self.dates, manifest: [], after: nil)
+        try #require(sort.changedOrder, "the line has no Undo to press")
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                 "the test host has no window scene to host the list in")
+        var pressed: [String] = []
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: List {
+            CollectionDateSortLine(sort: sort) { pressed.append("the sort's Undo") }
+            CollectionChangeLine(sentence: "Changed to Reading Packet.", identifier: "test.change") {
+                pressed.append("a setting's Undo")
+            }
+            VStack {
+                Text(sort.sentence())
+                Button("Undo") { pressed.append("a button with no style") }
+            }
+        })
+        window.isHidden = false
+        window.layoutIfNeeded()
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        func list() -> UICollectionView? {
+            var views: [UIView] = [window]
+            while let view = views.popLast() {
+                if let list = view as? UICollectionView { return list }
+                views += view.subviews
+            }
+            return nil
+        }
+        let rows = (0..<3).map { IndexPath(item: $0, section: 0) }
+        var waited = 0
+        while rows.contains(where: { list()?.cellForItem(at: $0) == nil }), waited < 200 {
+            try? await Task.sleep(for: .milliseconds(10))
+            waited += 1
+        }
+        let drawn = try #require(list(), "the list was not drawn")
+        for row in rows {
+            if drawn.delegate?.collectionView?(drawn, shouldSelectItemAt: row) ?? true {
+                drawn.selectItem(at: row, animated: false, scrollPosition: [])
+                drawn.delegate?.collectionView?(drawn, didSelectItemAt: row)
+            }
+            drawn.delegate?.collectionView?(drawn, performPrimaryActionForItemAt: row)
+        }
+        try? await Task.sleep(for: .milliseconds(200))
+        #expect(pressed == ["a button with no style"], "a tap on each of the three rows pressed \(pressed)")
+        withExtendedLifetime(container) {}
+    }
+    #endif
+
+    // MARK: What the menus say, and where they are offered
+
+    @Test("Each choice says what it can do to the reader's sections")
+    func theChoicesSayWhatTheyDo() {
+        #expect(CollectionDateSortScope.allCases.map(\.displayLabel) == ["Across the Whole Collection", "Within Each Section"])
+        #expect(CollectionDateSortScope.allCases.map(\.detail)
+                == ["Documents can move to another section", "Documents stay in their sections"])
+    }
+
+    @Test("The line groups its counts")
+    func theLineGroupsItsCounts() {
+        let headings = [Self.entry(.heading("A"), 0), Self.entry(.heading("B"), 1)]
+        let documents = (0..<2_408).map { Self.entry(.document("d\($0)"), $0 + 2) }
+        func outline(_ first: ArraySlice<CollectionEntry>, _ second: ArraySlice<CollectionEntry>) -> [CollectionEntry] {
+            var rows = [headings[0]]
+            rows.append(contentsOf: first)
+            rows.append(headings[1])
+            rows.append(contentsOf: second)
+            return rows
+        }
+        let sort = CollectionDateSort(from: outline(documents[..<1_204], documents[1_204...]),
+                                      to: outline(documents[1_204...], documents[..<1_204]))
+        #expect(sort.sentence(locale: Self.english)
+                == "Sorted 2,408 documents by date. That moved 2,408 of them to another section.")
+    }
+
+    /// Dimmed where the line would speak of documents the list does not show: an empty collection, headings and
+    /// apparatus alone, one document, which has nothing to be before or after, and a smart collection, whose documents
+    /// come from its saved search.
+    @Test("Sort by Date is offered for two documents or more, in a collection that lists its own")
+    func whereItIsOffered() {
+        func offered(_ rows: [CollectionApparatusRowsTests.Row], savedSearchId: UUID? = nil) -> Bool {
+            CollectionDateSort.isOffered(for: rows.enumerated().map { Self.entry($1, $0) }, savedSearchId: savedSearchId)
+        }
+        #expect(!offered([]))
+        #expect(!offered([.heading("Berlin"), .block(.bibliography)]))
+        #expect(!offered([.heading("Berlin"), .document("d1")]))
+        #expect(offered([.document("d1"), .heading("Berlin"), .document("d2")]))
+        #expect(!offered([.document("d1"), .document("d2")], savedSearchId: UUID()))
+    }
+
+    /// The five menus are `CollectionDateSortItems`, whose second line no test can see drawn, so its shape is read from
+    /// source: the text stands beside the label, since a menu drops one inside it. The Mac's menu bar offered no choice
+    /// until L173.
+    @Test("Every Sort by Date menu offers the two choices with their lines, the Mac's menu bar's among them")
+    func everyMenuOffersTheTwoChoices() throws {
+        let editor = try Self.code("FRUSExplorer/Collections/CollectionEditorView.swift")
+        let window = try Self.code("FRUSExplorer/Collections/MacCollectionManagerView.swift")
+        let app = try Self.code("FRUSExplorer/App/FRUSExplorerApp.swift")
+        let items = "CollectionDateSortItems(sort: sortByDate)"
+        #expect(editor.ranges(of: items).count == 3, "the iPad's Sort, the iPhone's Add menu and its Actions")
+        #expect(window.ranges(of: items).count == 1, "the Mac window's Sort")
+        #expect(app.contains("CollectionDateSortItems { detail?.sortByDate($0) }"), "the Mac's Collection menu")
+        #expect(window.contains("sortByDate: { sortByDate($0) },"), "the menu bar's choice does not reach the window")
+
+        let shape = editor.replacing(#/\s+/#, with: " ")
+        #expect(shape.contains("} label: { Label(scope.displayLabel, systemImage: scope.systemImage) Text(scope.detail) }"),
+                "the second line is not a text beside the item's label")
+
+        // A submenu in a command menu is drawn enabled whatever its `.disabled` says (L96), so a dimmed item of its name
+        // stands in for it while there is nothing to sort.
+        let titles = app.ranges(of: "\"menu.collection.sortByDate\"")
+        #expect(titles.count == 2, "the submenu and its dimmed stand-in each name «menu.collection.sortByDate»")
+        if titles.count == 2, let gate = app.range(of: "if detail?.canSortByDate == true {") {
+            #expect(gate.upperBound <= titles[0].lowerBound)
+            #expect(app[titles[0].upperBound..<titles[1].lowerBound].contains("} else {"))
+            #expect(app[titles[1].upperBound...].prefix(120).contains(".disabled(true)"), "the stand-in is not dimmed")
+        } else {
+            Issue.record("Collection ▸ Sort by Date is not gated on documents to sort")
+        }
+    }
+
+    /// Both editors draw the line at the top of the list, bring it into view, and let it go with the next change.
+    @Test("Both editors say what the sort did at the top of the list, with Undo",
+          arguments: [("FRUSExplorer/Collections/CollectionEditorView.swift", 2),
+                      ("FRUSExplorer/Collections/MacCollectionManagerView.swift", 1)])
+    func bothEditorsDrawTheLine(_ path: String, lists: Int) throws {
+        let code = try Self.code(path)
+        let line = try #require(code.range(of: "CollectionDateSortLine(sort: dateSort) { undoDateSort() }"))
+        let rows = try #require(code.range(of: "ForEach(rows) { row in"))
+        #expect(line.upperBound <= rows.lowerBound, "\(path) does not draw the line ahead of the rows")
+        #expect(code.contains("if let dateSort, dateSort.stands(in: sortedEntries) {"))
+        #expect(code.ranges(of: ".modifier(CollectionDateSortReveal(sort: dateSort))").count == lists)
+        #expect(code.ranges(of: ".modifier(CollectionDateSortFollow(sort: $dateSort, outline: sortedEntries))").count == 1)
+        #expect(code.ranges(of: "dateSort = CollectionDateSort.apply(scope, to: &sortedEntries, in: collection,").count == 1)
+        #expect(code.ranges(of: "manifest: manifest, after: dateSort)").count == 1, "a second sort would forget the first")
+        #expect(code.ranges(of: "dateSort?.undo(outline: &sortedEntries, in: collection)").count == 1)
+        #expect(!code.contains("sortedByDate("), "\(path) sorts on its own, where nothing could undo it")
+    }
+
+    // MARK: Fixtures
+
+    /// The counts' grouping, whatever region the test runs in.
+    static let english = Locale(identifier: "en_US")
+
+    /// The collection as the reader arranged it.
+    static let arranged: [CollectionApparatusRowsTests.Row] = [
+        .document("d1"), .heading("Berlin"), .document("d2"), .note, .document("d3"),
+        .heading("Cuba"), .document("d4"), .document("d5"), .block(.bibliography),
+    ]
+
+    /// Each document's day, as the index gives it.
+    static let dates = ["v1/d1": "1962-10-22", "v1/d2": "1961-08-13", "v1/d3": "1958-11-10",
+                        "v1/d4": "1962-10-16", "v1/d5": "1961-04-17"]
+
+    /// A detached row at `position`.
+    static func entry(_ row: CollectionApparatusRowsTests.Row, _ position: Int) -> CollectionEntry {
+        CollectionApparatusRowsTests.entry(row, collectionId: UUID(), sortOrder: position)
+    }
+
+    /// A saved collection of `rows`, and its outline.
+    static func collection(_ rows: [CollectionApparatusRowsTests.Row],
+                           in context: ModelContext) throws -> (Collection, [CollectionEntry]) {
+        try CollectionApparatusRowsTests.collection(rows, in: context)
+    }
+
+    /// The outline as words, a note block as `note`.
+    static func names(_ outline: [CollectionEntry]) -> [String] {
+        zip(outline, CollectionApparatusRowsTests.names(outline)).map { $0.entryKind == .prose ? "note" : $1 }
+    }
+
+    /// The rows of `collection` as an editor that opens it now lists them: read through a context of its own.
+    static func openedAgain(_ collection: Collection, in container: ModelContainer) throws -> [String] {
+        let id = collection.id
+        let context = ModelContext(container)
+        let saved = try #require(try context.fetch(
+            FetchDescriptor<Collection>(predicate: #Predicate { $0.id == id })).first)
+        return names(CollectionEntryOrdering.modelOrder(of: saved))
+    }
+
+    /// The file at `path` without the text after a `//` on each of its lines, so that a comment is not read as code.
+    private static func code(_ path: String) throws -> String {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let text = try String(contentsOf: root.appending(path: path), encoding: .utf8)
+        #expect(text.count > 1_000, "\(path) read \(text.count) characters; the scan read nothing")
+        return text.components(separatedBy: "\n")
+            .map { line in line.range(of: "//").map { String(line[..<$0.lowerBound]) } ?? line }
+            .joined(separator: "\n")
+    }
+}
+
+#if os(iOS)
+/// Hosts ``CollectionDateSortFollow`` over an outline and a sort, in a window of the test host's scene, as an editor's
+/// `@State` holds them.
+@MainActor
+@Observable
+private final class DateSortFollowHost {
+    /// The outline.
+    var outline: [CollectionEntry]
+    /// The last sort.
+    var sort: CollectionDateSort?
+    /// The window hosting the modifier; `nil` once closed.
+    @ObservationIgnored private var window: UIWindow?
+
+    /// A view that reads the host, so that a change to it re-renders the modifier with the new outline.
+    private struct Follow: View {
+        let host: DateSortFollowHost
+        var body: some View {
+            Color.clear.modifier(CollectionDateSortFollow(
+                sort: Binding(get: { host.sort }, set: { host.sort = $0 }), outline: host.outline))
+        }
+    }
+
+    /// Hosts the modifier over `outline` in a visible window.
+    init(outline: [CollectionEntry]) throws {
+        self.outline = outline
+        let scene = try #require(
+            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+            "The test host has no window scene to host the modifier in")
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: Follow(host: self))
+        window.isHidden = false
+        window.layoutIfNeeded()
+        self.window = window
+    }
+
+    /// Takes the window down.
+    func close() {
+        window?.isHidden = true
+        window?.rootViewController = nil
+        window = nil
+    }
+}
+#endif
 
 // MARK: - CollectionOwnSettingsTests (L44)
 
@@ -12295,7 +12771,8 @@ enum NestedFootnoteFixtures {
     """
 
     /// `frus1863p2/d293`: an unnumbered source note, `[Circular.]`, carrying the starred note "Same to other legations
-    /// in Europe."
+    /// in Europe." Since L173 a converter that knows the volume makes text of those words (`PrintedMarkFixtures.circular`);
+    /// the one here isn't told it, so they keep the shape of a note.
     static let starredInSourceNote = """
     <div type="document" subtype="historical-document" n="293" xml:id="d293">
       <note rend="inline" type="source">[Circular.]<note n="*" xml:id="d293fn1"

@@ -26,9 +26,9 @@ The single `Docs/EditableContent.md` was split by app area on 2026-09-28 so each
 | [04-Series-Analytics.md](04-Series-Analytics.md) | Series Analytics (About the Series dashboards) | 27 KB | 33 | 0 | — |
 | [05-Analytics.md](05-Analytics.md) | Analytics — Corpus, Person, Cross-Reference, Chronology, Word Cloud, and Series Maps: the semantic map and the series' chronology and cross-references | 283 KB | 528 | 0 | — |
 | [06-Archives.md](06-Archives.md) | Archives — Archival Analytics, Source Explorer, Archives Visits | 152 KB | 300 | 0 | — |
-| [07-Search-and-Browse.md](07-Search-and-Browse.md) | Search & Browse | 286 KB | 652 | 0 | — |
-| [08-Reading-Research-Collections.md](08-Reading-Research-Collections.md) | Reading, Research & Collections (and export method statements) | 456 KB | 821 | 0 | — |
-| [09-Settings-and-App.md](09-Settings-and-App.md) | Settings & app-wide messages | 163 KB | 354 | 0 | — |
+| [07-Search-and-Browse.md](07-Search-and-Browse.md) | Search & Browse | 287 KB | 654 | 0 | — |
+| [08-Reading-Research-Collections.md](08-Reading-Research-Collections.md) | Reading, Research & Collections (and export method statements) | 461 KB | 828 | 0 | — |
+| [09-Settings-and-App.md](09-Settings-and-App.md) | Settings & app-wide messages | 167 KB | 361 | 0 | — |
 
 **Proofs.** [Proofs/](Proofs/) holds each analytics export as a reader gets it: the plate under its figure and the head of its CSV, with real values, under one fixed host, and after each paragraph the keys of the strings it was built from. A test writes them, so they are for reading, not editing: change a block here, and once it is written back the proof shows the finished text. [Proofs/Screens/](Proofs/Screens/) holds the same for the text of the main paths' screens, Search, the reader, Collections and the first run, in each state a reader can be in. Its [README](Proofs/README.md) lists them.
 
@@ -37,7 +37,7 @@ The single `Docs/EditableContent.md` was split by app area on 2026-09-28 so each
 ## How to read this file
 
 - **Block text = what the app shows now.** A block is the text between a `SOURCE` comment and its `END SOURCE`
-  comment. Edit it in place; only text inside blocks is written back, by key. (The thirty-five blocks under a
+  comment. Edit it in place; only text inside blocks is written back, by key. (The thirty-eight blocks under a
   RETIRED banner are the exception: their strings are gone from the app.)
 - **✎ = your edit that is not in the app as you wrote it.** It sits directly under its block. Since lane WB
   (2026-09-30) the only ✎ boxes are the eight edits it held and the three it shipped with a name or phrase

@@ -1338,7 +1338,8 @@ struct FigureImageDownloadTests {
         let source = try String(contentsOf: URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("FRUSExplorer/Settings/ResetService.swift"), encoding: .utf8)
-        let start = try #require(source.range(of: "static func resetLocalData(appState: AppState) async {"))
+        let signature = try #require(source.range(of: "static func resetLocalData(appState: AppState,"))
+        let start = try #require(source.range(of: "async rethrows {", range: signature.upperBound..<source.endIndex))
         var depth = 0
         var body = ""
         for character in source[start.upperBound...] {

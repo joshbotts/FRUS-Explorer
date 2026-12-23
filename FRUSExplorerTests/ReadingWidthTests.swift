@@ -31,9 +31,10 @@ struct ReadingWidthTests {
 
     @Test("A change of Reading Width reloads the reader, and the page it loads carries the step's measure")
     func theReaderCarriesTheMeasure() async throws {
-        let standard = WebViewSignature(documentId: "d475", colorScheme: .light, textSize: .medium, measure: .classic)
+        let standard = WebViewSignature(documentId: "d475", colorScheme: .light, textSize: .medium, measure: .classic,
+                                        isEditorialNote: false)
         let wider = WebViewSignature(documentId: "d475", colorScheme: .light, textSize: .medium,
-                                     measure: ReaderMeasure(ch: 87))
+                                     measure: ReaderMeasure(ch: 87), isEditorialNote: false)
         #expect(standard != wider, "a new Reading Width would leave the page as it was")
 
         let model = try await ListShapeFixtures.renderModel(Self.longTelegramProse,

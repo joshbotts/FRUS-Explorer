@@ -184,10 +184,12 @@ import SwiftUI
 ///          its heading (`SearchResultRow.location`), where it said "Doc preface" over *Preface*
 ///   1.41 — 2026-12-21 (row L169, the owner's answer 728): the tooltip on a list cut short gives the results the app
 ///         loaded, whatever Checklist Mode hides, and Facets' tooltip no longer says the counts come before narrowing
-///   1.42 — 2026-12-22 (row L170, the owner's answers 789 and 832): the Type menu has Search's own names, and its token's
+///   1.42 — L173 (the owner's answer 799): an index that would not open is said, where the window prepared one for
+///          good
+///   1.43 — 2026-12-22 (row L170, the owner's answers 789 and 832): the Type menu has Search's own names, and its token's
 ///         help says what *Documents only* leaves out, in place of help on the menu's items, which a Mac shows nowhere; and
 ///         the panel behind Advanced… is told the engine the window searches with
-///   1.43 — 2026-12-23 (row L170): the Type and Front matter filters over the results show their value, which a borderless
+///   1.44 — 2026-12-23 (row L170): the Type and Front matter filters over the results show their value, which a borderless
 ///         menu had left out
 struct MacSearchWindowView: View {
 
@@ -354,6 +356,7 @@ struct MacSearchWindowView: View {
             ProgressView(String(localized: "search.preparingIndex",
                                 defaultValue: "Preparing your index…"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .givesWayToIndexFailure(in: appState)
         } else {
             loadedBody
         }

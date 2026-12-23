@@ -1944,6 +1944,8 @@ struct MacDataExportSavePanelTests {
 ///
 /// Version history:
 ///   1.0 — R6a (F3): initial implementation
+///   1.1 — 2026-12-22 (row L173, the owner's answer 776): a save that fails leaves the old file, says which file and
+///         folder, and keeps the prepared one
 ///   1.1 — 2026-12-21 (row L169): the comma after the new folder's name goes inside its closing quotation mark (the
 ///         owner's answer 728), so the two lines' pins are re-taken
 @Suite("Saving an export where the reader chooses writes it whole and never over an earlier one (R6a, F3)")
@@ -1977,6 +1979,64 @@ struct ExportDestinationWriterTests {
 
         #expect(try String(contentsOf: chosen, encoding: .utf8) == #"{"formatVersion":7}"#)
         #expect(ExportDestinationWriter.savedFileLine(chosen) == "Saved “frus-research-export.json” in Documents.")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: documents.path) == ["frus-research-export.json"],
+                "the save left something beside the file")
+    }
+
+    /// The old file was removed before the new one was copied, so a copy that then failed, as on a full disk, left the
+    /// reader with neither (the owner's answer 776). The failure is made by a prepared file that isn't there.
+    @Test("A save that fails leaves the file that was there as it was")
+    func aFailedSaveKeepsTheOldFile() throws {
+        let root = try Self.scratch()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let documents = root.appendingPathComponent("Documents", isDirectory: true)
+        try FileManager.default.createDirectory(at: documents, withIntermediateDirectories: true)
+        let chosen = try Self.file("frus-research-export.json", "an older export", in: documents)
+
+        #expect(throws: (any Error).self) {
+            try ExportDestinationWriter.save(root.appendingPathComponent("frus-research-export.json"), to: chosen)
+        }
+
+        #expect((try? String(contentsOf: chosen, encoding: .utf8)) == "an older export",
+                "A save that failed took away the file the reader already had: it goes only when the new one is whole.")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: documents.path) == ["frus-research-export.json"],
+                "a save that failed left something beside the file")
+    }
+
+    /// The reason names the reader's own file and folder, and no place of the app's own: staged by hand, as the index's
+    /// copy is, a full disk's named a folder of the system's.
+    @Test("A save the system refuses changes nothing, and its line names the file and the folder", arguments: [true, false])
+    func aRefusedSaveSaysWhere(overALockedFile: Bool) throws {
+        let manager = FileManager.default
+        let root = try Self.scratch()
+        let research = root.appendingPathComponent("Research", isDirectory: true)
+        try manager.createDirectory(at: research, withIntermediateDirectories: true)
+        let prepared = try Self.file("Berlin Crisis.docx", "the new export", in: root)
+        let chosen = research.appendingPathComponent("Berlin Crisis.docx")
+        defer {
+            try? manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: research.path)
+            try? manager.setAttributes([.immutable: false], ofItemAtPath: chosen.path)
+            try? manager.removeItem(at: root)
+        }
+        if overALockedFile {
+            _ = try Self.file("Berlin Crisis.docx", "an older export", in: research)
+            try manager.setAttributes([.immutable: true], ofItemAtPath: chosen.path)
+        } else {
+            try manager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: research.path)
+        }
+
+        var line = "nothing: the save went through"
+        do {
+            try ExportDestinationWriter.save(prepared, to: chosen)
+        } catch {
+            line = ExportDestinationWriter.failedLine(error)
+        }
+
+        #expect(line.hasPrefix("Couldn’t save the export: ") && line.contains("“Berlin Crisis.docx”") && line.contains("“Research”"),
+                "the line under the export says \(line)")
+        #expect((try? String(contentsOf: chosen, encoding: .utf8)) == (overALockedFile ? "an older export" : nil))
+        #expect(try String(contentsOf: prepared, encoding: .utf8) == "the new export",
+                "the prepared file has to stay, so that the reader can save it somewhere else")
     }
 
     @Test("Several files go into a new folder, and a second export into a folder numbered 2")
@@ -2006,3 +2066,100 @@ struct ExportDestinationWriterTests {
                 == "Saved 1 file in a new folder, “FRUS Query Log,” in Desktop.")
     }
 }
+
+// MARK: - MacSaveFailureTests
+
+/// Every save the Mac makes says why when it fails, and a collection's export keeps its window until it's saved (the
+/// owner's answer 776).
+///
+/// Three of the Mac's eight said nothing: a collection's **Save To…** closed its window, and showed the file in Finder, as if
+/// it had been saved; a citation's BibTeX file and a catalog record were written with `try?`. Both test bundles are iOS, so
+/// this reads the source, as `MacDataExportSavePanelTests` does. On the code before L173 each of the three tests fails.
+///
+/// Version history:
+///   1.0 — 2026-12-22 (row L173): initial implementation
+@Suite("A save on the Mac says why when it fails (L173)")
+struct MacSaveFailureTests {
+
+    /// The repository root, found by walking up from this file.
+    private static var repoRoot: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    }
+
+    /// `file`'s code, its comments and the contents of its strings blanked.
+    private static func code(of file: URL) throws -> String {
+        String(decoding: CodingStandardsAuditTests.LexedSource(try String(contentsOf: file, encoding: .utf8)).masked,
+               as: UTF8.self)
+    }
+
+    /// The code in the innermost braces around `position`.
+    private static func braces(around position: String.Index, in code: String) -> Substring? {
+        var depth = 0
+        var start = position
+        repeat {
+            guard start > code.startIndex else { return nil }
+            start = code.index(before: start)
+            if code[start] == "}" { depth += 1 } else if code[start] == "{" { depth -= 1 }
+        } while depth >= 0
+        var end = start
+        repeat {
+            if code[end] == "{" { depth += 1 } else if code[end] == "}" { depth -= 1 }
+            end = code.index(after: end)
+        } while depth >= 0 && end < code.endIndex
+        return code[start..<end]
+    }
+
+    /// The rule reads the code around the panel: `try?` there is a save whose failure nobody hears of.
+    @Test("No save panel's code drops an error")
+    func noSaveIsSilent() throws {
+        var read = 0
+        for file in AppSourceTree.swiftFiles(in: Self.repoRoot) {
+            guard try String(contentsOf: file, encoding: .utf8).contains("NSSavePanel()") else { continue }
+            let code = try Self.code(of: file)
+            for panel in code.ranges(of: "NSSavePanel()") {
+                read += 1
+                let around = try #require(Self.braces(around: panel.lowerBound, in: code), "\(file.lastPathComponent): no braces")
+                let line = code[..<panel.lowerBound].count { $0 == "\n" } + 1
+                #expect(!around.contains("try?"), """
+                    \(file.lastPathComponent):\(line): what follows this save panel drops an error, so a save that fails says \
+                    nothing. Write the file through ExportDestinationWriter, and show the reader the reason.
+                    """)
+            }
+        }
+        // A floor: the seven the app had when this was written.
+        #expect(read >= 7, "only \(read) save panels were found: the scan is broken, not the app silent")
+    }
+
+    @Test("A collection's window closes once the file is saved, and stays with the reason when it isn't")
+    func theCollectionsWindowStays() throws {
+        let code = try Self.code(of: Self.repoRoot.appending(path: "FRUSExplorer/Collections/CollectionExportSheet.swift"))
+        let panel = try #require(code.range(of: "NSSavePanel()"), "the collection's export has no save panel")
+        let save = try #require(Self.braces(around: panel.lowerBound, in: code))
+        let saved = try #require(save.range(of: "try ExportDestinationWriter.save(url, to: destination)"),
+                                 "the collection's export isn't saved through ExportDestinationWriter")
+        let failed = try #require(save.range(of: "} catch {", range: saved.upperBound..<save.endIndex),
+                                  "nothing catches a save that fails")
+        let shown = save.range(of: "activateFileViewerSelecting([destination])", range: saved.upperBound..<failed.lowerBound)
+        #expect(shown != nil && save.ranges(of: "activateFileViewerSelecting").count == 1,
+                "Finder has to show the file after it is saved, and at no other time")
+        #expect(save[failed.upperBound...].contains("saveFailure = ") && !save[failed.upperBound...].contains("dismiss()"),
+                "a save that fails has to leave the window open, with the reason")
+        #expect(code.contains("if let saveFailure {"), "the window doesn't show the reason")
+    }
+
+    @Test("BibTeX, the Zotero file and the catalog record are written by the save that says why")
+    func theTextFilesSayWhy() throws {
+        for (path, saves) in [("FRUSExplorer/App/SupportingViews.swift", 2),
+                              ("FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift", 1)] {
+            let code = try Self.code(of: Self.repoRoot.appending(path: path))
+            #expect(code.ranges(of: "NSSavePanel()").count == saves, "\(path) has another save panel: count it here")
+            #expect(code.ranges(of: "ExportDestinationWriter.saveOrSayWhy(").count == saves,
+                    "\(path): a file is written by code that doesn't say why when it can't")
+        }
+        let writer = try String(contentsOf: Self.repoRoot.appending(path: "FRUSExplorer/Export/ResearchDataExportView.swift"),
+                                encoding: .utf8)
+        #expect(writer.contains(#"alert.messageText = String(localized: "export.save.failed.title", defaultValue: "Couldn’t Save the File")"#))
+        #expect(writer.contains("alert.informativeText = error.localizedDescription"), "the alert doesn't give the Mac's reason")
+    }
+}
+

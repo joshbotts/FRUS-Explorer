@@ -44,6 +44,7 @@ import SwiftData
 ///          beside the snapshot's other filters (`NotesPaneSnapshot.filtered(project:tagId:query:)`)
 ///   1.4 — R6a (F4): follows the pane's snapshot while open, so another device's notes show without a
 ///          relaunch; its own read is kept only until the pane's next snapshot
+///   1.5 — L173 (the owner's answer 794): *Delete Note?* points at the note's own row, where it pointed at the page
 struct AllNotesScreen: View {
 
     /// Where this screen is being shown, which decides only its chrome.
@@ -73,7 +74,6 @@ struct AllNotesScreen: View {
     @State private var tagFilter: UUID?
     @State private var query = ""
     @State private var editingNote: ResearchNote?
-    @State private var rowToDelete: NotesPaneSnapshot.Row?
     /// A snapshot this screen read itself after its own delete or edit, until the pane's next one
     /// arrives (R6a, F4).
     @State private var localSnapshot: NotesPaneSnapshot?
@@ -154,23 +154,6 @@ struct AllNotesScreen: View {
                 indexingPipeline: appState.indexingPipeline
             )
             .environment(appState)
-        }
-        .confirmationDialog(
-            String(localized: "settings.notes.delete.title", defaultValue: "Delete Note?"),
-            isPresented: Binding(get: { rowToDelete != nil },
-                                 set: { if !$0 { rowToDelete = nil } }),
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "settings.notes.delete.confirm", defaultValue: "Delete"),
-                   role: .destructive) {
-                if let row = rowToDelete { delete(row) }
-                rowToDelete = nil
-            }
-            Button(String(localized: "settings.notes.delete.cancel", defaultValue: "Cancel"),
-                   role: .cancel) { rowToDelete = nil }
-        } message: {
-            Text(String(localized: "settings.notes.delete.message",
-                        defaultValue: "This note will be permanently deleted."))
         }
     }
 
@@ -290,14 +273,7 @@ struct AllNotesScreen: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .contextMenu {
-                    Button(role: .destructive) {
-                        rowToDelete = row
-                    } label: {
-                        Label(String(localized: "settings.notes.delete.confirm",
-                                     defaultValue: "Delete"), systemImage: "trash")
-                    }
-                }
+                .modifier(NoteRowDeletion { delete(row) })
             }.measuresLastRows()
             .listStyle(.inset)
         }
@@ -348,5 +324,28 @@ struct AllNotesScreen: View {
     private func refresh() {
         localSnapshot = NotesPaneSnapshot.fetch(from: modelContext)
         onChanged()
+    }
+}
+
+/// **Delete** in a note's context menu, which asks first.
+///
+/// The question hangs on the note's row, so that on iPhone and iPad its arrow points at the note it's about, and it
+/// leaves with the row when another device deletes the note (L173, the owner's answer 794).
+private struct NoteRowDeletion: ViewModifier {
+    /// Deletes the row's note.
+    let delete: () -> Void
+    /// Whether the question is up.
+    @State private var isAsking = false
+
+    func body(content: Content) -> some View {
+        content
+            .contextMenu {
+                Button(role: .destructive) {
+                    isAsking = true
+                } label: {
+                    Label(NoteEditorDialogCopy.deleteAction, systemImage: "trash")
+                }
+            }
+            .modifier(DeleteNoteConfirmation(isPresented: $isAsking, delete: delete))
     }
 }

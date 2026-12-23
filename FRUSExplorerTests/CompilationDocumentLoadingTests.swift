@@ -71,6 +71,8 @@ import SQLite3
 ///          queued on the main actor behind the load's first job. It used to poll `Task.yield()`,
 ///          and each poll came back to the main actor through the cooperative pool. With the pool
 ///          busy, the load's return could arrive first, and C failed so once (push run 46575339956)
+///   1.6 — 2026-12-22 (L173, answer 799): text only. Browse says what the app says everywhere of an
+///          index that would not open, and no longer names a reinstall
 @Suite("Compilation document loading — per-section state and the render rule")
 @MainActor
 struct CompilationDocumentLoadingTests {
@@ -440,8 +442,8 @@ struct CompilationDocumentLoadingTests {
             is the place that has to say so. NO VIEW REACHES THIS — every caller is gated on \
             `isIndexed(_:)`, which answers `false` without a pipeline, or on an `isIndexing` edge \
             that `indexVolume` cannot produce without one (its pipeline guard returns before it \
-            sets the flag). So the reader sees the "Search Index Unavailable" banner, and this \
-            branch is reached by the direct call this test makes.
+            sets the flag). So the reader sees "Preparing your index…", or what the app says of an \
+            index that would not open, and this branch is reached by the direct call this test makes.
             """)
         #expect(failure as? BrowserIndexingError == .pipelineUnavailable)
         #expect(vm.compilationDocuments[key] == nil, """
@@ -595,8 +597,8 @@ struct CompilationDocumentLoadingTests {
         let expected = try #require(BrowserIndexingError.pipelineUnavailable.errorDescription)
         #expect(BrowserDocumentLoadFailure.readable(BrowserIndexingError.pipelineUnavailable)
                 == expected, """
-            `pipelineUnavailable` carries a real recovery instruction — relaunch, and reinstall if \
-            it comes back — which is better than anything this mapping could say about it. The \
+            `pipelineUnavailable` carries a real recovery instruction — relaunch, and Rebuild From \
+            Scratch if it comes back — which is better than anything this mapping could say about it. The \
             substitution is for errors with NO description, not for all of them.
             """)
         #expect(BrowserDocumentLoadFailure.readable(SilentFailure())

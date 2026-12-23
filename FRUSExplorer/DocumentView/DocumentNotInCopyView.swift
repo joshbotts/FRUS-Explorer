@@ -82,6 +82,99 @@ struct DocumentNotInCopyView: View {
     }
 }
 
+// MARK: - DocumentLoadGate
+
+/// Why a document's page hasn't begun to load its document, when it hasn't (iPad review F-19).
+///
+/// The page before F-19 inferred this at render time from "no model and no error" and showed one spinner for every
+/// cause, a volume the user deleted among them, which left a RESTORED Stage-Manager window on "Opening document…"
+/// forever with no message and no door out. Recording the cause is what lets the view say it, and `DocumentLoadFollower`
+/// is what lets each cause heal. The iPhone's and iPad's page has kept it since F-19, and the Mac's since L173.
+enum DocumentLoadGate: Equatable {
+    /// Nothing blocking: loading has been kicked, or is about to be.
+    case open
+    /// The app is starting, and has no download manager yet. The page loads when it has started.
+    case awaitingBoot
+    /// The volume is not on this device: the page says so, and loads when it arrives (L173).
+    case volumeMissing
+}
+
+// MARK: - DocumentLoadFollower
+
+/// Loads a document's page when what it waits for is here, and asks the index again once the index has read the
+/// document's volume, on iPhone, iPad and the Mac (L173, the owner's answer 752).
+///
+/// **The volume.** A document opened from a note, a bookmark, a collection or History can be in a volume that isn't on
+/// this device. Until L173 its page went on saying *Volume Not Downloaded* after the volume had arrived, and the Mac's
+/// turned to *Could not load document*, until the reader opened the document again: each page asked the disk once, as
+/// it opened, and no view hears the disk change. This asks `AppState.isVolumeDownloaded(_:)`, which a view does hear
+/// (#2230).
+///
+/// **The app's start.** A window that comes back with the app can be drawn before there is a download manager to ask.
+/// The iPhone's and iPad's page has loaded when there was one since F-19, by an observer of its own that this took the
+/// place of. The Mac's looked for two seconds and then gave up, with its spinner still turning.
+///
+/// **The file arrives before the index has read it.** The page draws the document from the file, and what it shows from
+/// the index has no answer yet: the documents before and after this one, and the change a volume update made to it. So
+/// it asks for those again when the index has the volume.
+///
+/// **Only a page that waits hears its volume arrive.** One that has drawn its document isn't loaded again when the
+/// volume is removed or downloaded once more: it stays as it is. An update moves neither answer, and a document that
+/// the older copy doesn't hold has a reload of its own (`DocumentNotInCopyView`).
+///
+/// Version history:
+///   1.0 — L173: initial implementation
+struct DocumentLoadFollower: ViewModifier {
+
+    /// The document's volume.
+    let volumeId: String
+    /// What wasn't here when the page last looked, if anything wasn't.
+    let gate: DocumentLoadGate
+    /// Loads the document: called once, when what the page waits for is here.
+    let load: () -> Void
+    /// Asks the index again for what the page shows from it: called when the index has the volume.
+    let readIndexAgain: () -> Void
+
+    @Environment(AppState.self) private var appState
+
+    /// What the page hears of its wait. It names the volume because an iPad's reader takes another document in place
+    /// (#1301), and that document has its own load; and the gate, because one wait can give way to the other with both
+    /// answers yes.
+    private struct Wait: Equatable {
+        var volumeId: String
+        var gate: DocumentLoadGate
+        var isHere: Bool
+    }
+
+    /// What the page hears of the index.
+    private struct Index: Equatable {
+        var volumeId: String
+        var isRead: Bool
+    }
+
+    /// Whether what the page waits for is here.
+    private var isHere: Bool {
+        switch gate {
+        case .open:          false
+        case .awaitingBoot:  appState.isBootComplete
+        case .volumeMissing: appState.isVolumeDownloaded(volumeId)
+        }
+    }
+
+    /// The two are heard apart. SwiftUI runs one `onChange` twice in a frame at most, here for the volume's arrival and for
+    /// the page's load. The index's answer, which for a small volume comes in the same frame, was the third, and was lost.
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: Wait(volumeId: volumeId, gate: gate, isHere: isHere)) { old, new in
+                guard new.volumeId == old.volumeId else { return }
+                if new.isHere, !old.isHere || new.gate != old.gate { load() }
+            }
+            .onChange(of: Index(volumeId: volumeId, isRead: appState.isVolumeIndexed(volumeId))) { old, new in
+                if new.volumeId == old.volumeId, new.isRead { readIndexAgain() }
+            }
+    }
+}
+
 // MARK: - DocumentInCopy
 
 /// How a document stands in the copy of its volume on this device, read from the copy's file (L133).

@@ -10,15 +10,15 @@ Every text here was built under one fixed host: FRUS Explorer 1.1, in English (U
 
 ## 1. A document whose volume is not on the device
 
-A link, a search result or a collection opens document 42 of frus1961-63v14, and the volume is not downloaded. The sentence names the volume by its short citation, and a volume the app's catalogue doesn't list by its identifier.
+A link, a search result or a collection opens document 42 of frus1961-63v14, and the volume is not downloaded. The sentence names the volume by its short citation. A document in a volume the app's catalogue doesn't list has a sentence of its own, since the app can't download one.
 
 > This document is in FRUS, 1961–1963, vol. XIV, which isn’t on this device. Download the volume in Browse to read it.
 
 ¶1 · the sentence in place of the document · `document.volumeMissing.detail`
 
-> This document is in frus2030v01, which isn’t on this device. Download the volume in Browse to read it.
+> The app can’t download this document’s volume, because its catalog doesn’t list it. If you added the volume from your own file, add that file again in Settings → Volumes & Storage.
 
-¶2 · the sentence in place of a document in frus2030v01, a volume the app's catalogue doesn't list · `document.volumeMissing.detail`
+¶2 · the sentence in place of a document in a volume the app's catalogue doesn't list · `document.volumeMissing.notListed`
 
 ## 2. A cross-reference into a volume that is not downloaded
 
@@ -27,6 +27,10 @@ The reader follows a cross-reference to a document in frus1961-63v14, which is n
 > The linked document is in FRUS, 1961–1963, vol. XIV, which isn’t downloaded yet. Download the volume to open the document, or view how the two documents connect.
 
 ¶1 · the message · `document.crossref.download.message %@`
+
+> The app can’t download the linked document’s volume, frus1961-63v99, because its catalog doesn’t list it. If you added the volume from your own file, add that file again in Settings → Volumes & Storage.
+
+¶2 · the message for frus1961-63v99, which the app's catalogue doesn't list · `document.crossref.notListed.message`
 
 ## 3. A person in the document
 

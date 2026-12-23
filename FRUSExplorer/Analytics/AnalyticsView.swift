@@ -133,8 +133,8 @@ struct SavedAnalyticsQuery: Codable, Identifiable, Equatable {
 /// - **iOS**: sheet presented from the Browse tab toolbar button.
 ///
 /// ## Nil analytics service
-/// When `appState.analyticsService` is `nil` (FTS5 database unavailable),
-/// a `ContentUnavailableView` placeholder is shown instead.
+/// When `appState.analyticsService` is `nil`, it says that the app is starting, or that its
+/// search index would not open.
 ///
 /// Version history:
 ///   1.0 — Session 99: initial implementation
@@ -194,6 +194,8 @@ struct SavedAnalyticsQuery: Codable, Identifiable, Equatable {
 ///   1.19 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.20 — 2026-12-21 (row L169, the owner's answer 728): the period after the term No Results quotes goes inside its
 ///         closing quotation mark, and the exact-word message's straight quotation marks are curly
+///   1.21 — L173 (the owner's answer 799): with no index it says that the app is starting or that the index would not
+///          open, and no longer asks for a volume to be indexed
 struct AnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -964,7 +966,7 @@ struct AnalyticsView: View {
         NavigationStack {
             Group {
                 if appState.analyticsService == nil {
-                    unavailablePlaceholder
+                    BootPlaceholderView().givesWayToIndexFailure(in: appState)
                 } else {
                     // #559, the other half: committing a term resigns focus, but a user who
                     // typed and then changed their mind needs a way down too. Dragging the chart
@@ -2952,20 +2954,6 @@ struct AnalyticsView: View {
             }
         }
         .contentShape(Rectangle())
-    }
-
-    // MARK: - Unavailable Placeholder
-
-    private var unavailablePlaceholder: some View {
-        ContentUnavailableView(
-            String(localized: "analytics.unavailable.title",
-                   defaultValue: "Analytics Unavailable"),
-            systemImage: "chart.bar.xaxis",
-            description: Text(
-                String(localized: "analytics.unavailable.detail",
-                       defaultValue: "The search index is not available. Index at least one volume to enable analytics.")
-            )
-        )
     }
 
     // MARK: - Toolbar

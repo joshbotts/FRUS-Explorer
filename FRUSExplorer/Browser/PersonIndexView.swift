@@ -42,6 +42,8 @@ import SwiftData
 ///   1.6 — 2026-12-05: row L110 — a row's VoiceOver label says its mentions through `CountCopy`
 ///          (`spokenMentionCount(_:)`), "1 mention" at one, where it said "1 mentions"
 ///   1.7 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.8 — L173 (the owner's answer 799): the list waits for an index, or says that it would not open, where it read
+///          "No People Indexed"
 struct PersonIndexView: View {
 
     /// Whether the title is pinned `.inline` instead of this view's usual `.large` (#1367).
@@ -97,6 +99,7 @@ struct PersonIndexView: View {
             if isLoading {
                 ProgressView(String(localized: "people.loading", defaultValue: "Loading people\u{2026}"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .givesWayToIndexFailure(in: appState)
             } else if displaySections.isEmpty {
                 if searchText.isEmpty {
                     // A reader whose volumes tag no one lands here, so the caption says why (lane D).
@@ -180,7 +183,8 @@ struct PersonIndexView: View {
                              defaultValue: "Review and undo your merge and separate corrections"))
             }
         }
-        .task { await loadPeople() }
+        // Again once there is a store, for a page open since before there was one (L173).
+        .task(id: appState.personMentionStore == nil) { await loadPeople() }
         // Live corrections signal: reload whenever ANY surface applies or undoes a
         // person correction (detail sheets launched from front-matter/compilation views
         // don't hold an onCorrection closure into this list — the app-wide generation
@@ -205,10 +209,9 @@ struct PersonIndexView: View {
     // MARK: - Data Loading
 
     private func loadPeople() async {
-        guard let store = appState.personMentionStore else {
-            isLoading = false
-            return
-        }
+        // With no store the page goes on loading, or says that the index would not open. Until L173 it said "No People
+        // Indexed" in both cases.
+        guard let store = appState.personMentionStore else { return }
         let entries = (try? await store.allPersonsSortedByName()) ?? []
         sections = PersonIndexSection.makeSections(from: entries)
         candidateRollupIds = (try? await store.rollupIdsWithCandidates()) ?? []
@@ -405,6 +408,10 @@ private struct PersonIndexRow: View {
 ///          `PersonLifespan`, which sat between this comment and the sheet, are FRUSCoreKit's, public
 ///          and unchanged (`Browser/VolumeSubjectProfiles.swift`, `Models/POCOMIndex.swift`)
 ///   1.7 — 2026-11-15: #1905 (L15) — the Subjects note is followed by the subject data's caption
+///   1.8 — 2026-12-22 (row L173): a post in Career says what the register says of it, how it ended
+///          without the register's loose "on" and then the register's own note, both at the dates' size
+///          and gray; 64 posts were listed as though the person had held them. And the section's line says
+///          that some of the register's titles and countries' names are later ones (the owner's answer 777)
 struct PersonIndexDetailSheet: View {
 
     let indexEntry: PersonIndexEntry
@@ -584,12 +591,19 @@ struct PersonIndexDetailSheet: View {
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
-                    if let note = assignment.nt, !note.isEmpty {
-                        // Kept because it is often the only thing distinguishing an ordinary
-                        // rotation from an incident — "Died at post", "Left Tehran on".
+                    // How the post ended, then the register's note on the post itself. Both are often
+                    // the only thing here that tells a rotation from an incident ("Died at post"), or a
+                    // post held from one that wasn't ("Declined appointment."), so they're as easy to
+                    // read as the dates.
+                    if let ending = assignment.endNoteText {
+                        Text(ending)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    if let note = assignment.pn {
                         Text(note)
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
                 }
                 .padding(.vertical, 1)
@@ -603,9 +617,12 @@ struct PersonIndexDetailSheet: View {
                 // authority's years with POCOM's filling a gap, so this footer would repeat it — or
                 // contradict it, for the two people the sources disagree on.
                 // Named, because these are the Department's own appointment records and a reader
-                // should know this is not something the app inferred from the documents.
+                // should know this is not something the app inferred from the documents. And what it
+                // does to a title (L173; the owner's answer 777): it keeps one title for a post and
+                // one name for a country, usually the latest, so George Kennan's embassy of 1952
+                // is listed under Russia.
                 Text(String(localized: "people.detail.career.source",
-                            defaultValue: "From the Department’s Principal Officers and Chiefs of Mission register."))
+                            defaultValue: "From the Department’s Principal Officers and Chiefs of Mission register. The register lists some older posts under a later title, and some countries under a later name. Check a title in the volumes before you cite it."))
                 // **The chip adds the half the sentence leaves out.** The sentence says whose
                 // records these are; it does not say that *attaching this career to this person*
                 // is a join the app made. The chip's method sentence does — "the join is this
@@ -1084,11 +1101,13 @@ private struct PersonMergeCandidate: Identifiable {
 /// state when `appState.personMentionStore` is nil — but the store is only assigned
 /// once `bootDownloadManager()` finishes, and a window restored at app launch races
 /// that boot. While the store is nil this view shows a "Preparing your index…"
-/// placeholder instead; reading the `@Observable` property in `body` re-evaluates the
+/// placeholder instead, or says that the index would not open; reading the `@Observable` property in `body`
+/// re-evaluates the
 /// view (and creates `PersonIndexView`, firing its load) once the store appears.
 ///
 /// Version history:
 ///   1.0 — Session 2026-07-04 (macOS UI audit B5)
+///   1.1 — L173 (the owner's answer 799): an index that would not open is said
 struct PeopleWindowView: View {
 
     @Environment(AppState.self) private var appState
@@ -1106,6 +1125,7 @@ struct PeopleWindowView: View {
                 ProgressView(String(localized: "people.window.preparing",
                                     defaultValue: "Preparing your index…"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .givesWayToIndexFailure(in: appState)
             }
         }
         .frame(minWidth: 440, minHeight: 480)

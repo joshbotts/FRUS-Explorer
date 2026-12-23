@@ -708,10 +708,23 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         after 1906 either (`SourceNoteParser.isPrintedMark(_:)`)
 ///  5.02 — 2026-12-22 (L171, index version 81, the owner's answer 797): a lot whose number is called one, "Lot No. 58 F 10", is
 ///         stored. No code here changed
-///  5.03 — 2026-12-22 (plan of record row L170, #2321, the owner's answer 726): a phrase stops at both ends of a document's
+///  5.03 — 2026-12-22 (plan of record row L173, decision 1165): every pass puts the reader's work
+///         back into the rows it writes (`restoreUserContent(inVolume:)`, from `storeIndexData`): the types they
+///         corrected, which a single volume's pass alone had put back, and their notes, summaries and tags, which
+///         no pass had, read from the host (`DocumentUserContentSource`). A rebuild had left Search without all four
+///         until the next launch. Nothing the parse gives changes, so no index version
+///  5.04 — 2026-12-22 (plan of record row L173, the owner's answer 799): a pipeline that cannot be made closes its
+///         connection, so a host that sets a damaged index aside gets back the room it takes. No index version
+///  5.05 — 2026-12-22 (plan of record row L173, part 14): `removeAllVolumesFromIndex()` over an index that opens but is
+///         damaged inside writes a new, empty one over it (`overwriteWithEmptyIndex()`), where one ruined page had
+///         stopped the wipe, or the passes after it. No index version
+///  5.06 — 2026-12-22 (plan of record row L173, the owner's answer 830): `vacuumIndex()` writes the log back and
+///         empties it, or the smaller index was in the log alone, and the file kept its size and what was deleted
+///         from it. No index version
+///  5.07 — 2026-12-22 (plan of record row L170, #2321, the owner's answer 726): a phrase stops at both ends of a document's
 ///         heading. `corpusHalf(_:)` finds the documents that hold one only across an end (`PhraseAcrossHeading`) and asks
 ///         them again without it, for a search's rows, count, keys, facets and tag counts alike. Nothing stored changes
-///  5.04 — 2026-12-22 (L170, the owner's answer 822): *Documents only* leaves out front matter that a volume's editors wrote,
+///  5.08 — 2026-12-22 (L170, the owner's answer 822): *Documents only* leaves out front matter that a volume's editors wrote,
 ///         and the Document type facet counts it apart (`ResultSetFacets.editorsFrontMatterCount`)
 public actor IndexingPipeline {
 
@@ -751,6 +764,13 @@ public actor IndexingPipeline {
     /// can ask which donor a host's initialiser passed (#1604): a host that passed none indexes as
     /// before and tells no search index anything, and no other test would say so.
     nonisolated let donor: (any IndexedDocumentDonor)?
+
+    /// What the reader has written, which every pass puts back into the rows it writes
+    /// (`restoreUserContent(inVolume:)`), or `nil`: the app's SwiftData store.
+    ///
+    /// Readable inside the module, and `nonisolated`, as `donor` is and for its reason: a host that
+    /// passed none indexes as before, and its reader's notes leave Search at the next rebuild.
+    nonisolated let userContent: (any DocumentUserContentSource)?
 
     /// Effective concurrency cap used by `indexAllVolumes`.
     ///
@@ -3000,6 +3020,8 @@ public actor IndexingPipeline {
     ///     passes `UserDefaults.standard` by default.
     ///   - resources: The bundled data files (`IndexingResources`). Required for the same reason.
     ///   - donor: What indexing tells a system search index, or `nil`.
+    ///   - userContent: What the reader has written, which each pass puts back into the rows it writes,
+    ///     or `nil` for a host that keeps no reader's writing in the index.
     public init(
         fts5Store: FTS5Store,
         databaseURL: URL,
@@ -3008,11 +3030,13 @@ public actor IndexingPipeline {
         stateTracker: IndexingStateTracker? = nil,
         concurrencyLimit: Int = 4,
         defaults: any IndexingStampStore,
-        donor: (any IndexedDocumentDonor)? = nil
+        donor: (any IndexedDocumentDonor)? = nil,
+        userContent: (any DocumentUserContentSource)? = nil
     ) throws {
         try self.init(fts5Store: fts5Store, databaseURL: databaseURL, volumesDirectory: volumesDirectory,
                       resources: resources, stateTracker: stateTracker, concurrencyLimit: concurrencyLimit,
-                      defaults: defaults, donor: donor, readOnly: false, immutable: false, userStore: nil)
+                      defaults: defaults, donor: donor, userContent: userContent,
+                      readOnly: false, immutable: false, userStore: nil)
     }
 
     /// Opens an index another program built, read-only and immutable, to search and browse it:
@@ -3054,7 +3078,8 @@ public actor IndexingPipeline {
         try self.init(fts5Store: fts5Store, databaseURL: databaseURL,
                       volumesDirectory: volumesDirectory ?? databaseURL.deletingLastPathComponent(),
                       resources: resources, stateTracker: nil, concurrencyLimit: 1,
-                      defaults: InMemoryIndexingStampStore(), donor: nil, readOnly: true, immutable: true,
+                      defaults: InMemoryIndexingStampStore(), donor: nil, userContent: nil,
+                      readOnly: true, immutable: true,
                       userStore: userStore)
     }
 
@@ -3091,7 +3116,8 @@ public actor IndexingPipeline {
         try self.init(fts5Store: fts5Store, databaseURL: databaseURL,
                       volumesDirectory: volumesDirectory ?? databaseURL.deletingLastPathComponent(),
                       resources: resources, stateTracker: nil, concurrencyLimit: 1,
-                      defaults: InMemoryIndexingStampStore(), donor: nil, readOnly: true, immutable: false,
+                      defaults: InMemoryIndexingStampStore(), donor: nil, userContent: nil,
+                      readOnly: true, immutable: false,
                       userStore: userStore)
     }
 
@@ -3107,6 +3133,7 @@ public actor IndexingPipeline {
         concurrencyLimit: Int,
         defaults: any IndexingStampStore,
         donor: (any IndexedDocumentDonor)?,
+        userContent: (any DocumentUserContentSource)?,
         readOnly: Bool,
         immutable: Bool,
         userStore: URL?
@@ -3120,6 +3147,7 @@ public actor IndexingPipeline {
         self.concurrencyLimit = concurrencyLimit
         self.defaults = defaults
         self.donor = donor
+        self.userContent = userContent
 
         let (stream, continuation) = AsyncStream.makeStream(of: IndexingProgress.self)
         _progress = stream
@@ -3163,12 +3191,19 @@ public actor IndexingPipeline {
                 sqlite3_close(h)
                 throw IndexingError.databaseOpenFailed(message: msg)
             }
-            if let userStore, let message = Self.attachUserStore(userStore, to: h) {
+            if let userStore, let message = Self.attach(userStore, as: Self.attachedUserStoreSchema, to: h) {
                 sqlite3_close(h)
                 throw IndexingError.databaseOpenFailed(message: message)
             }
         } else {
-            try Self.setupDatabase(h)
+            do {
+                try Self.setupDatabase(h)
+            } catch {
+                // L173: the pipeline is not made, so nothing else would close the connection, and it would hold a
+                // file that is damaged, and the room it takes, until the app quits.
+                sqlite3_close(h)
+                throw error
+            }
         }
         Self.registerExactWordFunction(h)
         PhraseAcrossHeading.register(on: h)
@@ -3217,14 +3252,15 @@ public actor IndexingPipeline {
         if let db = auxDb { sqlite3_close_v2(db) }
     }
 
-    /// Attaches the store at `url` to `handle` as `attachedUserStoreSchema`, read-only: its
+    /// Attaches the database at `url` to `handle` as `schema`, read-only: its
     /// percent-encoded `file:` URL with `?mode=ro`, bound rather than spliced into the statement, so any
-    /// path attaches. Not `immutable`: the host writes to the store while it is attached.
+    /// path attaches. Not `immutable`: another connection writes to it while it is attached.
+    /// `handle` must be open with `SQLITE_OPEN_URI`.
     ///
-    /// - Returns: SQLite's message when the store could not be attached, or `nil`.
-    private static func attachUserStore(_ url: URL, to handle: OpaquePointer) -> String? {
+    /// - Returns: SQLite's message when the database could not be attached, or `nil`.
+    private static func attach(_ url: URL, as schema: String, to handle: OpaquePointer) -> String? {
         var stmt: OpaquePointer?
-        guard sqlite3_prepare_v2(handle, "ATTACH DATABASE ? AS \(attachedUserStoreSchema)", -1, &stmt, nil) == SQLITE_OK,
+        guard sqlite3_prepare_v2(handle, "ATTACH DATABASE ? AS \(schema)", -1, &stmt, nil) == SQLITE_OK,
               let stmt else {
             return String(cString: sqlite3_errmsg(handle))
         }
@@ -3320,10 +3356,6 @@ public actor IndexingPipeline {
         }
         await stateTracker?.markCompleted(volumeId: volumeId)
         emit(.completed(volumeCount: 1, documentCount: data.documentCache.count))
-        // #279 / W-4: re-assert this volume's classification overrides. The upsert just
-        // restored the parsed TEI values (deliberately — upstream fixes must propagate for
-        // every non-overridden document), so the user's corrections replay on top.
-        try? applyClassificationOverrides(classificationOverrides, volumeId: volumeId)
 
         finished = true
         emitUpdate(IndexingProgressUpdate(
@@ -3553,22 +3585,128 @@ public actor IndexingPipeline {
     /// making it suitable for the app-reset path where iterating 500+ entries would
     /// cause the UI to hang for tens of seconds.
     ///
+    /// ## An index that is damaged inside (L173)
+    /// An index with a ruined page in its middle opens. The page stops the wipe, which reads every page it frees, or, in
+    /// a table the wipe leaves alone, the volumes' passes after it. So where SQLite says that the index is damaged, a
+    /// new, empty one is written over it, with what a wipe keeps (`overwriteWithEmptyIndex()`).
+    ///
+    /// The interrupted-indexing sentinel is emptied after either (L167): an index that holds no volume holds
+    /// none in part.
+    ///
+    /// - Throws: What stopped the wipe, where it isn't damage, or what stopped the new index.
+    public func removeAllVolumesFromIndex() async throws {
+        try emptyIndex()
+        // An actor of its own, so it waits until the index is whole again (`wipeEveryVolume()`).
+        await stateTracker?.forgetAll()
+        logger.info("removeAllVolumesFromIndex: complete")
+    }
+
+    /// Leaves the index with no volume: wiped, or a new one where it is damaged (L173).
+    private func emptyIndex() throws {
+        do {
+            try wipeEveryVolume()
+        } catch where Self.isDamage(error) {
+            try overwriteWithEmptyIndex()
+            return
+        }
+        // The index is wiped by now, so where no new one can be made the passes go on with this one, and report each
+        // volume that they can't store.
+        if !isSound() { try? overwriteWithEmptyIndex() }
+    }
+
+    /// Whether `error` is SQLite saying that the index is damaged: a page that isn't what it should be, or a file that is
+    /// no database, extended codes included. A full disk, a lock or a read that failed is not damage, and a new index
+    /// written over a good one for that would lose it for nothing.
+    nonisolated static func isDamage(_ error: any Error) -> Bool {
+        guard case IndexingError.sqliteError(let code, _) = error else { return false }
+        return [SQLITE_CORRUPT, SQLITE_NOTADB].contains(code & 0xFF)
+    }
+
+    /// Whether SQLite finds the index sound, by its `quick_check`, which reads what the tables hold and stops at the first
+    /// fault. Over a wiped index of the whole series it takes about a tenth of a second.
+    private func isSound() -> Bool {
+        do {
+            let check = try auxPrepare("PRAGMA quick_check(1)")
+            defer { sqlite3_finalize(check) }
+            return try !auxStep(check) || auxColumnString(check, 0) == "ok"
+        } catch {
+            return !Self.isDamage(error)
+        }
+    }
+
+    /// Writes a new, empty index over this one, which is damaged (L173).
+    ///
+    /// SQLite's backup writes page by page and reads nothing it replaces, so no ruined page stops it, and every other
+    /// connection to the file reads the new index from its next statement on. The new index is made in memory by what
+    /// makes one at an opening.
+    ///
+    /// What a wipe leaves alone because no volume's file can give it back goes into the new index first: the documents an
+    /// update changed, with what the reader has looked at (`document_revisions`), and the names of the tags
+    /// (`user_tags`). A table that can't be read starts over. The person roll-up isn't carried over: with no members it
+    /// is out of date, and whatever refreshes it after a rebuild makes it again (`consolidatePersonRollupIfNeeded`).
+    private func overwriteWithEmptyIndex() throws {
+        logger.error("The index is damaged. Writing a new, empty one over it.")
+        let new = try Self.open(":memory:")
+        defer { sqlite3_close(new) }
+        // A file with a write-ahead log takes a copy of its own page size alone. The other is the text index's version.
+        for setting in ["page_size", "user_version"] {
+            try Self.exec("PRAGMA \(setting) = \(auxScalarInt("PRAGMA \(setting)"))", on: new)
+        }
+        try Self.exec(FTS5Schema.frusDocuments.createTableSQL(ifNotExists: true), on: new)
+        try Self.exec(FTS5Schema.frusDocuments.createVocabTableSQL(ifNotExists: true), on: new)
+        try Self.setupDatabase(new)
+
+        // An index that can't be attached is one whose tables can't be read, and each says so below.
+        _ = Self.attach(databaseURL, as: "damaged", to: new)
+        for (table, columns) in [("document_revisions", "volume_id, document_id, content_hash, body_hash, changed_at, "
+                                                        + "change_kind, reviewed_at, index_version"),
+                                 ("user_tags", "tag_id, name")] {
+            do {
+                try Self.exec("INSERT INTO main.\(table) (\(columns)) SELECT \(columns) FROM damaged.\(table)", on: new)
+            } catch {
+                logger.error("\(table, privacy: .public) can't be read, and starts over: \(error, privacy: .public)")
+            }
+        }
+
+        // A connection of its own: a copy can't be made onto one that is in the middle of reading.
+        let file = try Self.open(databaseURL.path)
+        defer { sqlite3_close(file) }
+        try Self.exec("PRAGMA busy_timeout = 5000", on: file)
+        let copy = sqlite3_backup_init(file, "main", new, "main")
+        let result = copy == nil ? sqlite3_errcode(file) : sqlite3_backup_step(copy, -1)
+        sqlite3_backup_finish(copy)
+        guard result == SQLITE_DONE else {
+            let message = String(cString: sqlite3_errmsg(file))
+            logger.error("No new index could be written: SQLite \(result, privacy: .public), \(message, privacy: .public)")
+            throw IndexingError.sqliteError(code: result, message: message)
+        }
+        // Gives back the room the damaged index took, unless something is reading it. The next checkpoint does then.
+        try? Self.exec("PRAGMA wal_checkpoint", on: file)
+        logger.info("A new, empty index is written over the damaged one.")
+    }
+
+    /// Opens the database at `path`, which must be there unless it is `:memory:`, to read and write.
+    private static func open(_ path: String) throws -> OpaquePointer {
+        var handle: OpaquePointer?
+        let result = sqlite3_open_v2(path, &handle, SQLITE_OPEN_READWRITE | SQLITE_OPEN_URI | SQLITE_OPEN_FULLMUTEX, nil)
+        guard result == SQLITE_OK, let handle else {
+            let message = handle.map { String(cString: sqlite3_errmsg($0)) } ?? "unknown"
+            sqlite3_close(handle)
+            throw IndexingError.sqliteError(code: result, message: message)
+        }
+        return handle
+    }
+
+    /// Empties every table that holds what the volumes' files say, and both text indexes.
+    ///
     /// The FTS5 sync triggers are dropped for the duration: per-row trigger
     /// maintenance across ~80k rows would take minutes, whereas the FTS5
     /// `delete-all` command plus an untriggered table delete is near-instant. The
     /// triggers are recreated before returning (also on failure).
     ///
-    /// The interrupted-indexing sentinel is emptied after it (L167): an index that holds no volume holds
-    /// none in part.
-    public func removeAllVolumesFromIndex() async throws {
-        try wipeIndexTables()
-        await stateTracker?.forgetAll()
-    }
-
-    /// `removeAllVolumesFromIndex()`'s deletes. **Never suspend in here**: the FTS5 sync triggers are
-    /// dropped until it returns, and a pass this actor let in meanwhile would store documents that no
-    /// search finds. So it is synchronous, and the sentinel, an actor of its own, is emptied after it.
-    private func wipeIndexTables() throws {
+    /// **Never suspend in here** (L167): the triggers are dropped until it returns, and a pass this actor let in
+    /// meanwhile would store documents that no search finds.
+    private func wipeEveryVolume() throws {
         for sql in FTS5Schema.frusDocuments.dropTriggerSQL() { try auxExec(sql) }
         for sql in FTS5Schema.userContent.dropTriggerSQL() { try auxExec(sql) }
         defer {
@@ -3593,7 +3731,6 @@ public actor IndexingPipeline {
             defer { sqlite3_finalize(stmt) }
             try auxStep(stmt)
         }
-        logger.info("removeAllVolumesFromIndex: complete")
     }
 
     /// Performs a bounded amount of FTS5 segment merging on both tables.
@@ -3692,12 +3829,17 @@ public actor IndexingPipeline {
     /// afterwards (`AppState.refreshReadOnlyStores`) or they read empty for the rest of the
     /// session — the #275 trap. The bulk-removal path already does this; any new caller must too.
     ///
+    /// ## The log
+    /// VACUUM writes the smaller index to the write-ahead log, and SQLite copies it into the file by itself only from a log
+    /// of a thousand pages. So a small index kept its size, with all that was deleted still in the file, and a large one
+    /// was left with a log as big as itself (L173). The log is written back and emptied here. If another connection is
+    /// still reading after five seconds, that is left for the next time it is written back.
+    ///
     /// Cost, measured on an FTS5 database of the same page size: **0.38 GiB of live data per
     /// second** on an M-series Mac, so about 7 s for a full-corpus store. Slower on device.
     public func vacuumIndex() async throws {
-        let stmt = try auxPrepare("VACUUM")
-        defer { sqlite3_finalize(stmt) }
-        try auxStep(stmt)
+        try auxExec("VACUUM")
+        try auxExec("PRAGMA wal_checkpoint(TRUNCATE)")
         logger.info("vacuumIndex: complete")
     }
 
@@ -8171,6 +8313,12 @@ public actor IndexingPipeline {
             if stopsBetweenBatches { try Task.checkCancellation() }
         }
 
+        // L173: the reader's work goes back into the rows just written. Placed HERE for the reason the
+        // subject rows below are: there are two store paths, and a call added to one of them left the
+        // other without it. After the last batch, so that a note saved while the batches were written
+        // is read, and before the volume's last write, so that a volume whose pass finished has it.
+        restoreUserContent(inVolume: data.volumeId)
+
         // --- Remaining auxiliary tables — separate transactions per operation ---
         //
         // IMPORTANT: do NOT combine these into a single monolithic transaction.
@@ -9947,15 +10095,7 @@ public actor IndexingPipeline {
 
     /// Called from `init` (nonisolated context) to configure WAL mode and create tables.
     private static func setupDatabase(_ db: OpaquePointer) throws {
-        func exec(_ sql: String) throws {
-            var errmsg: UnsafeMutablePointer<CChar>?
-            let rc = sqlite3_exec(db, sql, nil, nil, &errmsg)
-            guard rc == SQLITE_OK else {
-                let msg = errmsg.map { String(cString: $0) } ?? "unknown"
-                sqlite3_free(errmsg)
-                throw IndexingError.sqliteError(code: rc, message: msg)
-            }
-        }
+        func exec(_ sql: String) throws { try Self.exec(sql, on: db) }
         // Schema-introspection helpers for idempotent migrations. `name`/`table` are always
         // hardcoded literals here, so string interpolation is safe (no user input).
         func tableExists(_ name: String) -> Bool {
@@ -10841,6 +10981,10 @@ public actor IndexingPipeline {
     /// silently wiped them on every re-index, leaving notes/summaries unsearchable
     /// until the next boot-time sync.) Keeping the same row also preserves its
     /// rowid, which the external-content FTS5 tables use as their key.
+    ///
+    /// `is_editorial_note` is replaced, so that a type FRUS has since put right reaches every document
+    /// the reader has not corrected; `restoreUserContent(inVolume:)` then writes the reader's
+    /// corrections back, and what a row that is new to the index lacks.
     ///
     /// The `DO UPDATE SET` list names the corpus columns, so only the
     /// `frus_documents` sync trigger (`AFTER UPDATE OF header, dateline,
@@ -15664,24 +15808,14 @@ public actor IndexingPipeline {
         return result
     }
 
-    /// Applies column assignments to a single `document_cache` row, skipping the
-    /// write entirely when every assigned column already holds its new value.
-    ///
-    /// The `SET` list is built from `assignments` (column names are compile-time
-    /// constants at every call site, never user input). Naming only the columns
-    /// being changed matters: the FTS5 sync triggers are `AFTER UPDATE OF <cols>`,
-    /// so a summary/note write re-tokenizes only `user_content`, and a tags-only
-    /// write touches no FTS5 index at all.
-    ///
-    /// The value guard (`col IS NOT ?` disjunction — `IS NOT` so NULLs compare
-    /// correctly) makes redundant writes match zero rows, so no trigger fires and
-    /// no text is re-tokenized. This is what lets the boot-time SwiftData → index
-    /// sync replay every stored summary and note each launch at negligible cost:
-    /// in the steady state every statement is a no-op.
-    ///
-    /// Logs a warning when the document is not in the cache at all (the write is
-    /// then a no-op, matching the previous fetch-then-update behaviour).
     // MARK: - Classification overrides (#279 / W-4)
+
+    /// The corrections every pass puts back into a volume it stores (`restoreUserContent(inVolume:)`):
+    /// the set the last whole-set `applyClassificationOverrides` call was given. The launch, an iCloud
+    /// import once it has settled, an import of a research file and the store's persist-and-apply tail
+    /// each make one, so a correction made on another device is in it when that device's import has
+    /// settled, where it waited for the next launch until L173.
+    private(set) var classificationOverrides: [DocumentClassificationOverrideData] = []
 
     /// Applies the user's document-classification overrides into
     /// `document_cache.is_editorial_note` — the ONE seam every consumer reads live (search
@@ -15695,16 +15829,11 @@ public actor IndexingPipeline {
     /// whose volume is not indexed is a SILENT no-op — the override reactivates when the
     /// volume indexes, per the `PersonClusterOverride` rule — so no warning probe here.
     ///
-    /// Callers: the launch replay (after the summary/note replay), the per-volume replay
-    /// after `indexVolume` completes (a re-index restores the parsed TEI value by design —
-    /// the upsert keeps propagating upstream fixes for every non-overridden document — so
-    /// the override must be re-asserted), and the override store's persist-and-apply tail.
-    /// The override set cached on this actor for the per-volume replay after `indexVolume`
-    /// — refreshed by every whole-set `applyClassificationOverrides` call (boot, and the
-    /// store's persist-and-apply tail). A synced override arriving from another device
-    /// mid-session reaches this cache at the next boot replay.
-    private var classificationOverrides: [DocumentClassificationOverrideData] = []
-
+    /// Callers: the launch's replay (after the summaries and notes), the settled iCloud import, the
+    /// import of a research file, the override store's persist-and-apply tail, and
+    /// `restoreUserContent(inVolume:)` for each volume a pass stores: the upsert writes the type the
+    /// parse gives, by design, so that a type FRUS has put right reaches every document with no
+    /// correction, and the reader's corrections are written after it.
     public func applyClassificationOverrides(
         _ overrides: [DocumentClassificationOverrideData],
         volumeId: String? = nil
@@ -15767,6 +15896,64 @@ public actor IndexingPipeline {
         return header.isEmpty ? nil : header
     }
 
+    /// Puts the reader's work back into the rows of a volume a pass has just written: the types they
+    /// corrected, then their notes, summaries and tags (L173, decision 1165).
+    ///
+    /// No pass touches the records themselves, which are the host's. The index holds a copy of them for
+    /// Search, and a pass writes rows without it: a rebuild deletes the rows first, a volume new to the
+    /// index has none, and a volume indexed again takes the type its parse gives
+    /// (`documentCacheUpsertSQL`). Until L173 only `indexVolume` put anything back, and that the
+    /// corrected types alone; the rest waited for the next launch.
+    ///
+    /// **It writes, and never clears.** Clearing a column rests on the host's whole store having
+    /// loaded, and one volume says nothing of that: a reader with no note in this volume is the
+    /// ordinary case. The app clears in its own passes over the whole library.
+    ///
+    /// Each document's columns are written at once, so its words are indexed once, and those that
+    /// already hold their values are left alone. A failure is logged and never fails the pass: the
+    /// launch's replay writes what this could not.
+    private func restoreUserContent(inVolume volumeId: String) {
+        do {
+            try applyClassificationOverrides(classificationOverrides, volumeId: volumeId)
+        } catch {
+            logger.error("restoreUserContent: types failed for \(volumeId, privacy: .public): \(String(describing: error), privacy: .public)")
+        }
+        guard let documents = userContent?.userContent(inVolume: volumeId), !documents.isEmpty else { return }
+        do {
+            try inTransaction {
+                for document in documents {
+                    let columns: [(column: String, value: String?)] = [
+                        (column: "note_text", value: document.noteText),
+                        (column: "summary_text", value: document.summaryText),
+                        (column: "user_tag_ids", value: document.userTagIds),
+                    ].filter { $0.value != nil }
+                    guard !columns.isEmpty else { continue }
+                    try updateCacheColumns(volumeId: volumeId, documentId: document.documentId,
+                                           label: "restoreUserContent", assignments: columns)
+                }
+            }
+        } catch {
+            logger.error("restoreUserContent: notes, summaries and tags failed for \(volumeId, privacy: .public): \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// Applies column assignments to a single `document_cache` row, skipping the
+    /// write entirely when every assigned column already holds its new value.
+    ///
+    /// The `SET` list is built from `assignments` (column names are compile-time
+    /// constants at every call site, never user input). Naming only the columns
+    /// being changed matters: the FTS5 sync triggers are `AFTER UPDATE OF <cols>`,
+    /// so a summary/note write re-tokenizes only `user_content`, and a tags-only
+    /// write touches no FTS5 index at all.
+    ///
+    /// The value guard (`col IS NOT ?` disjunction — `IS NOT` so NULLs compare
+    /// correctly) makes redundant writes match zero rows, so no trigger fires and
+    /// no text is re-tokenized. This is what lets the boot-time SwiftData → index
+    /// sync replay every stored summary and note each launch at negligible cost:
+    /// in the steady state every statement is a no-op.
+    ///
+    /// Logs a warning when the document is not in the cache at all (the write is
+    /// then a no-op, matching the previous fetch-then-update behaviour).
     private func updateCacheColumns(
         volumeId: String,
         documentId: String,
@@ -15836,9 +16023,12 @@ public actor IndexingPipeline {
         else          { try inTransaction(body) }
     }
 
-    private func auxExec(_ sql: String) throws {
+    private func auxExec(_ sql: String) throws { try Self.exec(sql, on: auxDb) }
+
+    /// Runs `sql` on `db`, and reads no rows.
+    private static func exec(_ sql: String, on db: OpaquePointer?) throws {
         var errmsg: UnsafeMutablePointer<CChar>?
-        let rc = sqlite3_exec(auxDb, sql, nil, nil, &errmsg)
+        let rc = sqlite3_exec(db, sql, nil, nil, &errmsg)
         guard rc == SQLITE_OK else {
             let msg = errmsg.map { String(cString: $0) } ?? "unknown"
             sqlite3_free(errmsg)

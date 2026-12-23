@@ -89,6 +89,8 @@ import SwiftData
 ///         that a newer one has replaced writes nothing
 ///   1.16 — 2026-12-21 (row L169, the owner's answer 728): the comma after a stored target's name goes inside its
 ///         closing quotation mark
+///   1.17 — L173 (the owner's answer 799): an index that would not open is said, where the targets were derived for
+///          good
 struct ArchiveVisitEditorView: View {
 
     let plan: ArchiveVisitPlan
@@ -417,6 +419,7 @@ struct ArchiveVisitEditorView: View {
             BootPlaceholderView(detail: String(
                 localized: "archiveVisit.editor.deriving",
                 defaultValue: "Deriving research targets from the plan’s documents…"))
+                .givesWayToIndexFailure(in: appState)
                 .frame(maxHeight: .infinity)
         } else {
             switch tab {

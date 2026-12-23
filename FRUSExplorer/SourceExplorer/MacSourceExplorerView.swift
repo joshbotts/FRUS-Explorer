@@ -112,6 +112,7 @@ import AppKit
 ///   1.21 — 2026-12-05 (#2071, L105): the box says so as well where the dateline misprints its date
 ///           (`documentRollsNote`). Mirrors SourceExplorerView 1.23.
 ///   1.22 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.23 — 2026-12-22 (row L173, the owner's answer 776): a catalog record that can't be saved says why
 struct MacSourceExplorerView: View {
 
     // MARK: - Input
@@ -2069,7 +2070,7 @@ struct MacSourceExplorerView: View {
         panel.nameFieldStringValue = "\(result.naId).txt"
         panel.begin { response in
             guard response == .OK, let url = panel.url else { return }
-            try? naraExportText(result).write(to: url, atomically: true, encoding: .utf8)
+            ExportDestinationWriter.saveOrSayWhy(naraExportText(result), to: url)
         }
     }
 

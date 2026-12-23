@@ -165,6 +165,9 @@ import notify
 ///   1.8 — R5 (1.0 (1823)): ``testASecondVolumeFromRootSearchLoadsItsOwnStructure`` scrolls the
 ///          first volume's page to its Download Required placeholder, which the page's Editors'
 ///          Annotations (#1860), tags and top subjects (#1905) put below the fold on a 13-inch iPad
+///   1.9 — 2026-12-22 (L173, answer 799): a compilation open before there is an index says "Preparing
+///          your index…", where it said "Search Index Unavailable" of that and of an index that would
+///          not open
 //
 // Note: the XCUI APIs are main-actor isolated, so the class is `@MainActor` and overrides the ASYNC
 // `setUp`/`tearDown` (see the note at the head of `UIObstructionTests`).
@@ -226,9 +229,10 @@ final class BrowseNestedSectionTests: XCTestCase {
     private static let failureHeadline = "Could not load this section’s documents."
     private static let failureDetailFragment = "could not read this section"
 
-    /// The banner a compilation shows while its volume has no usable index.
+    /// The banner a compilation shows while its volume is not indexed, and the one it shows until the
+    /// app has its index.
     private static let indexRequiredLabel = "Index Required"
-    private static let indexUnavailableLabel = "Search Index Unavailable"
+    private static let preparingIndexLabel = "Preparing your index…"
 
     /// The title of the live progress a compilation shows while its volume is indexed from it.
     private static let indexingLabel = "Indexing Volume"
@@ -460,7 +464,7 @@ final class BrowseNestedSectionTests: XCTestCase {
                        "[\(idiom)] The chapter's load failed, with no seam asking it to.")
         XCTAssertFalse(
             app.staticTexts[Self.indexRequiredLabel].exists
-                || app.staticTexts[Self.indexUnavailableLabel].exists,
+                || app.staticTexts[Self.preparingIndexLabel].exists,
             "[\(idiom)] The chapter shows an index banner where the first level loaded its rows."
         )
         XCTAssertFalse(app.staticTexts[Self.indexingLabel].exists,
@@ -812,7 +816,7 @@ final class BrowseNestedSectionTests: XCTestCase {
     ///
     /// This is R-9's back-fill kick, `.onChange(of: vm.indexingPipeline == nil)`. Without a
     /// pipeline `isIndexed` answers `false`, so the keyed task declines and the banner reads
-    /// "Search Index Unavailable"; the task will not re-run afterwards, because `cacheKey` has not
+    /// "Preparing your index…"; the task will not re-run afterwards, because `cacheKey` has not
     /// changed. The assertion on the banner is what makes this test non-vacuous: it proves the
     /// pipeline really was missing when the level rendered.
     ///
@@ -824,7 +828,7 @@ final class BrowseNestedSectionTests: XCTestCase {
         navigateToSeededCompilation()
 
         XCTAssertTrue(
-            app.staticTexts[Self.indexUnavailableLabel].waitForExistence(timeout: 30),
+            app.staticTexts[Self.preparingIndexLabel].waitForExistence(timeout: 30),
             "The compilation opened with a pipeline already attached, though this test holds it "
                 + "back until the line below. So the hold did not take, this run never reached the "
                 + "state the back-fill kick exists for, and everything below it would pass whatever "
@@ -835,8 +839,8 @@ final class BrowseNestedSectionTests: XCTestCase {
         XCTAssertTrue(
             row(containing: Self.firstDocumentTitle).waitForExistence(timeout: 90),
             "The pipeline was back-filled while this compilation was on screen and its rows never "
-                + "arrived. 'Search Index Unavailable' still on screen: "
-                + "\(app.staticTexts[Self.indexUnavailableLabel].exists); spinner: "
+                + "arrived. '\(Self.preparingIndexLabel)' still on screen: "
+                + "\(app.staticTexts[Self.preparingIndexLabel].exists); spinner: "
                 + "\(app.staticTexts[Self.loadingLabel].exists)."
         )
     }
