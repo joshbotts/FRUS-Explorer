@@ -352,8 +352,8 @@ private struct StatusAndButtons: Layout {
     /// The least room between the status and the first button on one line.
     private let clearance: CGFloat = 28
 
-    /// A view's place in the row, and the room it was measured in. It's placed in that same room: put in the width it answered
-    /// with, a button whose words wrap clipped the first line of them, at the largest text size on an iPhone.
+    /// A view's place in the row, and the room it was measured in. It's placed in that same room, so that it's drawn as it was
+    /// measured: asked again in the width it answered with, a button whose words wrap can answer with a narrower one.
     private struct Place {
         let frame: CGRect
         let room: ProposedViewSize
