@@ -11,7 +11,7 @@ The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked supersede
 **In brief:**
 - **1.1.1 is the fixes, the Office's documents, and the owner's additions:** a notice in Browse of what each new version brings, the Office's documents first (decisions 848 and 849, L133); and, since 2026-12-16, a research rail that opens the three Series Maps and a week of Chronology (L147), and links for the documents a collection cites (L134) (decision 886). It also holds Wave 6, the re-index batch, which the owner took (answer 689, "Take Wave 6", at 20:01:05 UTC on 2026-12-18), with L158 to L160 after it (decisions 1109 to 1112). Rows L161 to L174 go in too, if the Office hasn't published by 2026-12-31 (decisions 1131, 1141, 1148 and 1155). So whatever has merged can go out at short notice when the Office publishes.
 - **55 of the 61 open issues have a row** (§1). Two were done, and are closed (decision 854). Three wait past 1.1.1, each with its reason, and one is the web edition's (§5, §6). Of the twelve filed from 2026-12-13 to 2026-12-16, ten have a row and two are the web edition's (decisions 885 to 887). Two of the web edition's, #2197 and #2273, closed with its #2311 on 2026-12-20. The ten filed on 2026-12-21 each have a row (§5).
-- **What needs a re-index comes last, as one batch** (Wave 6), which the owner took (answer 689). 1.1.1 ships with index version 81 if L171 lands, and 80 if it doesn't, so a reader's device indexes once either way.
+- **What needs a re-index comes last, as one batch** (Wave 6), which the owner took (answer 689). 1.1.1 ships with index version 81 (L171's), so a reader's device indexes once.
 - **The owner's five come first:**
   - the Person filter (#2210);
   - then the Mac's second look-up (#2211), an export's time (#2212), a zoomed figure's caption (#2213), and the windows that forget their places (#2214).
@@ -2640,6 +2640,16 @@ They are the planning session's, and the owner can change any of them.
 
 1484. **Within a day Chronology goes by volume, then number.** The number alone would mix the volumes. The statement names the dates' index where no volumes are chosen: left to choose, SQLite sorts the whole table for the longer order when the range is open at both ends, 1.3 s in place of 25 ms. A year takes 59 ms where it took 44, and a week 51 to 58 where it took 48.
 
+### R14's, 2026-12-23
+
+*All three are the owner's: answers 867, 868 and 872.*
+
+1485. **An early build of 1.1.1 goes to TestFlight as soon as L178 has merged** (answer 867, the owner's own instruction, at 18:12:51 UTC on 2026-12-23: "after L178 lands, let's bump the build to 1866 and submit a testflight release"). So R14 comes in two parts: the notes, the bump, its landing set and the archive card first, and the candidate's long checks and the device pass after the upload, on the same build. It settles the number too: build 1866, and version 1.1.1, since 1.1 is in the App Store and takes no more builds. The archives, the uploads and the tag stay the owner's (§8).
+
+1486. **Both TestFlight notes are used as drafted** (answer 868, "Yes, use them", at 18:36:30 UTC on 2026-12-23, the recommended choice, over changing something, and over hearing more first). All fixes are in one line, with two things to act on: *Save again any figure, table or cloud you cite*, and the NARA key that **Cancel** in Settings could replace, in 1.0 and 1.1. Told with it, and not objected to: the README says *Meaning search*; the app gets no new note for this build; and the owner saves a corpus of 15,000 documents on an iPhone, and sees it on another device, before the testers get the build.
+
+1487. **The build is made on this Mac's test runs, and doesn't wait for GitHub's app tests** (answer 872, "Yes, go ahead", at 20:33:35 UTC on 2026-12-23, the recommended choice, over waiting until GitHub completes a run, and over hearing more first). C last passed on `v2` on 2026-12-18, at `d47d940c`. Ten runs since died with their machine, the others never got one, and none named a fault in the app. So the unit target in R14's landing set, on the build's own commit, is the full run that stands for it.
+
 ---
 
 ## 1. The rows, in landing order
@@ -4994,6 +5004,7 @@ The three that join: *CFM Files* is printed alone in 380 documents of five volum
 - **For the owner's own pass before the release: save a corpus of 15,000 on an iPhone with iCloud on, and see it arrive on another device.** No simulator here is signed in to iCloud, so the save was measured and not made. To get 15,000: search *treaty* with the whole series downloaded, then **Save as Working Corpus…**
 - **Only a device can tell** how long 15,000 rows take on a real iPhone. The simulator runs on the Mac's processor and disk.
 - **For testers** (R14's note asks it, as its test 3): search for *treaty*. How soon do the first results come, and the rest? Then **Save as Working Corpus…**. Does it reach your other devices?
+- **Merged** as #2339, `d3a590db`, a squash onto `d8df1dfe` (#2338, L176's) at 23:23:11 UTC on 2026-12-23, by the orchestrator, from its head `e2e71b77`, whose tree, `cb48a3d00`, it keeps; auto-merge was off, and it closed no issue. A passed, and GitHub gave B no runner, so it merged on the Mac's landing set (the owner's answer 648). Recorded by R14, at its head.
 
 ### Beside the waves
 
@@ -5291,8 +5302,9 @@ Both manuals already tell a reader what an updated volume lacks until the app's 
 
 ### Made ready ahead
 
-**R14. The candidate, 1.1.1.** It starts when the last of L159 to L176 to land has merged, or when the owner says: it follows that row, not L144, since the owner took Wave 6 (answer 689) and the rows after the reset (decisions 1131, 1141, 1148 and 1155). Its archival files, with the two rules before them (906 and 1105), are L171's if it lands, and R14 then checks them. 1.1.1 ships with index version 81 if L171 lands, and 80 if it doesn't, so a reader's device indexes once either way; the notes and *What's New* say so, and how long the first launch's re-index takes.
-- **The version number is put to the owner then:** "probably" 1.1.1, in their words. The build takes the next free number, 1866 unless 1.1 needs one first.
+**R14. The candidate, 1.1.1.** It starts when the last of L159 to L176 to land has merged, or when the owner says: it follows that row, not L144, since the owner took Wave 6 (answer 689) and the rows after the reset (decisions 1131, 1141, 1148 and 1155). Its archival files, with the two rules before them (906 and 1105), are L171's if it lands, and R14 then checks them. 1.1.1 ships with index version 81 (L171's), so a reader's device indexes once; the notes and *What's New* say so, and how long the first launch's re-index takes.
+- **It comes in two parts** (decision 1485): the TestFlight build, whose record is at the end of this row, and then what's below that the record doesn't cover.
+- **The version number is put to the owner then:** "probably" 1.1.1, in their words. **It's 1.1.1** (decision 1485). The build takes the next free number, 1866 unless 1.1 needs one first.
 - **The bump,** by `CLAUDE.md`'s list: the build and version, the README and its mirror, both TestFlight notes (what changed since 1.1, with the fixes in one line), the debug symbols and the CloudKit schema's stamp.
 - **First, the rule that leaves the Office's notices for documents not yet released out of About the Series' source notes,** unless R15 or an earlier row has written it (decision 906, the owner's answer 581). `SourceProvenanceIndexGenerator` counts each as a note that cites nothing: 696 when L128 counted them, 397 in `frus1981-88v16` and 299 in `frus1977-80v27`, all under *Other / Unclassified*. A small rule with its test, in a commit of its own. The fifth file below is made with it, and R14 measures what it moves in the chart, its texts and its pictures.
 - **Then the five archival files, unless R15 has made them** (decisions 904 and 906, the owner's answers 572 and 581). About 22 minutes of the lock, with no keyed harvest and no index version. The tools already read a note's class by its volume's year (decision 905, which the owner kept), so the step runs them, once the external file's validator reads the schedules the app's index reads (decision 1105, the first bullet below). L128 made them on 2026-12-13 from the corpus the app ships, and the figures here are that run's, before the rule above.
@@ -5311,6 +5323,24 @@ Both manuals already tell a reader what an updated volume lacks until the app's 
 - **Screens** are retaken only where a row changed one that the store or the website shows. The website's Quick Starts load them from `v2`, so a retaken one shows there from its merge.
 - **Then `v2` is frozen,** as it was for 1.1. It takes what the checks send back, the Office's documents, and records. The next version's rows are developed on their branches.
 - **Whether it then waits for the Office** is the owner's decision (851). The orchestrator asks once the candidate is checked, and says what readers go without meanwhile, the Person filter above all, and what the Office's files and its pace suggest of its next publication. If 1.1.1 goes first, the Office's documents are the next version's.
+
+**R14's record, its first part: 1.1.1 (1866) for TestFlight, 2026-12-23.** The owner asked for an early build on the day the last rows landed (decision 1485). Built on `claude/r14-testflight-1866-5baed9`, in its own session and in the worktree `l172-partial-results-82eba5`, on L178's tested code, `6be18974`. It changes seven files: no app code, no test, no bundled file, no index version, no CloudKit change. The second part, below, follows the upload.
+
+- **The bump:** build 1865 to 1866 and version 1.1 to 1.1.1, in `project.yml`'s three targets and `project.pbxproj`'s nine settings, without `xcodegen`. The README's line and its mirror say so, with a bullet in the Amendment Log. Both call the search by meaning *Meaning search*, where they said *natural-language search*. A script made the seven changes (`~/Library/Caches/FRUS-Explorer/r14/bump/bump.py`). It writes nothing unless every line stands where it expects it, and was tried on copies of `7f575e62` and `de3519d9` first.
+- **Both TestFlight notes are new,** on what changed since 1.1 (1865): 3,989 characters for iPhone and iPad, and 3,993 for the Mac, by Python's `len()`. They come from an inventory of every pull request since (`R14-inventory.md`, in the notes folder), which says where each row stands in them, and what was left out and why. All fixes are in one line, with two things that a tester should act on (decision 1486).
+- **Written before the last four rows had landed, and checked again after.** Each label the notes quote was looked up in L178's branch once it held L175's, L170's and L176's code, and each is there. No line had to change for any of the four.
+- **The re-index:** once, from 1.1 or any earlier build, since the index goes from version 78 to 81. The notes say about 13 minutes on a recent iPhone or iPad, and several on a Mac. Those are L143's times, at version 78's work: 11 min 38 s to 13 min 38 s on three devices. No device has been timed at 81. On this Mac the index tool took 192, 244 and 228 seconds at 79, 80 and 81, so no growth shows, and the notes' first test asks for the time.
+- **What an archive needs,** checked in this row's worktree, where the build can be archived:
+    - **The iCloud schema:** Production was read live at 18:25:42 UTC on 2026-12-23. It holds all 289 identifiers that the build needs, of the 293 in the inventory, which are 1.1's. None waits for a deploy, so none is owed.
+    - **The debug symbols:** llama.cpp is still `a0e6dc7`, as in 1865. All three slices match `Vendor/llama.xcframework`, and nothing was downloaded.
+- **The archival files are L171's,** made on 2026-12-22 at index version 81, with both rules before them (decisions 906 and 1105). L176 made `source-provenance-index.json` again. The Office's `master` still stands at `e971439b`, read at 23:23 UTC on 2026-12-23. So this build owes none of what the row's second and third bullets describe.
+- **The app's own note for 1.1.1 stays as it is:** one, on the Person filter, which a reader who updates sees in Browse. R15 adds the Office's.
+- **The landing set,** at `710c78c9` (tree `7695fb80`), on L178's `6be18974`, 23:06 to 23:38 UTC on 2026-12-23, in one `Scripts/heavy.sh` call and from an empty build folder: `swift test`, 6,654 tests in 785 suites, none failed, and no proof rewritten; the unit target on the iPhone 17 under iOS 27.0, 10,556 tests in 1,341 suites, of which 10,539 passed and 17 skipped, as before; `build-for-testing` and the Mac build, with the two known warnings and no other; and hygiene, 7 of 7. No retry was needed. The iPhone and iPad app, its widgets and the Mac app each read 1.1.1 (1866). After it only `Planning/` changed.
+- **It stands for GitHub's app tests** (decision 1487). C last passed on `v2` on 2026-12-18.
+- **What no device has shown yet,** and the notes ask testers to try: how long the re-index takes at version 81; a list of 15,000, and a corpus of 15,000 through iCloud (L178); a range's word cloud on an iPhone (L172); the Mac's saves in the app's own sandbox (L173); and one touch for one link on a real iPhone (L174, L175). The build itself has run only in a simulator, under the unit tests.
+- **Left as they are:** the proofs and some suites give the exports' version as 1.1, a fixed value of their own. `Docs/Support.md`, the quick starts and the website say 1.1 (1865), which is what readers have until the release.
+- **Owed after the merge:** the archive card (`R14-archive-card.md`, in the notes folder), with both of an archive's checks run again; this worktree held at the merge until the owner has uploaded both builds; the tag `build-59`, on the owner's word; and the memory hub's record.
+- **Then the second part, on the orchestrator's word and on this same build:** the unit target under iOS 27.2, every UI suite on its devices, the owner's device pass, and the screens the rows made stale, with both store composes.
 
 ### When the Office publishes
 
@@ -5642,7 +5672,7 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 - **As rows reach them:** the sentences and choices in §1's fourth column, one at a time, each read with real values.
 - **On or after January 1, 2027, whichever version is out:** the promotional text on both version pages, and Home's paste. First a session changes "165 years" to "166 years" in the repository's copies: Home's headline and lead, and the listing (answer 512). The app doesn't say it.
 - **Once 1.1.1 is done and checked, if the Office hasn't published:** whether it waits (decision 851).
-- **For 1.1.1:** the version number; TestFlight's archives, uploads and tags; the device pass; the map's region names; the shard push; App Store Connect; and the Privacy Policy pasted again, once L174 lands (decision 1164).
+- **For 1.1.1:** the version number (1.1.1, decision 1485); TestFlight's archives, uploads and tags; the device pass; the map's region names; the shard push; App Store Connect; and the Privacy Policy pasted again, once L174 lands (decision 1164).
 - **For after 1.1.1:** the iCloud schema deploy that a collection's own numbers need (decision 1156, answer 764).
 - **After 1.1.1 is out:** reading, changing and filing the note to the Office of the Historian, `OH-Note-2026-12-22.md` (L177). Its Part B has the five things to decide, and the command that says what still stands that day.
 - **Keep until R14 has used it:** `~/Library/Caches/FRUS-Explorer/r11/`.
