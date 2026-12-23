@@ -823,9 +823,22 @@ final class SearchFirstPageScreenTests: XCTestCase {
     private var searching: XCUIElement { app.staticTexts["Searching…"].firstMatch }
     private var count: XCUIElement { app.staticTexts["30 results"].firstMatch }
 
-    /// The rows on screen: each one's title, and where its top is.
+    /// The rows in sight, whole: each one's label, and where its top is.
+    ///
+    /// Read from one snapshot of the screen. Asked for one by one, a dozen rows take seconds of the hold. And only those in
+    /// sight, since a list makes a few rows more than it shows, and not always as many.
     private func rowTops() -> [String: CGFloat] {
-        Dictionary(screen.rows.allElementsBoundByIndex.map { ($0.label, $0.frame.minY) }, uniquingKeysWith: { first, _ in first })
+        guard let whole = try? app.snapshot() else { return [:] }
+        var tops: [String: CGFloat] = [:]
+        var stack = [whole]
+        while let element = stack.popLast() {
+            if element.elementType == .button, element.label.contains(BulkActionsScreen.titlePrefix),
+               whole.frame.contains(element.frame) {
+                tops[element.label] = element.frame.minY
+            }
+            stack.append(contentsOf: element.children)
+        }
+        return tops
     }
 
     /// Requires every row that was on screen to be where it was.
