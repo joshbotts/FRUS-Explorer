@@ -88,7 +88,8 @@ struct ArchivalExportRequest: Identifiable, Equatable {
 ///          second one
 ///   2.7 — 2026-12-23 (row L176, the owner's answer 834): a saved ranking says what its own count is, and not what all three
 ///          are; whose source notes name what it ranks, and what its rows leave out of them; and each table is grouped by
-///          what a row is
+///          what a row is. `network` takes the graph itself, for how strong a link it needed; a table of unprinted material
+///          counts the volumes it can draw from; and a timeline's rows are eras, each volume in one by the years in its title
 public enum ArchivalAnalyticsExport {
 
     /// What a whole-series export covers, and when its data was counted: the ranking's, the network's, the flows' and
@@ -543,7 +544,7 @@ public enum ArchivalAnalyticsExport {
                 localized: "archival.export.title.timeline %@",
                 defaultValue: "%@ — cited over time"), collectionName),
             axisLabel: String(localized: "archival.export.axis.timeline",
-                              defaultValue: "Citing volumes by coverage era"),
+                              defaultValue: "Era"),
             scopeLabel: collectionName,
             // Unread: the corpus statement replaces the caveat that printed it (row L118).
             indexedVolumeCount: 0,
@@ -556,7 +557,7 @@ public enum ArchivalAnalyticsExport {
                 baseCaveat,
                 String(
                     localized: "archival.export.caveat.timeline.v3",
-                    defaultValue: "What a bar counts: the volumes in one coverage era whose front matter or document source notes name this collection. It counts volumes, not documents, so a volume citing it once counts the same as a volume built on it. The eras run contiguously from the first era that cites it to the last, so an interior gap is a real gap. From 1955 on, the buckets are FRUS’s own subseries rather than decades, because a decade axis splits a published subseries across two bars. Earlier years are grouped: by decade before 1941, then 1941–1947, 1948–1950, and 1951–1954."),
+                    defaultValue: "What each row counts: the volumes of one era whose front matter or source notes name this collection. Each volume is in one era, by the years in its title. It counts volumes, not documents, so a volume citing it once counts the same as a volume built on it. Every era from the first that cites it to the last has a row, so an empty one means that no volume of that era cites it. From 1955 on, the eras are FRUS’s own subseries. Earlier years are grouped: by decade before 1941, then 1941–1947, 1948–1950, and 1951–1954."),
             ])
     }
 

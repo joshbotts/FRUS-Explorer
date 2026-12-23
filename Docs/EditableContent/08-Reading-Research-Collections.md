@@ -3509,7 +3509,7 @@ Scope: the %1$@ whose middle year falls in %2$@. *(%1$@ is the volumes with thei
 
 *When the ranking counts documents, or ranks classes. It joins the end below with “, and”.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.scopeCaveat | lines: 343–345 | keys: archival.export.caveat.scope.notes.one %@, archival.export.caveat.scope.notes.many %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.scopeCaveat | lines: 344–346 | keys: archival.export.caveat.scope.notes.one %@, archival.export.caveat.scope.notes.many %@ -->
 
 **One:** Its source notes name %@
 
@@ -3543,7 +3543,7 @@ Scope: the %1$@ whose middle year falls in %2$@. *(%1$@ is the volumes with thei
 
 #### How many of them the table has
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.scopeCaveat | lines: 372–372 | key: archival.export.caveat.scope.has.documents %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.scopeCaveat | lines: 373–373 | key: archival.export.caveat.scope.has.documents %@ -->
 
 this table has the %@ with the most documents
 
@@ -3551,7 +3551,7 @@ this table has the %@ with the most documents
 
 #### The same, by volumes
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.scopeCaveat | lines: 374–374 | key: archival.export.caveat.scope.has.volumes %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.scopeCaveat | lines: 375–375 | key: archival.export.caveat.scope.has.volumes %@ -->
 
 this table has the %@ that the most volumes name
 
@@ -3559,7 +3559,7 @@ this table has the %@ that the most volumes name
 
 #### The same, by unprinted pointers
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.scopeCaveat | lines: 376–376 | key: archival.export.caveat.scope.has.pointers %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.scopeCaveat | lines: 377–377 | key: archival.export.caveat.scope.has.pointers %@ -->
 
 this table has the %@ cited most
 
@@ -3567,7 +3567,7 @@ this table has the %@ cited most
 
 #### When it has every one
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.scopeCaveat | lines: 368–368 | key: archival.export.caveat.scope.has.all -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.scopeCaveat | lines: 369–369 | key: archival.export.caveat.scope.has.all -->
 
 this table has them all *(“this table has it” when there is only one.)*
 
@@ -3619,13 +3619,13 @@ The figure covers the %1$@ whose middle year falls in %2$@. *(The same sentence 
 
 <!-- END SOURCE: archival.plate.ranking.covers %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 440–440 | key: archival.plate.unit.collection -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 441–441 | key: archival.plate.unit.collection -->
 
 collection *(Joins the three length sentences below after “its”, under the named collections.)*
 
 <!-- END SOURCE: archival.plate.unit.collection -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 441–441 | key: archival.plate.unit.class -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 442–442 | key: archival.plate.unit.class -->
 
 central-file class *(The same, under the central-file classes.)*
 
@@ -3691,7 +3691,7 @@ This figure only counts the volumes in “%@”. *(A paragraph of its own under 
 
 <!-- END SOURCE: archival.plate.ranking.scope %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 486–486 | key: archival.plate.coloring.custodian -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 487–487 | key: archival.plate.coloring.custodian -->
 
 Colored by custodian *(The facts line's color fragment, under the named collections.)*
 
@@ -3721,7 +3721,7 @@ Scope: the whole published series, not this device’s library. Each bar counts 
 
 <!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 558–559 | key: archival.export.caveat.timeline.v3 -->
 
-What a bar counts: the volumes in one coverage era whose front matter or document source notes name this collection. It counts volumes, not documents, so a volume citing it once counts the same as a volume built on it. The eras run contiguously from the first era that cites it to the last, so an interior gap is a real gap. From 1955 on, the buckets are FRUS’s own subseries rather than decades, because a decade axis splits a published subseries across two bars. Earlier years are grouped: by decade before 1941, then 1941–1947, 1948–1950, and 1951–1954.
+What each row counts: the volumes of one era whose front matter or source notes name this collection. Each volume is in one era, by the years in its title. It counts volumes, not documents, so a volume citing it once counts the same as a volume built on it. Every era from the first that cites it to the last has a row, so an empty one means that no volume of that era cites it. From 1955 on, the eras are FRUS’s own subseries. Earlier years are grouped: by decade before 1941, then 1941–1947, 1948–1950, and 1951–1954.
 
 <!-- END SOURCE: archival.export.caveat.timeline.v3 -->
 
@@ -5235,7 +5235,7 @@ Scope: only the volumes in “%@” are counted, and all of them are, whether or
 <!-- END SOURCE: archival.export.caveat.notes.account.one %@ %@/.many %@ %@ -->
 
 #### And what the rest name
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.sourceNotesCaveat | lines: 412–412 | key: archival.export.caveat.notes.rest %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.sourceNotesCaveat | lines: 413–413 | key: archival.export.caveat.notes.rest %@ -->
 
 The rest name %@. *(%@ lists what does: “the Central Files left out above” where they are, “a collection further down the ranking” where the table has the first twelve, “a central-file class”, and “nothing FRUS Explorer recognizes”. For a ranking of classes it says “a central-file class further down the ranking” and “a collection”.)*
 

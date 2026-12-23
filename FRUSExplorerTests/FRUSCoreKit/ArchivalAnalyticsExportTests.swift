@@ -116,6 +116,24 @@ struct ArchivalAnalyticsExportTests {
         #expect(caveats(.betweenPrinted, sameUnit: 0)[0].hasPrefix("Read this first: of these references, 95.3% are footnotes."))
     }
 
+    // MARK: - What a table is grouped by
+
+    /// "Grouped by" gave a table's order, "Ranked by documents, 1948–1960 volumes", where the line asks what a row is (row
+    /// L176, the owner's answer 834). A CSV prints it; the views' own are in `ExportProofAppStrings`.
+    @Test("Each archival table is grouped by what its rows are, and a timeline says which era a volume is in")
+    func tablesAreGroupedByTheirRows() {
+        func ranking(_ lens: ArchivalUnitLens) -> String {
+            ArchivalAnalyticsExport.ranking(band: ArchivalEraBand.all[1], lens: lens, weight: .documents, hiddenUmbrella: nil,
+                                            unitsReached: 10, bandVolumeCount: 122).axisLabel
+        }
+        #expect(ranking(.namedCollections) == "Collection" && ranking(.centralFileClasses) == "Central-file class")
+        #expect(ArchivalAnalyticsExport.network(.byCounts(drawn: 2, partners: 40)).axisLabel == "Collection")
+        let timeline = ArchivalAnalyticsExport.collectionTimeline(collectionName: "Whitman File")
+        #expect(timeline.axisLabel == "Era")
+        #expect(timeline.extraCaveats.last?.contains("Each volume is in one era, by the years in its title.") == true)
+        #expect(timeline.extraCaveats.last?.contains("so an empty one means that no volume of that era cites it.") == true)
+    }
+
     // MARK: - No figure claims a dating rule it never applied
 
     @Test("Not one archival export claims to have placed documents on a timeline")
