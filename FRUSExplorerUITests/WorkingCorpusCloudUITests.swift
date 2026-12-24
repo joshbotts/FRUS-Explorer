@@ -265,6 +265,8 @@ final class WorkingCorpusCloudUITests: XCTestCase {
 ///   1.4 — 2026-12-03 (L95): the map's segment is *Meaning*, the owner's word in the EditableContent review
 ///   1.3 — 2026-12-03 (L93): the window is opened as *Series Maps*, and its map's segment is *Language*
 ///   1.5 — 2026-12-04 (L100): the graph's step on an iPhone too, a map chosen through `SeriesMapsPicker`
+///   1.6 — 2026-12-24 (R14): the menu's two items are tapped at the middle of their own frames, since XCTest found no
+///          point on *Tag* three times over
 @MainActor
 final class SemanticMapReaderSetScopeTests: XCTestCase {
 
@@ -338,10 +340,12 @@ final class SemanticMapReaderSetScopeTests: XCTestCase {
         menu.tap()
         let tags = app.buttons["Tag"].firstMatch
         XCTAssertTrue(tags.waitForExistence(timeout: 10), "Your Research has no Tag. Buttons on screen: \(buttonLabels())")
-        tags.tap()
+        // By its frame: XCTest can find no point on an open menu's item under iOS 27. On R11's iPhone it was refused twice
+        // and then given, and on R14's refused three times, which is all it tries.
+        tags.tapAtItsMiddle()
         let tag = app.buttons[Self.tagName].firstMatch
         XCTAssertTrue(tag.waitForExistence(timeout: 10), "Tag does not list the seeded tag. Buttons: \(buttonLabels())")
-        tag.tap()
+        tag.tapAtItsMiddle()
 
         // L80: the tag's three documents are framed, a third of the whole map's half-extent or less.
         let framed = try XCTUnwrap(settledCamera(mapCamera, below: Self.wholeExtent / 3),

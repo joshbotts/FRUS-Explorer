@@ -95,6 +95,8 @@ import XCTest
 ///         at one end of the switcher's list
 ///   1.9 — L166 (#2320): launches with the Research rail open, which the rail cases open their tools from, where it
 ///         took the setting an earlier suite left stored
+///   1.10 — R14: closes the guide that opens while the volume is indexed for the first time, over Browse, where the
+///         first case on a new simulator tapped behind it
 @MainActor
 final class AuxWindowCloseTests: XCTestCase {
 
@@ -446,6 +448,8 @@ final class AuxWindowCloseTests: XCTestCase {
             app.launchArguments += ["-frus.filterDownloadedOnly", "YES"]
         }
         app.launch()
+        // The first launch on a new simulator indexes the volume, and the guide that opens meanwhile covers Browse.
+        if withFixture { ChronologyRangeFixture.closeTheIndexingGuideIfItOpens(in: app) }
     }
 
     /// The Browse tab items in the tree, a backgrounded main window's included — which is what makes

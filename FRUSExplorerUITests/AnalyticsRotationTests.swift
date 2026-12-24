@@ -54,6 +54,8 @@ import UIKit
 ///          announced `chart.bar.xaxis`; it now announces "Analysis Tools".
 ///   1.3 — L142 (#2251): the Trends field's case chooses Trends, which an iPad offers in a submenu,
 ///          and its skip names the fields and buttons on screen
+///   1.4 — R14: the banner's case swipes to Settings' Projects row, which an iPhone with no iCloud account
+///          now has below its edge
 @MainActor
 final class AnalyticsRotationTests: XCTestCase {
     /// Resolves tab destinations across every representation, including the floating iPad bar when
@@ -279,8 +281,11 @@ final class AnalyticsRotationTests: XCTestCase {
                       "Could not open the Settings tab, so the project's research question "
                       + "cannot be staged.")
 
+        // The row is below the edge of an iPhone with no iCloud account, whose status takes ten lines at the top (L174), and
+        // the list makes no row it hasn't shown: swiped to, where it was only waited for (R14, 2026-12-24).
         let projects = app.buttons["Projects"].firstMatch
-        guard projects.waitForExistence(timeout: 10) else { throw XCTSkip("Projects pane not found") }
+        for _ in 0..<4 where !projects.waitForExistence(timeout: 3) { app.swipeUp() }
+        guard projects.waitForExistence(timeout: 3) else { throw XCTSkip("Projects pane not found") }
         projects.tap()
 
         // Reuse the fixture project if this launch already created it.
