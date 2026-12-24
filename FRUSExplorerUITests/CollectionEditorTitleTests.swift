@@ -579,15 +579,19 @@ final class CollectionEditorTitleTests: XCTestCase {
     /// last section, below the fold on every device. Each drag runs down the settings' leading edge, under their own
     /// navigation bar, so on the sheet route it scrolls the sheet's list and never touches the dimmed window around the
     /// sheet, where a touch closes it.
-    private func revealInSettings(_ identifier: String, what: String) -> XCUIElement {
+    ///
+    /// A step's row is near the top, so `isNearTheTop` looks there first. XCUITest scrolls a field to the top of the screen by
+    /// itself where the keyboard is over it, and that can leave the row above the screen (R14).
+    private func revealInSettings(_ identifier: String, what: String, isNearTheTop: Bool = false) -> XCUIElement {
         let target = element(identifier)
         let bar = app.navigationBars[Self.settingsTitle]
         let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
         var drags = 0
         while !(target.exists && target.isHittable) && drags < 10 {
             let x = bar.frame.minX + 24
-            let start = origin.withOffset(CGVector(dx: x, dy: bar.frame.maxY + 360))
-            let end = origin.withOffset(CGVector(dx: x, dy: bar.frame.maxY + 40))
+            let low = origin.withOffset(CGVector(dx: x, dy: bar.frame.maxY + 360))
+            let high = origin.withOffset(CGVector(dx: x, dy: bar.frame.maxY + 40))
+            let (start, end) = isNearTheTop ? (high, low) : (low, high)
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0.3)
             drags += 1
         }
@@ -612,7 +616,7 @@ final class CollectionEditorTitleTests: XCTestCase {
 
     /// Opens step 2, *Apparatus*, from its row in Collection settings (L44), where the three export switches are.
     private func openApparatusStep() {
-        let row = revealInSettings("collection.settings.apparatus.row", what: "the Apparatus row")
+        let row = revealInSettings("collection.settings.apparatus.row", what: "the Apparatus row", isNearTheTop: true)
         row.tap()
         XCTAssertTrue(app.navigationBars["Apparatus"].waitForExistence(timeout: Self.patience),
                       "The Apparatus row opened no step. Bars: \(barTitles())")
