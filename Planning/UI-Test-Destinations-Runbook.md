@@ -2674,6 +2674,14 @@ corpora (`FRUS_UI_TEST_SEED_CORPUS=2`, `UITestCorpusSeeder`): L65's, the browse 
 (`FRUS_UI_TEST_SEED_VOLUME=frus1961-63v06`) with `frus-uitest-absent/d1`, which no device holds, and a second over the
 fixture's `d2`, `d3` and `n1`. Combined they hold five documents, each once, four of them indexed here, so the new corpus's
 sentence reads *4 of 5 documents indexed on this device*, which neither source reads.
+- **Documents chosen on a corpus's own page** (`testChooseDocumentsOnACorpussPage`, R14, the owner's answer 882). It opens
+  the first corpus from Browse, and reads the bar's count after each step: *Select*, a touch at the far end of One's row, one
+  on Three, a second on One, *Choose All* in the fixture's volume, *Choose None*. It chooses One and Three again and takes
+  Actions ▸ *Save the Chosen as a Corpus…*, whose question counts *2 of 2 documents indexed on this device*. The save ends
+  the choosing, so a touch at the far end of One's row then opens its document. R14 put each row of that page in a container
+  of its own, and this guards what a reader touches: it passed on the code before (`1577d756`, the iPhone 17 under iOS 27.0,
+  64 s) as it does after (59 s; iPad Pro 13-inch (M5) under 27.2, 77 s), from 02:13 to 02:19 UTC on 2026-12-24. The test that
+  failed before is `LongListsInBrowseTests` in the unit target, which counts the rows the page builds.
 - **Waiting for the index.** Each test first opens Settings ▸ Working Corpora and waits for the first corpus's row to read
   *3 of 4*, as L65's suite does: the question's coverage line reads the index.
 - **Select may be in More.** *Select* is a toolbar button, and Browse's bar holds Browse's own three items beside it; the
