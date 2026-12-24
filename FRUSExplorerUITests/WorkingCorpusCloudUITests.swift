@@ -37,6 +37,7 @@ import XCTest
 ///
 /// Version history:
 ///   1.0 — 2026-11-29 (L65): initial implementation
+///   1.1 — R14: waits for the cloud as long as the app may, 120 s, since a simulator just erased has no word analyzer yet
 @MainActor
 final class WorkingCorpusCloudUITests: XCTestCase {
 
@@ -46,6 +47,9 @@ final class WorkingCorpusCloudUITests: XCTestCase {
     private static let coverage = "3 of 4 documents indexed on this device"
     /// Long, because a wait that is met returns at once and this Mac is not always quiet.
     private static let patience: TimeInterval = 30
+    /// What a cloud may take to show. The app gives Apple's word analyzer three tries of 30 s
+    /// (`NaturalLanguageReadiness.assetWaitBudget`), and on a simulator erased a few minutes before it answers none (R14).
+    private static let cloudPatience: TimeInterval = 120
 
     private var app: XCUIApplication!
     private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
@@ -194,7 +198,7 @@ final class WorkingCorpusCloudUITests: XCTestCase {
     /// The cloud is the corpus's: its header names the corpus and says how much of it is indexed here.
     private func requireTheCorpusCloud(file: StaticString = #filePath, line: UInt = #line) throws {
         let coverage = app.staticTexts["wordcloud.header.coverage"].firstMatch
-        XCTAssertTrue(coverage.waitForExistence(timeout: Self.patience), """
+        XCTAssertTrue(coverage.waitForExistence(timeout: Self.cloudPatience), """
             No word cloud with a coverage line opened. Texts on screen: \(texts())
             """, file: file, line: line)
         keepScreenshot(named: "The corpus's word cloud")

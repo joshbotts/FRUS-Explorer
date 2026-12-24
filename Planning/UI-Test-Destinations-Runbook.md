@@ -2174,7 +2174,8 @@ reported eight runs without a refusal that had held thirteen. So count the lines
   a suite that starts on Browse closes it first (`ChronologyRangeFixture.closeTheIndexingGuideIfItOpens`).
 - **No word analyzer.** Apple's analyzer answers none of the app's three requests for the first minutes, and a word cloud
   waits for all three, 30 s each (`NaturalLanguageReadiness.assetWaitBudget`, #1539). Its title came 58 or 59 s after the tap
-  in three runs of three, so a test that asks for one waits 120 s.
+  in three runs of three. So a test that asks for a cloud waits 120 s, as `ChronologyRangeHandOffTests` and
+  `WorkingCorpusCloudUITests` do. The app's log says it as `com.apple.linguisticdata` refused, `MobileAssetError` 6582.
 - **A window from before.** That one is the harness's: a simulator shut down just after a suite had closed a window came
   back with the window open, and the next suite found no tab bar. Erase it, or give it a few seconds before the shutdown.
 
