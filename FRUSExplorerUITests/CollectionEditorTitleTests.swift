@@ -4513,6 +4513,8 @@ final class CollectionHeadnoteWriterChipTests: XCTestCase {
 ///   1.0 — L83: initial implementation
 ///   1.1 — L94: `testEditAndWriteYourOwnPutTheCaretInTheEditor` and `testRegenerateAsksBeforeReplacingYourHeadnote`;
 ///          the launch and the reveal are `openTheCardOnD1()`, which the three share
+///   1.2 — R14: the summary's words are looked for in the card, not in the whole app: the document's *AI summary* row,
+///          scrolled out of sight above it, still holds them
 @MainActor
 final class CollectionHeadnoteWriteYourOwnTests: XCTestCase {
 
@@ -4576,7 +4578,11 @@ final class CollectionHeadnoteWriteYourOwnTests: XCTestCase {
             The headnote written from a blank start is not captioned as the compiler's: the chip reads \
             "\(chip.exists ? chip.label : "nothing")"
             """)
-        XCTAssertFalse(app.staticTexts[Self.seededSummary].exists, "The card still shows the summary")
+        // The card's own cell: the document's *AI summary* row, higher in the sheet, still shows the summary, as it should,
+        // and the list can hold that row in the tree while it's scrolled out of sight.
+        let card = app.cells.containing(.any, identifier: "collection.inspector.headnote.writer").firstMatch
+        XCTAssertTrue(card.staticTexts[Self.ownHeadnote].exists, "The cell read for the card doesn't hold the headnote saved")
+        XCTAssertFalse(card.staticTexts[Self.seededSummary].exists, "The card still shows the summary")
     }
 
     /// L94 (D4 of the owner's Mac sitting of 2026-12-03): **Edit** and **Write Your Own** open the card's editor with
