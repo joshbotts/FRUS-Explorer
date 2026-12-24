@@ -9446,6 +9446,215 @@ struct LongCollectionEditorTests {
     }
 }
 
+// MARK: - CollectionContentsRowsTests (R14)
+
+/// The Contents list of the Mac's Collections window builds the rows it shows, and a row is chosen by its id (R14, the
+/// owner's answer 887).
+///
+/// The Mac's pane is compiled for the Mac alone, where no test target runs. Its rows are ``CollectionContentsRows``, hosted
+/// here in a list with a selection, as the pane's has, between the sort's line and a smart collection's entries from before
+/// its link. The first test counts rows and times nothing, as `LongCollectionEditorTests` does.
+///
+/// **What counting here can't see.** The Mac's list builds a row to read its `.tag`, and an iPhone's or iPad's doesn't, so a
+/// tag put back would pass the count. The last test reads the source for one.
+///
+/// Version history:
+///   1.0 — R14: initial implementation
+@Suite("The Mac's Contents list builds the rows it shows, and each is chosen by its id (answer 887)", .serialized)
+@MainActor
+struct CollectionContentsRowsTests {
+
+    /// What the hosted list draws from: a number that makes it draw again, and what is chosen.
+    @MainActor
+    @Observable
+    final class Board {
+        /// Changed to have the list drawn again.
+        var draws = 0
+        /// The chosen row's id.
+        var chosen: UUID?
+        /// How many rows have been built.
+        @ObservationIgnored var built = 0
+    }
+
+    /// A list as the Mac's pane composes it: the sort's line, the rows, and a smart collection's entries from before its
+    /// link.
+    private struct PaneList: View {
+        @Bindable var board: Board
+        let rows: [CollectionOutline.VisibleRow]
+        var sort: CollectionDateSort?
+        var fromBeforeLink: [CollectionEntry] = []
+
+        var body: some View {
+            VStack {
+                Text(verbatim: "Drawn \(board.draws) times")
+                List(selection: $board.chosen) {
+                    if let sort { CollectionDateSortLine(sort: sort) {} }
+                    CollectionContentsRows(rows: rows) { _, _ in } row: { shown in
+                        outlineRow(shown, draws: board.draws)
+                    }
+                    if !fromBeforeLink.isEmpty {
+                        SmartCollectionEntriesFromBeforeLink(entries: fromBeforeLink, documentHeaders: [:], onRemove: {},
+                                                             headingIsRow: true)
+                    }
+                }
+                .listStyle(.inset)
+            }
+        }
+
+        /// A row that is a choice between kinds of view, as `outlineRow` is in both editors, and is counted as it's built.
+        @ViewBuilder
+        private func outlineRow(_ shown: CollectionOutline.VisibleRow, draws: Int) -> some View {
+            let _ = (board.built += 1)
+            switch shown.index % 10 {
+            case 0: Text(verbatim: "Heading \(shown.index)").font(.headline)
+            case 9: Label { Text(verbatim: "Note \(shown.index)") } icon: { Image(systemName: "note.text") }
+            default:
+                VStack(alignment: .leading) {
+                    Text(verbatim: "Document \(shown.index)")
+                    Text(verbatim: "Drawn \(draws) times").font(.caption)
+                }
+            }
+        }
+    }
+
+    /// The list in a window of the test host's scene.
+    @MainActor
+    private final class Host {
+        private let window: UIWindow
+
+        init(_ list: PaneList) throws {
+            let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                     "The test host has no window scene to host the list in")
+            window = UIWindow(windowScene: scene)
+            window.rootViewController = UIHostingController(rootView: list)
+            window.isHidden = false
+            window.layoutIfNeeded()
+        }
+
+        /// UIKit's list under SwiftUI's.
+        var list: UICollectionView? { Self.first(UICollectionView.self, in: window) }
+
+        private static func first<Found: UIView>(_ type: Found.Type, in view: UIView) -> Found? {
+            if let found = view as? Found { return found }
+            for subview in view.subviews { if let found = first(type, in: subview) { return found } }
+            return nil
+        }
+
+        /// Whether a tap may choose the row at `place`, which is what SwiftUI answers UIKit; and the tap, if it may.
+        func tap(_ place: IndexPath) -> Bool {
+            guard let list, list.delegate?.collectionView?(list, shouldSelectItemAt: place) ?? true else { return false }
+            list.selectItem(at: place, animated: false, scrollPosition: [])
+            list.delegate?.collectionView?(list, didSelectItemAt: place)
+            return true
+        }
+
+        func close() { window.isHidden = true; window.rootViewController = nil }
+    }
+
+    /// Waits until `condition` holds, or 30 s, and reports whether it does.
+    private static func settle(until condition: () -> Bool) async -> Bool {
+        let clock = ContinuousClock(), deadline = clock.now.advanced(by: .seconds(30))
+        while !condition(), clock.now < deadline { try? await Task.sleep(for: .milliseconds(10)) }
+        return condition()
+    }
+
+    /// The rows built by the time half a second goes by with none.
+    private static func rowsBuilt(on board: Board) async throws -> Int {
+        var built = -1
+        while built != board.built { built = board.built; try await Task.sleep(for: .milliseconds(500)) }
+        return built
+    }
+
+    /// The visible rows of a collection of `count` entries.
+    private static func rows(_ count: Int) -> [CollectionOutline.VisibleRow] {
+        (0..<count).map { CollectionOutline.VisibleRow(index: $0, depth: 0, id: UUID()) }
+    }
+
+    @Test("A list of 400 entries opens, and draws again, without building a row for each")
+    func aLongListBuildsTheRowsItShows() async throws {
+        let board = Board(), rows = Self.rows(400)
+        let host = try Host(PaneList(board: board, rows: rows))
+        defer { host.close() }
+        try #require(await Self.settle { host.list?.numberOfItems(inSection: 0) == rows.count && board.built > 0 },
+                     "the list holds \(host.list?.numberOfItems(inSection: 0) ?? -1) rows, for \(rows.count) entries")
+        let opened = try await Self.rowsBuilt(on: board)
+        #expect(opened < rows.count, "a list of \(rows.count) entries built \(opened) rows as it opened")
+
+        // Each row says how often the list has drawn, so the rows on the screen are built again and no others need be.
+        board.built = 0
+        board.draws += 1
+        try #require(await Self.settle { board.built > 0 }, "the list never drew again")
+        let drawn = try await Self.rowsBuilt(on: board)
+        #expect(drawn < rows.count, "a list of \(rows.count) entries built \(drawn) rows to draw again")
+    }
+
+    @Test("A row is chosen by its id, and the sort's line and the entries from before a link can't be")
+    func aRowIsChosenByItsId() async throws {
+        // In no store. SwiftUI can read a row after its window has closed, and an entry of a store that has gone ends the
+        // test host.
+        let entries = ["d1", "d2"].map {
+            CollectionEntry(collectionId: UUID(), documentId: $0, volumeId: "frus1961-63v11", sortOrder: 0)
+        }
+        let board = Board(), rows = Self.rows(4)
+        let host = try Host(PaneList(board: board, rows: rows, sort: CollectionDateSort(from: entries, to: entries.reversed()),
+                                     fromBeforeLink: entries))
+        defer { host.close() }
+        // The line and the four rows; then the section's heading, its two entries and its button.
+        try #require(await Self.settle { host.list?.numberOfSections == 2 && host.list?.numberOfItems(inSection: 0) == 5 },
+                     "the list has \(host.list.map { list in (0..<list.numberOfSections).map { list.numberOfItems(inSection: $0) } } ?? [])")
+        let list = try #require(host.list)
+
+        // Told an id, the list shows that row chosen: ↑ and ↓ start from it, and ↩ opens the entry it names.
+        board.chosen = rows[2].id
+        #expect(await Self.settle { list.indexPathsForSelectedItems == [IndexPath(item: 3, section: 0)] },
+                "told to choose the third row, the list shows \(list.indexPathsForSelectedItems ?? [])")
+
+        // Tapped, a row gives its id.
+        for (place, shown) in rows.enumerated() {
+            board.chosen = nil
+            #expect(host.tap(IndexPath(item: place + 1, section: 0)), "row \(place) can't be chosen")
+            #expect(await Self.settle { board.chosen == shown.id }, "row \(place) gave another row's id, or none")
+        }
+
+        // The line, and everything from before the link, gives nothing.
+        board.chosen = nil
+        let others = [IndexPath(item: 0, section: 0)]
+            + (0..<list.numberOfItems(inSection: 1)).map { IndexPath(item: $0, section: 1) }
+        #expect(others.count == 5, "the entries from before the link take \(others.count - 1) rows")
+        for place in others {
+            #expect(!host.tap(place), "the row at \(place), which is no entry of Contents, can be chosen")
+            #expect(board.chosen == nil)
+        }
+    }
+
+    @Test("The Mac's Contents list lists its rows through CollectionContentsRows, and no row carries a tag")
+    func theMacsRowsCarryNoTag() throws {
+        let mac = try Self.code("FRUSExplorer/Collections/MacCollectionManagerView.swift")
+        let start = try #require(mac.range(of: "private var documentsSection: some View {"))
+        let contents = try #require(WindowTargetingTests.balancedBlock(in: mac, from: start.lowerBound, open: "{", close: "}"))
+        #expect(contents.ranges(of: "CollectionContentsRows(rows: rows) {").count == 1)
+        #expect(!contents.contains("ForEach("), "the Mac's Contents makes rows of its own")
+        #expect(!contents.contains(".tag("), "the Mac's list builds every row to read a tag")
+        let one = try #require(mac.range(of: "private func outlineRow("))
+        let row = try #require(WindowTargetingTests.balancedBlock(in: mac, from: one.lowerBound, open: "{", close: "}"))
+        #expect(!row.contains(".tag("), "the Mac's list builds every row to read a tag")
+
+        let shared = try Self.code("FRUSExplorer/Collections/CollectionEntryRows.swift")
+        let type = try #require(shared.range(of: "struct CollectionContentsRows<Row: View>: View {"))
+        let rows = try #require(WindowTargetingTests.balancedBlock(in: shared, from: type.lowerBound, open: "{", close: "}"))
+        #expect(!rows.contains(".tag("), "the Mac's list builds every row to read a tag")
+    }
+
+    /// A source file's text without its comments, which name what the test forbids.
+    private static func code(_ path: String) throws -> String {
+        try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent(path), encoding: .utf8)
+            .components(separatedBy: "\n")
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+            .joined(separator: "\n")
+    }
+}
+
 // MARK: - CollectionEntryOrderingTests (#1416)
 
 /// An open collection editor loads its outline once, and other writers add to the same collection while it is open:
@@ -10532,12 +10741,12 @@ struct CollectionDateSortTests {
 
     /// Both editors draw the line at the top of the list, bring it into view, and let it go with the next change.
     @Test("Both editors say what the sort did at the top of the list, with Undo",
-          arguments: [("FRUSExplorer/Collections/CollectionEditorView.swift", 2),
-                      ("FRUSExplorer/Collections/MacCollectionManagerView.swift", 1)])
-    func bothEditorsDrawTheLine(_ path: String, lists: Int) throws {
+          arguments: [("FRUSExplorer/Collections/CollectionEditorView.swift", 2, "ForEach(rows) { row in"),
+                      ("FRUSExplorer/Collections/MacCollectionManagerView.swift", 1, "CollectionContentsRows(rows: rows) {")])
+    func bothEditorsDrawTheLine(_ path: String, lists: Int, listed: String) throws {
         let code = try Self.code(path)
         let line = try #require(code.range(of: "CollectionDateSortLine(sort: dateSort) { undoDateSort() }"))
-        let rows = try #require(code.range(of: "ForEach(rows) { row in"))
+        let rows = try #require(code.range(of: listed))
         #expect(line.upperBound <= rows.lowerBound, "\(path) does not draw the line ahead of the rows")
         #expect(code.contains("if let dateSort, dateSort.stands(in: sortedEntries) {"))
         #expect(code.ranges(of: ".modifier(CollectionDateSortReveal(sort: dateSort))").count == lists)
@@ -14268,6 +14477,7 @@ struct SmartCollectionEntriesFromBeforeLinkTests {
             "the Mac window": "SmartCollectionEntriesFromBeforeLink(entries: fromBeforeLink, "
                 + "documentHeaders: documentHeaders, onRemove: { removeEntriesFromBeforeLink() }, headingIsRow: true)",
         ]
+        let listed = ["the iOS editor": "ForEach(rows) { row in", "the Mac window": "CollectionContentsRows(rows: rows) {"]
         for (name, text) in [("the iOS editor", editor), ("the Mac window", mac)] {
             let contents = try Self.block("private var documentsSection: some View {", in: text)
             let body = Self.code(text[contents])
@@ -14281,7 +14491,8 @@ struct SmartCollectionEntriesFromBeforeLinkTests {
             #expect(Self.code(text[gate]).contains(try #require(mounts[name])),
                     "\(name) does not mount the shared section for the entries from before the link")
             // After Contents' rows, never among them.
-            let rows = try #require(text.range(of: "ForEach(rows) { row in", range: contents))
+            let mark = try #require(listed[name])
+            let rows = try #require(text.range(of: mark, range: contents))
             #expect(rows.upperBound < gate.lowerBound, "\(name) lists the entries from before the link above Contents")
 
             // The removal goes through the shared rule, then numbers and saves what is left.
