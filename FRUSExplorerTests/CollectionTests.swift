@@ -9377,6 +9377,75 @@ private final class TwoScreensHost {
     }
 }
 
+// MARK: - LongCollectionEditorTests (R14)
+
+/// A long collection's editor builds the rows on the screen, and not one for each entry (R14, the owner's answer 885).
+///
+/// The editor draws again at each key typed in Collection settings, and at each change to what it holds. Where a row is
+/// itself a choice between views, by a `switch` over an entry's kind, the list builds every row to learn how many views
+/// each is, each time. In a collection of 400 documents one letter had 800 rows built and held the app for 0.6 s. These
+/// tests count the rows and time nothing, as `LongListsInBrowseTests` does for Browse's two pages.
+///
+/// Version history:
+///   1.0 — R14: initial implementation
+@Suite("A long collection's editor builds the rows on the screen (answer 885)", .serialized)
+@MainActor
+struct LongCollectionEditorTests {
+
+    /// How many documents the collection holds.
+    private static let documents = 400
+
+    /// Waits until `condition` holds, or 60 s, and reports whether it does.
+    private static func settle(until condition: () -> Bool) async -> Bool {
+        let clock = ContinuousClock(), deadline = clock.now.advanced(by: .seconds(60))
+        while !condition(), clock.now < deadline { try? await Task.sleep(for: .milliseconds(10)) }
+        return condition()
+    }
+
+    /// The rows built by the time the editor is still: its list holds every document, and half a second goes by with no row
+    /// built.
+    private static func rowsBuilt(by editor: RealEditorHost) async throws -> Int {
+        try #require(await settle {
+            editor.formRowCount >= documents && CollectionEditorView.rowsBuilt > 0
+        }, "the editor's list holds \(editor.formRowCount) rows, for \(documents) documents")
+        var built = 0
+        while built != CollectionEditorView.rowsBuilt {
+            built = CollectionEditorView.rowsBuilt
+            try await Task.sleep(for: .milliseconds(500))
+        }
+        return built
+    }
+
+    @Test("A collection of 400 documents opens, and draws again for a change, without building a row for each",
+          arguments: [false, true])
+    func aLongCollectionBuildsTheRowsOnTheScreen(pushed: Bool) async throws {
+        let container = try ModelContainer.makeTestContainer()
+        let collection = Collection(name: "A long collection")
+        container.mainContext.insert(collection)
+        var outline: [CollectionEntry] = []
+        CollectionDocumentDiscovery.appendEntries((1...Self.documents).map { (documentId: "d\($0)", volumeId: "frus1961-63v11") },
+                                                  collection: collection, sortedEntries: &outline,
+                                                  modelContext: container.mainContext)
+        try container.mainContext.save()
+
+        CollectionEditorView.rowsBuilt = 0
+        let editor = try RealEditorHost(collection: collection, container: container, appState: AppState(), pushed: pushed)
+        let opened = try await Self.rowsBuilt(by: editor)
+        #expect(opened < Self.documents, "an editor over \(Self.documents) documents built \(opened) rows as it opened")
+
+        // The bar's title is the saved name, so the editor has drawn again once it shows the new one.
+        CollectionEditorView.rowsBuilt = 0
+        collection.name = "A long collection, renamed"
+        try #require(await Self.settle { editor.title == "A long collection, renamed" },
+                     "the editor never showed the new name: \(editor.title ?? "no title")")
+        try await Task.sleep(for: .milliseconds(500))
+        let drawn = CollectionEditorView.rowsBuilt
+        #expect(drawn < Self.documents, "the editor built \(drawn) rows to show a new name")
+        #expect(await editor.close(), "the editor stayed in memory after its window closed")
+        withExtendedLifetime(container) {}
+    }
+}
+
 // MARK: - CollectionEntryOrderingTests (#1416)
 
 /// An open collection editor loads its outline once, and other writers add to the same collection while it is open:

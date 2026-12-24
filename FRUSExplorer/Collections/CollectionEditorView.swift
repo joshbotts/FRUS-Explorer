@@ -205,7 +205,15 @@ import UIKit
 ///   2026-12-24 — R14 (the owner's answer 885): the name, the note, the subtitle and the author line each hold their text
 ///          while the reader types (`HeldText`), where an update of Collection settings could write an older text over the
 ///          newer one and lose letters
+///   2026-12-24 — R14 (the owner's answer 885): each entry's row is one view, so a long collection's list builds the rows
+///          on the screen, where it built every row each time the editor drew
 struct CollectionEditorView: View {
+
+    #if DEBUG
+    /// How many entries' rows the iPhone's and iPad's editors have built. `LongCollectionEditorTests` sets it to zero and
+    /// reads it (R14); nothing in the app does.
+    @MainActor static var rowsBuilt = 0
+    #endif
 
     @Environment(AppState.self) private var appState
     /// This scene's identity, so an iPad hand-off addresses the window the user is looking at.
@@ -1313,8 +1321,15 @@ struct CollectionEditorView: View {
                 }
                 let duplicateKeys = duplicateDocumentKeys
                 ForEach(rows) { row in
-                    outlineRow(row, outline: outline, duplicateKeys: duplicateKeys,
-                               rows: rows)
+                    #if DEBUG
+                    let _ = (Self.rowsBuilt += 1)
+                    #endif
+                    // One view a row, whatever its kind. Where a row is itself a choice between views, the list builds every
+                    // row to learn how many views each is, each time the editor draws, and it draws at each key typed in
+                    // Collection settings: a letter held the app for 0.6 s in a collection of 400 documents (R14).
+                    VStack(alignment: .leading, spacing: 0) {
+                        outlineRow(row, outline: outline, duplicateKeys: duplicateKeys, rows: rows)
+                    }
                         .padding(.leading, outlineIndent(for: row))
                         // L19 (MAC-2): the swipe's Delete, which asks first for a row that holds the
                         // reader's work. Red by tint, NOT `role: .destructive`: a destructive swipe
