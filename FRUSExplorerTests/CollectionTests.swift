@@ -9134,6 +9134,249 @@ private struct PushedEditorRoot: View {
 }
 #endif
 
+// MARK: - HeldTextTests (R14)
+
+/// What the reader types in Collection settings stays in its field, whichever screen SwiftUI updates first: the settings,
+/// or the editor behind them, whose copy the field hands its text to (`HeldText`).
+///
+/// **Why it isn't a typing test.** On the iPad SwiftUI gave the field the text the editor had last drawn with, wrote it
+/// over the newer one, and dropped the keys waiting at that moment. It took a slow moment and fast keys, so typing shows
+/// it only now and then. This suite puts the updates in order by hand instead: it types into SwiftUI's own field, updates
+/// the settings screen with the binding it already had, before or after the editor draws, and reads the field.
+///
+/// **Each reading has a signal.** The same update turns the field's text to the other side, and a field that kept its
+/// text because no update reached it fails on that.
+///
+/// Version history:
+///   1.0 — R14: initial implementation
+@Suite("A field in Collection settings keeps what the reader types (R14)", .serialized)
+@MainActor
+struct HeldTextTests {
+
+    /// Which screen is updated first once the reader has typed.
+    enum Order: String, CaseIterable, Sendable {
+        /// The editor draws with the new text, and the settings are then updated with the binding they already had.
+        case editorFirst
+        /// The settings are updated before the editor has drawn the new text.
+        case settingsFirst
+    }
+
+    @Test("An update of the settings never writes an older text over the reader's, in one line or several",
+          arguments: Order.allCases, [false, true])
+    func typingIsNeverWrittenOver(order: Order, severalLines: Bool) async throws {
+        let host = try TwoScreensHost(severalLines: severalLines)
+        try #require(host.type("Cub"), "The settings' field did not take focus")
+        host.drawEditor()
+        host.updateSettings()
+        #expect(host.shown == "Cub", "The field did not settle on what was typed first")
+
+        // The settings are twice given the binding of an earlier drawing, as they were on the iPad.
+        let earlier = host.binding
+        try #require(host.type("an M"))
+        if order == .editorFirst { host.drawEditor() }
+        for update in 1...2 {
+            host.updateSettings(with: earlier)
+            try #require(host.updateReachedTheField, "Update \(update) of the settings never reached the field, so its text says nothing")
+            #expect(host.shown == "Cuban M", "Update \(update) wrote an older text over what the reader typed (\(order))")
+        }
+
+        host.drawEditor()
+        host.updateSettings()
+        try #require(host.type("issile"))
+        host.drawEditor()
+        host.updateSettings()
+        #expect(host.shown == "Cuban Missile")
+        #expect(host.committed.last == "Cuban Missile", "The editor's copy did not get every key: \(host.committed)")
+        #expect(await host.close(), "The two screens did not go")
+    }
+
+    @Test("A change made elsewhere shows in the field, and showing it commits nothing", arguments: [false, true])
+    func aChangeMadeElsewhereShows(severalLines: Bool) async throws {
+        let host = try TwoScreensHost(severalLines: severalLines)
+        try #require(host.type("Cuban"), "The settings' field did not take focus")
+        host.drawEditor()
+        host.updateSettings()
+        let committed = host.committed
+
+        host.changeElsewhere("Missile")
+        host.drawEditor()
+        host.updateSettings()
+        #expect(await host.shows("Missile"), "The field shows \"\(host.shown)\", not the text set elsewhere")
+        #expect(host.committed == committed, "Following a change made elsewhere committed it again")
+        #expect(await host.close(), "The two screens did not go")
+    }
+
+    /// The four texts of Collection settings, and the three of the Mac's popover, are each held by their field. A field
+    /// over `committing(` alone is the one that lost letters.
+    @Test("Every text the reader types in Collection settings is held by its field")
+    func everyCommittedTextIsHeld() throws {
+        let folder = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer/Collections")
+        let copies = ["CollectionEditorView.swift": ["collectionName", "collectionNote", "collectionSubtitle", "collectionAuthorLine"],
+                      "MacCollectionManagerView.swift": ["name", "subtitle", "authorLine"]]
+        for (file, names) in copies {
+            let code = try String(contentsOf: folder.appendingPathComponent(file), encoding: .utf8)
+                .split(separator: "\n", omittingEmptySubsequences: false)
+                .map { $0.trimmingCharacters(in: .whitespaces).hasPrefix("//") ? "" : String($0) }
+                .joined(separator: "\n")
+            for copy in names {
+                let bound = code.ranges(of: "committing($\(copy))").count
+                let held = code.ranges(of: "HeldText(committing($\(copy))").count
+                #expect(bound == 1 && held == bound,
+                        "\(file): \(copy) is bound \(bound) times and held \(held) times, expected once each")
+            }
+        }
+    }
+}
+
+/// A stand-in for the editor and one for its settings screen, each in a window and a hosting controller of its own, as
+/// SwiftUI hosts a sheet's or a pushed screen's content apart from the view that presents it. The test decides when
+/// each is updated, and with which of the editor's bindings.
+@MainActor
+private final class TwoScreensHost {
+    /// What passes between the two stand-ins and the test.
+    @MainActor
+    final class Handoff {
+        /// The binding the editor made when it last drew.
+        var binding: Binding<String>?
+        /// Sets the editor's copy as a change made elsewhere does, committing nothing.
+        var changeElsewhere: ((String) -> Void)?
+        /// What the field's typing committed, in order.
+        var committed: [String] = []
+    }
+
+    /// The editor: it holds the copy and makes the binding the settings' field is over, in the shape of its `committing`.
+    struct Editor: View {
+        let handoff: Handoff
+        @State private var copy = ""
+
+        var body: some View {
+            let field = $copy
+            let _ = (handoff.binding = Binding(get: { field.wrappedValue }, set: { typed in
+                field.wrappedValue = typed
+                handoff.committed.append(typed)
+            }))
+            let _ = (handoff.changeElsewhere = { copy = $0 })
+            Text(copy)
+        }
+    }
+
+    /// The settings screen, whose field is a `HeldText`'s. Each update turns the field's text to the other side.
+    struct Settings: View {
+        let copy: Binding<String>
+        let severalLines: Bool
+        let trailing: Bool
+
+        var body: some View {
+            HeldText(copy) { text in
+                TextField("Name", text: text, axis: severalLines ? .vertical : .horizontal)
+            }
+            .multilineTextAlignment(trailing ? .trailing : .leading)
+        }
+    }
+
+    private let handoff = Handoff()
+    private let severalLines: Bool
+    private var windows: [UIWindow] = []
+    private var editor: UIHostingController<Editor>?
+    private var settings: UIHostingController<Settings>?
+    private var trailing = false
+
+    init(severalLines: Bool) throws {
+        self.severalLines = severalLines
+        let scene = try #require(
+            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+            "The test host has no window scene to host the two screens in")
+        let editor = UIHostingController(rootView: Editor(handoff: handoff))
+        show(editor, in: scene)
+        let settings = UIHostingController(rootView: Settings(copy: try #require(handoff.binding),
+                                                              severalLines: severalLines, trailing: trailing))
+        show(settings, in: scene)
+        self.editor = editor
+        self.settings = settings
+    }
+
+    private func show(_ controller: UIViewController, in scene: UIWindowScene) {
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = controller
+        window.isHidden = false
+        window.layoutIfNeeded()
+        windows.append(window)
+    }
+
+    /// The binding the editor made when it last drew.
+    var binding: Binding<String> { handoff.binding! }
+
+    /// What the field's typing committed, in order.
+    var committed: [String] { handoff.committed }
+
+    /// The text in the settings' field.
+    var shown: String { line?.text ?? lines?.text ?? "" }
+
+    /// Whether the last update reached the field: its text stands at the side that update turned it to.
+    var updateReachedTheField: Bool { ((line?.textAlignment ?? lines?.textAlignment) == .right) == trailing }
+
+    private var line: UITextField? { settings.flatMap { Self.first(UITextField.self, in: $0.view) } }
+    private var lines: UITextView? { settings.flatMap { Self.first(UITextView.self, in: $0.view) } }
+
+    /// Types `text` at the end of the field a letter at a time, as the keyboard does. Returns whether it took focus.
+    func type(_ text: String) -> Bool {
+        windows.last?.makeKey()
+        guard let field: any UIView & UIKeyInput = line ?? lines, field.isFirstResponder || field.becomeFirstResponder()
+        else { return false }
+        for letter in text { field.insertText(String(letter)) }
+        return true
+    }
+
+    /// Lets the editor take in what was typed and draw.
+    func drawEditor() {
+        editor?.view.setNeedsLayout()
+        editor?.view.layoutIfNeeded()
+    }
+
+    /// Updates the settings screen with `binding`, by default the one the editor made when it last drew.
+    func updateSettings(with binding: Binding<String>? = nil) {
+        trailing.toggle()
+        settings?.rootView = Settings(copy: binding ?? self.binding, severalLines: severalLines, trailing: trailing)
+        settings?.view.setNeedsLayout()
+        settings?.view.layoutIfNeeded()
+    }
+
+    /// Sets the editor's copy as another window or iCloud does, through the follow.
+    func changeElsewhere(_ text: String) { handoff.changeElsewhere?(text) }
+
+    /// Waits until the field shows `text`, or 10 s, and reports whether it does.
+    func shows(_ text: String) async -> Bool {
+        let clock = ContinuousClock(), deadline = clock.now.advanced(by: .seconds(10))
+        while shown != text, clock.now < deadline { try? await Task.sleep(for: .milliseconds(10)) }
+        return shown == text
+    }
+
+    /// Ends the typing, takes both windows down, and waits for the hosting controllers to go. Returns whether they went.
+    func close() async -> Bool {
+        weak let goneEditor = editor
+        weak let goneSettings = settings
+        for window in windows {
+            window.endEditing(true)
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        windows = []
+        editor = nil
+        settings = nil
+        let clock = ContinuousClock(), deadline = clock.now.advanced(by: .seconds(2))
+        while goneEditor != nil || goneSettings != nil, clock.now < deadline { try? await Task.sleep(for: .milliseconds(10)) }
+        return goneEditor == nil && goneSettings == nil
+    }
+
+    private static func first<Found: UIView>(_ type: Found.Type, in view: UIView) -> Found? {
+        if let found = view as? Found { return found }
+        for subview in view.subviews { if let found = first(type, in: subview) { return found } }
+        return nil
+    }
+}
+
 // MARK: - CollectionEntryOrderingTests (#1416)
 
 /// An open collection editor loads its outline once, and other writers add to the same collection while it is open:
