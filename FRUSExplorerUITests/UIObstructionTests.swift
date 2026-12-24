@@ -197,6 +197,8 @@ import UIKit
 ///          `.inline` is guarded. `tearDown` restores the tab-bar representation in the ROTATED
 ///          orientation before rotating back, and back to the orientation the test found.
 ///   2.4 — L93: the semantic map's window is chosen from Analysis Tools by its new name, *Series Maps*
+///   2.5 — R14: scenario 5 reads, in two panes, where the opened list begins and not whether the bar over it is hittable,
+///          which it no longer is: that bar is inline since L136 (#2244), with the floating tab bar over its middle
 //
 // Note: the iOS 26 SDK isolates the XCUI APIs (`XCUIApplication`/`XCUIElement`) to the main
 // actor. Every UI suite is therefore `@MainActor` and overrides the ASYNC `setUp()`/`tearDown()`:
@@ -973,11 +975,16 @@ final class UIObstructionTests: XCTestCase {
             detailBar = pushed
         }
 
-        XCTAssertTrue(
-            detailBar.isHittable,
-            "The opened document list's navigation bar is not hittable (\(context)) — the "
-                + "floating top tab bar may be overlaying the detail column's top safe area (#272)"
-        )
+        // Over two panes the bar is inline (#2244, L136), 54 points high, and the floating tab bar stands over its middle,
+        // where `isHittable` asks. The system puts it there, and the bar holds nothing under it, so the bar can't say
+        // whether anything is covered. There the seeded row says it, below, by where it begins (R14).
+        if !twoPane {
+            XCTAssertTrue(
+                detailBar.isHittable,
+                "The opened document list's navigation bar is not hittable (\(context)) — the "
+                    + "floating top tab bar may be overlaying the detail column's top safe area (#272)"
+            )
+        }
 
         // #312: the CONTENT gate the scope note above withheld until seeded data existed. When
         // the launch seeded a research note, the opened list has a top-anchored row — exactly
@@ -995,6 +1002,14 @@ final class UIObstructionTests: XCTestCase {
                     "The seeded top-anchored row exists but is not hittable (\(context)) - the "
                     + "floating top tab bar is overlaying the detail column's CONTENT, which is "
                     + "#272's original defect and was previously ungated (#312 gap 1).")
+                if twoPane {
+                    // The whole row, whose last line is the note's words: its first could be covered with those in view.
+                    let row = app.cells.containing(.staticText, identifier: "UI Test Research Note").firstMatch.frame
+                    let bar = detailBar.frame
+                    XCTAssertGreaterThanOrEqual(row.minY, bar.maxY - 1,
+                        "The opened list's first row begins at \(row.minY), under the bar, which ends at "
+                        + "\(bar.maxY) (\(context)) - the top chrome covers the detail column's content (#272)")
+                }
             }
         }
 
