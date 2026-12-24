@@ -265,6 +265,8 @@ final class WorkingCorpusCloudUITests: XCTestCase {
 ///   1.4 — 2026-12-03 (L95): the map's segment is *Meaning*, the owner's word in the EditableContent review
 ///   1.3 — 2026-12-03 (L93): the window is opened as *Series Maps*, and its map's segment is *Language*
 ///   1.5 — 2026-12-04 (L100): the graph's step on an iPhone too, a map chosen through `SeriesMapsPicker`
+///   1.6 — 2026-12-24 (R14): the menu's two items are tapped at the middle of their own frames, since XCTest found no
+///          point on *Tag* three times over
 @MainActor
 final class SemanticMapReaderSetScopeTests: XCTestCase {
 
@@ -338,10 +340,10 @@ final class SemanticMapReaderSetScopeTests: XCTestCase {
         menu.tap()
         let tags = app.buttons["Tag"].firstMatch
         XCTAssertTrue(tags.waitForExistence(timeout: 10), "Your Research has no Tag. Buttons on screen: \(buttonLabels())")
-        tags.tap()
+        tapAtItsMiddle(tags)
         let tag = app.buttons[Self.tagName].firstMatch
         XCTAssertTrue(tag.waitForExistence(timeout: 10), "Tag does not list the seeded tag. Buttons: \(buttonLabels())")
-        tag.tap()
+        tapAtItsMiddle(tag)
 
         // L80: the tag's three documents are framed, a third of the whole map's half-extent or less.
         let framed = try XCTUnwrap(settledCamera(mapCamera, below: Self.wholeExtent / 3),
@@ -391,6 +393,21 @@ final class SemanticMapReaderSetScopeTests: XCTestCase {
         // L81: and with no scope nothing is marked.
         XCTAssertEqual(app.staticTexts[Self.mapMarkersIdentifier].firstMatch.label, "0 marked",
                        "The whole corpus kept the tag's markers")
+    }
+
+    /// Taps `item`, an open menu's, at the middle of its own frame once the frame has stopped moving. `tap()` first asks the
+    /// app for a point to touch, and under iOS 27 the app can answer that a menu's item has none, though the menu is open
+    /// and still: on *Tag* here, twice on R11's iPhone and three times, which is all XCTest tries, on R14's. What each tap
+    /// must bring is asserted after it.
+    private func tapAtItsMiddle(_ item: XCUIElement) {
+        var frame = item.frame
+        for _ in 0..<10 {
+            Thread.sleep(forTimeInterval: 0.3)
+            let now = item.frame
+            if now == frame { break }
+            frame = now
+        }
+        item.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     /// A camera readout's line once it has settled under `limit`: read until two readings a second apart agree and

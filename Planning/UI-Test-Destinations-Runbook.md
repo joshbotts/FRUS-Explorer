@@ -2147,6 +2147,24 @@ loops a test and captures each stall, `animdump.py` reads XCTest's counter from 
 first line; the layer tree alone showed nothing), and `track_counter.py` logs every move of it. To
 reproduce, run the watcher's default test with `INJECT='(void)[UIView setAnimationsEnabled:YES]'`.
 
+**Under iOS 27, XCTest can find no point to touch on an item of an open menu**, and `tap()` then fails: *Failed to compute
+hit point for Button … Activation point invalid and no suggested hit points based on element frame*. It isn't the app: the
+menu is open and still, and the item has the same good frame in each snapshot. XCTest tries three times and gives up.
+Measured on *Your Research* ▸ *Tag* in `SemanticMapReaderSetScopeTests`: in R11's runs of 1.1 it was refused twice on the
+iPhone 17 (27.0) and once on the 27.2 iPad, and then tapped; in R14's run of 1866 it was refused all three times, and the
+test failed. Tap such an item at the middle of its own frame, once the frame has stopped moving
+(`coordinate(withNormalizedOffset:)`, as that suite's `tapAtItsMiddle` does), and assert what the tap must bring. A refusal
+that gives the frame as `{{inf, inf}, {0.0, 0.0}}` is another thing, an item read before it was drawn, and the retry finds it.
+
+**A simulator's screen recording can carry time stamps that run backward, so never cut its stills by time.** Four of four
+recordings read in R14's pass (Xcode 27.3) step back by more than 0.2 s, from 3 times to 177. A still cut by time, with
+`ffmpeg -ss` or a player's slider, can then come from another stretch of the test. Cut that way, one recording showed the
+home screen in the middle of a test that never left the app. Lay the frames out in the order they were recorded instead:
+
+```bash
+ffmpeg -i recording.mp4 -vf "select='not(mod(n\,20))',scale=100:-1,tile=17x1" -fps_mode passthrough -frames:v 1 sheet.png
+```
+
 **A UI-test suite that opens a presentation must CLOSE it in `tearDown`, not merely terminate.**
 `XCUIApplication.launch()` already terminates a running app; what the next launch restores is what
 the last one had *open*. On iPad that includes a whole window scene — `BrowserView.presentAnalytics`
