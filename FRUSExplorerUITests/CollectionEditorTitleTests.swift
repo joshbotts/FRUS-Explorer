@@ -112,6 +112,7 @@ import XCTest
 ///         on these screens takes seconds under Xcode 27.1; the three Section defaults tests, which failed on `v2` in a
 ///         5 s wait, pass again, given 600 s a test
 ///   1.8 — L44: the three Section defaults tests drive step 2's switches, and the colophon is turned on in step 2
+///   1.9 — R14: *Apparatus*' row is looked for near the top first; step 2's switches are found and tapped by their frames
 @MainActor
 final class CollectionEditorTitleTests: XCTestCase {
 
@@ -554,25 +555,55 @@ final class CollectionEditorTitleTests: XCTestCase {
         XCTAssertTrue(waitUntil { app.keyboards.count == 0 }, "The keyboard's Done did not put it away")
     }
 
-    /// The toggle `identifier` names, scrolled up into view if it is not hittable. The drag runs at the leading edge of
-    /// step 2's screen, under its own navigation bar (L44), over row labels, so it scrolls the list without landing on a
-    /// control, and on the iPad's settings sheet never touches the dimmed window around it, where a touch closes it.
+    /// The toggle `identifier` names, scrolled up until the middle of its row stands in the step's list, and still. The
+    /// drag runs at the leading edge of step 2's screen, under its own navigation bar (L44), over row labels, so it scrolls
+    /// the list without landing on a control, and on the iPad's settings sheet never touches the dimmed window around it,
+    /// where a touch closes it.
+    ///
+    /// It goes by the frames and doesn't ask `isHittable`, which can end a test over a switch that stands whole in view
+    /// (`frameAtRest()`). Asked between two quick drags and again after them, it did in 15 tests of 20 on iPad Air 11-inch,
+    /// iOS 26.5, on 1.1.1 (1866) as on the code after it (R14).
     private func reveal(_ identifier: String, what: String) -> XCUIElement {
         let target = element(identifier)
         let window = app.windows.firstMatch
         let origin = window.coordinate(withNormalizedOffset: .zero)
         let bar = app.navigationBars["Apparatus"]
         let x = bar.exists ? bar.frame.minX + 24 : 24
+        // Read once the list holds the toggle, and kept: it doesn't move as the list scrolls.
+        var view: CGRect?
+        func isInView() -> Bool {
+            guard target.exists else { return false }
+            let area = view ?? visiblePart(ofTheListHolding: identifier, under: bar)
+            view = area
+            let frame = target.frameAtRest()
+            return area.contains(CGPoint(x: frame.midX, y: frame.midY))
+        }
         var drags = 0
-        while !(target.exists && target.isHittable) && drags < 6 {
+        var inView = isInView()
+        while !inView && drags < 6 {
             let start = origin.withOffset(CGVector(dx: x, dy: window.frame.height * 0.7))
             let end = origin.withOffset(CGVector(dx: x, dy: window.frame.height * 0.4))
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
             drags += 1
+            inView = isInView()
         }
-        XCTAssertTrue(target.exists && target.isHittable,
-                      "\"\(what)\" (\(identifier)) is not on screen to use, after \(drags) drag(s)")
+        XCTAssertTrue(inView, """
+            "\(what)" (\(identifier)) is not in the step's list to use, after \(drags) drag(s): \
+            \(target.exists ? "it stands at \(target.frame), outside \(view.map { "\($0)" } ?? "the list")" : "it isn't in the tree")
+            """)
         return target
+    }
+
+    /// The part of the list holding `identifier` that a reader sees: under `bar`, inside the window, and above the tab bar
+    /// where that stands at the foot, as on an iPhone, whose pushed list runs on beneath it.
+    private func visiblePart(ofTheListHolding identifier: String, under bar: XCUIElement) -> CGRect {
+        let list = app.collectionViews.containing(.any, identifier: identifier).firstMatch.frame
+        let area = list.intersection(app.windows.firstMatch.frame)
+        let top = max(area.minY, bar.exists ? bar.frame.maxY : area.minY)
+        let tabs = app.tabBars.firstMatch
+        let tabsTop = tabs.exists ? tabs.frame.minY : .infinity
+        let foot = tabsTop > area.midY ? min(area.maxY, tabsTop) : area.maxY
+        return CGRect(x: area.minX, y: top, width: area.width, height: max(0, foot - top))
     }
 
     /// The control `identifier` names in Collection settings, dragged up into view: Smart Collection is the settings'
@@ -607,7 +638,7 @@ final class CollectionEditorTitleTests: XCTestCase {
         XCTAssertEqual(toggle.value as? String, "0", "\"\(what)\" is already on, so turning it on tests nothing")
         let knob = toggle.switches.firstMatch
         if knob.exists {
-            knob.tap()
+            knob.tapAtItsMiddle()
         } else {
             toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         }

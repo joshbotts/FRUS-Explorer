@@ -249,6 +249,37 @@ enum UITestPresentation {
     }
 }
 
+// MARK: - A control's own frame, where XCTest finds no point
+
+/// Finding and touching a control by its frame, for the places where XCTest can't say which point of it to touch (R14).
+///
+/// `tap()` and `isHittable` first ask for a point. XCTest can answer *Activation point invalid and no suggested hit
+/// points based on element frame* about a control that stands whole on the screen, still and enabled. `tap()` then fails
+/// after three tries, and `isHittable` fails the test at once. Seen on an item of an open menu under iOS 27, and on a
+/// switch in a list under iOS 26.5; the runbook has both.
+@MainActor
+extension XCUIElement {
+
+    /// The element's frame once two readings 0.3 s apart agree, or the last of eleven.
+    func frameAtRest() -> CGRect {
+        var last = frame
+        for _ in 0..<10 {
+            Thread.sleep(forTimeInterval: 0.3)
+            let now = frame
+            if now == last { break }
+            last = now
+        }
+        return last
+    }
+
+    /// Taps the middle of the element's own frame once it has stopped moving. What the tap must bring is the caller's to
+    /// assert, since nothing here says that it landed.
+    func tapAtItsMiddle() {
+        _ = frameAtRest()
+        coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+}
+
 // MARK: - SeriesMapsPicker
 
 /// Series Maps' picker among *Meaning*, *Timeline* and *Cross-References*, for the two suites that choose a map

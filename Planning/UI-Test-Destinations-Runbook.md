@@ -2147,14 +2147,36 @@ loops a test and captures each stall, `animdump.py` reads XCTest's counter from 
 first line; the layer tree alone showed nothing), and `track_counter.py` logs every move of it. To
 reproduce, run the watcher's default test with `INJECT='(void)[UIView setAnimationsEnabled:YES]'`.
 
-**Under iOS 27, XCTest can find no point to touch on an item of an open menu**, and `tap()` then fails: *Failed to compute
-hit point for Button … Activation point invalid and no suggested hit points based on element frame*. It isn't the app: the
-menu is open and still, and the item has the same good frame in each snapshot. XCTest tries three times and gives up.
-Measured on *Your Research* ▸ *Tag* in `SemanticMapReaderSetScopeTests`: in R11's runs of 1.1 it was refused twice on the
-iPhone 17 (27.0) and once on the 27.2 iPad, and then tapped; in R14's run of 1866 it was refused all three times, and the
-test failed. Tap such an item at the middle of its own frame, once the frame has stopped moving
-(`coordinate(withNormalizedOffset:)`, as that suite's `tapAtItsMiddle` does), and assert what the tap must bring. A refusal
-that gives the frame as `{{inf, inf}, {0.0, 0.0}}` is another thing, an item read before it was drawn, and the retry finds it.
+**XCTest can say that it finds no point to touch on a control that stands whole on the screen:** *Activation point invalid
+and no suggested hit points based on element frame*. `tap()` then tries three times and fails, and `isHittable` ends the
+test at once. In both places R14's pass met it, the app was right:
+- **An item of an open menu, under iOS 27.** The menu is open and still, and the item has the same good frame in each
+  snapshot. Measured on *Your Research* ▸ *Tag* in `SemanticMapReaderSetScopeTests`: in R11's runs of 1.1 it was refused
+  twice on the iPhone 17 (27.0) and once on the 27.2 iPad, and then tapped; in R14's run of 1866 it was refused all three
+  times, and the test failed.
+- **A switch in a list, under iOS 26.5,** in the *Apparatus* step of `CollectionEditorTitleTests` on iPad Air 11-inch. The
+  test asked `isHittable` after a drag, with the switch still below the sheet's edge, dragged again at once, and asked
+  again. The second question was refused in 15 tests of 20, on 1.1.1 (1866) as on the code after it. At that same moment a
+  plain snapshot has the whole switch in view, 20 looks of 20, and with a few seconds between the first question and the
+  second drag it was never refused, in 17 runs. So the second answer looks like an old one, from before the drag. R11 never
+  met it: each look took eight seconds then, and takes a fifth of one now.
+
+**In such a place go by the control's frame:** `frameAtRest()` and `tapAtItsMiddle()` (`AnalysisToolsMenu.swift`), and assert
+what the tap must bring. A refusal that gives the frame as `{{inf, inf}, {0.0, 0.0}}` is another thing, an item read before
+it was drawn, and the retry finds it.
+
+**`XCTExpectFailure` doesn't let such a refusal pass, and the test still reads as passed.** XCTest accepts the failure, ends
+the test there whatever `continueAfterFailure` says, reports it *passed*, and starts its runner again. A probe built on it
+reported eight runs without a refusal that had held thirteen. So count the lines that a probe prints, not its passes.
+
+**A simulator that has just been erased meets a suite with three things that a used one doesn't** (R14, iPadOS 27.2):
+- **The guide.** The first launch that indexes a volume opens the guide a reader pages through meanwhile, over Browse. So
+  a suite that starts on Browse closes it first (`ChronologyRangeFixture.closeTheIndexingGuideIfItOpens`).
+- **No word analyzer.** Apple's analyzer answers none of the app's three requests for the first minutes, and a word cloud
+  waits for all three, 30 s each (`NaturalLanguageReadiness.assetWaitBudget`, #1539). Its title came 58 or 59 s after the tap
+  in three runs of three, so a test that asks for one waits 120 s.
+- **A window from before.** That one is the harness's: a simulator shut down just after a suite had closed a window came
+  back with the window open, and the next suite found no tab bar. Erase it, or give it a few seconds before the shutdown.
 
 **A simulator's screen recording can carry time stamps that run backward, so never cut its stills by time.** Four of four
 recordings read in R14's pass (Xcode 27.3) step back by more than 0.2 s, from 3 times to 177. A still cut by time, with
@@ -2328,6 +2350,12 @@ launch without the flag removes the file and its index rows. The search is submi
   at most, and requires "3 results", the results header's words. **Nothing is tapped or typed while VoiceOver is on**:
   with it on, a single tap only moves VoiceOver to what it lands on (on Filters' Done it said "Done Button" and ran
   nothing), so the test's first versions, which submitted the search from the keyboard or with Filters' Done, ran none.
+
+**The service itself fails when the Mac is busy, and then no check of the app's has run.** On 2026-12-24 six VoiceOver cases
+of six failed within fourteen minutes, with the Mac's five-minute load above 330 (a backup and Spotlight beside the
+simulator's boots): *Failed to send moveForward command* (`AXVoiceOverAutomationErrorDomain`, code 3) or *No speech
+available*. A case of the same kind passed 3 of 3 on the same build a few minutes later. Let a simulator's own daemons rest
+after its boot, and read such a failure as the Mac's.
 
 **Three things measured about the service** (iPhone 17, iOS 27.0, 2026-10-19), which the suite is written around.
 **It returns the first 64 characters of what VoiceOver speaks** ("Toggle filters Button Filter results by volume,

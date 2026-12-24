@@ -340,10 +340,12 @@ final class SemanticMapReaderSetScopeTests: XCTestCase {
         menu.tap()
         let tags = app.buttons["Tag"].firstMatch
         XCTAssertTrue(tags.waitForExistence(timeout: 10), "Your Research has no Tag. Buttons on screen: \(buttonLabels())")
-        tapAtItsMiddle(tags)
+        // By its frame: XCTest can find no point on an open menu's item under iOS 27. On R11's iPhone it was refused twice
+        // and then given, and on R14's refused three times, which is all it tries.
+        tags.tapAtItsMiddle()
         let tag = app.buttons[Self.tagName].firstMatch
         XCTAssertTrue(tag.waitForExistence(timeout: 10), "Tag does not list the seeded tag. Buttons: \(buttonLabels())")
-        tapAtItsMiddle(tag)
+        tag.tapAtItsMiddle()
 
         // L80: the tag's three documents are framed, a third of the whole map's half-extent or less.
         let framed = try XCTUnwrap(settledCamera(mapCamera, below: Self.wholeExtent / 3),
@@ -393,21 +395,6 @@ final class SemanticMapReaderSetScopeTests: XCTestCase {
         // L81: and with no scope nothing is marked.
         XCTAssertEqual(app.staticTexts[Self.mapMarkersIdentifier].firstMatch.label, "0 marked",
                        "The whole corpus kept the tag's markers")
-    }
-
-    /// Taps `item`, an open menu's, at the middle of its own frame once the frame has stopped moving. `tap()` first asks the
-    /// app for a point to touch, and under iOS 27 the app can answer that a menu's item has none, though the menu is open
-    /// and still: on *Tag* here, twice on R11's iPhone and three times, which is all XCTest tries, on R14's. What each tap
-    /// must bring is asserted after it.
-    private func tapAtItsMiddle(_ item: XCUIElement) {
-        var frame = item.frame
-        for _ in 0..<10 {
-            Thread.sleep(forTimeInterval: 0.3)
-            let now = item.frame
-            if now == frame { break }
-            frame = now
-        }
-        item.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     /// A camera readout's line once it has settled under `limit`: read until two readings a second apart agree and
