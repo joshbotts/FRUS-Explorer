@@ -6527,6 +6527,89 @@ struct PersonRollupConsolidationTests {
         }
     }
 
+    /// Runs `sql` on the index file in `dir`, on a connection of the test's own.
+    private func run(_ sql: String, in dir: URL) throws {
+        var db: OpaquePointer?
+        defer { sqlite3_close(db) }
+        try #require(sqlite3_open(dir.appendingPathComponent("test.sqlite").path, &db) == SQLITE_OK)
+        try #require(sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK, "\(String(cString: sqlite3_errmsg(db)))")
+    }
+
+    /// The table of mentions as an index made before June 4, 2026 has it, with no rule against storing one twice. Opening
+    /// such an index leaves the table as it is.
+    private func makeOlderMentionsTable(in dir: URL) throws {
+        try run("""
+            CREATE TABLE person_mentions (id INTEGER PRIMARY KEY AUTOINCREMENT, volume_id TEXT NOT NULL,
+                document_id TEXT NOT NULL, person_ref TEXT NOT NULL)
+            """, in: dir)
+    }
+
+    /// The whole series has 616,944 mentions, and this count read about 152 million entries to add them up: SQLite makes an
+    /// index for the table's rule against doubles, and took that one, which finds a volume and not a person in it (R14, the
+    /// owner's answer 884). The plan is read, and nothing is timed. A small fixture would be fast either way.
+    @Test("Each person's documents are counted by volume and person, whether or not the table has a rule against doubles",
+          arguments: [true, false])
+    func documentsAreCountedByVolumeAndPerson(tableHasTheRule: Bool) async throws {
+        try await withTempDir { dir in
+            if !tableHasTheRule { try makeOlderMentionsTable(in: dir) }
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            let rule = try await pipeline.queryPlanForTesting(
+                "SELECT 1 FROM person_mentions WHERE volume_id = 'v' AND document_id = 'd' AND person_ref = 'p'")
+            try #require(rule.contains("sqlite_autoindex_person_mentions_1") == tableHasTheRule,
+                         "precondition: the table is of the other kind. A single mention is found by \(rule)")
+
+            let plan = try await pipeline.queryPlanForTesting(IndexingPipeline.documentsOfEachPersonSQL)
+            #expect(plan.contains("idx_person_mentions_volref (volume_id=? AND person_ref=?)"),
+                    "a person's documents are looked for among every mention in the volume: \(plan)")
+        }
+    }
+
+    @Test("A document that names a person twice, or by two entries, counts once, on both kinds of table",
+          arguments: [true, false])
+    func aDocumentCountsOnce(tableHasTheRule: Bool) async throws {
+        try await withTempDir { dir in
+            if !tableHasTheRule { try makeOlderMentionsTable(in: dir) }
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            // d1 names Kissinger twice by one entry and once by another, d2 once, and d3 names Smith alone. The volume lists
+            // Kissinger under two entries, which the reader has joined.
+            let twice = "Kissinger</persName>, then <persName ref=\"p_k\">Mr. Kissinger</persName>, then <persName ref=\"p_h\">Henry"
+            try writeVolume(
+                to: dir.appendingPathComponent("volumes/volA.xml"), volumeId: "volA", year: "1974",
+                documents: [("d1", "p_k", twice), ("d2", "p_h", "Kissinger"), ("d3", "p_s", "Smith")],
+                persons: [("p_k", "Kissinger, Henry A.: Secretary of State."), ("p_h", "Kissinger, H.: Secretary of State."),
+                          ("p_s", "Smith, John: Aide.")])
+            try await pipeline.indexVolume("volA")
+            try await pipeline.consolidatePersonRollup(overrides: [
+                PersonClusterOverrideData(kind: .merge, volumeIdA: "volA", refA: "p_k", volumeIdB: "volA", refB: "p_h"),
+            ])
+            let store = try PersonMentionStore(databaseURL: dir.appendingPathComponent("test.sqlite"))
+            let people = try await store.allPersonsSortedByName()
+            try #require(people.count == 2, "precondition: the two entries are one person. People: \(people.map(\.entry.name))")
+            #expect(people.map(\.mentionCount) == [2, 1], "Kissinger is in d1 and d2, and Smith in d3")
+        }
+    }
+
+    /// SQLite refuses a statement that names an index which isn't there, so the count depends on this one being made.
+    @Test("Opening an index that lacks the one the count names makes it, before the people are grouped")
+    func openingMakesTheIndexTheCountNames() async throws {
+        try await withTempDir { dir in
+            try await { // the pipeline that indexed the volume is gone before the index is taken away
+                let (pipeline, _) = try await makeTestPipeline(dir: dir)
+                try writeVolume(to: dir.appendingPathComponent("volumes/volA.xml"), volumeId: "volA", year: "1974",
+                                documents: [("d1", "p_s", "Smith")], persons: [("p_s", "Smith, John: Aide.")])
+                try await pipeline.indexVolume("volA")
+            }()
+            try run("DROP INDEX idx_person_mentions_volref", in: dir)
+
+            let (reopened, _) = try await makeTestPipeline(dir: dir)
+            let plan = try await reopened.queryPlanForTesting(IndexingPipeline.documentsOfEachPersonSQL)
+            #expect(plan.contains("idx_person_mentions_volref"), "opening the index left it without the one the count names: \(plan)")
+            try await reopened.consolidatePersonRollup()
+            let store = try PersonMentionStore(databaseURL: dir.appendingPathComponent("test.sqlite"))
+            #expect(try await store.allPersonsSortedByName().map(\.mentionCount) == [1])
+        }
+    }
+
     @Test("consolidatePersonRollup purges pre-filter non-person artifacts from the rollup")
     func consolidationPurgesNonPersonArtifacts() async throws {
         try await withTempDir { dir in
