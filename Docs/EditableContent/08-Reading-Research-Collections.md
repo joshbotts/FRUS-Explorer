@@ -6495,7 +6495,7 @@ This document is in \(volume), which isn’t on this device. Download the volume
 <!-- END SOURCE: document.volumeMissing.detail -->
 
 #### Empty state — The app can’t download this document’s volume… (L173)
-<!-- L173, new: under the title Volume Not Downloaded, in place of the sentence above, or the Mac's “This document is in a volume you haven’t downloaded yet.”, for a volume the app's catalogue doesn't list. Most often the reader added it from their own file and has since removed it. No button goes with it (the owner's answer 747, 2026-12-22). Until L173 the iPhone and iPad sent the reader to Browse, which doesn't list the volume, and the Mac's Download Volume did nothing. -->
+<!-- L173, new: under the title Volume Not Downloaded, in place of the sentence above, or the Mac's *Document Not Found*, for a volume the app's catalogue doesn't list. Most often the reader added it from their own file and has since removed it. No button goes with it (the owner's answer 747, 2026-12-22). Until L173 the iPhone and iPad sent the reader to Browse, which doesn't list the volume, and the Mac said that its copy has no such document, when it had no copy. -->
 <!-- SOURCE: FRUSCoreKit/DocumentView/ReaderCopy.swift | ReaderCopy.volumeNotListedDetail | lines: 56–57 | key: document.volumeMissing.notListed | shared: iOS+macOS -->
 
 The app can’t download this document’s volume, because its catalog doesn’t list it. If you added the volume from your own file, add that file again in Settings → Volumes & Storage.
