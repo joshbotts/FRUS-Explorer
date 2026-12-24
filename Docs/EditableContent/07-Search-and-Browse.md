@@ -3418,7 +3418,7 @@ every denominator and every "cannot appear here" must survive.*
 <!-- END SOURCE: browser.clusters.caption -->
 
 #### The drill-in footer
-<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 604–605 | key: browser.clusters.drill.footer -->
+<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 606–607 | key: browser.clusters.drill.footer -->
 
 A cluster is a grouping detected by an AI model that the corpus fell into on its own. It is comprised of documents whose language reads alike to an AI model. It is detected mathematically by turning its text into numeric vectors and clustering documents measured as similar rather than chosen by an editor. Its label is automatically assigned from the most distinctive words in a sample of the cluster’s documents. It is not a subject heading. Era counts reflect each volume’s coverage era, not each document’s own date.
 
@@ -4109,7 +4109,7 @@ The app couldn’t read its data on semantic clusters. Quit the app and open it 
 <!-- END SOURCE: browser.clusters.saved/.cutShort %@ %@ %@ -->
 
 #### A cluster’s documents — the line over a long list
-<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 683–686 | keys: browser.clusters.paging.one, browser.clusters.paging.many -->
+<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 691–694 | keys: browser.clusters.paging.one, browser.clusters.paging.many -->
 
 *Interpolated with the cluster’s documents, which choose the form, and the number shown.*
 

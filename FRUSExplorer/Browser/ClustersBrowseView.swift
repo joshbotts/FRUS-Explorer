@@ -449,6 +449,8 @@ struct ClusterDrillState {
 ///   1.9 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.10 — 2026-12-21 (row L169, the owner's answer 728): the period after the saved corpus's name goes inside its
 ///         closing quotation mark, and none is added to a name that ends in a mark of its own
+///   1.11 — 2026-12-24: R14 — each document's row is one view, as on a corpus's page, so the page builds the rows on the
+///         screen and not one for each document listed, which *Show more* can bring to thousands
 struct ClusterDocumentsView: View {
 
     /// The page's identifier, which `SeriesMapsViewsTests` finds it by (row L79).
@@ -660,7 +662,13 @@ struct ClusterDocumentsView: View {
         Section(entry?.displayTitle ?? section.volumeId) {
             ForEach(CorporaAxis.ordered(section.documents, dates: dates,
                                         volumeEarliest: entry?.dateRange.earliest)) { ref in
-                documentRow(ref, state: state, entry: entry, isDownloading: isDownloading)
+                #if DEBUG
+                let _ = (CorporaAxis.rowsBuilt += 1)
+                #endif
+                // One view a row, whatever the row is, or the List builds every row at every draw (R14).
+                VStack(alignment: .leading, spacing: 0) {
+                    documentRow(ref, state: state, entry: entry, isDownloading: isDownloading)
+                }
             }
         }
     }

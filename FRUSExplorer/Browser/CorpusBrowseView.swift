@@ -48,8 +48,8 @@ import SwiftData
 enum CorporaAxis {
 
     #if DEBUG
-    /// How many documents' rows a corpus's page has built. `LongListsInBrowseTests` sets it to zero and reads it (R14);
-    /// nothing in the app does.
+    /// How many documents' rows a corpus's page and a cluster's have built. `LongListsInBrowseTests` sets it to zero and
+    /// reads it (R14); nothing in the app does.
     @MainActor static var rowsBuilt = 0
     #endif
 

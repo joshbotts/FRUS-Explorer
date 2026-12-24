@@ -2417,8 +2417,8 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
 
 // MARK: - LongListsInBrowseTests
 
-/// A working corpus's page lists documents by the thousand. It builds the rows that are on the screen, and not one for each
-/// document (R14, the owner's answer 882).
+/// A working corpus's page and a cluster's list documents by the thousand. Each builds the rows that are on the screen, and
+/// not one for each document (R14, the owner's answer 882).
 ///
 /// Where a row is itself a choice between views, by an `if` or a `switch`, the `List` builds every row to learn how many
 /// views each is, each time the page is drawn. A corpus of 15,000 documents had 75,000 rows built as it opened, and the
@@ -2463,6 +2463,19 @@ struct LongListsInBrowseTests {
         try page.container.mainContext.save()
         let built = try await Self.rowsBuilt(by: page, listing: keys.count)
         #expect(built < keys.count, "a page of \(keys.count) documents built \(built) rows to show \(page.list?.visibleCells.count ?? 0)")
+        #expect(await page.close(), "the page stayed in memory after its window closed")
+    }
+
+    @Test("A cluster's first 500 documents are listed without building a row for each")
+    func aLongCluster() async throws {
+        await BundledSemanticMap.prepare()
+        let largest = try #require(BundledSemanticMap.index?.clusters.max { $0.documentCount < $1.documentCount },
+                                   "precondition: the app's own map is loaded")
+        CorporaAxis.rowsBuilt = 0
+        let page = try HostedPage(ClusterDocumentsView(clusterId: largest.id, label: "The largest cluster",
+                                                       onOpenDocument: { _ in }, onSeeMap: nil), in: AppState())
+        let built = try await Self.rowsBuilt(by: page, listing: 500)
+        #expect(built < 500, "a page of 500 documents built \(built) rows to show \(page.list?.visibleCells.count ?? 0)")
         #expect(await page.close(), "the page stayed in memory after its window closed")
     }
 
