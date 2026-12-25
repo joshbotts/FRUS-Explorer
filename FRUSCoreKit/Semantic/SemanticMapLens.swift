@@ -1235,7 +1235,7 @@ public struct SemanticMapTerm: Hashable, Sendable {
 /// A range of days a reader chose for the map, its first and its last day included, as a scope of the map holds it (row
 /// L179 of the plan of record from 2026-12-12, the owner's answer 757).
 ///
-/// **A document is in the range when all its days are.** One dated to a day is in it when that day is, and one dated to a
+/// **A document is in the range when all its days are** (answer 896). One dated to a day is in it when that day is, and a
 /// span when the whole span is. A president's term takes every span that meets it (``SemanticMapTerm``), because the
 /// administrations' profiles count so; a term is years long, and a range can be a day. Most documents dated to a span are
 /// editorial notes dated to their whole volume's years, so by the term's rule every day of 1962 would hold hundreds of

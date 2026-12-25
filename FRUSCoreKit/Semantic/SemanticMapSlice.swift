@@ -31,8 +31,8 @@ import SemanticVectorsKit
 /// - a document dated to a day sits at that day, and one dated to a span at the middle of its span;
 /// - the axis starts on January 1, 1860, as the series' chronology does (``SeriesChronology/firstDecade``). The series has
 ///   455 documents dated before then, the oldest of 1620, and an axis that reached them would leave 36% of the height to the
-///   other 314,161. They sit in a strip below the axis, whose label says what it holds, and so would a document with no
-///   date, of which the bundled file has none;
+///   other 314,161 (the owner's answer 896). They sit in a strip below the axis, whose label says what it holds, and so
+///   would a document with no date, of which the bundled file has none;
 /// - a span is before 1860 when all of it is, as a range of dates counts it (``SemanticMapDateRange/holds(_:)``), so the
 ///   strip's label and that scope give one number. Seven spans begin before 1860 and end after it: they are on the axis,
 ///   and the five whose middle is earlier than its first day stand at its foot.
