@@ -5033,16 +5033,16 @@ struct SemanticMapDatesPicker: View {
             content.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
+        // On a ground of its own: over the dark map the system's glass let the documents' colors through, and the popover's
+        // text stood at 3.6 to 4.5 to 1 against them.
+        .presentationBackground(.background)
         if isSheet {
             scrolling
                 .presentationDetents([.height(contentHeight)])
                 .presentationDragIndicator(.visible)
         } else {
-            // On a ground of its own: over the dark map the system's glass let the documents' colors through, and its
-            // text stood at 3.6 to 4.5 to 1 against them.
             scrolling
                 .frame(idealWidth: textSize.isAccessibilitySize ? 480 : 340, maxWidth: 480, idealHeight: contentHeight)
-                .presentationBackground(.background)
         }
         #else
         content.frame(width: 320)
