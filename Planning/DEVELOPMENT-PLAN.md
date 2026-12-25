@@ -10327,3 +10327,28 @@ Row L179 of the plan of record from 2026-12-12, built from `v2` at `52345f89` (#
 **Found.** **The example a change is approved on can go stale while it waits.** The owner had chosen the slice by date on Potsdam's volume II, whose documents stood at 1952. When the row began they stood at 1945, since answer 793 had put each volume at the years in its title. The row measured the defect again before it built, and the owner kept the change on the new figures. And **FRUS dates nearly every editorial note to its whole volume,** 8,226 of the 8,468 on the map, so anything that asks for a short range has to say what it does with them.
 
 **Records.** The plan: the row's record, decisions 1507 to 1520, and L180's Merged line. The kit's runbook. `SeriesMapsViewsTests`' row and entry. Both manuals. EditableContent: 19 new blocks. The three maps' proofs. The screenshots' README. The web edition's note, on the pull request.
+
+## Session 2026-12-25 — R14, its third part: 1867 with *Dates* and a volume's tags, checked and mended (the owner's answers 897 to 901)
+
+Row R14 of the plan of record from 2026-12-12, on `claude/r14-dates-gray-and-notes`, from `v2` at `0b09a448` (#2343), in its own session and worktree. App code, tests and documents. No shared code, no index version, no stored property, no CloudKit change.
+
+**Why.** 1867 had been tested and bumped when the owner gave it two more features (answer 892). So what they touch had to be checked on the code that ships, and the notes to testers had to name them. The owner then said that 1.1.1 doesn't wait for the Office's next documents (898), which put this part on the way to the release.
+
+**What it did:**
+- **The words in the *Dates* panel** are as dark as the captions around it on an iPad, and the line under the maps' controls answers Increase Contrast.
+- **The note in Browse** is on the longer lists, in the owner's words.
+- **The notes to testers** name *Dates* and the Mac's tags.
+- **The introduction over the maps** is one line at the largest text sizes, where it had left the map no room and couldn't be closed.
+- **The plan** says that 1.1.1 goes when it's ready, and that the Office's documents are the version after it.
+
+**What went wrong on the way:**
+- **A color that promised what it doesn't do.** The theme's comment said that `Color.secondary` answers Increase Contrast by itself. It does on a plain page, and not on a bar, in a sheet or in a popover, which is where most of the app's lines are. The first unit test drew it on a plain page, and passed for the wrong reason.
+- **A ground that wasn't drawn.** The panel's own background is a request that iPadOS 26.5 ignores and 27.2 half fills in dark. What the content draws itself, both draw.
+- **The mend of the introduction had five faults of its own,** and each was found by looking at its pictures and not by its test: the new line lost its last word, *Color by* was cut where it had been whole, *Regions* ran into the key, a name in the key was cut on a wide iPad, and the whole of it began one size too late for the smallest iPhone. The test asks whether each map has room and each line can be touched, and none of the five would have failed it.
+- **Four of the test's failures were the test's:** a dark appearance that never came, a region that XCUI didn't list, a tap that landed under the bar, and a runner that never started.
+
+**How it was checked.** The words in *Dates* were measured on three devices in light and dark, with Increase Contrast off and on, before a way was chosen. Each new test was seen to fail on the app as it was. The introduction was photographed before and after on two iPhones and an iPad, at up to seven text sizes, and the owner saw it (answer 901). The Mac was compared to the pixel in hidden copies, with nothing on the display. In the landing set `swift test` ran 6,668 tests and the unit target 10,605, 17 of them skipped as before, and none failed.
+
+**Found.** **A picture shows what a test doesn't ask.** The introduction's test would have passed with any of the five faults above. So a mend of a screen's layout is looked at on the smallest screen and the largest, at each size it changes, before its page goes to the owner. And **a rule the app has already is worth looking for first:** Search's strip of *Meaning* had folded at these same sizes since 1.1, with the same ⓘ and the same sheet, and an iPhone SE had been its reason too.
+
+**Records.** The plan: this part's record, decisions 1521 to 1528, L179's Merged line, and the lines on when 1.1.1 goes. The UI tests' runbook and index. EditableContent: one block's words and 37 ranges. Both manuals, one sentence each, and one more in the iPhone and iPad's. The release plan's step A12. No note to the web edition, since no shared code changed.

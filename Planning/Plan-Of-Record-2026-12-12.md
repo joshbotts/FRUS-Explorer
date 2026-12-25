@@ -2,21 +2,21 @@
 
 **Base:** `v2` @ `906b6915` (2026-12-12, #2209's merge: R12). The tree reads version 1.1, build 1865, which the owner submitted on both platforms on 2026-12-12 and tagged `1.1-release` at `a07411b7`. Readers have 1.0 (1861) until Apple approves 1.1 and the owner releases it. Index **v78**, 553 volumes, 314,616 documents. `v2`'s CI passed at `906b6915`: A, B and C, run 49019579264. No pull request was open when this was drafted, and 61 issues were (§5 places each). The Office of the Historian's corpus stands at `e971439bc` (2026-12-04). Its last new volume came on 2026-09-09.
 
-**Status: LIVE — the plan of record from 2026-12-12.** The owner asked for it that day, once the findings kept for after 1.1 were filed (decision 845). It covers the next version, probably 1.1.1: the open issues, a watch on the Office's corpus, the web edition's place in it, and a release timed for just after the Office next publishes.
+**Status: LIVE — the plan of record from 2026-12-12.** The owner asked for it that day, once the findings kept for after 1.1 were filed (decision 845). It covers the next version, probably 1.1.1: the open issues, a watch on the Office's corpus, the web edition's place in it, and a release timed for just after the Office next publishes. Since 2026-12-25 that release waits for nothing (decision 1522).
 
 The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked superseded in its head. It is the record of decisions 499 to 844, of 1.1's rows from R10c to R13, and of build 1865. R13, the submission, is its last row. Its record from Apple's review on is in §9.
 
 §7 struck: 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 14, 15. (These are the Visual Marketing Plan's §7 steps that are done, unchanged since 2026-10-21. `CodingStandardsAuditTests.planOfRecordMatchesTheVisualMarketingPlan` checks the list. The line names that plan's §7; this file has no §7 of its own.)
 
 **In brief:**
-- **1.1.1 is the fixes, the Office's documents, and the owner's additions:** a notice in Browse of what each new version brings, the Office's documents first (decisions 848 and 849, L133); and, since 2026-12-16, a research rail that opens the three Series Maps and a week of Chronology (L147), and links for the documents a collection cites (L134) (decision 886). It also holds Wave 6, the re-index batch, which the owner took (answer 689, "Take Wave 6", at 20:01:05 UTC on 2026-12-18), with L158 to L160 after it (decisions 1109 to 1112). Rows L161 to L174 go in too, if the Office hasn't published by 2026-12-31 (decisions 1131, 1141, 1148 and 1155). So whatever has merged can go out at short notice when the Office publishes.
+- **1.1.1 is the fixes and the owner's additions:** a notice in Browse of what each new version brings (decisions 848 and 849, L133); and, since 2026-12-16, a research rail that opens the three Series Maps and a week of Chronology (L147), and links for the documents a collection cites (L134) (decision 886). It also holds Wave 6, the re-index batch, which the owner took (answer 689, "Take Wave 6", at 20:01:05 UTC on 2026-12-18), with L158 to L160 after it (decisions 1109 to 1112). Rows L161 to L180 are in too, but for L177, a note to the Office (decisions 1131, 1141, 1148, 1155 and 1500). The Office's next documents are the version after it (decision 1522).
 - **55 of the 61 open issues have a row** (§1). Two were done, and are closed (decision 854). Three wait past 1.1.1, each with its reason, and one is the web edition's (§5, §6). Of the twelve filed from 2026-12-13 to 2026-12-16, ten have a row and two are the web edition's (decisions 885 to 887). Two of the web edition's, #2197 and #2273, closed with its #2311 on 2026-12-20. The ten filed on 2026-12-21 each have a row (§5).
 - **What needs a re-index comes last, as one batch** (Wave 6), which the owner took (answer 689). 1.1.1 ships with index version 81 (L171's), so a reader's device indexes once.
 - **The owner's five come first:**
   - the Person filter (#2210);
   - then the Mac's second look-up (#2211), an export's time (#2212), a zoomed figure's caption (#2213), and the windows that forget their places (#2214).
 - **A watch reads the Office's corpus every day,** on GitHub (§2, decision 853). It says what each change means for a reader and for the app, and tells the owner when the Office publishes.
-- **1.1.1 is built and checked before the Office publishes** (§3). The release then takes in the Office's documents, repeats the checks that read data, and goes to Apple. That should take about three to five days from the day the Office's file lands, and the release waits for the Office's own date. If 1.1.1 is done first, the owner decides then whether it waits (decision 851).
+- **1.1.1 goes when it's ready** (answer 898, decision 1522). It doesn't wait for the Office's next documents. The version after it takes those in, repeats the checks that read data, and goes to Apple (§3). That should take about three to five days from the day the Office's file lands, and that version waits for the Office's own date.
 - **Nothing changes for the web edition** (§4, decision 852). Its own sessions write what it needs, as pull requests for the owner to merge.
 - **The calendar is arithmetic, not a promise.**
   - The last sprint merged 35 pull requests in eight days, 18 of them in the first two.
@@ -69,6 +69,7 @@ The owner's answers are numbered apart: 1 to 554, and from 564, in `Owner-answer
 
 851. **Whether a finished 1.1.1 waits for the Office is decided when it is done** (answer 558, 23:40:49 UTC): "I will decide when 1.1.1 is done, including re-index rows, if it should wait or not." The recommendation was four weeks from the day its candidate is checked.
     - Wave 6's question still comes first (decision 850). If the owner takes it, 1.1.1 is done once those rows are in and checked.
+    - **It doesn't wait** (answer 898, decision 1522). The question came back on 2026-12-25, once both features of answer 892 were in.
 
 852. **For the web edition, only what happens today** (answer 559, 23:46:20 UTC): "Only what happens today". The recommendation was to make its requests for the shared code rows here.
     - Its sessions write what it needs, as pull requests for the owner to merge. So row L141 leaves this plan, and its issue, #2197, stayed open for them until their #2311 closed it on 2026-12-20.
@@ -2734,6 +2735,34 @@ They are the planning session's, and the owner can change any of them.
 
 1520. In *Dates* a day moved past the other takes the other along only for as long as it has to, and then gives it back the day the reader chose.
 
+### R14's, its third part, 2026-12-25
+
+*1521 to 1524 are the owner's: answers 897 to 901. 1525 to 1527 are R14's, the first by the orchestrator's rule, and 1528 is the orchestrator's, on R14's proposal.*
+
+1521. **1867's notes to testers name the two features it gained** (answer 897, "Yes, as shown", at 12:15:40 UTC on 2026-12-25, the recommended choice): *Dates* on all three devices, with a test of it, and the Corpus Browser's tags on the Mac. To make room, eleven older lines are shorter, the test of the films asks one question less, and the Mac's test of the National Archives key is out. Two of their tests changed again with decision 1523. 3,994 characters for iPhone and iPad and 3,988 for the Mac, by Python's `len()`.
+
+1522. **1.1.1 goes when it's ready, and doesn't wait for the Office's next documents** (answer 898, "Go when ready", at 12:18:18 UTC on 2026-12-25, the recommended choice, over waiting until a date the owner names). It's decision 851's question, asked again once both features of answer 892 were in. R15 and R16 are the version after 1.1.1, and T4 takes its pictures from the final code without waiting. If the Office publishes before the submission, the daily watch says so and the owner hears of it.
+
+1523. **1.1.1's own note in Browse is on the longer lists, in place of the Person filter's** (answers 899 and 900). The owner asked for "one note for the whole update, but focused on the increased ceiling for search results and working corpora" (12:46:44 UTC on 2026-12-25, their own words, over the Person filter's note as it was, over two notes in turn, which was the recommendation, and over a full list). It says "A search now lists up to 15,000 results, and a working corpus can hold them all.", with **Open Search** (12:49:22 UTC, "B, shorter", over a longer text that named the old limits, which was the recommendation). It takes the place of what answers 613 and 617 had chosen.
+    - Its identifier is new, so a tester who closed the Person filter's note on 1866 sees this one.
+    - The figure stands in the sentence as it is, since the note tells what 1.1.1 brought. A test holds it to the two limits it speaks of.
+
+1524. **At the largest text sizes, the introduction over each of the three maps is one line** (answer 901, "Yes, in 1867", at 13:38:03 UTC on 2026-12-25, the recommended choice), as its page showed it (`The-introduction-over-the-maps-2026-12-25.html`):
+    - On *Meaning* the line is the warning that stays when a reader closes the introduction, and on the other two it's the title. A touch opens the whole of it in a sheet, with *Done*.
+    - The controls under the map scroll in half the page at most, at the five accessibility sizes.
+    - The choice beside *Color by*, the names in the color key and *Timeline*'s decades are whole there.
+    - One sentence is new in the iPhone and iPad manual. No other word is.
+    - The sizes are those at which Search's strip of *Meaning* is one line: the five accessibility sizes, and on an iPhone the largest ordinary one too (answer 474's rule). R14 had drafted it for the five alone, and an iPhone SE showed that the fault begins one size sooner there.
+    - What it leaves is in §6.
+
+1525. **The small words in *Dates* take the system's label color, on a ground the panel draws itself.** The orchestrator's rule was the simplest way whose words are at least as dark as the captions around the panel, in light and dark, on iPadOS 27.2 and 26.5, with Increase Contrast off and on. Two simpler ways were measured first: `Color.secondary` changes nothing there, and the glass as the system draws it falls to 2.97 to 1 in dark under 27.2.
+
+1526. **The line under the maps' controls answers Increase Contrast,** as the app's captions have since L164. `StatusLineStyle` (`FRUSTheme.swift`) is the caption's color, or the warning's where the line warns. Five lines on the page take it.
+
+1527. **The two calendars stay as they are on iPadOS 26.** There a touch beside an open calendar closes *Dates* too, where 27 closes the calendar alone. A reader goes from *From* to *To* on both without losing the panel, so the test takes a step for it and the app doesn't change.
+
+1528. **The landing set comes before the long suites** (the orchestrator, at 12:32 UTC on 2026-12-25). Nothing in it waits for them. The merge waits for the maps' suites on the head, since they check this request's own code, and the archive for Browse's, which check L180's.
+
 ---
 
 ## 1. The rows, in landing order
@@ -5171,6 +5200,7 @@ The three that join: *CFM Files* is printed alone in 380 documents of five volum
 - **The Mac, in a hidden copy** with nothing on the display: the three maps under a range, the panel as it opens and with days chosen, days picked and days typed, the slice and its label, and the names VoiceOver is given for the two days.
 - **The landing set,** at `3a86a095` (tree `8969a0dbf`), on `v2` at `93e20a96`, 08:41 to 09:10 UTC on 2026-12-25, in one `Scripts/heavy.sh` call and from an empty build folder: `swift build --target FRUSCoreKit`; `swift test`, 6,668 tests in 785 suites, none failed, and no proof rewritten; the unit target on the iPhone 17 under iOS 27.0, 10,603 tests in 1,347 suites, of which 10,586 passed and 17 skipped, as before; `build-for-testing` and the Mac build, with the two known warnings and no other; and hygiene, 7 of 7. No retry was needed. The iPhone and iPad app, its widgets and the Mac app each read 1.1.1 (1867). After it only `Planning/` changed.
 - **A first set,** at `1e5297cd`, had passed but for one test. `SemanticMapCopyTests` quotes the line that writes VoiceOver's summary of a slice, and that line now passes the slice's scale as well. The test quotes the new line. L174's `litcheck.py` finds such a test in a minute, and hadn't been run.
+- **Merged** as #2343, `0b09a448`, a squash onto `93e20a96` (#2342, L180) at 10:24:58 UTC on 2026-12-25, by the orchestrator, from its head `1b872b99`, whose tree, `0d1b4a13a`, it keeps; auto-merge was off, and it closed no issue. A and B passed, B on a runner, from 09:24 to 10:23 UTC. `v2`'s own runs since have tested nothing to the end: at `93e20a96` (51746538217) A passed, and B and C were cancelled with no runner given; at `0b09a448` (51770143388) A passed, B was cancelled at 10:40 UTC with no runner given, and C ran from 10:30 to 12:13 UTC, when GitHub's machine lost contact. Neither named a failure. Recorded by R14, at its head.
 
 ### Beside the waves
 
@@ -5427,10 +5457,10 @@ The three that join: *CFM Files* is printed alone in 380 documents of five volum
 |---|---|---|---|
 | Text, notes or markup in a published volume, with the same documents | *Check for Corrections* offers the volume. Updating it replaces the text and keeps their notes, highlights and tags, and *After an Update* lists what to review. | The volume's old and new files parsed and compared, row by row (the runbook's D-c0). Then its bundled files. | Read within a day. Taken in at the next release. |
 | The same, but the app reads the new file wrongly | The update, shown wrongly | A fix, as a row at the head of the queue (R10c was one) | At once |
-| Documents added to a published volume | The same offer. The new documents can be read, searched by word, cited and collected at once. They have no place on the maps, no match by meaning and no subjects. | **1.1.1's release,** path A (§3) | The trigger |
+| Documents added to a published volume | The same offer. The new documents can be read, searched by word, cited and collected at once. They have no place on the maps, no match by meaning and no subjects. | **The next version's release,** path A (§3) | The trigger |
 | Documents removed | The update. *After an Update* counts the ones that carry their research as no longer in the volume, and keeps what they wrote. | Path A, at the next release | Read within a day |
 | Documents renumbered | The update. Research is kept by a document's number, so a note would stay on the number while its document moved. | A reading of how many notes could be caught, put to the owner, then path A | At once |
-| A new volume (its file passes 20,000 bytes) | Nothing. The app's list of volumes is built in. The file can be side-loaded, with nothing derived from it. | **1.1.1's release,** path B (§3) | The trigger |
+| A new volume (its file passes 20,000 bytes) | Nothing. The app's list of volumes is built in. The file can be side-loaded, with nothing derived from it. | **The next version's release,** path B (§3) | The trigger |
 | A planned volume's placeholder, or nothing under `volumes/` | Nothing | Nothing | — |
 
 Both manuals already tell a reader what an updated volume lacks until the app's next version (the iPhone and iPad manual's line 307, the Mac's 290).
@@ -5440,7 +5470,7 @@ Both manuals already tell a reader what an updated volume lacks until the app's 
 **A file can land before the Office's date for it, and can be taken out again.**
 - The header's date was nine days after the file for `frus1981-88v16`, two for `frus1989-92v31` and one for `frus1977-80v27`.
 - `frus1981-88v38` came on 2024-08-14, was taken out two days later, and came back on 2024-08-30, four days before its date.
-- So the watch reports both days. R15 starts when the file lands, and the days between are a head start. 1.1.1 is released no earlier than the Office's date.
+- So the watch reports both days. R15 starts when the file lands, and the days between are a head start. The version that takes the file in is released no earlier than the Office's date.
 
 **When an index version is owed:** only when the app's parse has to write something different for a file it already reads. A new or corrected volume is indexed as it is taken in, so neither owes one. A fix that does owe one is put to the owner first, because it makes every reader's library index again, and the web edition's server refuses exports at the new version until its pin moves.
 
@@ -5458,7 +5488,9 @@ Both manuals already tell a reader what an updated volume lacks until the app's 
 
 ---
 
-## 3. 1.1.1, timed for the Office's next release
+## 3. 1.1.1, and the Office's next release
+
+**1.1.1 doesn't wait for the Office** (answer 898, "Go when ready", decision 1522). *Made ready ahead* is 1.1.1's, and so is R17, its submission. R15 and R16, under *When the Office publishes*, are the version after it.
 
 ### What the Office is likely to publish
 
@@ -5487,8 +5519,8 @@ Both manuals already tell a reader what an updated volume lacks until the app's 
 - **The checks R11 made:** the unit target on iOS 27.0 and 27.2, `swift test`, clean builds with no warning, and every UI suite on the devices its index names (182 runs on 13 simulators, in about 27 hours). R11's scripts are in `~/Library/Caches/FRUS-Explorer/r11/`, uncommitted, so that folder stays until R14 has used it.
 - **The owner's device pass,** from a guide in R12's form: each row's walk, and a restart of the iPad and the Mac with tool windows open. It can take what 1.1 left unwalked, if the owner wants it: the VoiceOver walks (answer 520), and Word's half of L107's and L112's exports (answer 521).
 - **Screens** are retaken only where a row changed one that the store or the website shows. The website's Quick Starts load them from `v2`, so a retaken one shows there from its merge.
-- **Then `v2` is frozen,** as it was for 1.1. It takes what the checks send back, the Office's documents, and records. The next version's rows are developed on their branches.
-- **Whether it then waits for the Office** is the owner's decision (851). The orchestrator asks once the candidate is checked, and says what readers go without meanwhile, the Person filter above all, and what the Office's files and its pace suggest of its next publication. If 1.1.1 goes first, the Office's documents are the next version's.
+- **Then `v2` is frozen,** as it was for 1.1. It takes what the checks send back, and records. The next version's rows are developed on their branches.
+- **It doesn't wait for the Office** (answer 898, decision 1522, which settles 851). The Office's documents are the next version's.
 
 **R14's record, its first part: 1.1.1 (1866) for TestFlight, 2026-12-23.** The owner asked for an early build on the day the last rows landed (decision 1485). Built on `claude/r14-testflight-1866-5baed9`, in its own session and in the worktree `l172-partial-results-82eba5`, on L178's tested code, `6be18974`. It changes seven files: no app code, no test, no bundled file, no index version, no CloudKit change. The second part, below, follows the upload.
 
@@ -5590,13 +5622,81 @@ The times are from optimized builds on the 13-inch iPad's simulator under 27.2 a
 
 - **Merged** as #2341, `52345f89`, a squash onto `1577d756` (#2340, R14's first part) at 01:28:31 UTC on 2026-12-25, by the orchestrator, from its head `08f9161d`, whose tree, `4f5c3e260`, it keeps; auto-merge was off, and it closed no issue. A passed, and so did B, on a runner, from 00:35 to 01:27 UTC, with no warning but the two known ones. `v2`'s own run at `52345f89` then passed all three checks, by 03:04 UTC: A in 20 seconds, B in 51 minutes and C in 96, C's first pass on `v2` since 2026-12-18. One test ran twice there: `InAppBrowserCoordinatorTests/webKitAsksTheCoordinator()` waited its whole 600 s for WebKit to open its first page on GitHub's runner, and passed when the rerun step ran it again. Recorded by L180, at its head.
 
+**R14's record, its third part: 1.1.1 (1867) with two features more, 2026-12-25.** 1867 took L180 and L179 (answer 892) after its second part had tested it, so this part checks what they touch, puts them in the notes to testers, and mends what the checks found. Built on `claude/r14-dates-gray-and-notes`, from `v2` at `0b09a448`. No index version, no stored property, no iCloud change, and no shared code.
+
+**What a reader meets, before and after**
+
+| | L179's build | Now |
+|---|---|---|
+| **The small words in *Dates* on an iPad** | As pale as 2.85 to 1 on the panel, in light, under iPadOS 27.2, where the captions around it are 3.36 | 3.44 |
+| **The line under the maps' controls, with Increase Contrast on** | 3.36 to 1, as with it off | 5.74 |
+| **The map under the introduction, at the largest text sizes** | None on an iPhone 17 at the five accessibility sizes, nor on an SE from the second largest ordinary size. The ✕ that would close the introduction is out of reach at four of the five, and on an SE from the largest ordinary size | About a fifth to a third of an iPhone 17's screen, and 18% of an SE's at the largest |
+| **The note in Browse** | Search's Person filter | The longer lists |
+
+- **What the *Dates* panel's words are drawn at,** the palest patch of each, as light / dark / light with Increase Contrast / dark with it:
+
+| Way | iPadOS 27.2 | iPadOS 26.5 |
+|---|---|---|
+| As it was | 2.85 / 2.65 / 5.97 / 4.74 | 4.34 / 5.11 / 5.59 / 6.45 |
+| The glass as the system draws it | 4.15 / 2.97 / 4.15 / 6.80 | 3.89 / 6.62 / 5.27 / 8.05 |
+| **The label color on the panel's own ground** | **3.44 / 5.94 / 5.97 / 7.11** | **3.44 / 5.94 / 5.97 / 7.11** |
+| The captions on the page | 3.36 / 6.29 / 5.74 / 8.05 | 3.36 / 6.29 / 5.74 / 8.05 |
+
+- **Why it was paler:** in a popover on an iPad, SwiftUI draws both `.secondary` and `Color.secondary` lighter than on a page. `Color(uiColor: .secondaryLabel)` stays as it is. And the ground that L179 gave the panel (`.presentationBackground(.background)`) isn't drawn under 26.5, and isn't solid in dark under 27.2. A ground that the panel's content draws is, on both, the arrow included.
+- **On the Mac nothing moved:** 4.03 to 1 in light and 5.91 in dark, before and after, pixel for pixel, in a hidden copy with nothing on the display.
+- **`Color.secondary` answers Increase Contrast on a plain page, and not on a bar, in a sheet or in a popover.** The theme's comment said it always does. It says where, now, and a unit test draws a line on a bar to hold it.
+- **The introduction's mend** (decision 1524). On an iPhone 17 *Meaning*'s introduction was about 450 points tall at the first accessibility size and about 1,700 at the last, in a page that has 742 and doesn't scroll. So at the largest sizes the page ran off the screen at both ends, with the ✕ above and the controls below. How much of the screen the map has, in points, as it was and with the mend:
+
+| | Standard | Largest ordinary | AX1 | AX3 | AX5 |
+|---|---|---|---|---|---|
+| *Meaning*, iPhone 17 (874 tall) | 275 / 275 | 46 / 312 | 0 / 267 | 0 / 166 | 0 / 181 |
+| *Timeline*, iPhone 17 | 385 / 385 | 211 / 278 | 120 / 202 | 3 / 140 | 4 / 160 |
+| *Cross-References*, iPhone 17 | 377 / 377 | 176 / 300 | 95 / 227 | 117 / 148 | 143 / 166 |
+| *Meaning*, iPhone SE (667 tall) | 97, unchanged | 0 / 181 | | | 0 / 123 |
+| *Meaning*, an iPad's narrowest window (1,032 tall) | | | | | 0 / 201 |
+| *Meaning*, a 13-inch iPad's full window (1,032 tall) | | | 435 / 629 | | 0 / 409 |
+
+- **1.1 has the fault too,** with the ✕ out of reach one size sooner on an iPhone 17. L172 had found it on 2026-12-23 and left it.
+- **The Mac shares the page, and is drawn as it was.** Two hidden copies of the app, built before the mend and after it, are the same to the pixel in the header and the controls: on all three maps in light, on *Meaning* and *Timeline* in dark, and with *Meaning*'s header folded.
+
+**What the checks were**
+
+- **L179's and L180's new UI tests, on iOS 26.5,** which neither row had run them on. The tag walk passed on an iPhone 17. The dates test found nothing wrong in the app, on an iPad Pro 13-inch: L179's mend holds, and the calendar stays open through the month, the year and the day. Its own next step, a tap beside the calendar, closed *Dates* as well, so the test takes a step for it (decision 1527). With that step it passes there and under 27.2. On the iPhone 17 it never started: the simulator was replacing the runner's old copy as XCTest launched it. It runs again with the maps' suites, and the tag walk's iPad with Browse's.
+- **Two looks,** by throwaway UI tests that keep pictures. A tag tapped in the narrowest window an iPad allows, 375 points: the list opens at its top, with *Brazil* over *Volumes (7)*, and a second tag on volume XVI gives *Volumes (5)*. *Dates* at the largest text size in small windows: a popover at 1,376 by 486 points and at 1,018 by 909, and a sheet at 375 by 1,032 and 375 by 486. Each one's calendar stays open, a day can be chosen, and the panel scrolls to its last word.
+- **The introduction's mend, before it was committed:** its UI test, `testEveryMapHasRoomAtTheLargestTextSize`, on an iPhone 17, an iPhone SE and an iPad Pro 13-inch, passed on each. On the app as it was the test fails on *Meaning*, on an iPhone 17: the ✕, the header's only button, ends 750 points above the screen. A unit test lays the header out at every text size, on both iPhones. The 57 suites that search the sources, with ten more that read these screens' code: 797 tests, none failed.
+- **The UI suites on the changed screens run on this request's head,** from the landing set's own build: the maps' beside GitHub's checks, and the merge waits for them; then Browse's, and the archive waits for those (decision 1528). The next row records both, with the Merged line.
+
+**The notes to testers** (decisions 1521 and 1523): both files, byte for byte as the owner saw them, in two commits.
+
+**The note in Browse** (decision 1523): `WhatsNewFeature.longerLists` and its sentence, a new identifier in `whats-new.json`, its EditableContent block, both manuals' example, the release plan's step A12, and `WhatsNewTests`. Seen at the top of Browse on an iPhone 17 and an iPad Pro 13-inch, and in the Mac's main window in a hidden copy, each past its first run with no record of a closed note. On the Mac **Open Search** opened the Search window.
+
+**1.1.1 doesn't wait for the Office** (decision 1522). The plan says so *In brief*, at decision 851, in §2's table, in §3 and in §8. R17 is 1.1.1's submission now, and R15 and R16 the version after it.
+
+**Changed:** 24 files.
+
+- **App:** `SemanticAnalyticsView.swift`, `SemanticMapSpikeView.swift`, `SeriesChronologyView.swift`, `FRUSTheme.swift`, `WhatsNew.swift`, `WhatsNewRow.swift` and `whats-new.json`.
+- **Tests:** `SeriesMapsViewsTests`, `AnalysisToolsMenu`, `AccessibilityTests`, `SeriesViewsOffscreenTests` and `WhatsNewTests`.
+- **Documents:** both notes to testers, both manuals, one block's words and 37 ranges in `Docs/EditableContent/`, the release runbook's step A12, the UI tests' index and runbook, and these records.
+
+**The landing set,** at `45e53bef` (tree `05f3fd8e`), on `v2` at `0b09a448`, 14:19 to 14:49 UTC on 2026-12-25, in one `Scripts/heavy.sh` call and from an empty build folder: `swift build --target FRUSCoreKit`; `swift test`, 6,668 tests in 785 suites, none failed, and no proof rewritten; the unit target on the iPhone 17 under iOS 27.0, 10,605 tests in 1,348 suites, of which 10,588 passed and 17 skipped, as before; `build-for-testing` and the Mac build, with the two known warnings and no other; and hygiene, 7 of 7. No retry was needed. The iPhone and iPad app, its widgets and the Mac app each read 1.1.1 (1867). After it only `Planning/` changed. It's the full run for this build (decision 1487), since `v2`'s own tested nothing to the end after #2342 or #2343.
+
+**Owed after the merge:** both of an archive's checks at `v2`'s head, and 1867's archive card made again; this worktree held at the merge until the owner has uploaded both builds; the tag `build-60`, on the owner's word; and the memory hub's record.
+
+**R17. 1.1.1's submission.** The owner's, as R13 was. It follows the device pass of the final build and the pictures (T4, decision 1498), and waits for nothing else (decision 1522).
+- *What's New*. The other texts stand unless a row changed what they say.
+- The release settings are asked again. For 1.1 they were a manual release, to everyone at once, with the rating kept (decisions 837, 838 and 840).
+- 1.1 was released by hand on both platforms, and 1.1.1 should be too.
+- The tag `1.1.1-release`, then the website's figures (`Planning/website-drafts/build_site.py` recounts them) and the shards repository's own record.
+
 ### When the Office publishes
+
+**All of this is the version after 1.1.1's** (answer 898, decision 1522). *The candidate* below is that version's own.
 
 **R15. The Office's documents, taken in at once, with the queue paused** (decision 152). About a day and a half, by `New-Volume-Release-Plan.md` as L128 leaves it.
 
 | | Path A: documents added to a published volume | Path B: a new volume |
 |---|---|---|
-| **Readers until 1.1.1** | They have the documents as soon as they update the volume, with nothing derived | They don't have the volume |
+| **Readers until that version** | They have the documents as soon as they update the volume, with nothing derived | They don't have the volume |
 | **First** | The old and new files parsed and compared: every older document unchanged, and the new ones whole | The file parsed, and its structure swept for anything the parser doesn't know |
 | **Bundled files** | All 25 that follow the corpus, in 14 runs. Each is compared with a control run on the old corpus, so that every difference is the Office's. | The same |
 | **Vectors** | The volume's entry moved aside, and the whole volume embedded again. Its shard is replaced. | The new volume embedded. Its shard is added. |
@@ -5607,8 +5707,7 @@ The times are from optimized builds on the 13-inch iPad's simulator under 27.2 a
 | **Subjects and people** | Taken if the Office's exports have them, and left to a later version if not (D-4, #1696) | The same |
 | **The notice** (L133) | Its note names the chapter, and offers the update | It names the volume, and offers the download |
 
-- **If R14 hasn't yet, the rule for the notices comes first** (decision 906, answer 581): the Office's notices for documents not yet released leave About the Series' source notes before its files are made.
-- **If R14 hasn't yet, the external file's schedule changes before it's made** (decision 1105): R14's archival step says how.
+- **Both rules that had to come first are in,** with L171: the Office's notices for documents not yet released are left out of About the Series' source notes (decision 906), and the external file reads all three schedules (decision 1105).
 - **Tests' figures are measured again, never loosened** (the runbook's §8).
 - **No index version is owed,** by either path.
 - **It also looks at** Archives Visit plans made from the updated volume, which the 2026-09-27 audit says go stale.
@@ -5616,22 +5715,20 @@ The times are from optimized builds on the 13-inch iPad's simulator under 27.2 a
 **R16. The final build.** The next free number, and about a day.
 - **It shows that only data changed since the candidate:** the difference between the two commits lists bundled data, records, documents, tests' figures and the build number, and nothing else.
 - **Then it repeats only what reads data:** the unit target, `swift test`, the Mac build, and the UI suites that count the library.
-- **On one iPhone and the Mac:** the volume updated or downloaded, and a new document read, found by word, cited and seen on the map. On path B it's found by meaning too; on path A that waits for the push. One of the two starts from 1.1, so that the notice is seen, used and dismissed.
+- **On one iPhone and the Mac:** the volume updated or downloaded, and a new document read, found by word, cited and seen on the map. On path B it's found by meaning too; on path A that waits for the push. One of the two starts from the version before it, so that the notice is seen, used and dismissed.
 
-**R17. The submission.** The owner's, as R13 was.
+**Then its submission,** the owner's, as R17 is for 1.1.1.
 - *What's New*, and on path B the counts in the listing. The other texts stand unless a row changed what they say.
-- The release settings are asked again. For 1.1 they were a manual release, to everyone at once, with the rating kept (decisions 837, 838 and 840).
-- **No earlier than the Office's own date** for what 1.1.1 brings (§2). 1.1 was set to be released by hand on both platforms. 1.1.1 should be too, so that a build Apple approves early can wait.
+- **No earlier than the Office's own date** for what it brings (§2). So it's released by hand, and a build that Apple approves early can wait.
 - **On path A, one check before the release:** on one device with the version to be released, the app is opened afresh and a new document is found by meaning (the runbook's D-c4). Nothing is pushed on the day, since L128.
-- The tag `1.1.1-release`, then the website's figures (`Planning/website-drafts/build_site.py` recounts them) and the shards repository's own record.
 
-**How long:** about two and a half days for R15 and R16, and Apple's review after that. So a reader has 1.1.1 about three to five days after the Office's file lands, which can be before the Office's own date (§2).
+**How long:** about two and a half days for R15 and R16, and Apple's review after that. So a reader has that version about three to five days after the Office's file lands, which can be before the Office's own date (§2).
 
 ### If the Office publishes early
 
-- **While 1.1 is in review:** nothing about 1.1 changes. R15 starts once 1.1 is out.
-- **Before the candidate is ready:** R15 goes to the head of the queue at once. Wave 1 lands beside it, so that 1.1.1 never goes out without the Person filter or the notice. Whatever else has merged goes with it, the candidate's checks run on that build, and the other rows go to the next version.
-- **While Wave 6 is being built:** the owner says whether 1.1.1 waits for it.
+**1.1.1 goes on as it is** (answer 898, decision 1522). If the Office publishes before the submission, the daily watch says so and the owner hears of it. R15 then starts on the version after it, beside 1.1.1's last steps.
+
+The three cases this section planned for are past: 1.1 is out, the candidate is checked, and Wave 6 is in.
 
 ### A reader who holds the whole series
 
@@ -5915,6 +6012,15 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
   - **A first search still waits for the rest of the people's grouping,** 3 to 7 s on the iPad's simulator, most of it reading the years of each mention. L178's cure stands: a connection of its own.
   - **In a Word export, an empty paragraph stands above the heading** where the volume prints the file number there (`DocxCollectionExporter`). 1.1 has it, by its code.
   - **Nobody has timed the word analyzer's first answer on a real device.** On a simulator just erased it doesn't come for the first minutes, and a cloud waits up to 90 s for it (#1539's budget).
+- **Found by R14's third part:**
+  - **Forty more lines and symbols on iPhone and iPad use `Color.secondary`,** about 15 of them lines of text, among them what a word cloud, a working corpus or an excerpt covers. On a bar, in a sheet or in a popover they stay at 3.36 to 1 with Increase Contrast on, where a caption goes to 5.74. `CaptionStyle` is the mend.
+  - **What the introduction's mend leaves** (decision 1524; the owner saw this list with the page):
+    1. The line under each map loses its end from the third accessibility size up. It did from the first.
+    2. The regions' names run into each other on a smaller map.
+    3. The scope control says *Whole…* for *Whole corpus* at the two largest sizes (L179's find too).
+    4. *Cross-References*' key covers much of its graph at the largest.
+    5. On an iPhone SE the two sizes below the largest ordinary one leave the map 26 points or none until the introduction is closed. Its ✕ works there.
+    6. An iPhone held sideways has almost no room for a map at these sizes, and at the largest *Cross-References*' line is above the screen.
 
 ---
 
@@ -5924,8 +6030,9 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 - **For 1.1:** releasing each platform once Apple approves it, done on 2026-12-13; then the website's six pastes, done the same day (§9).
 - **As rows reach them:** the sentences and choices in §1's fourth column, one at a time, each read with real values.
 - **On or after January 1, 2027, whichever version is out:** the promotional text on both version pages, and Home's paste. First a session changes "165 years" to "166 years" in the repository's copies: Home's headline and lead, and the listing (answer 512). The app doesn't say it.
-- **Once 1.1.1 is done and checked, if the Office hasn't published:** whether it waits (decision 851).
-- **For 1.1.1:** the version number (1.1.1, decision 1485); TestFlight's archives, uploads and tags; the device pass; the map's region names; the shard push; App Store Connect; and the Privacy Policy pasted again, once L174 lands (decision 1164).
+- **Whether a finished 1.1.1 waits for the Office** is answered: it doesn't (answer 898, decision 1522).
+- **For 1.1.1:** the version number (1.1.1, decision 1485); TestFlight's archives, uploads and tags; the device pass; App Store Connect; and the Privacy Policy pasted again, once L174 lands (decision 1164).
+- **For the version that takes in the Office's documents:** the map's region names, and the shard push (§3).
 - **For after 1.1.1:** the iCloud schema deploy that a collection's own numbers need (decision 1156, answer 764).
 - **After 1.1.1 is out:** reading, changing and filing the note to the Office of the Historian, `OH-Note-2026-12-22.md` (L177). Its Part B has the five things to decide, and the command that says what still stands that day.
 - **R14 has used R11's scripts** (`~/Library/Caches/FRUS-Explorer/r11/`), so nothing in the plan needs that folder now. R14's own, made from them, are kept for the next checks: `~/Library/Caches/FRUS-Explorer/r14/ui/`.
