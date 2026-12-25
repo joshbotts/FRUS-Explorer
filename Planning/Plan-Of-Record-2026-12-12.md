@@ -2650,6 +2650,36 @@ They are the planning session's, and the owner can change any of them.
 
 1487. **The build is made on this Mac's test runs, and doesn't wait for GitHub's app tests** (answer 872, "Yes, go ahead", at 20:33:35 UTC on 2026-12-23, the recommended choice, over waiting until GitHub completes a run, and over hearing more first). C last passed on `v2` on 2026-12-18, at `d47d940c`. Ten runs since died with their machine, the others never got one, and none named a fault in the app. So the unit target in R14's landing set, on the build's own commit, is the full run that stands for it.
 
+### R14's, its second part, 2026-12-24
+
+*1488 to 1495, 1498 and 1499 are the owner's. 1496 is R14's own, and 1497 the orchestrator's, on R14's question.*
+
+1488. **`build-59` stands on `1577d756`,** pushed (answer 874, "Yes, push it", at 00:20:01 UTC on 2026-12-24, the recommended choice, over not yet, and over hearing more first). It's annotated "TestFlight 1.1.1 (1866), both platforms.", as `build-58` is for 1865.
+
+1489. **No VoiceOver walk in 1866's device pass** (answer 875, "Skip them", at 00:40:51 UTC on 2026-12-24, over the seven new in 1.1.1, which was the recommendation, over all eleven, and over hearing more first). So what VoiceOver says in 1.1.1 is checked by the rows' unit tests and the UI suites alone, as 1.1's was (answer 520).
+
+1490. **Word's half of two exports is checked in Word** (answer 876, "Yes, there is", at 00:55:29 UTC on 2026-12-24), on a computer that has it. 1.1 left them unchecked (answer 521). R14 makes the file from 1866.
+
+1491. **A corpus's page is mended in 1.1.1** (answer 882, "Yes, fix it", at 01:52:35 UTC on 2026-12-24, the recommended choice, over after 1.1.1, and over hearing more first). A cluster's page has the same cause and gets the same mend, in a commit of its own.
+
+1492. **The count of each person's documents names its index, in 1.1.1** (answer 884, "Yes, fix it", at 03:05:00 UTC on 2026-12-24, the recommended choice, over after 1.1.1, and over hearing more first). The index version stays 81, and nothing is indexed again.
+
+1493. **Both typing faults in Collection settings are mended in 1.1.1** (answer 885, "Yes, both", at 10:23:05 UTC on 2026-12-24, the recommended choice, over only the slow typing, and over hearing more first).
+
+1494. **The Mac's list of a collection's entries is mended too, in 1.1.1** (answer 887, "Yes, in 1.1.1", at 14:07:45 UTC on 2026-12-24, the recommended choice, over leaving it, and over hearing more first), if the check on the owner's Mac confirms it.
+
+1495. **It's taken without having seen one whole drag** (answer 889, "Yes, take it", at 14:46:40 UTC on 2026-12-24, the recommended choice, over a third run on the display, and over hearing more first). The owner drags one row in the final build. The three uses of the Mac's display before it were allowed one by one (answers 883, 886 and 888).
+
+1496. **The Mac's rows carry no tag, and are a small view of their own.** One view a row, the iPhone's and iPad's mend, left the Mac building 301 of 400 rows at each drawing, to read their tags. `CollectionContentsRows` sits in a file both apps compile, so the iPhone's and iPad's unit target can host it, since the Mac has none.
+    - **`HeldText`, and not a projection of the editor's own state,** for F3: the projection gives an older text when the settings are drawn before the editor. Nothing promises the order.
+    - **F2's statement is left as it was but for the index's name.** Counting distinct pairs is as quick, and its speed would still rest on what SQLite picks.
+
+1497. **From turn 28 on, the UI suites ran on the mended code** (the orchestrator, at 15:01 UTC on 2026-12-24). What ships is the final build, so a pass there counts for good, where a pass on 1866 would have had to be repeated or taken on trust.
+
+1498. **A session takes the pictures that 1.1.1 makes out of date** (answer 890, "Yes, a session", at 16:43:55 UTC on 2026-12-24, the recommended choice, over the owner taking them, over only the 35 that the App Store and the website use, and over hearing more first). The answer was for 81. T4's list has 93: those, eight more, and four that differ slightly. It takes them on the final build's code.
+
+1499. **The four mends go to testers as 1.1.1 (1867),** in the same pull request, and the owner uploads it (answer 891, "Yes, as shown", at 20:12:11 UTC on 2026-12-24, the recommended choice, over hearing more first). 1866's approved notes stay as they are but for the lines the owner saw: on iPhone and iPad the opening, the re-index, the end of test 3, and *Typing* in place of the citation test; on the Mac the opening, the re-index, and *Your longest collection* in place of the long word cloud test. If a check changes what 1867 holds, the notes go back first.
+
 ---
 
 ## 1. The rows, in landing order
@@ -5341,6 +5371,86 @@ Both manuals already tell a reader what an updated volume lacks until the app's 
 - **Left as they are:** the proofs and some suites give the exports' version as 1.1, a fixed value of their own. `Docs/Support.md`, the quick starts and the website say 1.1 (1865), which is what readers have until the release.
 - **Owed after the merge:** the archive card (`R14-archive-card.md`, in the notes folder), with both of an archive's checks run again; this worktree held at the merge until the owner has uploaded both builds; the tag `build-59`, on the owner's word; and the memory hub's record.
 - **Then the second part, on the orchestrator's word and on this same build:** the unit target under iOS 27.2, every UI suite on its devices, the owner's device pass, and the screens the rows made stale, with both store composes.
+- **Merged** as #2340, `1577d756`, a squash onto `d3a590db` (#2339, L178's) at 23:56:41 UTC on 2026-12-23, by the orchestrator, from its head `60474afb`, whose tree, `c128e44b7`, it keeps; auto-merge was off, and it closed no issue. A passed, and GitHub gave B no runner, so it merged on the Mac's landing set (the owner's answers 648 and 872).
+- **Uploaded by the owner** (answer 873, "Both uploaded", 00:13:41 UTC on 2026-12-24): iPhone and iPad at 00:05:34 and the Mac at 00:13:25, each 1.1.1 (1866), with no error and no warning. The tag `build-59` stands on `1577d756` (decision 1488).
+- **`v2`'s run at `1577d756`** (51468231795): A passed, and so did B, from 00:32 to 01:21 UTC on 2026-12-24, with no warning but the two known ones. C ran its tests for 80 minutes and lost its machine, so it gives no result.
+
+**R14's record, its second part: 1866's checks, 2026-12-24, and 1.1.1 (1867).** The checks ran on the build the owner uploaded, `1577d756`, in R14's session and worktree, from 00:20 UTC. They found four faults that a reader can meet. All four are in 1.1, and all four are mended for 1.1.1's final build, on the owner's answers. No index version, no stored property and no iCloud change.
+
+**The four faults, and their mends**
+
+| | What a reader meets on 1866 and 1.1 | With the mend | Since |
+|---|---|---|---|
+| **F1** | A working corpus of 15,000 documents holds the screen 1.3 s when it's opened in Browse (2.06 s on the owner's iPad). A cluster's page has the same cause, at up to 500 documents at a time | 0.40 s | 1.0, by its code |
+| **F2** | After indexing, a touch in Browse can wait up to 9 s, and a first search 14 s, while the app counts each person's documents (3.74 s on the owner's iPad) | up to 0.7 s, and 4.7 s | 1.0, in a library made since June 4, 2026 |
+| **F3** | A name typed fast in Collection settings can lose letters on the iPad: *Cuban Missile Crisis* was kept as *Cuban MCrisis* | none lost, and no older text written | 1.0 |
+| **F4** | In a collection of 300 documents or more, typed letters show in clumps, 1.2 to 1.5 s apart on the iPad and 1.5 to 2.4 s on the Mac | 0.12 to 0.15 s a letter on the iPad, 0.24 to 0.32 s on the Mac | 1.0 |
+
+The times are from optimized builds on the 13-inch iPad's simulator under 27.2 and, for the Mac, a test copy on this Mac.
+
+- **F1 and F4 have one cause.** A row that is itself a choice between views makes a list build every row, only to count them. Each row is one view now: in `CorpusBrowseView.swift` (`9102166b`), `ClustersBrowseView.swift` (`4557a436`), `CollectionEditorView.swift` for the iPhone and iPad (`326c6aaf`), and `CollectionContentsRows` for the Mac (`1c605980`).
+- **On the Mac that isn't enough by itself.** A Mac's list also builds a row to read its tag. The Collections window's rows carry none now: their ids are the selection's own type, so a row is still chosen (decision 1496).
+- **F2's statement names its index** (`cc628e6d`, FRUSCoreKit's `IndexingPipeline`). Left to choose, SQLite took the index behind the table's rule against doubles, which finds a volume and not a person: 152 million entries read, to count 616,944 mentions. The numbers are the same for all 18,019 people. The owner's Mac was never slow, since its library was made before the table had that rule.
+- **F3: each field holds its own text** (`38a2ea74`, `HeldText`), the four in Collection settings on the iPhone and iPad and the three in the Mac's popover. While SwiftUI updates the settings, a binding captured by a closure gives the text of an earlier drawing. SwiftUI wrote that over what the reader had typed, and a key that came inside that write was gone.
+- **What each was checked on:**
+    - **Tests that fail first:** `LongListsInBrowseTests`, two cases in `PersonRollupConsolidationTests`, `HeldTextTests`, `LongCollectionEditorTests` and `CollectionContentsRowsTests` fail on 1866's code and pass with the mends.
+    - **iOS 26 too:** with 1866's code put back, the four suites on lists and fields fail on iOS 26.3 and 26.5. The person count's two cases were seen failing on the Mac alone. With the mends all five pass on iOS 26, with the suites beside them: 547 tests in 48 suites on each of an iPhone 17 and an iPad Pro 11-inch (26.3.1), and an iPhone Air and an iPad Air 11-inch (26.5).
+    - **Nothing else moved:** each kind of row has the same place, size and picture before and after, at two text sizes, on the iPhone and the iPad, and on the Mac at one. Moving by the menu and by a drag, the swipes, Edit's minus, the questions before a delete, *Sort by Date* and its *Undo*, and folding a section give the same result.
+    - **On the owner's Mac** (answers 883, 886 and 888): three times on the display, for 48 s, 4 min 49 s and 39 s, each in a test copy with a library of its own. The times above, a click choosing a row, and a click on the preview's title, subtitle and author line, are from there. F3 wasn't seen on the Mac with either copy, in 117 texts typed into each, 95 of them with the windows hidden.
+- **Left for the final build's device pass** (`Final-build-device-pass.md`, in the notes folder): one whole drag of a row on the Mac (answer 889); **Download** and **Index** in a corpus's row, by a finger; and a name typed quickly on a real iPhone, iPad and Mac.
+
+**What the checks were**
+
+- **The unit target under iOS 27.2,** on the iPhone 17: 10,556 tests in 1,341 suites, 10,539 passed and 17 skipped, as under 27.0.
+- **Every UI suite in the index, on each device its row names** (`.claude/rules/ui-tests.md`): 206 runs on 12 simulators of R14's own, from 02:29 to 20:56 UTC on 2026-12-24. The first 136 ran on 1866. From turn 28 on they ran on the mended code, both of R14's branches merged in a test tree (decision 1497).
+- **Then 68 runs more, on the branch that lands** (from 21:12 to 23:55 UTC): the suites on the mended screens again, each suite whose test R14 had mended, and what had failed for a simulator's or the Mac's reasons. All 350 tests in the target's 99 suites have passed on some device. The whole table is `R14-results.md`, in the notes folder.
+- **18 of the first 206 didn't come out as expected, and one of the 68.** One was the app's: F3, in `CollectionEditorTitleTests` on the iPad. The others were the tests', the simulators' or the Mac's. Each was read before it ran again, and each has passed since:
+
+| Suite, device | What it was | What was done |
+|---|---|---|
+| `CollectionEditorTitleTests`, iPad Pro 13-inch | **F3**, the app's fault | `HeldText` |
+| `UIObstructionTests`, iPad Pro 13-inch | It asked whether Research's bar can be touched, and the floating tab bar stands over the bar's middle since L136. The screen is right | It reads where the opened list begins, and fails with the list 60 points higher (`ec7d39c8`) |
+| `CollectionEditorTitleTests`, iPhone 17 | XCUITest had scrolled the *Apparatus* row above the screen, and the test looked only below | It looks near the top first (`cee462c7`) |
+| `OnboardingBackCancelsDownloadsTests`, iPhone 17 | It tapped *Back* while the step was still moving, as in R11 | It waits until *Back* stands still (`1a53c381`) |
+| `AnalyticsCompareFromTableTests`, iPhone 17 | XCTest's own idle stall under iOS 27, nine waits of 60 s | The suite runs with animations off (`bf2c3ab9`) |
+| `CollectionHeadnoteWriteYourOwnTests`, iPad Pro 13-inch | It found the summary's words in the document's own summary row, higher in the sheet | It looks in the card (`3e3e6007`) |
+| `SemanticMapReaderSetScopeTests`, iPhone 17 | XCTest found no point to touch on an item of an open menu | It taps the item's middle (`a43a9bcd`) |
+| `AnalyticsRotationTests`, iPhone 17 | Settings' *Projects* row is lower since L174, below the screen's edge | It swipes to the row (`2d33bbba`) |
+| Six VoiceOver cases, iPhone 17 | XCTest's VoiceOver service, with the Mac's five-minute load above 330. A case of the same kind passed 3 of 3 on the same build right after | They ran again, on a quiet Mac |
+| `TwoPaneDocumentTests`, iPad Pro 13-inch | The harness restarted the simulator just after the suite before it had closed a window, and iPadOS brought the window back | It ran again, first on an erased iPad |
+| `AuxWindowCloseTests`, iPad Pro 13-inch | On a simulator never used, the guide of a first launch lay over Browse | It closes the guide (`e2b19544`) |
+| `ChronologyRangeHandOffTests`' word cloud, iPad Pro 13-inch | On a simulator a minute old, Apple's word analyzer answers none of the app's three requests, so the cloud waits the 90 s it's allowed. The test waited 30 | It waits 120 s (`562713e9`) |
+| `CollectionEditorTitleTests`, iPad Air 11-inch, 26.5 | XCTest gave no point to touch on a switch that stood whole in view, when it was asked twice between quick drags. 1866 gives the same | It goes by the switch's frame, taps its middle, and still checks that it turned on (`2424927b`) |
+| `WorkingCorpusCloudUITests`, iPhone 17, in the second round | The word analyzer again, on a simulator erased five minutes before. 1866 gives the same | It waits 120 s (`72838bd1`) |
+
+- **Eleven mends in ten UI suites,** each in a commit of its own. Two of them wait longer, for as long as the app itself may wait. The others ask the same of the app as before. The runbook has what was learned: where XCTest gives no point to touch, what a simulator just erased does, why a recording's stills can't be cut by time, the VoiceOver service on a busy Mac, and a trap in `XCTExpectFailure`.
+- **Two runs were counted wrongly by the harness,** and are as expected: `AnalyticsRotationTests` on the iPad, whose project banner is skipped by design on a wide one, and `WorkingCorpusCombineUITests` on the iPhone, with the test that the first mend added.
+- **The harness** (none of it tracked, in `~/Library/Caches/FRUS-Explorer/r14/`): turns of an hour at most, two suites to a boot, one simulator booted at a time, and R14's own simulators, erased before each turn.
+- **The Word file** (D12 and D13 of the guide, answer 876): `1866-Word-check.docx`, made by 1866's own code from the whole series, with a page of what to look for. Its three tables match the volumes cell for cell. The owner opens it in Word.
+- **The census** (`Docs/EditableContent/Census/1.1.1/`), taken last, on the code that lands: all 18 stops on the iPhone 17 and on the iPad Pro 13-inch. The mends change none of its words. Against 1.1's, each difference is one of 1.1.1's own texts, the test volumes, or the moment a stop was read, but for one: the iPad's *Concordance* holds 17 lines for 25. 1.1's own build gives 17 as well, in a window that fills the screen (R11's record of `a07411b7`). 1.1's three records were taken in a window 899 points wide.
+- **The stale pictures:** 81 of 114, by device, in `R14-stale-pictures.md`. L173's four and L178's nine are marked in `Docs/screenshots/README.md` (`715dc361`, `27ff978b`). A session of its own takes them (T4, decision 1498), and its list has 93: these 81, eight more, and four that differ slightly.
+- **What L173 left:** its three sentences on `v2` are put right (`27ff978b`), and the description of its pull request was corrected on GitHub at 01:08 UTC on December 24 (answer 881, "Yes, correct it").
+- **The guide for the owner's device pass:** `R14-device-pass-guide.md`, with no VoiceOver walk (decision 1489).
+
+**What the owner's devices showed on 1866's first evening,** from the logs of their iPhone, iPad and Mac, read by the orchestrator (`Device-logs-2026-12-23.md`). For the iPhone's and the iPad's it accepted Apple's privacy notice for the owner (answer 877, "Yes, accept it"), but the command then asked for this Mac's password, so the owner collected both by hand:
+
+- **The re-index took** 11 min 20 s on the iPhone 17 Pro, 13 min 0 s on the M1 iPad Pro and 4 min 29 s on the Mac, so the notes' "about 13 minutes" holds at index version 81.
+- **A corpus of 15,000 goes through iCloud** (L178, answer 878): saved on the iPhone, and on the iPad a second after it asked, at about 210 KB. 1.1 on the Mac takes it too (answer 880).
+- **Two long pauses on the iPad** led to F1 and F2 (answer 879).
+
+**Changed:** 43 files.
+
+- **App:** `CorpusBrowseView.swift`, `ClustersBrowseView.swift`, `CollectionEditorView.swift`, `CollectionEntryRows.swift`, `MacCollectionManagerView.swift`, and a comment in `MacDocumentView.swift`.
+- **Kit:** `IndexingPipeline.swift`, one clause and a name for the statement.
+- **Tests:** ten UI test files and three unit test files, the UI tests' runbook and its index.
+- **Documents:** the ranges of 19 blocks in `Docs/EditableContent/`, the 1.1.1 census, the screenshots' README, and these records.
+- **The bump's seven,** below.
+
+**The bump, 1866 to 1867** (decision 1499): the build number in `project.yml`'s three targets and `project.pbxproj`'s nine settings, the README's line and its mirror, a bullet in the Amendment Log, and both notes to testers, by a script tried first (`~/Library/Caches/FRUS-Explorer/r14/bump/bump2.py`). The version stays 1.1.1. The notes name no mend of their own: each is a fix of something 1.1 shipped, which the one line of fixes covers. Two tests ask for them, a corpus that opens at once and a name typed quickly. 3,996 characters for iPhone and iPad and 3,997 for the Mac, by Python's `len()`.
+
+**The landing set,** at `c0ecf2e8` (tree `0e52e5f6`), on `v2` at `1577d756`, 00:03 to 00:31 UTC on 2026-12-25, in one `Scripts/heavy.sh` call and from an empty build folder: `swift test`, 6,657 tests in 785 suites, none failed, and no proof rewritten; the unit target on the iPhone 17 under iOS 27.0, 10,569 tests in 1,345 suites, of which 10,552 passed and 17 skipped, as before; `build-for-testing` and the Mac build, with the two known warnings and no other; and hygiene, 7 of 7. No retry was needed. The iPhone and iPad app, its widgets and the Mac app each read 1.1.1 (1867). After it only `Planning/` changed. It's the full run for this build, as 1866's was for that one (decision 1487): C hasn't passed on `v2` since 2026-12-18.
+
+**Owed after the merge:** the web edition's note, one line (F2's statement names its index; nothing to change there); 1867's archive card (`R14-archive-card-1867.md`, in the notes folder), with both of an archive's checks run again; this worktree held at the merge until the owner has uploaded both builds; the tag `build-60`, on the owner's word; the memory hub's record; and the three lines of the final build's device pass.
 
 ### When the Office publishes
 
@@ -5662,6 +5772,11 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 - **For the next row that changes how a footnote's file is read** (found by L159):
   - A note on a document's heading isn't read for the files it cites, by design. Eleven of the editorial notes among them cite some: `frus1949v06` d25, note 1, cites `890.0145/2–2149` and `891.6363/2–2349`. The code counts 533 such notes.
   - `frus1948v03` d66, note 1, names a Policy Planning Staff paper before its file. The paper's number is refused, so `840.20/4–648` isn't read.
+- **Found by R14's checks of 1866:**
+  - **Typing in the Mac's long collections still costs about 0.2 s a letter** at 307 documents. In one sample the time goes on three walks over the whole collection: the pane sorts its entries each time the toolbar takes the new name, the preview takes a fingerprint of them, and the popover's two steps count them.
+  - **A first search still waits for the rest of the people's grouping,** 3 to 7 s on the iPad's simulator, most of it reading the years of each mention. L178's cure stands: a connection of its own.
+  - **In a Word export, an empty paragraph stands above the heading** where the volume prints the file number there (`DocxCollectionExporter`). 1.1 has it, by its code.
+  - **Nobody has timed the word analyzer's first answer on a real device.** On a simulator just erased it doesn't come for the first minutes, and a cloud waits up to 90 s for it (#1539's budget).
 
 ---
 
@@ -5675,7 +5790,7 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 - **For 1.1.1:** the version number (1.1.1, decision 1485); TestFlight's archives, uploads and tags; the device pass; the map's region names; the shard push; App Store Connect; and the Privacy Policy pasted again, once L174 lands (decision 1164).
 - **For after 1.1.1:** the iCloud schema deploy that a collection's own numbers need (decision 1156, answer 764).
 - **After 1.1.1 is out:** reading, changing and filing the note to the Office of the Historian, `OH-Note-2026-12-22.md` (L177). Its Part B has the five things to decide, and the command that says what still stands that day.
-- **Keep until R14 has used it:** `~/Library/Caches/FRUS-Explorer/r11/`.
+- **R14 has used R11's scripts** (`~/Library/Caches/FRUS-Explorer/r11/`), so nothing in the plan needs that folder now. R14's own, made from them, are kept for the next checks: `~/Library/Caches/FRUS-Explorer/r14/ui/`.
 - **Whenever they like:** deleting R12's test leftovers, and the iPad's sysdiagnose in Downloads, which has been read (the owner's checklist, §5); and archiving R11's session from the sidebar.
 
 ---

@@ -10263,3 +10263,22 @@ The first part of row R14 of the plan of record from 2026-12-12, on `claude/r14-
 **Checks:** the record's. In the landing set, `swift test` ran 6,654 tests and the unit target 10,556, 17 of them skipped as before, and none failed.
 
 **Records.** The plan: the row's record, decisions 1485 to 1487, L178's Merged line, and *1.1.1 ships with index version 81* where it waited on L171. The README, its mirror and the Amendment Log's bullet. Both TestFlight notes.
+
+## Session 2026-12-24 — R14, 1866's checks: every UI suite, four faults a reader can meet, their mends, and 1.1.1 (1867) for testers (the owner's answers 873 to 891)
+
+The second part of row R14 of the plan of record from 2026-12-12, on `claude/r14-corpus-page-rows` and `claude/r14-checks-1866`, joined for one pull request (`claude/r14-mends-and-checks`). Four mends in the app, one of them in the shared kit, and the bump to 1867, which takes them to testers. No index version, no stored property, no iCloud change.
+
+**Why.** The owner uploaded 1866 on the evening of December 23. The checks that a release needs ran on that same build, and two pauses in the owner's own iPad's log asked for a cause.
+
+**What it did:** the record's table has the four faults. The checks found F3 by one failed test, in turn 6, F4 while F3 was being timed, and F1 and F2 from the iPad's log.
+
+**Found out on the way:**
+- **A list's rows are counted by building them** when a row is itself a choice between views. On a Mac, a tag is read the same way. Both are cured by what the row is, and not by what it does.
+- **In two hundred runs, one failed test was the app's.** It looked like a simulator dropping keys. The recording showed the field going back to a text it had held a moment before, and the cause took four throwaway builds to trace.
+- **A fault that comes one time in twenty needs the app slowed, not the test repeated.** Forty names typed as fast as the tool types lost nothing. A wait of 100 ms after each save brought it back in two of eight.
+- **The simulator's recordings carry time stamps that run backward,** so stills cut by time mixed two stretches of a test, and I read a home screen into one that never left the app.
+- **The Mac's app can be driven with its windows hidden,** so the display was needed for about six minutes in all, and only for what a hidden window can't show: a click, and a time a person sees.
+
+**Checks:** the record's. In the landing set, `swift test` ran 6,657 tests and the unit target 10,569, 17 of them skipped as before, and none failed.
+
+**Records:** the plan: both of R14's records, decisions 1488 to 1499, #2340's Merged line, what was found for after 1.1.1. The UI tests' runbook: what XCTest, a new simulator, a recording and VoiceOver's service do. The 1.1.1 census. `Docs/screenshots/README.md`.
