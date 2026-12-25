@@ -2122,8 +2122,8 @@ in both manuals from the bundled files (#1762).
   - **The tour's 19 crops,** each from its new picture at its old crop's box, found by matching the old crop against the old
     picture, scaled to the old size, as a progressive JPEG with the old file's quantization tables and sampling. Four boxes
     moved: `meaning.jpg` begins 53 pixels lower, so that a third match still shows under the new line; `chronology.jpg` begins
-    25 pixels higher, so that it ends between two lines; `batch.jpg` begins 20 pixels higher, where iPadOS 27.2 puts the sheet;
-    and `lookup.jpg` takes in the whole sheet, which is 20 points taller now. `annotations.jpg` and `cite.jpg` stand.
+    25 pixels higher, so that it ends between two lines; and `lookup.jpg` and `batch.jpg` take in the whole sheet, which
+    iPadOS 27.2 makes 20 points taller. `annotations.jpg` and `cite.jpg` stand.
   - **The App Store's frames, composed again** at full size, apart from `~/Desktop/store`, and at half size into
     `Planning/marketing-drafts/`. Of the listing's 25, 18 differ from what the App Store shows: the iPad's 2, 3, 5, 6, 7, 8 and
     10, the Mac's 1 to 5 and 7 to 10, and the iPhone's 3 and 5. The iPad's 1, 4 and 9, the Mac's 6 and the iPhone's 1, 2 and 4
