@@ -55,9 +55,11 @@ is merged. You chose to have that as soon as the pictures are approved ("When th
 | Support | its one Code Block | `3b6e41a5` | `5566695a` | Release day. *What is Meaning search?*, and the example reads *Version 1.1.1 (1867)* |
 | Quick start, iPad and iPhone | its one Code Block | `30390e2f` | `7dac3012` | Release day. Its notice names 1.1.1 (build 1867); the row in Browse that says what an update brings; *On the Map* and *Meanwhile*, among eight tiles; and what the facets break down |
 | Quick start, Mac | its one Code Block | `5fb73ee8` | `542dff20` | Release day. Its notice, *On the Map*, *Meanwhile* and the facets, as above, and the descriptions of two pictures |
+| Tour | its first large block | `df39873c` | `ee4c9e07` | Release day. *263,644* source notes in *478* volumes, and *75* volumes with none, counted again in December; *FRUS + NARA Catalog*; *Meanwhile* among the rail's tiles; what four pictures now show; and build 1867 in eleven captions |
+| Tour | its second large block | `b3025a02` | `46a30e95` | Release day. The lag's *the years it covers*, a log's *at least 15,000*, what the citation picture now shows, and build 1867 in seven captions |
 | Home | its one Code Block | `25a52140` | `8e109010` | **Release day or 1 January 2027, whichever is later.** *165 years* becomes *166 years* in the headline, the paragraph under it and *Built on the editors' work* |
 
-The footer (`6a78a398`) stays. The tour's two large blocks follow, with their new pictures.
+The footer (`6a78a398`) stays, and so do the tour's film and its closing block.
 
 ## 1.1, read against 1864 on 3 December and reviewed on 11 December: on the site since 13 December
 
@@ -566,8 +568,8 @@ this table:
 | [paste/home-coming-soon.txt](paste/home-coming-soon.txt) | `/`, until release day | 12,709 bytes | `b8eb5187` |
 | [paste/home-launch.txt](paste/home-launch.txt) | `/`, from release day | 12,550 bytes | `8e109010` |
 | [paste/tour-coming-soon-line.txt](paste/tour-coming-soon-line.txt) | `/tour`, section 1, until release day | 1,042 bytes | `1f4f80f1` |
-| [paste/tour-block-1.txt](paste/tour-block-1.txt) | `/tour`, section 2 | 68,959 bytes | `df39873c` |
-| [paste/tour-block-2.txt](paste/tour-block-2.txt) | `/tour`, section 4 | 37,913 bytes | `b3025a02` |
+| [paste/tour-block-1.txt](paste/tour-block-1.txt) | `/tour`, section 2 | 69,093 bytes | `ee4c9e07` |
+| [paste/tour-block-2.txt](paste/tour-block-2.txt) | `/tour`, section 4 | 37,985 bytes | `46a30e95` |
 | [paste/tour-closing-coming-soon.txt](paste/tour-closing-coming-soon.txt) | `/tour`, section 5, until release day | 4,164 bytes | `d772ef44` |
 | [paste/tour-closing-launch.txt](paste/tour-closing-launch.txt) | `/tour`, section 5, from release day | 4,069 bytes | `5fa9945b` |
 

@@ -223,7 +223,7 @@ question on Android and Windows (decision 843). The site has had this page since
 | 1.1: publish collections as a web page, PDF or Word file, cited in the style you choose, with your own annotations | A collection's three formats (`FRUSCoreKit/Collections/`; iOS manual §12.10), its **Citation style** (`CitationStyle`: History at State, Chicago, Turabian; §12.7), and the templates that print your notes and highlights (§12.7's table) |
 | The editors' work, and the series as open TEI | The Office's repository, `HistoryAtState/frus`, from which every volume downloads (`VolumeManifestEntry.downloadUrl`); `Planning/Store-Listing-Draft.md` §2 |
 | Each volume's page shows its kinds of annotation before a download, and Browse lays each kind out across the eras | `VolumeAnnotationsSection` (`Browser/VolumeAnnotationsSection.swift`), over the bundled `volume-annotations-index.json`; Browse's Annotations tile (`Browser/AnnotationsAxisViews.swift`) |
-| The app labels where each value came from | `ProvenanceSource`'s labels (`FRUSCoreKit/Provenance/ProvenanceSource.swift:105-130`): *FRUS text*, *FRUS + NARA catalog*, *FRUS + OH people data*, *FRUS + OH subjects*, *FRUS + State Dept. schedule*, *FRUS + this app's word lists*, *This app's model* and *Your reading* |
+| The app labels where each value came from | `ProvenanceSource`'s labels (`FRUSCoreKit/Provenance/ProvenanceSource.swift:113-136`): *FRUS text*, *FRUS + NARA Catalog*, *FRUS + OH people data*, *FRUS + OH subjects*, *FRUS + State Dept. schedule*, *FRUS + this app's word lists*, *This app's model* and *Your reading* |
 | A record of searches, saved sets and charts, down to the searches that found nothing | The research trail (the policy's *Log Research Sessions* row); the method appendix's query log, which names its rows that found nothing (`QueryMethodAppendix.zeroResultRowCount`, `FRUSCoreKit/Export/QueryMethodAppendix.swift:274-276`) |
 | Paste a footnote, or a chapter's notes, and review the documents they identify | Citation Lookup, with its batch of pasted notes (`Citation/CitationLookupView.swift`; `CitationMatchingEngine`, `FRUSCoreKit/Citation/`) |
 | When the Office corrects a volume, the app shows what changed in the documents you marked | The corrections check (`VolumeUpdateChecker`, `FRUSCoreKit/Downloads/`) and the review of what moved (`HighlightReview` and `ExcerptReview`, `FRUSCoreKit/DocumentView/`) |
@@ -251,8 +251,8 @@ figures its text states are those the review sheet recounts from the bundle on e
 | Figure | Stated | Where it is counted |
 |---|---|---|
 | Volumes in the catalogue | 553 | `manifest.json`, its entries |
-| Source notes paired with a document | 264,598 | `collection-usage-index.json`, `coverage.noteCount` |
-| Volumes with source notes | 502 | the same, `volumesWithNotes` |
+| Source notes paired with a document | 263,644 (264,598 until 1.1.1) | `collection-usage-index.json`, `coverage.noteCount` |
+| Volumes with source notes | 478, so 75 with none (502 and 51 until 1.1.1) | the same, `volumesWithNotes` |
 | Cross-references between volumes | 8,637 | `resolved-edge-index.json`: its document edges less those within a volume |
 | Documents on the semantic map | 314,616 | `semantic-map-index.json`, `documentCount` |
 | Volumes whose editors tagged people | 288 | `volume-annotations-index.json`, by the kit's rule: at least half a volume's documents link a name |
@@ -289,3 +289,22 @@ captions name build 1865, and step 13's gives Series Maps' route, as the owner a
 which kept 1.0's. The other crops were read against what 1.1 changed and hold: step 11's `chronology.jpg`
 starts below the toolbar that gained **This Range**, and step 19's `lookup.jpg` and step 9's
 `packet.jpg` show nothing a row changed.
+
+**Read against 1.1.1 (1867) on 2026-12-25** (sitting T4), whole, with every label it names looked up in
+1867's strings and every figure above counted again from its bundle. Fifteen of its sentences change:
+
+| Where | What it says now | Why |
+|---|---|---|
+| Before Part I | *263,644* source notes, in *478* volumes; *75* volumes with none; its footnote, *December 2026* | No mark in a volume for 1906 or earlier is a source note (answer 795, L171) |
+| *How this tour labels sources*, twice | *FRUS + NARA Catalog* | The label's own capital (L176) |
+| Step 6 | *Meanwhile*, among the rail's tiles | L147 |
+| Step 14 | *the years it covers*, for the years its documents cover | A volume's lag runs from the last year it covers (answer 839, L176) |
+| Step 18 | *at least 15,000*, for 1,000 | A search lists 15,000 results (L178) |
+| Steps 2, 4, 8, 11 and 19 | What their pictures show, in five descriptions and two captions | The pictures below |
+
+Sitting T4 re-cut nineteen of the twenty-five screens from its captures of 1.1.1 (1867)
+(`Docs/screenshots/README.md`, T4's entry), each at its old crop's size, and their captions but
+`packet.jpg`'s, which names no build, say so. The other six show nothing 1.1.1 changed: `people.jpg`,
+`research.jpg`, `annotations.jpg`, `cite.jpg`, `reader.jpg` and `history.jpg`. The live tour loads its
+screens from `Docs/Website/tour/img/` on `v2`, so the merge changes them there at once, beside 1.1's
+words until the tour is pasted again on 1.1.1's release day (decision 1536).

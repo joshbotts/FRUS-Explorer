@@ -196,7 +196,7 @@ the site said before.
   (the launch kit's §6).
 - **The app's own terms, kept and explained** where each first appears: editorial annotation, your
   annotations, archival provenance, provenance of a value (the app's labels *FRUS text*,
-  *FRUS + NARA catalog*, *This app's model*), semantic, corpus and working corpus, volume scope,
+  *FRUS + NARA Catalog*, *This app's model*), semantic, corpus and working corpus, volume scope,
   corpus proximity, lasso, hops and TEI. Plain words replace jargon only where the app has no term of
   its own.
 - **A reading level of grade 8 to 9.** Flesch–Kincaid grade over paragraphs, list items, table cells
@@ -245,7 +245,9 @@ the site said before.
   bundle** (`v2` at `f179c1bd`; the edge index of 2026-11-06 at index version 74, the annotations
   index of 2026-11-08): every one the same, with 3.34 GB of volumes, 288 volumes that tag people
   and sixteen layers of Editors' Annotations, where the tour said fifteen until #1874's layer was
-  counted. The tour's three footnotes that date a count now say November 2026.
+  counted. The tour's three footnotes that date a count now say November 2026. **Recounted on 2026-12-25 from
+  1.1.1 (1867)'s bundle:** 263,644 source notes in 478 volumes, and 75 volumes with none; every other figure the
+  same. The source notes' footnote says December 2026.
 - **Screens.** Done for seventeen on 2026-11-03: each was re-cropped from its build-1861 capture in
   `Docs/screenshots/` at the old crop's width and framing, and its caption, alt text and production
   note brought to the new screen; the build 47–48 crops are kept in `tour/img-builds-47-48/`, and

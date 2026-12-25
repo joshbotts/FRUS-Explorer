@@ -1,4 +1,4 @@
-<!-- frusexplorer.app/tour · from Docs/Website/tour/tour.html · fingerprint df39873c -->
+<!-- frusexplorer.app/tour · from Docs/Website/tour/tour.html · fingerprint ee4c9e07 -->
 <style>
 .frus-tour { --paper: #FFFFFF; --ink: #1B1B1F; --muted: #64646C; --rule: #D9D9DE; --tint: #F4F4F6; --red: #A61C2A; --link: #2B7A6B; --note-bg: #FFF7E6; --note-ink: #6B4A00; --note-line: #E8C88A; --new: #5B4FC4; --night: #0F1217; --night-ink: #E8EAF0; --night-muted: #9AA3B2; --night-caveat: #F0A04B; --night-line: #262B35; --night-red: #E8798A; --night-link: #8FD3C4; --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif; --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
 .frus-tour { font-family: var(--serif); font-size: 18px; line-height: 1.6; font-weight: 400; font-style: normal; letter-spacing: normal; text-transform: none; text-align: left; color: var(--ink); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
@@ -298,21 +298,21 @@
       <figcaption><span class="sn">Source</span>The 3,600-word memorandum recording Marshall's meeting with Stalin, <span class="mono">frus1947v02/d127</span>, in FRUS Explorer for Mac, build 1861, at the reader's Extra Large text size: its heading, its opening, its source note, two of its nine footnotes, and the editorial note that lists the conference's delegations (<span class="mono">d78</span>), with its own footnote. Select a crop to see it at full size. The quotations come from the “Editorial Methodology” section of a 2014 volume's preface.</figcaption>
     </figure>
     <div class="figures-row">
-      <div><span class="big">264,598</span><span class="lbl">source notes the editors attached to documents, in 502 of the 553 volumes<sup class="fn"><a href="#fn3" id="fr3">2</a></sup></span></div>
+      <div><span class="big">263,644</span><span class="lbl">source notes the editors attached to documents, in 478 of the 553 volumes<sup class="fn"><a href="#fn3" id="fr3">2</a></sup></span></div>
       <div><span class="big">8,637</span><span class="lbl">cross-references from a document in one volume to a document in another<sup class="fn"><a href="#fn3b" id="fr3b">3</a></sup></span></div>
       <div><span class="big">288</span><span class="lbl">volumes whose editors tagged the people named in them, standard from the volumes covering 1955 on<sup class="fn"><a href="#fn3c" id="fr3c">4</a></sup></span></div>
-      <div><span class="big">51</span><span class="lbl">volumes with no source notes at all. Where the editorial annotation is thinner, the tools that read it have less to work with.</span></div>
+      <div><span class="big">75</span><span class="lbl">volumes with no source notes at all. Where the editorial annotation is thinner, the tools that read it have less to work with.</span></div>
     </div>
     <div class="fns" style="margin-top:20px">
-      <p id="fn3"><span class="m">2</span>Source notes matched to a document, counted in the app's own data, November 2026. <a href="#fr3" aria-label="Back to text">↩</a></p>
+      <p id="fn3"><span class="m">2</span>Source notes matched to a document, counted in the app's own data, December 2026. <a href="#fr3" aria-label="Back to text">↩</a></p>
       <p id="fn3b"><span class="m">3</span>Links between volumes, counted in the app's own data, November 2026. <a href="#fr3b" aria-label="Back to text">↩</a></p>
       <p id="fn3c"><span class="m">4</span>Volumes whose documents link the names in them to their list of persons, counted in the app's own data, November 2026. <a href="#fr3c" aria-label="Back to text">↩</a></p>
     </div>
     <div class="legend">
       <p class="sc">How this tour labels sources</p>
-      <p>In the app, <i>provenance</i> means where something comes from. A document's archival provenance is the citation you need to locate and access the underlying original record. A number or a name has a provenance too: the source the app took it from. Where the app shows that source, it uses small labels such as <i>FRUS text</i>, <i>FRUS + NARA catalog</i> and <i>This app's model</i>. Each step of the tour below labels its sources as well:</p>
+      <p>In the app, <i>provenance</i> means where something comes from. A document's archival provenance is the citation you need to locate and access the underlying original record. A number or a name has a provenance too: the source the app took it from. Where the app shows that source, it uses small labels such as <i>FRUS text</i>, <i>FRUS + NARA Catalog</i> and <i>This app's model</i>. Each step of the tour below labels its sources as well:</p>
       <p class="prov"><span class="pk ed">From the editors</span><span>The documents and their editorial annotation. In the app: <i>FRUS text</i>.</span></p>
-      <p class="prov"><span class="pk jn">From other records</span><span>The series augmented with another source, such as the National Archives catalog or the Office's subject tags. In the app: <i>FRUS + NARA catalog</i>, <i>FRUS + OH subjects</i> and the like. The correlation and reconciliation decisions required to combine information from different data sources reflect judgments made during the development process and incorporated into the app.</span></p>
+      <p class="prov"><span class="pk jn">From other records</span><span>The series augmented with another source, such as the National Archives catalog or the Office's subject tags. In the app: <i>FRUS + NARA Catalog</i>, <i>FRUS + OH subjects</i> and the like. The correlation and reconciliation decisions required to combine information from different data sources reflect judgments made during the development process and incorporated into the app.</span></p>
       <p class="prov"><span class="pk cp">Made by the app</span><span>Worked out by the app, with a model or a scoring rule. In the app: <i>This app's model</i> or <i>FRUS + this app's word lists</i>. These models and rules also reflect judgments made during the development process.</span></p>
       <p class="prov"><span class="pk cp">Yours</span><span>Your own annotations. In the app: <i>Your reading</i>.</span></p>
     </div>
@@ -347,7 +347,7 @@
         </div>
         <figure>
           <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/search.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Search screen, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/search.jpg" width="1600" height="778" alt="Search on Mac for Berlin blockade: 900 matches, the search shown as MATCH berlin AND blockade, and the Facets panel open on Subjects" loading="lazy" decoding="async"></a>
-          <figcaption><span class="sn">Source</span>FRUS Explorer for Mac, build 1861. <span class="mono">Berlin blockade</span> in the project Early Cold War: 900 matches, with Facets open on Subjects.</figcaption>
+          <figcaption><span class="sn">Source</span>FRUS Explorer for Mac, build 1867. <span class="mono">Berlin blockade</span> in the project Early Cold War: 900 matches, with Facets open on Subjects.</figcaption>
         </figure>
       </article>
 
@@ -365,8 +365,8 @@
           </div>
         </div>
         <figure>
-          <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/meaning.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Meaning search screen, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/meaning.jpg" width="1500" height="706" alt="Meaning search on iPad for How did Washington come to see the Soviet Union as its principal adversary?, with matches from 1983, 1945, 1951 and 1934 and their semantic match scores" loading="lazy" decoding="async"></a>
-          <figcaption><span class="sn">Source</span>iPad, build 1861. The overall project question returns matches from 1983, 1945, 1951, 1934 and 1975 ranked together.</figcaption>
+          <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/meaning.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Meaning search screen, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/meaning.jpg" width="1500" height="706" alt="Meaning search on iPad for How did Washington come to see the Soviet Union as its principal adversary?, with a line on what the percentages mean, then matches from 1983, 1945 and 1951, the first two with their semantic match scores" loading="lazy" decoding="async"></a>
+          <figcaption><span class="sn">Source</span>iPad, build 1867. The overall project question returns matches from 1983, 1945, 1951, 1934 and 1975 ranked together.</figcaption>
         </figure>
       </article>
 
@@ -382,7 +382,7 @@
         </div>
         <figure>
           <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/truman.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Browse screen, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/truman.jpg" width="1500" height="1057" alt="Browse on iPad, Administrations, Truman: 103 volumes with documents from 1945 to 1953, with the project Early Cold War selected" loading="lazy" decoding="async"></a>
-          <figcaption><span class="sn">Source</span>iPad, build 1861. Browse ▸ Administrations ▸ Truman: 103 volumes with documents from 1945–1953, most documents first.</figcaption>
+          <figcaption><span class="sn">Source</span>iPad, build 1867. Browse ▸ Administrations ▸ Truman: 103 volumes with documents from 1945–1953, most documents first.</figcaption>
         </figure>
       </article>
 
@@ -399,8 +399,8 @@
           </div>
         </div>
         <figure>
-          <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/related.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Related Documents screen, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/related.jpg" width="1400" height="974" alt="Related Documents on iPad across all volumes, with sliders for eight measures and ranked telegrams from the Chargé in the Soviet Union, Kennan and Durbrow, in 1946" loading="lazy" decoding="async"></a>
-          <figcaption><span class="sn">Source</span>iPad, build 1861. Related Documents for Kennan's Long Telegram, across all volumes, with archival provenance and cross-references weighted highest.</figcaption>
+          <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/related.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Related Documents screen, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/related.jpg" width="1400" height="974" alt="Related Documents on iPad across all volumes, with sliders for eight measures and three ranked matches: a memorandum of April 1946, one by Kennan of September 1944 and a report of July 1949" loading="lazy" decoding="async"></a>
+          <figcaption><span class="sn">Source</span>iPad, build 1867. Related Documents for Kennan's Long Telegram, across all volumes, with archival provenance and cross-references weighted highest.</figcaption>
         </figure>
       </article>
 
@@ -445,7 +445,7 @@
           </div>
           <div class="ebody">
             <p>Documents appear as the Office of the Historian published them, with working footnotes, cross-references and links to people. You can also add your own annotations: highlighting in four colors, your own notes, and tags you create.</p>
-            <p>The Research rail next to the text holds <b class="ui">Cite</b>, <b class="ui">Word Cloud</b>, <b class="ui">Sources</b>, <b class="ui">Graph</b>, <b class="ui">Related</b>, <b class="ui">On the Map</b> and <b class="ui">Share</b>. Below them are the document's subjects and summary along with your notes, your tags, and the custom collections that include the document.</p>
+            <p>The Research rail next to the text holds <b class="ui">Cite</b>, <b class="ui">Word Cloud</b>, <b class="ui">Sources</b>, <b class="ui">Graph</b>, <b class="ui">Related</b>, <b class="ui">On the Map</b>, <b class="ui">Meanwhile</b> and <b class="ui">Share</b>. Below them are the document's subjects and summary along with your notes, your tags, and the custom collections that include the document.</p>
             <p>Summaries come from Apple Intelligence on your device. You can generate a summary as you read each document or start a batch run over a volume, a tag, a saved search, a working corpus, or a range of years. A large run takes hours. Any summary can then become the start of a note, which you correct and finish in your own words.</p>
             <p class="prov"><span class="pk ed">From the editors</span><span>Headings, footnotes, cross-references and links to people are the editorial annotation. Where feasible, the app turns references and links into interactive controls that take you to the applicable document or information.</span></p>
             <p class="prov"><span class="pk cp">Made by the app</span><span>Apple Intelligence writes the summary, which the app always labels as generated so it can never be confused with editorial annotation or the user's language.</span></p>
@@ -453,7 +453,7 @@
         </div>
         <figure>
           <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/rail.jpg" target="_blank" rel="noopener" aria-label="Enlarge the reader with the Research rail, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/rail.jpg" width="1500" height="1014" alt="The reader on iPad showing Kennan's telegram of February 22, 1946, with the Research rail listing tiles, a note, the tag Containment and the collection The Long Telegram and Its Readers" loading="lazy" decoding="async"></a>
-          <figcaption><span class="sn">Source</span>iPad, build 1861. Kennan's Long Telegram, <span class="mono">frus1946v06/d475</span>, with a note, the tag Containment and the collection it's in.</figcaption>
+          <figcaption><span class="sn">Source</span>iPad, build 1867. Kennan's Long Telegram, <span class="mono">frus1946v06/d475</span>, with a note, the tag Containment and the collection it's in.</figcaption>
         </figure>
       </article>
 
@@ -487,8 +487,8 @@
           </div>
         </div>
         <figure>
-          <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/browse.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Working Corpora screen, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/browse.jpg" width="1500" height="981" alt="Working Corpora on iPad in the project Early Cold War: three saved searches, Soviet intentions, Long telegram and Berlin airlift, one marked Saved 1,000 of 11,122 matches" loading="lazy" decoding="async"></a>
-          <figcaption><span class="sn">Source</span>iPad, build 1865. Working corpora in the project Early Cold War: three searches, one saved as the highest-scoring 1,000 of 11,122 matches.</figcaption>
+          <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/browse.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Working Corpora screen, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/browse.jpg" width="1500" height="981" alt="Working Corpora on iPad in the project Early Cold War: three saved searches, Berlin, Long telegram and Berlin airlift, one marked Saved 15,000 of 16,273 matches" loading="lazy" decoding="async"></a>
+          <figcaption><span class="sn">Source</span>iPad, build 1867. Working corpora in the project Early Cold War: three searches, one saved as the highest-scoring 15,000 of 16,273 matches.</figcaption>
         </figure>
       </article>
 
@@ -509,7 +509,7 @@
         <div class="pair">
           <figure>
             <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/source.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Source Explorer screen, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/source.jpg" width="1400" height="1019" alt="Source Explorer on iPad matching S/S NSC files, lot 63 D 351, NSC 140 to a State Department lot file in RG 59, with its National Archives catalog record, access terms and entry A1 1586E" loading="lazy" decoding="async"></a>
-            <figcaption><span class="sn">Source</span>iPad, build 1861. The note <span class="mono">S/S–NSC files, lot 63 D 351, NSC 140</span>, matched to RG 59 and its catalog record.</figcaption>
+            <figcaption><span class="sn">Source</span>iPad, build 1867. The note <span class="mono">S/S–NSC files, lot 63 D 351, NSC 140</span>, matched to RG 59 and its catalog record.</figcaption>
           </figure>
           <figure>
             <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/packet.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Archives Visit plan, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/packet.jpg" width="900" height="990" alt="The Archives Visit plan for Lot 63 D 351, RG 59, listing the documents printed from the file and the footnotes that mention it" loading="lazy" decoding="async"></a>
@@ -547,7 +547,7 @@
         </div>
         <figure>
           <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/analytics.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Corpus Analytics chart, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/analytics.jpg" width="1600" height="616" alt="Corpus Analytics on iPad: sovereignty, legitimacy, rights and empire by year from 1861 to 1992, as a percentage of documents" loading="lazy" decoding="async"></a>
-          <figcaption><span class="sn">Source</span>iPad, build 1865. Sovereignty, legitimacy, rights and empire by year, as a share of documents, 1861–1992.</figcaption>
+          <figcaption><span class="sn">Source</span>iPad, build 1867. Sovereignty, legitimacy, rights and empire by year, as a share of documents, 1861–1992.</figcaption>
         </figure>
       </article>
 
@@ -564,8 +564,8 @@
           </div>
         </div>
         <figure>
-          <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/chronology.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Chronology screen, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/chronology.jpg" width="1600" height="678" alt="Chronology on iPad from September 1 to November 30, 1962: 1,154 documents stacked by volume, with a peak in late October" loading="lazy" decoding="async"></a>
-          <figcaption><span class="sn">Source</span>iPad, build 1861. A second example: September 1 to November 30, 1962, 1,154 documents.</figcaption>
+          <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/chronology.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Chronology screen, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/chronology.jpg" width="1600" height="678" alt="Chronology on iPad from September 1 to November 30, 1962: 1,155 documents stacked by volume, with a peak in late October, and the list below it at October 22" loading="lazy" decoding="async"></a>
+          <figcaption><span class="sn">Source</span>iPad, build 1867. A second example: September 1 to November 30, 1962, 1,155 documents.</figcaption>
         </figure>
         
       </article>
@@ -583,7 +583,7 @@
         </div>
         <figure>
           <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/graph.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Cross-Reference Graph, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/graph.jpg" width="1500" height="1092" alt="The Cross-Reference Graph on iPad, three hops out from document 16, with hundreds of citing and cited documents and archive points" loading="lazy" decoding="async"></a>
-          <figcaption><span class="sn">Source</span>iPad, build 1865. A second example: cross-references around document 16 of <span class="mono">frus1952-54v02p1</span>, three hops out.</figcaption>
+          <figcaption><span class="sn">Source</span>iPad, build 1867. A second example: cross-references around document 16 of <span class="mono">frus1952-54v02p1</span>, three hops out.</figcaption>
         </figure>
 
       </article>
@@ -608,7 +608,7 @@
         </div>
         <figure>
           <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/map.jpg" target="_blank" rel="noopener" aria-label="Enlarge the semantic map, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/map.jpg" width="1700" height="908" alt="The semantic map of the whole series on a dark background, colored areas labeled by their most telling words, with the app's experimental notice above and its layout warning below" loading="lazy" decoding="async"></a>
-          <figcaption><span class="sn">Source</span>iPad, build 1865. Browse ▸ Analysis Tools ▸ Series Maps, Meaning, Whole corpus, colored by Regions.</figcaption>
+          <figcaption><span class="sn">Source</span>iPad, build 1867. Browse ▸ Analysis Tools ▸ Series Maps, Meaning, Whole corpus, colored by Regions.</figcaption>
         </figure>
         <div class="caveat">
           <p><em>Experimental.</em> The map keeps similar documents close together. Distances between areas that are far apart don't mean anything.</p>

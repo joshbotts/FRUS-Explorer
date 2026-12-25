@@ -73,7 +73,7 @@ FRUS Explorer is an independent research tool, not an official product of the Of
 
 ¹ The number of volumes in the app's catalog in November 2026. You choose which ones to download.
 
-> **Production note** Screens are cropped from the build-1861 captures in `Docs/screenshots/` (October and November 2026 sittings), with status bars removed. The walk shows iPad and Mac. Use the bar at the top to switch between the coming-soon and launch versions, or to hide these notes.
+> **Production note** Screens are cropped from the captures in `Docs/screenshots/`, with status bars removed. Nineteen are 1.1.1's, build 1867 (sitting T4, 25 December 2026), each at its old crop's size. The other six show nothing 1.1.1 changed: steps 5, 7, 14 (Editors’ Annotations), 15 and 18 (History) are build 1861's (October and November 2026 sittings), and step 16 is build 1865's (sitting T3, December 2026). The prologue's figure is cropped from captures of the Mac reader taken on 15 November 2026 for that figure. The walk shows iPad and Mac. Use the bar at the top to switch between the coming-soon and launch versions, or to hide these notes. **The text describes 1.1.1**: 1.1's text, read against 1.1 (1864) on 3 December 2026 and reviewed by the owner on 11 December, was read again whole against 1.1.1 (1867) on 25 December, and changes in fifteen sentences and in the builds its captions name. The live site has 1.1's text since 13 December, until the tour is pasted again on 1.1.1's release day. The live site's screens load from `Docs/Website/tour/img/`.
 
 ---
 
@@ -144,21 +144,21 @@ Quotation: “Editorial notes and additional annotation summarize pertinent mate
 **Caption — Source:** The 3,600-word memorandum recording Marshall's meeting with Stalin, `frus1947v02/d127`, as the app shows it: its heading, its opening, one later passage, two of its nine footnotes, and the editorial note that lists the conference's delegations (`d78`). The quotations come from the “Editorial Methodology” section of a 2014 volume's preface.
 
 **Figures:**
-- **264,598** source notes the editors attached to documents, in 502 of the 553 volumes²
+- **263,644** source notes the editors attached to documents, in 478 of the 553 volumes²
 - **8,637** cross-references from a document in one volume to a document in another³
 - **288** volumes whose editors tagged the people named in them, standard from the volumes covering 1955 on⁴
-- **51** volumes with no source notes at all. Where the editorial annotation is thinner, the tools that read it have less to work with.
+- **75** volumes with no source notes at all. Where the editorial annotation is thinner, the tools that read it have less to work with.
 
-² Source notes matched to a document, counted in the app's own data, November 2026.
+² Source notes matched to a document, counted in the app's own data, December 2026.
 ³ Links between volumes, counted in the app's own data, November 2026.
 ⁴ Volumes whose documents link the names in them to their list of persons, counted in the app's own data, November 2026.
 
 ### How this tour labels sources
 
-In the app, *provenance* means where something comes from. A document's archival provenance is the citation you need to locate and access the underlying original record. A number or a name has a provenance too: the source the app took it from. Where the app shows that source, it uses small labels such as *FRUS text*, *FRUS + NARA catalog* and *This app's model*. Each step of the tour below labels its sources as well:
+In the app, *provenance* means where something comes from. A document's archival provenance is the citation you need to locate and access the underlying original record. A number or a name has a provenance too: the source the app took it from. Where the app shows that source, it uses small labels such as *FRUS text*, *FRUS + NARA Catalog* and *This app's model*. Each step of the tour below labels its sources as well:
 
 - **From the editors** — The documents and their editorial annotation. In the app: *FRUS text*.
-- **From other records** — The series augmented with another source, such as the National Archives catalog or the Office's subject tags. In the app: *FRUS + NARA catalog*, *FRUS + OH subjects* and the like. The correlation and reconciliation decisions required to combine information from different data sources reflect judgments made during the development process and incorporated into the app.
+- **From other records** — The series augmented with another source, such as the National Archives catalog or the Office's subject tags. In the app: *FRUS + NARA Catalog*, *FRUS + OH subjects* and the like. The correlation and reconciliation decisions required to combine information from different data sources reflect judgments made during the development process and incorporated into the app.
 - **Made by the app** — Worked out by the app, with a model or a scoring rule. In the app: *This app's model* or *FRUS + this app's word lists*. These models and rules also reflect judgments made during the development process.
 - **Yours** — Your own annotations. In the app: *Your reading*.
 
@@ -184,7 +184,7 @@ The Query Inspector shows exactly how the app applied your search in the index d
 
 **Screen:** `img/search.jpg`
 Alt text: Search on Mac for Berlin blockade: 900 matches, the search shown as MATCH berlin AND blockade, and the Facets panel open on Subjects
-Caption — Source: FRUS Explorer for Mac, build 1861. `Berlin blockade` in the project Early Cold War: 900 matches, with Facets open on Subjects.
+Caption — Source: FRUS Explorer for Mac, build 1867. `Berlin blockade` in the project Early Cold War: 900 matches, with Facets open on Subjects.
 
 ### 2. Meaning search mode
 *Search ▸ Meaning · iPad · Experimental*
@@ -198,8 +198,8 @@ Each document was measured ahead of time with the same model; your question is m
 - **Made by the app** — The ranking comes from the app's model reading each document.
 
 **Screen:** `img/meaning.jpg`
-Alt text: Meaning search on iPad for How did Washington come to see the Soviet Union as its principal adversary?, with matches from 1983, 1945, 1951 and 1934 and their semantic match scores
-Caption — Source: iPad, build 1861. The overall project question returns matches from 1983, 1945, 1951, 1934 and 1975 ranked together.
+Alt text: Meaning search on iPad for How did Washington come to see the Soviet Union as its principal adversary?, with a line on what the percentages mean, then matches from 1983, 1945 and 1951, the first two with their semantic match scores
+Caption — Source: iPad, build 1867. The overall project question returns matches from 1983, 1945, 1951, 1934 and 1975 ranked together.
 
 ### 3. Choose how to browse among volumes
 *Browse · iPad*
@@ -212,7 +212,7 @@ Explore the series by subseries, presidency, editor, archive, or the editors' an
 
 **Screen:** `img/truman.jpg`
 Alt text: Browse on iPad, Administrations, Truman: 103 volumes with documents from 1945 to 1953, with the project Early Cold War selected
-Caption — Source: iPad, build 1861. Browse ▸ Administrations ▸ Truman: 103 volumes with documents from 1945–1953, most documents first.
+Caption — Source: iPad, build 1867. Browse ▸ Administrations ▸ Truman: 103 volumes with documents from 1945–1953, most documents first.
 
 ### 4. See similar documents
 *Related Documents · iPad*
@@ -226,8 +226,8 @@ The **Related** tile ranks other documents by what they share with the one you'r
 - **Made by the app** — Semantic similarity and similar wording are worked out by the app, and marked experimental.
 
 **Screen:** `img/related.jpg`
-Alt text: Related Documents on iPad across all volumes, with sliders for eight measures and ranked telegrams from the Chargé in the Soviet Union, Kennan and Durbrow, in 1946
-Caption — Source: iPad, build 1861. Related Documents for Kennan's Long Telegram, across all volumes, with archival provenance and cross-references weighted highest.
+Alt text: Related Documents on iPad across all volumes, with sliders for eight measures and three ranked matches: a memorandum of April 1946, one by Kennan of September 1944 and a report of July 1949
+Caption — Source: iPad, build 1867. Related Documents for Kennan's Long Telegram, across all volumes, with archival provenance and cross-references weighted highest.
 
 ### 5. Follow a person across the series
 *Browse ▸ People · iPad*
@@ -258,7 +258,7 @@ The app tracks your highlights, notes, tags, projects and collections so they pe
 
 Documents appear as the Office of the Historian published them, with working footnotes, cross-references and links to people. You can also add your own annotations: highlighting in four colors, your own notes, and tags you create.
 
-The Research rail next to the text holds **Cite**, **Word Cloud**, **Sources**, **Graph**, **Related**, **On the Map** and **Share**. Below them are the document's subjects and summary along with your notes, your tags, and the custom collections that include the document.
+The Research rail next to the text holds **Cite**, **Word Cloud**, **Sources**, **Graph**, **Related**, **On the Map**, **Meanwhile** and **Share**. Below them are the document's subjects and summary along with your notes, your tags, and the custom collections that include the document.
 
 Summaries come from Apple Intelligence on your device. You can generate a summary as you read each document or start a batch run over a volume, a tag, a saved search, a working corpus, or a range of years. A large run takes hours. Any summary can then become the start of a note, which you correct and finish in your own words.
 
@@ -267,7 +267,7 @@ Summaries come from Apple Intelligence on your device. You can generate a summar
 
 **Screen:** `img/rail.jpg`
 Alt text: The reader on iPad showing Kennan's telegram of February 22, 1946, with the Research rail listing tiles, a note, the tag Containment and the collection The Long Telegram and Its Readers
-Caption — Source: iPad, build 1861. Kennan's Long Telegram, `frus1946v06/d475`, with a note, the tag Containment and the collection it's in.
+Caption — Source: iPad, build 1867. Kennan's Long Telegram, `frus1946v06/d475`, with a note, the tag Containment and the collection it's in.
 
 ### 7. Track everything you've marked up
 *Research · Mac*
@@ -294,10 +294,8 @@ Make new corpora from the ones you have: **Combine…** joins them, **Documents 
 *Limit:* Each working corpus says how much of the result set it holds when a query exceeds device limits.
 
 **Screen:** `img/browse.jpg`
-Alt text: Working Corpora on iPad in the project Early Cold War: three saved searches, Soviet intentions, Long telegram and Berlin airlift, one marked Saved 1,000 of 11,122 matches
-Caption — Source: iPad, build 1861. Working corpora in the project Early Cold War: three searches, one saved as the highest-scoring 1,000 of 11,122 matches.
-
-> **Production note** — Owed to sitting T3 (1.1): this is 1.0's list, whose line under it says a corpus comes only from a result set and that there is nothing to create here. In 1.1 the line says to select corpora to make a new one from them (L66), and a corpus also comes from a graph or a range of dates (L42, L56).
+Alt text: Working Corpora on iPad in the project Early Cold War: three saved searches, Berlin, Long telegram and Berlin airlift, one marked Saved 15,000 of 16,273 matches
+Caption — Source: iPad, build 1867. Working corpora in the project Early Cold War: three searches, one saved as the highest-scoring 15,000 of 16,273 matches.
 
 ### 9. Follow footnotes to archives
 *Source Explorer and Archives Visit · iPad*
@@ -313,7 +311,7 @@ An **Archives Visit** turns documents you've selected into a roadmap for a resea
 
 **Screen 1:** `img/source.jpg`
 Alt text: Source Explorer on iPad matching S/S NSC files, lot 63 D 351, NSC 140 to a State Department lot file in RG 59, with its National Archives catalog record, access terms and entry A1 1586E
-Caption — Source: iPad, build 1861. The note `S/S–NSC files, lot 63 D 351, NSC 140`, matched to RG 59 and its catalog record.
+Caption — Source: iPad, build 1867. The note `S/S–NSC files, lot 63 D 351, NSC 140`, matched to RG 59 and its catalog record.
 
 **Screen 2:** `img/packet.jpg`
 Alt text: The Archives Visit plan for Lot 63 D 351, RG 59, listing the documents printed from the file and the footnotes that mention it
@@ -337,7 +335,7 @@ Corpus Analytics works across what you have downloaded to your device. Chart one
 
 **Screen:** `img/analytics.jpg`
 Alt text: Corpus Analytics on iPad: sovereignty, legitimacy, rights and empire by year from 1861 to 1992, as a percentage of documents
-Caption — Source: iPad, build 1861. Sovereignty, legitimacy, rights and empire by year, as a share of documents, 1861–1992.
+Caption — Source: iPad, build 1867. Sovereignty, legitimacy, rights and empire by year, as a share of documents, 1861–1992.
 
 ### 11. Look at how documents fall across a timeline
 *Chronology · iPad*
@@ -349,8 +347,8 @@ Pick a date range, and **Chronology** charts every dated document in it from eve
 - **From the editors** — Each document sits on the date the editors gave it, as exactly as they gave it. Documents that cover a span of dates, mostly editorial notes, are listed separately.
 
 **Screen:** `img/chronology.jpg`
-Alt text: Chronology on iPad from September 1 to November 30, 1962: 1,154 documents stacked by volume, with a peak in late October
-Caption — Source: iPad, build 1861. A second example: September 1 to November 30, 1962, 1,154 documents.
+Alt text: Chronology on iPad from September 1 to November 30, 1962: 1,155 documents stacked by volume, with a peak in late October, and the list below it at October 22
+Caption — Source: iPad, build 1867. A second example: September 1 to November 30, 1962, 1,155 documents.
 
 ### 12. Follow the editors' cross-references
 *Cross-Reference Graph · iPad*
@@ -364,9 +362,7 @@ The **Graph** tile in a document's research rail visualizes both its outgoing an
 
 **Screen:** `img/graph.jpg`
 Alt text: The Cross-Reference Graph on iPad, three hops out from document 16, with hundreds of citing and cited documents and archive points
-Caption — Source: iPad, build 1861. A second example: cross-references around document 16 of `frus1952-54v02p1`, three hops out.
-
-> **Production note** — Owed to sitting T3 (1.1): this is 1.0's toolbar. 1.1 adds **Save As** to it (L42).
+Caption — Source: iPad, build 1867. A second example: cross-references around document 16 of `frus1952-54v02p1`, three hops out.
 
 ### 13. See the whole series at once on a map
 *Series Maps · iPad · Experimental* (set on a dark band across the page)
@@ -382,9 +378,7 @@ Under **Your Research**, choose one of your own tags, collections, working corpo
 
 **Screen:** `img/map.jpg`
 Alt text: The semantic map of the whole series on a dark background, colored areas labeled by their most telling words, with the app's experimental notice above and its layout warning below
-Caption — Source: iPad, build 1861. Browse ▸ Analysis Tools ▸ Semantic Analytics, Whole corpus, Regions lens.
-
-> **Production note** — Owed to sitting T3 (1.1): this is 1.0's window, *Semantic Analytics*, under 1.0's header. In 1.1 it is *Series Maps*, with its **Meaning**, **Timeline** and **Cross-References** control and a header for each map (L93; L95 renamed the first two); the caption keeps 1.0's route because the screen is 1.0's. The two new maps have no screen here yet: the manuals' placeholders `ipad/series-chronology` and `ipad/series-cross-references` wait for the same sitting.
+Caption — Source: iPad, build 1867. Browse ▸ Analysis Tools ▸ Series Maps, Meaning, Whole corpus, colored by Regions.
 
 **Caveat box:**
 *Experimental.* The map keeps similar documents close together. Distances between areas that are far apart don't mean anything.
@@ -395,7 +389,9 @@ Caption — Film: The record as it was released: each frame lights every mapped 
 
 ⁵ Documents placed on the map, counted in the app's own data.
 
-> **Production note** Re-cropped from build 1861, with build 51's layout and its 140 regions; the bundled layout has not changed since (2026-10-15), so 1.0 (1812) draws the same map. The film was re-rendered from that layout on 2026-11-06 (`tools/map-film/`, 1440×900, 46.2 s, 3.2 MB). Host it in a Squarespace Video block, not in the pasted HTML: GitHub serves the file as a download (`application/octet-stream`), which a browser's player may refuse.
+> **Production note** Re-cropped from 1.1.1, build 1867 (sitting T4), at the box of the crops before it: build 51's layout and its 140 regions, which the bundle has kept since 2026-10-15, under 1.1.1's deeper orange and reworded line. The film was re-rendered from that layout on 2026-11-06 (`tools/map-film/`, 1440×900, 46.2 s, 3.2 MB). Host it in a Squarespace Video block, not in the pasted HTML: GitHub serves the file as a download (`application/octet-stream`), which a browser's player may refuse.
+
+> **Production note** **Timeline** and **Cross-References** have no screen on this page. Sitting T4 captured both on build 1867 for the manuals, as `ipad/series-chronology` and `ipad/series-cross-references`, if a screen of either is wanted here.
 
 ### 14. Learn how the series itself has evolved
 *Research Guide ▸ About the Series and Browse ▸ Annotations · iPad*
@@ -406,11 +402,11 @@ Publication lag compares each volume with the deadline in force when it came out
 
 **Editors’ Annotations** shows how the editors' practices changed. For sixteen kinds of annotation, from tagged people and source notes to cross-references and lists of abbreviations, you can see where a practice began and where it never took hold. Tap an annotation type to list the volumes with it and without it. On iPad and Mac, the annotation types and eras form a table whose cells open one era's volumes.
 
-- **From the editors** — These charts read the series' record of itself: when each volume came out, the years its documents cover, and the sources its editors cite. The Editors’ Annotations axis counts the annotation in each volume's own text.
+- **From the editors** — These charts read the series' record of itself: when each volume came out, the years it covers, and the sources its editors cite. The Editors’ Annotations axis counts the annotation in each volume's own text.
 
 **Screen:** `img/lag.jpg`
 Alt text: The Research Guide on iPad showing Publication lag over time, one point per volume colored by era, against a dashed line for the deadline
-Caption — Source: iPad, build 1861. Publication lag over time.
+Caption — Source: iPad, build 1867. Publication lag over time.
 
 **Screen:** `img/annotations.jpg`
 Alt text: Editors’ Annotations on iPad, opened from the Annotations tile in Browse: under Who is named and Where it came from, a strip of eras from 1861 to the retrospectives for each kind of annotation, shaded by the share of volumes that carry it, with People tagged in 288 of 553 volumes
@@ -446,9 +442,7 @@ Choose the collection's citation style, then export to PDF, Word or HTML: all th
 
 **Screen:** `img/reader.jpg`
 Alt text: The collection editor on iPad for The Long Telegram and Its Readers, with the sections Moscow, February 1946 and Washington Responds, and a live preview of the HTML export
-Caption — Source: iPad, build 1861. *The Long Telegram and Its Readers*, divided by date, with a live preview of its HTML export.
-
-> **Production note** — Owed to sitting T3 (1.1): this is 1.0's collection editor. 1.1's Collections rows (L34 to L60) changed its settings and its preview, so the sitting retakes it with the collection's settings in view.
+Caption — Source: iPad, build 1865. *The Long Telegram and Its Readers*, divided by date, with a live preview of its HTML export.
 
 ### 17. Share a chart and how you made it
 *Export · Mac*
@@ -461,7 +455,7 @@ Nearly every chart also exports its raw data as a spreadsheet file (CSV) that al
 
 **Screen:** `img/table.jpg`
 Alt text: Corpus Analytics on Mac as a table: Berlin by year from 1944, 9,114 documents spread across 267 of 553 volumes
-Caption — Source: Mac, build 1861. `Berlin` by year, 1944–1975, as a table: 9,114 documents across 267 of 553 volumes.
+Caption — Source: Mac, build 1867. `Berlin` by year, 1944–1975, as a table: 9,114 documents across 267 of 553 volumes.
 
 ---
 
@@ -478,7 +472,7 @@ A claim against the record, such as “mentions of ‘United Nations’ fell aft
 
 **History** lists every document you opened, every search you ran, and every collection you exported, filed by project. The method appendix turns your searches into a table for a detailed methods note: when each one ran, what it found, how many volumes were indexed, and what it searched within.
 
-*Limit:* The appendix keeps the searches that found nothing, because “I found nothing” is evidence only when it is anchored to a date and a scope. A count that hit the app's limit is written as a floor, such as “at least 1,000,” never as a total.
+*Limit:* The appendix keeps the searches that found nothing, because “I found nothing” is evidence only when it is anchored to a date and a scope. A count that hit the app's limit is written as a floor, such as “at least 15,000,” never as a total.
 
 - **Made by the app** — The appendix says what each count was drawn from: the volumes' text, or the app's model for a search by meaning.
 
@@ -488,9 +482,9 @@ Caption — Source: iPad, build 1861. Research ▸ History keeps the search that
 
 **Screen:** `img/appendix.jpg`
 Alt text: The method appendix open in the Files app on iPad: the project Early Cold War, its research question, and a table of seven searches giving when each ran, its query, its results, the 553 volumes indexed and its scope, among them “Why did the wartime alliance unravel?” with 0 results, followed by notes on how to read the table and where it came from
-Caption — Source: iPad, build 1861. The method appendix for these seven searches, opened in the Files app: a Markdown table with notes on how to read it. A CSV comes with it.
+Caption — Source: iPad, build 1867. The method appendix for these seven searches, opened in the Files app: a Markdown table with notes on how to read it. A CSV comes with it.
 
-> **Production note** Research ▸ History cropped from the 2026-11-06 capture (`ipad/research-history.png`, screens-1861 sitting, #1865). The appendix is the file 1.0 (1861) wrote for those seven searches on 2026-11-21, from Settings ▸ Data & Recovery ▸ Export Query Log as a Method Appendix, saved to Files and opened there (`ipad/method-appendix-file.png`).
+> **Production note** Research ▸ History cropped from the 2026-11-06 capture (`ipad/research-history.png`, screens-1861 sitting, #1865). The appendix is the file 1.1.1 (1867) wrote for those seven searches on 2026-12-25, from Settings ▸ Data & Recovery ▸ Export Query Log as a Method Appendix, saved to Files and opened there (`ipad/method-appendix-file.png`).
 
 ### 19. Check a citation
 *Search ▸ ••• ▸ Find by citation · iPhone, iPad and Mac*
@@ -506,14 +500,14 @@ Paste a citation from someone else's footnote, and the app opens the document it
 - **From the editors** — Lookup reads the volume titles, document numbers and page breaks of the Office's editions. In the pre-1955 volumes, document numbers were added to the digital editions, and the app says so when it uses one.
 
 **Screen:** `img/lookup.jpg`
-Alt text: Citation Lookup on iPad after a citation was pasted: Parsed Fields reads Subseries 1955-57, Volume XIV and Document no. 23, and Results (1 found) shows an Exact match, d23 in frus1955-57v14, with a View Document button
-Caption — Source: iPad, build 1861. Paste Citation reads the short form *FRUS 1955–57, vol. XIV, doc. 23* into its fields and finds the one document it names. Structured Entry takes the same fields by hand.
+Alt text: Citation Lookup on iPad after a citation was pasted: Parsed Fields reads Subseries 1955-57, Volume XIV and Document no. 23, and Results (1 found) shows an Exact match, Telegram From the Embassy in Israel to the Department of State, Document 23 in 1955–1957, Volume XIV, with a View Document button
+Caption — Source: iPad, build 1867. Paste Citation reads the short form *FRUS 1955–57, vol. XIV, doc. 23* into its fields and finds the one document it names. Structured Entry takes the same fields by hand.
 
 **Screen:** `img/batch.jpg`
 Alt text: Citation Lookup's Batch results on iPad: 25 citations, 17 resolved, 5 ambiguous, 1 best guess and 2 unresolved, with Needs work first on, so the two footnotes with no match, the best guess and those with two or three possible documents are listed first
-Caption — Source: iPad, build 1861. Batch checks the 25 footnotes in one chapter of a 1949 volume that cite another volume, and lists first the ones that need work.
+Caption — Source: iPad, build 1867. Batch checks the 25 footnotes in one chapter of a 1949 volume that cite another volume, and lists first the ones that need work.
 
-> **Production note** Batch captured 2026-11-20 from 1.0 (1861) on the iPad simulator (`ipad/citation-batch.png`): the 25 footnotes of *FRUS* 1949, vol. I, documents 108 to 148, that cite another *FRUS* volume, pasted whole, with Needs work first on. Paste Citation captured 2026-11-21 from the same build (`ipad/citation-paste.png`): the short form this step quotes, pasted and looked up.
+> **Production note** Captured 2026-12-25 from 1.1.1 (1867) on the iPad simulator (`ipad/citation-batch.png`): the 25 footnotes of *FRUS* 1949, vol. I, documents 108 to 148, that cite another *FRUS* volume, pasted whole into Batch, with Needs work first on. Paste Citation captured the same day from the same build (`ipad/citation-paste.png`): the short form this step quotes, pasted and looked up.
 
 ### 20. Keep your notes in step with corrections
 *Reader and Research · iPhone, iPad and Mac*
@@ -530,13 +524,13 @@ Each quotation you saved from the document as part of a collection is checked ag
 
 **Screen:** `img/banner.jpg`
 Alt text: The Long Telegram in the reader on iPad, under a banner reading The text of this document changed in a volume update. Some highlights may be misaligned, with a Review button; near the foot of the page, an amber highlight on item (b), shifted off the words it was made on
-Caption — Source: iPad, build 1861. On a corrected document, a banner says what changed, and a highlight made on the old text turns amber.
+Caption — Source: iPad, build 1867. On a corrected document, a banner says what changed, and a highlight made on the old text turns amber.
 
 **Screen:** `img/corrected.jpg`
 Alt text: The review sheet on iPad for the Long Telegram: under What Changed, The text of this document changed in a volume update, with Mark Reviewed; under Highlights, a highlight made against an earlier version of the text, its words shown in their new context and found once at a new position in the corrected text, with Move Here, Confirm and Remove…
-Caption — Source: iPad, build 1861. After a correction, the review sheet shows where a highlight's words now are, and moves it only when you choose Move Here.
+Caption — Source: iPad, build 1867. After a correction, the review sheet shows where a highlight's words now are, and moves it only when you choose Move Here.
 
-> **Production note** Captured 2026-11-20 from 1.0 (1861) on the iPad simulator (`ipad/document-change-banner.png`, `ipad/document-change-review.png`). No volume has been corrected since the library was indexed, so copies of *FRUS* 1946, vol. VI, were edited by hand and re-indexed, which records a change as an update does: the highlight was made on a copy with one word left out of Part 1's item (a), and the copy indexed after it has that word back and lacks a phrase of the paragraph before Part 1, so the highlighted words moved.
+> **Production note** Captured 2026-12-25 from 1.1.1 (1867) on the iPad simulator (`ipad/document-change-review.png`). No volume has been corrected since the library was indexed, so a copy of *FRUS* 1946, vol. VI, was edited by hand and re-indexed, which records a change as an update does: the highlight was made on the published text, and the copy indexed after it lacks a phrase of the paragraph before Part 1, so the highlighted words moved. The banner is the same state of the reader, before Review… is tapped (`ipad/document-change-banner.png`).
 
 ---
 
