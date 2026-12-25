@@ -73,6 +73,10 @@ import CryptoKit
 //          whole; and the word cloud's caption takes the lens's name and how many words the reader hid.
 //          ExportProofTests' copies do the same. Both functions also say in new words that a figure couldn't be
 //          drawn, which no proof prints
+//   1.12 — 2026-12-25 (row L179): three digests and one fact re-taken, and one function added. `exportMapFigure` passes the
+//          scale a slice was laid out at, `scopeExportSentence` reads a range of dates' line after a set's and a term's
+//          (`dateRangeScopeSentence`, new here), and the series maps' `update` takes the range's first day, which
+//          only scrolls Timeline. ExportProofTests' copy passes the scale and prints a range for each map
 
 #if canImport(Darwin)
 
@@ -348,13 +352,16 @@ enum ExportProofAppStrings {
                            lines: 4, digest: "c4907f37bab0766da7d209df7111b5dfdebe8c22c0b2dbf8051c7e8d3ca91ed3"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private var scopeExportSentence: String? {",
-                           lines: 3, digest: "8732ec50f1f7aab91cbdabe8caf968200dd64f819ff108672b6ccf6ae220b2ea"),
+                           lines: 3, digest: "a969504b36dd973cd4024e97c1e8504982451ddaef351f6e1b33174305548f07"),
+        ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
+                           opening: "    private var dateRangeScopeSentence: String? {",
+                           lines: 4, digest: "f06efed915dfda5d89d03d97e089280c54b5f5560177d27c255c474131b2dd7a"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportRegionsCSV() {",
                            lines: 14, digest: "e65130865358eccc19246cee6bdcdb0c51f6b4356d3add844cb282aad5f329ae"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportMapFigure(_ format: AnalyticsFigureFormat) {",
-                           lines: 50, digest: "7893ce521efaeabf1ade4ece8a0ac8346b178293ce73fa2a91c37dad6f3ebfa1"),
+                           lines: 52, digest: "346386fcf40fa3f2f84e985d3dc8f3e2a14ca4a9a82be7c596768b9a00ce793d"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func chronologyProvenance(_ chronology: SeriesChronology, index: SeriesMapArtifacts.Index,",
                            lines: 7, digest: "8228ea80f0cf51272f4e09f6a215465bde466880735a014f0aa02d071e7783b0"),
@@ -374,8 +381,8 @@ enum ExportProofAppStrings {
                            opening: "    private func exportGraphFigure(_ format: AnalyticsFigureFormat) {",
                            lines: 34, digest: "8dfcc88d237e1bfbf78a8c981ffd627ab7fb5d649662810fbfbdcc98845f809a"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Series/SeriesViewsModel.swift",
-                           opening: "    func update(colours: [UInt8], lens: SemanticMapLens, scope: [UInt8]?) {",
-                           lines: 10, digest: "bb5bf56fb0d5b6a3896364ec95e66748537986d1027ff47c8802885d7bce3fe4"),
+                           opening: "    func update(colours: [UInt8], lens: SemanticMapLens, scope: [UInt8]?, rangeFirstDay: Int32? = nil) {",
+                           lines: 11, digest: "3be5b89f599ef34e84917f11a53137ff41eb1921de561a7447997413a77a5675"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Series/SeriesViewsModel.swift",
                            opening: "    private func applyToGraph() {",
                            lines: 14, digest: "206e5fcd20488c28506324664608b638729b26c68e47e3e5c7203cb61faa78be"),
@@ -566,7 +573,7 @@ enum ExportProofAppStrings {
         ExportProofSourceFact(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                               text: "renderer.frameAll(extent: Float(map.gridExtent))"),
         ExportProofSourceFact(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
-                              text: "seriesModel.update(colours: model.colourIndices, lens: model.appliedLens, scope: model.scope?.flags)"),
+                              text: "seriesModel.update(colours: model.colourIndices, lens: model.appliedLens, scope: model.scope?.flags, rangeFirstDay: scopeDateRange?.firstDay)"),
         ExportProofSourceFact(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                               text: "clusters = BundledSemanticMap.index?.clusters ?? []"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",

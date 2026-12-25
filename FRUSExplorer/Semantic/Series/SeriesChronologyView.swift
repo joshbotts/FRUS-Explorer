@@ -40,6 +40,7 @@ import SwiftUI
 ///          laid over the strips it hid the last ones for good; at a compact width the map's window draws the card
 ///          under the view instead (`showsCard`)
 ///   1.3 — 2026-12-18 (row L147): the strips scroll to the chosen day's decade
+///   1.4 — 2026-12-25 (row L179): and to the first decade of a range of dates the maps are scoped to
 struct SeriesChronologyView: View {
 
     /// The views' model, which holds the strips.
@@ -100,6 +101,17 @@ struct SeriesChronologyView: View {
                             let animation: Animation? = previous == day || reduceMotion ? nil : .default
                             Task { @MainActor in
                                 withAnimation(animation) { scroller.scrollTo(decade, anchor: nil) }
+                            }
+                        }
+                        // The first decade of a range of dates, at the top (row L179): over October 1962 the strips opened
+                        // on the 1860s, and each row an iPhone could show said that it had none of the scope's documents.
+                        // Where the strips first show with a day already chosen, that day's decade keeps its place.
+                        .onChange(of: model.rangeFirstDay, initial: true) { previous, day in
+                            guard previous != day || model.selectedDay == nil,
+                                  let decade = SeriesChronologyRows.decade(holding: day, in: chronology) else { return }
+                            let animation: Animation? = previous == day || reduceMotion ? nil : .default
+                            Task { @MainActor in
+                                withAnimation(animation) { scroller.scrollTo(decade, anchor: .top) }
                             }
                         }
                     }

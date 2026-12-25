@@ -40,6 +40,8 @@ import SemanticVectorsKit
 ///         map it shows, and no longer that its numbers restore the view; a zoomed slice's plate counts its documents
 ///   1.3 — 2026-12-21 (row L169, the owner's answer 738): a capture's description names its scope by its kind, one line
 ///         for each
+///   1.4 — 2026-12-25 (row L179, the owner's answer 758): a slice puts each document at its own date, with those of
+///         before 1860 in the strip, and says so on screen and in its figure
 @Suite("Semantic map — the rules over a host's values")
 struct SemanticMapHostTests {
 
@@ -283,6 +285,186 @@ struct SemanticMapHostTests {
         #expect(!view.contains("sourceDescription(scopeLabel:"))
     }
     #endif
+
+    // MARK: A slice by each document's own date (row L179, the owner's answer 758)
+
+    /// The bundled dates, in the map's rows.
+    private static func bundledDates() throws -> SeriesDates {
+        try SeriesDates(contentsOf: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.dates, "bin"))
+    }
+
+    /// The defect, on the code before L179: 72,466 of the 303,476 documents dated to one day stood in a year that wasn't
+    /// theirs, all of them on 123 lines, one for each year the volumes' middles fall in. *Japan, 1931–1941*, volume I, had
+    /// its 679 documents at 1936.
+    @Test("A slice puts each document at its own date: a day on its day, a span at its middle, the early in the strip")
+    func sliceByDate() throws {
+        let loaded = try SemanticMapFixture.load()
+        let dates = try Self.bundledDates()
+        let layout = try SemanticMapFixture.slice(loaded, dates: dates)
+        let first = SeriesMapArtifacts.day(year: 1860, month: 1, day: 1)
+        let last = SeriesMapArtifacts.day(year: 1991, month: 11, day: 20)
+        // Counted apart, in Python over the file: 455 documents all of whose days are before 1860, and none undated.
+        #expect(layout.scale == SemanticMapSlice.Scale(days: first...last, hasDatedYears: true, earlyCount: 455, undatedCount: 0))
+        #expect(layout.scale.height == .documentDates(first...last))
+        #expect(layout.scale.minYear == 1860 && layout.scale.maxYear == 1991)
+
+        let extent = Float(SemanticAxis.sliceExtent)
+        let strip = Int16(clamping: Int(SemanticMapSlice.gutterY * extent))
+        // Every row stands where its own date falls between the axis's two days: worked out here, not read from the kit.
+        var strays = 0, early = 0, atTheFoot = 0, years = Set<Int>()
+        dates.forEachRange { row, days in
+            let y = layout.positions[row].y
+            guard days.last >= first else {
+                early += 1
+                if y != strip { strays += 1 }
+                return
+            }
+            var middle = (Double(days.first) + Double(days.last)) / 2
+            // Dated from before the axis to after its start, as May 2, 1669, to December 31, 1868, whose middle is 1769.
+            if middle < Double(first) { middle = Double(first); atTheFoot += 1 }
+            let share = (middle - Double(first)) / Double(last - first)
+            if abs(Double(y) - (-0.82 + share * 1.82) * Double(extent)) > 1.5 { strays += 1 }
+            years.insert(SeriesMapArtifacts.civil(Int32(middle)).year)
+        }
+        #expect(strays == 0, "\(strays) documents stand somewhere other than their own date")
+        #expect(early == 455 && atTheFoot == 5 && years.count == 132)
+        // One rule for a span, and one number: a range of the days before the axis holds what the strip does. Until its
+        // review the strip went by a span's middle and said 460, where the range said 455.
+        let before = SemanticMapColouring.scopeMask(range: SemanticMapDateRange(SeriesMapArtifacts.day(year: 1620, month: 1, day: 1), first - 1),
+                                                    dates: dates, map: loaded.map, index: loaded.index, eraForVolume: { _ in nil })
+        #expect(before.documentCount == layout.scale.earlyCount && before.leftOutDocumentCount == 7)
+        // The volume that stood on one line stands across its eleven years.
+        let japan = try #require(loaded.index.rows(forVolume: "frus1931-41v01"))
+        let heights = japan.map { layout.positions[$0].y }
+        let place = { (year: Int) in Int16(clamping: Int(SemanticMapSlice.y(forYear: year, scale: layout.scale) * extent)) }
+        #expect(try #require(heights.min()) < place(1932) && #require(heights.max()) > place(1941))
+        // Left to right is as it was: the change moves no document along the axis.
+        let byVolume = try SemanticMapFixture.slice(loaded, yearForVolume: { _ in nil })
+        #expect(layout.positions.map(\.x) == byVolume.positions.map(\.x))
+    }
+
+    @Test("A slice's strip holds what has no place on its axis, and says what that is; a slice with no date has no ticks")
+    func sliceStrip() throws {
+        let loaded = try SemanticMapFixture.load()
+        let english = Locale(identifier: "en_US")
+        let single = { (year: Int) -> SeriesMapArtifacts.DayRange in
+            let day = SeriesMapArtifacts.day(year: year, month: 7, day: 1)
+            return SeriesMapArtifacts.DayRange(first: day, last: day)
+        }
+        let dates = { (ranges: [SeriesMapArtifacts.DayRange]) in
+            try SeriesDates(data: SeriesMapArtifacts.datesBinary(ranges: ranges, rowKeysDigest: Data(repeating: 1, count: 32)))
+        }
+        // Six rows: one of 1950; two spans that start before 1860 and end after it, the middle of the second before it too;
+        // one of 1846; two undated. A host's dates may stop short of the map's rows, and those have none either.
+        let across = { (first: Int, last: Int) in
+            SeriesMapArtifacts.DayRange(first: SeriesMapArtifacts.day(year: first, month: 1, day: 1),
+                                        last: SeriesMapArtifacts.day(year: last, month: 1, day: 1))
+        }
+        let layout = try SemanticMapFixture.slice(
+            loaded, dates: try dates([single(1950), across(1859, 1863), across(1817, 1866), single(1846), .undated, .undated]))
+        let extent = Float(SemanticAxis.sliceExtent)
+        let strip = Int16(clamping: Int(SemanticMapSlice.gutterY * extent)), foot = Int16(clamping: Int(-0.82 * extent))
+        #expect(layout.positions[3...5].allSatisfy { $0.y == strip })
+        #expect(layout.positions[0].y > layout.positions[1].y && layout.positions[1].y > foot)
+        #expect(layout.positions[2].y == foot, "a span that reaches the axis stands on it, and not among the early in the strip")
+        #expect(layout.scale.earlyCount == 1 && layout.scale.undatedCount == loaded.map.documentCount - 4)
+        #expect(SemanticMapSlice.stripContents(layout.scale, locale: english)
+                == "1 dated before 1860 and \((loaded.map.documentCount - 4).formatted(.number.locale(english))) with no date")
+        // The bundled series' strip, on its label and in its sentence.
+        let scale = SemanticMapSlice.Scale(days: 0...10, hasDatedYears: true, earlyCount: 455, undatedCount: 0)
+        #expect(SemanticMapSlice.stripContents(scale, locale: english) == "455 dated before 1970")
+        // The sentence says "the", at one document and with undated ones too, as the owner has it on the page of December 25.
+        let says = { (early: Int, undated: Int) in
+            SemanticMapExport.sliceStrip(SemanticMapSlice.Scale(days: 0...10, hasDatedYears: true, earlyCount: early,
+                                                                undatedCount: undated), locale: english)
+        }
+        #expect(says(455, 0) == "The strip at the bottom holds the 455 dated before 1970.")
+        #expect(says(1, 0) == "The strip at the bottom holds the one dated before 1970.")
+        #expect(says(1_455, 3) == "The strip at the bottom holds the 1,455 dated before 1970 and 3 with no date.")
+        #expect(says(0, 1) == "The strip at the bottom holds the one with no date.")
+        #expect(says(0, 0) == nil && SemanticMapExport.sliceStrip(.init(minYear: 1861, maxYear: 1990, undatedCount: 3)) == nil)
+        // An empty strip has no label and no sentence, and a slice by the volumes' years keeps its own.
+        #expect(SemanticMapSlice.stripContents(.init(days: 0...10, hasDatedYears: true, earlyCount: 0, undatedCount: 0)) == nil)
+        #expect(SemanticMapSlice.stripContents(.init(minYear: 1861, maxYear: 1990, undatedCount: 3)) == nil)
+        // Nothing dated at all: no axis to tick, as with the volumes' years (#1986).
+        let undated = try SemanticMapFixture.slice(loaded, dates: try dates([.undated]))
+        #expect(!undated.scale.hasDatedYears && SemanticMapSlice.tickYears(for: undated.scale).isEmpty)
+        #expect(undated.positions.allSatisfy { $0.y == strip })
+    }
+
+    @Test("A slice's ticks are the first days of round years, five at most, where the documents of those years begin")
+    func sliceTicksByDate() {
+        let day = { (year: Int, month: Int, day: Int) in SeriesMapArtifacts.day(year: year, month: month, day: day) }
+        let ticks = { (first: Int32, last: Int32) in
+            SemanticMapSlice.tickYears(for: SemanticMapSlice.Scale(days: first...last, hasDatedYears: true, earlyCount: 0,
+                                                                  undatedCount: 0))
+        }
+        #expect(ticks(day(1860, 1, 1), day(1991, 11, 20)) == [1875, 1900, 1925, 1950, 1975])
+        #expect(ticks(day(1961, 1, 20), day(1963, 11, 22)) == [1962, 1963], "a year whose January 1 is off the axis has no tick")
+        #expect(ticks(day(1960, 1, 1), day(1964, 12, 31)) == [1960, 1961, 1962, 1963, 1964])
+        #expect(ticks(day(1962, 10, 16), day(1962, 10, 28)) == [])
+        #expect(ticks(day(1620, 11, 3), day(1991, 11, 20)).count <= 5)
+        // A tick stands on its January 1, by the arithmetic that places the documents.
+        let days = day(1860, 1, 1)...day(1991, 11, 20)
+        let scale = SemanticMapSlice.Scale(days: days, hasDatedYears: true, earlyCount: 455, undatedCount: 0)
+        #expect(SemanticMapSlice.y(forYear: 1950, scale: scale) == SemanticMapSlice.y(forDay: Double(day(1950, 1, 1)), in: days))
+        #expect(abs(SemanticMapSlice.y(forYear: 1860, scale: scale) - -0.82) < 1e-6)
+        #expect(abs(SemanticMapSlice.y(forDay: Double(days.upperBound), in: days) - 1) < 1e-6)
+    }
+
+    /// The words follow the layout drawn: a build whose dates can't be read lays a slice out by the volumes' years, and must
+    /// not say that a document stands at its own date (the row's brief).
+    @Test("A slice says what up and down is by the layout it drew, on screen, on its plate and in its method")
+    func sliceSaysWhatItsHeightIs() throws {
+        let english = Locale(identifier: "en_US")
+        let index = try SemanticMapFixture.load().mapIndex
+        let from = "FRUS, 1961–1963, vol. V", to = "vol. XIV"
+        let across = "Left to right is how far each document leans in meaning from FRUS, 1961–1963, vol. V, toward vol. XIV. "
+        let days = SeriesMapArtifacts.day(year: 1860, month: 1, day: 1)...SeriesMapArtifacts.day(year: 1991, month: 11, day: 20)
+        let byDate = SemanticMapSlice.Scale(days: days, hasDatedYears: true, earlyCount: 455, undatedCount: 0)
+        let byVolume = SemanticMapSlice.Scale(minYear: 1861, maxYear: 1990, undatedCount: 0)
+
+        #expect(SemanticMapSlice.caveat(from: from, to: to, height: byDate.height)
+                == across + "That distance is approximate, so a small gap means little. Up and down is each document’s date, with "
+                + "later dates higher. One dated to a span sits at the middle of its span.")
+        let old = "Up and down is the middle year each document’s volume covers, with later years higher, not the document’s own date."
+        #expect(SemanticMapSlice.caveat(from: from, to: to, height: byVolume.height)
+                == across + "Positions are approximate, so a small gap means little. " + old)
+        #expect(SemanticMapSlice.caveat(from: from, to: to).hasSuffix(old), "a host that gives no scale lays it out by the volumes")
+
+        func statement(_ scale: SemanticMapSlice.Scale?, centre: SIMD2<Float> = .zero,
+                       halfExtent: Float = 30_000) -> AnalyticsProvenance {
+            SemanticMapExport.provenance(
+                index: index, scopeLabel: nil, scopedDocumentCount: nil, lens: .cluster, indexedVolumeCount: 4,
+                figureTitle: "Semantic map", slice: (from: from, to: to), sliceScale: scale,
+                frame: SemanticMapExport.FigureFrame(camera: SemanticMapCamera(centre: centre, halfExtent: halfExtent),
+                                                     size: CGSize(width: 1_144, height: 900), positions: [.zero], scopeFlags: nil),
+                locale: english)
+        }
+        let height = "That distance is approximate, so a small gap means little. Up and down is each document’s date, from 1860 "
+            + "to 1991, with later dates higher. A document dated to a span sits at the middle of its span."
+        let strip = " The strip at the bottom holds the 455 dated before 1860."
+        let whole = try #require(statement(byDate).plate?.paragraphs.first)
+        #expect(whole.hasSuffix(across + height + strip))
+        // A figure that leaves the strip out has nothing to say of it.
+        let zoomed = try #require(statement(byDate, centre: SIMD2(0, 9_000), halfExtent: 2_000).plate?.paragraphs.first)
+        #expect(zoomed.hasSuffix(across + height))
+        #expect(statement(byDate).extraCaveats.first
+                == "Slice: in place of the map, this figure lays the documents out between two volumes. " + across
+                + "Up and down is the date its editors gave it, from January 1, 1860, to November 20, 1991, with later dates higher. "
+                + "A document dated to a span sits at the middle of its span." + strip + " The map’s region names are left out, because a "
+                + "region’s place is on the map and not on the slice.")
+        // A reader's region that writes no comma before a year puts none after it.
+        #expect(SemanticMapExport.sliceCaveat(from: from, to: to, scale: byDate, locale: Locale(identifier: "en_GB"))
+            .contains("Up and down is the date its editors gave it, from 1 January 1860 to 20 November 1991, with later dates higher."))
+        for scale in [byVolume, nil] {
+            let plate = try #require(statement(scale).plate?.paragraphs.first)
+            #expect(plate.contains("Up and down is the middle year its volume covers") && !plate.contains("strip"))
+            #expect(statement(scale).extraCaveats.first?.contains("Up and down is the middle year its volume covers") == true)
+        }
+    }
+
+    // MARK: A slice by the volumes' years, for a host whose dates can't be read
 
     @Test("A slice lays every row along the axis and up its volume's year, the undated in the gutter")
     func sliceLaysTheCorpusOut() throws {

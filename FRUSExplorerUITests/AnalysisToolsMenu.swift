@@ -375,7 +375,8 @@ enum SeriesMapsPicker {
     }
 
     /// Opens the menu and chooses the map's item until its header shows. The item is any button of the map's name but
-    /// the menu's own, whose label may name the map shown.
+    /// the menu's own, whose label may name the map shown. It is tapped at its middle: `tap()` found no point on it on an
+    /// iPhone SE under iOS 27.0, once in four choices, with the item standing whole on the screen (row L179).
     private static func chooseFromMenu(_ name: String, header: XCUIElement, in app: XCUIApplication,
                                        file: StaticString, line: UInt) {
         let menu = app.buttons[identifier].firstMatch
@@ -385,7 +386,7 @@ enum SeriesMapsPicker {
         while !header.exists && taps < 3 {
             menu.tap()
             taps += 1
-            if item.waitForExistence(timeout: 10) { item.tap() }
+            if item.waitForExistence(timeout: 10) { item.tapAtItsMiddle() }
             _ = header.waitForExistence(timeout: 10)
         }
         XCTAssertTrue(header.exists, "\(name)'s header is not shown after \(taps) tries of the menu. Buttons: "

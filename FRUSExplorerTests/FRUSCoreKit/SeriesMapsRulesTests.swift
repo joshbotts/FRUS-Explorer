@@ -43,6 +43,8 @@ import SemanticVectorsKit
 ///         that it only colors
 ///   1.9 — 2026-12-22 (row L168): every administration's scope held to its profile, with the documents of the days it
 ///         shares with another by the bundled list
+///   1.10 — 2026-12-25 (row L179, the owner's answer 757): a range of dates held to the bundled days, its line in every
+///         case, its name in other regions, its plates, and the request that carries it
 @Suite("Series maps — the chronology and the graph under a scope")
 struct SeriesMapsRulesTests {
 
@@ -1168,5 +1170,225 @@ struct SeriesMapsRulesTests {
         #expect(olderInfo.administrationID == nil)
         // Part of the window's identity: the term and its volumes, whole, are two maps.
         #expect(request != SemanticMapRequest(volumeIDs: volumes, scopeLabel: "John F. Kennedy", lensRawValue: "era"))
+    }
+
+    // MARK: A range of dates (row L179, the owner's answer 757)
+
+    /// The range between two days.
+    private static func range(_ first: (Int, Int, Int), _ last: (Int, Int, Int)) -> SemanticMapDateRange {
+        SemanticMapDateRange(day(first.0, first.1, first.2), day(last.0, last.1, last.2))
+    }
+
+    /// The Cuban missile crisis: October 16 to 28, 1962.
+    private static let crisis = range((1962, 10, 16), (1962, 10, 28))
+
+    @Test("A range holds a document whose days all lie inside it, and leaves out a span that runs past it")
+    func aRangeHoldsWhatIsDatedInsideIt() throws {
+        let range = Self.crisis
+        // Its own first and last days, and none beside them.
+        #expect(range.holds(Self.on(1962, 10, 16)) && range.holds(Self.on(1962, 10, 28)))
+        #expect(!range.holds(Self.on(1962, 10, 15)) && !range.holds(Self.on(1962, 10, 29)))
+        // A span is in it whole, or it is left out; one that never meets it is neither.
+        let span = { (first: Int32, last: Int32) in SeriesMapArtifacts.DayRange(first: first, last: last) }
+        let inside = span(Self.day(1962, 10, 16), Self.day(1962, 10, 28))
+        #expect(range.holds(inside) && !range.leavesOut(inside))
+        for past in [span(Self.day(1962, 10, 15), Self.day(1962, 10, 20)), span(Self.day(1962, 10, 28), Self.day(1962, 10, 29)),
+                     span(Self.day(1962, 1, 1), Self.day(1963, 12, 31))] {
+            #expect(!range.holds(past) && range.leavesOut(past), "\(past)")
+        }
+        let before = span(Self.day(1961, 1, 1), Self.day(1962, 10, 15))
+        #expect(!range.holds(before) && !range.leavesOut(before))
+        #expect(!range.leavesOut(Self.on(1962, 10, 15)), "a day outside the range is not left out of it")
+        #expect(!range.holds(.undated) && !range.leavesOut(.undated))
+        // The two days in either order are one range, and one day is a range.
+        #expect(SemanticMapDateRange(range.lastDay, range.firstDay) == range && !range.isOneDay)
+        #expect(Self.range((1962, 10, 22), (1962, 10, 22)).isOneDay)
+    }
+
+    /// Counted apart from the kit, in Python over `series-dates.bin`: the documents dated to one day of the range and to a
+    /// span inside it, the volumes they fall in, and the spans that run past it.
+    ///
+    /// By a term's rule the crisis would hold 998 documents, 694 of them notes dated to a year and more (the question the
+    /// owner answered): the first figures here are why a range has a rule of its own.
+    @Test("Over the bundled dates a range counts the documents dated inside it, and those it leaves out", arguments: [
+        (crisis, 302, 2, 21, 694),
+        (range((1950, 6, 25), (1950, 6, 30)), 160, 0, 9, 759),
+        (range((1945, 1, 1), (1945, 12, 31)), 11_307, 107, 31, 191),
+        (range((1962, 10, 22), (1962, 10, 22)), 27, 0, 9, 695),
+        (range((1941, 12, 7), (1941, 12, 7)), 27, 0, 6, 1),
+        // January 4, 1903: no document is dated to it, and no span covers it.
+        (range((1903, 1, 4), (1903, 1, 4)), 0, 0, 0, 0),
+        // The whole series, from its first day to its last.
+        (range((1620, 11, 3), (1991, 11, 20)), 303_476, 11_140, 553, 0),
+    ] as [(SemanticMapDateRange, Int, Int, Int, Int)])
+    func aRangeOverTheBundledDates(range: SemanticMapDateRange, days: Int, spans: Int, volumes: Int, leftOut: Int) throws {
+        let (map, maps) = try Self.bundledMaps()
+        let mask = SemanticMapColouring.scopeMask(range: range, dates: maps.dates, map: map.map, index: map.index,
+                                                  eraForVolume: { _ in nil })
+        #expect(mask.documentCount == days + spans && mask.spanDocumentCount == spans, "\(mask.documentCount)")
+        #expect(mask.volumeCount == volumes && mask.leftOutDocumentCount == leftOut)
+        // Everything that reads the scope reads these flags, so they are the rule's, row for row.
+        #expect(mask.flags.count == map.map.documentCount)
+        #expect(mask.flags.reduce(0) { $0 + ($1 == 0 ? 1 : 0) } == mask.documentCount)
+        var wrong = 0
+        maps.dates.forEachRange { row, dated in if range.holds(dated) != (mask.flags[row] == 0) { wrong += 1 } }
+        #expect(wrong == 0)
+        #expect(mask.documentsByVolume.values.reduce(0, +) == mask.documentCount && mask.unplacedDocumentCount == 0)
+        // The regions' counts are the scope's, by the same flags.
+        #expect(mask.regionCounts.values.reduce(0, +) <= mask.documentCount)
+        // The timeline over it draws the documents of one day, but for those of before 1860.
+        let chronology = SeriesChronology(dates: maps.dates, colours: nil, scope: mask.flags)
+        #expect(chronology.placed + chronology.beforeFirstDecade == days && chronology.span == spans)
+    }
+
+    /// A mask of `documents` in `volumes`, with `leftOut` documents whose spans run past the range.
+    private static func rangeMask(_ documents: Int, in volumes: Int, leavingOut leftOut: Int) -> SemanticMapColouring.ScopeMask {
+        var mask = termMask(documents, in: volumes, spans: 0)
+        mask.leftOutDocumentCount = leftOut
+        return mask
+    }
+
+    @Test("A range's line names its days, counts what is dated inside them, and says what it leaves out")
+    func aRangesLine() {
+        let line = { (range: SemanticMapDateRange, documents: Int, volumes: Int, leftOut: Int) in
+            SemanticMapColouring.scopeSummary(range: range, mask: Self.rangeMask(documents, in: volumes, leavingOut: leftOut),
+                                              locale: Self.english)
+        }
+        let day = Self.range((1962, 10, 22), (1962, 10, 22))
+        #expect(line(Self.crisis, 304, 21, 694)
+                == "In scope: the 304 documents on the map dated from October 16 to 28, 1962, in 21 volumes. "
+                + "The 694 dated to spans that run past those days are left out.")
+        #expect(line(day, 27, 9, 695)
+                == "In scope: the 27 documents on the map dated October 22, 1962, in 9 volumes. "
+                + "The 695 dated to spans that run past that day are left out.")
+        // One document, with one left out and with none.
+        #expect(line(Self.crisis, 1, 1, 1)
+                == "In scope: the one document on the map dated from October 16 to 28, 1962. "
+                + "The one dated to a span that runs past those days is left out.")
+        #expect(line(day, 1, 1, 1)
+                == "In scope: the one document on the map dated October 22, 1962. "
+                + "The one dated to a span that runs past that day is left out.")
+        #expect(line(day, 1, 1, 0) == "In scope: the one document on the map dated October 22, 1962.")
+        // None, with some left out and with none.
+        #expect(line(Self.crisis, 0, 0, 1_204)
+                == "No document on the map is dated from October 16 to 28, 1962. "
+                + "The 1,204 dated to spans that run past those days are left out.")
+        #expect(line(day, 0, 0, 0) == "No document on the map is dated October 22, 1962.")
+        // The exports print it too, so it takes no contraction.
+        #expect(!line(Self.crisis, 304, 21, 694).contains("’"))
+    }
+
+    @Test("A range is named by the parts its days don't share, in the reader's region")
+    func aRangesName() {
+        let name = { (range: SemanticMapDateRange, locale: String) in range.name(locale: Locale(identifier: locale)) }
+        #expect(name(Self.crisis, "en_US") == "October 16 to 28, 1962")
+        #expect(name(Self.range((1962, 10, 16), (1962, 11, 3)), "en_US") == "October 16 to November 3, 1962")
+        // Across years the first keeps its year, and the comma American usage puts after it.
+        #expect(name(Self.range((1962, 10, 16), (1963, 3, 3)), "en_US") == "October 16, 1962, to March 3, 1963")
+        #expect(name(Self.range((1962, 10, 22), (1962, 10, 22)), "en_US") == "October 22, 1962")
+        #expect(name(Self.crisis, "en_GB") == "16 to 28 October 1962")
+        #expect(name(Self.range((1962, 10, 16), (1963, 3, 3)), "en_GB") == "16 October 1962 to 3 March 1963")
+        // A region that joins two days with a mark of its own keeps it.
+        #expect(name(Self.crisis, "ja_JP") == "1962年10月16日～28日")
+        #expect(Self.crisis.phrase(locale: Self.english) == "dated from October 16 to 28, 1962")
+        #expect(Self.range((1962, 10, 22), (1962, 10, 22)).phrase(locale: Self.english) == "dated October 22, 1962")
+    }
+
+    /// A picker sets the month, then the year, then the day, and each is a choice (measured on iOS 27.2's wheels and on the
+    /// Mac's field as it is typed). Until its review *Dates* kept the day the other picker had been dragged to: over October
+    /// 16 to 28, 1962, a last day turned to February 1, 1963, left the first at February 28, 1962.
+    @Test("A day moved past the other takes it along, and gives it back the day the reader chose")
+    func aDayOnItsWayPastTheOther() {
+        var chosen = SemanticMapDateChoice(Self.crisis)
+        for day in [Self.day(1962, 2, 28), Self.day(1963, 2, 28), Self.day(1963, 2, 1)] { chosen.setLast(day) }
+        #expect(chosen.range == Self.range((1962, 10, 16), (1963, 2, 1)))
+        chosen = SemanticMapDateChoice(Self.crisis)
+        chosen.setLast(Self.day(1962, 2, 28))
+        #expect(chosen.range == Self.range((1962, 2, 28), (1962, 2, 28)), "a range never ends before it starts")
+        // And the first day, on its way to November 1961 by way of November 1962.
+        chosen = SemanticMapDateChoice(Self.crisis)
+        for day in [Self.day(1962, 11, 16), Self.day(1961, 11, 16), Self.day(1961, 11, 1)] { chosen.setFirst(day) }
+        #expect(chosen.range == Self.range((1961, 11, 1), (1962, 10, 28)))
+        // A day left past the other keeps it along, and the next day chosen there is the reader's own.
+        chosen.setLast(Self.day(1950, 6, 30))
+        #expect(chosen.range == Self.range((1950, 6, 30), (1950, 6, 30)))
+        chosen.setFirst(Self.day(1950, 6, 25))
+        #expect(chosen.range == Self.range((1950, 6, 25), (1950, 6, 30)))
+        chosen.setLast(Self.day(1950, 7, 1))
+        #expect(chosen.range == Self.range((1950, 6, 25), (1950, 7, 1)))
+    }
+
+    @Test("A figure under a range names it as the line does, on each map's plate, and so does a capture")
+    func aRangesPlates() throws {
+        let (map, maps) = try Self.bundledMaps()
+        let scope = SemanticMapPlateScope.range(Self.crisis)
+        let mask = SemanticMapColouring.scopeMask(range: Self.crisis, dates: maps.dates, map: map.map, index: map.index,
+                                                  eraForVolume: { _ in nil })
+        let sentence = SemanticMapColouring.scopeSummary(range: Self.crisis, mask: mask, locale: Self.english)
+        func meaning(_ scope: SemanticMapPlateScope, _ count: Int) throws -> [String] {
+            try #require(SemanticMapExport.provenance(
+                index: map.mapIndex, scopeLabel: "x", scopedDocumentCount: count, lens: .cluster, indexedVolumeCount: 4,
+                figureTitle: "Semantic map", plateScope: scope, locale: Self.english).plate).scope
+        }
+        #expect(try meaning(scope, 304) == ["This figure only colors the 304 documents dated from October 16 to 28, 1962.",
+                                            "It names only their regions."])
+        #expect(try meaning(.range(Self.range((1903, 1, 4), (1903, 1, 4))), 0)
+                == ["None of the documents is dated January 4, 1903, so this figure colors none."])
+        // The timeline: a range that starts in the timeline's first decade or later names no first year, as a term doesn't.
+        func opening(_ range: SemanticMapDateRange) -> String {
+            let mask = SemanticMapColouring.scopeMask(range: range, dates: maps.dates, map: map.map, index: map.index,
+                                                      eraForVolume: { _ in nil })
+            return SeriesMapsExport.chronologyPlateOpening(
+                index: maps.index, chronology: SeriesChronology(dates: maps.dates, colours: nil, scope: mask.flags),
+                scope: (.range(range), mask.documentCount), locale: Self.english)
+        }
+        #expect(opening(Self.crisis)
+                == "Of the 304 documents dated from October 16 to 28, 1962, the figure draws the 302 dated to a single day.")
+        #expect(opening(Self.range((1849, 1, 1), (1861, 12, 31))).hasSuffix("dated to a single day from 1860 on."))
+        // The table's statement carries the line as the screen says it.
+        let statement = SemanticMapExport.provenance(
+            index: map.mapIndex, scopeLabel: "x", scopedDocumentCount: 304, lens: .cluster, indexedVolumeCount: 4,
+            scopeDescription: sentence, locale: Self.english).corpusStatement
+        #expect(statement?.hasSuffix("This table counts only documents inside the current scope. " + sentence) == true)
+        #expect(SemanticMapCapture.sourceDescription(scope: scope, locale: Self.english)
+                == "Semantic map selection from the documents dated from October 16 to 28, 1962")
+    }
+
+    @Test("The request carries a range in both encodings, beside the volumes an older build draws under a name of their own")
+    func theRequestCarriesTheRange() throws {
+        let volumes = ["frus1961-63v10", "frus1961-63v11"]
+        func mask(_ documentsByVolume: [String: Int]) -> SemanticMapColouring.ScopeMask {
+            SemanticMapColouring.ScopeMask(flags: [], documentCount: documentsByVolume.values.reduce(0, +),
+                                           volumeCount: documentsByVolume.count, regionEraCounts: [:],
+                                           unplacedDocumentCount: 0, documentsByVolume: documentsByVolume)
+        }
+        let sent = Self.crisis.volumesInItsPlace(mask: mask([volumes[1]: 110, volumes[0]: 2]), locale: Self.english)
+        let request = SemanticMapRequest(volumeIDs: sent.ids, scopeLabel: sent.name, lensRawValue: "era", dateRange: Self.crisis)
+        let decoded = try JSONDecoder().decode(SemanticMapRequest.self, from: JSONEncoder().encode(request))
+        #expect(decoded == request && decoded.dateRange == Self.crisis)
+        let continued = try #require(SemanticMapRequest.from(userInfo: request.userInfo))
+        #expect(continued == request)
+        // What Handoff takes: a property list's own types.
+        #expect(PropertyListSerialization.propertyList(request.userInfo, isValidFor: .binary))
+
+        // A build before L179 reads neither key, and these two instead: whole volumes, under a name that says so.
+        #expect(continued.volumeIDs == volumes)
+        #expect(continued.scopeLabel == "Volumes with documents dated from October 16 to 28, 1962")
+        // Neither for a range that holds nothing, nor before the map is read: such a build takes an empty list for the whole
+        // series, and would draw it all under the range's name.
+        for nothing in [mask([:]), nil] {
+            let sent = Self.crisis.volumesInItsPlace(mask: nothing)
+            #expect(sent.ids == nil && sent.name == nil)
+        }
+
+        // And this build reads a payload from before L179 without a range, and half a range as none.
+        let older = try JSONDecoder().decode(SemanticMapRequest.self, from: Data(#"{"lensRawValue":"era"}"#.utf8))
+        #expect(older.dateRange == nil)
+        #expect(try #require(SemanticMapRequest.from(userInfo: ["lens": "era", "rangeFirstDay": 5])).dateRange == nil)
+        // Days in the wrong order are the range between them.
+        let turned = try JSONDecoder().decode(SemanticMapDateRange.self, from: Data(#"{"firstDay":9,"lastDay":2}"#.utf8))
+        #expect(turned == SemanticMapDateRange(2, 9) && turned.firstDay == 2)
+        // Part of the window's identity: two ranges are two windows.
+        #expect(request != SemanticMapRequest(volumeIDs: volumes, scopeLabel: request.scopeLabel, lensRawValue: "era"))
     }
 }

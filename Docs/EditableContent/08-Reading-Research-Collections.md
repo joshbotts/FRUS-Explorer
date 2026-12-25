@@ -5443,28 +5443,28 @@ Corpus: the map is a bundled artifact covering all %1$lld documents in the publi
 <!-- END SOURCE: semanticMap.export.caveat.corpus.whole %lld -->
 
 #### Corpus: the map covers all %1$@ FRUS Explorer counted in the…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 534–535 | key: semanticMap.export.caveat.corpus.counted %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 627–628 | key: semanticMap.export.caveat.corpus.counted %@ %@ -->
 
 Corpus: the map covers all %1$@ FRUS Explorer counted in the published series on %2$@, and draws them whether or not a volume has been downloaded. *(Interpolated with the documents the map places and their noun, “314,616 documents”, and the day the map counted them, “October 15, 2026”, written in your region’s form.)*
 
 <!-- END SOURCE: semanticMap.export.caveat.corpus.counted %@ %@ -->
 
 #### Corpus: the map covers all %1$@ FRUS Explorer counted in the… on a server (#2197)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 536–537 | key: semanticMap.export.caveat.corpus.counted.server %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 629–630 | key: semanticMap.export.caveat.corpus.counted.server %@ %@ -->
 
 Corpus: the map covers all %1$@ FRUS Explorer counted in the published series on %2$@, and draws them whether or not a volume is on this server. *(In place of the sentence above where the host keeps its volumes on a server, as the web edition does. Interpolated as the sentence above. The app never prints it.)*
 
 <!-- END SOURCE: semanticMap.export.caveat.corpus.counted.server %@ %@ -->
 
 #### Only the %@ indexed on this device can be opened from it.
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 546–547 | key: semanticMap.export.caveat.corpus.reach %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 639–640 | key: semanticMap.export.caveat.corpus.reach %@ -->
 
 Only the %@ indexed on this device can be opened from it. *(Interpolated with the indexed volumes as a count and its noun — “1 volume”, “12 volumes” (#1374 review, round 1, where it read “1 volume(s)”).)*
 
 <!-- END SOURCE: semanticMap.export.caveat.corpus.reach %@ -->
 
 #### Only the %@ indexed on this server can be opened from it. (#2197)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 548–549 | key: semanticMap.export.caveat.corpus.reach.server %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 641–642 | key: semanticMap.export.caveat.corpus.reach.server %@ -->
 
 Only the %@ indexed on this server can be opened from it. *(In place of the sentence above where the host keeps its volumes on a server, as the web edition does. Interpolated as the sentence above. The app never prints it.)*
 
@@ -5495,42 +5495,42 @@ The current scope covers %@ of those documents; every count in this export is ta
 <!-- END SOURCE: semanticMap.export.caveat.scoped.v2 %@ -->
 
 #### The current scope covers %@ of those documents, and this table… (L126)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 571–572 | key: semanticMap.export.caveat.scoped.table %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 664–665 | key: semanticMap.export.caveat.scoped.table %@ -->
 
 The current scope covers %@ of those documents, and this table counts only documents inside it. *(In the regions’ CSV, for a scope of whole volumes. Interpolated with the scope’s documents on the map, grouped: “10,476”.)*
 
 <!-- END SOURCE: semanticMap.export.caveat.scoped.table %@ -->
 
 #### This table counts only documents inside the current scope. (L126)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 559–560 | key: semanticMap.export.caveat.scoped.table.described -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 652–653 | key: semanticMap.export.caveat.scoped.table.described -->
 
 This table counts only documents inside the current scope. *(In the regions’ CSV, for a tag, a set or a president’s term. The scope’s own sentence follows, and counts its documents.)*
 
 <!-- END SOURCE: semanticMap.export.caveat.scoped.table.described -->
 
 #### The current scope covers %@ of those documents. (L126)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 567–568 | key: semanticMap.export.caveat.scoped.figure %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 660–661 | key: semanticMap.export.caveat.scoped.figure %@ -->
 
 The current scope covers %@ of those documents. *(In a figure’s file, the map’s or a slice’s, for a scope of whole volumes. For a tag, a set or a president’s term the file has only the scope’s own sentence here.)*
 
 <!-- END SOURCE: semanticMap.export.caveat.scoped.figure %@ -->
 
 #### Every count in this export is taken inside the current scope.
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.scopedDescribedSentence | lines: 579–580 | key: semanticMap.export.caveat.scoped.described -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.scopedDescribedSentence | lines: 672–673 | key: semanticMap.export.caveat.scoped.described -->
 
 Every count in this export is taken inside the current scope. *(In the timeline’s export alone since L126, where it is true of every count: printed where a tag, a set or a president’s term follows with its own sentence, which counts the scope’s documents, so the count is said once.)*
 
 <!-- END SOURCE: semanticMap.export.caveat.scoped.described -->
 
 #### How to read position: documents near each other are alike…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 682–683 | key: semanticMap.export.caveat.layout -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 775–776 | key: semanticMap.export.caveat.layout -->
 
 How to read position: documents near each other are alike in meaning, but the distance and direction between far-apart regions mean nothing. The map has no axis, scale, or origin.
 
 <!-- END SOURCE: semanticMap.export.caveat.layout -->
 
 #### The semantic map is experimental. An AI model and a…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 687–688 | key: semanticMap.export.caveat.experimental -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 780–781 | key: semanticMap.export.caveat.experimental -->
 
 The semantic map is experimental. An AI model and a clustering algorithm placed documents in similarity clusters, drawn on the map as colored regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer named each cluster from the most distinctive words in a sample of its documents.
 
@@ -5549,7 +5549,7 @@ Coverage: %1$lld regions cover %2$lld documents. The other %3$lld sit between re
 <!-- END SOURCE: semanticMap.export.caveat.unclustered %lld %lld %lld -->
 
 #### Coverage: %1$@ regions cover %2$@. The other %3$@ sit between…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 691–692 | key: semanticMap.export.caveat.unclustered.v2 %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 784–785 | key: semanticMap.export.caveat.unclustered.v2 %@ %@ %@ -->
 
 Coverage: %1$@ regions cover %2$@. The other %3$@ sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name. *(Interpolated with the regions, “140”, the documents in them with their noun, “226,557 documents”, and the rest, “88,059”.)*
 
@@ -5559,14 +5559,14 @@ Coverage: %1$@ regions cover %2$@. The other %3$@ sit between regions and belong
 
 *(In the table of regions the map saves, after the line on its coverage. The figure has no eras and doesn’t print it. New with L176; your answer 831.)*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 697–698 | key: semanticMap.export.caveat.eras -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 790–791 | key: semanticMap.export.caveat.eras -->
 
 Eras: a document counts in the era its volume covers, by the years in the volume’s title, not by its own date.
 
 <!-- END SOURCE: semanticMap.export.caveat.eras -->
 
 #### Method: each document’s %1$@-dimension embedding was…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.methodLine(_:locale:) | lines: 604–605 | key: semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.methodLine(_:locale:) | lines: 697–698 | key: semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@ -->
 
 *(Your answer 386. Interpolated with the map data’s figures: the embedding’s dimensions, “256”, PCA’s, “50”, UMAP’s distance, “cosine”, its neighbors, “15”, and the smallest cluster, “250”. The next sentence follows it on the same line.)*
 
@@ -5575,7 +5575,7 @@ Method: each document’s %1$@-dimension embedding was reduced to %2$@ dimension
 <!-- END SOURCE: semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@ -->
 
 #### Each cluster’s name comes from its most distinctive words…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.methodLine(_:locale:) | lines: 609–610 | key: semanticMap.export.caveat.method.labels %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.methodLine(_:locale:) | lines: 702–703 | key: semanticMap.export.caveat.method.labels %@ %@ %@ -->
 
 *(Interpolated with the most documents read to name a cluster, “300”, the documents read, “41,670”, and the documents in a cluster, “226,557”.)*
 
@@ -5584,7 +5584,7 @@ Each cluster’s name comes from its most distinctive words (c-TF-IDF) in up to 
 <!-- END SOURCE: semanticMap.export.caveat.method.labels %@ %@ %@ -->
 
 #### Method: %1$@ from %2$@ dimensions (neighbors %3$@)…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.methodLine(_:locale:) | lines: 597–598 | key: semanticMap.export.caveat.method.notes %@ %@ %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.methodLine(_:locale:) | lines: 690–691 | key: semanticMap.export.caveat.method.notes %@ %@ %@ %@ %@ -->
 
 *(Shown only if the map’s data stops naming its steps in the form the two sentences above read, as after the map is made by another method: the steps, then, as the map’s data writes them. The map that ships is in that form, and a test keeps it so.)*
 
@@ -5593,7 +5593,7 @@ Method: %1$@ from %2$@ dimensions (neighbors %3$@), clustered with %4$@. Labels:
 <!-- END SOURCE: semanticMap.export.caveat.method.notes %@ %@ %@ %@ %@ -->
 
 #### Map data: made on %@, from a fixed random seed, so the same…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 704–705 | key: semanticMap.export.caveat.artifact.v2 %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 797–798 | key: semanticMap.export.caveat.artifact.v2 %@ -->
 
 *(Interpolated with the day the map’s data was made, “October 15, 2026”, written for the reader’s region. Your answer 387: no digest, and the day month first.)*
 
@@ -5602,35 +5602,35 @@ Map data: made on %@, from a fixed random seed, so the same data always draws th
 <!-- END SOURCE: semanticMap.export.caveat.artifact.v2 %@ -->
 
 #### Color lens in effect when this export was taken: %1$@. The…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 708–709 | key: semanticMap.export.caveat.lens %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 801–802 | key: semanticMap.export.caveat.lens %@ -->
 
 Color lens in effect when this export was taken: %1$@. The lens changes only what the points are colored by, never where they sit.
 
 <!-- END SOURCE: semanticMap.export.caveat.lens %@ -->
 
 #### The map’s data holds each document’s position and region…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 712–713 | key: semanticMap.export.caveat.identity -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 806–807 | key: semanticMap.export.caveat.identity -->
 
-The map’s data holds each document’s position and region, but no titles or dates. So an export from it can name regions and counts, but not a document.
+The map’s data holds each document’s position and region, but no titles. So an export from it can name regions and counts, but not a document.
 
 <!-- END SOURCE: semanticMap.export.caveat.identity -->
 
 #### Frame: the figure shows the whole map.
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.frameSentence | lines: 776–777 | key: semanticMap.export.frame.whole -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.frameSentence | lines: 870–871 | key: semanticMap.export.frame.whole -->
 
 Frame: the figure shows the whole map. *(Said where every document on the map is in the figure. Row L169, your answer 728: until then one line gave the figure’s size in points and where its center was, “recorded so this exact view can be restored,” and the app has nowhere to enter the numbers.)*
 
 <!-- END SOURCE: semanticMap.export.frame.whole -->
 
 #### Frame: the figure shows part of the map, with %1$@ of its…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.frameSentence | lines: 781–782 | key: semanticMap.export.frame.part %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.frameSentence | lines: 875–876 | key: semanticMap.export.frame.part %@ %@ -->
 
 Frame: the figure shows part of the map, with %1$@ of its %2$@. *(In its place where the figure leaves some documents out. Interpolated with how many documents the figure shows, “21,085,” and “314,616 documents.” An image’s own metadata holds this line and not the plate’s sentence, so the count is given here too. The next block follows it on the same line.)*
 
 <!-- END SOURCE: semanticMap.export.frame.part %@ %@ -->
 
 #### The figure is centered at %1$@ across and %2$@ up on the map’s…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.frameSentence | lines: 786–787 | key: semanticMap.export.frame.place %@ %@ %@ %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.frameSentence | lines: 880–881 | key: semanticMap.export.frame.place %@ %@ %@ %@ %@ %@ -->
 
 The figure is centered at %1$@ across and %2$@ up on the map’s own grid, which runs from %3$@ to %4$@ each way. It is %5$@ units wide and %6$@ high. These numbers only record which part of the map is shown. *(Interpolated with the center, “-16,379” and “-978,” the grid’s ends, “-30,000” and “30,000,” and the width and height in view, “9,152” and “7,200.” The cross-references’ figure says the same of its graph, in `05-Analytics.md`.)*
 
@@ -5642,7 +5642,7 @@ The figure is centered at %1$@ across and %2$@ up on the map’s own grid, which
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.frameCaveats | lines: 743–751 | keys: semanticMap.export.caveat.frame.labels.some.one, semanticMap.export.caveat.frame.labels.some.many, semanticMap.export.caveat.frame.labels.all %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.frameCaveats | lines: 837–845 | keys: semanticMap.export.caveat.frame.labels.some.one, semanticMap.export.caveat.frame.labels.some.many, semanticMap.export.caveat.frame.labels.all %@ | shared: iOS+macOS (single edit point) -->
 
 **One:** Region names shown: the %1$@ of %2$@ that fits this figure. FRUS Explorer’s own window may show others.
 
@@ -5655,175 +5655,175 @@ The figure is centered at %1$@ across and %2$@ up on the map’s own grid, which
 **The figure’s short plate (Copy-3).** *Your answer 284 (D1): what the map’s figure prints under it, in place of the method above, which goes to the CSV and into the image file’s own metadata. Its title, its facts line with the lens, its credit and its pointer are shared with the other figures (`05-Analytics.md`). A slice’s figure has a short plate of its own, further down (row Copy-5).*
 
 #### The figure covers all %1$@ FRUS Explorer counted in the…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 403–404 | key: semanticMap.plate.coverage.whole %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 496–497 | key: semanticMap.plate.coverage.whole %@ %@ -->
 
 The figure covers all %1$@ FRUS Explorer counted in the series on %2$@. *(Your own wording, from the blind comparison (answer 287). The first paragraph opens with it, in every scope, where the figure shows every document on the map. Interpolated with “314,616 documents” and the day the map counted them, “October 15, 2026”.)*
 
 <!-- END SOURCE: semanticMap.plate.coverage.whole %@ %@ -->
 
 #### The figure shows part of the map, with %1$@ of the %2$@…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.coverageSentence | lines: 410–411 | key: semanticMap.plate.coverage.part %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.coverageSentence | lines: 503–504 | key: semanticMap.plate.coverage.part %@ %@ %@ -->
 
 The figure shows part of the map, with %1$@ of the %2$@ FRUS Explorer counted in the series on %3$@. *(Your answer 567, “Use the first”. The first paragraph opens with it in place of the sentence above where the figure, zoomed in, leaves some documents out. Interpolated with how many documents the figure shows, “21,085”, then “314,616 documents” and “October 15, 2026”.)*
 
 <!-- END SOURCE: semanticMap.plate.coverage.part %@ %@ %@ -->
 
 #### none
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.FigureFrame.documentsShown(locale:) | lines: 151–151 | key: semanticMap.plate.coverage.none -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.FigureFrame.documentsShown(locale:) | lines: 154–154 | key: semanticMap.plate.coverage.none -->
 
 none *(Stands for the first count in the sentence above, and in the graph’s, where the figure shows no document.)*
 
 <!-- END SOURCE: semanticMap.plate.coverage.none -->
 
 #### The map has no axis, scale, or origin.
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 500–500 | key: semanticMap.plate.axis -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 593–593 | key: semanticMap.plate.axis -->
 
 The map has no axis, scale, or origin. *(Your own wording, from the blind comparison (answer 287).)*
 
 <!-- END SOURCE: semanticMap.plate.axis -->
 
 #### Documents near each other are alike in meaning, but distance…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 319–320 | key: semanticMap.plate.position -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 336–337 | key: semanticMap.plate.position -->
 
 Documents near each other are alike in meaning, but distance between far-apart regions means nothing. *(Your own wording, from the blind comparison (answer 287).)* *(Under the map on screen as well, and from VoiceOver, since L176 (your answer 831).)*
 
 <!-- END SOURCE: semanticMap.plate.position -->
 
 #### An AI model and a clustering algorithm measured the entire…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 490–491 | key: semanticMap.plate.regions %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 583–584 | key: semanticMap.plate.regions %@ -->
 
 An AI model and a clustering algorithm measured the entire FRUS corpus and placed %@ in similarity clusters, represented on the map as colored regions. *(Your own wording, from the blind comparison (answer 287). The second paragraph opens with it under the regions’ colors. Interpolated with “226,557 documents”.)*
 
 <!-- END SOURCE: semanticMap.plate.regions %@ -->
 
 #### An AI model and a clustering algorithm measured the entire…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 494–495 | key: semanticMap.plate.regions.named %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 587–588 | key: semanticMap.plate.regions.named %@ -->
 
 An AI model and a clustering algorithm measured the entire FRUS corpus and placed %@ in similarity clusters, represented on the map as named regions. *(The same sentence under any other lens, where the regions are named and the points take the lens’s colors.)*
 
 <!-- END SOURCE: semanticMap.plate.regions.named %@ -->
 
 #### These clusters reflect a computational measurement, not…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 504–505 | key: semanticMap.plate.measurement -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 597–598 | key: semanticMap.plate.measurement -->
 
 These clusters reflect a computational measurement, not any editor’s judgment. *(Your own wording, from the blind comparison (answer 287).)*
 
 <!-- END SOURCE: semanticMap.plate.measurement -->
 
 #### FRUS Explorer assigned each cluster’s name from the most…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 506–507 | key: semanticMap.plate.names -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 599–600 | key: semanticMap.plate.names -->
 
 FRUS Explorer assigned each cluster’s name from the most distinctive words in a sample of its documents. *(Your own wording, from the blind comparison (answer 287).)*
 
 <!-- END SOURCE: semanticMap.plate.names -->
 
 #### This figure only colors the %@.
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.colorsSentence | lines: 467–468 | key: semanticMap.plate.scope %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.colorsSentence | lines: 560–561 | key: semanticMap.plate.scope %@ -->
 
 This figure only colors the %@. *(Under a scope, its own paragraph after the body. Interpolated with the scope’s documents, counted and named by the phrases below. The cross-references’ figure takes it too, where it shows no labels (row L169, your answer 728).)*
 
 <!-- END SOURCE: semanticMap.plate.scope %@ -->
 
 #### This figure only colors the %1$@, and shows %2$@ of them.
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.colorsSentence | lines: 471–472 | key: semanticMap.plate.scope.part %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.colorsSentence | lines: 564–565 | key: semanticMap.plate.scope.part %@ %@ -->
 
 This figure only colors the %1$@, and shows %2$@ of them. *(In its place where the figure leaves some of the scope’s documents out; you saw it with answer 567. Interpolated with the scope’s documents, as above, and how many of them the figure shows: “963 documents in the working corpus “Berlin and the Soviet Union, 1961–1963,”” and “874.” The cross-references’ figure takes this one too, where it shows no labels.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.part %@ %@ -->
 
 #### It names only their regions.
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 448–449 | key: semanticMap.plate.scope.regions -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 541–542 | key: semanticMap.plate.scope.regions -->
 
 It names only their regions. *(After it, where the scope holds five documents or more and the figure names a region: the map names a region under a scope only where it holds five of them.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.regions -->
 
 #### None of the documents is %@, so this figure colors none.
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 431–432 | key: semanticMap.plate.scope.none %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 524–525 | key: semanticMap.plate.scope.none %@ -->
 
 None of the documents is %@, so this figure colors none. *(In place of both, for a scope with no document on the map.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.none %@ -->
 
 #### This figure does not show the %@, so it colors none.
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.scopeSentences | lines: 439–440 | key: semanticMap.plate.scope.outside %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.scopeSentences | lines: 532–533 | key: semanticMap.plate.scope.outside %@ -->
 
 This figure does not show the %@, so it colors none. *(In place of both where every document of the scope is outside the figure; you saw it with answer 567.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.outside %@ -->
 
 #### in the working corpus “%@”
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 931–932 | key: semanticMap.plate.scope.workingCorpus %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 1029–1030 | key: semanticMap.plate.scope.workingCorpus %@ -->
 
 in the working corpus “%@” *(Interpolated with the working corpus’s name. This phrase and those below it also end the line saved with a corpus drawn on the map: “Semantic map selection from the documents” and the phrase (row L169, your answer 738).)*
 
 <!-- END SOURCE: semanticMap.plate.scope.workingCorpus %@ -->
 
 #### in the collection “%@”
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 934–935 | key: semanticMap.plate.scope.collection %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 1032–1033 | key: semanticMap.plate.scope.collection %@ -->
 
 in the collection “%@” *(Interpolated with the collection’s name.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.collection %@ -->
 
 #### tagged “%@”
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 937–938 | key: semanticMap.plate.scope.tag %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 1035–1036 | key: semanticMap.plate.scope.tag %@ -->
 
 tagged “%@” *(Interpolated with the tag’s name.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.tag %@ -->
 
 #### found by the saved search “%@”
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 940–941 | key: semanticMap.plate.scope.savedSearch %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 1038–1039 | key: semanticMap.plate.scope.savedSearch %@ -->
 
 found by the saved search “%@” *(Interpolated with the saved search’s name.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.savedSearch %@ -->
 
 #### dated in the %1$@ administration, from %2$@, to %3$@, the…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 958–959 | key: semanticMap.plate.scope.term %@ %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 1056–1057 | key: semanticMap.plate.scope.term %@ %@ %@ %@ -->
 
 dated in the %1$@ administration, from %2$@, to %3$@, the day %4$@ took office *(A president’s term, by its days (rows L97 and L168): interpolated with “Kennedy”, “January 20, 1961”, “November 22, 1963” and “Johnson”.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.term %@ %@ %@ %@ -->
 
 #### dated in the %1$@ administration, from %2$@, to %3$@
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 953–954 | key: semanticMap.plate.scope.term.days %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 1051–1052 | key: semanticMap.plate.scope.term.days %@ %@ %@ -->
 
 dated in the %1$@ administration, from %2$@, to %3$@ *(The same, where the profiles do not name the successor.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.term.days %@ %@ %@ -->
 
 #### dated in the %1$@ administration, from %2$@
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 947–948 | key: semanticMap.plate.scope.term.sitting %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 1045–1046 | key: semanticMap.plate.scope.term.sitting %@ %@ -->
 
 dated in the %1$@ administration, from %2$@ *(The sitting administration’s, which has no last day.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.term.sitting %@ %@ -->
 
 #### in the %1$@ of “%2$@”
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 964–965 | key: semanticMap.plate.scope.volumes %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 1064–1065 | key: semanticMap.plate.scope.volumes %@ %@ -->
 
 in the %1$@ of “%2$@” *(A scope of volumes from the scope bar: interpolated with “27 volumes” and its name.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.volumes %@ %@ -->
 
 #### in “%@”
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 968–969 | key: semanticMap.plate.scope.volumes.named %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 1068–1069 | key: semanticMap.plate.scope.volumes.named %@ -->
 
 in “%@” *(The same, for one volume.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.volumes.named %@ -->
 
 #### in %@
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 971–972 | key: semanticMap.plate.scope.volumes.unnamed %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 1071–1072 | key: semanticMap.plate.scope.volumes.unnamed %@ -->
 
 in %@ *(The same, for a scope of volumes with no name.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.volumes.unnamed %@ -->
 
 #### in its volumes
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 974–974 | key: semanticMap.plate.scope.volumes.unknown -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 1074–1074 | key: semanticMap.plate.scope.volumes.unknown -->
 
 in its volumes *(The same, where the app passes neither.)*
 
@@ -5839,7 +5839,7 @@ in its volumes *(The same, where the app passes neither.)*
 
 *Interpolated at runtime — keep every `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.coverageSentence | lines: 408–409 | key: semanticMap.plate.coverage.part.slice %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.coverageSentence | lines: 501–502 | key: semanticMap.plate.coverage.part.slice %@ %@ %@ -->
 
 The figure shows %1$@ of the %2$@ FRUS Explorer counted in the series on %3$@. *(For a slice that leaves some documents out. Row L126 wrote it after your answer 567’s sentence for the map, and it began “The figure shows part of the layout, with” until row L169 (your answer 728).)*
 
@@ -5851,7 +5851,7 @@ The figure shows %1$@ of the %2$@ FRUS Explorer counted in the series on %3$@. *
 
 *Interpolated at runtime — keep every `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 330–332 | key: semanticMap.plate.slice.across %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 347–349 | key: semanticMap.plate.slice.across %@ %@ -->
 
 Left to right is how far each document leans in meaning from %1$@ toward %2$@. *(The slice's two volumes, each by its short citation, the second by its volume alone where the two share their years (your answer 382): “FRUS, 1961–1963, vol. V”, “vol. XIV”.)* *(Under a slice on screen as well, since L176.)*
 
@@ -5859,9 +5859,63 @@ Left to right is how far each document leans in meaning from %1$@ toward %2$@. *
 
 ---
 
+#### Up and down, by the documents’ dates
+
+*Since row L179 (your answer 758). `%1$@` and `%2$@` are the first year and the last.*
+
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 449–450 | key: semanticMap.plate.slice.height.dates %@ %@ -->
+
+Up and down is each document’s date, from %1$@ to %2$@, with later dates higher.
+
+<!-- END SOURCE: semanticMap.plate.slice.height.dates %@ %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 452–453 | key: semanticMap.plate.slice.spans -->
+
+A document dated to a span sits at the middle of its span.
+
+<!-- END SOURCE: semanticMap.plate.slice.spans -->
+
+---
+
+#### The strip at the foot of a slice
+
+*After the sentences above, where the figure shows the strip; in the figure’s method; in what VoiceOver says; and under a slice on an iPhone. `%@` is what the strip holds, in Timeline’s words, which are also the strip’s own label: “455 dated before 1860”.*
+
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.sliceStrip(_:locale:) | lines: 388–389 | key: semanticMap.plate.slice.strip %@ -->
+
+The strip at the bottom holds the %@.
+
+<!-- END SOURCE: semanticMap.plate.slice.strip %@ -->
+
+*And over a strip that holds a single document. No document in the app’s data has no date; the second is for a map whose data does. `%@` is the year the axis begins.*
+
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.sliceStrip(_:locale:) | lines: 381–386 | keys: semanticMap.plate.slice.strip.early.one %@, semanticMap.plate.slice.strip.undated.one -->
+
+**One, before the axis:** The strip at the bottom holds the one dated before %@.
+
+**One, with no date:** The strip at the bottom holds the one with no date.
+
+<!-- END SOURCE: semanticMap.plate.slice.strip.early.one/.undated.one -->
+
+---
+
+#### How far to trust it, by the documents’ dates
+
+*A date isn’t approximate, so the sentence speaks of left to right alone. Under a slice on screen as well.*
+
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.sliceApproximate(_:) | lines: 360–361 | key: semanticMap.plate.slice.approximate.dates -->
+
+That distance is approximate, so a small gap means little.
+
+<!-- END SOURCE: semanticMap.plate.slice.approximate.dates -->
+
+---
+
 #### Up and down
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 369–370 | key: semanticMap.plate.slice.height -->
+*Since row L179 only where the app can't read the documents' dates.*
+
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 461–462 | key: semanticMap.plate.slice.height -->
 
 Up and down is the middle year its volume covers, with later years higher, not its own date.
 
@@ -5871,9 +5925,9 @@ Up and down is the middle year its volume covers, with later years higher, not i
 
 #### How far to trust it
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 337–338 | key: semanticMap.plate.slice.approximate -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 363–364 | key: semanticMap.plate.slice.approximate -->
 
-Positions are approximate, so a small gap means little. *(Under a slice on screen as well, since L176.)*
+Positions are approximate, so a small gap means little. *(Under a slice on screen as well, since L176. Since row L179 only where the app can't read the documents' dates.)*
 
 <!-- END SOURCE: semanticMap.plate.slice.approximate -->
 
@@ -5881,7 +5935,7 @@ Positions are approximate, so a small gap means little. *(Under a slice on scree
 
 #### Who measured it
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 373–374 | key: semanticMap.plate.slice.measured -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 466–467 | key: semanticMap.plate.slice.measured -->
 
 An AI model measured each document’s meaning, and FRUS Explorer placed the documents by it.
 
@@ -5891,7 +5945,7 @@ An AI model measured each document’s meaning, and FRUS Explorer placed the doc
 
 #### The colors, under the regions' lens
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 376–377 | key: semanticMap.plate.slice.colors -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 469–470 | key: semanticMap.plate.slice.colors -->
 
 The colors show the semantic map’s regions: similarity clusters that an AI model and a clustering algorithm measured. *(Said only when the figure is colored by region; under another lens the facts line names the colors.)*
 

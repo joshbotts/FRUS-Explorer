@@ -1043,7 +1043,7 @@ struct ExportProofTests {
         var document = ExportProofDocument(
             title: "the semantic map",
             intro: [
-                "What a reader gets from the semantic map's Export menu: the figure, whose plate is the text printed under the picture, and the regions CSV, whose preamble heads the file. Each is shown in four situations, with the map colored by region, as it opens, a slice's figure in a fifth, figures of part of the map in a sixth, and a scope of volumes in a seventh.",
+                "What a reader gets from the semantic map's Export menu: the figure, whose plate is the text printed under the picture, and the regions CSV, whose preamble heads the file. Each is shown in four situations, with the map colored by region, as it opens, a slice's figure in a fifth, figures of part of the map in a sixth, a scope of volumes in a seventh, and a range of dates in an eighth.",
                 shared.filesRead,
                 "Taken as given, as the screen sets them: the figure's map is 1,144 by 900 points; the camera shows the whole map, as it opens, except for the working corpus and the collection, which the map frames as it frames any set of the reader's own; the region names are the kit's choice for that camera; and the device has indexed the working corpus's three volumes.",
             ],
@@ -1098,11 +1098,10 @@ struct ExportProofTests {
             "The map sliced from frus1961-63v05 to frus1961-63v14, two of the device's volumes, with no scope: the figure lays every document out between the two and names no region.",
         ])
         // The two volumes by their short citations, from the bundled manifest, as the app names them (row 1.1's copy
-        // pass, answer 382).
+        // pass, answer 382). Laid out by the documents' own dates since row L179.
         let manifest = Dictionary(try testManifestEntries().map { ($0.volumeId, $0) }, uniquingKeysWith: { first, _ in first })
-        let layout = try SemanticMapFixture.slice(
-            shared.map, from: "frus1961-63v05", to: "frus1961-63v14",
-            yearForVolume: { SemanticMapVolumes.coverageYear(of: manifest[$0]) })
+        let layout = try SemanticMapFixture.slice(shared.map, from: "frus1961-63v05", to: "frus1961-63v14",
+                                                  dates: shared.maps.dates)
         func slice(through camera: SemanticMapCamera) -> AnalyticsProvenance {
             SemanticMapExport.provenance(
                 index: index, scopeLabel: nil, scopedDocumentCount: nil, lens: .cluster,
@@ -1110,6 +1109,7 @@ struct ExportProofTests {
                 figureTitle: ExportProofAppStrings.value("semanticMap.export.figureTitle"),
                 slice: SemanticMapExport.sliceVolumeNames(negative: ("frus1961-63v05", manifest["frus1961-63v05"]),
                                                           positive: ("frus1961-63v14", manifest["frus1961-63v14"])),
+                sliceScale: layout.scale,
                 frame: SemanticMapExport.FigureFrame(camera: camera, size: Self.figureSize,
                                                      positions: layout.positions, scopeFlags: nil),
                 locale: ExportProof.locale)
@@ -1145,6 +1145,13 @@ struct ExportProofTests {
         let volumesPlate = document.plate(figure)
         document.csv(table, plate: volumesPlate)
         document.figureMethod(figure, beyond: table)
+        // Row L179 (the owner's answer 757): a range of dates, which names its days and counts what it leaves out.
+        document.situation("8. \(shared.range.title)", [shared.range.description])
+        let (rangeFigure, rangeTable, _) = exports(shared.range, through: whole)
+        document.export("The figure and the regions CSV")
+        let rangePlate = document.plate(rangeFigure)
+        document.csv(rangeTable, plate: rangePlate)
+        document.figureMethod(rangeFigure, beyond: rangeTable)
         ExportProof.check(document.text, file: "semantic-map.md")
     }
 
@@ -1154,14 +1161,14 @@ struct ExportProofTests {
         var document = ExportProofDocument(
             title: "the series' chronology",
             intro: [
-                "What a reader gets from the chronology beside the semantic map: the figure and its table, a row a decade, in the map's four situations, with the map colored by region, and by era over the collection, so that a lens other than the regions' is read in place.",
+                "What a reader gets from the chronology beside the semantic map: the figure and its table, a row a decade, in the map's four situations, with the map colored by region, and by era over the collection, so that a lens other than the regions' is read in place, and over a range of dates in a fifth.",
                 shared.filesRead,
                 "Taken as given: the device has indexed the working corpus's three volumes. The chronology's counts read no color, so none is passed.",
             ],
             strings: ExportProofStrings.kit(in: Self.seriesMapFiles)
                 + ExportProofAppStrings.strings(in: [ExportProofAppStrings.mapView]))
-        for situation in shared.situations {
-            document.situation(situation.title, [situation.description])
+        for (title, situation) in shared.situations.map({ ($0.title, $0) }) + [("5. \(shared.range.title)", shared.range)] {
+            document.situation(title, [situation.description])
             let chronology = SeriesChronology(dates: shared.maps.dates, colours: nil, scope: situation.mask?.flags)
             let statement = { (title: String?) in
                 SeriesMapsExport.chronologyProvenance(
@@ -1187,7 +1194,7 @@ struct ExportProofTests {
         var document = ExportProofDocument(
             title: "the series' cross-references",
             intro: [
-                "What a reader gets from the cross-reference graph beside the semantic map: the figure and the table of the most-cited documents in scope, in the map's four situations, with the map colored by region, figures of part of the graph in a fifth, and a scope of volumes in a sixth.",
+                "What a reader gets from the cross-reference graph beside the semantic map: the figure and the table of the most-cited documents in scope, in the map's four situations, with the map colored by region, figures of part of the graph in a fifth, a scope of volumes in a sixth, and a range of dates in a seventh.",
                 shared.filesRead,
                 "Taken as given: the ranks of the documents the figure names, which the app picks by measuring its labels' font. Here they are ranks 1 to 10, for the working corpus ranks 1, 2 and 5, to show the sentence a figure writes when it skips a rank, and for the collection ranks 1 to 3. The figure is 1,144 by 900 points and shows the whole graph, as it opens, except for the working corpus and the collection, which the graph frames as the map does. The device has indexed the working corpus's three volumes.",
             ],
@@ -1264,6 +1271,13 @@ struct ExportProofTests {
         let plate = document.plate(figure)
         document.csv(table, plate: plate)
         document.figureMethod(figure, beyond: table)
+        // Row L179 (the owner's answer 757): a range of dates.
+        document.situation("7. \(shared.range.title)", [shared.range.description])
+        let (rangeFigure, rangeTable, _) = exports(shared.range, through: whole, labelled: Array(1...10))
+        document.export("The figure and the most-cited table")
+        let rangePlate = document.plate(rangeFigure)
+        document.csv(rangeTable, plate: rangePlate)
+        document.figureMethod(rangeFigure, beyond: rangeTable)
         ExportProof.check(document.text, file: "series-cross-references.md")
     }
 

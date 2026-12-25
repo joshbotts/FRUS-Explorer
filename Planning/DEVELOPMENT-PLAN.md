@@ -10304,3 +10304,26 @@ Row L180 of the plan of record from 2026-12-12, on `claude/l180-mac-volume-tags`
 **Checks:** the record's. In the landing set the unit target ran 10,587 tests, 17 of them skipped as before, and none failed.
 
 **Records:** the plan: the row's record, decisions 1500 to 1506, and R14's second Merged line. The Mac's manual, §6.1 and §6.2. EditableContent: one block, and the ranges its log counts. The UI tests' index and runbook. `Docs/screenshots/README.md`.
+
+## Session 2026-12-25 — L179, Series Maps by a range of dates, and a slice by each document's own date (the owner's answers 757, 758, 892 to 894 and 896)
+
+Row L179 of the plan of record from 2026-12-12, built from `v2` at `52345f89` (#2341) on `claude/l179-map-dates`, in a session of its own and an existing worktree. App and shared code. No index version, no stored property, no CloudKit change.
+
+**Why.** The owner approved both on December 22 for the version after 1.1.1, and moved them into it on December 25, before a build of 1867 was archived. A reader could scope the maps to a president's term and to nothing shorter. A slice stood its documents at the middle years of their volumes, though the app has shipped every document's date since the series maps came.
+
+**What it built:**
+- ***Dates*, beside *Administration* and *Your Research*:** two days, and all three maps show the documents dated from the first to the last. The line under the controls counts what's in scope and what's left out.
+- **A slice by date:** each document at its day, or at the middle of its span, from 1860 on, with the earlier ones in a strip that says what it holds.
+- **Every sentence that states a rule states the one its layout used,** so a build that can't read the dates keeps the old layout and the old words.
+
+**What went wrong on the way:**
+- **An iPad closed the calendar at the month.** iPadOS closes a calendar over a popover that changes its size, and each wheel sets a day when it stops, so the first one grew the panel. A test app of 100 lines tried twelve cases before the fix was chosen.
+- **`arrowEdge: .top` means two things.** On an iPad it hangs the panel under its button, and on a Mac it stands it above.
+- **The strip said 460 and a range of the same days said 455,** since one went by a span's middle and the other by its ends. Reading the whole diff again, with one question in mind (what else in the app answers this?), found it. No test could have: each was right by its own rule.
+- **A picker sets the month before the year,** so a last day on its way to February 1963 was in February 1962 first, and it dragged the first day there for good. That came from asking what a hand does with two pickers, and not what the code does with a day.
+
+**How it was checked.** The defect was shown on the unchanged kit first. What a range holds and leaves out, and where a slice stands a document, are held to counts made apart from the kit, in Python over the same file. A new UI test chooses its days in the calendars on an iPad and two iPhones, and the Mac was walked in a hidden copy. In the landing set `swift test` ran 6,668 tests and the unit target 10,603, 17 of them skipped as before, and none failed.
+
+**Found.** **The example a change is approved on can go stale while it waits.** The owner had chosen the slice by date on Potsdam's volume II, whose documents stood at 1952. When the row began they stood at 1945, since answer 793 had put each volume at the years in its title. The row measured the defect again before it built, and the owner kept the change on the new figures. And **FRUS dates nearly every editorial note to its whole volume,** 8,226 of the 8,468 on the map, so anything that asks for a short range has to say what it does with them.
+
+**Records.** The plan: the row's record, decisions 1507 to 1520, and L180's Merged line. The kit's runbook. `SeriesMapsViewsTests`' row and entry. Both manuals. EditableContent: 19 new blocks. The three maps' proofs. The screenshots' README. The web edition's note, on the pull request.

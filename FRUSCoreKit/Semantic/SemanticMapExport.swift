@@ -90,6 +90,9 @@ import SemanticVectorsKit
 ///   1.14 — 2026-12-23 (row L176, the owner's answer 831): the regions table is grouped by region; the line on region
 ///         names says how many fit the figure, in the reader's words; the regions' lens says that its colors go round,
 ///         by the names on the map where the figure has them; and a slice's two sentences are the screen's as well
+///   1.15 — 2026-12-25 (row L179, the owner's answer 758): `sliceScale`, the scale a slice's figure was laid out at, by
+///         which its plate and its method say that up and down is each document's own date, over which years, and what the
+///         strip below them holds
 public enum SemanticMapExport {
 
     // MARK: - The figure's frame
@@ -152,6 +155,15 @@ public enum SemanticMapExport {
             }
             return inView.documentCount.formatted(.number.locale(locale))
         }
+
+        /// Whether the figure reaches a height of its layout, in grid units: a slice's strip, which a figure of part of a
+        /// slice may leave out, and then has nothing to say of (row L179).
+        ///
+        /// - Parameter y: The height.
+        /// - Returns: Whether it is in the figure.
+        func reaches(height y: Float) -> Bool {
+            abs(y - camera.centre.y) <= camera.scale(aspect: Self.aspect(of: size)).y
+        }
     }
 
     // MARK: - Provenance
@@ -187,6 +199,8 @@ public enum SemanticMapExport {
     ///     slice figure omits its region names (a region's centre belongs to the map's plane, not the slice) and
     ///     without it the reader has no way to know why; the method then leaves out the two lines that are false of a
     ///     slice, how to read the map's position and the map's frame. The figure prints a slice's own short plate.
+    ///   - sliceScale: The scale that slice was laid out at (row L179), by which its sentences say what up and down is.
+    ///     `nil`, for a host that lays a slice out by its volumes' years and gives no scale, says that.
     ///   - frame: Non-nil for a FIGURE. Adds the frame and label-selection caveats, and a plate of part of the map says
     ///     so (#2213) — see ``FigureFrame``.
     ///   - scopeDescription: Non-nil for a scope of the reader's own documents (L77): the sentence under the map,
@@ -206,13 +220,15 @@ public enum SemanticMapExport {
                                   indexedVolumeCount: Int?,
                                   figureTitle: String? = nil,
                                   slice: (from: String, to: String)? = nil,
+                                  sliceScale: SemanticMapSlice.Scale? = nil,
                                   frame: FigureFrame? = nil,
                                   scopeDescription: String? = nil,
                                   plateScope: SemanticMapPlateScope? = nil,
                                   locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         provenance(index: index, scopeLabel: scopeLabel, scopedDocumentCount: scopedDocumentCount, lens: lens,
-                   indexedVolumeCount: indexedVolumeCount, figureTitle: figureTitle, slice: slice, frame: frame,
-                   scopeDescription: scopeDescription, plateScope: plateScope, place: .device, locale: locale)
+                   indexedVolumeCount: indexedVolumeCount, figureTitle: figureTitle, slice: slice,
+                   sliceScale: sliceScale, frame: frame, scopeDescription: scopeDescription, plateScope: plateScope,
+                   place: .device, locale: locale)
     }
 
     /// The methods statement above, where the host's volumes are (#2197). On a server, which holds every volume it
@@ -224,7 +240,7 @@ public enum SemanticMapExport {
     /// - Parameters:
     ///   - place: Where the host's volumes are. `.device` gives the device's statement, as the form without a place
     ///     does.
-    ///   - index, scopeLabel, scopedDocumentCount, lens, indexedVolumeCount, figureTitle, slice, frame,
+    ///   - index, scopeLabel, scopedDocumentCount, lens, indexedVolumeCount, figureTitle, slice, sliceScale, frame,
     ///     scopeDescription, plateScope, locale: As the form without a place takes them.
     public static func provenance(index: SemanticMapArtifacts.MapIndex,
                                   scopeLabel: String?,
@@ -233,6 +249,7 @@ public enum SemanticMapExport {
                                   indexedVolumeCount: Int?,
                                   figureTitle: String? = nil,
                                   slice: (from: String, to: String)? = nil,
+                                  sliceScale: SemanticMapSlice.Scale? = nil,
                                   frame: FigureFrame? = nil,
                                   scopeDescription: String? = nil,
                                   plateScope: SemanticMapPlateScope? = nil,
@@ -262,7 +279,7 @@ public enum SemanticMapExport {
                                              isTable: frame == nil,
                                              place: place,
                                              locale: locale),
-            extraCaveats: (slice.map { [sliceCaveat(from: $0.from, to: $0.to)] } ?? [])
+            extraCaveats: (slice.map { [sliceCaveat(from: $0.from, to: $0.to, scale: sliceScale, locale: locale)] } ?? [])
                 + caveats(index: index, lens: lens, isSlice: slice != nil, isTable: slice == nil && frame == nil,
                           namesRegions: slice == nil && (frame?.labelledRegionCount ?? 0) > 0, place: place, locale: locale)
                 // A slice is laid out on a plane of its own, and the frame's line gives a part of the map and a place on
@@ -279,7 +296,7 @@ public enum SemanticMapExport {
                 guard let slice else {
                     return plate(index: index, scope: scope, lens: lens, frame: frame, place: place, locale: locale)
                 }
-                return slicePlate(index: index, from: slice.from, to: slice.to, scope: scope, lens: lens,
+                return slicePlate(index: index, from: slice.from, to: slice.to, scale: sliceScale, scope: scope, lens: lens,
                                   frame: frame, place: place, locale: locale)
             }())
     }
@@ -332,10 +349,45 @@ public enum SemanticMapExport {
                closed(negative), positive)
     }
 
-    /// How far to trust a place on a slice, beside ``sliceAcross(from:to:)``.
-    static var sliceApproximate: String {
-        String(localized: "semanticMap.plate.slice.approximate",
-               defaultValue: "Positions are approximate, so a small gap means little.")
+    /// How far to trust a place on a slice, beside ``sliceAcross(from:to:)``. On a slice by each document's own date it
+    /// speaks of left to right alone, which it follows, since a date is not approximate (row L179).
+    ///
+    /// - Parameter height: What up and down is.
+    /// - Returns: The sentence.
+    static func sliceApproximate(_ height: SemanticMapSlice.Scale.Height) -> String {
+        switch height {
+        case .documentDates:
+            return String(localized: "semanticMap.plate.slice.approximate.dates",
+                          defaultValue: "That distance is approximate, so a small gap means little.")
+        case .volumeYears:
+            return String(localized: "semanticMap.plate.slice.approximate",
+                          defaultValue: "Positions are approximate, so a small gap means little.")
+        }
+    }
+
+    /// What a slice's strip holds, as a sentence for its figure, for VoiceOver and for an iPhone's line: "The strip at the
+    /// bottom holds the 455 dated before 1860." (row L179), or `nil` when it is empty. The strip's label counts the same
+    /// documents (``SemanticMapSlice/stripContents(_:locale:)``).
+    ///
+    /// - Parameters:
+    ///   - scale: The slice's scale.
+    ///   - locale: The locale that groups the counts.
+    /// - Returns: The sentence.
+    public static func sliceStrip(_ scale: SemanticMapSlice.Scale, locale: Locale = .autoupdatingCurrent) -> String? {
+        guard case .documentDates(let days) = scale.height,
+              let holds = SemanticMapSlice.stripContents(scale, locale: locale) else { return nil }
+        switch (scale.earlyCount, scale.undatedCount) {
+        case (1, 0):
+            return String(format: String(localized: "semanticMap.plate.slice.strip.early.one %@",
+                                         defaultValue: "The strip at the bottom holds the one dated before %@."),
+                          String(SeriesMapArtifacts.civil(days.lowerBound).year))
+        case (0, 1):
+            return String(localized: "semanticMap.plate.slice.strip.undated.one",
+                          defaultValue: "The strip at the bottom holds the one with no date.")
+        default:
+            return String(format: String(localized: "semanticMap.plate.slice.strip %@",
+                                         defaultValue: "The strip at the bottom holds the %@."), holds)
+        }
     }
 
     /// The sentence that leads a slice figure's method (row Copy-5, decision 632): what a slice is, what its two
@@ -346,9 +398,27 @@ public enum SemanticMapExport {
     /// - Parameters:
     ///   - negative: The volume at the left end, by ``sliceVolumeNames(negative:positive:)``.
     ///   - positive: The volume at the right end.
+    ///   - scale: The scale the slice was laid out at (row L179): by the documents' own dates, the sentences give the first
+    ///     and the last day of the axis, since a figure has no ticks, and what the strip holds. `nil` is a slice by the
+    ///     volumes' years.
+    ///   - locale: The locale that writes the days and groups the counts.
     /// - Returns: The sentences.
-    public static func sliceCaveat(from negative: String, to positive: String) -> String {
-        String(format: String(
+    public static func sliceCaveat(from negative: String, to positive: String, scale: SemanticMapSlice.Scale? = nil,
+                                   locale: Locale = .autoupdatingCurrent) -> String {
+        if let scale, case .documentDates(let days) = scale.height {
+            return [
+                String(format: String(
+                    localized: "semanticMap.export.caveat.slice.dates %@ %@ %@ %@",
+                    defaultValue: "Slice: in place of the map, this figure lays the documents out between two volumes. Left to right is how far each document leans in meaning from %1$@ toward %2$@. Up and down is the date its editors gave it, from %3$@ to %4$@, with later dates higher. A document dated to a span sits at the middle of its span."),
+                    closed(negative), positive, SeriesMapsExport.openingDayName(days.lowerBound, locale: locale),
+                    // The sentence's own comma follows it.
+                    SeriesMapsExport.dayName(days.upperBound, locale: locale)),
+                sliceStrip(scale, locale: locale),
+                String(localized: "semanticMap.export.caveat.slice.names",
+                       defaultValue: "The map’s region names are left out, because a region’s place is on the map and not on the slice."),
+            ].compactMap { $0 }.joined(separator: " ")
+        }
+        return String(format: String(
             localized: "semanticMap.export.caveat.slice %@ %@",
             defaultValue: "Slice: in place of the map, this figure lays the documents out between two volumes. Left to right is how far each document leans in meaning from %1$@ toward %2$@. Up and down is the middle year its volume covers, with later years higher, not the document’s own date. The map’s region names are left out, because a region’s place is on the map and not on the slice."),
             closed(negative), positive)
@@ -359,17 +429,40 @@ public enum SemanticMapExport {
     /// how far to trust it; then who measured it, and under the regions' lens what the colors are. The map's sentence
     /// that it has no axis is false here, and a slice names no region, so the scope's sentence says what it colors and
     /// not which regions it names. The volumes are named by ``sliceVolumeNames(negative:positive:)``.
+    ///
+    /// **Up and down by the slice's own scale** (row L179): by the documents' own dates it gives the years the axis covers,
+    /// since a figure draws no ticks, and what the strip holds, where the figure reaches it.
     private static func slicePlate(index: SemanticMapArtifacts.MapIndex, from negative: String, to positive: String,
-                                   scope: (SemanticMapPlateScope, Int)?, lens: SemanticMapLens,
-                                   frame: FigureFrame?, place: LibraryPlace,
+                                   scale: SemanticMapSlice.Scale?, scope: (SemanticMapPlateScope, Int)?,
+                                   lens: SemanticMapLens, frame: FigureFrame?, place: LibraryPlace,
                                    locale: Locale) -> AnalyticsProvenance.Plate {
-        let reading = [
+        let height = scale?.height ?? .volumeYears
+        var reading = [
             coverageSentence(index: index, frame: frame, isSlice: true, locale: locale),
             sliceAcross(from: negative, to: positive),
-            String(localized: "semanticMap.plate.slice.height",
-                   defaultValue: "Up and down is the middle year its volume covers, with later years higher, not its own date."),
-            sliceApproximate,
         ]
+        switch height {
+        case .documentDates:
+            reading += [
+                sliceApproximate(height),
+                String(format: String(
+                    localized: "semanticMap.plate.slice.height.dates %@ %@",
+                    defaultValue: "Up and down is each document’s date, from %1$@ to %2$@, with later dates higher."),
+                    String(scale?.minYear ?? 0), String(scale?.maxYear ?? 0)),
+                String(localized: "semanticMap.plate.slice.spans",
+                       defaultValue: "A document dated to a span sits at the middle of its span."),
+            ]
+            let strip = SemanticMapSlice.gutterY * Float(SemanticAxis.sliceExtent)
+            if let scale, frame?.reaches(height: strip) ?? true, let holds = sliceStrip(scale, locale: locale) {
+                reading.append(holds)
+            }
+        case .volumeYears:
+            reading += [
+                String(localized: "semanticMap.plate.slice.height",
+                       defaultValue: "Up and down is the middle year its volume covers, with later years higher, not its own date."),
+                sliceApproximate(height),
+            ]
+        }
         var making = [String(localized: "semanticMap.plate.slice.measured",
                              defaultValue: "An AI model measured each document’s meaning, and FRUS Explorer placed the documents by it.")]
         if lens == .cluster {
@@ -708,9 +801,10 @@ public enum SemanticMapExport {
                 localized: "semanticMap.export.caveat.lens %@",
                 defaultValue: "Color lens in effect when this export was taken: %1$@. The lens changes only what the points are colored by, never where they sit."),
                 lens.displayName(for: place)),
-            // The owner's wording (row 1.1's copy pass, answer 385).
+            // The owner's wording (row 1.1's copy pass, answer 385), which said "no titles or dates" until row L179: a slice is
+            // laid out by the documents' dates, and a scope can be a range of them, from the app's other files.
             String(localized: "semanticMap.export.caveat.identity",
-                   defaultValue: "The map’s data holds each document’s position and region, but no titles or dates. So an export from it can name regions and counts, but not a document."),
+                   defaultValue: "The map’s data holds each document’s position and region, but no titles. So an export from it can name regions and counts, but not a document."),
         ]
         // The lens's OWN caveat, which until now reached only the on-screen legend. A lens carries
         // a caption exactly when its colouring would otherwise overstate the evidence — the
@@ -866,12 +960,15 @@ public enum SemanticMapExport {
 ///         names; a map's capture names its scope by `phrase(locale:)`
 ///   1.4 — 2026-12-22: row L168 (the owner's answer 743) — a term ends on the day the successor took office, where it
 ///         ended the day before
+///   1.5 — 2026-12-25: row L179 (the owner's answer 757) — a range of dates (`range(_:)`)
 public enum SemanticMapPlateScope: Sendable, Equatable {
     /// One of the reader's own sets, by its kind and its name.
     case set(SemanticMapScopeRecord.Kind, name: String)
     /// A president's term, with the name of the president who succeeded as the profiles give it, or `nil` for the
     /// sitting administration.
     case term(SemanticMapTerm, successor: String?)
+    /// A range of dates the reader chose (row L179).
+    case range(SemanticMapDateRange)
     /// A scope of volumes (a subseries, a topic's volumes, a saved scope, or an administration's volumes where the
     /// series' dates cannot be read), by the name the scope bar gives it and its count of volumes, either `nil`
     /// where the host has none.
@@ -919,7 +1016,8 @@ public enum SemanticMapPlateScope: Sendable, Equatable {
     }
 
     /// Where the scope's documents are, as the words that follow their count: "in the working corpus “…”", "tagged
-    /// “…”", "dated in the Kennedy administration, from …, the day Johnson took office", "in the 26 volumes of “…”".
+    /// “…”", "dated in the Kennedy administration, from …, the day Johnson took office", "dated from October 16 to 28, 1962",
+    /// "in the 26 volumes of “…”".
     ///
     /// - Parameter locale: The locale that writes the days and groups a count of volumes.
     /// - Returns: The phrase.
@@ -958,6 +1056,8 @@ public enum SemanticMapPlateScope: Sendable, Equatable {
                 localized: "semanticMap.plate.scope.term %@ %@ %@ %@",
                 defaultValue: "dated in the %1$@ administration, from %2$@, to %3$@, the day %4$@ took office"),
                 president, first, last, Self.surname(successor))
+        case let .range(range):
+            return range.phrase(locale: locale)
         case let .volumes(name, volumeCount):
             switch (name, volumeCount) {
             case let (name?, count?) where count > 1:

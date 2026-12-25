@@ -62,6 +62,8 @@ import SemanticVectorsKit
 ///          each mix of none, one and many; the graph's header and its method say that only a citation that is a link in
 ///          the published volume is drawn; a figure of the whole series names no scope in its labels' line; the graph's
 ///          plate says who made its colors, as the chronology's does; and the headers need no index
+///   1.11 — 2026-12-25 (row L179, the owner's answer 757): under a range of dates the chronology's plate says what it draws
+///          of the range as it says it of a term, naming no first decade where the range starts in it or later
 public enum SeriesMapsExport {
 
     // MARK: - Days and months
@@ -104,6 +106,22 @@ public enum SeriesMapsExport {
         let year = midnight(day).formatted(Date.FormatStyle(locale: locale, calendar: dayCalendar,
                                                             timeZone: dayCalendar.timeZone).year())
         return name.hasSuffix(", " + year) ? name + "," : name
+    }
+
+    /// Two days in words as the reader's locale joins them, with the dash and the parts of its own: "October 16 – 28, 1962"
+    /// (row L179). ``SemanticMapDateRange/name(locale:)`` puts "to" in the dash's place.
+    /// - Parameters:
+    ///   - first: The first day, as days since 1 January 1970.
+    ///   - last: The last day.
+    ///   - locale: The locale that names them.
+    /// - Returns: The name.
+    static func dayRangeName(_ first: Int32, _ last: Int32, locale: Locale) -> String {
+        let formatter = DateIntervalFormatter()
+        formatter.calendar = dayCalendar
+        formatter.timeZone = dayCalendar.timeZone
+        formatter.locale = locale
+        formatter.dateTemplate = "MMMM d y"
+        return formatter.string(from: midnight(first), to: midnight(last))
     }
 
     /// A month in words: "October 1962", in the reader's locale.
@@ -198,10 +216,7 @@ public enum SeriesMapsExport {
         // The span last of the two there usually are: its own words hold a comma.
         var unplaced: [String] = []
         if chronology.beforeFirstDecade > 0 {
-            unplaced.append(String(format: String(localized: "seriesMaps.chronology.unplaced.early %@ %@",
-                                                  defaultValue: "%1$@ dated before %2$@"),
-                                   chronology.beforeFirstDecade.formatted(.number.locale(locale)),
-                                   String(SeriesChronology.firstDecade)))
+            unplaced.append(early(chronology.beforeFirstDecade, before: SeriesChronology.firstDecade, locale: locale))
         }
         if chronology.span > 0 {
             unplaced.append(String(format: String(localized: "seriesMaps.chronology.unplaced.span %@",
@@ -209,14 +224,24 @@ public enum SeriesMapsExport {
                                    chronology.span.formatted(.number.locale(locale))))
         }
         if chronology.undated > 0 {
-            unplaced.append(String(format: String(localized: "seriesMaps.chronology.unplaced.undated %@",
-                                                  defaultValue: "%@ with no date"),
-                                   chronology.undated.formatted(.number.locale(locale))))
+            unplaced.append(undated(chronology.undated, locale: locale))
         }
         guard !unplaced.isEmpty else { return draws }
         return draws + " " + String(format: String(localized: "seriesMaps.chronology.unplaced %@",
                                                    defaultValue: "It leaves out %@."),
                                     unplaced.formatted(.list(type: .and).locale(locale)))
+    }
+
+    /// The documents dated before a year, as the chronology's line and a slice's strip count them: "420 dated before 1860".
+    static func early(_ count: Int, before year: Int, locale: Locale) -> String {
+        String(format: String(localized: "seriesMaps.chronology.unplaced.early %@ %@", defaultValue: "%1$@ dated before %2$@"),
+               count.formatted(.number.locale(locale)), String(year))
+    }
+
+    /// The documents with no date, as the chronology's line and a slice's strip count them: "3 with no date".
+    static func undated(_ count: Int, locale: Locale) -> String {
+        String(format: String(localized: "seriesMaps.chronology.unplaced.undated %@", defaultValue: "%@ with no date"),
+               count.formatted(.number.locale(locale)))
     }
 
     /// A count of links with its noun: "1 link", "146,699 links".
@@ -476,7 +501,7 @@ public enum SeriesMapsExport {
 
     /// The chronology plate's opening (row Copy-3): of the documents counted, or of the scope's, the ones the figure
     /// draws, those dated to a single day from the first decade on. A term's sentence leaves out the first decade,
-    /// which every day of a term follows.
+    /// which every day of a term follows, and so does the sentence of a range of dates that starts in it or later (L179).
     ///
     /// - Parameters:
     ///   - index: The bundled series maps' index.
@@ -512,7 +537,12 @@ public enum SeriesMapsExport {
         let drawn = chronology.placed == 1
             ? String(localized: "seriesMaps.chronology.plate.scope.oneDrawn", defaultValue: "one")
             : placed
-        if case .term = scope {
+        let followsTheFirstDecade = switch scope {
+        case .term: true
+        case .range(let range): range.firstDay >= SeriesMapArtifacts.day(year: SeriesChronology.firstDecade, month: 1, day: 1)
+        case .set, .volumes: false
+        }
+        if followsTheFirstDecade {
             return SemanticMapPlateScope.insideQuotes(String(format: String(
                 localized: "seriesMaps.chronology.plate.scope.term %@ %@",
                 defaultValue: "Of the %1$@, the figure draws the %2$@ dated to a single day."),

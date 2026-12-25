@@ -42,10 +42,16 @@ import XCTest
 /// `testANarrowedIPadWindowLaysTheViewsOutAsAnIPhone` narrows the map's window by its corner grip (`WindowedAppsGrip`),
 /// and widens it again, its segments back on the view chosen while it was narrow.
 ///
+/// ## A range of dates (row L179)
+/// `testARangeOfDatesScopesTheThreeMaps` opens *Dates* beside *Administration*, chooses October 16 and October 28, 1962,
+/// in the two pickers' calendars, as a reader does, and reads the range on the three maps: the line under the controls,
+/// by its shape and not its counts, Timeline scrolled to the 1960s, and *Clear Dates*, which brings the whole series back.
+/// *Dates* stands in *Administration*'s row on an iPhone, which has no room for one more. No device skips it.
+///
 /// ## Devices
 /// iPad Pro 13-inch (M5), `OS=27.2`, in Windowed Apps, where the map is a window of its own (CW-9a) and a window
 /// narrows; under 27.0 `backboardd` aborted as the map's window opened (#1620). iPhone 17, `OS=27.0`, and the iPhone SE
-/// (3rd generation), the narrowest, where the iPhone's half runs. On the iPad all three tests run, each alone on a
+/// (3rd generation), the narrowest, where the iPhone's half runs. On the iPad all four tests run, each alone on a
 /// fresh boot; on an iPhone the narrowed window's case skips. The Mac's half is walked in the check copy, since no UI
 /// suite runs on the Mac.
 ///
@@ -76,6 +82,8 @@ import XCTest
 ///          the bar (`expectTheHeaderUnderTheBar`)
 ///   1.9 — 2026-12-23 (row L176, the owner's answer 831): the lines under the views and the two editorial headers in their
 ///          new words, and the map's line under a president's term whole on an iPhone (`expectTheScopeLineWhole`)
+///   1.10 — 2026-12-25 (row L179, the owner's answer 757): a range of dates over the three maps, chosen in the pickers'
+///          calendars (`testARangeOfDatesScopesTheThreeMaps`)
 @MainActor
 final class SeriesMapsViewsTests: XCTestCase {
 
@@ -132,6 +140,13 @@ final class SeriesMapsViewsTests: XCTestCase {
     private static let administration = "Administration"
     /// An administration with mapped volumes, as *Administration* names it (`administration-profiles-index.json`).
     private static let kennedy = "John F. Kennedy"
+    /// `SemanticMapSpikeView.datesButtonIdentifier`, and `SemanticMapDatesPicker`'s two pickers and its way back.
+    private static let dates = "semanticMap.scope.dates"
+    private static let firstDay = "semanticMap.dates.first"
+    private static let lastDay = "semanticMap.dates.last"
+    private static let clearDates = "semanticMap.dates.clear"
+    /// `SemanticMapSpikeView.scopeCaptionIdentifier`: the line that says what a scope holds.
+    private static let scopeCaption = "semanticMap.scope.caption"
     /// *Meaning*'s title in its header (L93; the owner's words since L95's EditableContent review).
     private static let languageTitle = "A model’s reading of the series"
     /// Long: the map and the series maps load lazily, and this Mac is not always quiet.
@@ -352,6 +367,128 @@ final class SeriesMapsViewsTests: XCTestCase {
                       "The widened window left the view chosen while narrow. Buttons: \(buttonLabels())")
         print("[SeriesMapsViewsTests] the map's window widened to \(mapWindowFrame(picker: .segmentedControl))")
         keepScreenshot(named: "The map's window widened again, on the view chosen")
+    }
+
+    /// *Dates* scopes the three maps to the days between two, and *Clear Dates* brings the whole series back (row L179,
+    /// the owner's answer 757). The days are chosen in the pickers' calendars, as a reader chooses them. The maps follow
+    /// the first choice at once, and *Dates* stays open for the second.
+    func testARangeOfDatesScopesTheThreeMaps() throws {
+        if isPhone { XCUIDevice.shared.orientation = .portrait }
+        try openTheMap()
+        let dates = app.buttons[Self.dates].firstMatch
+        XCTAssertTrue(dates.waitForExistence(timeout: 10), "The map offers no Dates. Buttons: \(buttonLabels())")
+        // No row of its own, which an iPhone's screen has no room for.
+        let administration = app.buttons[Self.administration].firstMatch
+        XCTAssertEqual(dates.frame.midY, administration.frame.midY, accuracy: 4, """
+            Dates does not stand in Administration's row: \(dates.frame) and \(administration.frame)
+            """)
+        let chip = app.buttons["Analysis scope"].firstMatch
+        XCTAssertTrue(chip.exists, "The map has no scope control. Buttons: \(buttonLabels())")
+        let wholeCorpus = chip.frame.width
+        dates.tap()
+        let first = app.datePickers[Self.firstDay].firstMatch, last = app.datePickers[Self.lastDay].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: Self.patience) && last.exists,
+                      "Dates offers no two days. Texts: \(texts())")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "The three maps will color only"))
+            .firstMatch.exists, "Dates does not say what a choice will do. Texts: \(texts())")
+        let clear = app.buttons[Self.clearDates].firstMatch
+        XCTAssertTrue(clear.exists && !clear.isEnabled, "Clear Dates is missing, or on before any day is chosen.")
+        // The panel is one size whatever is chosen: an iPad closes the calendar over a popover that changes its own.
+        let place = clear.frame.origin
+
+        choose(month: "October", day: "16", year: "1962", in: first)
+        let open = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "In scope: the ")).firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: Self.patience) && open.label.contains("dated from October 16, 1962, to "),
+                      "The first day did not take effect at once. Texts: \(texts())")
+        XCTAssertTrue(last.exists, "Choosing the first day closed Dates.")
+        XCTAssertEqual(clear.frame.origin, place, "The panel moved or changed its size as the first day was chosen.")
+        choose(month: "October", day: "28", year: "1962", in: last)
+        let range = "dated from October 16 to 28, 1962"
+        XCTAssertTrue(waitUntil(timeout: 15) { open.exists && open.label.contains(range) },
+                      "The last day did not take effect. Texts: \(texts())")
+        keepScreenshot(named: "Dates, with October 16 to 28, 1962")
+        closeDates()
+
+        let line = app.staticTexts[Self.scopeCaption].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 10), "No line says what the range holds. Texts: \(texts())")
+        XCTAssertTrue(matches(line.label, "^In scope: the [0-9,]+ documents on the map \(range), in [0-9,]+ volumes\\. "
+                                  + "The [0-9,]+ dated to spans that run past those days are left out\\.$"),
+                      "The range's line: \(line.label)")
+        // While the panel is a popover the scope control keeps its width, which cuts the range's longer name; closed, it's whole.
+        XCTAssertTrue(waitUntil(timeout: 5) { chip.frame.width > wholeCorpus + 20 }, """
+            The scope control is \(chip.frame.width) points wide with the range's name, and was \(wholeCorpus) with "Whole corpus".
+            """)
+        keepScreenshot(named: "The map, scoped to October 16 to 28, 1962")
+        if isPhone { expectTheScopeLineWhole() }
+
+        // One scope for the three. Timeline brings the range's decade into view, where it opened on the 1860s.
+        try choose("Timeline")
+        let timeline = app.staticTexts[Self.chronologyCaption].firstMatch
+        XCTAssertTrue(waitUntil(timeout: Self.patience) { timeline.exists && timeline.label.hasPrefix("In scope: the timeline draws ") },
+                      "The timeline's line under the range: \(texts())")
+        let strips = element(Self.chronology).scrollViews.firstMatch
+        let sixties = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "1960s: ")).firstMatch
+        XCTAssertTrue(waitUntil(timeout: 10) { sixties.exists && strips.frame.contains(CGPoint(x: strips.frame.midX, y: sixties.frame.midY)) },
+                      "Timeline does not show the 1960s: \(sixties.exists ? "\(sixties.frame)" : "no such row") in \(strips.frame)")
+        keepScreenshot(named: "The timeline, scoped to October 16 to 28, 1962")
+        try choose("Cross-References")
+        let graph = app.staticTexts[Self.graphCaption].firstMatch
+        XCTAssertTrue(waitUntil(timeout: Self.patience) { graph.exists && graph.label.hasPrefix("In scope: ") },
+                      "The graph's line under the range: \(texts())")
+
+        try choose("Meaning")
+        dates.tap()
+        XCTAssertTrue(clear.waitForExistence(timeout: 10) && clear.isEnabled, "Dates offers no way back. Buttons: \(buttonLabels())")
+        // The month is set before the year, so on its way to February 1963 the last day is in February 1962, before the first.
+        // The first goes there with it, and comes back.
+        choose(month: "February", day: "1", year: "1963", in: last)
+        XCTAssertTrue(waitUntil(timeout: 15) { open.exists && open.label.contains("dated from October 16, 1962, to February 1, 1963") },
+                      "The last day took the first one's place. Texts: \(texts())")
+        clear.tap()
+        XCTAssertTrue(waitUntil(timeout: 10) { !clear.isEnabled }, "Clear Dates left the range.")
+        closeDates()
+        XCTAssertTrue(waitUntil(timeout: 10) { !line.exists }, "The whole series still has a scope's line: \(texts())")
+    }
+
+    /// Chooses a day in a compact date picker's calendar, as a reader does: its month and its year on the wheels the
+    /// calendar's title opens, and then the day. The calendar is a popover over *Dates* on every device, closed by a tap
+    /// beside it.
+    /// - Parameters:
+    ///   - month: The month's name.
+    ///   - day: The day of the month.
+    ///   - year: The year.
+    ///   - picker: The picker.
+    private func choose(month: String, day: String, year: String, in picker: XCUIElement) {
+        let button = picker.buttons.firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "The picker has no day to tap: \(picker.debugDescription)")
+        button.tap()
+        let title = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "year picker")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "The calendar has no month and year. Buttons: \(buttonLabels())")
+        title.tap()
+        XCTAssertTrue(app.pickerWheels.element(boundBy: 1).waitForExistence(timeout: 10), "The calendar has no wheels.")
+        app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: month)
+        app.pickerWheels.element(boundBy: 1).adjust(toPickerWheelValue: year)
+        app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "year picker")).firstMatch.tap()
+        // "Tuesday, October 16".
+        let cell = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", ", \(month) \(day)")).firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: 10), "The calendar has no \(month) \(day). Buttons: \(buttonLabels())")
+        cell.tap()
+        // The nearest dismiss region is the calendar's, over the one *Dates* has where it is a popover itself.
+        let beside = app.buttons.matching(identifier: "PopoverDismissRegion")
+        if beside.firstMatch.exists { beside.element(boundBy: beside.count - 1).tap() }
+        XCTAssertTrue(waitUntil(timeout: 10) { !cell.exists }, "The calendar did not close.")
+    }
+
+    /// Closes *Dates*: a sheet on an iPhone, by its *Done*, and a popover on an iPad, by a tap beside it. The region beside
+    /// it is no button once a calendar has opened over it and closed (iPadOS 27.2), as the calendar's own is.
+    private func closeDates() {
+        let first = app.datePickers[Self.firstDay].firstMatch
+        if isPhone {
+            app.buttons.matching(NSPredicate(format: "label == %@", "Done")).allElementsBoundByIndex.last?.tap()
+        } else {
+            XCTAssertTrue(UITestPresentation.tapOutsidePopover(in: app), "Dates has no region beside it to tap.")
+        }
+        XCTAssertTrue(waitUntil(timeout: 10) { !first.exists }, "Dates did not close.")
     }
 
     /// The map's card opens its document's cluster on Browse's Semantic Clusters axis (row L79), on an iPad, where the

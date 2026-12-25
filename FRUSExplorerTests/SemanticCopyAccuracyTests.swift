@@ -42,14 +42,32 @@ struct SemanticCopyAccuracyTests {
     // MARK: - The slice caveat agrees with the artifact
 
     /// The number of bits told a reader nothing, and went wrong once. What stands under a slice now is what its figure
-    /// says of left to right and of how far to trust it, and then the middle-year rule.
+    /// says of left to right and of how far to trust it, and then the rule for up and down: each document's own date since
+    /// row L179 (the owner's answer 758), or, where the dates can't be read, the middle year of its volume.
     @Test("The caveat under a slice is the figure's own two sentences and the rule for up and down, with no width")
     func sliceCaveatIsTheFiguresOwn() {
-        let sentence = SemanticMapSlice.caveat(from: "FRUS, 1961–1963, vol. V", to: "vol. XIV")
-        #expect(sentence == "Left to right is how far each document leans in meaning from FRUS, 1961–1963, vol. V, toward "
-            + "vol. XIV. Positions are approximate, so a small gap means little. Up and down is the middle year each document’s "
-            + "volume covers, with later years higher, not the document’s own date.")
-        #expect(!sentence.contains("bit"))
+        let across = "Left to right is how far each document leans in meaning from FRUS, 1961–1963, vol. V, toward vol. XIV. "
+        let byDate = SemanticMapSlice.caveat(from: "FRUS, 1961–1963, vol. V", to: "vol. XIV", height: .documentDates(0...1))
+        #expect(byDate == across + "That distance is approximate, so a small gap means little. Up and down is each document’s "
+            + "date, with later dates higher. One dated to a span sits at the middle of its span.")
+        let byVolume = SemanticMapSlice.caveat(from: "FRUS, 1961–1963, vol. V", to: "vol. XIV", height: .volumeYears)
+        #expect(byVolume == across + "Positions are approximate, so a small gap means little. Up and down is the middle year each "
+            + "document’s volume covers, with later years higher, not the document’s own date.")
+        #expect(!byDate.contains("bit") && !byVolume.contains("bit"))
+    }
+
+    // MARK: - What stands under the two pickers of Dates (row L179)
+
+    /// The rule before a choice and the range's own line after it, and, where a range leaves documents out, why there are so
+    /// many: a two-week range left out 694 and held 304.
+    @Test("Under the pickers of Dates: the rule, then the range's line, each with why a short range leaves editorial notes out")
+    func datesPickerWords() {
+        let notes = "Most editorial notes carry the dates of their whole volume, so a short range leaves them out."
+        #expect(SemanticMapDatesPicker.words(line: nil, leavesSomeOut: false)
+            == "The three maps will color only the documents dated from the first day to the last. A document dated to a span is "
+            + "colored only when its whole span falls inside those days. " + notes)
+        #expect(SemanticMapDatesPicker.words(line: "The line.", leavesSomeOut: true) == "The line. " + notes)
+        #expect(SemanticMapDatesPicker.words(line: "The line.", leavesSomeOut: false) == "The line.")
     }
 
     // MARK: - No hand-written widths anywhere in user-facing copy

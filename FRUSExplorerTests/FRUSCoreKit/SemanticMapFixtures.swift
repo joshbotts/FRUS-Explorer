@@ -39,6 +39,7 @@ import SemanticVectorsKit
 ///   1.0 — 2026-11-24: FRUS Explorer Light's S28a — the map's suites moved into the kit's
 ///   1.1 — 2026-11-27: row L32 of the plan of record from 2026-11-25 — `slice(_:yearForVolume:)`, the
 ///          series' first-to-last slice the slice's suites stand on
+///   1.2 — 2026-12-25: row L179 — `slice(_:dates:)`, the same slice by each document's own date
 enum SemanticMapFixture {
 
     /// The bundled map with the vectors it is held to.
@@ -97,17 +98,35 @@ enum SemanticMapFixture {
     /// - Returns: The layout.
     static func slice(_ loaded: Loaded, from low: String? = nil, to high: String? = nil,
                       yearForVolume: (String) -> Int?) throws -> SemanticMapSlice.Layout {
+        SemanticMapSlice.layout(along: try axis(loaded, from: low, to: high), map: loaded.map, index: loaded.index,
+                                corpus: loaded.corpus, yearForVolume: yearForVolume)
+    }
+
+    /// The same slice laid out by each document's own date (row L179), as the app draws it.
+    ///
+    /// - Parameters:
+    ///   - loaded: The bundled map and vectors.
+    ///   - low: The low pole, by default the first volume.
+    ///   - high: The high pole, by default the last volume.
+    ///   - dates: Each row's days.
+    /// - Returns: The layout.
+    static func slice(_ loaded: Loaded, from low: String? = nil, to high: String? = nil,
+                      dates: SeriesDates) throws -> SemanticMapSlice.Layout {
+        SemanticMapSlice.layout(along: try axis(loaded, from: low, to: high), map: loaded.map, corpus: loaded.corpus,
+                                dates: dates)
+    }
+
+    /// The axis between two volumes, by default the series' first and last.
+    private static func axis(_ loaded: Loaded, from low: String?, to high: String?) throws -> SemanticAxis {
         let low = try #require(low ?? loaded.index.volumes.first?.volumeID)
         let high = try #require(high ?? loaded.index.volumes.last?.volumeID)
         let lowCentroid = try #require(
             SemanticAxis.centroid(forVolume: low, index: loaded.index, corpus: loaded.corpus))
         let highCentroid = try #require(
             SemanticAxis.centroid(forVolume: high, index: loaded.index, corpus: loaded.corpus))
-        let axis = try #require(SemanticAxis.between(negative: lowCentroid, negativeLabel: low,
-                                                     positive: highCentroid, positiveLabel: high),
-                                "the series' first and last volumes made no axis")
-        return SemanticMapSlice.layout(along: axis, map: loaded.map, index: loaded.index,
-                                       corpus: loaded.corpus, yearForVolume: yearForVolume)
+        return try #require(SemanticAxis.between(negative: lowCentroid, negativeLabel: low,
+                                                 positive: highCentroid, positiveLabel: high),
+                            "the series' first and last volumes made no axis")
     }
 
     /// The bundled source-provenance aggregate's per-volume table, as the app's store decodes it.

@@ -46,6 +46,7 @@ import simd
 ///          its documents, and the map's camera transit for it
 ///   1.3 — 2026-12-01 (row L81): a small scope's documents drawn as markers on the graph, as on the map
 ///   1.4 — 2026-12-03 (row L93): the semantic map's view is named *Language*
+///   1.5 — 2026-12-25 (row L179): the first day of a range of dates the maps are scoped to, which the chronology shows
 @MainActor
 @Observable
 final class SeriesViewsModel {
@@ -112,6 +113,9 @@ final class SeriesViewsModel {
     private(set) var lens: SemanticMapLens = .cluster
     /// The scope's flags last applied, or `nil` with none.
     private(set) var scopeFlags: [UInt8]?
+    /// The first day of the range of dates the maps are scoped to (row L179), or `nil` under any other scope: the
+    /// chronology brings its decade into view.
+    private(set) var rangeFirstDay: Int32?
     /// The colours last applied.
     private var colours: [UInt8] = []
     /// Counts the chronology's recounts, so a recount that finishes after a later one began is
@@ -178,10 +182,12 @@ final class SeriesViewsModel {
     ///   - colours: Each row's palette slot under the map's lens (`SemanticMapModel.colourIndices`).
     ///   - lens: The lens.
     ///   - scope: The map's scope flags, or `nil` for the whole series.
-    func update(colours: [UInt8], lens: SemanticMapLens, scope: [UInt8]?) {
+    ///   - rangeFirstDay: The first day of the range of dates the scope is, or `nil` for any other.
+    func update(colours: [UInt8], lens: SemanticMapLens, scope: [UInt8]?, rangeFirstDay: Int32? = nil) {
         self.colours = colours
         self.lens = lens
         self.scopeFlags = scope
+        self.rangeFirstDay = rangeFirstDay
         applyToGraph()
         recountChronology()
         recountDay()

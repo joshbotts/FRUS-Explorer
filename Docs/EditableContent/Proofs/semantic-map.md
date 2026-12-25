@@ -2,7 +2,7 @@
 
 <!-- Written by ExportProofTests (FRUSExplorerTests/FRUSCoreKit/ExportProofTests.swift). Do not edit it by hand: change the app's text, then run `swift test --filter ExportProofTests`, which rewrites it. -->
 
-What a reader gets from the semantic map's Export menu: the figure, whose plate is the text printed under the picture, and the regions CSV, whose preamble heads the file. Each is shown in four situations, with the map colored by region, as it opens, a slice's figure in a fifth, figures of part of the map in a sixth, and a scope of volumes in a seventh.
+What a reader gets from the semantic map's Export menu: the figure, whose plate is the text printed under the picture, and the regions CSV, whose preamble heads the file. Each is shown in four situations, with the map colored by region, as it opens, a slice's figure in a fifth, figures of part of the map in a sixth, a scope of volumes in a seventh, and a range of dates in an eighth.
 
 Read from the bundled files: semantic-map-index.json (generated 2026-10-15), the series maps' index (generated 2026-12-19, corpus e971439b), the semantic vectors' index, administration-profiles-index.json and presidential-handovers.json.
 
@@ -66,7 +66,7 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 # Method: each document’s 256-dimension embedding was reduced to 50 dimensions (PCA) and then to the map’s two (UMAP, cosine distance, 15 neighbors), and clustered with HDBSCAN, at least 250 documents to a cluster. Each cluster’s name comes from its most distinctive words (c-TF-IDF) in up to 300 of its documents, sampled evenly: 41,670 of the 226,557 clustered.
 # Map data: made on October 15, 2026, from a fixed random seed, so the same data always draws the same map.
 # Color lens in effect when this export was taken: Regions. The lens changes only what the points are colored by, never where they sit.
-# The map’s data holds each document’s position and region, but no titles or dates. So an export from it can name regions and counts, but not a document.
+# The map’s data holds each document’s position and region, but no titles. So an export from it can name regions and counts, but not a document.
 # Each color marks several of the semantic map’s regions, so a color alone does not say which.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
@@ -171,7 +171,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Method: each document’s 256-dimension embedding was reduced to 50 dimensions (PCA) and then to the map’s two (UMAP, cosine distance, 15 neighbors), and clustered with HDBSCAN, at least 250 documents to a cluster. Each cluster’s name comes from its most distinctive words (c-TF-IDF) in up to 300 of its documents, sampled evenly: 41,670 of the 226,557 clustered.
 # Map data: made on October 15, 2026, from a fixed random seed, so the same data always draws the same map.
 # Color lens in effect when this export was taken: Regions. The lens changes only what the points are colored by, never where they sit.
-# The map’s data holds each document’s position and region, but no titles or dates. So an export from it can name regions and counts, but not a document.
+# The map’s data holds each document’s position and region, but no titles. So an export from it can name regions and counts, but not a document.
 # Each color marks several of the semantic map’s regions, so a color alone does not say which.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
@@ -280,7 +280,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Method: each document’s 256-dimension embedding was reduced to 50 dimensions (PCA) and then to the map’s two (UMAP, cosine distance, 15 neighbors), and clustered with HDBSCAN, at least 250 documents to a cluster. Each cluster’s name comes from its most distinctive words (c-TF-IDF) in up to 300 of its documents, sampled evenly: 41,670 of the 226,557 clustered.
 # Map data: made on October 15, 2026, from a fixed random seed, so the same data always draws the same map.
 # Color lens in effect when this export was taken: Regions. The lens changes only what the points are colored by, never where they sit.
-# The map’s data holds each document’s position and region, but no titles or dates. So an export from it can name regions and counts, but not a document.
+# The map’s data holds each document’s position and region, but no titles. So an export from it can name regions and counts, but not a document.
 # Each color marks several of the semantic map’s regions, so a color alone does not say which.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
@@ -389,7 +389,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Method: each document’s 256-dimension embedding was reduced to 50 dimensions (PCA) and then to the map’s two (UMAP, cosine distance, 15 neighbors), and clustered with HDBSCAN, at least 250 documents to a cluster. Each cluster’s name comes from its most distinctive words (c-TF-IDF) in up to 300 of its documents, sampled evenly: 41,670 of the 226,557 clustered.
 # Map data: made on October 15, 2026, from a fixed random seed, so the same data always draws the same map.
 # Color lens in effect when this export was taken: Regions. The lens changes only what the points are colored by, never where they sit.
-# The map’s data holds each document’s position and region, but no titles or dates. So an export from it can name regions and counts, but not a document.
+# The map’s data holds each document’s position and region, but no titles. So an export from it can name regions and counts, but not a document.
 # Each color marks several of the semantic map’s regions, so a color alone does not say which.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
@@ -460,9 +460,9 @@ The map sliced from frus1961-63v05 to frus1961-63v14, two of the device's volume
 
 ¶2 · facts · `analytics.export.scope.wholeCorpus` · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> The figure covers all 314,616 documents FRUS Explorer counted in the series on October 15, 2026. Left to right is how far each document leans in meaning from FRUS, 1961–1963, vol. V, toward vol. XIV. Up and down is the middle year its volume covers, with later years higher, not its own date. Positions are approximate, so a small gap means little.
+> The figure covers all 314,616 documents FRUS Explorer counted in the series on October 15, 2026. Left to right is how far each document leans in meaning from FRUS, 1961–1963, vol. V, toward vol. XIV. That distance is approximate, so a small gap means little. Up and down is each document’s date, from 1860 to 1991, with later dates higher. A document dated to a span sits at the middle of its span. The strip at the bottom holds the 455 dated before 1860.
 
-¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `semanticMap.plate.slice.across %@ %@` · `semanticMap.plate.slice.height` · `semanticMap.plate.slice.approximate`
+¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `semanticMap.plate.slice.across %@ %@` · `semanticMap.plate.slice.approximate.dates` · `semanticMap.plate.slice.height.dates %@ %@` · `semanticMap.plate.slice.spans` · `semanticMap.plate.slice.strip %@`
 
 > An AI model measured each document’s meaning, and FRUS Explorer placed the documents by it. The colors show the semantic map’s regions: similarity clusters that an AI model and a clustering algorithm measured.
 
@@ -491,13 +491,13 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 #
 # Method and caveats
 # Corpus: the map covers all 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, and draws them whether or not a volume has been downloaded. Only the 3 volumes indexed on this device can be opened from it.
-# Slice: in place of the map, this figure lays the documents out between two volumes. Left to right is how far each document leans in meaning from FRUS, 1961–1963, vol. V, toward vol. XIV. Up and down is the middle year its volume covers, with later years higher, not the document’s own date. The map’s region names are left out, because a region’s place is on the map and not on the slice.
+# Slice: in place of the map, this figure lays the documents out between two volumes. Left to right is how far each document leans in meaning from FRUS, 1961–1963, vol. V, toward vol. XIV. Up and down is the date its editors gave it, from January 1, 1860, to November 20, 1991, with later dates higher. A document dated to a span sits at the middle of its span. The strip at the bottom holds the 455 dated before 1860. The map’s region names are left out, because a region’s place is on the map and not on the slice.
 # The semantic map is experimental. An AI model and a clustering algorithm placed documents in similarity clusters, drawn on the map as colored regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer named each cluster from the most distinctive words in a sample of its documents.
 # Coverage: 140 regions cover 226,557 documents. The other 88,059 sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name.
 # Method: each document’s 256-dimension embedding was reduced to 50 dimensions (PCA) and then to the map’s two (UMAP, cosine distance, 15 neighbors), and clustered with HDBSCAN, at least 250 documents to a cluster. Each cluster’s name comes from its most distinctive words (c-TF-IDF) in up to 300 of its documents, sampled evenly: 41,670 of the 226,557 clustered.
 # Map data: made on October 15, 2026, from a fixed random seed, so the same data always draws the same map.
 # Color lens in effect when this export was taken: Regions. The lens changes only what the points are colored by, never where they sit.
-# The map’s data holds each document’s position and region, but no titles or dates. So an export from it can name regions and counts, but not a document.
+# The map’s data holds each document’s position and region, but no titles. So an export from it can name regions and counts, but not a document.
 # Each color marks several of the semantic map’s regions, so a color alone does not say which.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
@@ -515,7 +515,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
 | 10 | `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` |
-| 11 | `semanticMap.export.caveat.slice %@ %@` · `semanticMap.plate.slice.across %@ %@` |
+| 11 | `semanticMap.export.caveat.slice.dates %@ %@ %@ %@` · `semanticMap.plate.slice.across %@ %@` · `semanticMap.plate.slice.strip %@` · `semanticMap.export.caveat.slice.names` |
 | 12 | `semanticMap.export.caveat.experimental` |
 | 13 | `semanticMap.export.caveat.unclustered.v2 %@ %@ %@` |
 | 14 | `semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@` · `semanticMap.export.caveat.method.labels %@ %@ %@` |
@@ -689,9 +689,9 @@ A line of the figure's method · `semanticMap.export.frame.part %@ %@` · `seman
 
 ¶2 · facts · `analytics.export.scope.wholeCorpus` · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> The figure shows 77,102 of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026. Left to right is how far each document leans in meaning from FRUS, 1961–1963, vol. V, toward vol. XIV. Up and down is the middle year its volume covers, with later years higher, not its own date. Positions are approximate, so a small gap means little.
+> The figure shows 78,158 of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026. Left to right is how far each document leans in meaning from FRUS, 1961–1963, vol. V, toward vol. XIV. That distance is approximate, so a small gap means little. Up and down is each document’s date, from 1860 to 1991, with later dates higher. A document dated to a span sits at the middle of its span.
 
-¶3 · caveat · `semanticMap.plate.coverage.part.slice %@ %@ %@` · `semanticMap.plate.slice.across %@ %@` · `semanticMap.plate.slice.height` · `semanticMap.plate.slice.approximate`
+¶3 · caveat · `semanticMap.plate.coverage.part.slice %@ %@ %@` · `semanticMap.plate.slice.across %@ %@` · `semanticMap.plate.slice.approximate.dates` · `semanticMap.plate.slice.height.dates %@ %@` · `semanticMap.plate.slice.spans`
 
 > An AI model measured each document’s meaning, and FRUS Explorer placed the documents by it. The colors show the semantic map’s regions: similarity clusters that an AI model and a clustering algorithm measured.
 
@@ -765,7 +765,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Method: each document’s 256-dimension embedding was reduced to 50 dimensions (PCA) and then to the map’s two (UMAP, cosine distance, 15 neighbors), and clustered with HDBSCAN, at least 250 documents to a cluster. Each cluster’s name comes from its most distinctive words (c-TF-IDF) in up to 300 of its documents, sampled evenly: 41,670 of the 226,557 clustered.
 # Map data: made on October 15, 2026, from a fixed random seed, so the same data always draws the same map.
 # Color lens in effect when this export was taken: Regions. The lens changes only what the points are colored by, never where they sit.
-# The map’s data holds each document’s position and region, but no titles or dates. So an export from it can name regions and counts, but not a document.
+# The map’s data holds each document’s position and region, but no titles. So an export from it can name regions and counts, but not a document.
 # Each color marks several of the semantic map’s regions, so a color alone does not say which.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
@@ -813,5 +813,114 @@ A line of the figure's method · `semanticMap.lens.cluster.caption`
 A line of the figure's method · `semanticMap.export.frame.whole`
 
 > Region names shown: the 12 of 140 that fit this figure. FRUS Explorer’s own window may show others.
+
+A line of the figure's method · `semanticMap.export.caveat.frame.labels.some.many`
+
+## 8. A range of dates
+
+The map scoped by Dates to the thirteen days of the Cuban missile crisis, October 16 to 28, 1962.
+
+### The figure and the regions CSV
+
+#### The figure's plate
+
+> Semantic map
+
+¶1 · title · `semanticMap.export.figureTitle`
+
+> October 16 to 28, 1962 · Colored by semantic-map region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+
+¶2 · facts · `semanticMap.scope.range.name %@ %@` · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
+
+> The figure covers all 314,616 documents FRUS Explorer counted in the series on October 15, 2026. The map has no axis, scale, or origin. Documents near each other are alike in meaning, but distance between far-apart regions means nothing.
+
+¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `semanticMap.plate.axis` · `semanticMap.plate.position`
+
+> An AI model and a clustering algorithm measured the entire FRUS corpus and placed 226,557 documents in similarity clusters, represented on the map as colored regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer assigned each cluster’s name from the most distinctive words in a sample of its documents.
+
+¶4 · caveat · `semanticMap.plate.regions %@` · `semanticMap.plate.measurement` · `semanticMap.plate.names`
+
+> This figure only colors the 304 documents dated from October 16 to 28, 1962. It names only their regions.
+
+¶5 · caveat · `semanticMap.plate.scope %@` · `semanticMap.plate.scope.regions`
+
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
+
+¶6 · credit · `provenance.plate.source`
+
+> The full method is in the CSV export and the exported image’s metadata.
+
+¶7 · data pointer · `analytics.export.figure.seeMethod`
+
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
+
+#### The CSV's preamble
+
+```text
+# FRUS Explorer — analytics export
+#
+# Figure: Semantic map regions
+# Grouped by: Region
+# Scope: October 16 to 28, 1962
+# Counting: Documents
+# Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
+#
+# Method and caveats
+# Corpus: the map covers all 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, and draws them whether or not a volume has been downloaded. Only the 3 volumes indexed on this device can be opened from it. This table counts only documents inside the current scope. In scope: the 304 documents on the map dated from October 16 to 28, 1962, in 21 volumes. The 694 dated to spans that run past those days are left out.
+# How to read position: documents near each other are alike in meaning, but the distance and direction between far-apart regions mean nothing. The map has no axis, scale, or origin.
+# The semantic map is experimental. An AI model and a clustering algorithm placed documents in similarity clusters, drawn on the map as colored regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer named each cluster from the most distinctive words in a sample of its documents.
+# Coverage: 140 regions cover 226,557 documents. The other 88,059 sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name.
+# Eras: a document counts in the era its volume covers, by the years in the volume’s title, not by its own date.
+# Method: each document’s 256-dimension embedding was reduced to 50 dimensions (PCA) and then to the map’s two (UMAP, cosine distance, 15 neighbors), and clustered with HDBSCAN, at least 250 documents to a cluster. Each cluster’s name comes from its most distinctive words (c-TF-IDF) in up to 300 of its documents, sampled evenly: 41,670 of the 226,557 clustered.
+# Map data: made on October 15, 2026, from a fixed random seed, so the same data always draws the same map.
+# Color lens in effect when this export was taken: Regions. The lens changes only what the points are colored by, never where they sit.
+# The map’s data holds each document’s position and region, but no titles. So an export from it can name regions and counts, but not a document.
+# Each color marks several of the semantic map’s regions, so a color alone does not say which.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+#
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
+```
+
+| Line | Keys |
+| --- | --- |
+| 1 | `analytics.export.preamble.header` |
+| 3 | `analytics.export.field.figure` · `semanticMap.export.table.title = semanticMap.export.title` |
+| 4 | `analytics.export.field.groupedBy` · `semanticMap.export.axis.table = semanticMap.export.column.region` |
+| 5 | `analytics.export.field.scope` · `semanticMap.scope.range.name %@ %@` |
+| 6 | `analytics.export.field.counting` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit` |
+| 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
+| 9 | `analytics.export.preamble.method` |
+| 10 | `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.export.caveat.scoped.table.described` · `semanticMap.scope.range.many %@ %@ %@` · `semanticMap.scope.range.leftOut.many` |
+| 11 | `semanticMap.export.caveat.layout` |
+| 12 | `semanticMap.export.caveat.experimental` |
+| 13 | `semanticMap.export.caveat.unclustered.v2 %@ %@ %@` |
+| 14 | `semanticMap.export.caveat.eras` |
+| 15 | `semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@` · `semanticMap.export.caveat.method.labels %@ %@ %@` |
+| 16 | `semanticMap.export.caveat.artifact.v2 %@` |
+| 17 | `semanticMap.export.caveat.lens %@` |
+| 18 | `semanticMap.export.caveat.identity` |
+| 19 | `semanticMap.lens.cluster.caption.noNames` |
+| 20 | `provenance.method.frusText.amongOthers` |
+| 21 | `provenance.method.computed` |
+| 23 | `analytics.export.attribution` |
+
+#### Only in the figure's method
+
+The metadata's method also holds these lines, which no table's does.
+
+> Corpus: the map covers all 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, and draws them whether or not a volume has been downloaded. Only the 3 volumes indexed on this device can be opened from it. In scope: the 304 documents on the map dated from October 16 to 28, 1962, in 21 volumes. The 694 dated to spans that run past those days are left out.
+
+A line of the figure's method · `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.scope.range.many %@ %@ %@` · `semanticMap.scope.range.leftOut.many`
+
+> Each color marks several regions, so go by the names on the map.
+
+A line of the figure's method · `semanticMap.lens.cluster.caption`
+
+> Frame: the figure shows the whole map.
+
+A line of the figure's method · `semanticMap.export.frame.whole`
+
+> Region names shown: the 6 of 140 that fit this figure. FRUS Explorer’s own window may show others.
 
 A line of the figure's method · `semanticMap.export.caveat.frame.labels.some.many`
