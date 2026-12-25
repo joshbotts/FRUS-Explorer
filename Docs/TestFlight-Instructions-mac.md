@@ -31,8 +31,8 @@
 ## What to test
 
 1. **The re-index:** how long did it take, on which Mac? Then, does Search find a word from one of your own notes?
-2. **Person:** the main window names the new filter. Choose **Open Search**, then under **Advanced…** type *Kennedy* and choose John F. Kennedy. Are the results his?
-3. **Long lists:** search for *treaty*. How soon do the first results come, and the rest? Choose **Save as Working Corpus…**. Does it reach your other devices?
+2. **Person:** in Search, under **Advanced…**, type *Kennedy* and choose John F. Kennedy. Are the results his?
+3. **Long lists:** the main window names them. Choose **Open Search** and look for *treaty*. How soon do the first results come, and the rest? Choose **Save as Working Corpus…**. Does it reach your other devices?
 4. **Windows:** move the main window, quit, and open the app again. Is it where you left it? Are the others, if they come back?
 5. **Saves:** save a collection's export over an older file. Lock that file in the Finder and save again. Does the app say why it can't, and is the old file whole?
 6. **Series Maps:** in **Dates**, pick the days of an event you know. Do the maps show what you expect?

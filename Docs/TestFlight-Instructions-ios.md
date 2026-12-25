@@ -31,8 +31,8 @@
 ## What to test
 
 1. **The re-index:** how long did it take, and on which device? Then, does Search find a word from one of your own notes?
-2. **Person:** a row on Browse names the new filter. Choose **Open Search**, then in **Filters** type *Kennedy* and choose John F. Kennedy. Are the results his?
-3. **Long lists:** search for *treaty*. How soon do the first results come, and the rest? Choose **Save as Working Corpus…**, then open it in Browse. Does it open at once?
+2. **Person:** in Search's **Filters**, type *Kennedy* and choose John F. Kennedy. Are the results his?
+3. **Long lists:** a row on Browse names them. Choose **Open Search** and look for *treaty*. How soon do the first results come, and the rest? Choose **Save as Working Corpus…**, then open it in Browse. Does it open at once?
 4. **A long cloud:** in Chronology, show 1961 to 1963, then **This Range** ▸ **Word Cloud for this range**. How long does it take, and does your device get hot?
 5. **Series Maps:** in **Dates**, pick the days of an event you know. Do the maps show what you expect? Does **On the Map** show a document on all three?
 6. **Films:** open a letter of spring 1906, then **Sources**. Does a film listed cover its date?
