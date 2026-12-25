@@ -198,15 +198,15 @@ enum WhatsNewCopy {
         }
     }
 
-    /// What the row says of `feature`, in a sentence that stands alone (the owner's answers 613 and 617).
+    /// What the row says of `feature`, in a sentence that stands alone (the owner's answers 613 and 900).
     ///
     /// - Parameter feature: The feature the note names.
     /// - Returns: The sentence.
     static func sentence(for feature: WhatsNewFeature) -> String {
         switch feature {
-        case .personFilter:
-            String(localized: "browser.whatsNew.feature.personFilter",
-                   defaultValue: "Search’s Person filter now finds each person in every volume that names them.")
+        case .longerLists:
+            String(localized: "browser.whatsNew.feature.longerLists",
+                   defaultValue: "A search now lists up to 15,000 results, and a working corpus can hold them all.")
         }
     }
 

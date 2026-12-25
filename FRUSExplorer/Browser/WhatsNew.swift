@@ -32,6 +32,8 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — L133 (decisions 848 and 849): notes of documents added to a volume, of a new volume, and of a feature
+///   1.1 — 2026-12-25 (R14, the owner's answers 899 and 900): 1.1.1's own note is on the longer lists, in place of the
+///         Person filter's, which build 1866 showed its testers
 struct WhatsNewNote: Codable, Equatable, Identifiable, Sendable {
 
     /// What a note announces.
@@ -65,8 +67,9 @@ struct WhatsNewNote: Codable, Equatable, Identifiable, Sendable {
 /// A feature of the app that a note can name (L133, the owner's answer 613). What the row says of it is the app's
 /// (`WhatsNewCopy.sentence(for:)`), and so is where its button goes (`WhatsNewOffer.of(_:)`), so a note names it alone.
 enum WhatsNewFeature: String, Codable, Sendable {
-    /// Search's Person filter, which since 1.1.1 finds each person in every volume that names them (L124).
-    case personFilter
+    /// The longer lists: since 1.1.1 a search lists up to 15,000 results on every device, and a working corpus holds as
+    /// many documents (L178).
+    case longerLists
 }
 
 // MARK: - WhatsNewFile
@@ -204,7 +207,7 @@ enum WhatsNewOffer: Equatable, Sendable {
     /// - Returns: The offer.
     static func of(_ feature: WhatsNewFeature) -> WhatsNewOffer {
         switch feature {
-        case .personFilter: .openSearch
+        case .longerLists: .openSearch
         }
     }
 }

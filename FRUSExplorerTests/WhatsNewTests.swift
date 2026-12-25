@@ -21,8 +21,8 @@ import Foundation
 ///
 /// ## What these pin
 /// - **The bundled file** the release runbook writes: it decodes, its identifiers are unique, and each note names a
-///   volume the catalogue lists, with chapters where it announces chapters, or a feature; 1.1.1's names the Person
-///   filter (the owner's answer 613).
+///   volume the catalogue lists, with chapters where it announces chapters, or a feature; 1.1.1's names the longer
+///   lists (the owner's answers 899 and 900).
 /// - **The rules:** one note at a time, the newest version's first and then in the file's order; a note the device is
 ///   done with never comes back there, launch after launch (the owner's answer 612); *Update* only where the copy
 ///   differs from the catalogue's file; within a version, the Office's notes before a feature's (answer 613).
@@ -35,6 +35,8 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — L133: initial implementation
+///   1.1 — 2026-12-25 (R14, the owner's answers 899 and 900): 1.1.1's own note is on the longer lists, in place of the
+///         Person filter's, and its figure is held to the two limits it speaks of
 @Suite("What's new, and a document the copy doesn't hold")
 struct WhatsNewTests {
 
@@ -61,7 +63,7 @@ struct WhatsNewTests {
 
     /// A note of a feature, as the bundled file writes one: no volume, no chapters.
     private static func featureNote(_ id: String, _ version: String,
-                                    _ feature: WhatsNewFeature = .personFilter) -> WhatsNewNote {
+                                    _ feature: WhatsNewFeature = .longerLists) -> WhatsNewNote {
         note(id, version, kind: .feature, volume: nil, chapters: nil, feature: feature)
     }
 
@@ -126,14 +128,19 @@ struct WhatsNewTests {
         }
     }
 
-    @Test("1.1.1 brings the Person filter's note, which offers Search (the owner's answer 613)")
-    func thePersonFiltersNote() throws {
-        let notes = WhatsNewFile.bundledNotes()
-        let note = try #require(notes.first { $0.feature == .personFilter },
-                                "the bundled file no longer has 1.1.1's note of the Person filter")
-        #expect(note.version == "1.1.1")
-        #expect(note.kind == .feature)
-        #expect(WhatsNewOffer.of(.personFilter) == .openSearch)
+    @Test("1.1.1 brings one note of the app's own, on the longer lists, which offers Search (the owner's answers 899 and 900)")
+    func theLongerListsNote() throws {
+        let notes = WhatsNewFile.bundledNotes().filter { $0.version == "1.1.1" && $0.kind == .feature }
+        let note = try #require(notes.first, "the bundled file no longer has 1.1.1's note of the longer lists")
+        #expect(notes.count == 1, "1.1.1 has \(notes.count) notes of its own, where the owner chose one for the whole update")
+        #expect(note.feature == .longerLists)
+        // A name of its own, so that a device done with the Person filter's note, which build 1866 carried, shows this one.
+        #expect(note.id == "1.1.1-longer-lists")
+        #expect(WhatsNewOffer.of(.longerLists) == .openSearch)
+        // What it says is so: a search lists as many as its sentence says, and a corpus holds as many. A later version that
+        // changes a limit leaves this note as it is, since it tells what 1.1.1 brought, and takes these two lines out.
+        #expect(WhatsNewCopy.sentence(for: .longerLists).contains("up to \(SearchViewModel.searchHardLimit.formatted()) results"))
+        #expect(SemanticMapPicking.corpusCaptureLimit == SearchViewModel.searchHardLimit)
         // It shows after the Office's notes of 1.1.1, wherever the release runbook writes those in the file.
         let office = Self.note("look-1.1.1-office", "1.1.1", chapters: ["Argentina"])
         #expect(WhatsNewRules.showingOrder([note, office]).map(\.id) == [office.id, note.id])
@@ -224,7 +231,7 @@ struct WhatsNewTests {
         #expect(WhatsNewOffer.of(.volumeAdded, copy: .differsFromCatalogue) == .showVolume)
         #expect(WhatsNewOffer.of(.volumeAdded, copy: .matchesCatalogue) == .showVolume)
         // A feature's note offers the way to it.
-        #expect(WhatsNewOffer.of(.personFilter) == .openSearch)
+        #expect(WhatsNewOffer.of(.longerLists) == .openSearch)
     }
 
     // MARK: - The record, and who never sees a note
@@ -459,11 +466,11 @@ struct WhatsNewTests {
                 "The Office of the Historian has published FRUS, 1981–1988, vol. XVI. Download the volume to read it.")
         #expect(WhatsNewCopy.sentence(for: added, volume: volume, copy: .matchesCatalogue) ==
                 "The Office of the Historian has published FRUS, 1981–1988, vol. XVI.")
-        // The Person filter's note, under the same title (the owner's answers 613 and 617).
-        #expect(WhatsNewCopy.sentence(for: .personFilter) ==
-                "Search’s Person filter now finds each person in every volume that names them.")
-        #expect(WhatsNewCopy.sentence(for: Self.featureNote("1.1.1-person-filter", "1.1.1"), volume: "",
-                                      copy: .notOnDevice) == WhatsNewCopy.sentence(for: .personFilter))
+        // 1.1.1's own note, under the same title (the owner's answers 899 and 900).
+        #expect(WhatsNewCopy.sentence(for: .longerLists) ==
+                "A search now lists up to 15,000 results, and a working corpus can hold them all.")
+        #expect(WhatsNewCopy.sentence(for: Self.featureNote("1.1.1-longer-lists", "1.1.1"), volume: "",
+                                      copy: .notOnDevice) == WhatsNewCopy.sentence(for: .longerLists))
         // The buttons.
         #expect(WhatsNewCopy.button(for: .update) == "Update")
         #expect(WhatsNewCopy.button(for: .showVolume) == "View Volume")

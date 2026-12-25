@@ -84,6 +84,10 @@ import XCTest
 ///          new words, and the map's line under a president's term whole on an iPhone (`expectTheScopeLineWhole`)
 ///   1.10 — 2026-12-25 (row L179, the owner's answer 757): a range of dates over the three maps, chosen in the pickers'
 ///          calendars (`testARangeOfDatesScopesTheThreeMaps`)
+///   1.11 — 2026-12-25 (R14): under iPadOS 26 the tap that closes a calendar closes *Dates* with it, and the case opens it
+///          again; and the panel's words are read against their ground
+///   1.12 — 2026-12-25 (R14, the owner's answer 901): the three maps at the largest text size
+///          (`testEveryMapHasRoomAtTheLargestTextSize`)
 @MainActor
 final class SeriesMapsViewsTests: XCTestCase {
 
@@ -181,12 +185,15 @@ final class SeriesMapsViewsTests: XCTestCase {
     }
 
     /// Opens Series Maps, from a restored window or from Browse's Analysis Tools.
-    private func openTheMap(environment: [String: String] = [:]) throws {
+    /// - Parameters:
+    ///   - environment: What the launch is told beside.
+    ///   - contentSizeCategory: The text size to launch at, or `nil` for the simulator's own.
+    private func openTheMap(environment: [String: String] = [:], contentSizeCategory: String? = nil) throws {
         app = XCUIApplication()
         app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
         app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
         for (key, value) in environment { app.launchEnvironment[key] = value }
-        app.launchArguments = UITestLaunch.arguments(startingOn: .browse)
+        app.launchArguments = UITestLaunch.arguments(startingOn: .browse, contentSizeCategory: contentSizeCategory)
             + ["-frus.semantic.autoDownloadShards", "<false/>"]
         app.launch()
         let administration = app.buttons[Self.administration].firstMatch
@@ -389,19 +396,22 @@ final class SeriesMapsViewsTests: XCTestCase {
         let first = app.datePickers[Self.firstDay].firstMatch, last = app.datePickers[Self.lastDay].firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: Self.patience) && last.exists,
                       "Dates offers no two days. Texts: \(texts())")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "The three maps will color only"))
-            .firstMatch.exists, "Dates does not say what a choice will do. Texts: \(texts())")
+        let rule = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "The three maps will color only")).firstMatch
+        XCTAssertTrue(rule.exists, "Dates does not say what a choice will do. Texts: \(texts())")
+        // As dark as the captions under the map, which read 3.4:1. In light appearance: `XCUIDevice.appearance` left an iPhone
+        // 17 under iOS 27.0 in it (R14).
+        XCTAssertGreaterThanOrEqual(try contrast(of: rule), 3.3, "The panel's words are paler than the captions around it.")
         let clear = app.buttons[Self.clearDates].firstMatch
         XCTAssertTrue(clear.exists && !clear.isEnabled, "Clear Dates is missing, or on before any day is chosen.")
         // The panel is one size whatever is chosen: an iPad closes the calendar over a popover that changes its own.
         let place = clear.frame.origin
 
-        choose(month: "October", day: "16", year: "1962", in: first)
+        let stayed = choose(month: "October", day: "16", year: "1962", in: first)
         let open = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "In scope: the ")).firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: Self.patience) && open.label.contains("dated from October 16, 1962, to "),
                       "The first day did not take effect at once. Texts: \(texts())")
         XCTAssertTrue(last.exists, "Choosing the first day closed Dates.")
-        XCTAssertEqual(clear.frame.origin, place, "The panel moved or changed its size as the first day was chosen.")
+        if stayed { XCTAssertEqual(clear.frame.origin, place, "The panel moved or changed its size as the first day was chosen.") }
         choose(month: "October", day: "28", year: "1962", in: last)
         let range = "dated from October 16 to 28, 1962"
         XCTAssertTrue(waitUntil(timeout: 15) { open.exists && open.label.contains(range) },
@@ -450,15 +460,56 @@ final class SeriesMapsViewsTests: XCTestCase {
         XCTAssertTrue(waitUntil(timeout: 10) { !line.exists }, "The whole series still has a scope's line: \(texts())")
     }
 
+    /// At the largest text size each map keeps its header's line, its controls and some room of its own on the screen, and the
+    /// line opens what the header says in a sheet (R14). As the header was, it stood whole over each map: *Meaning*'s was
+    /// taller than an iPhone's screen, with its ✕ above it and every control below it, and nothing scrolled.
+    func testEveryMapHasRoomAtTheLargestTextSize() throws {
+        if isPhone { XCUIDevice.shared.orientation = .portrait }
+        try openTheMap(contentSizeCategory: "UICTContentSizeCategoryAccessibilityXXXL")
+        for (name, kind, words, below) in [
+            ("Meaning", "map", "Every document placed by an AI model", nil),
+            ("Timeline", "chronology", "Each document is on the day the editors dated it", Self.chronologyCaption),
+            ("Cross-References", "crossReferences", "Each line joins a document to another that it cites", Self.graphCaption)
+        ] as [(String, String, String, String?)] {
+            try choose(name)
+            let window = SeriesMapsPicker.window(in: app)?.frame ?? app.windows.firstMatch.frame
+            let bar = app.navigationBars.firstMatch.frame.maxY
+            let line = app.otherElements["seriesMaps.header." + kind].firstMatch.buttons.firstMatch
+            XCTAssertTrue(line.waitForExistence(timeout: 10), "\(name)'s header has no line to touch. Buttons: \(buttonLabels())")
+            XCTAssertGreaterThan(line.frame.maxY, bar + 40, "\(name)'s header is under the bar, which ends at \(bar): \(line.frame)")
+            let caption = below.map { app.staticTexts[$0].firstMatch }
+                ?? app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Documents near each other")).firstMatch
+            XCTAssertTrue(caption.waitForExistence(timeout: Self.patience), "\(name) has no line under it. Texts: \(texts())")
+            XCTAssertGreaterThanOrEqual(caption.frame.minY - line.frame.maxY, 80, "\(name) has no room: \(line.frame) to \(caption.frame)")
+            for control in ["Analysis scope", Self.administration, Self.dates] {
+                let place = app.buttons[control].firstMatch.frame
+                XCTAssertTrue(place.midY > bar && place.midY < window.maxY, "\(name): \(control) is off the screen, at \(place) in \(window)")
+            }
+            // Below the bar, which the line's own frame reaches up behind.
+            let top = max(bar, line.frame.minY)
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: line.frame.midX - app.frame.minX, dy: (top + line.frame.maxY) / 2 - app.frame.minY)).tap()
+            let said = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
+            XCTAssertTrue(said.waitForExistence(timeout: 10), "A touch on \(name)'s line opened nothing. Texts: \(texts())")
+            keepScreenshot(named: "What \(name)'s header says, at the largest text size")
+            app.buttons.matching(NSPredicate(format: "label == %@", "Done")).allElementsBoundByIndex.last?.tap()
+            XCTAssertTrue(said.waitForNonExistence(timeout: 10), "Done did not close what \(name)'s header says.")
+            keepScreenshot(named: "\(name) at the largest text size")
+        }
+    }
+
     /// Chooses a day in a compact date picker's calendar, as a reader does: its month and its year on the wheels the
     /// calendar's title opens, and then the day. The calendar is a popover over *Dates* on every device, closed by a tap
-    /// beside it.
+    /// beside it. Under iPadOS 26 that tap closes *Dates* with it, so *Dates* is opened again, as a reader would (R14,
+    /// 2026-12-25). A touch on the other day goes straight from one calendar to the other there.
     /// - Parameters:
     ///   - month: The month's name.
     ///   - day: The day of the month.
     ///   - year: The year.
     ///   - picker: The picker.
-    private func choose(month: String, day: String, year: String, in picker: XCUIElement) {
+    /// - Returns: Whether *Dates* stayed open as the calendar closed.
+    @discardableResult
+    private func choose(month: String, day: String, year: String, in picker: XCUIElement) -> Bool {
         let button = picker.buttons.firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 10), "The picker has no day to tap: \(picker.debugDescription)")
         button.tap()
@@ -477,6 +528,38 @@ final class SeriesMapsViewsTests: XCTestCase {
         let beside = app.buttons.matching(identifier: "PopoverDismissRegion")
         if beside.firstMatch.exists { beside.element(boundBy: beside.count - 1).tap() }
         XCTAssertTrue(waitUntil(timeout: 10) { !cell.exists }, "The calendar did not close.")
+        if #available(iOS 27, *) { return true }
+        guard waitUntil(timeout: 3, { !picker.exists }) else { return true }
+        app.buttons[Self.dates].firstMatch.tap()
+        XCTAssertTrue(picker.waitForExistence(timeout: 10), "Dates did not open again. Buttons: \(buttonLabels())")
+        return false
+    }
+
+    /// How far an element's words stand out from the ground they are on, as WCAG counts contrast: the commonest color in its
+    /// picture against the half percent of pixels farthest from it, which are the middles of the letters' strokes (R14).
+    /// - Parameter element: The element.
+    /// - Returns: The contrast, from 1 to 21.
+    private func contrast(of element: XCUIElement) throws -> Double {
+        let picture = try XCTUnwrap(element.screenshot().image.cgImage, "\(element) has no picture")
+        let width = picture.width, height = picture.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        bytes.withUnsafeMutableBytes { buffer in
+            let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                    space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+            context?.draw(picture, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        let pixels = stride(from: 0, to: bytes.count, by: 4).map { [Double(bytes[$0]), Double(bytes[$0 + 1]), Double(bytes[$0 + 2])] }
+        let ground = try XCTUnwrap(Dictionary(grouping: pixels, by: { $0 }).max { $0.value.count < $1.value.count }?.key)
+        func distance(_ pixel: [Double]) -> Double { zip(pixel, ground).reduce(0) { $0 + abs($1.0 - $1.1) } }
+        let strokes = pixels.sorted { distance($0) > distance($1) }.prefix(max(8, pixels.count / 200))
+        let words = (0..<3).map { channel in strokes.reduce(0) { $0 + $1[channel] } / Double(strokes.count) }
+        func light(_ color: [Double]) -> Double {
+            let linear = color.map { $0 / 255 <= 0.04045 ? $0 / 255 / 12.92 : pow(($0 / 255 + 0.055) / 1.055, 2.4) }
+            return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+        }
+        let ratio = (max(light(ground), light(words)) + 0.05) / (min(light(ground), light(words)) + 0.05)
+        print("[SeriesMapsViewsTests] words \(words.map { Int($0) }) on \(ground.map { Int($0) }): \(ratio)")
+        return ratio
     }
 
     /// Closes *Dates*: a sheet on an iPhone, by its *Done*, and a popover on an iPad, by a tap beside it. The region beside
@@ -485,8 +568,12 @@ final class SeriesMapsViewsTests: XCTestCase {
         let first = app.datePickers[Self.firstDay].firstMatch
         if isPhone {
             app.buttons.matching(NSPredicate(format: "label == %@", "Done")).allElementsBoundByIndex.last?.tap()
-        } else {
-            XCTAssertTrue(UITestPresentation.tapOutsidePopover(in: app), "Dates has no region beside it to tap.")
+        } else if !UITestPresentation.tapOutsidePopover(in: app) {
+            // Once, right after a calendar had closed over the panel, XCUI listed no region beside it (R14, iPadOS 27.2): then
+            // a touch on the map, up and right of the panel.
+            let panel = first.frame
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: panel.maxX + 300 - app.frame.minX, dy: panel.minY - 120 - app.frame.minY)).tap()
         }
         XCTAssertTrue(waitUntil(timeout: 10) { !first.exists }, "Dates did not close.")
     }

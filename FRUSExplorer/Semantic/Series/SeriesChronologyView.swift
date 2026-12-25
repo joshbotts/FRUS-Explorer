@@ -41,6 +41,7 @@ import SwiftUI
 ///          under the view instead (`showsCard`)
 ///   1.3 — 2026-12-18 (row L147): the strips scroll to the chosen day's decade
 ///   1.4 — 2026-12-25 (row L179): and to the first decade of a range of dates the maps are scoped to
+///   1.5 — 2026-12-25 (R14): the line under the strips answers Increase Contrast (`StatusLineStyle`)
 struct SeriesChronologyView: View {
 
     /// The views' model, which holds the strips.
@@ -133,7 +134,7 @@ struct SeriesChronologyView: View {
             if let chronology = model.chronology {
                 Text(verbatim: SeriesMapsExport.chronologySummary(chronology, isScoped: model.scopeFlags != nil))
                     .font(.caption2)
-                    .foregroundStyle(chronology.placed == 0 ? FRUSTheme.warningText : Color.secondary)
+                    .foregroundStyle(StatusLineStyle(isWarning: chronology.placed == 0))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 4)
@@ -162,6 +163,7 @@ struct SeriesChronologyView: View {
 ///          the scope's documents says so (``labels(_:isScoped:)``)
 ///   1.5 — 2026-12-18 (row L147): the rows are keyed by their decade, which the view scrolls to, and
 ///          ``decade(holding:in:)`` finds the row that holds a day
+///   1.6 — 2026-12-25 (R14, the owner's answer 901): a decade's name is whole in its column at every text size
 struct SeriesChronologyRows: View {
 
     /// The decades' strips.
@@ -258,6 +260,10 @@ struct SeriesChronologyRows: View {
                 Text(verbatim: SeriesMapsExport.decadeName(row.decade))
                     .font(.caption.monospacedDigit().weight(.medium))
                     .foregroundStyle(Self.text)
+                    // Whole in its column at any text size: at the largest it was set a digit to a line, and stood in the
+                    // place of the strip.
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.4)
                     .frame(width: Self.labelColumn, alignment: .trailing)
                     .padding(.bottom, 2)
                 Image(decorative: image, scale: 1)

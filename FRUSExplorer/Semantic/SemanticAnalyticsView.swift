@@ -172,16 +172,31 @@ struct SemanticAnalyticsView: View {
 /// back. The other two headers are a title and a line, and do not collapse: they have no caveat to keep, and nothing
 /// to dismiss that would earn the map its room.
 ///
+/// ## At the largest text sizes, one line on each map
+///
+/// Whole, the introduction left the map no room from the first of the five accessibility sizes, and at the three largest it
+/// was taller than an iPhone's screen. From the second its ✕ stood above the screen, where nothing scrolls, so a reader
+/// there could never put it away; on an iPhone SE that began at XXXL, the largest ordinary size (R14, 2026-12-25). So at the
+/// sizes at which Search's Meaning strip is one line (``SemanticModeStrip/drawsRow(at:onPhone:)``) each header is one too,
+/// whatever ``showsAbout`` holds: the model's warning on *Language*, which stays in view, and the title on the other two. A
+/// touch opens what the header says in a sheet, which scrolls and has *Done*. A Mac has no such text sizes.
+///
 /// Version history:
 ///   1.0 — 2026-12-03 (row L93): initial implementation, from `SemanticAnalyticsView`'s header
 ///   1.1 — 2026-12-23 (row L176): the two editorial lines say what is drawn and give no count, so the header takes no
 ///          index
+///   1.2 — 2026-12-25 (R14, the owner's answer 901): at the largest text sizes each header is one line, which opens the rest in a
+///          sheet
 struct SeriesMapsHeader: View {
-
     /// The map shown.
     let kind: SeriesViewsModel.Kind
 
-    /// Whether *Language*'s header shows whole, or collapsed to its warning.
+    /// The reader's text size. At the largest the header is one line (``isOneLine``).
+    @Environment(\.dynamicTypeSize) private var textSize
+    /// Whether the sheet that says the rest is open, at those sizes.
+    @State private var showsWhole = false
+
+    /// Whether *Language*'s header shows whole, or collapsed to its warning, at the other text sizes.
     ///
     /// Defaults to **shown**, and is remembered: the first thing a reader needs is what this map is measuring, and the
     /// second thing they need is for it to get out of the way. The key is the window's from before L93, so a reader's
@@ -193,48 +208,98 @@ struct SeriesMapsHeader: View {
 
     var body: some View {
         Group {
-            switch kind {
-            case .map:
-                if showsAbout { language } else { collapsedLanguage }
-            case .chronology:
-                editorialHeader(
-                    title: String(localized: "seriesMaps.header.chronology.title",
-                                  defaultValue: "A timeline of the entire series"),
-                    systemImage: "calendar",
-                    source: SeriesMapsExport.chronologySource)
-            case .crossReferences:
-                editorialHeader(
-                    title: String(localized: "seriesMaps.header.graph.title",
-                                  defaultValue: "The entire series’ cross-references"),
-                    systemImage: "point.3.connected.trianglepath.dotted",
-                    source: SeriesMapsExport.graphSource)
+            if isOneLine {
+                line
+            } else if kind != .map {
+                editorialHeader
+            } else if showsAbout {
+                language
+            } else {
+                collapsedLanguage { showsAbout = true }
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(Self.identifierPrefix + kind.rawValue)
+        #if os(iOS)
+        .sheet(isPresented: $showsWhole) { whole }
+        #endif
     }
 
-    /// *Language*'s one line that survives dismissal, and the way back to the rest.
-    private var collapsedLanguage: some View {
-        Button {
-            showsAbout = true
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                Text(String(localized: "semanticAnalytics.about.collapsed",
-                            defaultValue: "Experimental — a model’s reading of the language"))
-                Spacer(minLength: 8)
-                Image(systemName: "info.circle")
-            }
-            .font(.caption)
-            .foregroundStyle(FRUSTheme.warningText)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
+    /// Whether each map's header is its one line, at the text sizes at which Search's Meaning strip is one.
+    private var isOneLine: Bool {
+        #if os(iOS)
+        SemanticModeStrip.drawsRow(at: textSize, onPhone: UIDevice.current.userInterfaceIdiom == .phone)
+        #else
+        false
+        #endif
+    }
+
+    /// The map's title.
+    private var title: String {
+        switch kind {
+        case .map:
+            String(localized: "seriesMaps.header.language.title", defaultValue: "A model’s reading of the series")
+        case .chronology:
+            String(localized: "seriesMaps.header.chronology.title", defaultValue: "A timeline of the entire series")
+        case .crossReferences:
+            String(localized: "seriesMaps.header.graph.title", defaultValue: "The entire series’ cross-references")
         }
-        .buttonStyle(.plain)
-        .background(.bar)
+    }
+
+    /// The symbol before the title.
+    private var systemImage: String {
+        switch kind {
+        case .map: SemanticGlyph.feature
+        case .chronology: "calendar"
+        case .crossReferences: "point.3.connected.trianglepath.dotted"
+        }
+    }
+
+    // MARK: At the largest text sizes
+
+    /// The header's one line, and the way to the rest: *Language*'s warning, or the title of the other two.
+    @ViewBuilder
+    private var line: some View {
+        if kind == .map {
+            collapsedLanguage { showsWhole = true }
+        } else {
+            HeaderLine(words: title, systemImage: systemImage) { showsWhole = true }
+                .font(.headline)
+        }
+    }
+
+    #if os(iOS)
+    /// What the header says, whole, in a sheet that scrolls.
+    private var whole: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Label(title, systemImage: systemImage).font(.headline)
+                    if kind == .map { languageSource; languageWarning } else { editorialSource }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+            }
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "common.done", defaultValue: "Done")) { showsWhole = false }
+                }
+            }
+        }
+    }
+    #endif
+
+    // MARK: *Language*
+
+    /// *Language*'s one line that survives dismissal, and the way back to the rest.
+    ///
+    /// - Parameter restore: Shows the rest.
+    private func collapsedLanguage(restore: @escaping () -> Void) -> some View {
+        HeaderLine(words: String(localized: "semanticAnalytics.about.collapsed",
+                                 defaultValue: "Experimental — a model’s reading of the language"),
+                   systemImage: "exclamationmark.triangle.fill", open: restore)
+        .font(.caption)
+        .foregroundStyle(FRUSTheme.warningText)
         .accessibilityLabel(String(localized: "seriesMaps.header.language.restore",
                                    defaultValue: "Experimental. Show what this map measures"))
     }
@@ -243,10 +308,7 @@ struct SeriesMapsHeader: View {
     private var language: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
-                Label(
-                    String(localized: "seriesMaps.header.language.title",
-                           defaultValue: "A model’s reading of the series"),
-                    systemImage: SemanticGlyph.feature)
+                Label(title, systemImage: systemImage)
                     .font(.headline)
                 Spacer(minLength: 12)
                 Button {
@@ -258,31 +320,8 @@ struct SeriesMapsHeader: View {
                 .accessibilityLabel(String(localized: "semanticAnalytics.about.dismiss",
                                            defaultValue: "Hide this explanation"))
             }
-            // **"Not by … dates" was true of the map and false of a slice.** Picking two poles makes up and down each
-            // document's own date (its volume's middle year until row L179) — the map's own caveat says so, in smaller
-            // type below the map — so the line states the rule for the base map and names the one thing a slice changes,
-            // true in both modes without reading the model's state from up here. L93 dropped "not by citations or
-            // archival provenance", which the window's other two maps are drawn by.
-            Text(String(
-                localized: "seriesMaps.header.language.source",
-                defaultValue: """
-                    Every document placed by an AI model’s measurement of its meaning. Regions are named by the \
-                    vocabulary that distinguishes them. Select a document to open it, draw a lasso to keep a set, \
-                    or pick two poles to see the series along an axis you set.
-                    """))
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Label {
-                Text(String(
-                    localized: "seriesMaps.header.language.experimental",
-                    defaultValue: "Experimental: a model’s reading, not an editorial fact; editorial annotations sufficient to corroborate similarity measurements absent before 1900."))
-            } icon: {
-                Image(systemName: "exclamationmark.triangle.fill")
-            }
-            .font(.caption)
-            .foregroundStyle(FRUSTheme.warningText)
-            .fixedSize(horizontal: false, vertical: true)
+            languageSource
+            languageWarning
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
@@ -290,20 +329,95 @@ struct SeriesMapsHeader: View {
         .background(.bar)
     }
 
+    /// The line saying what *Language* is drawn from.
+    private var languageSource: some View {
+        // **"Not by … dates" was true of the map and false of a slice.** Picking two poles makes up and down each
+        // document's own date (its volume's middle year until row L179) — the map's own caveat says so, in smaller
+        // type below the map — so the line states the rule for the base map and names the one thing a slice changes,
+        // true in both modes without reading the model's state from up here. L93 dropped "not by citations or
+        // archival provenance", which the window's other two maps are drawn by.
+        Text(String(
+            localized: "seriesMaps.header.language.source",
+            defaultValue: """
+                Every document placed by an AI model’s measurement of its meaning. Regions are named by the \
+                vocabulary that distinguishes them. Select a document to open it, draw a lasso to keep a set, \
+                or pick two poles to see the series along an axis you set.
+                """))
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The model's warning.
+    private var languageWarning: some View {
+        Label {
+            Text(String(
+                localized: "seriesMaps.header.language.experimental",
+                defaultValue: "Experimental: a model’s reading, not an editorial fact; editorial annotations sufficient to corroborate similarity measurements absent before 1900."))
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill")
+        }
+        .font(.caption)
+        .foregroundStyle(FRUSTheme.warningText)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // MARK: The other two
+
     /// The chronology's or the cross-references' header: its title, and the line saying what the editors printed that
     /// it draws.
-    private func editorialHeader(title: String, systemImage: String, source: String) -> some View {
+    private var editorialHeader: some View {
         VStack(alignment: .leading, spacing: 6) {
             Label(title, systemImage: systemImage)
                 .font(.headline)
-            Text(verbatim: source)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            editorialSource
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.bar)
+    }
+
+    /// What the editors printed that the chronology or the cross-references draw.
+    private var editorialSource: some View {
+        Text(verbatim: kind == .chronology ? SeriesMapsExport.chronologySource : SeriesMapsExport.graphSource)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// A header's one line: a symbol, the words, and the ⓘ that says there's more.
+///
+/// At an accessibility text size the words take two lines at most, and are smaller where two don't hold them. The symbols are
+/// small ones there: at the largest size they took a third of the row, and the words lost their end.
+private struct HeaderLine: View {
+    /// The words.
+    let words: String
+    /// The symbol before them.
+    let systemImage: String
+    /// Shows the rest.
+    let open: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 6) {
+                Image(systemName: systemImage).accessibilityHidden(true)
+                Text(verbatim: words)
+                    .lineLimit(textSize.isAccessibilitySize ? 2 : nil)
+                    .minimumScaleFactor(textSize.isAccessibilitySize ? 0.45 : 1)
+                Spacer(minLength: 8)
+                Image(systemName: "info.circle").accessibilityHidden(true)
+            }
+            .imageScale(textSize.isAccessibilitySize ? .small : .medium)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
         .background(.bar)
     }
 }

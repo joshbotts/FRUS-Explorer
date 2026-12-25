@@ -1312,9 +1312,9 @@ a reader who skips a version still hears what it brought.
 - **`version`** is the version being released, `MARKETING_VERSION` after step 18.
 - **`chapters`** are the chapters' titles as the volume prints them, each chapter's `<head>`, in the
   volume's order. A chapter's documents restored or added in part are named by their chapter too.
-- **1.1.1's file already holds a note of the app's own,** the Person filter's (the owner's answer
-  613): `{"id": "1.1.1-person-filter", "version": "1.1.1", "kind": "feature", "feature":
-  "personFilter"}`. Leave it where it is. Within a version the notice shows the Office's notes first,
+- **The file already holds 1.1.1's note, one of the app's own,** on the longer lists (the owner's answers
+  899 and 900): `{"id": "1.1.1-longer-lists", "version": "1.1.1", "kind": "feature", "feature":
+  "longerLists"}`. Leave it where it is. Within a version the notice shows the Office's notes first,
   wherever they sit in the file, and a feature's once those are dismissed or taken. A note of another
   feature needs the app to know it first: a case in `WhatsNewFeature`, its sentence in `WhatsNewCopy`
   with an EditableContent block, and its way in `WhatsNewOffer`.
@@ -1323,8 +1323,9 @@ a reader who skips a version still hears what it brought.
   1981–1988, vol. XVI." Then, on a device whose copy of the volume isn't the catalogue's file, "Update
   the volume to read the chapter." with *Update*; where the volume isn't on the device, "Download the
   volume to read the chapter." with *View Volume*; and where the copy already is the catalogue's file,
-  "Your copy already has the chapter." with *View Volume*. After it, under the same title, "Search’s
-  Person filter now finds each person in every volume that names them." with *Open Search*.
+  "Your copy already has the chapter." with *View Volume*. After it, on a device that isn't done with
+  1.1.1's note, "New in FRUS Explorer 1.1.1" and "A search now lists up to 15,000 results, and a working
+  corpus can hold them all." with *Open Search*.
 - **The reader's *Not in Your Copy*** comes from A8's `semantic-vectors-index.json`, the app's only list
   of what each catalogue file holds: a document opened from a copy that lacks it, or holds only the
   Office's placeholder for it, offers *Update Volume* where that index lists it. A version shipped
