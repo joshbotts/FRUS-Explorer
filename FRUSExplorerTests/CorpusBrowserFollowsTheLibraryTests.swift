@@ -2317,7 +2317,7 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
                                         CorpusVolumePage(volumeId: volumeId,
                                                          listed: allEntries.first(where: { $0.volumeId == volumeId }),
                                                          path: $detailPath,
-                                                         onChooseTag: narrow(_:by:))
+                                                         onChooseTag: narrow(to:by:))
             """), "the page of a volume the catalogue has let go is drawn from the catalogue, and goes blank")
         #expect(window.contains("listed ?? last.flatMap { $0.volumeId == volumeId ? $0 : nil }"))
         #expect(window.contains("""

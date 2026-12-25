@@ -2749,6 +2749,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L175 | — | The Archives screens' text, in the app's voice, and the faults found on the way | Its words, screen by screen (answers 794, 806 to 809, 816 to 821, 842, 853, 855 and 856) | L167, L169, L171, L173 and L174, for the change |
 | L176 | — | The analytics screens' text, in the app's voice, and the counts it had wrong | Its words, in six papers (answers 793, 831, 834 and 836 to 839), and what the build found (answers 861, 865 and 866) | L169, L171, L172, L174 and L175, for the change |
 | L178 | — | A search lists 15,000 results on every device, and a working corpus holds as many documents | How many (answers 756, 851, 859, 862 and 863), and the words and the way a long list loads (864) | L170, which lands its first piece; L176, for the change |
+| L180 | — | The Mac lists a volume's tags, and a click on one narrows its subseries to the volumes that share it | That it's built (answers 762 and 892), how it looks and works, and two changes on iPhone and iPad | R14's second part |
 | **Beside the waves** | | | | |
 | L142 | #2091, #2193, #2247, #2248, #2251, #2252, #2253, #2266 | The UI tests and their runbook, and the harvest tool's check | — | Before R14 |
 | L154 | — | C ends a stall in minutes and keeps its evidence | How C handles the next stall (answers 661 to 663) | — |
@@ -5740,7 +5741,7 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 - **The series' cross-reference graph names a document by the name historians use, where it has one** (760). Every other label stays as decision 370 has it.
   - **The owner approves the full list of names first:** the ten in `tools/series-maps/maps_graph.py`'s `HUBS`, and a few more such as NSC 68 (`frus1950v01` d85).
   - One table in the kit serves the app and the pictures, and a test checks each name against its document's heading. The export gives the name and the volume both.
-- **The Mac's volume page lists the volume's tags in a folded block, and a click narrows its subseries to the volumes that share it** (762), as iPhone and iPad do. The rule is shared, not copied from `BrowserViewModel`. A way to clear the filter isn't optional.
+- **The Mac's volume page lists the volume's tags in a folded block, and a click narrows its subseries to the volumes that share it** (762), as iPhone and iPad do. **Built in 1.1.1, as row L180** (the owner's answer 892).
 - **A collection can number its own documents 1, 2, 3 in an export** (764), by a setting that's off until someone turns it on. After L167 and L168. It changes decision 164's item 3.
   - **The owner approves the number's look first.** Nobody should mistake it for the volume's own number.
   - It stores one new setting, so **the owner deploys an iCloud schema change.** It also changes both editors, `.fruscollection`, the research export, templates and *Duplicate*.

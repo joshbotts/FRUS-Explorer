@@ -388,7 +388,7 @@ struct CorpusBrowserWindowView: View {
                             CorpusVolumePage(volumeId: volumeId,
                                              listed: allEntries.first(where: { $0.volumeId == volumeId }),
                                              path: $detailPath,
-                                             onChooseTag: narrow(_:by:))
+                                             onChooseTag: narrow(to:by:))
                         case .section(let volumeId, let section):
                             CorpusSectionDocumentView(volumeId: volumeId, opened: section, path: $detailPath)
                         case .axisList(let spec):
@@ -728,11 +728,11 @@ struct CorpusBrowserWindowView: View {
     /// Narrows a volume's subseries by one of the volume's tags, and shows it over the volume's page, so that Back returns
     /// there. iPhone and iPad's `BrowserViewModel.activateTagFilter` pops to the subseries where the reader came by it;
     /// here that would take Back's volume away.
-    private func narrow(_ subseries: String, by slug: String) {
-        tagFilters.choose(slug, in: subseries)
-        detailPath.append(.subseriesVolumes(subseries))
+    private func narrow(to volume: VolumeManifestEntry, by slug: String) {
+        tagFilters.choose(slug, on: volume)
+        detailPath.append(.subseriesVolumes(volume.subseries))
         #if DEBUG
-        print("[CorpusBrowserWindowView] Tag \(slug) narrows \(subseries)")
+        print("[CorpusBrowserWindowView] Tag \(slug) of \(volume.volumeId) narrows \(volume.subseries)")
         #endif
     }
 
@@ -1435,8 +1435,8 @@ private struct CorpusVolumePage: View {
     let listed: VolumeManifestEntry?
     /// The window's detail-column path; opening a section pushes onto it.
     @Binding var path: [CorpusNavValue]
-    /// Narrows a subseries by a tag of the volume's, and shows it (L180).
-    let onChooseTag: (_ subseries: String, _ slug: String) -> Void
+    /// Shows the volume's subseries narrowed by one of the volume's tags (L180).
+    let onChooseTag: (_ volume: VolumeManifestEntry, _ slug: String) -> Void
     /// The last entry the catalogue gave, for the volume it was given for: the window can put another volume in the
     /// page's place.
     @State private var last: VolumeManifestEntry? = nil
@@ -1449,7 +1449,7 @@ private struct CorpusVolumePage: View {
     var body: some View {
         Group {
             if let volume {
-                CorpusVolumeDetailView(volume: volume, path: $path, onChooseTag: { onChooseTag(volume.subseries, $0) })
+                CorpusVolumeDetailView(volume: volume, path: $path, onChooseTag: { onChooseTag(volume, $0) })
             }
         }
         .onChange(of: listed, initial: true) { _, entry in

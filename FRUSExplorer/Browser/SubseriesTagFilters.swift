@@ -46,6 +46,19 @@ public struct SubseriesTagFilters: Equatable, Sendable {
         chosen[subseries, default: []].insert(slug)
     }
 
+    /// Narrows a volume's subseries by one of the volume's own tags, as a click on it on the volume's page does.
+    ///
+    /// Of the tags chosen there before, only the ones the volume has too stay beside it, so that the list always holds the
+    /// volume. With *Cuba* chosen from another volume, *Laos* on 1961–63's Volume I, which isn't tagged *Cuba*, otherwise
+    /// listed ten volumes and not Volume I (the hidden copy's walk, 2026-12-25).
+    ///
+    /// - Parameters:
+    ///   - slug: The tag.
+    ///   - volume: The volume whose page it was chosen on.
+    public mutating func choose(_ slug: String, on volume: VolumeManifestEntry) {
+        chosen[volume.subseries] = (chosen[volume.subseries] ?? []).intersection(volume.tags).union([slug])
+    }
+
     /// Takes one tag off `subseries`.
     ///
     /// - Parameters:

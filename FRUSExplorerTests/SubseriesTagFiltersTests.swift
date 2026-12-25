@@ -111,6 +111,27 @@ struct SubseriesTagFiltersTests {
         #expect(listed(filters).count == 4)
     }
 
+    /// A click on a volume's tag promises the volumes that share it, so the volume itself is always among them, whatever was
+    /// chosen before, from another volume's page or the picker.
+    @Test("A tag clicked on a volume's page keeps only the earlier tags the volume has, so the volume is always listed")
+    func aClickedTagListsItsVolume() {
+        let soviet = volumes[1], vietnam = volumes[3]
+        var filters = SubseriesTagFilters()
+        filters.choose("cuba", on: soviet)
+        #expect(listed(filters) == ["frus1961-63v10", "frus1961-63v05"])
+        filters.choose("berlin", on: soviet)
+        #expect(filters["1961-63"] == ["cuba", "berlin"], "a second tag of the same volume narrows the list further")
+        #expect(listed(filters) == ["frus1961-63v05"])
+
+        filters.choose("vietnam", on: vietnam)
+        #expect(filters["1961-63"] == ["vietnam"], "the volume has neither Cuba nor Berlin, and they would leave it out")
+        #expect(listed(filters) == ["frus1961-63v01"])
+
+        filters.choose("cuba", on: volumes[4])
+        #expect(filters["1961-63"] == ["vietnam"], "a volume of another subseries leaves this one's tags alone")
+        #expect(filters["1964-68"] == ["cuba"])
+    }
+
     @Test("Each subseries keeps its own tags")
     func eachSubseriesKeepsItsOwn() {
         var filters = SubseriesTagFilters()
@@ -263,6 +284,6 @@ struct VolumeColumnRoomTests {
     @Test("In a tall window the share is past the blocks' own cap, which then decides")
     func aTallWindow() {
         #expect(cap(room: 900 - 37 - 3 * row - caption, chips: 2, annotationsOpen: true) > 160)
-        #expect(cap(room: 1_100 - 37 - 3 * row - caption, chips: 2, annotationsOpen: true) > 180)
+        #expect(cap(room: 1_100 - 37 - 3 * row - caption, chips: 2, annotationsOpen: true) > 192)
     }
 }
