@@ -3639,7 +3639,9 @@ struct SemanticMapSpikeView: View {
             .coordinateSpace(.named(Self.scopeRowSpace))
             // From the row, and not from the button (`showsDates`).
             .popover(isPresented: $showsDates, attachmentAnchor: .rect(.rect(datesButtonFrame)), arrowEdge: .top) {
-                SemanticMapDatesPicker(range: scopeDateRange, line: dateRangeScopeSentence, isSheet: isCompactWidth,
+                SemanticMapDatesPicker(range: scopeDateRange, line: dateRangeScopeSentence,
+                                       leavesSomeOut: (model.scope?.leftOutDocumentCount ?? 0) > 0,
+                                       isSheet: isCompactWidth,
                                        choose: { applyDates($0) }, clear: { applyScope(nil, label: nil) })
             }
             if scopeRecord != nil {
@@ -4921,6 +4923,8 @@ struct SemanticMapDatesPicker: View {
     let range: SemanticMapDateRange?
     /// The range's own line (`SemanticMapColouring.scopeSummary(range:mask:locale:)`), or `nil` with no range.
     let line: String?
+    /// Whether the range leaves out documents dated to spans that run past it, which the line counts.
+    let leavesSomeOut: Bool
     /// Whether it is a sheet over the map, which then has a title and a button that closes it.
     let isSheet: Bool
     /// Scopes the maps to a range.
@@ -4950,10 +4954,11 @@ struct SemanticMapDatesPicker: View {
     static let clearIdentifier = "semanticMap.dates.clear"
 
     /// Creates the pickers over a range, or over the days a reader starts from.
-    init(range: SemanticMapDateRange?, line: String?, isSheet: Bool,
+    init(range: SemanticMapDateRange?, line: String?, leavesSomeOut: Bool, isSheet: Bool,
          choose: @escaping (SemanticMapDateRange) -> Void, clear: @escaping () -> Void) {
         self.range = range
         self.line = line
+        self.leavesSomeOut = leavesSomeOut
         self.isSheet = isSheet
         self.choose = choose
         self.clear = clear
@@ -4994,9 +4999,7 @@ struct SemanticMapDatesPicker: View {
             }
             if let seriesDays {
                 pickers(over: Self.date(seriesDays.lowerBound)...Self.date(seriesDays.upperBound))
-                Text(verbatim: line ?? String(
-                    localized: "semanticMap.dates.rule",
-                    defaultValue: "The three maps will color only the documents dated from the first day to the last. One dated to a span is in scope when its whole span falls inside those days."))
+                Text(verbatim: Self.words(line: line, leavesSomeOut: leavesSomeOut))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -5039,6 +5042,27 @@ struct SemanticMapDatesPicker: View {
         .onChange(of: range) { _, range in
             if let range { show(range) }
         }
+    }
+
+    /// What stands under the pickers: before a choice, what the days will do; after it, the range's own line. Either ends on
+    /// why a short range leaves so many out, where it does. Of the 8,468 editorial notes on the map, 8,226 carry the dates
+    /// of their whole volume, and they are all but a handful of what a week leaves out: October 16 to 28, 1962, holds 304
+    /// documents and leaves out 694, every one of them such a note (measured on the shipped dates, 2026-12-25).
+    ///
+    /// - Parameters:
+    ///   - line: The range's line, or `nil` with no range.
+    ///   - leavesSomeOut: Whether the line counts documents left out.
+    /// - Returns: The sentences, one after another.
+    nonisolated static func words(line: String?, leavesSomeOut: Bool) -> String {
+        let notes = String(localized: "semanticMap.dates.notes",
+                           defaultValue: "Most editorial notes carry the dates of their whole volume, so a short range leaves them out.")
+        guard let line else {
+            return String(
+                localized: "semanticMap.dates.rule",
+                defaultValue: "The three maps will color only the documents dated from the first day to the last. A document dated to a span is colored only when its whole span falls inside those days.")
+                + " " + notes
+        }
+        return leavesSomeOut ? line + " " + notes : line
     }
 
     /// The two pickers, each over the series' days.

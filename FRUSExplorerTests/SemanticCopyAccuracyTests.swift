@@ -56,6 +56,20 @@ struct SemanticCopyAccuracyTests {
         #expect(!byDate.contains("bit") && !byVolume.contains("bit"))
     }
 
+    // MARK: - What stands under the two pickers of Dates (row L179)
+
+    /// The rule before a choice and the range's own line after it, and, where a range leaves documents out, why there are so
+    /// many: a two-week range left out 694 and held 304.
+    @Test("Under the pickers of Dates: the rule, then the range's line, each with why a short range leaves editorial notes out")
+    func datesPickerWords() {
+        let notes = "Most editorial notes carry the dates of their whole volume, so a short range leaves them out."
+        #expect(SemanticMapDatesPicker.words(line: nil, leavesSomeOut: false)
+            == "The three maps will color only the documents dated from the first day to the last. A document dated to a span is "
+            + "colored only when its whole span falls inside those days. " + notes)
+        #expect(SemanticMapDatesPicker.words(line: "The line.", leavesSomeOut: true) == "The line. " + notes)
+        #expect(SemanticMapDatesPicker.words(line: "The line.", leavesSomeOut: false) == "The line.")
+    }
+
     // MARK: - No hand-written widths anywhere in user-facing copy
 
     @Test("No localized string hardcodes a bit or dimension width")
