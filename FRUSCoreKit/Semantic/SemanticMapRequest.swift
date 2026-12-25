@@ -49,6 +49,7 @@ import Foundation
 ///         encodings
 ///   1.5 — 2026-12-05: row L100 — the comment says the app's other analytics request types are `Codable` too, to key an
 ///         iPad window, where it said none was (L102's finding)
+///   1.6 — 2026-12-25: row L179 (the owner's answer 757) — ``dateRange``, the days the map is scoped to, in both encodings
 public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
 
     /// The volumes the map is scoped to, or `nil` for the whole series, or for a map scoped to one of the reader's own
@@ -126,6 +127,16 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
     /// L97, which decodes with `nil`.
     public var administrationID: String?
 
+    /// The range of dates the map is scoped to (row L179, the owner's answer 757), or `nil` for any other scope.
+    ///
+    /// **Beside ``volumeIDs``, for a build before L179**, as a term travels beside its volumes: such a build knows no
+    /// document's date and does not read this field, so with nothing else to go by it would draw the whole series under the
+    /// range's name. The request therefore carries the volumes that hold a document of the range, and in ``scopeLabel`` a
+    /// name that says that is what they are (``SemanticMapDateRange/volumesName(locale:)``); a build that reads this field
+    /// goes by it, and names the range itself. Part of the window's identity, and absent from every payload written before
+    /// L179, which decodes with `nil`.
+    public var dateRange: SemanticMapDateRange?
+
     /// Creates a request.
     /// - Parameters:
     ///   - volumeIDs: Scope, or `nil` for the whole series.
@@ -133,11 +144,13 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
     ///   - lensRawValue: The colour lens's raw value.
     ///   - scopeRecord: One of the reader's own sets the map is scoped to (L77), or `nil`.
     ///   - administrationID: The president whose term the map is scoped to (L97), or `nil`.
+    ///   - dateRange: The range of dates the map is scoped to (L179), or `nil`.
     public init(volumeIDs: [String]?, scopeLabel: String?, lensRawValue: String,
                 focusDocumentKey: String? = nil,
                 focusClusterID: Int? = nil, focusClusterDigest: String? = nil,
                 axisNegativeVolumeID: String? = nil, axisPositiveVolumeID: String? = nil,
-                scopeRecord: SemanticMapScopeRecord? = nil, administrationID: String? = nil) {
+                scopeRecord: SemanticMapScopeRecord? = nil, administrationID: String? = nil,
+                dateRange: SemanticMapDateRange? = nil) {
         self.volumeIDs = volumeIDs
         self.scopeLabel = scopeLabel
         self.lensRawValue = lensRawValue
@@ -148,6 +161,7 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
         self.axisPositiveVolumeID = axisPositiveVolumeID
         self.scopeRecord = scopeRecord
         self.administrationID = administrationID
+        self.dateRange = dateRange
     }
 
     /// The unscoped whole-series map at the default lens — what the Browse menu's Semantic
@@ -177,6 +191,8 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
         static let scopeRecordKind = "scopeRecordKind"
         static let scopeRecordID = "scopeRecordId"
         static let administration = "administration"
+        static let rangeFirstDay = "rangeFirstDay"
+        static let rangeLastDay = "rangeLastDay"
     }
 
     /// The payload to hand to `NSUserActivity.userInfo`.
@@ -184,7 +200,8 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
     /// Plist-safe types only — `[String]` and `String`. A `nil` scope is expressed by omitting the
     /// key rather than by encoding `NSNull`, because the receiver reads with `as?` and an absent
     /// key and a null both have to mean "whole series" anyway. A set's record travels as two
-    /// strings, its kind and its id, both or neither; a president's term as the administration's id (L97).
+    /// strings, its kind and its id, both or neither; a president's term as the administration's id (L97); a range of dates
+    /// as its two days' numbers, both or neither (L179).
     public var userInfo: [String: Any] {
         var info: [String: Any] = [Key.lens: lensRawValue]
         if let volumeIDs { info[Key.volumeIDs] = volumeIDs }
@@ -199,6 +216,10 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
             info[Key.scopeRecordID] = scopeRecord.id.uuidString
         }
         if let administrationID { info[Key.administration] = administrationID }
+        if let dateRange {
+            info[Key.rangeFirstDay] = Int(dateRange.firstDay)
+            info[Key.rangeLastDay] = Int(dateRange.lastDay)
+        }
         return info
     }
 
@@ -219,6 +240,11 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
            let id = (userInfo?[Key.scopeRecordID] as? String).flatMap(UUID.init(uuidString:)) {
             record = SemanticMapScopeRecord(kindRawValue: kind, id: id)
         }
+        var range: SemanticMapDateRange?
+        if let first = (userInfo?[Key.rangeFirstDay] as? Int).flatMap(Int32.init(exactly:)),
+           let last = (userInfo?[Key.rangeLastDay] as? Int).flatMap(Int32.init(exactly:)) {
+            range = SemanticMapDateRange(first, last)
+        }
         return SemanticMapRequest(
             volumeIDs: userInfo?[Key.volumeIDs] as? [String],
             scopeLabel: userInfo?[Key.scopeLabel] as? String,
@@ -226,7 +252,8 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
             axisNegativeVolumeID: userInfo?[Key.axisNegative] as? String,
             axisPositiveVolumeID: userInfo?[Key.axisPositive] as? String,
             scopeRecord: record,
-            administrationID: userInfo?[Key.administration] as? String)
+            administrationID: userInfo?[Key.administration] as? String,
+            dateRange: range)
     }
 }
 

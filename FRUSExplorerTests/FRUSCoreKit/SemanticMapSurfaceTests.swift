@@ -109,6 +109,8 @@ private final class NotificationlessMTKView: MTKView {
 ///   2.3 — 2026-12-22: row L166 of the plan of record from 2026-12-12 (#2320) — `bundledMapLoads` loads the map again
 ///         keeping the one the loader holds, where it emptied the loader under the suites beside it, and tells the new
 ///         load's map from the held one by its address
+///   2.4 — 2026-12-25: row L179 (the owner's answer 757) — a range of dates through the model: its mask on the renderer and the
+///         graph, its markers, a lasso under it, and the camera, which it leaves (`aRangeOfDatesScopesTheMaps`)
 @Suite("Semantic map surface", .serialized)
 struct SemanticMapSurfaceTests {
 
@@ -1500,6 +1502,64 @@ struct SemanticMapSurfaceTests {
         #expect(map.documentCount > SemanticMapMarkers.documentLimit)
     }
 
+    /// Row L179 (the owner's answer 757): everything on the three maps that reads the scope, under October 16 to 28, 1962,
+    /// and then under one day of it, whose 27 documents are few enough to be marked.
+    @MainActor
+    @Test("A range of dates scopes the map and the graph, marks a day's documents, and moves no camera",
+          .enabled(if: semanticMapHasMetal))
+    func aRangeOfDatesScopesTheMaps() async throws {
+        await BundledSeriesMaps.prepare()
+        let dates = try #require(BundledSeriesMaps.maps).dates
+        let day = { (month: Int, day: Int) in SeriesMapArtifacts.day(year: 1962, month: month, day: day) }
+        let crisis = SemanticMapDateRange(day(10, 16), day(10, 28))
+        let model = SemanticMapModel()
+        // Asked for before the map loads, it is applied when it does, as any scope is.
+        model.setScope(dates: crisis)
+        #expect(model.scope == nil && model.hasUnappliedScope)
+        await model.prepare(lens: .cluster, eraForVolume: { _ in .coldWar }, isDownloaded: { _ in false })
+        let renderer = try #require(model.renderer)
+        #expect(model.scope?.documentCount == 304 && model.scope?.leftOutDocumentCount == 694 && !model.hasUnappliedScope)
+        #expect(renderer.isScoped && model.markedDocumentCount == 0, "304 documents are too many to mark")
+        // The regions' names, table and VoiceOver's list are counted in the range.
+        #expect(!model.listedClusters.isEmpty)
+        for region in model.listedClusters {
+            #expect(region.eraCounts == ["\(CoverageEra.coldWar.rawValue)": region.documentCount])
+        }
+        #expect(model.listedClusters.reduce(0) { $0 + $1.documentCount } <= 304)
+
+        // A camera the reader has moved stays where it is, from one day to the next.
+        model.zoom(by: 3)
+        let camera = model.camera
+        model.setScope(dates: SemanticMapDateRange(day(10, 22), day(10, 22)))
+        #expect(model.camera == camera && !model.owesScopeFrame)
+        let scope = try #require(model.scope)
+        #expect(scope.documentCount == 27 && model.markedDocumentCount == 27 && renderer.markerRows.count == 27)
+        #expect(renderer.markerRows.allSatisfy { dates.range(at: Int($0))?.first == day(10, 22) })
+
+        // A lasso around the whole map keeps the day's documents and no others.
+        model.frameAll()
+        let size = CGSize(width: 900, height: 900)
+        for corner in [CGPoint(x: 1, y: 1), CGPoint(x: 899, y: 1), CGPoint(x: 899, y: 899), CGPoint(x: 1, y: 899)] {
+            model.extendLasso(to: corner)
+        }
+        model.finishLasso(size: size)
+        #expect(model.lassoResult?.total == 27)
+
+        // The graph takes the same rows, and the timeline the same days.
+        let graph = SeriesViewsModel()
+        await graph.prepare()
+        graph.update(colours: [], lens: .cluster, scope: scope.flags)
+        #expect(graph.markedDocumentCount == 27 && graph.graphRenderer?.markerRows == renderer.markerRows)
+
+        // A day with nothing dated to it is a scope of none, and never the whole series.
+        let empty = SeriesMapArtifacts.day(year: 1903, month: 1, day: 4)
+        model.setScope(dates: SemanticMapDateRange(empty, empty))
+        #expect(model.scope?.documentCount == 0 && renderer.isScoped && model.markedDocumentCount == 0)
+        // And a choice of volumes leaves the range.
+        model.setScope(volumeIDs: nil)
+        #expect(model.scope == nil && !renderer.isScoped)
+    }
+
     /// The pole twin of the scope deferral above (W-2). Before it, `setPole` during the load
     /// HALF-applied: the missing-centroid branch rolled the pole back and posted
     /// `semanticMap.axis.noSummary` — a confident diagnosis of the wrong cause — so a Handoff
@@ -1514,6 +1574,8 @@ struct SemanticMapSurfaceTests {
         let positive = try #require(index.volumes.last?.volumeID)
         try #require(negative != positive)
 
+        // L179: the dates a slice stands on, read, so that the axis is laid out as soon as the map can place it.
+        await BundledSeriesMaps.prepare()
         let model = SemanticMapModel()
         model.setPole(volumeID: negative, isPositive: false, yearForVolume: { _ in 1900 })
         model.setPole(volumeID: positive, isPositive: true, yearForVolume: { _ in 1950 })

@@ -59,6 +59,8 @@ private let revealTestsHaveMetal = MTLCreateSystemDefaultDevice() != nil
 ///          on the unchanged code, where they failed; the list's row on the plane, as before; and, by the
 ///          owner's answers of 2026-11-27, a selection that follows a re-layout and a region focus that
 ///          returns a slice to the plane, which failed there too
+///   1.3 — 2026-12-25: row L179 — a slice waits for the documents' dates, is laid out by them, and says the volumes'
+///          years where they are refused; a later choice while it waits takes its place
 @Suite("Revealing a document on the map")
 struct SemanticMapRevealTests {
 
@@ -358,11 +360,17 @@ struct SemanticMapRevealTests {
                 .deletingLastPathComponent()
                 .appending(path: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift"),
             encoding: .utf8)
-        let start = try #require(source.range(of: "private func applyContinuedRequestIfNeeded()"))
-        // The method ends at the first line that is exactly four-space-indented `}`.
-        let rest = source[start.upperBound...]
-        let end = try #require(rest.range(of: "\n    }"))
-        let body = String(rest[..<end.lowerBound])
+        // Since row L179 the continuation is applied by a method of its own, which a request that names dates reaches once
+        // the dates are read; the one that waits records nothing.
+        func body(of declaration: String) throws -> String {
+            let start = try #require(source.range(of: declaration), "\(declaration) is gone")
+            // The method ends at the first line that is exactly four-space-indented `}`.
+            let rest = source[start.upperBound...]
+            return String(rest[..<(try #require(rest.range(of: "\n    }"))).lowerBound])
+        }
+        #expect(!(try body(of: "private func applyContinuedRequestIfNeeded()")).contains("appliedContinuation = "),
+                "a continuation still waiting for the dates was banked as applied, so nothing would apply it")
+        let body = try body(of: "private func apply(_ continued: SemanticMapRequest)")
 
         let assign = try #require(body.range(of: "appliedContinuation = continued"), """
             The method no longer records the applied continuation at all, so every re-render \
@@ -544,6 +552,8 @@ struct SemanticMapRevealTests {
     private func slicedModel() async throws
         -> (model: SemanticMapModel, index: SemanticVectorIndex, plane: [SIMD2<Int16>]) {
         let (model, index) = try await loadedModel()
+        // L179: a slice stands each document at its own date, and waits for the dates to be read.
+        await BundledSeriesMaps.prepare()
         let plane = model.positions
         let years = try Self.coverageYears()
         let negative = try #require(index.volumes.first?.volumeID)
@@ -553,6 +563,99 @@ struct SemanticMapRevealTests {
         try #require(model.slice != nil, "no slice was drawn: \(model.axisNotice ?? "no notice")")
         try #require(model.positions != plane, "the slice left every row where the plane had it")
         return (model, index, plane)
+    }
+
+    /// The two poles of the slices below, a volume's middle years for the fallback, and a model whose slice reads its dates
+    /// from `sliceDates`.
+    @MainActor
+    private func model(readingDatesFrom sliceDates: SemanticMapModel.SliceDates) async throws
+        -> (model: SemanticMapModel, negative: String, positive: String, years: (String) -> Int?) {
+        await BundledSemanticMap.prepare()
+        let index = try #require(BundledSemanticVectors.index)
+        let model = SemanticMapModel(sliceDates: sliceDates)
+        await model.prepare(lens: .cluster, eraForVolume: { _ in nil }, isDownloaded: { _ in false })
+        return (model, try #require(index.volumes.first?.volumeID), try #require(index.volumes.last?.volumeID),
+                try Self.coverageYears())
+    }
+
+    /// The bundled dates, handed over only when a test lets them through: what a reader meets who draws a slice before
+    /// anything has asked for a date.
+    @MainActor
+    private final class HeldDates {
+        var isRead = false
+        private var waiting: [CheckedContinuation<Void, Never>] = []
+        func read() async {
+            guard !isRead else { return }
+            await withCheckedContinuation { waiting.append($0) }
+        }
+        func letThrough() {
+            isRead = true
+            waiting.forEach { $0.resume() }
+            waiting = []
+        }
+        var source: SemanticMapModel.SliceDates {
+            .init(isPending: { !self.isRead }, read: { await self.read() },
+                  days: { self.isRead ? BundledSeriesMaps.maps?.dates : nil })
+        }
+    }
+
+    /// Row L179 (the owner's answer 758): the dates load when something first asks for them, and nothing had before a slice.
+    @MainActor
+    @Test("A slice asked for before the documents' dates are read waits for them on the map as it was",
+          .enabled(if: revealTestsHaveMetal))
+    func aSliceWaitsForTheDates() async throws {
+        await BundledSeriesMaps.prepare()
+        let held = HeldDates()
+        let (model, negative, positive, years) = try await model(readingDatesFrom: held.source)
+        let plane = model.positions
+        model.setPole(volumeID: negative, isPositive: false, yearForVolume: years)
+        #expect(model.sliceAwaitingDates == nil, "one pole asks for nothing yet")
+        model.setPole(volumeID: positive, isPositive: true, yearForVolume: years)
+        #expect(model.sliceAwaitingDates?.positiveLabel == positive && model.slice == nil)
+        #expect(model.positions == plane && model.sliceScale == nil, "a slice by the volumes' years was drawn meanwhile")
+        #expect(model.axisNotice == nil, "waiting is not a refusal")
+        await Task.yield()
+        held.letThrough()
+        while model.sliceAwaitingDates != nil { await Task.yield() }
+        #expect(model.slice?.negativeLabel == negative && model.slice?.positiveLabel == positive)
+        guard case .documentDates = try #require(model.sliceScale).height else {
+            Issue.record("the slice was not laid out by the documents' dates"); return
+        }
+        #expect(model.sliceScale?.earlyCount == 460 && model.positions != plane)
+    }
+
+    @MainActor
+    @Test("Leaving an axis while its dates are read leaves no slice behind", .enabled(if: revealTestsHaveMetal))
+    func aSliceLeftWhileItWaits() async throws {
+        await BundledSeriesMaps.prepare()
+        let held = HeldDates()
+        let (model, negative, positive, years) = try await model(readingDatesFrom: held.source)
+        let plane = model.positions
+        model.setPole(volumeID: negative, isPositive: false, yearForVolume: years)
+        model.setPole(volumeID: positive, isPositive: true, yearForVolume: years)
+        await Task.yield()
+        model.clearSlice(yearForVolume: years)
+        #expect(model.sliceAwaitingDates == nil)
+        held.letThrough()
+        for _ in 0..<20 { await Task.yield() }
+        #expect(model.slice == nil && model.positions == plane, "the slice the reader left was drawn when its dates came")
+    }
+
+    /// The row's brief: a build whose dates are refused keeps the volumes' years and their sentence, never the new sentence
+    /// over the old rule.
+    @MainActor
+    @Test("Where the documents' dates are refused a slice stands on the volumes' years, and says so",
+          .enabled(if: revealTestsHaveMetal))
+    func aSliceWithoutItsDates() async throws {
+        let refused = SemanticMapModel.SliceDates(isPending: { false }, read: {}, days: { nil })
+        let (model, negative, positive, years) = try await model(readingDatesFrom: refused)
+        model.setPole(volumeID: negative, isPositive: false, yearForVolume: years)
+        model.setPole(volumeID: positive, isPositive: true, yearForVolume: years)
+        let scale = try #require(model.sliceScale)
+        #expect(model.slice != nil && scale.height == .volumeYears && scale.minYear == 1861)
+        #expect(SemanticMapSlice.caveat(from: "A", to: "B", height: scale.height).contains("the middle year each document’s volume covers"))
+        #expect(SemanticMapSpikeView.spokenSummary(regions: 2, covered: 3, between: 1, slice: (from: "A", to: "B"), scale: scale)
+            .contains("the middle year each document’s volume covers"))
     }
 
     /// **The defect a slice's reader met** (#2010): *Nearest in meaning* on the selection card
@@ -725,6 +828,7 @@ struct SemanticMapRevealTests {
           .enabled(if: revealTestsHaveMetal))
     func aSelectionFollowsTheLayout() async throws {
         let (model, index) = try await loadedModel()
+        await BundledSeriesMaps.prepare()
         let plane = model.positions
         let years = try Self.coverageYears()
         let negative = try #require(index.volumes.first?.volumeID)

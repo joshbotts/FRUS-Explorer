@@ -288,6 +288,9 @@ public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
 ///   1.5 — 2026-12-22: row L168 (the owner's answers 717 to 723, 729 and 743) — a president's term takes the documents
 ///          of the days it shares with another by who was in office when each was written
 ///          (``scopeMask(term:dates:map:index:handovers:eraForVolume:)``), and its line names the day of the handover last
+///   1.6 — 2026-12-25: row L179 (the owner's answer 757) — a range of dates the reader chooses:
+///          ``scopeMask(range:dates:map:index:eraForVolume:)``, ``ScopeMask/leftOutDocumentCount`` and
+///          ``scopeSummary(range:mask:locale:)``
 public enum SemanticMapColouring {
 
     /// How many palette slots the renderer holds.
@@ -397,12 +400,17 @@ public enum SemanticMapColouring {
         /// reads to say how many are in volumes the device has not indexed, which a count over the device's index, as
         /// the word cloud's, leaves out (decision 355). Kept with the mask, which is made once for a scope, so that the
         /// line, drawn again at every move of the camera, sums a few volumes rather than walking the rows. Empty for a
-        /// scope of volumes, whose volumes are in scope whole; filled for a president's term (L97), whose are not.
+        /// scope of volumes, whose volumes are in scope whole; filled for a president's term (L97) and a range of dates
+        /// (L179), whose are not.
         public let documentsByVolume: [String: Int]
         /// For a president's term (row L97, #2157), how many of its documents are dated to a span rather than a day:
         /// each is in scope because its span meets the term, and may begin before the term or end after it, which the
-        /// line says. 0 for every other scope; a default, so that every mask built before L97 is built as it was.
+        /// line says. For a range of dates (row L179), how many of its documents are: each span lies inside the range. 0 for
+        /// every other scope; a default, so that every mask built before L97 is built as it was.
         public var spanDocumentCount = 0
+        /// For a range of dates (row L179), how many documents are dated to a span that meets the range and runs past it.
+        /// They are out of scope, and the line says how many. 0 for every other scope.
+        public var leftOutDocumentCount = 0
 
         /// Creates a mask. A region's count is the sum of its eras' counts, so that the two cannot disagree (row L126).
         ///
@@ -552,20 +560,74 @@ public enum SemanticMapColouring {
         handovers: PresidentialHandovers?,
         eraForVolume: (String) -> CoverageEra?
     ) -> ScopeMask {
-        var flags = [UInt8](repeating: 1, count: map.documentCount)
-        var documents = 0
-        var spans = 0
         // The listed documents by their rows, which the vector index gives.
         var listed: [Int: PresidentialHandovers.Listing] = [:]
         for listing in handovers?.documents ?? [] {
             guard let row = index.row(documentID: listing.documentId, volumeID: listing.volumeId) else { continue }
             listed[row] = listing
         }
-        dates.forEachRange { row, range in
-            guard row < flags.count, term.holds(range, listed: listed[row]) else { return }
+        return scopeMask(byDates: dates, map: map, index: index, eraForVolume: eraForVolume) { row, days in
+            term.holds(days, listed: listed[row])
+        }
+    }
+
+    /// Builds the scope mask for a range of dates the reader chose (row L179, the owner's answer 757): the documents dated
+    /// inside it, in whatever volume they are.
+    ///
+    /// **Inside it, where a term takes every span that meets it** (``SemanticMapDateRange/holds(_:)``). A range can be a
+    /// day or a week, and most documents dated to a span are editorial notes dated to their whole volume's years: October
+    /// 16 to 28, 1962 meets the dates of 998 documents, and 694 of them run past it. Those are counted
+    /// (``ScopeMask/leftOutDocumentCount``), so that the line can say so, and never dropped in silence.
+    ///
+    /// - Parameters:
+    ///   - range: The range.
+    ///   - dates: Each row's days, in the map's row order: `series-dates.bin`, which the series maps hold to the map's
+    ///     rows when they load.
+    ///   - map: The mapped placements, for cluster membership.
+    ///   - index: The vector index, for the volumes' rows.
+    ///   - eraForVolume: A volume's coverage era, by which each region's documents in scope are counted (row L126).
+    /// - Returns: The mask, never `nil`: a range with nothing dated in it is a scope of none, never the whole series.
+    public static func scopeMask(
+        range: SemanticMapDateRange,
+        dates: SeriesDates,
+        map: SemanticMapVectors,
+        index: SemanticVectorIndex,
+        eraForVolume: (String) -> CoverageEra?
+    ) -> ScopeMask {
+        var leftOut = 0
+        var mask = scopeMask(byDates: dates, map: map, index: index, eraForVolume: eraForVolume) { _, days in
+            if range.leavesOut(days) { leftOut += 1 }
+            return range.holds(days)
+        }
+        mask.leftOutDocumentCount = leftOut
+        return mask
+    }
+
+    /// The mask of the documents a rule takes by their dates, which a term's scope and a range's share: one pass over the
+    /// rows' days, and the volumes and the regions counted from the flags.
+    ///
+    /// - Parameters:
+    ///   - dates: Each row's days, in the map's row order.
+    ///   - map: The mapped placements, for cluster membership.
+    ///   - index: The vector index, for the volumes' rows.
+    ///   - eraForVolume: A volume's coverage era.
+    ///   - holds: Whether the scope holds a row, by its days. Asked once for each row of the map.
+    /// - Returns: The mask.
+    private static func scopeMask(
+        byDates dates: SeriesDates,
+        map: SemanticMapVectors,
+        index: SemanticVectorIndex,
+        eraForVolume: (String) -> CoverageEra?,
+        holds: (Int, SeriesMapArtifacts.DayRange) -> Bool
+    ) -> ScopeMask {
+        var flags = [UInt8](repeating: 1, count: map.documentCount)
+        var documents = 0
+        var spans = 0
+        dates.forEachRange { row, days in
+            guard row < flags.count, holds(row, days) else { return }
             flags[row] = 0
             documents += 1
-            if !range.isSingleDay { spans += 1 }
+            if !days.isSingleDay { spans += 1 }
         }
         var byVolume: [String: Int] = [:]
         for volume in index.volumes {
@@ -709,6 +771,53 @@ public enum SemanticMapColouring {
                 mask.spanDocumentCount.formatted(.number.locale(locale)))
         }
         return sentence
+    }
+
+    /// How much of the map a range of dates holds (row L179, the owner's answer 757): the line under the controls, and what
+    /// the exports say of the scope, so it takes no contraction.
+    ///
+    /// It names the days as the reader chose them, counts the documents dated inside them and the volumes those fall in, and
+    /// then says how many documents are dated to spans that run past the days, which the range leaves out: without that
+    /// sentence, "304 documents" would read as everything the series has on those days.
+    ///
+    /// - Parameters:
+    ///   - range: The range.
+    ///   - mask: The mask its documents made (``scopeMask(range:dates:map:index:eraForVolume:)``).
+    ///   - locale: The locale that groups the counts and names the days; the reader's own unless a test passes one.
+    /// - Returns: The sentence, or the two sentences, one after another.
+    public static func scopeSummary(range: SemanticMapDateRange, mask: ScopeMask,
+                                    locale: Locale = .autoupdatingCurrent) -> String {
+        let dated = range.phrase(locale: locale)
+        let holds = switch mask.documentCount {
+        case 0:
+            String(format: String(localized: "semanticMap.scope.range.none %@",
+                                  defaultValue: "No document on the map is %@."), dated)
+        case 1:
+            String(format: String(localized: "semanticMap.scope.range.one %@",
+                                  defaultValue: "In scope: the one document on the map %@."), dated)
+        default:
+            String(format: String(localized: "semanticMap.scope.range.many %@ %@ %@",
+                                  defaultValue: "In scope: the %1$@ on the map %2$@, in %3$@."),
+                   CountCopy.documents(mask.documentCount, locale: locale), dated,
+                   CountCopy.volumes(mask.volumeCount, locale: locale))
+        }
+        guard mask.leftOutDocumentCount > 0 else { return holds }
+        let leftOut = range.isOneDay
+            ? CountCopy.phrase(
+                mask.leftOutDocumentCount,
+                one: String(localized: "semanticMap.scope.range.leftOut.day.one",
+                            defaultValue: "The one dated to a span that runs past that day is left out."),
+                many: String(localized: "semanticMap.scope.range.leftOut.day.many",
+                             defaultValue: "The %@ dated to spans that run past that day are left out."),
+                locale: locale)
+            : CountCopy.phrase(
+                mask.leftOutDocumentCount,
+                one: String(localized: "semanticMap.scope.range.leftOut.one",
+                            defaultValue: "The one dated to a span that runs past those days is left out."),
+                many: String(localized: "semanticMap.scope.range.leftOut.many",
+                             defaultValue: "The %@ dated to spans that run past those days are left out."),
+                locale: locale)
+        return holds + " " + leftOut
     }
 
     /// How much of the map a scope of the reader's own documents holds (L77, #2120): the sentence under the controls
@@ -1118,5 +1227,116 @@ public struct SemanticMapTerm: Hashable, Sendable {
         guard parts.count == 3, let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]),
               (1...12).contains(month), (1...31).contains(day) else { return nil }
         return SeriesMapArtifacts.day(year: year, month: month, day: day)
+    }
+}
+
+// MARK: - SemanticMapDateRange
+
+/// A range of days a reader chose for the map, its first and its last day included, as a scope of the map holds it (row
+/// L179 of the plan of record from 2026-12-12, the owner's answer 757).
+///
+/// **A document is in the range when all its days are.** One dated to a day is in it when that day is, and one dated to a
+/// span when the whole span is. A president's term takes every span that meets it (``SemanticMapTerm``), because the
+/// administrations' profiles count so; a term is years long, and a range can be a day. Most documents dated to a span are
+/// editorial notes dated to their whole volume's years, so by the term's rule every day of 1962 would hold hundreds of
+/// notes that say nothing of it.
+///
+/// Version history:
+///   1.0 — 2026-12-25: row L179 — initial implementation
+public struct SemanticMapDateRange: Codable, Hashable, Sendable {
+    /// The first day, as the series counts days (``SeriesMapArtifacts/day(year:month:day:)``).
+    public let firstDay: Int32
+    /// The last day, which the range holds; never before ``firstDay``.
+    public let lastDay: Int32
+
+    /// The range between two days, both included, in whichever order they come.
+    ///
+    /// - Parameters:
+    ///   - one: A day.
+    ///   - other: The other.
+    public init(_ one: Int32, _ other: Int32) {
+        firstDay = min(one, other)
+        lastDay = max(one, other)
+    }
+
+    /// The JSON's keys.
+    private enum CodingKeys: String, CodingKey {
+        case firstDay, lastDay
+    }
+
+    /// Reads a range from a payload, whose days could be in either order.
+    ///
+    /// - Parameter decoder: The payload.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(try values.decode(Int32.self, forKey: .firstDay), try values.decode(Int32.self, forKey: .lastDay))
+    }
+
+    /// Whether the range is a single day.
+    public var isOneDay: Bool { firstDay == lastDay }
+
+    /// Whether the range holds a document dated `days`: a day in it, or a span that lies inside it whole. Never an undated
+    /// document.
+    ///
+    /// - Parameter days: The document's days, from the series' dates.
+    /// - Returns: Whether it is in the range.
+    public func holds(_ days: SeriesMapArtifacts.DayRange) -> Bool {
+        days.isDated && days.first >= firstDay && days.last <= lastDay
+    }
+
+    /// Whether a document dated `days` meets the range and is left out of it, since its span runs past one of the range's
+    /// ends or both.
+    ///
+    /// - Parameter days: The document's days, from the series' dates.
+    /// - Returns: Whether the range leaves it out. Never for a document with no day in the range, which it has no reason to
+    ///   speak of.
+    public func leavesOut(_ days: SeriesMapArtifacts.DayRange) -> Bool {
+        days.isDated && days.first <= lastDay && days.last >= firstDay && !holds(days)
+    }
+
+    /// The range's name, as the scope control and an export's facts line give it: "October 16 to 28, 1962", "October 16,
+    /// 1962, to March 3, 1963", or, for one day, "October 22, 1962".
+    ///
+    /// Within one year the reader's region says which parts the two days share and in which order they stand, so the system
+    /// writes them, and "to" takes the place of its dash: a British reader's is "16 to 28 October 1962". A region that
+    /// joins them with another mark keeps it.
+    ///
+    /// - Parameter locale: The locale that names the days.
+    /// - Returns: The name.
+    public func name(locale: Locale = .autoupdatingCurrent) -> String {
+        guard !isOneDay else { return SeriesMapsExport.dayName(firstDay, locale: locale) }
+        func joined(_ first: String, _ last: String) -> String {
+            String(format: String(localized: "semanticMap.scope.range.name %@ %@", defaultValue: "%1$@ to %2$@"), first, last)
+        }
+        guard SeriesMapArtifacts.civil(firstDay).year == SeriesMapArtifacts.civil(lastDay).year else {
+            return joined(SeriesMapsExport.openingDayName(firstDay, locale: locale),
+                          SeriesMapsExport.dayName(lastDay, locale: locale))
+        }
+        let written = SeriesMapsExport.dayRangeName(firstDay, lastDay, locale: locale)
+        let parts = written.components(separatedBy: "\u{2013}").map { $0.trimmingCharacters(in: .whitespaces) }
+        return parts.count == 2 ? joined(parts[0], parts[1]) : written
+    }
+
+    /// The range as the words that say which documents it holds: "dated from October 16 to 28, 1962", or "dated October 22,
+    /// 1962". The map's line and a figure's plate read it.
+    ///
+    /// - Parameter locale: The locale that names the days.
+    /// - Returns: The phrase.
+    public func phrase(locale: Locale = .autoupdatingCurrent) -> String {
+        String(format: isOneDay
+               ? String(localized: "semanticMap.scope.range.dated.day %@", defaultValue: "dated %@")
+               : String(localized: "semanticMap.scope.range.dated %@", defaultValue: "dated from %@"),
+               name(locale: locale))
+    }
+
+    /// What a build before L179 calls the volumes it is sent in the range's place: "Volumes with documents dated from October
+    /// 16 to 28, 1962" (``SemanticMapRequest/dateRange``). Such a build knows no document's date and draws those volumes
+    /// whole, so the range's own name over them would say something false.
+    ///
+    /// - Parameter locale: The locale that names the days.
+    /// - Returns: The name.
+    public func volumesName(locale: Locale = .autoupdatingCurrent) -> String {
+        String(format: String(localized: "semanticMap.scope.range.volumes %@", defaultValue: "Volumes with documents %@"),
+               phrase(locale: locale))
     }
 }

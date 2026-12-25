@@ -25,12 +25,20 @@ import SemanticVectorsKit
 /// scale, the ticks and the caveat `SemanticMapSpikeView` labels it with, out of the app, so that a host
 /// that draws the slice elsewhere lays it out and labels it as the app does.
 ///
-/// **x is the projection, y is the volume's coverage year** — the design's "drive the x-axis with it
-/// while y stays date". The date is the middle year the *volume* covers, not the document's, because that
-/// is what the bundle knows for all 553 volumes; a per-document date exists only for volumes a device
-/// has indexed, and a y-axis that meant one thing for some rows and another for the rest would be worse
-/// than a coarse one that means the same thing everywhere. ``SemanticMapVolumes/coverageYear(of:)`` is
-/// that year.
+/// **x is the projection, y is the document's own date** (row L179, the owner's answer 758) — the design's "drive the
+/// x-axis with it while y stays date". The dates are `series-dates.bin`'s, which has every document of the series, downloaded
+/// or not, so the height means one thing for every row:
+/// - a document dated to a day sits at that day, and one dated to a span at the middle of its span;
+/// - the axis starts on January 1, 1860, as the series' chronology does (``SeriesChronology/firstDecade``). The series has
+///   460 documents from before then, the oldest of 1620, and an axis that reached them would give the other 314,156 a third
+///   of the height. They sit in a strip below the axis, whose label says what it holds, and so would a document with no
+///   date, of which the bundled file has none.
+///
+/// **Until L179 the height was the middle year the document's volume covers** (``SemanticMapVolumes/coverageYear(of:)``),
+/// from a time when a document's own date was known only once its volume was indexed. That put the whole series on 123
+/// lines: *Japan, 1931–1941*, volume I, has 679 documents of eleven years, and all of them stood at 1936. That layout stays
+/// for a host whose dates can't be read (``layout(along:map:index:corpus:yearForVolume:)``), with sentences that say what
+/// it is, since each reads the layout's own scale (``Scale/height``).
 ///
 /// Version history:
 ///   1.0 — 2026-11-24: FRUS Explorer Light's S28a — out of `SemanticMapModel` (the layout, its scale,
@@ -42,28 +50,48 @@ import SemanticVectorsKit
 ///          without one (`tickYears(for:)`)
 ///   1.2 — 2026-12-23: row L176 (the owner's answer 831) — the caveat is the figure's own two sentences, so the screen
 ///          and the file say one thing, and no longer gives the artifact's width in bits
+///   1.3 — 2026-12-25: row L179 (the owner's answer 758) — each document at its own date
+///          (``layout(along:map:corpus:dates:)``), on a scale of days (``Scale/Height/documentDates(_:)``) whose ticks are
+///          closer together, with the documents of before 1860 in the strip; ``stripContents(_:locale:)`` says what the
+///          strip holds
 public enum SemanticMapSlice {
 
-    /// The year range a slice's vertical axis spans, and how many documents fell outside it.
+    /// What a slice's height measures, the years it spans, and how many documents fell outside them.
     ///
     /// **This is what makes the slice a labelled chart** (UI review X-5 / MR-13): the ticks, the
     /// gutter note and the caveat all read these rather than re-deriving them, so the scale on
     /// screen is the scale the layout used — the same one-source rule the scope mask follows.
     public struct Scale: Equatable, Sendable {
-        /// The earliest coverage-midpoint year among dated volumes, or 0 when none is dated.
+
+        /// What up and down is on a slice (row L179). Every label and sentence of a slice reads it, so none says the one of
+        /// a layout by the other.
+        public enum Height: Equatable, Sendable {
+            /// Each document's own date, on an axis from the first of these days to the last.
+            case documentDates(ClosedRange<Int32>)
+            /// The middle year each document's volume covers, for a host whose documents' dates can't be read.
+            case volumeYears
+        }
+
+        /// The first year on the axis: of the days' first, or the earliest coverage-midpoint year among dated volumes; 0
+        /// when nothing is dated.
         public let minYear: Int
-        /// The latest, or 0 when none is dated.
+        /// The last, or 0 when nothing is dated.
         public let maxYear: Int
-        /// Documents whose volume has no parseable coverage year, laid out in the gutter.
+        /// Documents laid out in the gutter for want of a date: their own, or a parseable coverage year of their volume's.
         public let undatedCount: Int
-        /// Whether any volume on the slice has a coverage year.
+        /// Whether anything on the slice is dated: a document on the axis, or a volume with a coverage year.
         ///
         /// **Without one there is no year range to label** (#1986): every row is in the gutter, and
         /// the scale's 0 and 0 are a convention, not years. The ticks read it
         /// (``SemanticMapSlice/tickYears(for:)``), so such a slice is not labelled with a year 0.
         public let hasDatedYears: Bool
+        /// What up and down is.
+        public let height: Height
+        /// On a slice by each document's own date, the documents dated before the axis's first day, which the gutter holds
+        /// with the undated ones; 0 on a slice by the volumes' years.
+        public let earlyCount: Int
 
-        /// Creates a scale.
+        /// Creates a scale of the volumes' years.
         /// - Parameters:
         ///   - minYear: The earliest coverage-midpoint year among dated volumes, or 0 when none is dated.
         ///   - maxYear: The latest, or 0 when none is dated.
@@ -74,6 +102,23 @@ public enum SemanticMapSlice {
             self.maxYear = maxYear
             self.undatedCount = undatedCount
             self.hasDatedYears = hasDatedYears
+            height = .volumeYears
+            earlyCount = 0
+        }
+
+        /// Creates a scale of the documents' own dates (row L179).
+        /// - Parameters:
+        ///   - days: The axis's first day and its last.
+        ///   - hasDatedYears: Whether any document is on the axis.
+        ///   - earlyCount: Documents dated before the first day.
+        ///   - undatedCount: Documents with no date.
+        public init(days: ClosedRange<Int32>, hasDatedYears: Bool, earlyCount: Int, undatedCount: Int) {
+            minYear = hasDatedYears ? SeriesMapArtifacts.civil(days.lowerBound).year : 0
+            maxYear = hasDatedYears ? SeriesMapArtifacts.civil(days.upperBound).year : 0
+            self.undatedCount = undatedCount
+            self.hasDatedYears = hasDatedYears
+            height = .documentDates(days)
+            self.earlyCount = earlyCount
         }
     }
 
@@ -85,23 +130,77 @@ public enum SemanticMapSlice {
         public let scale: Scale
     }
 
-    /// The gutter's normalised y for undated volumes: below every dated year, with a visible gap.
+    /// The normalised y of the gutter, the strip that holds what the axis can't: below every dated year, with a visible gap.
     public static let gutterY: Float = -0.96
 
     /// Where a dated year lands on the slice's normalised vertical axis.
     ///
     /// One function shared by the tick overlay and the tests, so the ticks cannot drift from the
     /// points they label; the layout places a row by the same arithmetic.
+    /// On a slice by each document's own date a year lands on its January 1, so the documents of a year stand between its
+    /// tick and the next year's place.
     /// - Parameters:
-    ///   - year: The coverage-midpoint year.
+    ///   - year: The coverage-midpoint year, or the year that begins there.
     ///   - scale: The slice's recorded scale.
     /// - Returns: Normalised y in the dated band [-0.82, 1].
     public static func y(forYear year: Int, scale: Scale) -> Float {
+        if case .documentDates(let days) = scale.height {
+            return y(forDay: Double(SeriesMapArtifacts.day(year: year, month: 1, day: 1)), in: days)
+        }
         let span = Float(max(1, scale.maxYear - scale.minYear))
         return -0.82 + (Float(year - scale.minYear) / span) * 1.82
     }
 
-    /// Lays the corpus out along a semantic axis.
+    /// Where a day lands on a slice by each document's own date (row L179): the layout's own arithmetic, and the ticks'.
+    /// - Parameters:
+    ///   - day: The day, as the series counts days; a half for a span whose middle falls between two.
+    ///   - days: The axis's first day and its last.
+    /// - Returns: Normalised y, in the dated band [-0.82, 1] for a day on the axis.
+    static func y(forDay day: Double, in days: ClosedRange<Int32>) -> Float {
+        let first = Double(days.lowerBound)
+        let span = max(1, Double(days.upperBound) - first)
+        return Float(-0.82 + (day - first) / span * 1.82)
+    }
+
+    /// Lays the corpus out along a semantic axis, each document at its own date (row L179, the owner's answer 758).
+    ///
+    /// Each row's x is its place along the axis, as the layout by the volumes' years has it. Its y is its date: its day, or
+    /// the middle of its span, on an axis from January 1, 1860 (``SeriesChronology/firstDecade``) to the last date on the
+    /// map. A row dated before then, or with no date, is in the gutter, and the scale counts each.
+    ///
+    /// - Parameters:
+    ///   - axis: The axis to slice along.
+    ///   - map: The mapped placements, for the row count.
+    ///   - vectors: The bundled corpus tier, whose sign bits are projected.
+    ///   - dates: Each row's days, in the map's row order: `series-dates.bin`, which the series maps hold to the map's
+    ///     rows when they load.
+    /// - Returns: One position per row, and the scale.
+    public static func layout(along axis: SemanticAxis, map: SemanticMapVectors, corpus vectors: SemanticCorpusVectors,
+                              dates: SeriesDates) -> Layout {
+        let firstDay = SeriesMapArtifacts.day(year: SeriesChronology.firstDecade, month: 1, day: 1)
+        // Each row's date, or `nil` for a row of the gutter. A row the dates don't reach has none.
+        var middles = [Double?](repeating: nil, count: map.documentCount)
+        var lastDay = firstDay
+        var early = 0, onAxis = 0
+        dates.forEachRange { row, days in
+            guard row < middles.count, days.isDated else { return }
+            let middle = (Double(days.first) + Double(days.last)) / 2
+            guard middle >= Double(firstDay) else { early += 1; return }
+            middles[row] = middle
+            onAxis += 1
+            lastDay = max(lastDay, Int32(middle.rounded(.up)))
+        }
+        let days = firstDay...lastDay
+        return Layout(
+            positions: positions(along: axis, map: map, corpus: vectors) { row in
+                middles[row].map { y(forDay: $0, in: days) }
+            },
+            scale: Scale(days: days, hasDatedYears: onAxis > 0, earlyCount: early,
+                         undatedCount: map.documentCount - onAxis - early))
+    }
+
+    /// Lays the corpus out along a semantic axis by its volumes' years, for a host whose documents' dates can't be read; the
+    /// app's slice since row L179 is ``layout(along:map:corpus:dates:)``.
     ///
     /// Each row's x is its sign bits' projection onto the axis, scaled to the band the corpus actually
     /// spans, and its y its volume's coverage year, with undated volumes in a gutter below every dated
@@ -134,7 +233,36 @@ public enum SemanticMapSlice {
         // then has a year, so every one goes to the gutter and the span is never read.
         let hasDatedYears = minYear <= maxYear
         let yearSpan = Float(hasDatedYears ? max(1, maxYear - minYear) : 1)
+        // Dated years occupy the upper band; undated volumes go to a GUTTER below it, separated by
+        // a gap no dated year can occupy. The first version plotted them at the exact vertical
+        // centre — an unknown date drawn *as* a mid-century date, on the surface whose header
+        // exists to say what is and is not a measurement (UI review X-5, filed independently on
+        // all three platforms).
+        let positions = positions(along: axis, map: map, corpus: vectors) { row in
+            let year = Int(yearByRow[row])
+            guard year != 0 else { return nil }
+            // Dated band: [-0.82, 1], leaving [-1, -0.9] to the gutter.
+            let t = Float(year - minYear) / yearSpan
+            return -0.82 + t * 1.82
+        }
+        return Layout(positions: positions,
+                      scale: Scale(minYear: hasDatedYears ? minYear : 0,
+                                   maxYear: hasDatedYears ? maxYear : 0,
+                                   undatedCount: yearByRow.reduce(0) { $0 + ($1 == 0 ? 1 : 0) },
+                                   hasDatedYears: hasDatedYears))
+    }
 
+    /// Each row's grid position on a slice: its place along the axis, and the height a layout gives it, or the gutter's.
+    ///
+    /// - Parameters:
+    ///   - axis: The axis to slice along.
+    ///   - map: The mapped placements, for the row count.
+    ///   - vectors: The bundled corpus tier, whose sign bits are projected.
+    ///   - height: A row's normalised y in the dated band, or `nil` for a row of the gutter.
+    /// - Returns: One position per row, in row order.
+    private static func positions(along axis: SemanticAxis, map: SemanticMapVectors,
+                                  corpus vectors: SemanticCorpusVectors,
+                                  height: (Int) -> Float?) -> [SIMD2<Int16>] {
         let extent = Float(SemanticAxis.sliceExtent)
 
         // Project first, then scale to what was actually observed. A sign-bit cosine against a
@@ -156,34 +284,11 @@ public enum SemanticMapSlice {
         }
         let spread = max(1e-6, highest - lowest)
 
-        var positions = [SIMD2<Int16>]()
-        positions.reserveCapacity(map.documentCount)
-        // Dated years occupy the upper band; undated volumes go to a GUTTER below it, separated by
-        // a gap no dated year can occupy. The first version plotted them at the exact vertical
-        // centre — an unknown date drawn *as* a mid-century date, on the surface whose header
-        // exists to say what is and is not a measurement (UI review X-5, filed independently on
-        // all three platforms).
-        var undated = 0
-        for row in 0..<map.documentCount {
+        return (0..<map.documentCount).map { row in
             let x = ((projections[row] - lowest) / spread) * 2 - 1
-            let year = Int(yearByRow[row])
-            let normalisedYear: Float
-            if year == 0 {
-                undated += 1
-                normalisedYear = gutterY
-            } else {
-                // Dated band: [-0.82, 1], leaving [-1, -0.9] to the gutter.
-                let t = Float(year - minYear) / yearSpan
-                normalisedYear = -0.82 + t * 1.82
-            }
-            positions.append(SIMD2<Int16>(Int16(clamping: Int(x * extent)),
-                                          Int16(clamping: Int(normalisedYear * extent))))
+            return SIMD2<Int16>(Int16(clamping: Int(x * extent)),
+                                Int16(clamping: Int((height(row) ?? gutterY) * extent)))
         }
-        return Layout(positions: positions,
-                      scale: Scale(minYear: hasDatedYears ? minYear : 0,
-                                   maxYear: hasDatedYears ? maxYear : 0,
-                                   undatedCount: undated,
-                                   hasDatedYears: hasDatedYears))
     }
 
     /// At most five round tick years spanning the observed range.
@@ -204,15 +309,41 @@ public enum SemanticMapSlice {
     /// The tick years a slice's scale is labelled with: ``tickYears(min:max:)`` over its dated years,
     /// and none when no volume is dated (#1986), where the scale's 0 and 0 are no years.
     ///
+    /// On a slice by each document's own date they are as close together as five allow (``dateTickYears(from:to:)``): every
+    /// 25 years over the series, where the volumes' years had two ticks, 1900 and 1950.
+    ///
     /// - Parameter scale: The slice's recorded scale.
     /// - Returns: Rounded tick years within the dated range, ascending, or none.
     public static func tickYears(for scale: Scale) -> [Int] {
-        scale.hasDatedYears ? tickYears(min: scale.minYear, max: scale.maxYear) : []
+        guard scale.hasDatedYears else { return [] }
+        guard case .documentDates(let days) = scale.height else {
+            return tickYears(min: scale.minYear, max: scale.maxYear)
+        }
+        return dateTickYears(from: days.lowerBound, to: days.upperBound)
+    }
+
+    /// The years to tick between two days (row L179): each year's January 1 that lies on the axis, at the smallest round step
+    /// that gives five or fewer.
+    ///
+    /// - Parameters:
+    ///   - first: The axis's first day.
+    ///   - last: Its last.
+    /// - Returns: The years, ascending; none where no January 1 lies between them.
+    static func dateTickYears(from first: Int32, to last: Int32) -> [Int] {
+        let opening = SeriesMapArtifacts.civil(first).year
+        let earliest = SeriesMapArtifacts.day(year: opening, month: 1, day: 1) >= first ? opening : opening + 1
+        let latest = SeriesMapArtifacts.civil(last).year
+        guard earliest <= latest else { return [] }
+        for step in [1, 2, 5, 10, 25, 50, 100, 250] {
+            let years = Array(stride(from: (earliest + step - 1) / step * step, through: latest, by: step))
+            if years.count <= 5 { return years }
+        }
+        return [earliest]
     }
 
     /// The caveat a slice carries on screen: what left to right is, how far to trust it, and what up and down is. The
     /// first two sentences are a slice's figure's (``SemanticMapExport/sliceAcross(from:to:)``,
-    /// ``SemanticMapExport/sliceApproximate``).
+    /// ``SemanticMapExport/sliceApproximate(_:)``).
     ///
     /// It gave the width of the artifact's signatures, first as a literal that #933 left at half its size, then read from
     /// the index, until row L176 (the owner's answer 831). A number of bits tells a reader nothing; that a small gap means
@@ -221,13 +352,37 @@ public enum SemanticMapSlice {
     /// - Parameters:
     ///   - negative: The volume at the low end, as ``SemanticMapExport/sliceVolumeNames(negative:positive:)`` names it.
     ///   - positive: The volume at the high end.
+    ///   - height: What up and down is on the slice drawn, by its scale (``Scale/height``).
     /// - Returns: The sentences.
-    public static func caveat(from negative: String, to positive: String) -> String {
-        [SemanticMapExport.sliceAcross(from: negative, to: positive),
-         SemanticMapExport.sliceApproximate,
-         String(localized: "semanticMap.caveat.slice.vertical.v2",
-                defaultValue: "Up and down is the middle year each document’s volume covers, with later years higher, not the document’s own date."),
-        ].joined(separator: " ")
+    public static func caveat(from negative: String, to positive: String, height: Scale.Height = .volumeYears) -> String {
+        let vertical = switch height {
+        case .documentDates:
+            String(localized: "semanticMap.caveat.slice.vertical.dates",
+                   defaultValue: "Up and down is each document’s date, with later dates higher. One dated to a span sits at the middle of its span.")
+        case .volumeYears:
+            String(localized: "semanticMap.caveat.slice.vertical.v2",
+                   defaultValue: "Up and down is the middle year each document’s volume covers, with later years higher, not the document’s own date.")
+        }
+        return [SemanticMapExport.sliceAcross(from: negative, to: positive),
+                SemanticMapExport.sliceApproximate(height), vertical].joined(separator: " ")
+    }
+
+    /// What a slice's strip holds, on its label and in the sentences that speak of it (row L179): "460 dated before 1860", in
+    /// the words the chronology uses for what it leaves out, or `nil` when the strip is empty.
+    ///
+    /// - Parameters:
+    ///   - scale: The slice's recorded scale, by the documents' own dates.
+    ///   - locale: The locale that groups the counts.
+    /// - Returns: The phrase.
+    public static func stripContents(_ scale: Scale, locale: Locale = .autoupdatingCurrent) -> String? {
+        guard case .documentDates(let days) = scale.height else { return nil }
+        let held = [
+            scale.earlyCount > 0
+                ? SeriesMapsExport.early(scale.earlyCount, before: SeriesMapArtifacts.civil(days.lowerBound).year, locale: locale)
+                : nil,
+            scale.undatedCount > 0 ? SeriesMapsExport.undated(scale.undatedCount, locale: locale) : nil,
+        ].compactMap { $0 }
+        return held.isEmpty ? nil : held.formatted(.list(type: .and).locale(locale))
     }
 }
 

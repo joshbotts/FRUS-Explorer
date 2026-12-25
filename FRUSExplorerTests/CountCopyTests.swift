@@ -246,6 +246,15 @@ struct CountCopySiteTests {
                 + "FRUS, 1961–1963, vol. V, toward vol. XIV. Up and down is the middle year each document’s volume "
                 + "covers, with later years higher, not the document’s own date.")
         #expect(!spoken.contains("not time"))
+        // Since row L179 (the owner's answer 758) up and down is each document's own date, over the years the ticks show a
+        // reader who sees them, and the strip below them is said too. The sentence above is the fallback's.
+        let days = SeriesMapArtifacts.day(year: 1860, month: 1, day: 1)...SeriesMapArtifacts.day(year: 1991, month: 11, day: 20)
+        let byDate = SemanticMapSpikeView.spokenSummary(
+            regions: 140, covered: 12_067, between: 92_268, slice: (from: "FRUS, 1961–1963, vol. V", to: "vol. XIV"),
+            scale: SemanticMapSlice.Scale(days: days, hasDatedYears: true, earlyCount: 460, undatedCount: 0))
+        #expect(byDate.hasSuffix("On this slice, left to right is how far each document leans from FRUS, 1961–1963, vol. V, "
+                + "toward vol. XIV. Up and down is each document’s date, from 1860 to 1991, with later dates higher. The strip "
+                + "at the bottom holds 460 dated before 1860."), "\(byDate)")
     }
 
     /// Corpus Analytics' totals footnote and its VoiceOver value: the `%lld` forms printed

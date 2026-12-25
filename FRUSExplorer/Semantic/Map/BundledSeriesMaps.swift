@@ -30,6 +30,8 @@ import Foundation
 ///   1.1 — 2026-12-04 (row L97, #2157): a second caller waits for a load in flight, since a president's scope on the
 ///          map reads the days too
 ///   1.2 — 2026-12-22 (row L166, #2320): the test reset, which nothing called, is gone
+///   1.3 — 2026-12-25 (row L179): `isPending`, which a slice and a request that names dates ask before they wait; and a
+///          slice and the map's range of dates read the days too
 @MainActor
 public enum BundledSeriesMaps {
 
@@ -49,6 +51,10 @@ public enum BundledSeriesMaps {
     public static var unavailableReason: SemanticUnavailable? {
         isAvailable ? nil : (failure ?? .pending)
     }
+
+    /// Whether the set is neither loaded nor refused, so that a caller who needs the days waits for ``prepare()`` rather than
+    /// taking their absence for a refusal.
+    public static var isPending: Bool { unavailableReason == .pending }
 
     /// The loaded set: the index, the days, the links and the layout.
     public static var maps: SeriesBundledMaps? { loaded }
