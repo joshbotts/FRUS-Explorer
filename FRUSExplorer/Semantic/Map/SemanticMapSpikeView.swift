@@ -1577,6 +1577,8 @@ struct SemanticMapSpikeView: View {
     @State private var scopeBarWidth = CGFloat.zero
     /// The line's height, or 0 with no line.
     @State private var scopeLineHeight = CGFloat.zero
+    /// The width of the label over a slice's strip, by which it's kept clear of the axis card and the map's edge (row L179).
+    @State private var stripLabelWidth: CGFloat = 130
     /// A request that names dates, waiting for the series' dates to be read before it is applied (row L179).
     @State private var continuationAwaitingDates: SemanticMapRequest?
     /// What that set came to when it was read, which the caption and the exports say; `nil` while a search reads it.
@@ -2647,22 +2649,23 @@ struct SemanticMapSpikeView: View {
                 .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottom)
                 // The strip's own label, only when something is in it: under the documents' own dates what it holds, in the
                 // words Timeline uses for what it leaves out, and in the ticks' color, since a date before 1860 is not
-                // missing (row L179). It stands over the strip at the far edge: the axis card covers the near one, and the
-                // poles' names run along the foot.
+                // missing (row L179). It stands over the middle of the strip, or as near it as the axis card allows, which
+                // covers the foot of the near side: at the far edge it stood on the pole's name there and read as one with it.
                 let gutterAt = SemanticMapLabelLayout.project(
-                    SIMD2<Float>(-extent, SemanticMapModel.sliceGutterY * extent),
+                    SIMD2<Float>(0, SemanticMapModel.sliceGutterY * extent),
                     camera: model.camera, size: proxy.size)
                 if let holds = SemanticMapSlice.stripContents(scale) {
                     let above = gutterAt.y - 14
+                    // On an iPhone the card is as wide as the map, so there the label keeps to the strip.
+                    let near = (isCompactWidth ? 12 : Self.axisCardReach + 12) + stripLabelWidth / 2
                     if above > 8, above < proxy.size.height - 8 {
                         Text(verbatim: holds)
                             .font(.caption2)
                             .foregroundStyle(.white.opacity(0.7))
                             .shadow(color: .black.opacity(0.9), radius: 2)
                             .fixedSize()
-                            .padding(.trailing, 12)
-                            .frame(width: proxy.size.width, alignment: .trailing)
-                            .position(x: proxy.size.width / 2, y: above)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { stripLabelWidth = $0 }
+                            .position(x: min(max(gutterAt.x, near), proxy.size.width - 12 - stripLabelWidth / 2), y: above)
                     }
                 } else if scale.undatedCount > 0, gutterAt.y > 8, gutterAt.y < proxy.size.height - 8 {
                     Text(String(format: String(
@@ -2677,6 +2680,9 @@ struct SemanticMapSpikeView: View {
             .allowsHitTesting(false)
         }
     }
+
+    /// How far the axis card can reach from the map's near edge: its widest, and the space before it (`sliceCard`).
+    private static let axisCardReach: CGFloat = 340 + 12
 
     /// The tick years for a slice's scale: the kit's (`SemanticMapSlice.tickYears(for:)`), at most
     /// five round years spanning the observed range, and none when no volume is dated.
@@ -2944,7 +2950,7 @@ struct SemanticMapSpikeView: View {
             }
             .padding(12)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
-            .frame(maxWidth: 340)
+            .frame(maxWidth: Self.axisCardReach - 12)
             .padding(.horizontal, 12)
             .padding(.top, 12)
         }
@@ -3662,7 +3668,6 @@ struct SemanticMapSpikeView: View {
                 scopeLine(scopable)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !showsDates { scopeLineHeight = $0 } }
                     .frame(height: holdsStill ? scopeLineHeight : nil, alignment: .top)
-                    .clipped()
             }
         }
     }
@@ -4994,7 +4999,8 @@ struct SemanticMapDatesPicker: View {
     /// The last day shown.
     @State private var last: Date
     #if os(iOS)
-    /// The content's height, which the sheet takes: no taller than it needs, so the map shows above it.
+    /// The content's height, which the sheet and the popover take: no taller than they need, so the map shows. At the largest
+    /// text sizes the content is taller than there is room for, and scrolls.
     @State private var contentHeight: CGFloat = 260
     #endif
 
@@ -5023,15 +5029,20 @@ struct SemanticMapDatesPicker: View {
 
     var body: some View {
         #if os(iOS)
+        let scrolling = ScrollView {
+            content.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
         if isSheet {
-            ScrollView {
-                content.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .presentationDetents([.height(contentHeight)])
-            .presentationDragIndicator(.visible)
+            scrolling
+                .presentationDetents([.height(contentHeight)])
+                .presentationDragIndicator(.visible)
         } else {
-            content.frame(idealWidth: 340, maxWidth: 480)
+            // On a ground of its own: over the dark map the system's glass let the documents' colors through, and its
+            // text stood at 3.6 to 4.5 to 1 against them.
+            scrolling
+                .frame(idealWidth: textSize.isAccessibilitySize ? 480 : 340, maxWidth: 480, idealHeight: contentHeight)
+                .presentationBackground(.background)
         }
         #else
         content.frame(width: 320)

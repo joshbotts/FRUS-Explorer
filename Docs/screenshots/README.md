@@ -569,6 +569,17 @@ reading) with every sentence it replaced.
   Volume XIV*, for *d23* and *frus1955-57v14*, the owner's to retake. Both are App Store frames, so a retake owes both
   store composes.
 
+### Stale since L179, and in no list above (2026-12-25)
+
+Row L179 adds **Dates** beside *Administration* and *Your Research*, under all three maps. It found these by looking for
+*Your Research* in the text of every capture (L176's reading). Eight frames show the row of controls, the owner's to retake.
+
+- `semantic-map`, in `ios/` (the kit's frame 03), `ipad/` and `macos/`; `series-chronology` and `series-cross-references`, in
+  `ipad/` and `macos/`; and `browse-clusters-map`, in `ipad/`. All eight are stale since L176 already, in the lists above, so
+  one retake answers both rows.
+- **On the iPhone** the controls also stand along the left edge, where they stood in the middle.
+- **Nothing in a map's drawing moves,** and no figure in either manual's alt text changes. No capture shows a slice.
+
 ### The three placeholders
 
 P1 (iOS §7.2, line 522) is S3's; P2 (iOS §7.12, line 656) is two frames in S1, the offer before
