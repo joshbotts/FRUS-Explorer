@@ -1,6 +1,6 @@
 # FRUS Explorer for macOS — Quick Start
 
-> **AI Generated.** This guide was written for version 1.1 (build 1865) by an AI assistant (Claude), from the [user manual](macOS-User-Manual.md), the app's source and the manual's current screenshots, and has not yet been reviewed by the author.
+> **AI Generated.** This guide was written for version 1.1.1 (build 1867) by an AI assistant (Claude), from the [user manual](macOS-User-Manual.md), the app's source and the manual's current screenshots, and has not yet been reviewed by the author.
 
 > **Foreign Relations of the United States Explorer** — *Research the official record of U.S. foreign policy since 1861*
 
@@ -71,7 +71,7 @@ The menu bar holds the same commands and more, in its **Document**, **Find**, **
 
 Click **Browse** (⇧⌘B) to open the **Corpus Browser**. Its sidebar lists the ways in — **All Volumes**, **Administrations**, **Editors**, **Archives**, **Clusters** and **Editors’ Annotations**, your own scopes and corpora, and every subseries. Click a subseries, a volume, a chapter and a document, and the document opens in the main window.
 
-![The Corpus Browser: the sidebar's Browse, Your sets and Subseries sections, each subseries with how many of its volumes are downloaded, and a volume's page — Foreign Relations of the United States, 1946, Eastern Europe, The Soviet Union, Volume VI — with its top subjects, its Editors’ Annotations, front matter and contents.](screenshots/macos/browser.png)
+![The Corpus Browser: the sidebar's Browse, Your sets and Subseries sections, each subseries with how many of its volumes are downloaded, and a volume's page — Foreign Relations of the United States, 1946, Eastern Europe, The Soviet Union, Volume VI — with its tags, its top subjects, its Editors’ Annotations, front matter and contents.](screenshots/macos/browser.png)
 
 *The Corpus Browser, showing a volume's page.*
 
@@ -110,7 +110,7 @@ The **Research rail** is the panel beside the document, for everything you do *a
 | **Sources** | Source Explorer: where the original is held ([section 9](#9-trace-a-document-to-the-archives)) |
 | **Graph** | The documents this one cites and the documents that cite it |
 | **Related** | A ranked list of the documents most like this one |
-| **On the Map** | A menu of the series' three maps, Meaning, Timeline, and Cross-References, each holding this document |
+| **On the Map** | A menu of the series' three maps, Meaning, Timeline, and Cross-References, each opened at this document |
 | **Meanwhile** | The documents dated within a week of this one, in Chronology |
 | **Share** | Sending the document to Zotero, and sharing its citation |
 
@@ -155,7 +155,7 @@ The **Tips** button beside the field has the full list, `NEAR` included.
 
 Click **Sources** in the Research rail. **Source Explorer** opens in a window of its own and reads the document's source note — the lot file, decimal file or presidential-library collection the original came from — and matches it, where it can, to its record in the National Archives catalog, including the entry number to give the archivists when you request the records. Below the record, **Archival Neighbors** lists the other documents in your indexed volumes that come from the same archival source, so you can read a document alongside the rest of its box.
 
-![Source Explorer for a document printed from S/S–NSC files, lot 63 D 351: on the left the source note with the document's Top Secret marking, its provenance — a State Department lot file in Record Group 59 — and the archival collection, cited in 98 volumes; on the right the NARA catalog record it resolves to, with HMS/MLR entry A1 1586E, and the Archival Neighbors list.](screenshots/macos/source-explorer.png)
+![Source Explorer for a document printed from S/S–NSC files, lot 63 D 351: on the left the source note with the document's Top Secret marking, its provenance — a State Department lot file in Record Group 59 — and the archival collection, cited in 99 volumes; on the right the NARA catalog record it resolves to, with HMS/MLR entry A1 1586E, and the Archival Neighbors list.](screenshots/macos/source-explorer.png)
 
 *Source Explorer, resolving a lot file to its National Archives series.*
 

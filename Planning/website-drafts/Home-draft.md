@@ -24,11 +24,11 @@
 
 **[At launch] Kicker:** Free on the App Store
 
-# Research 165 years of U.S. diplomatic history.
+# Research 166 years of U.S. diplomatic history.
 
-**[Coming soon]** FRUS Explorer is a free research app for iPhone, iPad and Mac, now in App Store review. It puts all 553 volumes of the *Foreign Relations of the United States* series and powerful new research tools on your device, so you can reach and share insights from 165 years of U.S. diplomatic history.
+**[Coming soon]** FRUS Explorer is a free research app for iPhone, iPad and Mac, now in App Store review. It puts all 553 volumes of the *Foreign Relations of the United States* series and powerful new research tools on your device, so you can reach and share insights from 166 years of U.S. diplomatic history.
 
-**[At launch]** FRUS Explorer is a free research app for iPhone, iPad and Mac. It puts all 553 volumes of the *Foreign Relations of the United States* series and powerful new research tools on your device, so you can reach and share insights from 165 years of U.S. diplomatic history.
+**[At launch]** FRUS Explorer is a free research app for iPhone, iPad and Mac. It puts all 553 volumes of the *Foreign Relations of the United States* series and powerful new research tools on your device, so you can reach and share insights from 166 years of U.S. diplomatic history.
 
 **Buttons and links:**
 - [Coming soon] button: Not yet on the App Store
@@ -62,7 +62,7 @@ Export analytics and word clouds. Turn collections into a web page, PDF or Word 
 
 FRUS is an edited documentary history series produced by the State Department's Office of the Historian. The historians who compile the volumes select documents for publication after extensive research in classified records from across the foreign affairs interagency and then add editorial annotation to help readers place each document in its contemporary and archival context. They give each document a heading, a source note describing its original provenance and current archival location, and add other footnotes as needed to help readers understand the text and locate other directly related records. The digital editions published by the State Department include all of that work as open TEI data.
 
-FRUS Explorer builds on that foundation to transform editorial annotation into active tools that help researchers reach and share insights about the history of U.S. foreign policy. It turns informative text into direct links to archives, graphs of incoming and outgoing cross-references, cross-volume people networks, and visualized analytics. Because FRUS editors' practices changed over 165 years, not every volume carries every kind of annotation. Every volume's page shows what kinds of annotation it carries, even before you download it, and Browse lays out each kind of annotation across the series' eras.
+FRUS Explorer builds on that foundation to transform editorial annotation into active tools that help researchers reach and share insights about the history of U.S. foreign policy. It turns informative text into direct links to archives, graphs of incoming and outgoing cross-references, cross-volume people networks, and visualized analytics. Because FRUS editors' practices changed over 166 years, not every volume carries every kind of annotation. Every volume's page shows what kinds of annotation it carries, even before you download it, and Browse lays out each kind of annotation across the series' eras.
 
 The app clearly labels where the information on screen came from, so users can distinguish at a glance what came directly from the published volumes, what came from other Office of the Historian data sources or the National Archives catalog, and what was built specifically for the app.
 

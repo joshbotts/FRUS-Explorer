@@ -27,7 +27,7 @@ A quick start takes you through a first session, with screenshots. A manual cove
 Email **help@frusexplorer.app**. It helps to include:
 
 - your device and its system version;
-- the app's version and build, from **Settings → System → About** (for example, *Version 1.1 (1865)*);
+- the app's version and build, from **Settings → System → About** (for example, *Version 1.1.1 (1867)*);
 - what you did, what you expected, and what happened instead;
 - for a problem with iCloud sync, the Sync Log, from **Settings → System → Data & Recovery → Sync Log → Export…**. The log holds the kinds of events, their times and any error codes. It never holds your content.
 
@@ -44,7 +44,7 @@ The [privacy policy](https://frusexplorer.app/privacy) says what happens to an e
 - the National Archives Catalog, which lets Source Explorer look up the records a document's source note names (the card links to where you get a key);
 - Zotero, which lets you send documents, with your tags and notes, to your Zotero library.
 
-**What is natural-language search?** A way to search by meaning instead of by matching words. It is still experimental. It needs a model, Google's EmbeddingGemma 2, which is an optional 310 MB download (**Settings → Library → Volumes & Storage → Download Search Model**). The model runs only on your device, so nothing you search leaves it.
+**What is Meaning search?** A way to search by meaning instead of by matching words. It is still experimental. It needs a model, Google's EmbeddingGemma 2, which is an optional 310 MB download (**Settings → Library → Volumes & Storage → Download Search Model**). The model runs only on your device, so nothing you search leaves it.
 
 **Can I use the search index with my own tools?** Yes, on a Mac. **Settings → System → Data & Recovery → Export Research Database…** saves a checked copy of the index as a SQLite file. Your notes, summaries and tag names are left out unless you turn on **Include My Notes, Summaries, and Tags**. The [Agentic Analysis Guide](https://github.com/joshbotts/FRUS-Explorer/blob/HEAD/Docs/Agentic-Analysis-Guide.md) explains the database, and how to check what an AI tool tells you about it. If you give a copy to an online service, that service's terms apply.
 
