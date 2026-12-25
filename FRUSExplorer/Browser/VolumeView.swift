@@ -17,7 +17,7 @@ import SwiftUI
 /// instead, with a Download button that tracks the transfer live via
 /// `AppState.downloadQueue` and loads the structure in place when it completes. When a page link
 /// opened the page (#1766), the placeholder comes first and names the page the link was to.
-/// Tag chips call `vm.activateTagFilter(slug:forSubseries:)` which pops navigation
+/// Tag chips call `vm.activateTagFilter(slug:on:)` which pops navigation
 /// back to the Subseries level with the filter applied.
 ///
 /// ## Front Matter Split (Session 2026-06-08)
@@ -164,7 +164,7 @@ struct VolumeView: View {
                     }
                 } header: {
                     ArchivesSectionHeader(
-                        title: String(localized: "browser.volume.tags.header", defaultValue: "Tags"),
+                        title: VolumeSectionFolds.tagsTitle,
                         detail: VolumeSectionFolds.tags(chips.count),
                         isExpanded: tagsExpanded,
                         onToggle: { withAnimation { tagsExpanded.toggle() } })
@@ -561,29 +561,46 @@ private struct VolumeTagChipsView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
                 ForEach(chips, id: \.slug) { chip in
-                    Button {
-                        vm.activateTagFilter(slug: chip.slug, forSubseries: volume.subseries)
-                    } label: {
-                        Text(chip.displayName)
-                            .font(.caption)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(Color.accentColor.opacity(0.12))
-                            .clipShape(Capsule())
+                    VolumeTagChip(tag: chip) {
+                        vm.activateTagFilter(slug: chip.slug, on: volume)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(
-                        String(localized: "browser.volume.filterChip.a11y",
-                               defaultValue: "Filter by \(chip.displayName)")
-                    )
-                    .help(String(
-                        localized: "browser.volume.filterChip.help",
-                        defaultValue: "Show other volumes in this subseries with this tag"
-                    ))
                 }
             }
             .padding(.vertical, 2)
         }
+    }
+}
+
+// MARK: - VolumeTagChip
+
+/// One of a volume's tags on its page, which shows the volume's subseries narrowed by the tag. iPhone and iPad's volume page
+/// draws it in *Tags*, and so does the Mac's Corpus Browser (L180).
+///
+/// Version history:
+///   1.0 — L180: moved out of `VolumeTagChipsView`, for the Mac to draw too
+struct VolumeTagChip: View {
+    let tag: VolumeLevelTag
+    /// Narrows the subseries by the tag, and shows it.
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(tag.displayName)
+                .font(.caption)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(Color.accentColor.opacity(0.12))
+                .clipShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+            String(localized: "browser.volume.filterChip.a11y",
+                   defaultValue: "Filter by \(tag.displayName)")
+        )
+        .help(String(
+            localized: "browser.volume.filterChip.help",
+            defaultValue: "Show other volumes in this subseries with this tag"
+        ))
     }
 }
 

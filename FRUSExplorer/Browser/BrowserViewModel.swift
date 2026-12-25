@@ -22,7 +22,7 @@ import Observation
 ///
 /// ## Tag Filtering
 /// Subseries-level tag filtering is stored per-subseries in `tagFilters`. When the
-/// user taps a tag chip at the Volume level, `activateTagFilter(slug:forSubseries:)`
+/// user taps a tag chip at the Volume level, `activateTagFilter(slug:on:)`
 /// updates the appropriate filter entry and pops navigation back to the Subseries
 /// level.
 ///
@@ -110,6 +110,9 @@ import Observation
 ///          section's page the section as the update left it
 ///   1.19 — 2026-12-23 (row L175, the owner's answer 820): `isIndexed(_:of:)`, whether the index can show a section, since a pass
 ///          stores a volume's lists of persons and of sources last
+///   1.20 — L180: the tags chosen in each subseries, what they let through and a volume's tags in their page's order are
+///          `SubseriesTagFilters`' and `VolumeLevelTagStore`'s, which the Mac's Corpus Browser shares. A tag tapped
+///          on a volume's page always lists that volume (`activateTagFilter(slug:on:)`)
 @Observable
 @MainActor
 public final class BrowserViewModel {
@@ -461,8 +464,15 @@ public final class BrowserViewModel {
 
     // MARK: - Tag Filters (keyed by subseries string)
 
-    /// Active tag-slug filters per subseries. Empty set = no filter.
-    public var tagFilters: [String: Set<String>] = [:]
+    /// The tags each subseries is narrowed by, and the rule for what they let through, which the Mac's Corpus Browser
+    /// shares (L180).
+    public var tagFilters = SubseriesTagFilters()
+
+    /// How many times a tag tapped on a volume's page has brought the reader back to the subseries's page under it. The page
+    /// builds its list anew each time, so that it opens at its top, where the bar names the tag: a phone keeps the list
+    /// under a volume where the reader left it, which can be well past the bar (L180). A tag chosen in the picker over that
+    /// page counts for nothing here, since a list built anew would close the picker its bar presents.
+    private(set) var tagLandings = 0
 
     /// Tag search text for the picker inside a subseries view.
     public var tagSearchText: String = ""
@@ -684,11 +694,7 @@ public final class BrowserViewModel {
     /// - Parameter subseries: The subseries identifier.
     /// - Returns: The volumes, in the catalogue's order.
     private func taggedVolumes(for subseries: String) -> [VolumeManifestEntry] {
-        let volumes = allVolumes.filter { $0.subseries == subseries }
-        let filter = tagFilters[subseries] ?? []
-        guard !filter.isEmpty else { return volumes }
-        let allowed = Set(tagStore.volumes(forTagSlugs: Array(filter)))
-        return volumes.filter { allowed.contains($0.volumeId) }
+        tagFilters.volumes(in: subseries, of: allVolumes)
     }
 
     /// Why a subseries's page lists no volume, for a page whose list is empty (L162, the owner's answer 790).
@@ -721,8 +727,26 @@ public final class BrowserViewModel {
     /// applied, so the chip's promise — "show other volumes with this tag" — lands
     /// somewhere visible and the breadcrumb stays truthful.
     public func activateTagFilter(slug: String, forSubseries subseries: String) {
-        tagFilters[subseries, default: []].insert(slug)
+        tagFilters.choose(slug, in: subseries)
+        showSubseries(subseries, narrowedBy: slug)
+    }
+
+    /// Narrows a volume's subseries by a tag chosen on the volume's page, and lands the reader there, as
+    /// ``activateTagFilter(slug:forSubseries:)`` does. Of the tags chosen before, only the ones the volume has stay beside it, so
+    /// that the list always holds the volume (L180).
+    ///
+    /// - Parameters:
+    ///   - slug: The tag.
+    ///   - volume: The volume whose page it was chosen on.
+    public func activateTagFilter(slug: String, on volume: VolumeManifestEntry) {
+        tagFilters.choose(slug, on: volume)
+        showSubseries(volume.subseries, narrowedBy: slug)
+    }
+
+    /// Lands the reader on a subseries's page, which `slug` has just narrowed.
+    private func showSubseries(_ subseries: String, narrowedBy slug: String) {
         if let idx = Self.subseriesAncestorIndex(in: navigationPath, subseries: subseries) {
+            if idx < navigationPath.count - 1 { tagLandings += 1 }
             navigationPath = Array(navigationPath.prefix(through: idx))
         } else {
             // Build the group from the UNFILTERED universe: `allSubseriesGroups` respects
@@ -753,12 +777,12 @@ public final class BrowserViewModel {
 
     /// Removes a tag slug filter for the given subseries.
     public func removeTagFilter(slug: String, forSubseries subseries: String) {
-        tagFilters[subseries]?.remove(slug)
+        tagFilters.remove(slug, in: subseries)
     }
 
     /// Clears all tag filters for the given subseries.
     public func clearTagFilters(forSubseries subseries: String) {
-        tagFilters.removeValue(forKey: subseries)
+        tagFilters.clear(subseries)
     }
 
     // MARK: - Download State
@@ -1094,21 +1118,7 @@ public final class BrowserViewModel {
     /// Tag chips for a volume, sorted by category priority (People → Places → Topics),
     /// then alphabetically within category. Used by the Volume level.
     public func tagChips(for volume: VolumeManifestEntry) -> [VolumeLevelTag] {
-        tagStore.resolve(slugs: volume.tags)
-            .sorted { lhs, rhs in
-                let lp = categoryPriority(lhs.category)
-                let rp = categoryPriority(rhs.category)
-                if lp != rp { return lp < rp }
-                return lhs.displayName < rhs.displayName
-            }
-    }
-
-    private func categoryPriority(_ cat: TagCategory) -> Int {
-        switch cat {
-        case .people: return 0
-        case .places: return 1
-        case .topics: return 2
-        }
+        tagStore.tags(of: volume)
     }
 }
 

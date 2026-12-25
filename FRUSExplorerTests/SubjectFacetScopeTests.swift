@@ -1456,7 +1456,7 @@ struct SubjectDataCaptionTests {
         let macBrowser = try Self.appSource("App/MacCorpusBrowserWindow.swift")
         let chips = try #require(macBrowser.range(of: "VolumeSubjectsChips(volume: volume, showsCaption: false)"),
                                  "the Mac's Top subjects block must take the caption out of the capped chips")
-        let afterCap = try #require(macBrowser[chips.upperBound...].range(of: ".scrollDisabled(naturalHeight <= maxHeight)"))
+        let afterCap = try #require(macBrowser[chips.upperBound...].range(of: ".scrollDisabled(naturalHeight <= cap)"))
         let below = String(macBrowser[afterCap.upperBound...].prefix(1_000))
         #expect(below.contains("Text(SubjectDataCaption.text)"),
                 "the Mac's Top subjects block must draw the caption below its capped scroll view")
@@ -1475,11 +1475,17 @@ struct SubjectDataCaptionTests {
     /// of the header that can shorten. A harness of the column (540 × 600 and 700) gave it one line; with the header's
     /// layout priority, four, and at the window's least height the page still drew. No test runs the Mac's view, so
     /// this reads its source, as the caption's other pins do.
-    @Test("The Mac's volume column gives its title and Top subjects their height first, so the caption wraps whole")
+    ///
+    /// Since L180 a third block, Tags, stands above Top subjects. The chips of both take the share `VolumeColumnRoom` gives
+    /// them (`VolumeColumnRoomTests` has the figures), and the column answers for its own least height: passing its content's
+    /// on, it stood the title 9 points up, under the toolbar, with two blocks open at the window's least height.
+    @Test("The Mac's volume column gives its title, Tags and Top subjects their height first, so the caption wraps whole")
     func macColumnGivesTheHeaderItsHeightFirst() throws {
         let macBrowser = try Self.appSource("App/MacCorpusBrowserWindow.swift")
-        let block = try #require(macBrowser.range(of: "BoundedSubjectsBlock(volume: volume)"),
-                                 "the Mac's volume column no longer draws Top subjects")
+        let block = try #require(macBrowser.range(of: "BoundedSubjectsBlock(volume: volume, room: cap)"),
+                                 "the Mac's volume column no longer draws Top subjects in the share it has")
+        #expect(macBrowser[..<block.lowerBound].contains("BoundedTagsBlock(groups: tagGroups, room: cap, onChoose: onChooseTag)"),
+                "Tags must stand above Top subjects, in the same share")
         let measured = try #require(macBrowser[block.upperBound...].range(of: "{ headerHeight = $0 }"),
                                     "the column no longer measures its header")
         #expect(macBrowser[block.upperBound..<measured.lowerBound].contains(".layoutPriority(1)"),
@@ -1489,6 +1495,8 @@ struct SubjectDataCaptionTests {
                                  "the column no longer draws its phase content")
         #expect(macBrowser[phase.upperBound...].prefix(120).contains(".frame(minHeight: Self.structureFloor)"),
                 "the structure list must keep its floor under the header's priority")
+        #expect(macBrowser[phase.upperBound...].prefix(1_000).contains(".frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)"),
+                "without a least height of its own the column passes its content's on, and the title rides up under the toolbar")
     }
 
     /// The names and accounts #1905 retired, as a reader met them, lower-cased.

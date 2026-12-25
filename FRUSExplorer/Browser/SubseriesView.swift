@@ -15,7 +15,7 @@ import SwiftData
 ///
 /// A tag filter bar allows the user to narrow the volume list by volume-level tag,
 /// using AND logic. Tag chips in the VolumeView can push a filter here via
-/// `BrowserViewModel.activateTagFilter(slug:forSubseries:)`.
+/// `BrowserViewModel.activateTagFilter(slug:on:)`.
 ///
 /// Version history:
 ///   1.0 — Session 11: initial implementation
@@ -28,6 +28,7 @@ import SwiftData
 ///   1.4 — L162 (the owner's answer 790): an empty list says which filter emptied it (``EmptySubseriesReason``), with
 ///          Show All Volumes where the downloaded-only filter did. It said "No volumes match the selected tags."
 ///          whichever did, with no tag chosen too
+///   1.5 — L180 (the owner's answer 895): a tag tapped on a volume's page opens the list at its top, with the tags in view
 struct SubseriesView: View {
 
     /// The identifier of the row that names the subseries on an iPad, which `BrowsePageNameTests` reads
@@ -65,7 +66,7 @@ struct SubseriesView: View {
             // Tag filter bar
             Section(header: Text(String(localized: "browser.subseries.filter.header",
                                         defaultValue: "Filter by Tag"))) {
-                SubseriesTagFilterBar(vm: vm, subseries: group.subseries)
+                SubseriesTagFilterBar(choice: SubseriesTagChoice(vm: vm, subseries: group.subseries))
             }
 
             // Volume list — the scope filter composes with the tag and downloaded filters
@@ -73,11 +74,7 @@ struct SubseriesView: View {
             // whole corpus).
             let volumes = ScopeAxis.scopedVolumes(vm.filteredVolumes(for: group.subseries),
                                                   state: filterState)
-            Section(header: Text(
-                volumes.isEmpty
-                    ? String(localized: "browser.subseries.noResults", defaultValue: "No Matching Volumes")
-                    : "Volumes (\(volumes.count))"
-            )) {
+            Section(header: Text(SubseriesVolumesHeader.text(count: volumes.count))) {
                 if volumes.isEmpty {
                     let reason = vm.emptyReason(for: group.subseries, within: filterState)
                     Text(reason.sentence)
@@ -122,6 +119,8 @@ struct SubseriesView: View {
                 }
             }
         }.measuresLastRows()
+        // A tag tapped on a volume's page opens the list at its top, where the tags are (`BrowserViewModel.tagLandings`).
+        .id(vm.tagLandings)
         #if os(iOS)
         .listStyle(.insetGrouped)
         #else
@@ -155,6 +154,21 @@ struct SubseriesView: View {
     /// overflowed toolbar row announces) and from `.accessibilityLabel`. See R-8.
     static var wordCloudName: String {
         String(localized: "browser.subseries.wordCloud.a11y", defaultValue: "Subseries word cloud")
+    }
+}
+
+// MARK: - SubseriesVolumesHeader
+
+/// The heading over a subseries's volumes: on iPhone and iPad always, and on the Mac where a tag narrows them (L180).
+enum SubseriesVolumesHeader {
+    /// "Volumes (19)", or "No Matching Volumes" where the filters let none through.
+    ///
+    /// - Parameter count: How many volumes the list shows.
+    /// - Returns: The heading.
+    static func text(count: Int) -> String {
+        count == 0
+            ? String(localized: "browser.subseries.noResults", defaultValue: "No Matching Volumes")
+            : String(localized: "browser.subseries.volumes.count", defaultValue: "Volumes (\(count.formatted()))")
     }
 }
 
@@ -241,131 +255,257 @@ private struct StatPill: View {
 
 // MARK: - SubseriesTagFilterBar
 
-/// Inline tag picker with selected-tag chips for subseries-level filtering.
+/// Inline tag picker with selected-tag chips for subseries-level filtering: a section of a subseries's page on iPhone and
+/// iPad, and the bar over a subseries's list in the Mac's Corpus Browser (L180).
+///
+/// Version history:
+///   1.0 — Session 11: initial implementation
+///   1.1 — L180: it reads and changes the tags through ``SubseriesTagChoice``, so that the Mac draws it too, there as one row
+///          that wraps, whose ✕ takes the chip's whole trailing end, as the Search window's does (#1761)
 struct SubseriesTagFilterBar: View {
 
-    let vm: BrowserViewModel
-    let subseries: String
+    /// The subseries's tags, and what the bar does to them.
+    let choice: SubseriesTagChoice
     @State private var showingPicker = false
 
-    private var activeFilter: Set<String> { vm.tagFilters[subseries] ?? [] }
+    /// The chosen tags, each by its slug and its name, in the slugs' order.
+    private var chosen: [(slug: String, name: String)] {
+        choice.chosen().sorted().map { ($0, choice.tagStore.resolve(slug: $0)?.displayName ?? $0) }
+    }
 
     var body: some View {
+        #if os(macOS)
+        macBar
+        #else
         VStack(alignment: .leading, spacing: 8) {
             // Active filter chips
-            if !activeFilter.isEmpty {
+            if !chosen.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
-                        ForEach(Array(activeFilter).sorted(), id: \.self) { slug in
-                            let name = vm.tagStore.resolve(slug: slug)?.displayName ?? slug
+                        ForEach(chosen, id: \.slug) { tag in
                             HStack(spacing: 4) {
-                                Text(name)
+                                Text(tag.name)
                                     .font(.caption)
                                     .padding(.leading, 8)
                                 Button {
-                                    vm.removeTagFilter(slug: slug, forSubseries: subseries)
+                                    choice.remove(tag.slug)
                                 } label: {
                                     Image(systemName: "xmark")
                                         .font(.caption2)
                                 }
                                 .buttonStyle(.borderless)
                                 .padding(.trailing, 6)
-                                .accessibilityLabel(
-                                    String(localized: "browser.filter.remove.a11y",
-                                           defaultValue: "Remove \(name) filter")
-                                )
-                                .help(String(
-                                    localized: "browser.filter.remove.help",
-                                    defaultValue: "Remove this tag filter"
-                                ))
+                                .removesTag(named: tag.name)
                             }
                             .padding(.vertical, 5)
                             .background(Color.accentColor.opacity(0.15))
                             .clipShape(Capsule())
                         }
-                        Button {
-                            vm.clearTagFilters(forSubseries: subseries)
-                        } label: {
-                            Text(String(localized: "browser.filter.clearAll", defaultValue: "Clear All"))
-                                .font(.caption)
-                        }
-                        .buttonStyle(.borderless)
-                        .foregroundStyle(.secondary)
-                        .help(String(localized: "browser.filter.clearAll.help",
-                                     defaultValue: "Remove all active tag filters and show every volume in this subseries"))
+                        clearAllButton
                     }
                     .padding(.vertical, 2)
                 }
             }
 
             // "Add filter" button
-            Button {
-                showingPicker = true
-            } label: {
-                Label(
-                    String(localized: "browser.filter.addTag", defaultValue: "Add Tag Filter"),
-                    systemImage: "tag"
-                )
-                .font(.callout)
-                // #312 follow-up: `.borderless` hit-tests only its label content, exactly like
-                // `.plain` — measured on iPhone 16e (iOS 26.x), a tap on the right-hand half of this
-                // row did nothing before these two lines. This row spans the full width visually, so
-                // the whole width should be the target.
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+            addButton {
+                Label(Self.addTitle, systemImage: "tag")
+                    .font(.callout)
+                    // #312 follow-up: `.borderless` hit-tests only its label content, exactly like
+                    // `.plain` — measured on iPhone 16e (iOS 26.x), a tap on the right-hand half of this
+                    // row did nothing before these two lines. This row spans the full width visually, so
+                    // the whole width should be the target.
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
             }
+        }
+        .sheet(isPresented: $showingPicker) {
+            TagPickerSheet(choice: choice, isPresented: $showingPicker)
+        }
+        #endif
+    }
+
+    #if os(macOS)
+    /// The Mac's bar: the chips and Add Tag Filter in a row that wraps where the column is narrow, and Clear All at the far
+    /// end, where it stays as chips come and go.
+    private var macBar: some View {
+        HStack(alignment: .top, spacing: 12) {
+            FlowLayout(spacing: 8) {
+                ForEach(chosen, id: \.slug) { tag in
+                    HStack(spacing: 0) {
+                        Text(tag.name)
+                            .font(.caption)
+                            .padding(.leading, 9)
+                            .padding(.vertical, 3)
+                        Button {
+                            choice.remove(tag.slug)
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(Color.accentColor)
+                                .padding(.leading, 5)
+                                .padding(.trailing, 9)
+                                .frame(maxHeight: .infinity)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .removesTag(named: tag.name)
+                    }
+                    .background(Color.accentColor.opacity(0.15))
+                    .clipShape(Capsule())
+                }
+                addButton {
+                    Label(Self.addTitle, systemImage: "tag")
+                        .font(.caption)
+                        .padding(.vertical, 3)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !chosen.isEmpty {
+                clearAllButton
+                    .padding(.vertical, 3)
+            }
+        }
+        .sheet(isPresented: $showingPicker) {
+            TagPickerSheet(choice: choice, isPresented: $showingPicker)
+        }
+    }
+    #endif
+
+    // MARK: What both platforms' bars hold
+
+    /// The words of the button that opens the tag picker.
+    private static var addTitle: String {
+        String(localized: "browser.filter.addTag", defaultValue: "Add Tag Filter")
+    }
+
+    /// Takes every tag off.
+    private var clearAllButton: some View {
+        Button {
+            choice.clear()
+        } label: {
+            Text(String(localized: "browser.filter.clearAll", defaultValue: "Clear All"))
+                .font(.caption)
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(.secondary)
+        .help(String(localized: "browser.filter.clearAll.help",
+                     defaultValue: "Remove all active tag filters and show every volume in this subseries"))
+    }
+
+    /// Opens the tag picker, drawn as `label`.
+    private func addButton<Words: View>(@ViewBuilder label: () -> Words) -> some View {
+        Button { showingPicker = true } label: { label() }
             .buttonStyle(.borderless)
             .help(String(localized: "browser.filter.addTag.help",
                          defaultValue: "Filter volumes by research topic — select one or more tags to narrow the list to volumes covering those themes"))
-        }
-        .sheet(isPresented: $showingPicker) {
-            TagPickerSheet(vm: vm, subseries: subseries, isPresented: $showingPicker)
-        }
+    }
+}
+
+private extension View {
+    /// What VoiceOver and the pointer are told of the ✕ on `name`'s chip.
+    func removesTag(named name: String) -> some View {
+        accessibilityLabel(
+            String(localized: "browser.filter.remove.a11y",
+                   defaultValue: "Remove \(name) filter")
+        )
+        .help(String(
+            localized: "browser.filter.remove.help",
+            defaultValue: "Remove this tag filter"
+        ))
     }
 }
 
 // MARK: - TagPickerSheet
 
+/// The tags a subseries can be narrowed by, the ones its volumes have, under people, places and topics, with a search field.
+///
+/// Version history:
+///   1.0 — Session 11: initial implementation
+///   1.1 — L180: the Mac draws it too, in the form of the app's other Mac pickers (`SubjectFacetPicker`), since a
+///          `NavigationStack` with a search field draws its title over the field in a Mac sheet. And it offers the
+///          subseries's own tags, where it had offered every tag of the series, 298 of whose 509 no volume of 1961–63
+///          has; and a search that finds none says so, as the People index does, where the list went blank (the owner's
+///          answer 895)
 private struct TagPickerSheet: View {
-    let vm: BrowserViewModel
-    let subseries: String
+    /// The subseries's tags, and what the picker does to them.
+    let choice: SubseriesTagChoice
     @Binding var isPresented: Bool
     @State private var searchText: String = ""
 
     private var filteredEntries: [TagTaxonomyEntry] {
-        let all = vm.tagStore.allEntries
+        let all = choice.offered()
         guard !searchText.isEmpty else { return all }
         return all.filter { $0.displayName.localizedCaseInsensitiveContains(searchText) }
     }
 
+    private var title: String { String(localized: "browser.filter.title", defaultValue: "Filter by Tag") }
+    private var searchPrompt: String { String(localized: "browser.filter.search", defaultValue: "Search tags") }
+
+    private var doneButton: some View {
+        Button(String(localized: "browser.filter.done", defaultValue: "Done")) {
+            isPresented = false
+        }
+    }
+
     var body: some View {
+        #if os(macOS)
+        VStack(spacing: 0) {
+            Text(title)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+                .padding(.top, 18)
+                .padding(.bottom, 12)
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField(searchPrompt, text: $searchText)
+                    .textFieldStyle(.plain)
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 12)
+            Divider()
+            tagList
+                .listStyle(.inset)
+            Divider()
+            doneButton
+                .keyboardShortcut(.defaultAction)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 14)
+        }
+        .frame(minWidth: 420, minHeight: 480)
+        #else
         NavigationStack {
-            List {
-                ForEach(TagCategory.allCases, id: \.self) { category in
-                    let entries = filteredEntries.filter { $0.category == category.rawValue }
-                    if !entries.isEmpty {
-                        Section(header: Text(category.displayName)) {
-                            ForEach(entries, id: \.slug) { entry in
-                                TagPickerRow(vm: vm, subseries: subseries, entry: entry)
-                            }
+            tagList
+                .searchable(text: $searchText, prompt: searchPrompt)
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) { doneButton }
+                }
+        }
+        #endif
+    }
+
+    /// The tags the search lets through, each category under its heading, or No Results where it lets none through.
+    private var tagList: some View {
+        let found = filteredEntries
+        return List {
+            ForEach(TagCategory.allCases, id: \.self) { category in
+                let entries = found.filter { $0.category == category.rawValue }
+                if !entries.isEmpty {
+                    Section(header: Text(category.displayName)) {
+                        ForEach(entries, id: \.slug) { entry in
+                            TagPickerRow(choice: choice, entry: entry)
                         }
                     }
                 }
-            }.measuresLastRows()
-            .searchable(text: $searchText,
-                        prompt: String(localized: "browser.filter.search",
-                                       defaultValue: "Search tags"))
-            .navigationTitle(String(localized: "browser.filter.title", defaultValue: "Filter by Tag"))
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "browser.filter.done", defaultValue: "Done")) {
-                        isPresented = false
-                    }
-                }
             }
+        }.measuresLastRows()
+        .overlay {
+            if found.isEmpty { ContentUnavailableView.search(text: searchText) }
         }
     }
 }
@@ -646,17 +786,16 @@ private struct IndexingCapsule: View {
 // MARK: - TagPickerRow
 
 private struct TagPickerRow: View {
-    let vm: BrowserViewModel
-    let subseries: String
+    let choice: SubseriesTagChoice
     let entry: TagTaxonomyEntry
 
     var body: some View {
-        let isActive = vm.tagFilters[subseries]?.contains(entry.slug) ?? false
+        let isActive = choice.chosen().contains(entry.slug)
         Button {
             if isActive {
-                vm.removeTagFilter(slug: entry.slug, forSubseries: subseries)
+                choice.remove(entry.slug)
             } else {
-                vm.activateTagFilter(slug: entry.slug, forSubseries: subseries)
+                choice.choose(entry.slug)
             }
         } label: {
             HStack {

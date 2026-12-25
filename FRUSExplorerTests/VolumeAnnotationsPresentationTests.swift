@@ -271,8 +271,8 @@ struct VolumeSectionFoldsTests {
     }
 
     /// Read from the source, because the Mac's half cannot be run here: the unit target is iOS's,
-    /// and `BoundedSubjectsBlock` is Mac code. The check copy walks it (`Planning/DEVELOPMENT-PLAN.md`,
-    /// L78's entry).
+    /// and `BoundedSubjectsBlock` and `BoundedTagsBlock` are Mac code. The check copy walks them
+    /// (`Planning/DEVELOPMENT-PLAN.md`, L78's entry and L180's).
     @Test("Each section starts folded on every platform, and nothing of it syncs")
     func eachSectionStartsFolded() throws {
         let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -291,13 +291,15 @@ struct VolumeSectionFoldsTests {
         #expect(page.contains("@AppStorage(VolumeSectionFolds.subjectsKey) private var subjectsExpanded = false"))
 
         let mac = try source("App/MacCorpusBrowserWindow.swift")
-        let block = try #require(mac.range(of: "private struct BoundedSubjectsBlock: View {"))
-        let body = String(mac[block.upperBound...].prefix(4_000))
-        #expect(body.contains("@AppStorage(VolumeSectionFolds.subjectsKey) private var isExpanded = false"),
-                "the Mac's Top subjects block must start collapsed and keep the reader's choice")
-        #expect(body.contains("DisclosureGroup(isExpanded: $isExpanded)"))
-        #expect(body.contains(".togglesDisclosure($isExpanded)"),
-                "a click on the Mac block's title must open it, as one on Editors’ Annotations' does")
+        for (block, key) in [("BoundedSubjectsBlock", "subjectsKey"), ("BoundedTagsBlock", "tagsKey")] {
+            let start = try #require(mac.range(of: "private struct \(block): View {"))
+            let body = String(mac[start.upperBound...].prefix(4_000))
+            #expect(body.contains("@AppStorage(VolumeSectionFolds.\(key)) private var isExpanded = false"),
+                    "the Mac's \(block) must start collapsed and keep the reader's choice")
+            #expect(body.contains("DisclosureGroup(isExpanded: $isExpanded)"), "\(block)")
+            #expect(body.contains(".togglesDisclosure($isExpanded)"),
+                    "a click on the title of the Mac's \(block) must open it, as one on Editors’ Annotations' does")
+        }
 
         let boot = try source("App/FRUSExplorerApp.swift")
         #expect(boot.contains("VolumeSectionFolds.forgetForUITest(environment: ProcessInfo.processInfo.environment)"),
