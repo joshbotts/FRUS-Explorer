@@ -1,8 +1,8 @@
 # Testing FRUS Explorer 1.1.1 (Mac)
 
-**First early build of 1.1.1,** the update to 1.1 (1865).
+**Second early build of 1.1.1,** the update to 1.1 (1865).
 
-**First launch re-indexes your library once,** from 1.1 or any earlier build: several minutes for the whole series, at full speed behind other windows, except in Low Power Mode. You can read meanwhile.
+**First launch re-indexes your library once,** from 1.1 or earlier, not from 1866: several minutes for the whole series, at full speed behind other windows, except in Low Power Mode. You can read meanwhile.
 
 ## New since 1.1 (1865)
 
@@ -34,6 +34,6 @@
 4. **Windows:** move the main window, quit, and open the app again. Is it where you left it? Are the others, if they come back?
 5. **Saves:** save a collection's export over an older file. Lock that file in the Finder and save again. Does the app say why it can't, and is the old file whole?
 6. **NARA:** with a key, search the catalog from Source Explorer, and open another document before the answer comes. Is anything from the first left under the second?
-7. **A long cloud:** in Chronology, show 1961 to 1963, then **This Range** ▸ **Word Cloud for this range**. How long does it take?
+7. **Your longest collection:** in its settings, type a new name quickly. Does every letter show? Then drag a row. Does it move?
 
 Report macOS version, window, clicks, expected, actual and a document id. Thanks!

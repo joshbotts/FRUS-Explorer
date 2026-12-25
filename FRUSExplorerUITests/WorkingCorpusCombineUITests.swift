@@ -24,8 +24,9 @@ import XCTest
 //
 // Version history:
 //   1.0 — 2026-11-29 (L66): initial implementation
+//   1.1 — 2026-12-24 (R14): documents chosen on a corpus's own page, which no suite did
 
-/// *Combine…* in both lists of working corpora, on an iPhone and an iPad.
+/// *Combine…* in both lists of working corpora, and *Select* on a corpus's own page, on an iPhone and an iPad.
 @MainActor
 final class WorkingCorpusCombineUITests: XCTestCase {
 
@@ -89,7 +90,87 @@ final class WorkingCorpusCombineUITests: XCTestCase {
         keepScreenshot(named: "Settings' list with the combined corpus")
     }
 
+    /// A corpus's own page, with *Select*: a touch chooses a document, at the row's words or at its far end, and a second
+    /// touch lets it go; *Choose All* takes a volume's documents and *Choose None* lets them go; and the question before a
+    /// save counts the two that were chosen. With choosing over, a touch at a row's far end opens its document.
+    ///
+    /// R14 put each row of the page in a container of its own, so that a page of 15,000 documents needn't build them all.
+    /// This passes on the page before it too: nothing a reader touches was to change.
+    func testChooseDocumentsOnACorpussPage() throws {
+        launch()
+        try openWorkingCorporaInSettingsOnceIndexed()
+        try openWorkingCorporaInBrowse()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", Self.firstName)).firstMatch.tap()
+        let one = documentRow("UI Test Document One"), three = documentRow("UI Test Document Three")
+        for row in [one, three] {
+            XCTAssertTrue(row.waitForExistence(timeout: Self.patience), "The corpus's page lacks a document. Texts on screen: \(texts())")
+        }
+        keepScreenshot(named: "A corpus's page")
+
+        try toolbarButton(named: "Select").tap()
+        expectChosen(0, after: "Select")
+        farEnd(of: one).tap()
+        expectChosen(1, after: "a touch at the far end of One's row")
+        three.tap()
+        expectChosen(2, after: "a touch on Three")
+        one.tap()
+        expectChosen(1, after: "a second touch on One")
+        keepScreenshot(named: "One document chosen")
+
+        // The page lists volumes by their ids, and the volume no device holds comes first.
+        let chooseAll = app.buttons.matching(NSPredicate(format: "label == 'Choose All'"))
+        XCTAssertEqual(chooseAll.count, 2, "Each of the two volumes should have a Choose All")
+        chooseAll.element(boundBy: 1).tap()
+        expectChosen(3, after: "Choose All in the fixture's volume")
+        app.buttons["Choose None"].firstMatch.tap()
+        expectChosen(0, after: "Choose None in the fixture's volume")
+
+        one.tap()
+        three.tap()
+        expectChosen(2, after: "touches on One and Three")
+        app.buttons["corpora.selection.actions"].firstMatch.tap()
+        let save = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save the Chosen as a Corpus…'")).firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: Self.patience),
+                      "Actions has no Save the Chosen. Buttons on screen: \(ChronologyRangeFixture.buttonLabels(in: app))")
+        save.tap()
+        let question = app.alerts.firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: Self.patience), "Save the Chosen asked nothing. Texts on screen: \(texts())")
+        let said = question.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: "\n")
+        XCTAssertTrue(said.contains("2 of 2 documents indexed on this device"),
+                      "The question doesn't count the two documents chosen: \(said)")
+        keepScreenshot(named: "The question for the two chosen")
+        question.buttons["Save"].tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: Self.patience), "The question did not close")
+
+        // The save ended the choosing, so the rows open their documents again.
+        XCTAssertTrue(app.staticTexts["corpora.selection.count"].firstMatch.waitForNonExistence(timeout: Self.patience),
+                      "The page is still choosing after the save")
+        farEnd(of: one).tap()
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: Self.patience),
+                      "A touch at the far end of One's row opened no document. Texts on screen: \(texts())")
+        keepScreenshot(named: "The document a row's far end opened")
+    }
+
     // MARK: Steps
+
+    /// The row of the document whose title begins with `title`, on a corpus's page.
+    private func documentRow(_ title: String) -> XCUIElement {
+        app.cells.containing(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+    }
+
+    /// A point near the end of `row`, past its words and before the list's own margin.
+    private func farEnd(of row: XCUIElement) -> XCUICoordinate {
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.5))
+    }
+
+    /// Waits for the bar to say that `count` are chosen.
+    private func expectChosen(_ count: Int, after step: String, file: StaticString = #filePath, line: UInt = #line) {
+        let said = app.staticTexts["corpora.selection.count"].firstMatch
+        let reads = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "\(count) selected"), object: said)
+        XCTAssertEqual(XCTWaiter().wait(for: [reads], timeout: 10), .completed,
+                       "The bar should read \(count) selected after \(step), and reads \(said.exists ? said.label : "nothing")",
+                       file: file, line: line)
+    }
 
     /// Launches the app on Settings with the fixture volume and the two corpora seeded.
     private func launch() {

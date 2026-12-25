@@ -9134,6 +9134,527 @@ private struct PushedEditorRoot: View {
 }
 #endif
 
+// MARK: - HeldTextTests (R14)
+
+/// What the reader types in Collection settings stays in its field, whichever screen SwiftUI updates first: the settings,
+/// or the editor behind them, whose copy the field hands its text to (`HeldText`).
+///
+/// **Why it isn't a typing test.** On the iPad SwiftUI gave the field the text the editor had last drawn with, wrote it
+/// over the newer one, and dropped the keys waiting at that moment. It took a slow moment and fast keys, so typing shows
+/// it only now and then. This suite puts the updates in order by hand instead: it types into SwiftUI's own field, updates
+/// the settings screen with the binding it already had, before or after the editor draws, and reads the field.
+///
+/// **Each reading has a signal.** The same update turns the field's text to the other side, and a field that kept its
+/// text because no update reached it fails on that.
+///
+/// Version history:
+///   1.0 — R14: initial implementation
+@Suite("A field in Collection settings keeps what the reader types (R14)", .serialized)
+@MainActor
+struct HeldTextTests {
+
+    /// Which screen is updated first once the reader has typed.
+    enum Order: String, CaseIterable, Sendable {
+        /// The editor draws with the new text, and the settings are then updated with the binding they already had.
+        case editorFirst
+        /// The settings are updated before the editor has drawn the new text.
+        case settingsFirst
+    }
+
+    @Test("An update of the settings never writes an older text over the reader's, in one line or several",
+          arguments: Order.allCases, [false, true])
+    func typingIsNeverWrittenOver(order: Order, severalLines: Bool) async throws {
+        let host = try TwoScreensHost(severalLines: severalLines)
+        try #require(host.type("Cub"), "The settings' field did not take focus")
+        host.drawEditor()
+        host.updateSettings()
+        #expect(host.shown == "Cub", "The field did not settle on what was typed first")
+
+        // The settings are twice given the binding of an earlier drawing, as they were on the iPad.
+        let earlier = host.binding
+        try #require(host.type("an M"))
+        if order == .editorFirst { host.drawEditor() }
+        for update in 1...2 {
+            host.updateSettings(with: earlier)
+            try #require(host.updateReachedTheField, "Update \(update) of the settings never reached the field, so its text says nothing")
+            #expect(host.shown == "Cuban M", "Update \(update) wrote an older text over what the reader typed (\(order))")
+        }
+
+        host.drawEditor()
+        host.updateSettings()
+        try #require(host.type("issile"))
+        host.drawEditor()
+        host.updateSettings()
+        #expect(host.shown == "Cuban Missile")
+        #expect(host.committed.last == "Cuban Missile", "The editor's copy did not get every key: \(host.committed)")
+        #expect(await host.close(), "The two screens did not go")
+    }
+
+    @Test("A change made elsewhere shows in the field, and showing it commits nothing", arguments: [false, true])
+    func aChangeMadeElsewhereShows(severalLines: Bool) async throws {
+        let host = try TwoScreensHost(severalLines: severalLines)
+        try #require(host.type("Cuban"), "The settings' field did not take focus")
+        host.drawEditor()
+        host.updateSettings()
+        let committed = host.committed
+
+        host.changeElsewhere("Missile")
+        host.drawEditor()
+        host.updateSettings()
+        #expect(await host.shows("Missile"), "The field shows \"\(host.shown)\", not the text set elsewhere")
+        #expect(host.committed == committed, "Following a change made elsewhere committed it again")
+        #expect(await host.close(), "The two screens did not go")
+    }
+
+    /// The four texts of Collection settings, and the three of the Mac's popover, are each held by their field. A field
+    /// over `committing(` alone is the one that lost letters.
+    @Test("Every text the reader types in Collection settings is held by its field")
+    func everyCommittedTextIsHeld() throws {
+        let folder = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer/Collections")
+        let copies = ["CollectionEditorView.swift": ["collectionName", "collectionNote", "collectionSubtitle", "collectionAuthorLine"],
+                      "MacCollectionManagerView.swift": ["name", "subtitle", "authorLine"]]
+        for (file, names) in copies {
+            let code = try String(contentsOf: folder.appendingPathComponent(file), encoding: .utf8)
+                .split(separator: "\n", omittingEmptySubsequences: false)
+                .map { $0.trimmingCharacters(in: .whitespaces).hasPrefix("//") ? "" : String($0) }
+                .joined(separator: "\n")
+            for copy in names {
+                let bound = code.ranges(of: "committing($\(copy))").count
+                let held = code.ranges(of: "HeldText(committing($\(copy))").count
+                #expect(bound == 1 && held == bound,
+                        "\(file): \(copy) is bound \(bound) times and held \(held) times, expected once each")
+            }
+        }
+    }
+}
+
+/// A stand-in for the editor and one for its settings screen, each in a window and a hosting controller of its own, as
+/// SwiftUI hosts a sheet's or a pushed screen's content apart from the view that presents it. The test decides when
+/// each is updated, and with which of the editor's bindings.
+@MainActor
+private final class TwoScreensHost {
+    /// What passes between the two stand-ins and the test.
+    @MainActor
+    final class Handoff {
+        /// The binding the editor made when it last drew.
+        var binding: Binding<String>?
+        /// Sets the editor's copy as a change made elsewhere does, committing nothing.
+        var changeElsewhere: ((String) -> Void)?
+        /// What the field's typing committed, in order.
+        var committed: [String] = []
+    }
+
+    /// The editor: it holds the copy and makes the binding the settings' field is over, in the shape of its `committing`.
+    struct Editor: View {
+        let handoff: Handoff
+        @State private var copy = ""
+
+        var body: some View {
+            let field = $copy
+            let _ = (handoff.binding = Binding(get: { field.wrappedValue }, set: { typed in
+                field.wrappedValue = typed
+                handoff.committed.append(typed)
+            }))
+            let _ = (handoff.changeElsewhere = { copy = $0 })
+            Text(copy)
+        }
+    }
+
+    /// The settings screen, whose field is a `HeldText`'s. Each update turns the field's text to the other side.
+    struct Settings: View {
+        let copy: Binding<String>
+        let severalLines: Bool
+        let trailing: Bool
+
+        var body: some View {
+            HeldText(copy) { text in
+                TextField("Name", text: text, axis: severalLines ? .vertical : .horizontal)
+            }
+            .multilineTextAlignment(trailing ? .trailing : .leading)
+        }
+    }
+
+    private let handoff = Handoff()
+    private let severalLines: Bool
+    private var windows: [UIWindow] = []
+    private var editor: UIHostingController<Editor>?
+    private var settings: UIHostingController<Settings>?
+    private var trailing = false
+
+    init(severalLines: Bool) throws {
+        self.severalLines = severalLines
+        let scene = try #require(
+            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+            "The test host has no window scene to host the two screens in")
+        let editor = UIHostingController(rootView: Editor(handoff: handoff))
+        show(editor, in: scene)
+        let settings = UIHostingController(rootView: Settings(copy: try #require(handoff.binding),
+                                                              severalLines: severalLines, trailing: trailing))
+        show(settings, in: scene)
+        self.editor = editor
+        self.settings = settings
+    }
+
+    private func show(_ controller: UIViewController, in scene: UIWindowScene) {
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = controller
+        window.isHidden = false
+        window.layoutIfNeeded()
+        windows.append(window)
+    }
+
+    /// The binding the editor made when it last drew.
+    var binding: Binding<String> { handoff.binding! }
+
+    /// What the field's typing committed, in order.
+    var committed: [String] { handoff.committed }
+
+    /// The text in the settings' field.
+    var shown: String { line?.text ?? lines?.text ?? "" }
+
+    /// Whether the last update reached the field: its text stands at the side that update turned it to.
+    var updateReachedTheField: Bool { ((line?.textAlignment ?? lines?.textAlignment) == .right) == trailing }
+
+    private var line: UITextField? { settings.flatMap { Self.first(UITextField.self, in: $0.view) } }
+    private var lines: UITextView? { settings.flatMap { Self.first(UITextView.self, in: $0.view) } }
+
+    /// Types `text` at the end of the field a letter at a time, as the keyboard does. Returns whether it took focus.
+    func type(_ text: String) -> Bool {
+        windows.last?.makeKey()
+        guard let field: any UIView & UIKeyInput = line ?? lines, field.isFirstResponder || field.becomeFirstResponder()
+        else { return false }
+        for letter in text { field.insertText(String(letter)) }
+        return true
+    }
+
+    /// Lets the editor take in what was typed and draw.
+    func drawEditor() {
+        editor?.view.setNeedsLayout()
+        editor?.view.layoutIfNeeded()
+    }
+
+    /// Updates the settings screen with `binding`, by default the one the editor made when it last drew.
+    func updateSettings(with binding: Binding<String>? = nil) {
+        trailing.toggle()
+        settings?.rootView = Settings(copy: binding ?? self.binding, severalLines: severalLines, trailing: trailing)
+        settings?.view.setNeedsLayout()
+        settings?.view.layoutIfNeeded()
+    }
+
+    /// Sets the editor's copy as another window or iCloud does, through the follow.
+    func changeElsewhere(_ text: String) { handoff.changeElsewhere?(text) }
+
+    /// Waits until the field shows `text`, or 10 s, and reports whether it does.
+    func shows(_ text: String) async -> Bool {
+        let clock = ContinuousClock(), deadline = clock.now.advanced(by: .seconds(10))
+        while shown != text, clock.now < deadline { try? await Task.sleep(for: .milliseconds(10)) }
+        return shown == text
+    }
+
+    /// Ends the typing, takes both windows down, and waits for the hosting controllers to go. Returns whether they went.
+    func close() async -> Bool {
+        weak let goneEditor = editor
+        weak let goneSettings = settings
+        for window in windows {
+            window.endEditing(true)
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        windows = []
+        editor = nil
+        settings = nil
+        let clock = ContinuousClock(), deadline = clock.now.advanced(by: .seconds(2))
+        while goneEditor != nil || goneSettings != nil, clock.now < deadline { try? await Task.sleep(for: .milliseconds(10)) }
+        return goneEditor == nil && goneSettings == nil
+    }
+
+    private static func first<Found: UIView>(_ type: Found.Type, in view: UIView) -> Found? {
+        if let found = view as? Found { return found }
+        for subview in view.subviews { if let found = first(type, in: subview) { return found } }
+        return nil
+    }
+}
+
+// MARK: - LongCollectionEditorTests (R14)
+
+/// A long collection's editor builds the rows on the screen, and not one for each entry (R14, the owner's answer 885).
+///
+/// The editor draws again at each key typed in Collection settings, and at each change to what it holds. Where a row is
+/// itself a choice between views, by a `switch` over an entry's kind, the list builds every row to learn how many views
+/// each is, each time. In a collection of 400 documents one letter had 800 rows built and held the app for 0.6 s. These
+/// tests count the rows and time nothing, as `LongListsInBrowseTests` does for Browse's two pages.
+///
+/// Version history:
+///   1.0 — R14: initial implementation
+@Suite("A long collection's editor builds the rows on the screen (answer 885)", .serialized)
+@MainActor
+struct LongCollectionEditorTests {
+
+    /// How many documents the collection holds.
+    private static let documents = 400
+
+    /// Waits until `condition` holds, or 60 s, and reports whether it does.
+    private static func settle(until condition: () -> Bool) async -> Bool {
+        let clock = ContinuousClock(), deadline = clock.now.advanced(by: .seconds(60))
+        while !condition(), clock.now < deadline { try? await Task.sleep(for: .milliseconds(10)) }
+        return condition()
+    }
+
+    /// The rows built by the time the editor is still: its list holds every document, and half a second goes by with no row
+    /// built.
+    private static func rowsBuilt(by editor: RealEditorHost) async throws -> Int {
+        try #require(await settle {
+            editor.formRowCount >= documents && CollectionEditorView.rowsBuilt > 0
+        }, "the editor's list holds \(editor.formRowCount) rows, for \(documents) documents")
+        var built = 0
+        while built != CollectionEditorView.rowsBuilt {
+            built = CollectionEditorView.rowsBuilt
+            try await Task.sleep(for: .milliseconds(500))
+        }
+        return built
+    }
+
+    @Test("A collection of 400 documents opens, and draws again for a change, without building a row for each",
+          arguments: [false, true])
+    func aLongCollectionBuildsTheRowsOnTheScreen(pushed: Bool) async throws {
+        let container = try ModelContainer.makeTestContainer()
+        let collection = Collection(name: "A long collection")
+        container.mainContext.insert(collection)
+        var outline: [CollectionEntry] = []
+        CollectionDocumentDiscovery.appendEntries((1...Self.documents).map { (documentId: "d\($0)", volumeId: "frus1961-63v11") },
+                                                  collection: collection, sortedEntries: &outline,
+                                                  modelContext: container.mainContext)
+        try container.mainContext.save()
+
+        CollectionEditorView.rowsBuilt = 0
+        let editor = try RealEditorHost(collection: collection, container: container, appState: AppState(), pushed: pushed)
+        let opened = try await Self.rowsBuilt(by: editor)
+        #expect(opened < Self.documents, "an editor over \(Self.documents) documents built \(opened) rows as it opened")
+
+        // The bar's title is the saved name, so the editor has drawn again once it shows the new one.
+        CollectionEditorView.rowsBuilt = 0
+        collection.name = "A long collection, renamed"
+        try #require(await Self.settle { editor.title == "A long collection, renamed" },
+                     "the editor never showed the new name: \(editor.title ?? "no title")")
+        try await Task.sleep(for: .milliseconds(500))
+        let drawn = CollectionEditorView.rowsBuilt
+        #expect(drawn < Self.documents, "the editor built \(drawn) rows to show a new name")
+        #expect(await editor.close(), "the editor stayed in memory after its window closed")
+        withExtendedLifetime(container) {}
+    }
+}
+
+// MARK: - CollectionContentsRowsTests (R14)
+
+/// The Contents list of the Mac's Collections window builds the rows it shows, and a row is chosen by its id (R14, the
+/// owner's answer 887).
+///
+/// The Mac's pane is compiled for the Mac alone, where no test target runs. Its rows are ``CollectionContentsRows``, hosted
+/// here in a list with a selection, as the pane's has, between the sort's line and a smart collection's entries from before
+/// its link. The first test counts rows and times nothing, as `LongCollectionEditorTests` does.
+///
+/// **What counting here can't see.** The Mac's list builds a row to read its `.tag`, and an iPhone's or iPad's doesn't, so a
+/// tag put back would pass the count. The last test reads the source for one.
+///
+/// Version history:
+///   1.0 — R14: initial implementation
+@Suite("The Mac's Contents list builds the rows it shows, and each is chosen by its id (answer 887)", .serialized)
+@MainActor
+struct CollectionContentsRowsTests {
+
+    /// What the hosted list draws from: a number that makes it draw again, and what is chosen.
+    @MainActor
+    @Observable
+    final class Board {
+        /// Changed to have the list drawn again.
+        var draws = 0
+        /// The chosen row's id.
+        var chosen: UUID?
+        /// How many rows have been built.
+        @ObservationIgnored var built = 0
+    }
+
+    /// A list as the Mac's pane composes it: the sort's line, the rows, and a smart collection's entries from before its
+    /// link.
+    private struct PaneList: View {
+        @Bindable var board: Board
+        let rows: [CollectionOutline.VisibleRow]
+        var sort: CollectionDateSort?
+        var fromBeforeLink: [CollectionEntry] = []
+
+        var body: some View {
+            VStack {
+                Text(verbatim: "Drawn \(board.draws) times")
+                List(selection: $board.chosen) {
+                    if let sort { CollectionDateSortLine(sort: sort) {} }
+                    CollectionContentsRows(rows: rows) { _, _ in } row: { shown in
+                        outlineRow(shown, draws: board.draws)
+                    }
+                    if !fromBeforeLink.isEmpty {
+                        SmartCollectionEntriesFromBeforeLink(entries: fromBeforeLink, documentHeaders: [:], onRemove: {},
+                                                             headingIsRow: true)
+                    }
+                }
+                .listStyle(.inset)
+            }
+        }
+
+        /// A row that is a choice between kinds of view, as `outlineRow` is in both editors, and is counted as it's built.
+        @ViewBuilder
+        private func outlineRow(_ shown: CollectionOutline.VisibleRow, draws: Int) -> some View {
+            let _ = (board.built += 1)
+            switch shown.index % 10 {
+            case 0: Text(verbatim: "Heading \(shown.index)").font(.headline)
+            case 9: Label { Text(verbatim: "Note \(shown.index)") } icon: { Image(systemName: "note.text") }
+            default:
+                VStack(alignment: .leading) {
+                    Text(verbatim: "Document \(shown.index)")
+                    Text(verbatim: "Drawn \(draws) times").font(.caption)
+                }
+            }
+        }
+    }
+
+    /// The list in a window of the test host's scene.
+    @MainActor
+    private final class Host {
+        private let window: UIWindow
+
+        init(_ list: PaneList) throws {
+            let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                     "The test host has no window scene to host the list in")
+            window = UIWindow(windowScene: scene)
+            window.rootViewController = UIHostingController(rootView: list)
+            window.isHidden = false
+            window.layoutIfNeeded()
+        }
+
+        /// UIKit's list under SwiftUI's.
+        var list: UICollectionView? { Self.first(UICollectionView.self, in: window) }
+
+        private static func first<Found: UIView>(_ type: Found.Type, in view: UIView) -> Found? {
+            if let found = view as? Found { return found }
+            for subview in view.subviews { if let found = first(type, in: subview) { return found } }
+            return nil
+        }
+
+        /// Whether a tap may choose the row at `place`, which is what SwiftUI answers UIKit; and the tap, if it may.
+        func tap(_ place: IndexPath) -> Bool {
+            guard let list, list.delegate?.collectionView?(list, shouldSelectItemAt: place) ?? true else { return false }
+            list.selectItem(at: place, animated: false, scrollPosition: [])
+            list.delegate?.collectionView?(list, didSelectItemAt: place)
+            return true
+        }
+
+        func close() { window.isHidden = true; window.rootViewController = nil }
+    }
+
+    /// Waits until `condition` holds, or 30 s, and reports whether it does.
+    private static func settle(until condition: () -> Bool) async -> Bool {
+        let clock = ContinuousClock(), deadline = clock.now.advanced(by: .seconds(30))
+        while !condition(), clock.now < deadline { try? await Task.sleep(for: .milliseconds(10)) }
+        return condition()
+    }
+
+    /// The rows built by the time half a second goes by with none.
+    private static func rowsBuilt(on board: Board) async throws -> Int {
+        var built = -1
+        while built != board.built { built = board.built; try await Task.sleep(for: .milliseconds(500)) }
+        return built
+    }
+
+    /// The visible rows of a collection of `count` entries.
+    private static func rows(_ count: Int) -> [CollectionOutline.VisibleRow] {
+        (0..<count).map { CollectionOutline.VisibleRow(index: $0, depth: 0, id: UUID()) }
+    }
+
+    @Test("A list of 400 entries opens, and draws again, without building a row for each")
+    func aLongListBuildsTheRowsItShows() async throws {
+        let board = Board(), rows = Self.rows(400)
+        let host = try Host(PaneList(board: board, rows: rows))
+        defer { host.close() }
+        try #require(await Self.settle { host.list?.numberOfItems(inSection: 0) == rows.count && board.built > 0 },
+                     "the list holds \(host.list?.numberOfItems(inSection: 0) ?? -1) rows, for \(rows.count) entries")
+        let opened = try await Self.rowsBuilt(on: board)
+        #expect(opened < rows.count, "a list of \(rows.count) entries built \(opened) rows as it opened")
+
+        // Each row says how often the list has drawn, so the rows on the screen are built again and no others need be.
+        board.built = 0
+        board.draws += 1
+        try #require(await Self.settle { board.built > 0 }, "the list never drew again")
+        let drawn = try await Self.rowsBuilt(on: board)
+        #expect(drawn < rows.count, "a list of \(rows.count) entries built \(drawn) rows to draw again")
+    }
+
+    @Test("A row is chosen by its id, and the sort's line and the entries from before a link can't be")
+    func aRowIsChosenByItsId() async throws {
+        // In no store. SwiftUI can read a row after its window has closed, and an entry of a store that has gone ends the
+        // test host.
+        let entries = ["d1", "d2"].map {
+            CollectionEntry(collectionId: UUID(), documentId: $0, volumeId: "frus1961-63v11", sortOrder: 0)
+        }
+        let board = Board(), rows = Self.rows(4)
+        let host = try Host(PaneList(board: board, rows: rows, sort: CollectionDateSort(from: entries, to: entries.reversed()),
+                                     fromBeforeLink: entries))
+        defer { host.close() }
+        // The line and the four rows; then the section's heading, its two entries and its button.
+        try #require(await Self.settle { host.list?.numberOfSections == 2 && host.list?.numberOfItems(inSection: 0) == 5 },
+                     "the list has \(host.list.map { list in (0..<list.numberOfSections).map { list.numberOfItems(inSection: $0) } } ?? [])")
+        let list = try #require(host.list)
+
+        // Told an id, the list shows that row chosen: ↑ and ↓ start from it, and ↩ opens the entry it names.
+        board.chosen = rows[2].id
+        #expect(await Self.settle { list.indexPathsForSelectedItems == [IndexPath(item: 3, section: 0)] },
+                "told to choose the third row, the list shows \(list.indexPathsForSelectedItems ?? [])")
+
+        // Tapped, a row gives its id.
+        for (place, shown) in rows.enumerated() {
+            board.chosen = nil
+            #expect(host.tap(IndexPath(item: place + 1, section: 0)), "row \(place) can't be chosen")
+            #expect(await Self.settle { board.chosen == shown.id }, "row \(place) gave another row's id, or none")
+        }
+
+        // The line, and everything from before the link, gives nothing.
+        board.chosen = nil
+        let others = [IndexPath(item: 0, section: 0)]
+            + (0..<list.numberOfItems(inSection: 1)).map { IndexPath(item: $0, section: 1) }
+        #expect(others.count == 5, "the entries from before the link take \(others.count - 1) rows")
+        for place in others {
+            #expect(!host.tap(place), "the row at \(place), which is no entry of Contents, can be chosen")
+            #expect(board.chosen == nil)
+        }
+    }
+
+    @Test("The Mac's Contents list lists its rows through CollectionContentsRows, and no row carries a tag")
+    func theMacsRowsCarryNoTag() throws {
+        let mac = try Self.code("FRUSExplorer/Collections/MacCollectionManagerView.swift")
+        let start = try #require(mac.range(of: "private var documentsSection: some View {"))
+        let contents = try #require(WindowTargetingTests.balancedBlock(in: mac, from: start.lowerBound, open: "{", close: "}"))
+        #expect(contents.ranges(of: "CollectionContentsRows(rows: rows) {").count == 1)
+        #expect(!contents.contains("ForEach("), "the Mac's Contents makes rows of its own")
+        #expect(!contents.contains(".tag("), "the Mac's list builds every row to read a tag")
+        let one = try #require(mac.range(of: "private func outlineRow("))
+        let row = try #require(WindowTargetingTests.balancedBlock(in: mac, from: one.lowerBound, open: "{", close: "}"))
+        #expect(!row.contains(".tag("), "the Mac's list builds every row to read a tag")
+
+        let shared = try Self.code("FRUSExplorer/Collections/CollectionEntryRows.swift")
+        let type = try #require(shared.range(of: "struct CollectionContentsRows<Row: View>: View {"))
+        let rows = try #require(WindowTargetingTests.balancedBlock(in: shared, from: type.lowerBound, open: "{", close: "}"))
+        #expect(!rows.contains(".tag("), "the Mac's list builds every row to read a tag")
+    }
+
+    /// A source file's text without its comments, which name what the test forbids.
+    private static func code(_ path: String) throws -> String {
+        try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent(path), encoding: .utf8)
+            .components(separatedBy: "\n")
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+            .joined(separator: "\n")
+    }
+}
+
 // MARK: - CollectionEntryOrderingTests (#1416)
 
 /// An open collection editor loads its outline once, and other writers add to the same collection while it is open:
@@ -10220,12 +10741,12 @@ struct CollectionDateSortTests {
 
     /// Both editors draw the line at the top of the list, bring it into view, and let it go with the next change.
     @Test("Both editors say what the sort did at the top of the list, with Undo",
-          arguments: [("FRUSExplorer/Collections/CollectionEditorView.swift", 2),
-                      ("FRUSExplorer/Collections/MacCollectionManagerView.swift", 1)])
-    func bothEditorsDrawTheLine(_ path: String, lists: Int) throws {
+          arguments: [("FRUSExplorer/Collections/CollectionEditorView.swift", 2, "ForEach(rows) { row in"),
+                      ("FRUSExplorer/Collections/MacCollectionManagerView.swift", 1, "CollectionContentsRows(rows: rows) {")])
+    func bothEditorsDrawTheLine(_ path: String, lists: Int, listed: String) throws {
         let code = try Self.code(path)
         let line = try #require(code.range(of: "CollectionDateSortLine(sort: dateSort) { undoDateSort() }"))
-        let rows = try #require(code.range(of: "ForEach(rows) { row in"))
+        let rows = try #require(code.range(of: listed))
         #expect(line.upperBound <= rows.lowerBound, "\(path) does not draw the line ahead of the rows")
         #expect(code.contains("if let dateSort, dateSort.stands(in: sortedEntries) {"))
         #expect(code.ranges(of: ".modifier(CollectionDateSortReveal(sort: dateSort))").count == lists)
@@ -13956,6 +14477,7 @@ struct SmartCollectionEntriesFromBeforeLinkTests {
             "the Mac window": "SmartCollectionEntriesFromBeforeLink(entries: fromBeforeLink, "
                 + "documentHeaders: documentHeaders, onRemove: { removeEntriesFromBeforeLink() }, headingIsRow: true)",
         ]
+        let listed = ["the iOS editor": "ForEach(rows) { row in", "the Mac window": "CollectionContentsRows(rows: rows) {"]
         for (name, text) in [("the iOS editor", editor), ("the Mac window", mac)] {
             let contents = try Self.block("private var documentsSection: some View {", in: text)
             let body = Self.code(text[contents])
@@ -13969,7 +14491,8 @@ struct SmartCollectionEntriesFromBeforeLinkTests {
             #expect(Self.code(text[gate]).contains(try #require(mounts[name])),
                     "\(name) does not mount the shared section for the entries from before the link")
             // After Contents' rows, never among them.
-            let rows = try #require(text.range(of: "ForEach(rows) { row in", range: contents))
+            let mark = try #require(listed[name])
+            let rows = try #require(text.range(of: mark, range: contents))
             #expect(rows.upperBound < gate.lowerBound, "\(name) lists the entries from before the link above Contents")
 
             // The removal goes through the shared rule, then numbers and saves what is left.

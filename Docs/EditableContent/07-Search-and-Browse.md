@@ -3418,7 +3418,7 @@ every denominator and every "cannot appear here" must survive.*
 <!-- END SOURCE: browser.clusters.caption -->
 
 #### The drill-in footer
-<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 604–605 | key: browser.clusters.drill.footer -->
+<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 606–607 | key: browser.clusters.drill.footer -->
 
 A cluster is a grouping detected by an AI model that the corpus fell into on its own. It is comprised of documents whose language reads alike to an AI model. It is detected mathematically by turning its text into numeric vectors and clustering documents measured as similar rather than chosen by an editor. Its label is automatically assigned from the most distinctive words in a sample of the cluster’s documents. It is not a subject heading. Era counts reflect each volume’s coverage era, not each document’s own date.
 
@@ -4109,7 +4109,7 @@ The app couldn’t read its data on semantic clusters. Quit the app and open it 
 <!-- END SOURCE: browser.clusters.saved/.cutShort %@ %@ %@ -->
 
 #### A cluster’s documents — the line over a long list
-<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 683–686 | keys: browser.clusters.paging.one, browser.clusters.paging.many -->
+<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 691–694 | keys: browser.clusters.paging.one, browser.clusters.paging.many -->
 
 *Interpolated with the cluster’s documents, which choose the form, and the number shown.*
 
@@ -4120,14 +4120,14 @@ The app couldn’t read its data on semantic clusters. Quit the app and open it 
 <!-- END SOURCE: browser.clusters.paging.one/.many -->
 
 #### Empty state — A working corpus is a fixed set of documents captured from…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusBrowseView.swift | CorporaIndexView.body | lines: 298–299 | key: browser.corpora.empty.detail -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusBrowseView.swift | CorporaIndexView.body | lines: 304–305 | key: browser.corpora.empty.detail -->
 
 A working corpus is a fixed set of documents captured from a result set — use “Save as Working Corpus” on Search results or the semantic map’s lasso.
 
 <!-- END SOURCE: browser.corpora.empty.detail -->
 
 #### Footer — A corpus is captured from a result set — in Search results…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusBrowseView.swift | CorporaIndexView.body | lines: 308–309 | key: browser.corpora.footer -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusBrowseView.swift | CorporaIndexView.body | lines: 314–315 | key: browser.corpora.footer -->
 
 A corpus is captured from a result set — in Search results, a cross-reference graph, a date range in Chronology, or with the semantic map’s lasso — and syncs via iCloud. Select corpora to build a new one from your existing captures; each seed corpus stays as it was.
 

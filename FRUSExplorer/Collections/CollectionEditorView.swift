@@ -202,7 +202,18 @@ import UIKit
 ///   2026-12-22 — L173 (the owner's answers 747 and 786): each *Sort by Date* menu says under each choice what it can do
 ///          to the reader's sections (`CollectionDateSortItems`), and a sort writes a line at the top of Contents that
 ///          says what it did, with *Undo* (`CollectionDateSort`, `CollectionDateSortLine`)
+///   2026-12-24 — R14 (the owner's answer 885): the name, the note, the subtitle and the author line each hold their text
+///          while the reader types (`HeldText`), where an update of Collection settings could write an older text over the
+///          newer one and lose letters
+///   2026-12-24 — R14 (the owner's answer 885): each entry's row is one view, so a long collection's list builds the rows
+///          on the screen, where it built every row each time the editor drew
 struct CollectionEditorView: View {
+
+    #if DEBUG
+    /// How many entries' rows the iPhone's and iPad's editors have built. `LongCollectionEditorTests` sets it to zero and
+    /// reads it (R14); nothing in the app does.
+    @MainActor static var rowsBuilt = 0
+    #endif
 
     @Environment(AppState.self) private var appState
     /// This scene's identity, so an iPad hand-off addresses the window the user is looking at.
@@ -1096,10 +1107,9 @@ struct CollectionEditorView: View {
     /// The bare name field, usable inside any container (iPhone Details disclosure,
     /// iPad inspector's `nameSection`, macOS form). Commits as it is typed (#1415).
     private var nameField: some View {
-        TextField(
-            String(localized: "collection.editor.name.placeholder", defaultValue: "Collection Name"),
-            text: committing($collectionName) { CollectionEditorCommit.name($0, to: collection) }
-        )
+        HeldText(committing($collectionName) { CollectionEditorCommit.name($0, to: collection) }) { text in
+            TextField(String(localized: "collection.editor.name.placeholder", defaultValue: "Collection Name"), text: text)
+        }
         .accessibilityLabel(String(localized: "collection.editor.name.accessibility",
                                    defaultValue: "Collection name"))
         // `CollectionEditorTitleTests` (#1359) types the name here on both idioms.
@@ -1124,12 +1134,14 @@ struct CollectionEditorView: View {
     /// several lines of vertical space by default. Commits as it is typed (#1415).
     @ViewBuilder private var noteField: some View {
         if isAddingNote || !collectionNote.isEmpty {
-            TextField(
-                String(localized: "collection.editor.note.placeholder",
-                       defaultValue: "Optional note about this collection…"),
-                text: committing($collectionNote) { CollectionEditorCommit.text($0, to: \.note, of: collection) },
-                axis: .vertical
-            )
+            HeldText(committing($collectionNote) { CollectionEditorCommit.text($0, to: \.note, of: collection) }) { text in
+                TextField(
+                    String(localized: "collection.editor.note.placeholder",
+                           defaultValue: "Optional note about this collection…"),
+                    text: text,
+                    axis: .vertical
+                )
+            }
             .lineLimit(3...6)
             .accessibilityLabel(String(localized: "collection.editor.note.accessibility",
                                        defaultValue: "Collection note"))
@@ -1177,19 +1189,20 @@ struct CollectionEditorView: View {
     /// carries its part (L84), which a tap on its line in the iPad's preview brings into view.
     @ViewBuilder
     private var frontMatterRows: some View {
-        TextField(
-            String(localized: "collection.frontmatter.subtitle.placeholder",
-                   defaultValue: "Subtitle (title page)"),
-            text: committing($collectionSubtitle) { CollectionEditorCommit.text($0, to: \.subtitle, of: collection) }
-        )
+        HeldText(committing($collectionSubtitle) { CollectionEditorCommit.text($0, to: \.subtitle, of: collection) }) { text in
+            TextField(String(localized: "collection.frontmatter.subtitle.placeholder",
+                             defaultValue: "Subtitle (title page)"), text: text)
+        }
         .accessibilityLabel(String(localized: "collection.frontmatter.subtitle.accessibility",
                                    defaultValue: "Collection subtitle"))
         // `CollectionEditorTitleTests` (#1415, #1413) types and reads the subtitle here.
         .accessibilityIdentifier("collection.editor.subtitle.field")
         .id(CollectionFrontMatterPart.subtitle)
-        TextField(authorPlaceholder, text: committing($collectionAuthorLine) {
+        HeldText(committing($collectionAuthorLine) {
             CollectionEditorCommit.text($0, to: \.authorLine, of: collection)
-        })
+        }) { text in
+            TextField(authorPlaceholder, text: text)
+        }
             .accessibilityLabel(String(localized: "collection.frontmatter.author.accessibility",
                                        defaultValue: "Author line"))
             .id(CollectionFrontMatterPart.authorLine)
@@ -1308,8 +1321,15 @@ struct CollectionEditorView: View {
                 }
                 let duplicateKeys = duplicateDocumentKeys
                 ForEach(rows) { row in
-                    outlineRow(row, outline: outline, duplicateKeys: duplicateKeys,
-                               rows: rows)
+                    #if DEBUG
+                    let _ = (Self.rowsBuilt += 1)
+                    #endif
+                    // One view a row, whatever its kind. Where a row is itself a choice between views, the list builds every
+                    // row to learn how many views each is, each time the editor draws, and it draws at each key typed in
+                    // Collection settings: a letter held the app for 0.6 s in a collection of 400 documents (R14).
+                    VStack(alignment: .leading, spacing: 0) {
+                        outlineRow(row, outline: outline, duplicateKeys: duplicateKeys, rows: rows)
+                    }
                         .padding(.leading, outlineIndent(for: row))
                         // L19 (MAC-2): the swipe's Delete, which asks first for a row that holds the
                         // reader's work. Red by tint, NOT `role: .destructive`: a destructive swipe
@@ -2320,6 +2340,9 @@ struct CollectionEditorView: View {
     ///
     /// Only the reader's edits come through here. `FrontMatterModelSync` follows a change made elsewhere by writing the
     /// `@State` directly, so following never commits anything.
+    ///
+    /// **A text goes into `HeldText`, never straight into a field:** the settings screen can be given this binding's older
+    /// text while the reader types (R14).
     private func committing<Value>(_ field: Binding<Value>,
                                    _ commit: @escaping (Value) -> Bool) -> Binding<Value> {
         Binding(get: { field.wrappedValue }, set: { newValue in
@@ -2342,6 +2365,53 @@ struct CollectionEditorView: View {
             collection.projectIds.append(projectId)
         }
         try? modelContext.save()
+    }
+}
+
+// MARK: - HeldText
+
+/// A text field of Collection settings, with its text held by the settings screen itself while the reader types and
+/// handed to the editor's copy at each key (R14).
+///
+/// **Why the field doesn't show the editor's copy.** Collection settings is a screen of its own over the editor: a sheet
+/// on the iPad, a pushed screen on the iPhone, a popover on the Mac. SwiftUI updates the two one after the other, and
+/// while it updates, a binding that a closure captured, as `committing` captures the editor's, gives the text the editor
+/// drew with and not the one it holds. So a field over that binding was given an older text as the reader typed. SwiftUI
+/// wrote it over the newer one, and a key that was waiting at that moment was lost. On the iPad "Cuban Missile Crisis"
+/// was kept as "Cuban MCrisis". The code was the same in 1.0 and 1.1.
+///
+/// A text this view holds belongs to the screen being updated, so the field is never given an older one. The reader's
+/// typing still reaches the collection through `copy`'s setter, at each key (#1415).
+///
+/// **A change made elsewhere**, by another window or iCloud, reaches the editor's copy first (`FrontMatterModelSync`) and
+/// this text from there. The two are compared after the update, when each gives its present text, so an older one never
+/// replaces the reader's.
+///
+/// `internal` rather than `private` so `HeldTextTests` can host it.
+struct HeldText<Field: View>: View {
+    /// The editor's copy of the text, whose setter commits it.
+    private let copy: Binding<String>
+    /// The field itself, over the text it is given.
+    private let field: (Binding<String>) -> Field
+    /// What the field shows.
+    @State private var text: String
+
+    /// The field that `field` draws, over a text that starts as `copy` and is handed to it at each key.
+    init(_ copy: Binding<String>, @ViewBuilder field: @escaping (Binding<String>) -> Field) {
+        self.copy = copy
+        self.field = field
+        _text = State(initialValue: copy.wrappedValue)
+    }
+
+    var body: some View {
+        field(Binding(get: { text }, set: { typed in
+            text = typed
+            copy.wrappedValue = typed
+        }))
+        .onChange(of: copy.wrappedValue) {
+            let present = copy.wrappedValue
+            if present != text { text = present }
+        }
     }
 }
 

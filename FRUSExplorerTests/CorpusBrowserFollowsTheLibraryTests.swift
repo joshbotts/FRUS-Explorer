@@ -1201,6 +1201,16 @@ private final class HostedPage {
         return nil
     }
 
+    /// The page's list, once it is drawn.
+    var list: UICollectionView? {
+        var views: [UIView] = window.map { [$0] } ?? []
+        while let view = views.popLast() {
+            if let list = view as? UICollectionView { return list }
+            views += view.subviews
+        }
+        return nil
+    }
+
     /// How many visits a document's page has recorded, which it does each time it reads its document.
     var visits: Int { (try? container.mainContext.fetchCount(FetchDescriptor<ReadingHistoryEntry>())) ?? -1 }
 
@@ -2402,5 +2412,108 @@ struct CorpusBrowserFollowsTheLibraryWiringTests {
         let end = try #require(button.range(of: "#endif"))
         #expect(mac.upperBound <= link.lowerBound && link.upperBound <= other.lowerBound
                 && other.upperBound <= borderless.lowerBound && borderless.upperBound <= end.lowerBound)
+    }
+}
+
+// MARK: - LongListsInBrowseTests
+
+/// A working corpus's page and a cluster's list documents by the thousand. Each builds the rows that are on the screen, and
+/// not one for each document (R14, the owner's answer 882).
+///
+/// Where a row is itself a choice between views, by an `if` or a `switch`, the `List` builds every row to learn how many
+/// views each is, each time the page is drawn. A corpus of 15,000 documents had 75,000 rows built as it opened, and the
+/// owner's iPad answered no touch for two seconds. These tests count the rows and time nothing, since a time changes with
+/// what else the Mac is doing.
+///
+/// Version history:
+///   1.0 — R14: initial implementation
+@Suite("A page that lists documents by the thousand builds the rows on the screen (answer 882)", .serialized)
+@MainActor
+struct LongListsInBrowseTests {
+
+    /// The rows built by the time `page` is still: its list is drawn, and half a second goes by with no row built, as when
+    /// its titles, dates and counts have arrived. `documents` is how many the list must hold, so that a page that lists
+    /// fewer can't pass.
+    private static func rowsBuilt(by page: HostedPage, listing documents: Int) async throws -> Int {
+        try #require(await eventually(timeout: .seconds(60)) { page.list?.visibleCells.isEmpty == false && CorporaAxis.rowsBuilt > 0 },
+                     "the page drew no list of documents")
+        var built = 0
+        while built != CorporaAxis.rowsBuilt {
+            built = CorporaAxis.rowsBuilt
+            try await Task.sleep(for: .milliseconds(500))
+        }
+        let list = try #require(page.list, "the page's list has gone")
+        let listed = (0..<list.numberOfSections).reduce(0) { $0 + list.numberOfItems(inSection: $1) }
+        try #require(listed >= documents, "precondition: the list holds \(listed) rows, and the page lists \(documents) documents")
+        return built
+    }
+
+    @Test("A working corpus as long as one can be opens without building a row for each document")
+    func aLongCorpus() async throws {
+        // As many volumes as *treaty*'s best 15,000 documents are in.
+        let volumes = (1...483).map { "frus-long-corpus-\($0)" }
+        let keys = (0..<SearchViewModel.searchHardLimit).map { "\(volumes[$0 % volumes.count])/d\($0)" }
+        let appState = AppState()
+        appState.indexedVolumeIds = Set(volumes)
+        let corpus = WorkingCorpus(name: "A long corpus", documentKeys: keys, sourceDescription: "",
+                                   indexedVolumeCountAtCapture: volumes.count, wasTruncatedAtCapture: false)
+        CorporaAxis.rowsBuilt = 0
+        let page = try HostedPage(CorpusDocumentsView(corpusId: corpus.id) { _ in }, in: appState)
+        page.container.mainContext.insert(corpus)
+        try page.container.mainContext.save()
+        let built = try await Self.rowsBuilt(by: page, listing: keys.count)
+        #expect(built < keys.count, "a page of \(keys.count) documents built \(built) rows to show \(page.list?.visibleCells.count ?? 0)")
+        #expect(await page.close(), "the page stayed in memory after its window closed")
+    }
+
+    @Test("A cluster's first 500 documents are listed without building a row for each")
+    func aLongCluster() async throws {
+        await BundledSemanticMap.prepare()
+        let largest = try #require(BundledSemanticMap.index?.clusters.max { $0.documentCount < $1.documentCount },
+                                   "precondition: the app's own map is loaded")
+        CorporaAxis.rowsBuilt = 0
+        let page = try HostedPage(ClusterDocumentsView(clusterId: largest.id, label: "The largest cluster",
+                                                       onOpenDocument: { _ in }, onSeeMap: nil), in: AppState())
+        let built = try await Self.rowsBuilt(by: page, listing: 500)
+        #expect(built < 500, "a page of 500 documents built \(built) rows to show \(page.list?.visibleCells.count ?? 0)")
+        #expect(await page.close(), "the page stayed in memory after its window closed")
+    }
+
+    /// iOS presses every button that has no style in a row that is touched (L174), and a row here holds *Download* or *Index*
+    /// where its volume isn't indexed. The touch is played through the list's own delegate, as in `RowTouchTests`.
+    @Test("A touch on a row whose volume isn't here presses neither Download nor Index, and opens nothing")
+    func aTouchPressesNoButton() async throws {
+        let toDownload = "frus1961-63v06", toIndex = "frus1961-63v05"
+        try await WiredLibrary.with(documents: 1, transfer: WiredLibrary.held) { library in
+            try WiredLibrary.file(documents: 1).write(to: library.manager.volumeURL(for: toIndex), atomically: true, encoding: .utf8)
+            library.appState.volumeFilesDidChange()
+            try #require(library.appState.manifestStore.entry(forVolumeId: toDownload)?.downloadUrl != nil,
+                         "precondition: the app's catalog can download \(toDownload)")
+            var opened: [String] = []
+            let keys = [toDownload, toIndex, WiredLibrary.volumeId].map { "\($0)/d1" }
+            let corpus = WorkingCorpus(name: "Three volumes", documentKeys: keys, sourceDescription: "",
+                                       indexedVolumeCountAtCapture: 1, wasTruncatedAtCapture: false)
+            CorporaAxis.rowsBuilt = 0
+            let page = try HostedPage(CorpusDocumentsView(corpusId: corpus.id) { opened.append($0.volumeId) }, in: library.appState)
+            page.container.mainContext.insert(corpus)
+            try page.container.mainContext.save()
+            _ = try await Self.rowsBuilt(by: page, listing: keys.count)
+            let list = try #require(page.list)
+            for section in 0..<list.numberOfSections {
+                for item in 0..<list.numberOfItems(inSection: section) {
+                    let row = IndexPath(item: item, section: section)
+                    if list.delegate?.collectionView?(list, shouldSelectItemAt: row) ?? true {
+                        list.selectItem(at: row, animated: false, scrollPosition: [])
+                        list.delegate?.collectionView?(list, didSelectItemAt: row)
+                    }
+                    list.delegate?.collectionView?(list, performPrimaryActionForItemAt: row)
+                }
+            }
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(library.appState.downloadQueue.isEmpty, "a touch on a row began \(library.appState.downloadQueue)")
+            #expect(library.appState.indexWorkInFlight.count == 0, "a touch on a row began to index a volume")
+            #expect(opened.isEmpty, "a touch beside a row's button opened \(opened)")
+            #expect(await page.close(), "the page stayed in memory after its window closed")
+        }
     }
 }

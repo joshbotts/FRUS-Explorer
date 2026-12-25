@@ -1512,3 +1512,40 @@ extension CollectionHeadingRow {
                                              defaultValue: "Deletes this heading and the %@ entries it contains."))
     }
 }
+
+// MARK: - CollectionContentsRows (R14)
+
+/// The entries' rows in the Contents list of the Mac's Collections window: one view a row, and no tag on it, so that the
+/// list builds the rows it shows and not one for each entry (R14, the owner's answer 887).
+///
+/// A Mac list needs two things of every row before it lays them out: how many views it is, and the value that choosing it
+/// gives. It can't learn the first from a row that is itself a choice between views, nor the second from a row with a
+/// `.tag`, without building the row. The pane draws again as the reader types in Collection settings, and each time it built
+/// all 307 rows of a collection of 307 documents, so that a letter showed after 1.5 s. One container makes each row one
+/// view, and a row is chosen by its id, which is a `UUID` as the list's selection is. Both are needed: in a list of 400 on
+/// macOS 27.3, a container with a tag built 301 rows at each drawing, no container and no tag 400, and a container with no
+/// tag 15.
+///
+/// The pane is compiled for the Mac alone, where no test target runs. These rows are compiled for the iPhone and iPad too,
+/// so that `CollectionContentsRowsTests` can host them.
+///
+/// Version history:
+///   1.0 — R14: initial implementation
+struct CollectionContentsRows<Row: View>: View {
+
+    /// The rows, in the list's order.
+    let rows: [CollectionOutline.VisibleRow]
+    /// Moves the dragged rows to the place they were dropped at.
+    let onMove: (IndexSet, Int) -> Void
+    /// One entry's row, whatever its kind. It must carry no `.tag`.
+    @ViewBuilder let row: (CollectionOutline.VisibleRow) -> Row
+
+    var body: some View {
+        ForEach(rows) { shown in
+            VStack(alignment: .leading, spacing: 0) {
+                row(shown)
+            }
+        }
+        .onMove(perform: onMove)
+    }
+}

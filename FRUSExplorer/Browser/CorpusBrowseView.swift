@@ -47,6 +47,12 @@ import SwiftData
 ///          day by number, for a corpus's page and a cluster's
 enum CorporaAxis {
 
+    #if DEBUG
+    /// How many documents' rows a corpus's page and a cluster's have built. `LongListsInBrowseTests` sets it to zero and
+    /// reads it (R14); nothing in the app does.
+    @MainActor static var rowsBuilt = 0
+    #endif
+
     /// One member document, split from its `"volumeId/documentId"` key.
     struct DocumentRef: Identifiable, Equatable {
         let key: String
@@ -506,6 +512,8 @@ struct WorkingCorpusWordCloudButton: View {
 ///          (`WorkingCorpusChoiceRow`)
 ///   1.4 — row L101: on an iPad at a regular width the coverage card begins with the corpus's name
 ///          (`nameIdentifier`, ``BrowsePageNameRow``), where nothing else on the screen is sure to give it
+///   1.5 — 2026-12-24: R14 (the owner's answer 882) — each document's row is one view, so the page builds the rows on
+///          the screen and not one for each document
 struct CorpusDocumentsView: View {
 
     /// The identifier of the row that names the corpus on an iPad, which `BrowsePageNameTests` reads
@@ -697,22 +705,32 @@ struct CorpusDocumentsView: View {
         Section {
             ForEach(CorporaAxis.ordered(section.documents, dates: dates,
                                         volumeEarliest: entry?.dateRange.earliest)) { ref in
-                if isSelecting {
-                    #if os(macOS)
-                    // L94 (D8): on the Mac a click toggles the row, which the List's own selection did not.
-                    WorkingCorpusChoiceRow(isChosen: chosen.contains(ref.key)) {
-                        if chosen.contains(ref.key) { chosen.remove(ref.key) } else { chosen.insert(ref.key) }
-                    } content: {
-                        chosenRow(ref)
+                #if DEBUG
+                let _ = (CorporaAxis.rowsBuilt += 1)
+                #endif
+                // One view a row, whatever the row is. Where a row is itself a choice between views, the List builds
+                // every row to learn how many views each is, each time the page is drawn: 75,000 of them as a corpus of
+                // 15,000 opened (R14).
+                VStack(alignment: .leading, spacing: 0) {
+                    if isSelecting {
+                        #if os(macOS)
+                        // L94 (D8): on the Mac a click toggles the row, which the List's own selection did not.
+                        WorkingCorpusChoiceRow(isChosen: chosen.contains(ref.key)) {
+                            if chosen.contains(ref.key) { chosen.remove(ref.key) } else { chosen.insert(ref.key) }
+                        } content: {
+                            chosenRow(ref)
+                        }
+                        #else
+                        // While choosing, the List's own selection takes the row, so it opens nothing.
+                        chosenRow(ref).chosenInList(chosen.contains(ref.key))
+                        #endif
+                    } else {
+                        documentRow(ref, state: state, entry: entry, isDownloading: isDownloading,
+                                    engagement: coverage?.state(for: ref.key) ?? .untouched)
                     }
-                    #else
-                    // While choosing, the List's own selection takes the row, so it opens nothing.
-                    chosenRow(ref).chosenInList(chosen.contains(ref.key)).tag(ref.key)
-                    #endif
-                } else {
-                    documentRow(ref, state: state, entry: entry, isDownloading: isDownloading,
-                                engagement: coverage?.state(for: ref.key) ?? .untouched)
                 }
+                // What the List's selection holds for the row, on the row itself: a tag inside the container isn't seen.
+                .tag(ref.key)
             }
         } header: {
             HStack {

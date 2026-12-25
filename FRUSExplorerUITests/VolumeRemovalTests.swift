@@ -1126,6 +1126,8 @@ final class DownloadCancelAllTests: XCTestCase {
 ///
 /// Version history:
 ///   1.0 — L20 (#1920, HCD-2): initial implementation
+///   1.1 — R14: Back is tapped once the Ready step stands still; on an iPhone 17 a tap 39 points above it, where it was
+///          on its way in, left the step as it was
 @MainActor
 final class OnboardingBackCancelsDownloadsTests: XCTestCase {
 
@@ -1168,6 +1170,14 @@ final class OnboardingBackCancelsDownloadsTests: XCTestCase {
         XCTAssertTrue(finish.waitForExistence(timeout: 60), "Continue did not reach the Ready step")
         let back = app.buttons["Back"].firstMatch
         XCTAssertTrue(back.exists, "The Ready step has no Back")
+        // Ready fades in while its card moves to its place. A tap where Back stood on the way lands on the card.
+        var frame = back.frame
+        for _ in 0..<10 {
+            Thread.sleep(forTimeInterval: 0.3)
+            let now = back.frame
+            if now == frame { break }
+            frame = now
+        }
         back.tap()
 
         let skip = app.buttons["Skip"].firstMatch

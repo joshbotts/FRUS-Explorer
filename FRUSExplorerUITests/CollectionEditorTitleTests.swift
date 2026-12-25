@@ -112,6 +112,7 @@ import XCTest
 ///         on these screens takes seconds under Xcode 27.1; the three Section defaults tests, which failed on `v2` in a
 ///         5 s wait, pass again, given 600 s a test
 ///   1.8 — L44: the three Section defaults tests drive step 2's switches, and the colophon is turned on in step 2
+///   1.9 — R14: *Apparatus*' row is looked for near the top first; step 2's switches are found and tapped by their frames
 @MainActor
 final class CollectionEditorTitleTests: XCTestCase {
 
@@ -554,40 +555,74 @@ final class CollectionEditorTitleTests: XCTestCase {
         XCTAssertTrue(waitUntil { app.keyboards.count == 0 }, "The keyboard's Done did not put it away")
     }
 
-    /// The toggle `identifier` names, scrolled up into view if it is not hittable. The drag runs at the leading edge of
-    /// step 2's screen, under its own navigation bar (L44), over row labels, so it scrolls the list without landing on a
-    /// control, and on the iPad's settings sheet never touches the dimmed window around it, where a touch closes it.
+    /// The toggle `identifier` names, scrolled up until the middle of its row stands in the step's list, and still. The
+    /// drag runs at the leading edge of step 2's screen, under its own navigation bar (L44), over row labels, so it scrolls
+    /// the list without landing on a control, and on the iPad's settings sheet never touches the dimmed window around it,
+    /// where a touch closes it.
+    ///
+    /// It goes by the frames and doesn't ask `isHittable`, which can end a test over a switch that stands whole in view
+    /// (`frameAtRest()`). Asked between two quick drags and again after them, it did in 15 tests of 20 on iPad Air 11-inch,
+    /// iOS 26.5, on 1.1.1 (1866) as on the code after it (R14).
     private func reveal(_ identifier: String, what: String) -> XCUIElement {
         let target = element(identifier)
         let window = app.windows.firstMatch
         let origin = window.coordinate(withNormalizedOffset: .zero)
         let bar = app.navigationBars["Apparatus"]
         let x = bar.exists ? bar.frame.minX + 24 : 24
+        // Read once the list holds the toggle, and kept: it doesn't move as the list scrolls.
+        var view: CGRect?
+        func isInView() -> Bool {
+            guard target.exists else { return false }
+            let area = view ?? visiblePart(ofTheListHolding: identifier, under: bar)
+            view = area
+            let frame = target.frameAtRest()
+            return area.contains(CGPoint(x: frame.midX, y: frame.midY))
+        }
         var drags = 0
-        while !(target.exists && target.isHittable) && drags < 6 {
+        var inView = isInView()
+        while !inView && drags < 6 {
             let start = origin.withOffset(CGVector(dx: x, dy: window.frame.height * 0.7))
             let end = origin.withOffset(CGVector(dx: x, dy: window.frame.height * 0.4))
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
             drags += 1
+            inView = isInView()
         }
-        XCTAssertTrue(target.exists && target.isHittable,
-                      "\"\(what)\" (\(identifier)) is not on screen to use, after \(drags) drag(s)")
+        XCTAssertTrue(inView, """
+            "\(what)" (\(identifier)) is not in the step's list to use, after \(drags) drag(s): \
+            \(target.exists ? "it stands at \(target.frame), outside \(view.map { "\($0)" } ?? "the list")" : "it isn't in the tree")
+            """)
         return target
+    }
+
+    /// The part of the list holding `identifier` that a reader sees: under `bar`, inside the window, and above the tab bar
+    /// where that stands at the foot, as on an iPhone, whose pushed list runs on beneath it.
+    private func visiblePart(ofTheListHolding identifier: String, under bar: XCUIElement) -> CGRect {
+        let list = app.collectionViews.containing(.any, identifier: identifier).firstMatch.frame
+        let area = list.intersection(app.windows.firstMatch.frame)
+        let top = max(area.minY, bar.exists ? bar.frame.maxY : area.minY)
+        let tabs = app.tabBars.firstMatch
+        let tabsTop = tabs.exists ? tabs.frame.minY : .infinity
+        let foot = tabsTop > area.midY ? min(area.maxY, tabsTop) : area.maxY
+        return CGRect(x: area.minX, y: top, width: area.width, height: max(0, foot - top))
     }
 
     /// The control `identifier` names in Collection settings, dragged up into view: Smart Collection is the settings'
     /// last section, below the fold on every device. Each drag runs down the settings' leading edge, under their own
     /// navigation bar, so on the sheet route it scrolls the sheet's list and never touches the dimmed window around the
     /// sheet, where a touch closes it.
-    private func revealInSettings(_ identifier: String, what: String) -> XCUIElement {
+    ///
+    /// A step's row is near the top, so `isNearTheTop` looks there first. XCUITest scrolls a field to the top of the screen by
+    /// itself where the keyboard is over it, and that can leave the row above the screen (R14).
+    private func revealInSettings(_ identifier: String, what: String, isNearTheTop: Bool = false) -> XCUIElement {
         let target = element(identifier)
         let bar = app.navigationBars[Self.settingsTitle]
         let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
         var drags = 0
         while !(target.exists && target.isHittable) && drags < 10 {
             let x = bar.frame.minX + 24
-            let start = origin.withOffset(CGVector(dx: x, dy: bar.frame.maxY + 360))
-            let end = origin.withOffset(CGVector(dx: x, dy: bar.frame.maxY + 40))
+            let low = origin.withOffset(CGVector(dx: x, dy: bar.frame.maxY + 360))
+            let high = origin.withOffset(CGVector(dx: x, dy: bar.frame.maxY + 40))
+            let (start, end) = isNearTheTop ? (high, low) : (low, high)
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0.3)
             drags += 1
         }
@@ -603,7 +638,7 @@ final class CollectionEditorTitleTests: XCTestCase {
         XCTAssertEqual(toggle.value as? String, "0", "\"\(what)\" is already on, so turning it on tests nothing")
         let knob = toggle.switches.firstMatch
         if knob.exists {
-            knob.tap()
+            knob.tapAtItsMiddle()
         } else {
             toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         }
@@ -612,7 +647,7 @@ final class CollectionEditorTitleTests: XCTestCase {
 
     /// Opens step 2, *Apparatus*, from its row in Collection settings (L44), where the three export switches are.
     private func openApparatusStep() {
-        let row = revealInSettings("collection.settings.apparatus.row", what: "the Apparatus row")
+        let row = revealInSettings("collection.settings.apparatus.row", what: "the Apparatus row", isNearTheTop: true)
         row.tap()
         XCTAssertTrue(app.navigationBars["Apparatus"].waitForExistence(timeout: Self.patience),
                       "The Apparatus row opened no step. Bars: \(barTitles())")
@@ -4509,6 +4544,8 @@ final class CollectionHeadnoteWriterChipTests: XCTestCase {
 ///   1.0 — L83: initial implementation
 ///   1.1 — L94: `testEditAndWriteYourOwnPutTheCaretInTheEditor` and `testRegenerateAsksBeforeReplacingYourHeadnote`;
 ///          the launch and the reveal are `openTheCardOnD1()`, which the three share
+///   1.2 — R14: the summary's words are looked for in the card, not in the whole app: the document's *AI summary* row,
+///          scrolled out of sight above it, still holds them
 @MainActor
 final class CollectionHeadnoteWriteYourOwnTests: XCTestCase {
 
@@ -4572,7 +4609,11 @@ final class CollectionHeadnoteWriteYourOwnTests: XCTestCase {
             The headnote written from a blank start is not captioned as the compiler's: the chip reads \
             "\(chip.exists ? chip.label : "nothing")"
             """)
-        XCTAssertFalse(app.staticTexts[Self.seededSummary].exists, "The card still shows the summary")
+        // The card's own cell: the document's *AI summary* row, higher in the sheet, still shows the summary, as it should,
+        // and the list can hold that row in the tree while it's scrolled out of sight.
+        let card = app.cells.containing(.any, identifier: "collection.inspector.headnote.writer").firstMatch
+        XCTAssertTrue(card.staticTexts[Self.ownHeadnote].exists, "The cell read for the card doesn't hold the headnote saved")
+        XCTAssertFalse(card.staticTexts[Self.seededSummary].exists, "The card still shows the summary")
     }
 
     /// L94 (D4 of the owner's Mac sitting of 2026-12-03): **Edit** and **Write Your Own** open the card's editor with

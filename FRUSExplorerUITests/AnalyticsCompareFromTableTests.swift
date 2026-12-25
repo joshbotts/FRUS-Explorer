@@ -35,6 +35,8 @@ import XCTest
 ///
 /// Version history:
 ///   1.0 — 2026-10-09: #1583 — initial implementation
+///   1.1 — R14: animations are off, as the runbook asks of a suite that reads a screen at rest: under iOS 27.0 one run
+///          waited 60 s nine times and ran out of its ten minutes
 @MainActor
 final class AnalyticsCompareFromTableTests: XCTestCase {
 
@@ -47,6 +49,9 @@ final class AnalyticsCompareFromTableTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         app = XCUIApplication()
         app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        // Nothing here is read in motion, and with animations on, iOS 27 can leave XCTest waiting 60 s before every step
+        // (the runbook: "it is not the app").
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
         app.launchArguments = UITestLaunch.arguments()
         app.launch()
     }

@@ -103,7 +103,7 @@ import WebKit
 ///          started waits for it, where the page gave up after two seconds; and a visit is recorded once the document
 ///          is read, as on iPhone and iPad, and not when the page waits
 ///   2.15 — L173 (the owner's answer 747): a document in a volume the catalogue doesn't list says that the app can't
-///          download it, with no **Download Volume**, which did nothing
+///          download it, in place of *Document Not Found*, which spoke of a copy that isn't on the Mac
 ///   2.16 — L173: a cross-reference into such a volume says so too, in an alert with OK alone
 ///   2.17 — L173: a document whose type the reader corrects is drawn again where they are, with its badge and title,
 ///          where the page kept its old shape until it was opened again

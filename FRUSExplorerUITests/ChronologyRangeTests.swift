@@ -178,6 +178,8 @@ enum SearchDateChip {
 ///   1.1 — L148: after each hand-off the main window is on screen and Chronology is not
 ///   1.2 — L148: the teardown closes Chronology only for a test that stopped before its hand-off
 ///   1.3 — row L170 (2026-12-23, the owner's answer 849): the chip names its days in words
+///   1.4 — R14: the word cloud's title is given as long as the app may wait for its word analyzer, which a simulator just
+///          booted needs
 @MainActor
 final class ChronologyRangeHandOffTests: XCTestCase {
 
@@ -250,6 +252,9 @@ final class ChronologyRangeHandOffTests: XCTestCase {
         try ChronologyRangeFixture.openChronology(in: app, through: navigator)
         try wordCloudForThisRange()
         let title = app.staticTexts["wordcloud.header.title"].firstMatch
+        // The cloud first asks whether the word analyzer works. On a simulator just booted that can take the app's whole
+        // wait for each of three requests, 30 seconds a request (`NaturalLanguageReadiness.assetWaitBudget`).
+        _ = title.waitForExistence(timeout: 120)
         assertOnScreen(title, "the word cloud's title", after: "Word Cloud for this range")
         assertChronologyIsOffScreen(after: "Word Cloud for this range")
     }

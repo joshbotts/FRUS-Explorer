@@ -2607,13 +2607,7 @@ public actor IndexingPipeline {
             // Mention counts: aggregate once into a keyed temp table, then update by PK lookup.
             try auxExec("CREATE TEMP TABLE IF NOT EXISTS _rollup_counts (rid INTEGER PRIMARY KEY, cnt INTEGER)")
             try auxExec("DELETE FROM _rollup_counts")
-            try auxExec("""
-                INSERT INTO _rollup_counts (rid, cnt)
-                SELECT m.rollup_id, COUNT(DISTINCT pm.volume_id || '||' || pm.document_id)
-                FROM person_rollup_member m
-                JOIN person_mentions pm ON pm.volume_id = m.volume_id AND pm.person_ref = m.ref
-                GROUP BY m.rollup_id
-                """)
+            try auxExec("INSERT INTO _rollup_counts (rid, cnt) \(Self.documentsOfEachPersonSQL)")
             try auxExec("""
                 UPDATE person_rollup SET mention_count =
                     COALESCE((SELECT cnt FROM _rollup_counts WHERE rid = person_rollup.rollup_id), 0)
@@ -2631,6 +2625,24 @@ public actor IndexingPipeline {
         // in every upgraded install's defaults ("frusExplorer.personRollupOverrideCount").
         defaults.removeObject(forKey: "frusExplorer.personRollupOverrideCount")
     }
+
+    /// How many documents name each grouped person, a document counted once however it names them.
+    ///
+    /// **It names its index** (R14, the owner's answer 884). SQLite keeps no statistics on these tables, and it took the index
+    /// it makes itself for the `UNIQUE` rule on `person_mentions`, which finds a volume here and not a person in it. Over the
+    /// whole series that read about 152 million entries to count 616,944 mentions, for 9 seconds on an iPad's simulator, where
+    /// this takes 0.7. The pipeline has one connection, so a page that asked it something on the main thread stood still
+    /// meanwhile. A library made before June 4, 2026 has no such rule, and SQLite picked the right index there by itself.
+    ///
+    /// SQLite refuses a statement that names an index which isn't there. `setupDatabase(_:)` makes this one at every opening
+    /// of a library that lacks it, and nothing drops it.
+    static let documentsOfEachPersonSQL = """
+        SELECT m.rollup_id, COUNT(DISTINCT pm.volume_id || '||' || pm.document_id)
+        FROM person_rollup_member m
+        JOIN person_mentions pm INDEXED BY idx_person_mentions_volref
+            ON pm.volume_id = m.volume_id AND pm.person_ref = m.ref
+        GROUP BY m.rollup_id
+        """
 
     /// Translates user `PersonClusterOverride` snapshots into clusterer constraints.
     ///

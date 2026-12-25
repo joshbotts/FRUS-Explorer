@@ -37,6 +37,7 @@ import XCTest
 ///
 /// Version history:
 ///   1.0 — 2026-11-29 (L65): initial implementation
+///   1.1 — R14: waits for the cloud as long as the app may, 120 s, since a simulator just erased has no word analyzer yet
 @MainActor
 final class WorkingCorpusCloudUITests: XCTestCase {
 
@@ -46,6 +47,9 @@ final class WorkingCorpusCloudUITests: XCTestCase {
     private static let coverage = "3 of 4 documents indexed on this device"
     /// Long, because a wait that is met returns at once and this Mac is not always quiet.
     private static let patience: TimeInterval = 30
+    /// What a cloud may take to show. The app gives Apple's word analyzer three tries of 30 s
+    /// (`NaturalLanguageReadiness.assetWaitBudget`), and on a simulator erased a few minutes before it answers none (R14).
+    private static let cloudPatience: TimeInterval = 120
 
     private var app: XCUIApplication!
     private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
@@ -194,7 +198,7 @@ final class WorkingCorpusCloudUITests: XCTestCase {
     /// The cloud is the corpus's: its header names the corpus and says how much of it is indexed here.
     private func requireTheCorpusCloud(file: StaticString = #filePath, line: UInt = #line) throws {
         let coverage = app.staticTexts["wordcloud.header.coverage"].firstMatch
-        XCTAssertTrue(coverage.waitForExistence(timeout: Self.patience), """
+        XCTAssertTrue(coverage.waitForExistence(timeout: Self.cloudPatience), """
             No word cloud with a coverage line opened. Texts on screen: \(texts())
             """, file: file, line: line)
         keepScreenshot(named: "The corpus's word cloud")
@@ -265,6 +269,8 @@ final class WorkingCorpusCloudUITests: XCTestCase {
 ///   1.4 — 2026-12-03 (L95): the map's segment is *Meaning*, the owner's word in the EditableContent review
 ///   1.3 — 2026-12-03 (L93): the window is opened as *Series Maps*, and its map's segment is *Language*
 ///   1.5 — 2026-12-04 (L100): the graph's step on an iPhone too, a map chosen through `SeriesMapsPicker`
+///   1.6 — 2026-12-24 (R14): the menu's two items are tapped at the middle of their own frames, since XCTest found no
+///          point on *Tag* three times over
 @MainActor
 final class SemanticMapReaderSetScopeTests: XCTestCase {
 
@@ -338,10 +344,12 @@ final class SemanticMapReaderSetScopeTests: XCTestCase {
         menu.tap()
         let tags = app.buttons["Tag"].firstMatch
         XCTAssertTrue(tags.waitForExistence(timeout: 10), "Your Research has no Tag. Buttons on screen: \(buttonLabels())")
-        tags.tap()
+        // By its frame: XCTest can find no point on an open menu's item under iOS 27. On R11's iPhone it was refused twice
+        // and then given, and on R14's refused three times, which is all it tries.
+        tags.tapAtItsMiddle()
         let tag = app.buttons[Self.tagName].firstMatch
         XCTAssertTrue(tag.waitForExistence(timeout: 10), "Tag does not list the seeded tag. Buttons: \(buttonLabels())")
-        tag.tap()
+        tag.tapAtItsMiddle()
 
         // L80: the tag's three documents are framed, a third of the whole map's half-extent or less.
         let framed = try XCTUnwrap(settledCamera(mapCamera, below: Self.wholeExtent / 3),

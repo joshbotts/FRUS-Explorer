@@ -194,6 +194,10 @@ import UniformTypeIdentifiers
 ///   1.40 — L173 (the owner's answers 747 and 786): *Sort*'s two choices each say what they can do to the reader's
 ///          sections, the menu bar's Collection ▸ Sort by Date offers the same two, and a sort writes a line at the top
 ///          of Contents that says what it did, with *Undo* (`CollectionDateSort`)
+///   1.41 — R14 (the owner's answer 885): the settings popover's name, subtitle and author line each hold their text
+///          while the reader types (`HeldText`), as the iPhone's and iPad's do
+///   1.42 — R14 (the owner's answer 887): Contents' rows are `CollectionContentsRows`, one view each with no tag, so a long
+///          collection's list builds the rows it shows, where it built every row each time the pane drew
 struct MacCollectionManagerView: View {
 
     @Environment(AppState.self) private var appState
@@ -1387,21 +1391,24 @@ private struct CollectionDetailPane<Banner: View>: View {
     private var macCollectionSettingsForm: some View {
         Form {
             Section {
-                TextField(String(localized: "collection.editor.name.placeholder",
-                                 defaultValue: "Collection Name"),
-                          text: committing($name) { CollectionEditorCommit.name($0, to: collection) })
+                HeldText(committing($name) { CollectionEditorCommit.name($0, to: collection) }) { text in
+                    TextField(String(localized: "collection.editor.name.placeholder",
+                                     defaultValue: "Collection Name"), text: text)
+                }
                     .id(CollectionFrontMatterPart.name)
                     .modifier(CollectionSettingsRevealFocus(reveal: $settingsReveal, part: .name))
-                TextField(String(localized: "collection.frontmatter.subtitle.placeholder",
-                                 defaultValue: "Subtitle (title page)"),
-                          text: committing($subtitle) { CollectionEditorCommit.text($0, to: \.subtitle, of: collection) })
+                HeldText(committing($subtitle) { CollectionEditorCommit.text($0, to: \.subtitle, of: collection) }) { text in
+                    TextField(String(localized: "collection.frontmatter.subtitle.placeholder",
+                                     defaultValue: "Subtitle (title page)"), text: text)
+                }
                     .id(CollectionFrontMatterPart.subtitle)
                     .modifier(CollectionSettingsRevealFocus(reveal: $settingsReveal, part: .subtitle))
                 // L92 (C1): labelled by the part's name, *Author line*, as the preview's outline and VoiceOver name it;
                 // the active project's name is only the prompt, which the field shows while it is empty.
-                TextField(text: committing($authorLine) { CollectionEditorCommit.text($0, to: \.authorLine, of: collection) },
-                          prompt: Text(authorPlaceholder)) {
-                    Text(CollectionFrontMatterPart.authorLine.partName)
+                HeldText(committing($authorLine) { CollectionEditorCommit.text($0, to: \.authorLine, of: collection) }) { text in
+                    TextField(text: text, prompt: Text(authorPlaceholder)) {
+                        Text(CollectionFrontMatterPart.authorLine.partName)
+                    }
                 }
                 .id(CollectionFrontMatterPart.authorLine)
                 .modifier(CollectionSettingsRevealFocus(reveal: $settingsReveal, part: .authorLine))
@@ -1554,22 +1561,18 @@ private struct CollectionDetailPane<Banner: View>: View {
                     // entries from before its link are listed apart, below.
                     let rows = CollectionOutline.contentsRows(
                         in: outline, collapsedHeadingIds: collapsedHeadingIds, savedSearchId: collection.savedSearchId)
-                    ForEach(rows) { row in
-                        outlineRow(row, outline: outline, duplicateKeys: duplicateKeys,
-                                   rows: rows)
+                    // One view a row and no tag, so that the list builds the rows it shows. A row is chosen by its id, by a
+                    // click or by A7's ↑ and ↓.
+                    CollectionContentsRows(rows: rows) { from, to in
+                        moveVisibleRows(from, to: to, visible: rows.map(\.index))
+                    } row: { row in
+                        outlineRow(row, outline: outline, duplicateKeys: duplicateKeys, rows: rows)
                             .padding(.leading, outlineIndent(for: row))
                             // L19 (MAC-2): a row that holds the reader's work asks before its trash
                             // deletes it.
                             .collectionEntryDeleteConfirmation(for: sortedEntries[row.index].id,
                                                                pending: $pendingEntryDeletion,
                                                                delete: deleteConfirmed)
-                            // Selectable identity for A7 keyboard traversal — the
-                            // Composition/Front Matter sections above carry no tag,
-                            // so they stay unselectable.
-                            .tag(row.id)
-                    }
-                    .onMove { from, to in
-                        moveVisibleRows(from, to: to, visible: rows.map(\.index))
                     }
                 }
                 // #1619, decision 22: a smart collection's entries from before its link, under a dimmed heading that
@@ -2194,7 +2197,8 @@ private struct CollectionDetailPane<Banner: View>: View {
     /// `nil` when empty, for text) and says whether it did, and a write is then saved, so it survives the app being
     /// closed. Only the reader's edits come through here: `FrontMatterModelSync` follows a change made elsewhere by
     /// writing the copy directly, so following never commits anything. The iOS editor's `committing` is the same
-    /// shape; this one records no active project, which the Mac pane never added.
+    /// shape; this one records no active project, which the Mac pane never added. A text goes into `HeldText`, never
+    /// straight into a field (R14).
     private func committing<Value>(_ field: Binding<Value>,
                                    _ commit: @escaping (Value) -> Bool) -> Binding<Value> {
         Binding(get: { field.wrappedValue }, set: { newValue in
