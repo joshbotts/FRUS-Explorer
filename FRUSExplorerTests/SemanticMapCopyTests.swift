@@ -159,7 +159,7 @@ struct SemanticMapCopyTests {
         #expect(!view.contains("Text(verbatim: \"← \\(slice.negativeLabel)\")"))
         #expect(view.contains("Text(verbatim: \"← \\(volumeName(slice.negativeLabel))\")"))
         #expect(view.contains("Text(verbatim: \"\\(volumeName(slice.negativeLabel)) → \\(volumeName(slice.positiveLabel))\")"))
-        #expect(view.contains("slice: sliceNames)"), "VoiceOver")
+        #expect(view.contains("slice: sliceNames, scale: model.sliceScale)"), "VoiceOver")
         #expect(view.components(separatedBy: "isDownloaded: isReadable,").count - 1 == 3,
                 "a volume on the device and not indexed has the color of one that isn't there")
         #expect(view.contains(".onChange(of: appState.downloadQueue) { _, _ in if lens == .availability { applyLens() } }"),
