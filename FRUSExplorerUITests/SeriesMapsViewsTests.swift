@@ -84,7 +84,8 @@ import XCTest
 ///          new words, and the map's line under a president's term whole on an iPhone (`expectTheScopeLineWhole`)
 ///   1.10 — 2026-12-25 (row L179, the owner's answer 757): a range of dates over the three maps, chosen in the pickers'
 ///          calendars (`testARangeOfDatesScopesTheThreeMaps`)
-///   1.11 — 2026-12-25 (R14): the words in *Dates* are read against their ground
+///   1.11 — 2026-12-25 (R14): under iPadOS 26 the tap that closes a calendar closes *Dates* with it, and the case opens it
+///          again; and the panel's words are read against their ground
 @MainActor
 final class SeriesMapsViewsTests: XCTestCase {
 
@@ -400,12 +401,12 @@ final class SeriesMapsViewsTests: XCTestCase {
         // The panel is one size whatever is chosen: an iPad closes the calendar over a popover that changes its own.
         let place = clear.frame.origin
 
-        choose(month: "October", day: "16", year: "1962", in: first)
+        let stayed = choose(month: "October", day: "16", year: "1962", in: first)
         let open = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "In scope: the ")).firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: Self.patience) && open.label.contains("dated from October 16, 1962, to "),
                       "The first day did not take effect at once. Texts: \(texts())")
         XCTAssertTrue(last.exists, "Choosing the first day closed Dates.")
-        XCTAssertEqual(clear.frame.origin, place, "The panel moved or changed its size as the first day was chosen.")
+        if stayed { XCTAssertEqual(clear.frame.origin, place, "The panel moved or changed its size as the first day was chosen.") }
         choose(month: "October", day: "28", year: "1962", in: last)
         let range = "dated from October 16 to 28, 1962"
         XCTAssertTrue(waitUntil(timeout: 15) { open.exists && open.label.contains(range) },
@@ -456,13 +457,16 @@ final class SeriesMapsViewsTests: XCTestCase {
 
     /// Chooses a day in a compact date picker's calendar, as a reader does: its month and its year on the wheels the
     /// calendar's title opens, and then the day. The calendar is a popover over *Dates* on every device, closed by a tap
-    /// beside it.
+    /// beside it. Under iPadOS 26 that tap closes *Dates* with it, so *Dates* is opened again, as a reader would (R14,
+    /// 2026-12-25). A touch on the other day goes straight from one calendar to the other there.
     /// - Parameters:
     ///   - month: The month's name.
     ///   - day: The day of the month.
     ///   - year: The year.
     ///   - picker: The picker.
-    private func choose(month: String, day: String, year: String, in picker: XCUIElement) {
+    /// - Returns: Whether *Dates* stayed open as the calendar closed.
+    @discardableResult
+    private func choose(month: String, day: String, year: String, in picker: XCUIElement) -> Bool {
         let button = picker.buttons.firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 10), "The picker has no day to tap: \(picker.debugDescription)")
         button.tap()
@@ -481,6 +485,11 @@ final class SeriesMapsViewsTests: XCTestCase {
         let beside = app.buttons.matching(identifier: "PopoverDismissRegion")
         if beside.firstMatch.exists { beside.element(boundBy: beside.count - 1).tap() }
         XCTAssertTrue(waitUntil(timeout: 10) { !cell.exists }, "The calendar did not close.")
+        if #available(iOS 27, *) { return true }
+        guard waitUntil(timeout: 3, { !picker.exists }) else { return true }
+        app.buttons[Self.dates].firstMatch.tap()
+        XCTAssertTrue(picker.waitForExistence(timeout: 10), "Dates did not open again. Buttons: \(buttonLabels())")
+        return false
     }
 
     /// How far an element's words stand out from the ground they are on, as WCAG counts contrast: the commonest color in its
@@ -516,8 +525,12 @@ final class SeriesMapsViewsTests: XCTestCase {
         let first = app.datePickers[Self.firstDay].firstMatch
         if isPhone {
             app.buttons.matching(NSPredicate(format: "label == %@", "Done")).allElementsBoundByIndex.last?.tap()
-        } else {
-            XCTAssertTrue(UITestPresentation.tapOutsidePopover(in: app), "Dates has no region beside it to tap.")
+        } else if !UITestPresentation.tapOutsidePopover(in: app) {
+            // Once, right after a calendar had closed over the panel, XCUI listed no region beside it (R14, iPadOS 27.2): then
+            // a touch on the map, up and right of the panel.
+            let panel = first.frame
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: panel.maxX + 300 - app.frame.minX, dy: panel.minY - 120 - app.frame.minY)).tap()
         }
         XCTAssertTrue(waitUntil(timeout: 10) { !first.exists }, "Dates did not close.")
     }
