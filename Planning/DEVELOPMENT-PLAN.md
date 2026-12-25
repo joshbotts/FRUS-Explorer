@@ -10322,7 +10322,7 @@ Row L179 of the plan of record from 2026-12-12, built from `v2` at `52345f89` (#
 - **The strip said 460 and a range of the same days said 455,** since one went by a span's middle and the other by its ends. Reading the whole diff again, with one question in mind (what else in the app answers this?), found it. No test could have: each was right by its own rule.
 - **A picker sets the month before the year,** so a last day on its way to February 1963 was in February 1962 first, and it dragged the first day there for good. That came from asking what a hand does with two pickers, and not what the code does with a day.
 
-**How it was checked.** [[LANDINGLOG]]
+**How it was checked.** The defect was shown on the unchanged kit first. What a range holds and leaves out, and where a slice stands a document, are held to counts made apart from the kit, in Python over the same file. A new UI test chooses its days in the calendars on an iPad and two iPhones, and the Mac was walked in a hidden copy. In the landing set `swift test` ran 6,668 tests and the unit target 10,603, 17 of them skipped as before, and none failed.
 
 **Found.** **The example a change is approved on can go stale while it waits.** The owner had chosen the slice by date on Potsdam's volume II, whose documents stood at 1952. When the row began they stood at 1945, since answer 793 had put each volume at the years in its title. The row measured the defect again before it built, and the owner kept the change on the new figures. And **FRUS dates nearly every editorial note to its whole volume,** 8,226 of the 8,468 on the map, so anything that asks for a short range has to say what it does with them.
 

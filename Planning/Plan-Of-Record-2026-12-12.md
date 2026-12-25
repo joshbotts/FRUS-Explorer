@@ -5158,6 +5158,7 @@ The three that join: *CFM Files* is printed alone in 380 documents of five volum
 - **Found, and left** (for after 1.1.1, if the owner wants them):
   - A slice's figure has no year marks along its side, in 1.1 too. Its plate now gives the first year and the last.
   - On an iPhone the *Axis* card covers the lower third of a slice until the map is dragged, in 1.1 too. The line under the map says what the strip holds there.
+  - At the largest text size the scope control cuts its own name, *Whole corp…*, with room beside it: 362 points wide on an iPhone 17 in 1.1's code, and in an iPad's full window in this row's. The control is the analytics' too.
   - Most of a range of 304 documents is a patch 8 points wide on an iPhone's *Meaning*. The map doesn't zoom to it, as it doesn't to a term: the documents spread over 43% of the map's width and 82% of its height.
 
 **Checks**
@@ -5168,7 +5169,8 @@ The three that join: *CFM Files* is printed alone in 380 documents of five volum
 - **Three iPad cases had failed on a first run, none by the app's fault.** The new one looked for a button beside *Dates* that XCUI had typed as another element. Two compared a bar's place with a header's while the map's window stood 90 points down the screen, where a walk of the row's had left it, and XCUI gave one in the screen's points and the other in the window's.
 - **One case failed once on the iPhone SE,** in the suite and not in the app: XCTest found no point to touch on *Timeline*, an item standing whole on the screen in the maps' open menu, as R14 had seen on others. The suites tap it at its middle now, and with that both suites that use the menu passed again, on the tree that lands.
 - **The Mac, in a hidden copy** with nothing on the display: the three maps under a range, the panel as it opens and with days chosen, days picked and days typed, the slice and its label, and the names VoiceOver is given for the two days.
-- [[LANDING]]
+- **The landing set,** at `3a86a095` (tree `8969a0dbf`), on `v2` at `93e20a96`, 08:41 to 09:10 UTC on 2026-12-25, in one `Scripts/heavy.sh` call and from an empty build folder: `swift build --target FRUSCoreKit`; `swift test`, 6,668 tests in 785 suites, none failed, and no proof rewritten; the unit target on the iPhone 17 under iOS 27.0, 10,603 tests in 1,347 suites, of which 10,586 passed and 17 skipped, as before; `build-for-testing` and the Mac build, with the two known warnings and no other; and hygiene, 7 of 7. No retry was needed. The iPhone and iPad app, its widgets and the Mac app each read 1.1.1 (1867). After it only `Planning/` changed.
+- **A first set,** at `1e5297cd`, had passed but for one test. `SemanticMapCopyTests` quotes the line that writes VoiceOver's summary of a slice, and that line now passes the slice's scale as well. The test quotes the new line. L174's `litcheck.py` finds such a test in a minute, and hadn't been run.
 
 ### Beside the waves
 
