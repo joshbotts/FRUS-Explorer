@@ -169,6 +169,20 @@ struct SubseriesTagFiltersTests {
         #expect(vm.navigationPath.count == 3, "from All Volumes, the subseries is pushed over the volume's page")
     }
 
+    /// iPhone and iPad's page builds its list anew at each landing (`BrowserViewModel.tagLandings`), which opens it at its top.
+    @Test("A tag tapped on a volume's page opens the subseries's list anew, and one chosen in the picker over it doesn't")
+    func aTappedTagOpensTheListAnew() {
+        let vm = BrowserViewModel(manifestStore: ManifestStore(bundledEntries: volumes), tagStore: store,
+                                  downloadManager: nil, indexingPipeline: nil)
+        let group = SubseriesGroup(subseries: "1961-63", volumes: volumes.filter { $0.subseries == "1961-63" })
+        vm.navigationPath = [.subseriesIndex, .subseries(group), .volume(volumes[1])]
+        vm.activateTagFilter(slug: "cuba", forSubseries: "1961-63")
+        #expect(vm.tagLandings == 1 && vm.navigationPath == [.subseriesIndex, .subseries(group)])
+        vm.activateTagFilter(slug: "berlin", forSubseries: "1961-63")
+        #expect(vm.tagLandings == 1, "the picker's: the reader is on the page already")
+        #expect(vm.tagFilters["1961-63"] == ["cuba", "berlin"])
+    }
+
     // MARK: The two platforms
 
     /// The bar and the picker reach the tags through ``SubseriesTagChoice``, made from the view model on iPhone and iPad and

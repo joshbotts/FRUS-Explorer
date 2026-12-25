@@ -4276,7 +4276,7 @@ The first three figures describe the whole series, including volumes you have no
 <!-- END SOURCE: subjects.detail.footer -->
 
 #### Tooltip — Filter volumes by research topic — select one or more tags…
-<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | SubseriesTagFilterBar.addButton | lines: 397–398 | key: browser.filter.addTag.help -->
+<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | SubseriesTagFilterBar.addButton | lines: 400–401 | key: browser.filter.addTag.help -->
 
 Filter volumes by research topic — select one or more tags to narrow the list to volumes covering those themes
 
@@ -5647,7 +5647,7 @@ You added this volume from your own file, so the app can’t download it. To rea
 *What a subseries's page on iPhone and iPad says under **No Matching Volumes** (the owner's answer 790, 2026-12-22). Three filters narrow its list: **Show downloaded volumes only**, the tags chosen on the page, and a scope being browsed within. Before L162 the page said “No volumes match the selected tags.”, whichever of them had emptied it and with no tag chosen too. Since L180 the Mac's Corpus Browser says the second, under the same heading, where its tags or its search field leave a list of volumes with none.*
 
 #### The heading over a subseries's volumes
-<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | SubseriesVolumesHeader.text | lines: 168–168 | key: browser.subseries.volumes.count -->
+<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | SubseriesVolumesHeader.text | lines: 171–171 | key: browser.subseries.volumes.count -->
 
 *Interpolated with how many volumes the list shows: “Volumes (19)”. Keep the placeholder. On iPhone and iPad always; on the Mac while a tag narrows the list.*
 
@@ -5656,7 +5656,7 @@ Volumes (\(count.formatted()))
 <!-- END SOURCE: browser.subseries.volumes.count -->
 
 #### Emptied by Show downloaded volumes only
-<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | EmptySubseriesReason.sentence | lines: 190–191 | key: browser.subseries.empty.downloadedOnly | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | EmptySubseriesReason.sentence | lines: 193–194 | key: browser.subseries.empty.downloadedOnly | shared: iOS only -->
 
 *Said where turning that filter off would list a volume. **Show All Volumes**, under it, turns it off.*
 
@@ -5665,7 +5665,7 @@ This list shows downloaded volumes only, and none of these is downloaded.
 <!-- END SOURCE: browser.subseries.empty.downloadedOnly -->
 
 #### Emptied by the tags, the scope, or the Mac's search field
-<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | EmptySubseriesReason.sentence | lines: 193–194 | key: browser.subseries.empty.filters -->
+<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | EmptySubseriesReason.sentence | lines: 196–197 | key: browser.subseries.empty.filters -->
 
 No volumes match the current filters.
 

@@ -28,6 +28,7 @@ import SwiftData
 ///   1.4 — L162 (the owner's answer 790): an empty list says which filter emptied it (``EmptySubseriesReason``), with
 ///          Show All Volumes where the downloaded-only filter did. It said "No volumes match the selected tags."
 ///          whichever did, with no tag chosen too
+///   1.5 — L180: a tag tapped on a volume's page opens the list at its top, with the tags in view
 struct SubseriesView: View {
 
     /// The identifier of the row that names the subseries on an iPad, which `BrowsePageNameTests` reads
@@ -118,6 +119,8 @@ struct SubseriesView: View {
                 }
             }
         }.measuresLastRows()
+        // A tag tapped on a volume's page opens the list at its top, where the tags are (`BrowserViewModel.tagLandings`).
+        .id(vm.tagLandings)
         #if os(iOS)
         .listStyle(.insetGrouped)
         #else

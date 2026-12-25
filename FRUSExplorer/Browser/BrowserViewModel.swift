@@ -468,6 +468,12 @@ public final class BrowserViewModel {
     /// shares (L180).
     public var tagFilters = SubseriesTagFilters()
 
+    /// How many times a tag tapped on a volume's page has brought the reader back to the subseries's page under it. The page
+    /// builds its list anew each time, so that it opens at its top, where the bar names the tag: a phone keeps the list
+    /// under a volume where the reader left it, which can be well past the bar (L180). A tag chosen in the picker over that
+    /// page counts for nothing here, since a list built anew would close the picker its bar presents.
+    private(set) var tagLandings = 0
+
     /// Tag search text for the picker inside a subseries view.
     public var tagSearchText: String = ""
 
@@ -740,6 +746,7 @@ public final class BrowserViewModel {
     /// Lands the reader on a subseries's page, which `slug` has just narrowed.
     private func showSubseries(_ subseries: String, narrowedBy slug: String) {
         if let idx = Self.subseriesAncestorIndex(in: navigationPath, subseries: subseries) {
+            if idx < navigationPath.count - 1 { tagLandings += 1 }
             navigationPath = Array(navigationPath.prefix(through: idx))
         } else {
             // Build the group from the UNFILTERED universe: `allSubseriesGroups` respects

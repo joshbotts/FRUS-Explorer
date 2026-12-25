@@ -435,8 +435,10 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
     /// and all of them by *Clear All* (L180). The counts are the catalogue's for 1961–63, all of whose
     /// 27 volumes are listed (`-frus.filterDownloadedOnly NO`).
     ///
-    /// L180 moved the rule, the bar and the picker into code the Mac's Corpus Browser shares. This test
-    /// passes on the code before it too, which is its purpose: it holds iPhone and iPad to what they did.
+    /// L180 moved the rule, the bar and the picker into code the Mac's Corpus Browser shares. As first written this test
+    /// passed on the code before it too, on both devices. Since then a tapped tag opens the list at its top, where a
+    /// phone left it at the row the reader had come from, and the picker offers the subseries's own tags and says when a
+    /// search finds none. So on that code it now stops at the first on an iPhone and at the picker on an iPad.
     func testATagNarrowsTheSubseriesAndAnotherNarrowsItFurther() throws {
         launch(downloadedOnly: false)
         openSeededVolume()
@@ -446,7 +448,10 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
         liftAboveTheBanner(brazil)
         brazil.tap()
         XCTAssertTrue(brazil.waitForNonExistence(timeout: 10), "A tap on Brazil stayed on the volume's page.")
-        scrollUpToTheTags()
+        let add = app.buttons["Add Tag Filter"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 10) && add.wait(for: \.isHittable, toEqual: true, timeout: 5), """
+            A tap on Brazil opened the list past its top: the row that names the tag is not on the screen.
+            """)
         requireVolumes(7, after: "A tap on Brazil")
         XCTAssertTrue(app.buttons["Remove Brazil filter"].firstMatch.exists, "No chip names the tag that narrows the list.")
         keepScreenshot(named: "1961–63, narrowed by Brazil")
@@ -470,15 +475,18 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
         app.buttons["Clear All"].firstMatch.tap()
         requireVolumes(27, after: "Clear All")
         XCTAssertFalse(app.buttons["Clear All"].exists, "Clear All stands with no tag to clear.")
-    }
 
-    /// Scrolls the subseries's page back up to its *Filter by Tag* row. A phone keeps the list under a volume opened from it
-    /// where it stood, so a tag tapped on that volume's page narrows the list there, with the row and the heading above the
-    /// top of the screen: the seeded volume is the sixth of 27, two swipes down.
-    private func scrollUpToTheTags() {
-        let add = app.buttons["Add Tag Filter"].firstMatch
-        for _ in 0..<8 where !(add.exists && add.isHittable) { app.swipeDown() }
-        XCTAssertTrue(add.exists && add.isHittable, "The subseries's page has no Add Tag Filter at its top.")
+        // The picker offers the 211 tags that 1961–63's volumes have, and Kingman Reef isn't one.
+        app.buttons["Add Tag Filter"].firstMatch.tap()
+        let search = app.searchFields["Search tags"].firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10), "The tag picker has no search field.")
+        search.tap()
+        search.typeText("Kingman")
+        let none = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'No Results'")).firstMatch
+        let saysSo = none.waitForExistence(timeout: 10)
+        keepScreenshot(named: "A search in the tag picker that finds nothing")
+        XCTAssertFalse(app.buttons["Kingman Reef"].exists, "The picker offers a tag that none of the subseries's volumes has.")
+        XCTAssertTrue(saysSo, "A search that finds no tag left the picker blank.")
     }
 
     /// Requires the subseries's page to list `count` volumes, by the heading over them.
