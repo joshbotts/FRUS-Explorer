@@ -55,6 +55,7 @@ import XCTest
 ///
 /// Version history:
 ///   1.0 — L147 (#2272, #2276): initial implementation
+///   1.1 — 2026-12-25 (R14): touches the menu's item again while the menu stays open, since a touch there can be lost
 @MainActor
 final class ResearchRailMapsTests: XCTestCase {
 
@@ -225,7 +226,17 @@ final class ResearchRailMapsTests: XCTestCase {
             \(Self.onTheMap) offers no menu of Meaning, Timeline, and Cross-References before Series Maps opens \
             (#2272). Buttons on screen: \(buttonLabels())
             """)
-        app.buttons.matching(NSPredicate(format: "label == %@", map)).firstMatch.tap()
+        // A touch on an item of an open menu can be lost: in R14's run of 2026-12-25, on the iPad under 27.2, the menu stood open
+        // to the test's end. So the item is touched again when its menu still stands two seconds later, three times at most, and
+        // the log says so. It's looked for in the menu's list alone, since the window that opens has segments of the same names.
+        let item = app.collectionViews.buttons.matching(NSPredicate(format: "label == %@", map)).firstMatch
+        var touches = 0
+        while item.exists && touches < 3 {
+            item.tapAtItsMiddle()
+            touches += 1
+            _ = waitUntil(timeout: 2) { !item.exists }
+        }
+        if touches != 1 { print("[ResearchRailMapsTests] \(map) took \(touches) touches in the rail's menu") }
         XCTAssertTrue(app.otherElements[Self.headerPrefix + kind].firstMatch.waitForExistence(timeout: Self.mapPatience),
                       """
             \(Self.onTheMap) ▸ \(map) opened no Series Maps showing \(map). Buttons on screen: \(buttonLabels())
