@@ -5174,10 +5174,10 @@ struct SemanticMapDatesPicker: View {
     private func picker(_ name: String, day: Binding<Date>, over seriesDates: ClosedRange<Date>,
                         identifier: String) -> some View {
         #if os(macOS)
+        // The picker says its own name to VoiceOver, hidden or not.
         Text(verbatim: name).accessibilityHidden(true)
         DatePicker(name, selection: day, in: seriesDates, displayedComponents: .date)
             .labelsHidden()
-            .accessibilityLabel(Text(verbatim: name))
             .accessibilityIdentifier(identifier)
         #else
         if textSize.isAccessibilitySize {
