@@ -163,6 +163,7 @@ struct SeriesChronologyView: View {
 ///          the scope's documents says so (``labels(_:isScoped:)``)
 ///   1.5 — 2026-12-18 (row L147): the rows are keyed by their decade, which the view scrolls to, and
 ///          ``decade(holding:in:)`` finds the row that holds a day
+///   1.6 — 2026-12-25 (R14, the owner's answer 901): a decade's name is whole in its column at every text size
 struct SeriesChronologyRows: View {
 
     /// The decades' strips.
@@ -259,6 +260,10 @@ struct SeriesChronologyRows: View {
                 Text(verbatim: SeriesMapsExport.decadeName(row.decade))
                     .font(.caption.monospacedDigit().weight(.medium))
                     .foregroundStyle(Self.text)
+                    // Whole in its column at any text size: at the largest it was set a digit to a line, and stood in the
+                    // place of the strip.
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.4)
                     .frame(width: Self.labelColumn, alignment: .trailing)
                     .padding(.bottom, 2)
                 Image(decorative: image, scale: 1)

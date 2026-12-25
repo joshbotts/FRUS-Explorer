@@ -1401,6 +1401,8 @@ final class SemanticMapModel {
 ///         scopes the three maps to a range of dates (`SemanticMapDatesPicker`, `applyDates(_:)`); and a slice says that up
 ///         and down is each document's own date, with a label on the strip that holds the documents of before 1860
 ///   1.20 — 2026-12-25 (R14): the lines that say what a scope or a lasso holds answer Increase Contrast (`StatusLineStyle`)
+///   1.21 — 2026-12-25 (R14, the owner's answer 901): at an accessibility text size the controls scroll in half the page at most
+///         (`controlsInTheirRoom`), and the lens's name and choice and the key's names are whole
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
@@ -1606,6 +1608,15 @@ struct SemanticMapSpikeView: View {
     /// cross-reference graph (`GraphWindowRequest`, row L79).
     @Environment(\.openWindow) private var openWindow
 
+    /// The reader's text size, at whose accessibility sizes the controls scroll (`controlsInTheirRoom`).
+    @Environment(\.dynamicTypeSize) private var textSize
+    /// A row of the key at that size, and the least width of a name in it.
+    @ScaledMetric(relativeTo: .caption2) private var keyRow: CGFloat = 22
+    @ScaledMetric(relativeTo: .caption2) private var keyName: CGFloat = 132
+    /// The page's height, and the controls' own.
+    @State private var pageHeight: CGFloat = 0
+    @State private var controlsHeight: CGFloat = 0
+
     var body: some View {
         VStack(spacing: 0) {
             // L93 (the owner's answer 146): a header for the map shown, its title and the line saying what it is drawn
@@ -1702,7 +1713,7 @@ struct SemanticMapSpikeView: View {
             // than an iPhone SE's timeline. The controls stay laid out beneath the card, hidden, for the observers
             // they carry (the lens's, and the indexed volumes').
             ZStack(alignment: .topLeading) {
-                controls
+                controlsInTheirRoom
                     .opacity(showsCompactSeriesCard ? 0 : 1)
                     .allowsHitTesting(!showsCompactSeriesCard)
                     .accessibilityHidden(showsCompactSeriesCard)
@@ -1715,6 +1726,7 @@ struct SemanticMapSpikeView: View {
             // iPhone SE, and so was the line that says what a president's term holds.
             .layoutPriority(controlsLead ? 1 : 0)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
         // Matches the window, the menu item and the toolbar row. It used to say "Semantic Map",
         // which titled the macOS window differently from every door that opens it. L93 (the owner's
         // answer 146): *Series Maps*, the window of the series' three maps, where *Semantic Analytics*
@@ -4476,7 +4488,9 @@ struct SemanticMapSpikeView: View {
                 // most of the key. An adaptive grid wraps them, and the vertical scroll it sits in
                 // shows an indicator when there is more, capped so it can never take the map's space.
                 ScrollView(.vertical) {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 132), alignment: .leading)],
+                    // A name's column is as much wider at an accessibility text size as its words are, where two side by side
+                    // were both cut on an iPhone.
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: textSize.isAccessibilitySize ? keyName : 132), alignment: .leading)],
                               alignment: .leading, spacing: 4) {
                         ForEach(entries, id: \.offset) { index, names in
                             HStack(spacing: 4) {
@@ -4494,8 +4508,9 @@ struct SemanticMapSpikeView: View {
                     .padding(.horizontal, 1)
                 }
                 // Two whole rows. A height that cuts a row in half reads as a rendering fault rather than
-                // as "there is more" — measured at 54, which clipped the second row's text mid-glyph.
-                .frame(maxHeight: entries.count > 2 ? 48 : 22)
+                // as "there is more" — measured at 54, which clipped the second row's text mid-glyph. At an accessibility text
+                // size a row grows with its words, which 22 points cut in half.
+                .frame(maxHeight: textSize.isAccessibilitySize ? keyRow * (entries.count > 2 ? 2 : 1) : entries.count > 2 ? 48 : 22)
                 // Only Meaning's map has the regions' names on it: not a slice, and neither series map (row L176).
                 if let caption = lens.caption(namesRegions: shownView == .map && model.slice == nil) {
                     Text(verbatim: caption)
@@ -4524,6 +4539,63 @@ struct SemanticMapSpikeView: View {
                      opacity: 1.0)
     }
 
+    /// What the map is colored by: the row's name, and the choice beside it.
+    ///
+    /// At an accessibility text size the choice stands under the name where one line doesn't hold both. A share of the row broke
+    /// *Regions* over three lines there, with room beside it.
+    @ViewBuilder
+    private var lensRow: some View {
+        if textSize.isAccessibilitySize {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { lensName; lensPicker }.fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .leading, spacing: 0) { lensName; lensPicker }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack(spacing: 8) {
+                lensName
+                lensPicker
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    /// The row's name.
+    private var lensName: some View {
+        Text(String(localized: "semanticMap.lens", defaultValue: "Color by"))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+    }
+
+    /// The choice.
+    private var lensPicker: some View {
+        Picker(String(localized: "semanticMap.lens", defaultValue: "Color by"),
+               selection: $lens) {
+            ForEach(availableLenses) { option in
+                Text(option.displayName).tag(option)
+            }
+        }
+        .pickerStyle(.menu)
+        .labelsHidden()
+    }
+
+    /// The controls as the page holds them: as tall as they are, and at an accessibility text size at most half the page,
+    /// where they scroll. Taller than the page there, they pushed the header up under the bar and the map off the screen,
+    /// on an iPhone from AX4 (R14, 2026-12-25).
+    @ViewBuilder
+    private var controlsInTheirRoom: some View {
+        if textSize.isAccessibilitySize {
+            ScrollView {
+                controls.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { controlsHeight = $0 }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(height: min(controlsHeight, pageHeight / 2))
+            .background(.bar)
+        } else {
+            controls
+        }
+    }
+
     /// The scope chips, the lens picker, the key, and point size.
     ///
     /// A plain stack rather than a `Form`. A grouped `Form` capped at `maxHeight: 130` is a scroll
@@ -4543,27 +4615,14 @@ struct SemanticMapSpikeView: View {
             // iPhone only by truncating their own names — "Provenance" is the longest and the first
             // that cannot be shortened without lying about what it shows — and the design lists
             // several more lenses to come. A menu costs one tap and holds any number.
-            HStack(spacing: 8) {
-                Text(String(localized: "semanticMap.lens", defaultValue: "Color by"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Picker(String(localized: "semanticMap.lens", defaultValue: "Color by"),
-                       selection: $lens) {
-                    ForEach(availableLenses) { option in
-                        Text(option.displayName).tag(option)
-                    }
+            lensRow
+                .onChange(of: lens) { _, _ in applyLens() }
+                // A lens whose data this build does not carry is withheld, and if the reader is already
+                // ON it — impossible today, but a stored selection would make it reachable — the picker
+                // falls back rather than showing a blank name.
+                .onChange(of: availableLenses) { _, options in
+                    if !options.contains(lens) { lens = .cluster; applyLens() }
                 }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                Spacer(minLength: 0)
-            }
-            .onChange(of: lens) { _, _ in applyLens() }
-            // A lens whose data this build does not carry is withheld, and if the reader is already
-            // ON it — impossible today, but a stored selection would make it reachable — the picker
-            // falls back rather than showing a blank name.
-            .onChange(of: availableLenses) { _, options in
-                if !options.contains(lens) { lens = .cluster; applyLens() }
-            }
             legend
             // The availability lens reads a set that is filled by a detached query at boot. Open the
             // map before that returns — likeliest when a restored window appears with no user action

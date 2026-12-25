@@ -86,6 +86,8 @@ import XCTest
 ///          calendars (`testARangeOfDatesScopesTheThreeMaps`)
 ///   1.11 — 2026-12-25 (R14): under iPadOS 26 the tap that closes a calendar closes *Dates* with it, and the case opens it
 ///          again; and the panel's words are read against their ground
+///   1.12 — 2026-12-25 (R14, the owner's answer 901): the three maps at the largest text size
+///          (`testEveryMapHasRoomAtTheLargestTextSize`)
 @MainActor
 final class SeriesMapsViewsTests: XCTestCase {
 
@@ -183,12 +185,15 @@ final class SeriesMapsViewsTests: XCTestCase {
     }
 
     /// Opens Series Maps, from a restored window or from Browse's Analysis Tools.
-    private func openTheMap(environment: [String: String] = [:]) throws {
+    /// - Parameters:
+    ///   - environment: What the launch is told beside.
+    ///   - contentSizeCategory: The text size to launch at, or `nil` for the simulator's own.
+    private func openTheMap(environment: [String: String] = [:], contentSizeCategory: String? = nil) throws {
         app = XCUIApplication()
         app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
         app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
         for (key, value) in environment { app.launchEnvironment[key] = value }
-        app.launchArguments = UITestLaunch.arguments(startingOn: .browse)
+        app.launchArguments = UITestLaunch.arguments(startingOn: .browse, contentSizeCategory: contentSizeCategory)
             + ["-frus.semantic.autoDownloadShards", "<false/>"]
         app.launch()
         let administration = app.buttons[Self.administration].firstMatch
@@ -453,6 +458,44 @@ final class SeriesMapsViewsTests: XCTestCase {
         XCTAssertTrue(waitUntil(timeout: 10) { !clear.isEnabled }, "Clear Dates left the range.")
         closeDates()
         XCTAssertTrue(waitUntil(timeout: 10) { !line.exists }, "The whole series still has a scope's line: \(texts())")
+    }
+
+    /// At the largest text size each map keeps its header's line, its controls and some room of its own on the screen, and the
+    /// line opens what the header says in a sheet (R14). As the header was, it stood whole over each map: *Meaning*'s was
+    /// taller than an iPhone's screen, with its ✕ above it and every control below it, and nothing scrolled.
+    func testEveryMapHasRoomAtTheLargestTextSize() throws {
+        if isPhone { XCUIDevice.shared.orientation = .portrait }
+        try openTheMap(contentSizeCategory: "UICTContentSizeCategoryAccessibilityXXXL")
+        for (name, kind, words, below) in [
+            ("Meaning", "map", "Every document placed by an AI model", nil),
+            ("Timeline", "chronology", "Each document is on the day the editors dated it", Self.chronologyCaption),
+            ("Cross-References", "crossReferences", "Each line joins a document to another that it cites", Self.graphCaption)
+        ] as [(String, String, String, String?)] {
+            try choose(name)
+            let window = SeriesMapsPicker.window(in: app)?.frame ?? app.windows.firstMatch.frame
+            let bar = app.navigationBars.firstMatch.frame.maxY
+            let line = app.otherElements["seriesMaps.header." + kind].firstMatch.buttons.firstMatch
+            XCTAssertTrue(line.waitForExistence(timeout: 10), "\(name)'s header has no line to touch. Buttons: \(buttonLabels())")
+            XCTAssertGreaterThan(line.frame.maxY, bar + 40, "\(name)'s header is under the bar, which ends at \(bar): \(line.frame)")
+            let caption = below.map { app.staticTexts[$0].firstMatch }
+                ?? app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Documents near each other")).firstMatch
+            XCTAssertTrue(caption.waitForExistence(timeout: Self.patience), "\(name) has no line under it. Texts: \(texts())")
+            XCTAssertGreaterThanOrEqual(caption.frame.minY - line.frame.maxY, 80, "\(name) has no room: \(line.frame) to \(caption.frame)")
+            for control in ["Analysis scope", Self.administration, Self.dates] {
+                let place = app.buttons[control].firstMatch.frame
+                XCTAssertTrue(place.midY > bar && place.midY < window.maxY, "\(name): \(control) is off the screen, at \(place) in \(window)")
+            }
+            // Below the bar, which the line's own frame reaches up behind.
+            let top = max(bar, line.frame.minY)
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: line.frame.midX - app.frame.minX, dy: (top + line.frame.maxY) / 2 - app.frame.minY)).tap()
+            let said = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
+            XCTAssertTrue(said.waitForExistence(timeout: 10), "A touch on \(name)'s line opened nothing. Texts: \(texts())")
+            keepScreenshot(named: "What \(name)'s header says, at the largest text size")
+            app.buttons.matching(NSPredicate(format: "label == %@", "Done")).allElementsBoundByIndex.last?.tap()
+            XCTAssertTrue(said.waitForNonExistence(timeout: 10), "Done did not close what \(name)'s header says.")
+            keepScreenshot(named: "\(name) at the largest text size")
+        }
     }
 
     /// Chooses a day in a compact date picker's calendar, as a reader does: its month and its year on the wheels the

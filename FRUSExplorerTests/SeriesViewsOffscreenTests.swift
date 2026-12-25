@@ -52,6 +52,7 @@ private let seriesOffscreenHasMetal = MTLCreateSystemDefaultDevice() != nil
 ///          (`SeriesMapChoiceTests`), which draws nothing
 ///   1.6 — 2026-12-18 (row L147, #2272): the map's loader, asked four times at once, as a window opened on Timeline
 ///          asks it twice (`SeriesMapChoiceTests.everyCallerWaitsForTheMap`)
+///   1.7 — 2026-12-25 (R14): each map's header at the largest text sizes (`SeriesMapsHeaderTests`), which draws nothing
 @Suite("Series views — the graph's links and the chronology's strips, read by pixel", .serialized)
 struct SeriesViewsOffscreenTests {
 
@@ -949,3 +950,39 @@ struct SeriesMapChoiceTests {
                 "a caller that asked while the map loaded returned before the load finished: \(waited)")
     }
 }
+
+#if os(iOS)
+/// Each map's header, laid out as wide as an iPhone SE's window at every text size (R14).
+///
+/// Whole, it left the map no room at the largest sizes, and *Meaning*'s ✕ stood where no touch reached it. So from the size at
+/// which Search's Meaning strip is one line the header is one too, and its words are kept to two lines however large they are.
+@Suite("Series views — each map's header at the largest text sizes (R14)", .serialized)
+@MainActor
+struct SeriesMapsHeaderTests {
+
+    /// The setting that holds whether *Meaning*'s introduction shows (`SeriesMapsHeader.showsAbout`).
+    private static let showsAbout = "semanticAnalytics.showsAbout"
+
+    /// How tall a map's header is, 375 points wide.
+    private func height(_ kind: SeriesViewsModel.Kind, at size: DynamicTypeSize) -> CGFloat {
+        UIHostingController(rootView: SeriesMapsHeader(kind: kind).environment(\.dynamicTypeSize, size))
+            .sizeThatFits(in: CGSize(width: 375, height: CGFloat.greatestFiniteMagnitude)).height
+    }
+
+    @Test("A header is one line at the sizes at which the Meaning strip is, and whole at the size below them",
+          arguments: [SeriesViewsModel.Kind.map, .chronology, .crossReferences])
+    func aHeaderIsOneLineAtTheLargestSizes(kind: SeriesViewsModel.Kind) throws {
+        let before = UserDefaults.standard.object(forKey: Self.showsAbout)
+        UserDefaults.standard.set(true, forKey: Self.showsAbout)
+        defer { UserDefaults.standard.set(before, forKey: Self.showsAbout) }
+        let onPhone = UIDevice.current.userInterfaceIdiom == .phone
+        let lines = DynamicTypeSize.allCases.filter { SemanticModeStrip.drawsRow(at: $0, onPhone: onPhone) }
+        for size in lines {
+            let tall = height(kind, at: size)
+            #expect(tall > 30 && tall < 100, "\(kind) at \(size) is \(tall) points tall, which isn't one line of a header")
+        }
+        let below = try #require(DynamicTypeSize.allCases.last { !lines.contains($0) })
+        #expect(height(kind, at: below) > 115, "\(kind) at \(below) is \(height(kind, at: below)) points tall, which isn't the whole header")
+    }
+}
+#endif

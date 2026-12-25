@@ -43,6 +43,7 @@ import XCTest
 ///
 /// Version history:
 ///   1.0 — #1279: extracted from three copies whose "mirrors" comments formed a chain
+///   1.1 — 2026-12-25 (R14): swipes the menu to an item below the screen's foot, as the largest text sizes put some
 @MainActor
 enum AnalysisToolsMenu {
 
@@ -113,6 +114,10 @@ enum AnalysisToolsMenu {
         // 10, not 5: both replaced copies used 10 here, and adopting the third's 5 would have cut
         // two suites' tolerance in a change that is not about timing.
         let entry = app.buttons[item].firstMatch
+        // At the largest text sizes the menu is taller than the screen, and an item below its foot isn't in the tree (R14).
+        for _ in 0..<8 where !entry.waitForExistence(timeout: 2) {
+            app.collectionViews.firstMatch.swipeUp(velocity: .slow)
+        }
         XCTAssertTrue(entry.waitForExistence(timeout: 10),
                       "The analysis menu opened but offers no '\(item)'. "
                       + "Buttons on screen: \(visibleButtonLabels(in: app))",

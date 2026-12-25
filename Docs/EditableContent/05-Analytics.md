@@ -3131,7 +3131,7 @@ unpacked it, that is a defect — say so and it goes back.
 **Language.** *The semantic map, as the window opens.*
 
 #### Language: its heading
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.language | lines: 247–248 | key: seriesMaps.header.language.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.title | lines: 241–242 | key: seriesMaps.header.language.title | shared: iOS+macOS (single edit point) -->
 
 A model’s reading of the series
 
@@ -3140,16 +3140,16 @@ A model’s reading of the series
 #### Language: what the map is
 <!-- The four verbs a reader can act on — select, lasso, two poles, and (build 42) arriving from a document. “Select”, not “tap”, since #1380: the Mac shows this banner too. L93 kept the second and third sentences, which say what Language's own controls do, after the preview's first. -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.language | lines: 267–272 | key: seriesMaps.header.language.source | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.languageSource | lines: 340–345 | key: seriesMaps.header.language.source | shared: iOS+macOS (single edit point) -->
 
 Every document placed by an AI model’s measurement of its meaning. Regions are named by the vocabulary that distinguishes them. Select a document to open it, draw a lasso to keep a set, or pick two poles to see the series along an axis you set.
 
 <!-- END SOURCE: seriesMaps.header.language.source -->
 
 #### Language: experimental standing
-<!-- Not hedging. The blind panel that would have graded early-era quality was retired as a gate, so pre-1900 IS unmeasured, and this is the sentence that says so. The header folds to its own line, “Experimental — a model’s reading of the language”, which brings the rest back. -->
+<!-- Not hedging. The blind panel that would have graded early-era quality was retired as a gate, so pre-1900 IS unmeasured, and this is the sentence that says so. The header folds to its own line, “Experimental — a model’s reading of the language”, which brings the rest back. At the largest text sizes it is that line alone, and a touch opens the rest in a sheet (R14). -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.language | lines: 278–279 | key: seriesMaps.header.language.experimental | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.languageWarning | lines: 355–356 | key: seriesMaps.header.language.experimental | shared: iOS+macOS (single edit point) -->
 
 Experimental: a model’s reading, not an editorial fact; editorial annotations sufficient to corroborate similarity measurements absent before 1900.
 
@@ -3158,7 +3158,7 @@ Experimental: a model’s reading, not an editorial fact; editorial annotations 
 **Chronology.** *Its count is the bundled index's, read when the map is first shown; until then the line is its first sentence alone.*
 
 #### Chronology: its heading
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.body | lines: 201–202 | key: seriesMaps.header.chronology.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.title | lines: 243–244 | key: seriesMaps.header.chronology.title | shared: iOS+macOS (single edit point) -->
 
 A timeline of the entire series
 
@@ -3174,7 +3174,7 @@ Each document is on the day the editors dated it, if that’s a single day from 
 **Cross-References.**
 
 #### Cross-References: its heading
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.body | lines: 207–208 | key: seriesMaps.header.graph.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.title | lines: 245–246 | key: seriesMaps.header.graph.title | shared: iOS+macOS (single edit point) -->
 
 The entire series’ cross-references
 
@@ -3205,7 +3205,7 @@ Each line joins a document to another that it cites, where the citation is a lin
 #### What a region is
 <!-- New in build 42. The second sentence is load-bearing: the names are the most distinctive words in a SAMPLE (c-TF-IDF over up to 300 documents), not subject headings, and a reader who takes them for topic labels over-reads every region. -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 3027–3028 | key: semanticMap.region.whatItIs | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 3039–3040 | key: semanticMap.region.whatItIs | shared: iOS+macOS (single edit point) -->
 
 A region is a group the corpus fell into on its own — documents whose meaning an AI model detected to be alike, found by mathematical clustering rather than chosen by a human editor. Its name reflects the most distinctive words in a sample of those documents. It is NOT a subject heading, so read it as a hint at what the group is about rather than a claim about every document in it. Browse lists the same groups under Clusters.
 
@@ -3213,7 +3213,7 @@ A region is a group the corpus fell into on its own — documents whose meaning 
 
 #### A region’s card — under its counts by era
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | regionCard | lines: 3042–3043 | key: semanticMap.region.eraCaveat | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | regionCard | lines: 3054–3055 | key: semanticMap.region.eraCaveat | shared: iOS+macOS (single edit point) -->
 
 A document counts in the era its volume covers, not by its own date.
 
@@ -3222,14 +3222,14 @@ A document counts in the era its volume covers, not by its own date.
 #### Save the region as a working corpus
 <!-- New in build 42. The lasso could carry a set off the map and a region could not. -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 3058–3059 | key: semanticMap.region.save | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 3070–3071 | key: semanticMap.region.save | shared: iOS+macOS (single edit point) -->
 
 Save as Working Corpus
 
 <!-- END SOURCE: semanticMap.region.save -->
 
 #### Confirmation after saving
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 3051–3052 | key: semanticMap.region.saved %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 3063–3064 | key: semanticMap.region.saved %@ | shared: iOS+macOS (single edit point) -->
 
 Saved as “%@”. Find it under Working Corpora, where it can scope a search. *(The app moves the first period inside the closing quotation mark, so the reader sees “Berlin crisis.” (row L169, your answer 728).)*
 
@@ -3242,14 +3242,14 @@ Saved as “%@”. Find it under Working Corpora, where it can scope a search. *
 #### What a slice adds, on the selection card
 <!-- New in build 42, and the complement of §13.2. The last sentence is the one that keeps it honest: ANY two differing volumes produce a spread, so a tidy picture is not evidence. Removing it would leave the text selling the feature. -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 3328–3329 | key: semanticMap.axis.whatItAdds | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 3340–3341 | key: semanticMap.axis.whatItAdds | shared: iOS+macOS (single edit point) -->
 
 On the map no direction has a meaning. A slice gives one that does: left to right becomes how far each document “leans” between two volumes you pick, with time running up the side. Any two volumes should produce a spread, so read it as a contrast you are interested in investigating — not one the corpus found.
 
 <!-- END SOURCE: semanticMap.axis.whatItAdds -->
 
 #### After one pole is set
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2938–2939 | key: semanticMap.axis.needsSecondPole.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2950–2951 | key: semanticMap.axis.needsSecondPole.v2 | shared: iOS+macOS (single edit point) -->
 
 Select a document in a different volume and choose “…to here.” The map will then display every document in the series by where it falls between your chosen documents’ enclosing volumes.
 
@@ -3320,7 +3320,7 @@ Show this document on one of the series maps: Meaning, Timeline, or Cross-Refere
 <!-- END SOURCE: researchRail.tile.semanticMap.help.v2 -->
 
 #### Nearest-documents heading
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 3180–3181 | key: semanticMap.nearest.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 3192–3193 | key: semanticMap.nearest.header | shared: iOS+macOS (single edit point) -->
 
 Nearest in meaning
 
@@ -3343,7 +3343,7 @@ Nearest in meaning
 #### What the nearest list is drawn from
 <!-- The map draws all 553 volumes; this list can only score documents whose vectors are on the device. Saying so is not optional — without it the ten rows read as the ten nearest in the corpus. -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 3163–3164 | key: semanticMap.nearest.fence | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 3175–3176 | key: semanticMap.nearest.fence | shared: iOS+macOS (single edit point) -->
 
 This list covers only volumes you’ve indexed that have a match file on this device. The series may hold nearer documents.
 
@@ -3696,7 +3696,7 @@ My Semantic Match Feedback verdicts from FRUS Explorer \(version) are attached.
 #### The menu beside Administration
 *The owner's name (decision 354). Its lists are titled by the four kinds' names, below.*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapReaderSetsMenu.body | lines: 4688–4688 | key: semanticMap.scope.research | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapReaderSetsMenu.body | lines: 4747–4747 | key: semanticMap.scope.research | shared: iOS+macOS (single edit point) -->
 
 Your Research
 
@@ -3776,7 +3776,7 @@ Untitled
 <!-- END SOURCE: semanticMap.scope.set.searchedNone/.searched/.keptFirst -->
 
 #### While a search runs
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.readerSetCaption | lines: 3747–3748 | key: semanticMap.scope.set.searching | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.readerSetCaption | lines: 3759–3760 | key: semanticMap.scope.set.searching | shared: iOS+macOS (single edit point) -->
 
 Running the saved search…
 
@@ -3830,7 +3830,7 @@ Running the saved search…
 **Choosing the view.** *Segments on an iPad and the Mac; on an iPhone, and in an iPad window at an iPhone's width, a menu that shows the view chosen, with the same name and items (decision 368, changed by decisions 479 and 480).*
 
 #### Choosing the view: the picker's name, which VoiceOver reads
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.seriesViewPicker | lines: 1971–1971 | key: seriesMaps.kind.picker | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.seriesViewPicker | lines: 1983–1983 | key: seriesMaps.kind.picker | shared: iOS+macOS (single edit point) -->
 
 Show
 
@@ -3910,7 +3910,7 @@ Busiest days: %1$@, each with %2$@
 <!-- END SOURCE: seriesMaps.chronology.busiestDays %@ %@ -->
 
 #### The chronology's rows: a row with no document placed
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesChronologyView.swift | SeriesChronologyRows.labels(_:isScoped:) | lines: 337–338 | key: seriesMaps.chronology.emptyDecade | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesChronologyView.swift | SeriesChronologyRows.labels(_:isScoped:) | lines: 342–343 | key: seriesMaps.chronology.emptyDecade | shared: iOS+macOS (single edit point) -->
 
 No document placed in this decade
 
@@ -3922,7 +3922,7 @@ No document placed in this decade
 documents, in gray beneath the scope's, so a decade with none of the scope's documents says that, and not that it has
 none at all. Over the whole series a decade keeps the line above.*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesChronologyView.swift | SeriesChronologyRows.labels(_:isScoped:) | lines: 334–335 | key: seriesMaps.chronology.emptyDecade.scoped | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesChronologyView.swift | SeriesChronologyRows.labels(_:isScoped:) | lines: 339–340 | key: seriesMaps.chronology.emptyDecade.scoped | shared: iOS+macOS (single edit point) -->
 
 No document in scope placed in this decade
 
@@ -4657,7 +4657,7 @@ Chronology lists the documents in the volumes on this device, by day, around thi
 <!-- END SOURCE: seriesMaps.card.day.chronologyNote -->
 
 #### The chronology's day card: voiceOver's action on a decade's row
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesChronologyView.swift | SeriesChronologyRows.row(_:image:) | lines: 299–300 | key: seriesMaps.chronology.a11y.busiestDay | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesChronologyView.swift | SeriesChronologyRows.row(_:image:) | lines: 304–305 | key: seriesMaps.chronology.a11y.busiestDay | shared: iOS+macOS (single edit point) -->
 
 Show the busiest day
 
@@ -4710,7 +4710,7 @@ Not on this device
 **The map's card.** *A document's region is a cluster on Browse's Semantic Clusters axis, which lists its documents; a document between regions has none.*
 
 #### The map's card: the door to the document's cluster in Browse
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.selectionCard | lines: 3297–3298 | key: semanticMap.selection.showInBrowse | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.selectionCard | lines: 3309–3310 | key: semanticMap.selection.showInBrowse | shared: iOS+macOS (single edit point) -->
 
 Show Cluster in Browse
 
@@ -4795,7 +4795,7 @@ These documents are drawn as ringed markers, enlarged only so that they can be s
 #### While the documents' dates are read
 *The line, beside a spinner, the first time a president is chosen before Timeline or Cross-References has been shown: the dates come with the app and are read once, and nothing is in scope until they are. Also in **Dates**, and on a slice's card, while they're read (row L179).*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.readingDatesLine | lines: 3819–3820 | key: semanticMap.scope.term.reading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.readingDatesLine | lines: 3831–3832 | key: semanticMap.scope.term.reading | shared: iOS+macOS (single edit point) -->
 
 Reading the documents’ dates…
 
@@ -4807,7 +4807,7 @@ Reading the documents’ dates…
 
 #### The button, and the title of the sheet it opens on an iPhone
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.datesButton(showsName:) | lines: 3840–3840 | key: semanticMap.scope.dates | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.datesButton(showsName:) | lines: 3852–3852 | key: semanticMap.scope.dates | shared: iOS+macOS (single edit point) -->
 
 Dates
 
@@ -4815,7 +4815,7 @@ Dates
 
 #### The two days
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.pickers(over:) | lines: 5164–5166 | keys: semanticMap.dates.from, semanticMap.dates.to | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.pickers(over:) | lines: 5223–5225 | keys: semanticMap.dates.from, semanticMap.dates.to | shared: iOS+macOS (single edit point) -->
 
 **The first:** From
 
@@ -4826,13 +4826,13 @@ Dates
 #### Under them, before a choice
 *Two strings, one after the other. After a choice the range's own line, below, takes the first one's place, and the second stays where the line counts documents left out.*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.words(line:leavesSomeOut:) | lines: 5153–5154 | key: semanticMap.dates.rule | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.words(line:leavesSomeOut:) | lines: 5212–5213 | key: semanticMap.dates.rule | shared: iOS+macOS (single edit point) -->
 
 The three maps will color only the documents dated from the first day to the last. A document dated to a span is colored only when its whole span falls inside those days.
 
 <!-- END SOURCE: semanticMap.dates.rule -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.words(line:leavesSomeOut:) | lines: 5149–5150 | key: semanticMap.dates.notes | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.words(line:leavesSomeOut:) | lines: 5208–5209 | key: semanticMap.dates.notes | shared: iOS+macOS (single edit point) -->
 
 Most editorial notes carry the dates of their whole volume, so a short range leaves them out.
 
@@ -4840,7 +4840,7 @@ Most editorial notes carry the dates of their whole volume, so a short range lea
 
 #### The way back to the whole series
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.content | lines: 5077–5077 | key: semanticMap.dates.clear | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.content | lines: 5136–5136 | key: semanticMap.dates.clear | shared: iOS+macOS (single edit point) -->
 
 Clear Dates
 
@@ -5346,7 +5346,7 @@ What do the numbers mean? Multi-word handling, phrases, stemming, and how dates 
 <!-- END SOURCE: semanticMap.frames.spec -->
 
 #### Everything you drew around is outside the current scope. Widen…
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.lassoCard | lines: 3504–3508 | key: semanticMap.lasso.emptyInScope.detail -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.lassoCard | lines: 3516–3520 | key: semanticMap.lasso.emptyInScope.detail -->
 
 Everything you drew around is outside the current scope. Widen the scope, or draw around the colored documents.
 
@@ -5379,19 +5379,19 @@ Semantic map: %1$lld regions covering %2$lld documents. %3$lld more sit between 
 
 *The region list’s header, as VoiceOver reads it: this sentence, then how many more documents sit between regions, then what a position means on the map or on a slice. `\(regionCount)` is the region count below (“1 region”, “140 regions”), and the second placeholder the documents those regions cover (“1 document”, “12,067 documents”).*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4309–4310 | key: semanticMap.a11y.summary.counts -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4321–4322 | key: semanticMap.a11y.summary.counts -->
 
 Semantic map: \(regionCount) covering \(CountCopy.documents(covered)).
 
 <!-- END SOURCE: semanticMap.a11y.summary.counts -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4307–4307 | key: semanticMap.a11y.summary.regions.one -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4319–4319 | key: semanticMap.a11y.summary.regions.one -->
 
 %@ region
 
 <!-- END SOURCE: semanticMap.a11y.summary.regions.one -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4308–4308 | key: semanticMap.a11y.summary.regions.many -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4320–4320 | key: semanticMap.a11y.summary.regions.many -->
 
 %@ regions
 
@@ -5399,13 +5399,13 @@ Semantic map: \(regionCount) covering \(CountCopy.documents(covered)).
 
 #### Not listed: %@ documents that sit between…
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4313–4314 | key: semanticMap.a11y.summary.between.one -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4325–4326 | key: semanticMap.a11y.summary.between.one -->
 
 Not listed: %@ document that sits between regions.
 
 <!-- END SOURCE: semanticMap.a11y.summary.between.one -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4315–4316 | key: semanticMap.a11y.summary.between.many -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4327–4328 | key: semanticMap.a11y.summary.between.many -->
 
 Not listed: %@ documents that sit between regions.
 
@@ -5417,7 +5417,7 @@ Not listed: %@ documents that sit between regions.
 
 *What VoiceOver says of a slice (row L179). `\(ends.from)` and `\(ends.to)` are the slice’s two volumes, and `\(first)` and `\(last)` the years its dates run from and to. What the strip holds follows it (`semanticMap.plate.slice.strip %@`).*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4321–4322 | key: semanticMap.a11y.summary.position.slice.dates -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4333–4334 | key: semanticMap.a11y.summary.position.slice.dates -->
 
 On this slice, left to right is how far each document leans from \(SemanticMapExport.closed(ends.from)) toward \(ends.to). Up and down is each document’s date, from \(first) to \(last), with later dates higher.
 
@@ -5429,7 +5429,7 @@ On this slice, left to right is how far each document leans from \(SemanticMapEx
 
 *Said on a slice in place of the sentence above (#2086). `\(ends.from)` and `\(ends.to)` are the slice’s two volumes, as the caveat under the slice names them. Its first sentence is that caveat’s, after “On this slice,” (`semanticMap.caveat.slice.position.nobits.v2 %@ %@`), and its second the caveat’s last (`semanticMap.caveat.slice.vertical.v2`). Since row L179 only where the app can't read the documents' dates.*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4326–4327 | key: semanticMap.a11y.summary.position.slice -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4338–4339 | key: semanticMap.a11y.summary.position.slice -->
 
 On this slice, left to right is how far each document leans from \(SemanticMapExport.closed(ends.from)) toward \(ends.to). Up and down is the middle year each document’s volume covers, with later years higher, not the document’s own date.
 
