@@ -191,8 +191,8 @@ you say so:
 | Subtitle | [paste/subtitle.txt](paste/subtitle.txt) | 30 | 30 characters |
 | Promotional Text | [paste/promotional-text.txt](paste/promotional-text.txt) | 137 | 170 characters |
 | Keywords | [paste/keywords.txt](paste/keywords.txt) | 100 | 100 bytes |
-| Description | [paste/description.txt](paste/description.txt) | 3,981 | 4,000 characters |
-| What's New in This Version | [paste/whats-new.txt](paste/whats-new.txt) | 2,860 | 4,000 characters |
+| Description | [paste/description.txt](paste/description.txt) | 3,990 | 4,000 characters |
+| What's New in This Version | [paste/whats-new.txt](paste/whats-new.txt) | 3,217 | 4,000 characters |
 | App Review Information: Notes (iOS) | [paste/review-notes-ios.txt](paste/review-notes-ios.txt) | 3,488 | 4,000 bytes |
 | App Review Information: Notes (macOS) | [paste/review-notes-mac.txt](paste/review-notes-mac.txt) | 3,597 | 4,000 bytes |
 
