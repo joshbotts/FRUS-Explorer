@@ -1071,11 +1071,11 @@ final class CrossReferenceMatrixScrollTests: XCTestCase {
 ///
 /// ## Every bar has its count (R14, answer 904)
 /// Since a button speaks for each bar, the chart hides its marks from VoiceOver. A mark hidden after its count was put beside
-/// it took the count along: in an app built with 27.3's SDK, under iOS 27, the numbers left the screen once something had read
-/// the page's accessibility tree, as VoiceOver does and as any test here does. A plain launch drew them, and so did a drawing
-/// made in a unit test. No query can tell, because the count is part of no element, so `testEveryBarHasItsCount` reads the
-/// screen's picture. On the chart as it was it finds no count on an iPad Pro 13-inch under 27.2, nor on an iPhone 17 under
-/// 27.0. Under iPadOS 26.5 the counts stayed, so a run there guards nothing.
+/// it took the count along: under iOS 27 the numbers left the screen once something had read the page's accessibility tree, as
+/// VoiceOver does and as any test here does. A plain launch drew them, and so did a drawing made in a unit test. No query can
+/// tell, because the count is part of no element, so `testEveryBarHasItsCount` reads the screen's picture. On the chart as it
+/// was it finds no count on an iPad Pro 13-inch under 27.2, nor on an iPhone 17 under 27.0. Under iPadOS 26.5 the counts
+/// stayed, so a run there guards nothing.
 ///
 /// Version history:
 ///   1.0 — #1473: initial implementation
