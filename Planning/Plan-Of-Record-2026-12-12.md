@@ -2680,6 +2680,28 @@ They are the planning session's, and the owner can change any of them.
 
 1499. **The four mends go to testers as 1.1.1 (1867),** in the same pull request, and the owner uploads it (answer 891, "Yes, as shown", at 20:12:11 UTC on 2026-12-24, the recommended choice, over hearing more first). 1866's approved notes stay as they are but for the lines the owner saw: on iPhone and iPad the opening, the re-index, the end of test 3, and *Typing* in place of the citation test; on the Mac the opening, the re-index, and *Your longest collection* in place of the long word cloud test. If a check changes what 1867 holds, the notes go back first.
 
+### L180's, 2026-12-25
+
+*D-L180-1 and D-L180-2 are the owner's: answers 892 and 895. The rest are L180's own.*
+
+D-L180-1. **1.1.1 takes two more features before it goes: the semantic map by a range of dates, with each document at its own date in the slice (757, 758), and a volume's tags on the Mac (762)** (answer 892, "Add 4 and 6 to 1867", the owner's own words, at 01:52:58 UTC on 2026-12-25). The question was whether 1.1.1 should go as it was or take more work first, asked after the owner wanted to hear more about waiting for the Office. Chosen over going when ready, which was the recommendation, over three others of the list, and over hearing more. Both had been approved on 2026-12-22 for the next version (decision 1156). No archive of 1867 existed, so the number holds them, and the build is archived from the commit that has both. They land as rows L179 and L180, and the question about the Office (decision 851) comes back once they're in and checked.
+
+D-L180-2. **A volume's tags on the Mac, and three small changes on iPhone and iPad, as the page showed them** (answer 895, "Yes, all four", at 04:32:53 UTC on 2026-12-25, the recommended choice, over taking the Mac's part alone and leaving the other three for after 1.1.1). The page, `Volume-tags-on-the-Mac-2026-12-24.html`, had four parts, each of which could be taken alone, and four of the Mac manual's passages old beside new:
+    - On the Mac, **Tags** on a volume's page, above *Top subjects*; a click narrows the volume's subseries; and **Add Tag Filter** stands above every subseries's list.
+    - A volume is always on the list its own tag opens, on all three. Of the tags chosen before, a tap on a volume's page keeps only the ones the volume has, and the app goes by each volume's own tags, so a volume added from a file of the reader's own is listed under them.
+    - **Add Tag Filter** offers the tags its subseries's volumes have, and a search there that finds nothing says *No Results* (the orchestrator's addition, on the owner's page).
+    - On iPhone a tapped tag shows the list from its top.
+
+D-L180-3. **The rule is a value that the three platforms share, and not a copy.** `SubseriesTagFilters` holds the tags chosen in each subseries and the volumes they let through. It was `BrowserViewModel`'s, which also holds iPhone and iPad's way through Browse, so the Mac's window couldn't use it there. The window has one of its own. Like the view model's, it lasts until the app quits, and a closed window that is opened again still has it.
+
+D-L180-4. **A click puts the narrowed list over the volume's page,** where iPhone and iPad go back down to the subseries. On the Mac that would take the volume away from **Back**, and under a volume reached from *All Volumes* or an editor there's no subseries to go back to. The list has a search field of its own, so words typed over the sidebar's list don't narrow it.
+
+D-L180-5. **The Mac's column shares its height by a rule** (`VolumeColumnRoom`). It doesn't scroll, and three blocks now stand between the title and the contents. An open block of chips takes at most an equal share with the other open blocks and the contents, and never less than a heading and a row of chips. Where the window is short the contents' floor comes first: 60 points for a list, and 126 for the offer of a volume's download, whose button is what a reader came to that page for. A cap in points for each block, as there was, would have had to be right for every window and every number of open blocks.
+
+D-L180-6. **Show downloaded only stays the sidebar's alone on the Mac.** It hides subseries there and no volume in a list, as the manual says, where on iPhone and iPad it hides volumes too. The brief had taken it for a filter of the Mac's list.
+
+D-L180-7. **A Mac list that a search leaves empty says so,** in a subseries and in the lists that an administration, an editor or a scope opens, in iPhone and iPad's words: one view draws them all. *All Volumes* is another view, and is as it was.
+
 ---
 
 ## 1. The rows, in landing order
@@ -2749,7 +2771,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L175 | — | The Archives screens' text, in the app's voice, and the faults found on the way | Its words, screen by screen (answers 794, 806 to 809, 816 to 821, 842, 853, 855 and 856) | L167, L169, L171, L173 and L174, for the change |
 | L176 | — | The analytics screens' text, in the app's voice, and the counts it had wrong | Its words, in six papers (answers 793, 831, 834 and 836 to 839), and what the build found (answers 861, 865 and 866) | L169, L171, L172, L174 and L175, for the change |
 | L178 | — | A search lists 15,000 results on every device, and a working corpus holds as many documents | How many (answers 756, 851, 859, 862 and 863), and the words and the way a long list loads (864) | L170, which lands its first piece; L176, for the change |
-| L180 | — | The Mac lists a volume's tags, and a click on one narrows its subseries to the volumes that share it | That it's built (answers 762 and 892), how it looks and works, and two changes on iPhone and iPad | R14's second part |
+| L180 | — | The Mac lists a volume's tags, and a click on one narrows its subseries to the volumes that share it | That it's built (answers 762 and 892), how it looks and works, and three small changes on iPhone and iPad (895) | R14's second part |
 | **Beside the waves** | | | | |
 | L142 | #2091, #2193, #2247, #2248, #2251, #2252, #2253, #2266 | The UI tests and their runbook, and the harvest tool's check | — | Before R14 |
 | L154 | — | C ends a stall in minutes and keeps its evidence | How C handles the next stall (answers 661 to 663) | — |
@@ -5037,6 +5059,33 @@ The three that join: *CFM Files* is printed alone in 380 documents of five volum
 - **For testers** (R14's note asks it, as its test 3): search for *treaty*. How soon do the first results come, and the rest? Then **Save as Working Corpus…**. Does it reach your other devices?
 - **Merged** as #2339, `d3a590db`, a squash onto `d8df1dfe` (#2338, L176's) at 23:23:11 UTC on 2026-12-23, by the orchestrator, from its head `e2e71b77`, whose tree, `cb48a3d00`, it keeps; auto-merge was off, and it closed no issue. A passed, and GitHub gave B no runner, so it merged on the Mac's landing set (the owner's answer 648). Recorded by R14, at its head.
 
+**L180. A volume's tags on the Mac, and the subseries they narrow** (answers 762, 892 and 895). Medium; app code. No index change. The owner approved it for the next version on 2026-12-22, and brought it into 1.1.1 (1867) on 2026-12-25 ("Add 4 and 6 to 1867").
+
+**L180's record, 2026-12-25.** Built on `claude/l180-mac-volume-tags` from `v2` at `52345f89` (#2341, R14's second part), in its own session and in the worktree `l162-stale-volume-state-053efb`. No index version, no stored property, no CloudKit change, and no shared kit's code.
+
+- **What a reader meets, before and after:** the pull request's table.
+- **On the Mac.** A volume's page has a third folded block, **Tags** (`BoundedTagsBlock`), above *Top subjects*, with the volume's tags under *People*, *Places* and *Topics*. A click on one puts the volume's subseries over the page, narrowed to the volumes that share it (`CorpusNavValue.subseriesVolumes`). The bar above every subseries's list and its picker are iPhone and iPad's (`SubseriesTagFilterBar`, `TagPickerSheet`), drawn for the Mac: one row that wraps, a ✕ that takes the chip's whole end as Search's does (#1761), and the form of the app's other Mac pickers.
+- **On iPhone and iPad** (answer 895), three small changes, each to a fault that is in 1.1 too:
+    - **A volume could be missing from the list its own tag opened.** *Laos*, tapped on 1961–63's Volume I with *Cuba* chosen before, listed ten volumes and not Volume I. And a volume added from the reader's own file was listed under no tag, since the rule looked tags up in an index of the catalog.
+    - **The picker offered all 509 tags of the series** for every subseries. 1961–63's volumes have 211 of them, and 71 are on no volume at all. A search there that found nothing left it blank.
+    - **On an iPhone the narrowed list could open partway down,** where the reader had left it, with the bar that names the tag above the screen. It's built anew at such a landing (`BrowserViewModel.tagLandings`), and not when a tag is chosen in the picker, which stands on that page: a list built anew under it would close it.
+- **One rule.** `SubseriesTagFilters`, a value, holds the tags chosen in each subseries and the volumes they let through, and `SubseriesTagChoice` is how the bar and the picker read and change them on any of the three.
+- **Mended with it, on the Mac,** each found while the block was laid out and in 1.1 too:
+    - **The title rode up.** With *Top subjects* and *Editors’ Annotations* open at the window's least height the column asked for 458 points of its 440, and the volume's title stood 9 points up, under the toolbar.
+    - **Download Volume could be out of reach.** At that height with *Top subjects* open the button stood at 529 points of a window 492 high, in a column that doesn't scroll. It's in the window now under *Tags*, *Top subjects*, both, or *Editors’ Annotations*. With *Editors’ Annotations* and another open, the offer scrolls.
+    - **A search that found nothing left a blank list,** in a subseries and in the lists an administration, an editor or a scope opens.
+- **The manuals.** The Mac's §6.1 and §6.2, four passages, as the owner saw them. It also named a button *Show All Subseries*, which the app calls **Show All Volumes**. The iPhone and iPad manual says nothing that changes.
+- **Checked:**
+    - **By value** (`SubseriesTagFiltersTests`, `VolumeColumnRoomTests`): one tag, two, a tag on one volume alone, none left, every way of taking tags off, and the same six steps through iPhone and iPad's view model and the Mac's window with the same lists. Over the shipped catalog, each of the 20,743 tags on its volumes opens a list with that volume in it.
+    - **The UI walk of a tag** (`VolumeAnnotationsSectionTests`, its seventh test) passes on an iPhone 17 under iOS 27.0 and an iPad Pro 13-inch (M5) under 27.2. As first written it passed on 1867's app too, so the shared code changed nothing there. With the three changes it fails on that app, at the iPhone's list and at the iPad's picker.
+    - **The Browse suites** on both devices: [[SUITES]]
+    - **The Mac, in the check copy,** with its windows hidden the whole time and real clicks handed to them: [[MACWALK]]
+    - [[LANDING]]
+- **Read before it ran:** the first form of the iPhone's change counted a landing for a tag chosen in the picker too, which would have closed the picker after one.
+- **Pictures it makes stale:** `macos/browser`, whose volume gains a third row, **Tags**. T4 has it. None shows the picker or a narrowed list.
+- **For the TestFlight note, the Mac's:** "A volume's page lists its tags. Click one to see which volumes in its subseries share it."
+- **Owed:** nothing to the web edition, since no shared code changed.
+
 ### Beside the waves
 
 **L142. The UI tests and their runbook, and the harvest tool's check** (#2091, #2193, #2247, #2248, #2251, #2252, #2253, #2266). Medium; test code and documents.
@@ -5735,7 +5784,7 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
   - **The first thing to find is the size at which Core Data sends the list as an asset instead.** Production has no asset fields, so a limit is safe only below that size. 276 KB is safe.
   - The present form stays. A new one would need an iCloud schema deploy and the owner's word.
   - Everything that cuts at `SemanticMapPicking.corpusCaptureLimit` follows it. Search's own caps cut a save first: 1,000 on iPhone and iPad, 7,500 on the Mac. *Combine…* still refuses what's over the limit, and says both numbers (decision 302).
-- **The semantic map takes a range of dates as its scope** (757), **and its slice places each document at its own date** (758). One row, after L168.
+- **The semantic map takes a range of dates as its scope** (757), **and its slice places each document at its own date** (758). **Goes into 1.1.1, as row L179** (the owner's answer 892). What follows is what was planned before it.
   - The scope counts what's dated inside the range, and says how many editorial notes with wider dates it left out: October 16 to 28, 1962 has 304 inside and 694 such notes. A document dated to a short span that crosses an end is a case to decide.
   - In the slice, a note dated to a span sits at its middle, and an undated document in the strip at the bottom. Potsdam's volume II is the proof: its 1,051 documents of 1945 sit at 1952 today.
 - **The series' cross-reference graph names a document by the name historians use, where it has one** (760). Every other label stays as decision 370 has it.

@@ -28,7 +28,7 @@ import SwiftData
 ///   1.4 — L162 (the owner's answer 790): an empty list says which filter emptied it (``EmptySubseriesReason``), with
 ///          Show All Volumes where the downloaded-only filter did. It said "No volumes match the selected tags."
 ///          whichever did, with no tag chosen too
-///   1.5 — L180: a tag tapped on a volume's page opens the list at its top, with the tags in view
+///   1.5 — L180 (the owner's answer 895): a tag tapped on a volume's page opens the list at its top, with the tags in view
 struct SubseriesView: View {
 
     /// The identifier of the row that names the subseries on an iPad, which `BrowsePageNameTests` reads
@@ -425,7 +425,8 @@ private extension View {
 ///   1.1 — L180: the Mac draws it too, in the form of the app's other Mac pickers (`SubjectFacetPicker`), since a
 ///          `NavigationStack` with a search field draws its title over the field in a Mac sheet. And it offers the
 ///          subseries's own tags, where it had offered every tag of the series, 298 of whose 509 no volume of 1961–63
-///          has; and a search that finds none says so, as the People index does, where the list went blank
+///          has; and a search that finds none says so, as the People index does, where the list went blank (the owner's
+///          answer 895)
 private struct TagPickerSheet: View {
     /// The subseries's tags, and what the picker does to them.
     let choice: SubseriesTagChoice

@@ -19,7 +19,8 @@ import SwiftUI
 /// synced.
 ///
 /// Version history:
-///   1.0 — L180: moved out of `BrowserViewModel`, which kept the tags in a dictionary, so that the Mac shares the rule
+///   1.0 — L180: moved out of `BrowserViewModel`, which kept the tags in a dictionary, so that the Mac shares the rule.
+///          With it a tag chosen on a volume's page always lists that volume, on all three (the owner's answer 895)
 public struct SubseriesTagFilters: Equatable, Sendable {
 
     /// The chosen tags' slugs, by subseries. One whose last tag was taken off keeps an empty set, which narrows nothing.
