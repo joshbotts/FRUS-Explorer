@@ -5590,13 +5590,13 @@ Download the volume to read it.
 
 <!-- END SOURCE: browser.whatsNew.volume.download -->
 
-#### A feature's note — the Person filter
-<!-- L133, new: 1.1.1's second note, under the same title, after the Office's note is dismissed or taken (the owner's answers 613 and 617). Its one sentence stands alone, and its button is Open Search. -->
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:) | lines: 208–209 | key: browser.whatsNew.feature.personFilter | shared: iOS+macOS -->
+#### A feature's note — the longer lists
+<!-- 1.1.1's one note of its own, for the whole update (the owner's answers 899 and 900, 2026-12-25), in place of the Person filter's (613 and 617), which build 1866 showed its testers. Its one sentence stands alone, and its button is Open Search. -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:) | lines: 208–209 | key: browser.whatsNew.feature.longerLists | shared: iOS+macOS -->
 
-Search’s Person filter now finds each person in every volume that names them.
+A search now lists up to 15,000 results, and a working corpus can hold them all.
 
-<!-- END SOURCE: browser.whatsNew.feature.personFilter -->
+<!-- END SOURCE: browser.whatsNew.feature.longerLists -->
 
 #### Buttons — Update · View Volume · Open Search · Dismiss
 <!-- Update downloads the volume's newest file and indexes it, as Update in Settings does. View Volume opens the volume's page in Browse, or in the Mac's Corpus Browser. Open Search opens the Search tab on iPhone and iPad, and the Search window on the Mac. Dismiss is the close button's name, and on iPhone and iPad the swipe's. -->
