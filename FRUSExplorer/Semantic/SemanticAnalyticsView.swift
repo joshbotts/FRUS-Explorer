@@ -258,11 +258,11 @@ struct SeriesMapsHeader: View {
                 .accessibilityLabel(String(localized: "semanticAnalytics.about.dismiss",
                                            defaultValue: "Hide this explanation"))
             }
-            // **"Not by … dates" was true of the map and false of a slice.** Picking two poles replaces the vertical
-            // axis with the volume's coverage midpoint year — the map's own caveat says so, in smaller type below the
-            // map — so the line states the rule for the base map and names the one thing a slice changes, true in
-            // both modes without reading the model's state from up here. L93 dropped "not by citations or archival
-            // provenance", which the window's other two maps are drawn by.
+            // **"Not by … dates" was true of the map and false of a slice.** Picking two poles makes up and down each
+            // document's own date (its volume's middle year until row L179) — the map's own caveat says so, in smaller
+            // type below the map — so the line states the rule for the base map and names the one thing a slice changes,
+            // true in both modes without reading the model's state from up here. L93 dropped "not by citations or
+            // archival provenance", which the window's other two maps are drawn by.
             Text(String(
                 localized: "seriesMaps.header.language.source",
                 defaultValue: """
