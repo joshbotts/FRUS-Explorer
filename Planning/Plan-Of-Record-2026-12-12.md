@@ -1079,6 +1079,7 @@ They are the planning session's, and the owner can change any of them.
     - **The cause under 27.2.1 is inferred, not shown:** this Mac can't run 27.2.1. Only the system differs between the two frames; the binary, the data and the choices are the same. R1's Mac frame of 1861, under an earlier macOS, drew the counts, and the iPad under iPadOS 27.2 draws them.
     - **Pictures:** `L137-2246-1865-on-27.3-kennedy.png` (1865 on macOS 27.3, in the orchestrator's notes folder) and T3's frame, `Docs/screenshots/macos/crossref-analytics-ranking.png` (macOS 27.2.1), which is on the owner's retake list.
     - The PR closes #2246 with the owner's line.
+    - **The app's part, found on 2026-12-25** (R14's fourth part, decision 1532): the chart hid each bar from VoiceOver after its count had been put beside it. Under iOS 27.0 and 27.2 that takes the counts off the screen too, once something has read the page's accessibility tree. T3's frame under macOS 27.2.1 fits that, and nothing here can run that system again. The harness above had the same order and drew every count, as macOS 27.3 does with either order. The order is changed now, so a Mac still on 27.2 should have its counts too.
 
 1023. **Distinctive counts the series' documents alone** (#2239, the owner's answer 652, choice 1, "A, words as written"). On the device, the cloud's one pass counts the scope's documents that the app's bundled list of the series' documents names (the semantic index, which lists the 314,616 documents the keyness reference counted) into a count of their own, and Distinctive ranks it; Frequency counts everything the scope holds, as before, and its counts are the same, word for word. Nothing is regenerated, and the generator is untouched.
     - **The costs the question named:** in the 71 volumes from 1861 to 1932 that open with the President's message to Congress, Distinctive leaves the message out; Paris Peace Conference vol. XIII's Distinctive covers its 24 numbered documents, 21% of its text. The reference counts none of these either. Counted on a clone of R12's index: by the page's heading (*Message…* or *Address of the President…*, front matter, 1861–1932), 77 pages in 71 volumes, 4,755,313 characters, the question's figure; by the page's id (`message…`), 72 pages in 65 volumes. The code names no number ("many volumes from 1861 to 1932").
@@ -2762,6 +2763,20 @@ They are the planning session's, and the owner can change any of them.
 1527. **The two calendars stay as they are on iPadOS 26.** There a touch beside an open calendar closes *Dates* too, where 27 closes the calendar alone. A reader goes from *From* to *To* on both without losing the panel, so the test takes a step for it and the app doesn't change.
 
 1528. **The landing set comes before the long suites** (the orchestrator, at 12:32 UTC on 2026-12-25). Nothing in it waits for them. The merge waits for the maps' suites on the head, since they check this request's own code, and the archive for Browse's, which check L180's.
+
+### R14's, its fourth part, 2026-12-25
+
+*1529 to 1531 are the owner's: answers 902 to 904. 1532 and 1533 are R14's.*
+
+1529. **The App Store's *What's New* for 1.1.1 is approved as drafted** (answer 902, "Yes, as shown", at 13:45:16 UTC on 2026-12-25, the recommended choice): seven parts, 3,217 characters, the note for people who used 1.0 or 1.1 among them. The text goes into `Planning/Store-Listing-Draft.md` and `Planning/app-store-connect/paste/whats-new.txt` with the submission's records, and the owner pastes it.
+
+1530. **Three small changes to the listing** (answer 903, "all three. make the 166 years change inside the app, if needed, as well.", at 13:48:56 UTC on 2026-12-25, the owner's own words): the description's sentence on the maps, its heading *ANALYZE*, and 166 years in the promotional text from January 1, 2027. They go in with the same records. Nothing in the app needed the change: no count of 165 years stands in its source, its bundled files or the texts in `Docs/EditableContent/`.
+
+1531. **The counts at the ends of the bars in *Most-Referenced Documents* come back in 1.1.1** (answer 904, "Get the numbers back in 1.1.1", at 17:38:57 UTC on 2026-12-25, the owner's own words, for the recommended choice). 1867 is archived with them.
+
+1532. **A mark is hidden from VoiceOver first, and the words beside it are put there after.** It was the smallest of the ways that brought the counts back: two lines of the chart change places. VoiceOver finds what it found, one element a bar, and no number is drawn by the app's own hand, which is what #2246 had proposed. A scan holds every chart to the order.
+
+1533. **Browse's UI suites run after this request's landing set, on its build.** They were to run on #2344's. The mend came first, and the later build is the one that ships.
 
 ---
 
@@ -5681,6 +5696,56 @@ The times are from optimized builds on the 13-inch iPad's simulator under 27.2 a
 **The landing set,** at `45e53bef` (tree `05f3fd8e`), on `v2` at `0b09a448`, 14:19 to 14:49 UTC on 2026-12-25, in one `Scripts/heavy.sh` call and from an empty build folder: `swift build --target FRUSCoreKit`; `swift test`, 6,668 tests in 785 suites, none failed, and no proof rewritten; the unit target on the iPhone 17 under iOS 27.0, 10,605 tests in 1,348 suites, of which 10,588 passed and 17 skipped, as before; `build-for-testing` and the Mac build, with the two known warnings and no other; and hygiene, 7 of 7. No retry was needed. The iPhone and iPad app, its widgets and the Mac app each read 1.1.1 (1867). After it only `Planning/` changed. It's the full run for this build (decision 1487), since `v2`'s own tested nothing to the end after #2342 or #2343.
 
 **Owed after the merge:** both of an archive's checks at `v2`'s head, and 1867's archive card made again; this worktree held at the merge until the owner has uploaded both builds; the tag `build-60`, on the owner's word; and the memory hub's record.
+
+- **Merged** as #2344, `e2c1ebf8`, a squash onto `0b09a448` (#2343, L179) at 17:39:37 UTC on 2026-12-25, by the orchestrator, from its head `70c6c4ce`, whose tree, `3a0ae25cf`, it keeps; auto-merge was off, and it closed no issue. A and B passed, B on a runner in 50 minutes, and so did the maps' UI suites on its code: 18 runs on an iPhone 17, an iPhone SE and an iPad Pro 13-inch, and the dates test on both under 26.5. One case failed once, for a lost touch (the fourth part's record, below). `v2`'s own run at `e2c1ebf8` (51823322334) tested nothing to the end: A passed, B was cancelled with no runner in 15 minutes, and C's runner lost contact with GitHub.
+
+**R14's record, its fourth part: the counts in *Most-Referenced Documents*, 2026-12-25.** T4 found them missing while it took the new pictures, and the owner asked for them back before 1867 is archived (answer 904). Built on `claude/r14-counts-at-the-bars-ends`, from `v2` at `e2c1ebf8` (#2344), in R14's own session and worktree. No index version, no stored property, no iCloud change, and no shared code. The build number stays 1867.
+
+**What a reader meets, before and after**
+
+| | 1.1, and 1867 before this | Now |
+|---|---|---|
+| **Cross-Reference Analytics, *Most-Referenced Documents*,** under iOS 27, once something has read the page's accessibility tree, as VoiceOver does (seen with the UI tests' runner) | Bars with no number at their ends | Each bar's count at its end, where 1.1's picture has it |
+
+- **Who met it.** A plain launch drew the counts. They went once something had read the page's accessibility tree. The runner of the UI tests reads it, which is how T4's picture lost them, and so does VoiceOver. VoiceOver itself wasn't run: the device pass of the final build has a line for it.
+- **Where it was,** in the app read by a UI test, as counts drawn beside the bars on the screen:
+
+| | As it was | With the mend |
+|---|---|---|
+| iPad Pro 13-inch, iPadOS 27.2 | 0 of 15 | 15 |
+| The same iPad, 1.1 itself (1865) | 0 of 15 | |
+| iPhone 17, iOS 27.0 | 0 of 10 | 10 |
+| iPad Pro 13-inch, iPadOS 26.5 | 15 of 15 | 15 |
+| This Mac, macOS 27.3, in a hidden copy | 15 of 15 | 15, the same to the pixel |
+
+- **Why.** The chart hides its bars from VoiceOver, since a button speaks for each (#1797, row L8), and the line that hides them came after the count. In Swift Charts a modifier covers what's built before it, so the count was hidden with its bar. That changed nothing on the screen until iOS 27.
+- **1.1 has it too.** Its own build, with the same references in its index, drew none of the 15 on that iPad once the runner had read the page. It was built with an earlier SDK, and a test app that claims either SDK loses its counts alike, so the SDK isn't the reason. 1.1's picture in the App Store has the counts, though the same runner took it. When a page counts as read wasn't looked into.
+- **It was most likely found before, on the Mac, as #2246.** T3 saw the chart without its counts on 2026-12-12, in its copy of 1.1 under macOS 27.2.1. L137 closed the issue as the system's (answer 650, decision 1022), since macOS 27.3 drew the counts from the same build. That was half of it. The system drops them, and the order of the app's two lines is what lets it. Nothing here runs 27.2.1 any more, so that the two are one fault isn't shown.
+- **27.3 may have mended it.** This Mac draws the counts with either order, before the page is read and after. No iOS 27.3 simulator is here to say whether iOS does.
+- **The mend** (decision 1532) puts the hiding first and the count after. The counts stand 4 to 5 points past the bar's end and level with it, as in 1.1's picture. A tap on a bar or its title opens the document as before.
+- **What it wasn't,** each changed by itself in a test app made of the chart's own source and read by the same runner: how the count is aligned, a stack around it, the gray that the app has had since L164, and the page around the chart.
+
+**What holds it**
+
+- **`testEveryBarHasItsCount`,** in `CrossReferenceRankingChartTests`, reads each count from the screen's picture, since a count is part of no element. It also asks that VoiceOver find the bar's button there and not the count. On the chart as it was it fails on the 27.2 iPad and the 27.0 iPhone. Under iPadOS 26.5 it guards nothing. The fixture's first document has two references more than the others, so that a count has room past its bar, and the heat matrix keeps its order.
+- **`noMarkIsHiddenAfterItsAnnotation`** reads every chart's source for the same order. The app has five marks with words beside them, and this was the only one that was also hidden.
+- **`everyBarHasItsCount`** draws the chart's two forms, the screen's and the exported figure's, and finds every count, under 27.0, 27.2 and 26.5.
+
+**The rail's menu.** In the maps' suites on #2344's code, one case failed on the iPad under 27.2: a touch on *Timeline*, in the menu of *On the Map*, came while the menu was opening and nothing took it. No code of the request had run, and the case passed twice alone. The test touches the item again now while its menu stands. With that the suite passed on an iPhone 17 under 27.0, 4 of 4, and the case on the iPad under 27.2, each on its first touch.
+
+**The listing's texts** (answers 902 and 903, decisions 1529 and 1530) go in with the submission's records.
+
+**Browse's UI suites,** which the archive waits for (decision 1528), run after this landing set, on its build (decision 1533). The next row records them.
+
+**Changed:** 10 files.
+
+- **App:** `CrossReferenceAnalyticsView.swift`, and `UITestVolumeSeeder.swift`, which only a debug build holds.
+- **Tests:** `CrossReferenceRankingLabelsTests`, `UITestVolumeSeederTests`, `AnalyticsRotationTests` and `ResearchRailMapsTests`.
+- **Documents:** the UI tests' index and runbook, and these records.
+
+**The landing set,** at `be6c3f9f` (tree `1f3456ec`), on `v2` at `e2c1ebf8`, 19:20 to 19:48 UTC on 2026-12-25, in one `Scripts/heavy.sh` call and from an empty build folder: `swift build --target FRUSCoreKit`; `swift test`, 6,668 tests in 785 suites, none failed, and no proof rewritten; the unit target on the iPhone 17 under iOS 27.0, 10,607 tests in 1,348 suites, of which 10,590 passed and 17 skipped, as before; `build-for-testing` and the Mac build, with the two known warnings and no other; and hygiene, 7 of 7. No retry was needed. The iPhone and iPad app, its widgets and the Mac app each read 1.1.1 (1867). After it only `Planning/` changed. It's the full run for this build (decision 1487), since `v2`'s own has tested nothing to the end since #2341.
+
+**Owed after the merge:** Browse's UI suites; both of an archive's checks at `v2`'s head, and 1867's archive card made again; this worktree held at the merge until the owner has uploaded both builds; the tag `build-60`, on the owner's word; and the memory hub's record. T4 retakes `crossref-analytics` on the iPad and the Mac.
 
 **R17. 1.1.1's submission.** The owner's, as R13 was. It follows the device pass of the final build and the pictures (T4, decision 1498), and waits for nothing else (decision 1522).
 - *What's New*. The other texts stand unless a row changed what they say.

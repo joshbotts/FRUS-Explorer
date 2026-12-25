@@ -1659,6 +1659,8 @@ struct CrossReferenceAnalyticsView: View {
 ///   1.4 — R5 (1.0 (1823)): each title is drawn beside its own bar (`CategoryAxisTitles`); under
 ///          iOS 27.2 and macOS 27.2 Swift Charts drew the axis's labels half a row up, the first cut
 ///   1.5 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.6 — 2026-12-25 (R14, answer 904): a bar is hidden from VoiceOver before its count is put beside it, so the count
+///          stays on the screen under iOS 27
 struct CrossReferenceRankingChart: View {
 
     /// The ranked rows, highest in-degree first.
@@ -1705,17 +1707,19 @@ struct CrossReferenceRankingChart: View {
                           row.id)
             )
             .foregroundStyle(Color.accentColor)
-            .annotation(position: .trailing) {
-                Text(row.inDegree, format: .number)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
             // The bar is keyed on the opaque id for correct geometry, so restore a meaningful
             // VoiceOver announcement: the human document label + its inbound-citation count.
             .accessibilityLabel(Text(axisLabels[row.id] ?? row.label))
             .accessibilityValue(Text(Self.inDegreeValue(row)))
             // With an action, the bar's button (`openTargets`) speaks for it instead (#1797).
             .accessibilityHidden(onOpen != nil)
+            // The count comes after the hiding. Put before it, the count was hidden too, and not from VoiceOver alone: under
+            // iOS 27 it left the screen once a UI test had read the page, as VoiceOver does (R14, answer 904).
+            .annotation(position: .trailing) {
+                Text(row.inDegree, format: .number)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
         }
         // Highest in-degree at the top: `ranking` is sorted descending, and the first domain
         // element is placed at the top of a horizontal-bar categorical y-axis.

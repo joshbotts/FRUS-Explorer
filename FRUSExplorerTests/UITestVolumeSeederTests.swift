@@ -501,7 +501,7 @@ struct UITestCrossReferenceMatrixSeederTests {
 
         let prepared = UITestVolumeSeeder.prepareCrossReferenceMatrix(requested: true, databaseURL: db)
 
-        #expect(prepared == UITestVolumeSeeder.CrossReferenceMatrixPreparation(removed: 0, written: 420))
+        #expect(prepared == UITestVolumeSeeder.CrossReferenceMatrixPreparation(removed: 0, written: 422))
         let store = try CrossReferenceStore(databaseURL: db)
         let connections = try await store.volumeLevelConnections()
         let top = CrossReferenceStats.topVolumesByTotalDegree(connections, limit: 15)
@@ -510,6 +510,10 @@ struct UITestCrossReferenceMatrixSeederTests {
         // Every volume cites every other, so no cell in the grid is empty for want of a row.
         #expect(connections.count == 15 * 14)
         #expect(Set(connections.map(\.count)) == [1, 2, 3], "the cells should shade three ways")
+        // One bar of the ranking is the longest, so the counts of the others have room past them (R14).
+        let ranking = try await store.topDocumentsByInDegree(limit: 15)
+        #expect(ranking.first.map { "\($0.volumeId)/\($0.documentId)" } == "frus1864p1/d2")
+        #expect(ranking.map(\.inDegree) == [12] + Array(repeating: 10, count: 14))
     }
 
     @Test("A second launch that asks replaces the rows rather than adding a second set")
@@ -520,8 +524,8 @@ struct UITestCrossReferenceMatrixSeederTests {
 
         let again = UITestVolumeSeeder.prepareCrossReferenceMatrix(requested: true, databaseURL: db)
 
-        #expect(again == UITestVolumeSeeder.CrossReferenceMatrixPreparation(removed: 420, written: 420))
-        #expect(try await edges(db).values.reduce(0, +) == 420, "the counts doubled")
+        #expect(again == UITestVolumeSeeder.CrossReferenceMatrixPreparation(removed: 422, written: 422))
+        #expect(try await edges(db).values.reduce(0, +) == 422, "the counts doubled")
     }
 
     @Test("A launch that does not ask removes the rows, and leaves every other citation")
@@ -535,7 +539,7 @@ struct UITestCrossReferenceMatrixSeederTests {
 
         let swept = UITestVolumeSeeder.prepareCrossReferenceMatrix(requested: false, databaseURL: db)
 
-        #expect(swept == UITestVolumeSeeder.CrossReferenceMatrixPreparation(removed: 420, written: 0))
+        #expect(swept == UITestVolumeSeeder.CrossReferenceMatrixPreparation(removed: 422, written: 0))
         #expect(try await edges(db) == ["frus1945Berlinv01→frus1961-63v07": 1, "frus1969-76v20→frus1969-76v19": 1],
                 "the sweep must take the fixture's rows and nothing the index wrote")
     }

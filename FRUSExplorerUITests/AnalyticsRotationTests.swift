@@ -1069,12 +1069,21 @@ final class CrossReferenceMatrixScrollTests: XCTestCase {
 /// #1473's test measures; its identifier ends with the document's id (``barIdentifierPrefix``). On
 /// `v2` the chart had no buttons, and neither tap opened anything.
 ///
+/// ## Every bar has its count (R14, answer 904)
+/// Since a button speaks for each bar, the chart hides its marks from VoiceOver. A mark hidden after its count was put beside
+/// it took the count along: under iOS 27 the numbers left the screen once something had read the page's accessibility tree, as
+/// VoiceOver does and as any test here does. A plain launch drew them, and so did a drawing made in a unit test. No query can
+/// tell, because the count is part of no element, so `testEveryBarHasItsCount` reads the screen's picture. On the chart as it
+/// was it finds no count on an iPad Pro 13-inch under 27.2, nor on an iPhone 17 under 27.0. Under iPadOS 26.5 the counts
+/// stayed, so a run there guards nothing.
+///
 /// Version history:
 ///   1.0 — #1473: initial implementation
 ///   1.1 — #1473 review round 1: the floor is ``minimumBarRowWidth``, 150 pt, not 20 pt, so the
 ///          suite guards on a portrait iPad too, where `v2`'s plot is 31–39 pt
 ///   1.2 — #1797: a bar and its title open the document
 ///   1.3 — R11, decision 812: the Volume Not Downloaded page names the volume as a reader cites it
+///   1.4 — 2026-12-25 (R14, answer 904): `testEveryBarHasItsCount`
 @MainActor
 final class CrossReferenceRankingChartTests: XCTestCase {
 
@@ -1202,6 +1211,79 @@ final class CrossReferenceRankingChartTests: XCTestCase {
             These bars lie outside the \(window.width) pt window: \
             \(outside.map { "\($0.value) at \($0.frame)" }) — #1473.
             """)
+    }
+
+    /// Every bar on the screen has its count past its end, and VoiceOver finds the bar's button there and nothing else.
+    func testEveryBarHasItsCount() throws {
+        app.launch()
+        try AnalysisToolsMenu.open("Cross-Reference Analytics", in: app, through: navigator)
+        var snapshot: [Seen] = []
+        let deadline = Date().addingTimeInterval(30)
+        repeat {
+            Thread.sleep(forTimeInterval: 0.5)
+            snapshot = try everything()
+        } while bars(in: snapshot).count < 15 && Date() < deadline
+        let screen = XCUIScreen.main.screenshot()
+        let kept = XCTAttachment(screenshot: screen)
+        kept.name = "Most-Referenced Documents, each bar with its count"
+        kept.lifetime = .keepAlways
+        add(kept)
+
+        // An iPhone 17 shows ten of them whole, and the rest are at the screen's end or below it.
+        let shown = bars(in: snapshot).filter { $0.frame.maxY < screen.image.size.height - 40 }
+        XCTAssertGreaterThanOrEqual(shown.count, 8, "The ranking shows \(shown.count) bars.\n\(app.debugDescription)")
+        let widths = try shown.map { try widthOfCount(besideBarIn: $0.frame, of: screen.image) }
+        print("[CrossReferenceRankingChartTests] the counts beside \(shown.count) bars are \(widths) pt wide")
+        XCTAssertTrue(widths.allSatisfy { $0 >= 4 }, """
+            \(widths.count { $0 < 4 }) of \(shown.count) bars have no count past their end. A mark hidden from VoiceOver after its \
+            count is put beside it takes the count off the screen (R14).
+            """)
+        // The counts alone, since on an iPad the tree still holds Browse's own words, behind the page.
+        let texts = snapshot.filter { seen in
+            seen.type == .staticText && shown.contains {
+                $0.value.hasPrefix(seen.label + " ") && $0.frame.contains(CGPoint(x: seen.frame.midX, y: seen.frame.midY))
+            }
+        }
+        XCTAssertTrue(texts.isEmpty, """
+            VoiceOver would stop on a bar's count as well as on its button: \(texts.map(\.label)).
+            """)
+    }
+
+    /// How many points wide the count beside a bar is, read from a picture of the screen: 0 where there is none.
+    ///
+    /// The bar's end is the last blue pixel of its row's middle line. After it come the ground, a grid line at most, and the
+    /// count. A column counts when a pixel in it stands well apart from the ground, as a digit's stroke does and the pale
+    /// dashes of a grid line don't.
+    ///
+    /// - Parameters:
+    ///   - row: The bar's row across the plot, in points.
+    ///   - image: The screen's picture.
+    private func widthOfCount(besideBarIn row: CGRect, of image: UIImage) throws -> CGFloat {
+        let whole = try XCTUnwrap(image.cgImage, "The screen has no picture.")
+        let scale = CGFloat(whole.width) / image.size.width
+        let band = row.insetBy(dx: 0, dy: row.height * 0.2)
+        let part = CGRect(x: band.minX * scale, y: band.minY * scale, width: band.width * scale, height: band.height * scale).integral
+        let picture = try XCTUnwrap(whole.cropping(to: part), "The bar's row, \(row), isn't in the picture.")
+        let width = picture.width, height = picture.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        bytes.withUnsafeMutableBytes { buffer in
+            let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                    space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+            context?.draw(picture, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        func color(_ x: Int, _ y: Int) -> [Int] { (0..<3).map { Int(bytes[(y * width + x) * 4 + $0]) } }
+        let end = try XCTUnwrap((0..<width).last { x in
+            let middle = color(x, height / 2)
+            return middle[2] - middle[0] > 100
+        }, "No bar in the row at \(row).")
+        let after = Array(min(width, end + Int(scale))..<min(width, end + Int(44 * scale)))
+        let ground = Dictionary(grouping: after.flatMap { x in (0..<height).map { color(x, $0) } }, by: { $0 })
+            .max { $0.value.count < $1.value.count }?.key
+        guard let ground else { return 0 }
+        let inked = after.count { x in
+            (0..<height).contains { y in zip(color(x, y), ground).reduce(0) { $0 + abs($1.0 - $1.1) } > 200 }
+        }
+        return CGFloat(inked) / scale
     }
 
     /// Tapping a bar opens its document, as its row in the list does (#1797).

@@ -683,6 +683,8 @@ struct HeatMatrixRowAxisTests {
 ///          `everyTitleIsDrawn` caught only by that cut; the chart now draws its titles itself.
 ///   1.4 — L142 (#2251): `uiSuiteSpellsTheVolumeNamesTheReaderGives`, the UI suite's volume names read from its
 ///          source and held to the reader's
+///   1.5 — 2026-12-25 (R14, answer 904): `everyBarHasItsCount` and `noMarkIsHiddenAfterItsAnnotation`, since the chart lost its
+///          counts under iOS 27
 @Suite("Ranking chart axis")
 @MainActor
 struct RankingChartAxisTests {
@@ -732,12 +734,13 @@ struct RankingChartAxisTests {
     /// The chart drawn `width` points wide, and the length in points of each bar it draws, top to
     /// bottom. A bar is a band of pixel rows in the accent colour (system blue: the app ships no
     /// accent asset); its length is the longest run of that colour in the band.
-    private func bars(width: CGFloat, ranking: [InDegreeRow]) throws -> (lengths: [CGFloat], image: CGImage) {
+    private func bars(width: CGFloat, ranking: [InDegreeRow],
+                      onOpen: ((InDegreeRow) -> Void)? = nil) throws -> (lengths: [CGFloat], image: CGImage) {
         let inspector = AnalyticsChartTables.crossRefRankingTable(
             title: "Most-Referenced Documents",
             rows: ranking.map { (volumeId: $0.volumeId, documentId: $0.documentId, label: $0.label, inDegree: $0.inDegree) })
         let scale: CGFloat = 2
-        let image = try RenderedText.image(of: CrossReferenceRankingChart(ranking: ranking, inspector: inspector),
+        let image = try RenderedText.image(of: CrossReferenceRankingChart(ranking: ranking, inspector: inspector, onOpen: onOpen),
                                            width: width, scale: scale)
         let pixels = try RenderedText.pixels(of: image)
         var bands: [CGFloat] = []
@@ -777,6 +780,85 @@ struct RankingChartAxisTests {
             At \(width) pt the longest bar is \(lengths.max() ?? 0) pt: the plot has almost no room.
             """)
         #expect(CGFloat(image.width) / 2 == width, "the chart was drawn \(image.width / 2) pt wide, not \(width)")
+    }
+
+    /// For each bar in a drawing of the chart, top to bottom, whether its count stands past its end: ink darker than a grid
+    /// line, in the bar's own rows and the 40 points after it.
+    private func countsDrawn(in image: CGImage, scale: Int) throws -> [Bool] {
+        let pixels = try RenderedText.pixels(of: image)
+        func channels(_ x: Int, _ y: Int) -> (r: Int, g: Int, b: Int) {
+            let i = (y * image.width + x) * 4
+            return (Int(pixels[i]), Int(pixels[i + 1]), Int(pixels[i + 2]))
+        }
+        /// The last pixel of the row's bar, or `nil` where the row crosses none.
+        func barsEnd(_ y: Int) -> Int? {
+            var run = 0, end: Int?
+            for x in 0..<image.width {
+                let (r, g, b) = channels(x, y)
+                run = r < 40 && g > 100 && g < 145 && b > 235 ? run + 1 : 0
+                if run >= 4 * scale { end = x }
+            }
+            return end
+        }
+        var counts: [Bool] = [], rows: [Int] = [], end = 0
+        for y in 0...image.height {
+            if y < image.height, let last = barsEnd(y) {
+                rows.append(y)
+                end = max(end, last)
+            } else if !rows.isEmpty {
+                let ink = rows.reduce(0) { sum, y in
+                    sum + (end + scale..<min(image.width, end + 40 * scale)).count {
+                        let (r, g, b) = channels($0, y)
+                        return abs(r - b) < 30 && (r + g + b) / 3 < 172
+                    }
+                }
+                counts.append(ink > 6 * scale * scale)
+                (rows, end) = ([], 0)
+            }
+        }
+        return counts
+    }
+
+    /// A chart whose counts are gone looks whole, so the ink is read, in both forms the app draws. Nothing reads the
+    /// accessibility tree of a drawing, and the counts went from the screen only once something had, so a UI test holds that
+    /// (`CrossReferenceRankingChartTests.testEveryBarHasItsCount`).
+    @Test("Every bar has its count at its end, on screen and in the exported figure, at a Mac window's width and an iPhone's",
+          arguments: [CGFloat(720), 402], [true, false])
+    func everyBarHasItsCount(width: CGFloat, onScreen: Bool) throws {
+        let ranking = try fixtureRanking()
+        // On screen a bar opens its document, so its mark is hidden from VoiceOver and a button speaks for it (#1797).
+        let image = try bars(width: width, ranking: ranking, onOpen: onScreen ? { _ in } : nil).image
+        let drawn = try countsDrawn(in: image, scale: 2)
+        #expect(drawn == Array(repeating: true, count: ranking.count), """
+            At \(width) pt, \(onScreen ? "on screen" : "in the exported figure"), \(drawn.count { $0 }) of \(drawn.count) bars \
+            have their count, for \(ranking.count) documents
+            """)
+    }
+
+    /// `.accessibilityHidden` hides what is built before it, and the words an annotation puts beside a mark are part of that.
+    /// Under iOS 27 they left the screen as well, once a UI test had read the page as VoiceOver does, and *Most-Referenced
+    /// Documents* lost its counts (R14, answer 904). So a mark is hidden first and annotated after, in every chart.
+    @Test("No chart hides a mark from VoiceOver after putting words beside it")
+    func noMarkIsHiddenAfterItsAnnotation() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        var annotations = 0, hidden: [String] = []
+        for file in AppSourceTree.swiftFiles(in: root) {
+            let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+            for (index, line) in lines.enumerated() where line.trimmingCharacters(in: .whitespaces).hasPrefix(".annotation(") {
+                annotations += 1
+                // The rest of the mark's modifiers: the lines that begin with a point, as far in as the annotation does.
+                let indent = String(line.prefix { $0 == " " })
+                for next in lines[(index + 1)...] where !next.trimmingCharacters(in: .whitespaces).isEmpty {
+                    guard next.hasPrefix(indent) else { break }
+                    let rest = next.dropFirst(indent.count)
+                    if [" ", "}", ")", "/", "#"].contains(rest.first) { continue }
+                    guard rest.first == "." else { break }
+                    if rest.hasPrefix(".accessibilityHidden(") { hidden.append("\(file.lastPathComponent):\(index + 1)") }
+                }
+            }
+        }
+        #expect(hidden.isEmpty, "a mark is hidden after its annotation at \(hidden.joined(separator: ", "))")
+        #expect(annotations >= 5, "the app had five annotated marks, and \(annotations) are found, so this may read nothing")
     }
 
     /// The UI suite `CrossReferenceRankingChartTests` requires every bar's row across the plot to be
