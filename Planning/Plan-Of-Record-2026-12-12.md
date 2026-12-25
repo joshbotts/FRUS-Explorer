@@ -2702,6 +2702,38 @@ They are the planning session's, and the owner can change any of them.
 
 1506. **A Mac list that a search leaves empty says so,** in a subseries and in the lists that an administration, an editor or a scope opens, in iPhone and iPad's words: one view draws them all. *All Volumes* is another view, and is as it was.
 
+### L179's, 2026-12-25
+
+*1507 to 1509 are the owner's: answers 893, 894 and 896. The rest are L179's own. Answer 892, which brought the row into 1.1.1, is 1500.*
+
+1507. **Both halves stay in 1.1.1** (answer 893, "keep both halves", at 02:02:11 UTC): a range of dates as a scope (757), and a slice by each document's own date (758). The owner had been told that the example they chose the second on had gone stale, with the corrected figures, and that it could be left out.
+
+1508. **A range of dates replaces the scope chosen before it,** as each scope does (answer 894, "one filter at a time is fine", at 02:05:21 UTC). The owner had been told that combining them would be a bigger change, and could be asked for.
+
+1509. **The maps by date go in as the page shows them** (answer 896, "Yes, as shown", at 05:34:39 UTC): *Dates*, beside *Administration* and *Your Research*; the line under the controls; a document dated to a span in scope only when its whole span is inside the days, over counting any span that touches them, as *Administration* and Search do; the documents dated before 1860 in a labeled strip under a slice, over one scale back to 1620; every new word; the owner's own sentence of answer 385 without "or dates"; and the manuals' passages.
+
+1510. Each change in *Dates* applies at once, as the other scopes do.
+
+1511. *From* opens on January 1, 1860, and *To* on the series' last day. The pickers go back to November 3, 1620.
+
+1512. A build before this one is given the range's volumes under a name of their own. A range that holds nothing sends neither, since such a build reads an empty list as the whole series.
+
+1513. Timeline scrolls to a range's first decade, and for a term it stays where it was.
+
+1514. A slice's years are marked every 25, where they were every 50.
+
+1515. The strip's label is in Timeline's words, *455 dated before 1860*, over the middle of the strip, or as near it as the *Axis* card allows. On an iPhone, where the card covers it, the line under the slice says what the strip holds.
+
+1516. On a slice a span is before 1860 when all of it is, as a range counts it, so the strip's label and a range of those days give one number. A span that begins before 1860 and ends after it stands on the axis, at its foot when its middle is earlier than January 1, 1860.
+
+1517. The row of controls stands along the leading edge. Its two stacked layouts stood in the middle.
+
+1518. The map's camera stays where it is, as under a term.
+
+1519. The panel is one size from the moment it opens: *Clear Dates* is always there, dimmed until there's a range, and the longest line has its room. While it's a popover, the scope control keeps its width and the line under it its height.
+
+1520. In *Dates* a day moved past the other takes the other along only for as long as it has to, and then gives it back the day the reader chose.
+
 ---
 
 ## 1. The rows, in landing order
@@ -2772,6 +2804,7 @@ Each issue's body holds its cause, its lines and its fix, read at `906b6915`. A 
 | L176 | — | The analytics screens' text, in the app's voice, and the counts it had wrong | Its words, in six papers (answers 793, 831, 834 and 836 to 839), and what the build found (answers 861, 865 and 866) | L169, L171, L172, L174 and L175, for the change |
 | L178 | — | A search lists 15,000 results on every device, and a working corpus holds as many documents | How many (answers 756, 851, 859, 862 and 863), and the words and the way a long list loads (864) | L170, which lands its first piece; L176, for the change |
 | L180 | — | The Mac lists a volume's tags, and a click on one narrows its subseries to the volumes that share it | That it's built (answers 762 and 892), how it looks and works, and three small changes on iPhone and iPad (895) | R14's second part |
+| L179 | — | Series Maps takes a range of dates as its scope, and a slice stands each document at its own date | That it's built (answers 757, 758, 892 and 893), one scope at a time (894), and the whole of it as its page shows it (896) | R14's second part; L180, for the change |
 | **Beside the waves** | | | | |
 | L142 | #2091, #2193, #2247, #2248, #2251, #2252, #2253, #2266 | The UI tests and their runbook, and the harvest tool's check | — | Before R14 |
 | L154 | — | C ends a stall in minutes and keeps its evidence | How C handles the next stall (answers 661 to 663) | — |
@@ -5087,6 +5120,54 @@ The three that join: *CFM Files* is printed alone in 380 documents of five volum
 - **Pictures it makes stale:** `macos/browser`, whose volume gains a third row, **Tags**. T4 has it. None shows the picker or a narrowed list.
 - **For the TestFlight note, the Mac's:** "A volume's page lists its tags. Click one to see which volumes in its subseries share it."
 - **Owed:** nothing to the web edition, since no shared code changed.
+- **Merged** as #2342, `93e20a96`, a squash onto `52345f89` (#2341, R14's second part) at 07:20:48 UTC on 2026-12-25, by the orchestrator, from its head `aad56c5d`, whose tree, `721992f30`, it keeps; auto-merge was off, and it closed no issue. A passed, and GitHub gave B no runner, so it merged on the Mac's landing set (the owner's answer 648).
+
+**L179. The semantic map by a range of dates, and a slice by each document's own date** (answers 757, 758, 892, 893, 894 and 896). Medium; app code and shared code. No index change. Approved on 2026-12-22 for the next version, and moved into 1.1.1 by the owner on 2026-12-25, with L180, before any build of 1867 was archived.
+
+**L179's record, 2026-12-25.** Built on `claude/l179-map-dates` from `v2` at `52345f89` (#2341, R14's second part), in its own session and in the worktree `l166-test-timing-ae6401`, from 01:58 UTC. The defect was shown first; then both halves were built; then one page with pictures went to the owner (`The-maps-by-date-2026-12-25.html`, from `L179-page.md`), who took it whole (answer 896, "Yes, as shown"): the control, the words, the rule for a span and the early documents. No index version, no stored property, no CloudKit change, no new bundled file: both halves read `series-dates.bin`.
+
+- **What a reader meets, before and after:** the pull request's table.
+- **A range of dates is a scope like the others** (answer 894). **Dates**, beside *Administration* and *Your Research*, opens *From* and *To*, in a popover on the Mac and iPad and a sheet on an iPhone. *Meaning*, *Timeline* and *Cross-References* follow each change. The scope control names the range, and the line under it counts what it holds and what it leaves out.
+- **The rule: a document is in a range when all its days are** (answer 896, decision 1509). Measured on the shipped dates and the index at version 81:
+
+| Days | In scope | Left out | Of those, editorial notes |
+|---|---|---|---|
+| October 16 to 28, 1962 | 304 in 21 volumes | 694 | 694 |
+| October 22 to 28, 1962 | 211 in 16 | 695 | 694, and Ambassador Bruce's diary for October 21 to 25 |
+| October 22, 1962 | 27 in 9 | 695 | 694 |
+| June 25 to 30, 1950 | 160 in 9 | 759 | 757 |
+| 1945 | 11,414 in 31 | 191 | 189 |
+
+- **Why so many are left out:** the Office's files date nearly every editorial note to its whole volume, 8,226 of the 8,468 on the map to within a month at each end. Of the 11,140 documents on the map dated to a span, 8,282 are such notes. 28 of the crisis's 694 are in volume XI, on the crisis itself, and at least ten describe those days; nothing in the files tells them from the rest.
+- **A slice stands each document at its own date,** or at the middle of its span. Until now it stood at the middle year of its volume: 123 lines, with 75,119 of the 314,616 documents (23.9%) in a year that isn't theirs, 1,327 of them five years off or more. The example the owner had chosen it on had gone stale: *Potsdam*, volume II, has stood at 1945 since answer 793 put a volume at the years in its title.
+- **The axis runs from January 1, 1860, to November 20, 1991,** and the 455 documents dated before that are in the strip at the foot, labeled (answer 896). On an axis from 1620 the years from 1860 on had 36% of the height. 365 of the 455 are in the 1872 annual's Part II. A span is before 1860 when all of it is, as a range of dates counts it: the strip first went by a span's middle, and said 460 where a range of the same days said 455. The row's own reading of its diff found it before the page went out. Seven spans begin before 1860 and end after it: they're on the axis, five of them at its foot, since their middle is earlier than its first day. *Timeline* says 420 dated before 1860, and that's right too: it draws single days, and counts the 35 dated to spans before 1860 with its other spans.
+- **Every sentence about a slice says that slice's rule.** A build whose dates are refused lays a slice out as before, and keeps the sentences it had.
+- **An earlier build that's handed a range** gets the volumes that hold its documents, under a name that's true of them, *Volumes with documents dated from October 16 to 28, 1962*. A term sends its volumes too, under the president's name.
+
+**Two faults the walks found, before anything landed**
+
+- **An iPad closed the calendar as the month was chosen.** The wheels of the month and the year each set a day as they stop. The first one gave the panel its line and its *Clear Dates*, so the panel grew, and iPadOS closes a calendar over a popover that changes its size. A test app of 100 lines tried twelve cases under iPadOS 27.2: every one that changed the panel's size closed the calendar, and none that only moved it did. The panel is one size from the start now, and the controls behind it hold still while it's open.
+- **The panel hung under its button,** at the screen's foot, 180 points high, with *From* scrolled out of it: on an iPad `arrowEdge: .top` puts the panel below, and on the Mac above. The iPad's system chooses the side now.
+
+**Three more the row's own reading of its diff found:** the strip's count, above; one end of a range left where the other had dragged it, since a picker sets the month before the year, and over October 16 to 28, 1962, a last day turned to February 1, 1963, left the first at February 28, 1962; and a range that holds nothing, handed to an earlier build, which would have drawn the whole series there under *Volumes with documents dated April 12, 1861*. It's sent without a name and without volumes now, and each picker keeps the day the reader chose in it.
+
+**Pictures:** eight frames of the manuals' and the App Store's show the row of controls, T4's rows 39 to 42, 62 and 80 to 82: `semantic-map` on all three devices, `series-chronology` and `series-cross-references` on the iPad and the Mac, and `ipad/browse-clusters-map`. All were stale already, and `Docs/screenshots/README.md` lists them.
+
+**Choices of the row's own** are decisions 1510 to 1520.
+
+- **Found, and left** (for after 1.1.1, if the owner wants them):
+  - A slice's figure has no year marks along its side, in 1.1 too. Its plate now gives the first year and the last.
+  - On an iPhone the *Axis* card covers the lower third of a slice until the map is dragged, in 1.1 too. The line under the map says what the strip holds there.
+  - Most of a range of 304 documents is a patch 8 points wide on an iPhone's *Meaning*. The map doesn't zoom to it, as it doesn't to a term: the documents spread over 43% of the map's width and 82% of its height.
+
+**Checks**
+
+- **The defect first:** a test on the unchanged kit, `52345f89`: 72,466 of the 303,476 documents dated to one day stand in another year on a slice, 1,148 of them five or more off.
+- **In development, on the code that lands:** the kit's map suites, 244 tests, with the three maps' proofs written again; the changed unit suites, 326 tests, 4 of them skipped; and the suites that search the sources or that only Xcode compiles, 2,391 tests, 11 of them skipped. None failed.
+- **The UI suites,** on simulators of the row's own: `SeriesMapsViewsTests` on an iPad Pro 13-inch (M5) under iOS 27.2 (4 cases, each from an erased simulator), an iPhone 17 and an iPhone SE (3rd generation) under 27.0 (3 cases and one skip on each), and `SemanticMapReaderSetScopeTests` and `ResearchRailMapsTests` on the iPad and the iPhone 17: all passed. The new case, `testARangeOfDatesScopesTheThreeMaps`, chooses its days in the calendars, by the month, the year and the day.
+- **Three iPad cases had failed on a first run, none by the app's fault.** The new one looked for a button beside *Dates* that XCUI had typed as another element. Two compared a bar's place with a header's while the map's window stood 90 points down the screen, where a walk of the row's had left it, and XCUI gave one in the screen's points and the other in the window's.
+- **The Mac, in a hidden copy** with nothing on the display: the three maps under a range, the panel as it opens and with days chosen, days picked and days typed, the slice and its label, and the names VoiceOver is given for the two days.
+- [[LANDING]]
 
 ### Beside the waves
 
@@ -5788,9 +5869,9 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
   - **The first thing to find is the size at which Core Data sends the list as an asset instead.** Production has no asset fields, so a limit is safe only below that size. 276 KB is safe.
   - The present form stays. A new one would need an iCloud schema deploy and the owner's word.
   - Everything that cuts at `SemanticMapPicking.corpusCaptureLimit` follows it. Search's own caps cut a save first: 1,000 on iPhone and iPad, 7,500 on the Mac. *Combine…* still refuses what's over the limit, and says both numbers (decision 302).
-- **The semantic map takes a range of dates as its scope** (757), **and its slice places each document at its own date** (758). **Goes into 1.1.1, as row L179** (the owner's answer 892). What follows is what was planned before it.
+- **The semantic map takes a range of dates as its scope** (757), **and its slice places each document at its own date** (758). **Built in 1.1.1, as row L179** (the owner's answer 892). What follows is what was planned before it.
   - The scope counts what's dated inside the range, and says how many editorial notes with wider dates it left out: October 16 to 28, 1962 has 304 inside and 694 such notes. A document dated to a short span that crosses an end is a case to decide.
-  - In the slice, a note dated to a span sits at its middle, and an undated document in the strip at the bottom. Potsdam's volume II is the proof: its 1,051 documents of 1945 sit at 1952 today.
+  - In the slice, a note dated to a span sits at its middle, and an undated document in the strip at the bottom. The proof it was approved on, *Potsdam*'s volume II, had stood at 1945 since answer 793 (decision 1507).
 - **The series' cross-reference graph names a document by the name historians use, where it has one** (760). Every other label stays as decision 370 has it.
   - **The owner approves the full list of names first:** the ten in `tools/series-maps/maps_graph.py`'s `HUBS`, and a few more such as NSC 68 (`frus1950v01` d85).
   - One table in the kit serves the app and the pictures, and a test checks each name against its document's heading. The export gives the name and the volume both.
