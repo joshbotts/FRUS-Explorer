@@ -1400,6 +1400,7 @@ final class SemanticMapModel {
 ///   1.19 — 2026-12-25 (row L179, the owner's answers 757 and 758): *Dates*, beside *Administration* and *Your Research*,
 ///         scopes the three maps to a range of dates (`SemanticMapDatesPicker`, `applyDates(_:)`); and a slice says that up
 ///         and down is each document's own date, with a label on the strip that holds the documents of before 1860
+///   1.20 — 2026-12-25 (R14): the lines that say what a scope or a lasso holds answer Increase Contrast (`StatusLineStyle`)
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
@@ -3498,8 +3499,7 @@ struct SemanticMapSpikeView: View {
                 if result.total > 0 {
                     Text(verbatim: coverage(for: result).coverageDescription)
                         .font(.caption)
-                        .foregroundStyle(coverage(for: result).isComplete
-                                         ? Color.secondary : FRUSTheme.warningText)
+                        .foregroundStyle(StatusLineStyle(isWarning: !coverage(for: result).isComplete))
                 } else {
                     Text(String(localized: "semanticMap.lasso.emptyInScope.detail",
                                 defaultValue: "Everything you drew around is outside the current scope. Widen the scope, or draw around the colored documents."))
@@ -3694,7 +3694,7 @@ struct SemanticMapSpikeView: View {
             // of dates, which does the same.
             Text(verbatim: sentence)
                 .font(.caption2)
-                .foregroundStyle((model.scope?.documentCount ?? 0) == 0 ? FRUSTheme.warningText : Color.secondary)
+                .foregroundStyle(StatusLineStyle(isWarning: (model.scope?.documentCount ?? 0) == 0))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier(Self.scopeCaptionIdentifier)
         } else if let scope = model.scope {
@@ -3706,7 +3706,7 @@ struct SemanticMapSpikeView: View {
                                              volumes: scope.volumeCount,
                                              ofVolumes: scopable.count))
                 .font(.caption2)
-                .foregroundStyle(scope.documentCount == 0 ? FRUSTheme.warningText : Color.secondary)
+                .foregroundStyle(StatusLineStyle(isWarning: scope.documentCount == 0))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier(Self.scopeCaptionIdentifier)
         } else if model.hasUnappliedScope {
@@ -3738,7 +3738,7 @@ struct SemanticMapSpikeView: View {
         if let sentence = readerSetScopeSentence {
             Text(verbatim: sentence)
                 .font(.caption2)
-                .foregroundStyle((model.scope?.documentCount ?? 0) == 0 ? FRUSTheme.warningText : Color.secondary)
+                .foregroundStyle(StatusLineStyle(isWarning: (model.scope?.documentCount ?? 0) == 0))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier(Self.scopeCaptionIdentifier)
         } else if scopeReading == nil {
@@ -4971,6 +4971,7 @@ extension SemanticMapSpikeView {
 ///
 /// Version history:
 ///   1.0 — 2026-12-25: row L179 — initial implementation
+///   1.1 — 2026-12-25 (R14): the panel draws its own ground, and its small words take the system's label gray
 struct SemanticMapDatesPicker: View {
 
     /// The range the maps are scoped to, or `nil` for any other scope.
@@ -5028,8 +5029,11 @@ struct SemanticMapDatesPicker: View {
             content.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
-        // On a ground of its own: over the dark map the system's glass let the documents' colors through, and the popover's
-        // text stood at 3.6 to 4.5 to 1 against them.
+        // On a solid ground that the panel draws itself. Over the map, the system's glass let the documents' colors through,
+        // and in dark appearance on iPadOS 27.2 the panel's small words fell to 3.0:1 on it, where the captions around the
+        // panel have 6.3:1. The presentation's own background can't be relied on for a popover: it wasn't solid in dark
+        // appearance there, and wasn't drawn at all on 26.5 (R14, 2026-12-25). An iPhone's sheet has both, and they are one.
+        .background { Color(uiColor: .systemBackground).ignoresSafeArea() }
         .presentationBackground(.background)
         if isSheet {
             scrolling
@@ -5041,6 +5045,19 @@ struct SemanticMapDatesPicker: View {
         }
         #else
         content.frame(width: 320)
+        #endif
+    }
+
+    /// The gray of the panel's small words. On iPhone and iPad it is the system's label gray, as a caption's is under
+    /// Increase Contrast (``CaptionStyle``): 3.4:1 on the light ground, as the captions under the map, and 5.9:1 on the dark
+    /// one, or 6.0:1 and 7.1:1 with Increase Contrast, on 26.5 and 27.2 alike. SwiftUI's own secondary gray, the level and
+    /// the color alike, is drawn paler in a popover, 2.9:1 on the same light ground (R14, 2026-12-25). The Mac draws a
+    /// caption's gray, which was as dark either way.
+    private static var gray: some ShapeStyle {
+        #if os(iOS)
+        Color(uiColor: .secondaryLabel)
+        #else
+        HierarchicalShapeStyle.secondary
         #endif
     }
 
@@ -5071,19 +5088,19 @@ struct SemanticMapDatesPicker: View {
                     Text(verbatim: Self.words(line: line, leavesSomeOut: leavesSomeOut))
                 }
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Self.gray)
                 .fixedSize(horizontal: false, vertical: true)
             } else if isUnreadable {
                 Text(SemanticMapCopy.unreadable)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Self.gray)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.small)
                     Text(String(localized: "semanticMap.scope.term.reading", defaultValue: "Reading the documents’ dates…"))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Self.gray)
                 }
             }
         }

@@ -84,6 +84,7 @@ import XCTest
 ///          new words, and the map's line under a president's term whole on an iPhone (`expectTheScopeLineWhole`)
 ///   1.10 — 2026-12-25 (row L179, the owner's answer 757): a range of dates over the three maps, chosen in the pickers'
 ///          calendars (`testARangeOfDatesScopesTheThreeMaps`)
+///   1.11 — 2026-12-25 (R14): the words in *Dates* are read against their ground
 @MainActor
 final class SeriesMapsViewsTests: XCTestCase {
 
@@ -389,8 +390,11 @@ final class SeriesMapsViewsTests: XCTestCase {
         let first = app.datePickers[Self.firstDay].firstMatch, last = app.datePickers[Self.lastDay].firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: Self.patience) && last.exists,
                       "Dates offers no two days. Texts: \(texts())")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "The three maps will color only"))
-            .firstMatch.exists, "Dates does not say what a choice will do. Texts: \(texts())")
+        let rule = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "The three maps will color only")).firstMatch
+        XCTAssertTrue(rule.exists, "Dates does not say what a choice will do. Texts: \(texts())")
+        // As dark as the captions under the map, which read 3.4:1. In light appearance: `XCUIDevice.appearance` left an iPhone
+        // 17 under iOS 27.0 in it (R14).
+        XCTAssertGreaterThanOrEqual(try contrast(of: rule), 3.3, "The panel's words are paler than the captions around it.")
         let clear = app.buttons[Self.clearDates].firstMatch
         XCTAssertTrue(clear.exists && !clear.isEnabled, "Clear Dates is missing, or on before any day is chosen.")
         // The panel is one size whatever is chosen: an iPad closes the calendar over a popover that changes its own.
@@ -477,6 +481,33 @@ final class SeriesMapsViewsTests: XCTestCase {
         let beside = app.buttons.matching(identifier: "PopoverDismissRegion")
         if beside.firstMatch.exists { beside.element(boundBy: beside.count - 1).tap() }
         XCTAssertTrue(waitUntil(timeout: 10) { !cell.exists }, "The calendar did not close.")
+    }
+
+    /// How far an element's words stand out from the ground they are on, as WCAG counts contrast: the commonest color in its
+    /// picture against the half percent of pixels farthest from it, which are the middles of the letters' strokes (R14).
+    /// - Parameter element: The element.
+    /// - Returns: The contrast, from 1 to 21.
+    private func contrast(of element: XCUIElement) throws -> Double {
+        let picture = try XCTUnwrap(element.screenshot().image.cgImage, "\(element) has no picture")
+        let width = picture.width, height = picture.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        bytes.withUnsafeMutableBytes { buffer in
+            let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                    space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+            context?.draw(picture, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        let pixels = stride(from: 0, to: bytes.count, by: 4).map { [Double(bytes[$0]), Double(bytes[$0 + 1]), Double(bytes[$0 + 2])] }
+        let ground = try XCTUnwrap(Dictionary(grouping: pixels, by: { $0 }).max { $0.value.count < $1.value.count }?.key)
+        func distance(_ pixel: [Double]) -> Double { zip(pixel, ground).reduce(0) { $0 + abs($1.0 - $1.1) } }
+        let strokes = pixels.sorted { distance($0) > distance($1) }.prefix(max(8, pixels.count / 200))
+        let words = (0..<3).map { channel in strokes.reduce(0) { $0 + $1[channel] } / Double(strokes.count) }
+        func light(_ color: [Double]) -> Double {
+            let linear = color.map { $0 / 255 <= 0.04045 ? $0 / 255 / 12.92 : pow(($0 / 255 + 0.055) / 1.055, 2.4) }
+            return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+        }
+        let ratio = (max(light(ground), light(words)) + 0.05) / (min(light(ground), light(words)) + 0.05)
+        print("[SeriesMapsViewsTests] words \(words.map { Int($0) }) on \(ground.map { Int($0) }): \(ratio)")
+        return ratio
     }
 
     /// Closes *Dates*: a sheet on an iPhone, by its *Done*, and a popover on an iPad, by a tap beside it. The region beside

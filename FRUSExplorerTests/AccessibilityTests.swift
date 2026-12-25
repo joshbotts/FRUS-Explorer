@@ -635,6 +635,7 @@ struct SampleText<Styled: View>: View {
 /// Version history:
 ///   1.0 — L164 (#2317): initial implementation
 ///   1.1 — L164: the chosen rows are drawn in the window that has the keyboard, since an iPad draws them gray in any other
+///   1.2 — 2026-12-25 (R14): a line that is now a warning and now a caption (``StatusLineStyle``)
 @Suite("A caption answers Increase Contrast in a list as it does outside one (#2317)", .serialized)
 @MainActor
 struct CaptionStyleTests {
@@ -774,6 +775,44 @@ struct CaptionStyleTests {
         #expect(Self.ratio(sample.gray, sample.ground) >= 4.5, """
             in \(setting.testDescription), a caption on a bar is \(Self.name(sample.gray)) on \(Self.name(sample.ground)), \
             \(String(format: "%.2f", Self.ratio(sample.gray, sample.ground))):1
+            """)
+    }
+
+    /// The lines under the series maps that say what a scope holds (R14), on a bar as they are there. They had
+    /// `Color.secondary`, which the last sample is: on a bar it doesn't answer the switch, and stayed at 3.4:1 where the
+    /// captions beside it went to 5.7:1.
+    @Test("A line that may warn has a caption's gray while it doesn't, with the switch on or off", arguments: Setting.all)
+    func aLineThatMayWarn(_ setting: Setting) async throws {
+        let frames = SampleFrames()
+        let lines = VStack {
+            SampleText(name: "caption", frames: frames) { $0.foregroundStyle(.secondary) }
+            SampleText(name: "in passing", frames: frames) { $0.foregroundStyle(StatusLineStyle(isWarning: false)) }
+            SampleText(name: "warning", frames: frames) { $0.foregroundStyle(StatusLineStyle(isWarning: true)) }
+            SampleText(name: "the warning color", frames: frames) { $0.foregroundStyle(FRUSTheme.warningText) }
+            SampleText(name: "the color", frames: frames) { $0.foregroundStyle(Color.secondary) }
+        }
+        let page = VStack(spacing: 0) {
+            lines.frame(maxWidth: .infinity).padding().background(.bar)
+            Spacer()
+        }.background(Color(uiColor: .systemBackground))
+        let read = try await Self.read(page, frames, in: setting)
+        let caption = try #require(read["caption"]), passing = try #require(read["in passing"])
+        let warning = try #require(read["warning"]), warns = try #require(read["the warning color"])
+        let color = try #require(read["the color"])
+        #expect(Self.same(passing.gray, caption.gray), """
+            in \(setting.testDescription), the line is \(Self.name(passing.gray)) and a caption \(Self.name(caption.gray))
+            """)
+        #expect(Self.same(warning.gray, warns.gray), """
+            in \(setting.testDescription), the warning is \(Self.name(warning.gray)), not \(Self.name(warns.gray))
+            """)
+        guard setting.contrast == .high else { return }
+        #expect(Self.ratio(passing.gray, passing.ground) >= 4.5, """
+            in \(setting.testDescription), the line reads \(String(format: "%.2f", Self.ratio(passing.gray, passing.ground))):1
+            """)
+        #expect(Self.ratio(color.gray, color.ground) < Self.ratio(caption.gray, caption.ground) - 1, """
+            in \(setting.testDescription), `Color.secondary` on a bar reads \(String(format: "%.2f", Self.ratio(color.gray, color.ground))):1 \
+            and a caption \(String(format: "%.2f", Self.ratio(caption.gray, caption.ground))):1. iOS answers the switch for it \
+            now, so the theme's comment on it can go
             """)
     }
 

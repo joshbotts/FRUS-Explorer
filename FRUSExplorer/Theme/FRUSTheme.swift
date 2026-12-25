@@ -1037,7 +1037,10 @@ extension ReaderAppearance {
 /// anywhere in the app is this style, and so is `.foregroundStyle(isEmpty ? .secondary : .primary)`, which is why it has
 /// a ``primary``. A style typed before it gets there is SwiftUI's own: `AnyShapeStyle(.secondary)` would be, so a view
 /// that needs the wrapper writes `AnyShapeStyle(CaptionStyle.secondary)`, and one that wants SwiftUI's own writes
-/// `HierarchicalShapeStyle.secondary`. `Color.secondary` is a color, and answers the switch by itself.
+/// `HierarchicalShapeStyle.secondary`. `Color.secondary` answers the switch by itself on a plain page, **but not on a bar, in a
+/// sheet or in a popover:** on the bar under the series maps a line in it stayed at 3.4:1, where the captions beside it went
+/// to 5.7:1 (R14, measured on iOS 27.0 and iPadOS 26.5 and 27.2). A line that is now a warning and now a caption takes
+/// ``StatusLineStyle``.
 ///
 /// ## What it leaves alone
 /// With the switch off, everything: it returns SwiftUI's own level then, so every view draws as it did. And the Mac, which
@@ -1139,6 +1142,26 @@ struct RowStatusStyle: ShapeStyle {
             return AnyShapeStyle(isWarning ? FRUSTheme.warningText : Color.secondary)
         }
         return isWarning ? AnyShapeStyle(HierarchicalShapeStyle.primary) : CaptionStyle.secondary.resolve(in: environment)
+    }
+}
+
+/// The color of a line on a page that says something in passing, or warns: the app's warning color
+/// (``FRUSTheme/warningText``) when it warns, and otherwise a caption's gray (``CaptionStyle``), which answers Increase
+/// Contrast on iPhone and iPad.
+///
+/// The lines under the series maps that say what a scope holds use it. They had `Color.secondary`, which doesn't answer the
+/// switch on the bar they stand on. A line in a list's row whose rows can be chosen takes ``RowStatusStyle``.
+///
+/// Version history:
+///   1.0 — 2026-12-25 (R14): initial implementation
+struct StatusLineStyle: ShapeStyle {
+
+    /// Whether the line warns.
+    let isWarning: Bool
+
+    /// The warning color, or a caption's gray.
+    func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
+        isWarning ? AnyShapeStyle(FRUSTheme.warningText) : CaptionStyle.secondary.resolve(in: environment)
     }
 }
 
