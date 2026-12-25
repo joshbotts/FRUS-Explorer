@@ -382,6 +382,9 @@ final class SeriesMapsViewsTests: XCTestCase {
         XCTAssertEqual(dates.frame.midY, administration.frame.midY, accuracy: 4, """
             Dates does not stand in Administration's row: \(dates.frame) and \(administration.frame)
             """)
+        let chip = app.buttons["Analysis scope"].firstMatch
+        XCTAssertTrue(chip.exists, "The map has no scope control. Buttons: \(buttonLabels())")
+        let wholeCorpus = chip.frame.width
         dates.tap()
         let first = app.datePickers[Self.firstDay].firstMatch, last = app.datePickers[Self.lastDay].firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: Self.patience) && last.exists,
@@ -411,6 +414,10 @@ final class SeriesMapsViewsTests: XCTestCase {
         XCTAssertTrue(matches(line.label, "^In scope: the [0-9,]+ documents on the map \(range), in [0-9,]+ volumes\\. "
                                   + "The [0-9,]+ dated to spans that run past those days are left out\\.$"),
                       "The range's line: \(line.label)")
+        // While the panel is a popover the scope control keeps its width, which cuts the range's longer name; closed, it's whole.
+        XCTAssertTrue(waitUntil(timeout: 5) { chip.frame.width > wholeCorpus + 20 }, """
+            The scope control is \(chip.frame.width) points wide with the range's name, and was \(wholeCorpus) with "Whole corpus".
+            """)
         keepScreenshot(named: "The map, scoped to October 16 to 28, 1962")
         if isPhone { expectTheScopeLineWhole() }
 
