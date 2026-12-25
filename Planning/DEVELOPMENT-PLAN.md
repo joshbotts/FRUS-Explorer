@@ -10282,3 +10282,25 @@ The second part of row R14 of the plan of record from 2026-12-12, on `claude/r14
 **Checks:** the record's. In the landing set, `swift test` ran 6,657 tests and the unit target 10,569, 17 of them skipped as before, and none failed.
 
 **Records:** the plan: both of R14's records, decisions 1488 to 1499, #2340's Merged line, what was found for after 1.1.1. The UI tests' runbook: what XCTest, a new simulator, a recording and VoiceOver's service do. The 1.1.1 census. `Docs/screenshots/README.md`.
+
+## Session 2026-12-25 — L180, a volume's tags on the Mac, and three small changes on iPhone and iPad (the owner's answers 762, 892 and 895)
+
+Row L180 of the plan of record from 2026-12-12, on `claude/l180-mac-volume-tags`, in its own session and an existing worktree. App code. No index version, no stored property, no iCloud change, and no shared kit's code.
+
+**Why.** On iPhone and iPad a tag on a volume's page opens its subseries narrowed to the volumes that share it. The Mac's Corpus Browser had neither the tags nor that list. The owner asked for both in 1.1.1 (1867), after that build had merged and before it was archived.
+
+**What it did:**
+- **The rule moved out of iPhone and iPad's view model** into a value all three platforms use, and the bar and the picker read it through one small type.
+- **The Mac's volume page has Tags,** and a click puts the narrowed subseries over the page. The page's column shares its height among its open blocks by a rule now, in place of a cap for each.
+- **One page went to the owner,** with today's screens beside the new ones and three faults of iPhone and iPad's own that the work had met. They took all of it (answer 895), and the orchestrator's addition with it: a search in the tag picker that finds nothing says so.
+
+**Found out on the way:**
+- **A UI test's runner can walk an app it wasn't built with.** The `.xctestrun` file names the app (`UITargetAppPath`), so one build gave the walk on this branch and, as a control, on 1867.
+- **A hidden window takes a click that is handed to it** (`NSWindow.sendEvent(_:)` with the press, and the release a moment later through the app's queue). Both posted to the queue were lost. So every click on the Mac was walked with nothing on the owner's display.
+- **A list given a new identity loses all that stands on it, an open sheet included.** The iPhone's list opens at its top by being built anew, and the first form of that would have closed the tag picker after one tag. It was read, not run into.
+- **A floor has to be as high as what stands on it.** The column kept a volume's contents 60 points, which a list needs. The offer of a download needs 126, and its button was below the window.
+- **A phone keeps the list under a page where it stood.** The walk's first failure was the app's own habit, in 1.1 too, and became the page's fourth question.
+
+**Checks:** the record's. In the landing set the unit target ran 10,587 tests, 17 of them skipped as before, and none failed.
+
+**Records:** the plan: the row's record, decisions 1500 to 1506, and R14's second Merged line. The Mac's manual, §6.1 and §6.2. EditableContent: one block, and the ranges its log counts. The UI tests' index and runbook. `Docs/screenshots/README.md`.

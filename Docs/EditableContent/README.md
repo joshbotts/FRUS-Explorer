@@ -26,7 +26,7 @@ The single `Docs/EditableContent.md` was split by app area on 2026-09-28 so each
 | [04-Series-Analytics.md](04-Series-Analytics.md) | Series Analytics (About the Series dashboards) | 36 KB | 43 | 0 | — |
 | [05-Analytics.md](05-Analytics.md) | Analytics — Corpus, Person, Cross-Reference, Chronology, Word Cloud, and Series Maps: the semantic map and the series' chronology and cross-references | 331 KB | 592 | 0 | — |
 | [06-Archives.md](06-Archives.md) | Archives — Archival Analytics, Source Explorer, Archives Visits | 197 KB | 401 | 0 | — |
-| [07-Search-and-Browse.md](07-Search-and-Browse.md) | Search & Browse | 310 KB | 705 | 0 | — |
+| [07-Search-and-Browse.md](07-Search-and-Browse.md) | Search & Browse | 311 KB | 706 | 0 | — |
 | [08-Reading-Research-Collections.md](08-Reading-Research-Collections.md) | Reading, Research & Collections (and export method statements) | 494 KB | 894 | 0 | — |
 | [09-Settings-and-App.md](09-Settings-and-App.md) | Settings & app-wide messages | 214 KB | 476 | 0 | — |
 
