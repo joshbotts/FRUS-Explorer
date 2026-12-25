@@ -17,8 +17,9 @@ import Observation
 ///
 /// ## Volume-by-Tag Index
 /// At init, the store reads `manifest.json` to build a reverse index mapping each tag slug
-/// to the list of volume IDs that carry it. Call `volumes(forTagSlug:)` for single-tag
-/// lookup and `volumes(forTagSlugs:)` for AND-filtered multi-tag intersection.
+/// to the list of volume IDs that carry it, which `volumes(forTagSlug:)` looks up. A subseries narrowed by
+/// tags goes by each volume's own tags instead (`SubseriesTagFilters`), since this index holds the
+/// catalogue's volumes and none that the reader added (L180).
 ///
 /// ## Unknown Slugs
 /// Tags present in `manifest.json` but absent from the taxonomy return `nil` from
@@ -145,18 +146,6 @@ public final class VolumeLevelTagStore {
     /// Returns an empty array if the slug is unknown or no volume uses it.
     public func volumes(forTagSlug slug: String) -> [String] {
         volumesByTag[slug] ?? []
-    }
-
-    /// Returns the volume IDs that carry **all** of the given tag slugs (AND logic).
-    ///
-    /// An empty input returns an empty array. A single slug delegates to `volumes(forTagSlug:)`.
-    public func volumes(forTagSlugs slugs: [String]) -> [String] {
-        guard let first = slugs.first else { return [] }
-        var result = Set(volumes(forTagSlug: first))
-        for slug in slugs.dropFirst() {
-            result.formIntersection(volumes(forTagSlug: slug))
-        }
-        return result.sorted()
     }
 
     // MARK: - Private

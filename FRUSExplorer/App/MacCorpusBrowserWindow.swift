@@ -1189,9 +1189,8 @@ private struct MacSubseriesVolumesView: View {
     @State private var ownSearch = ""
 
     var body: some View {
-        let store = appState.volumeLevelTagStore
         let query = (search ?? $ownSearch).wrappedValue
-        let volumes = tagFilters.volumes(in: subseries, of: entries, tagStore: store)
+        let volumes = tagFilters.volumes(in: subseries, of: entries)
         SubseriesVolumeListView(
             title: subseries,
             filteredVolumes: query.isEmpty ? volumes : volumes.filter {
@@ -1200,7 +1199,7 @@ private struct MacSubseriesVolumesView: View {
             },
             searchText: search ?? $ownSearch,
             path: $path,
-            tags: SubseriesTagChoice(filters: $tagFilters, subseries: subseries, tagStore: store)
+            tags: SubseriesTagChoice(filters: $tagFilters, subseries: subseries, tagStore: appState.volumeLevelTagStore)
         )
     }
 }

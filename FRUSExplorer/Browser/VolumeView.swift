@@ -17,7 +17,7 @@ import SwiftUI
 /// instead, with a Download button that tracks the transfer live via
 /// `AppState.downloadQueue` and loads the structure in place when it completes. When a page link
 /// opened the page (#1766), the placeholder comes first and names the page the link was to.
-/// Tag chips call `vm.activateTagFilter(slug:forSubseries:)` which pops navigation
+/// Tag chips call `vm.activateTagFilter(slug:on:)` which pops navigation
 /// back to the Subseries level with the filter applied.
 ///
 /// ## Front Matter Split (Session 2026-06-08)
@@ -562,7 +562,7 @@ private struct VolumeTagChipsView: View {
             HStack(spacing: 6) {
                 ForEach(chips, id: \.slug) { chip in
                     VolumeTagChip(tag: chip) {
-                        vm.activateTagFilter(slug: chip.slug, forSubseries: volume.subseries)
+                        vm.activateTagFilter(slug: chip.slug, on: volume)
                     }
                 }
             }

@@ -77,19 +77,17 @@ public struct SubseriesTagFilters: Equatable, Sendable {
 
     /// The volumes of `subseries` that carry every tag chosen in it, downloaded or not, and all its volumes while none is.
     ///
+    /// It goes by each volume's own tags, and not by `VolumeLevelTagStore`'s index of the volumes that carry a tag, which is
+    /// made from the catalogue alone: by that, a volume added from the reader's own file was never listed, even by a tag
+    /// chosen on its own page. For the catalogue's volumes the two agree.
+    ///
     /// - Parameters:
     ///   - subseries: The subseries identifier.
-    ///   - catalogue: The volumes the browser lists.
-    ///   - tagStore: The store that knows which volumes carry a tag.
-    /// - Returns: The volumes, in the catalogue's order.
-    @MainActor
-    public func volumes(in subseries: String, of catalogue: [VolumeManifestEntry],
-                        tagStore: VolumeLevelTagStore) -> [VolumeManifestEntry] {
-        let volumes = catalogue.filter { $0.subseries == subseries }
+    ///   - volumes: The volumes the browser lists.
+    /// - Returns: The volumes, in the order given.
+    public func volumes(in subseries: String, of volumes: [VolumeManifestEntry]) -> [VolumeManifestEntry] {
         let tags = chosen[subseries] ?? []
-        guard !tags.isEmpty else { return volumes }
-        let allowed = Set(tagStore.volumes(forTagSlugs: Array(tags)))
-        return volumes.filter { allowed.contains($0.volumeId) }
+        return volumes.filter { $0.subseries == subseries && tags.isSubset(of: $0.tags) }
     }
 }
 

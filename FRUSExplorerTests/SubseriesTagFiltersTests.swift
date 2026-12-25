@@ -53,7 +53,7 @@ struct SubseriesTagFiltersTests {
     }
 
     private func listed(_ filters: SubseriesTagFilters, in subseries: String = "1961-63") -> [String] {
-        filters.volumes(in: subseries, of: volumes, tagStore: store).map(\.volumeId)
+        filters.volumes(in: subseries, of: volumes).map(\.volumeId)
     }
 
     // MARK: The rule
@@ -142,6 +142,33 @@ struct SubseriesTagFiltersTests {
         #expect(filters["1964-68"] == ["cuba"], "clearing one leaves the other's")
     }
 
+    /// The store's index of which volumes carry a tag is made from the catalogue the app ships with. A volume the reader added
+    /// has tags of its own, from its file's header, and its page draws them.
+    @Test("A volume added from the reader's own file is listed by its own tags")
+    func aVolumeOfTheReadersOwn() {
+        var own = entry("frus1961-63v98", in: "1961-63", tags: ["cuba"])
+        own.provenance = .sideloaded
+        #expect(!store.volumes(forTagSlug: "cuba").contains(own.volumeId), "the fixture's volume must not be in the store's index")
+        var filters = SubseriesTagFilters()
+        filters.choose("cuba", on: own)
+        #expect(filters.volumes(in: "1961-63", of: volumes + [own]).map(\.volumeId)
+                == ["frus1961-63v10", "frus1961-63v05", "frus1961-63v98"])
+        filters.choose("berlin", in: "1961-63")
+        #expect(filters.volumes(in: "1961-63", of: volumes + [own]).map(\.volumeId) == ["frus1961-63v05"])
+    }
+
+    /// iPhone and iPad's half of ``aClickedTagListsItsVolume()``: a chip on a volume's page, after a tag of another volume's.
+    @Test("On iPhone and iPad too, a tag tapped on a volume's page lists that volume, whatever was chosen before")
+    func aTappedTagListsItsVolume() {
+        let vm = BrowserViewModel(manifestStore: ManifestStore(bundledEntries: volumes), tagStore: store,
+                                  downloadManager: nil, indexingPipeline: nil)
+        vm.activateTagFilter(slug: "cuba", on: volumes[1])
+        vm.navigationPath = [.catalogue, .volume(volumes[3])]
+        vm.activateTagFilter(slug: "vietnam", on: volumes[3])
+        #expect(vm.filteredVolumes(for: "1961-63").map(\.volumeId) == ["frus1961-63v01"])
+        #expect(vm.navigationPath.count == 3, "from All Volumes, the subseries is pushed over the volume's page")
+    }
+
     // MARK: The two platforms
 
     /// The bar and the picker reach the tags through ``SubseriesTagChoice``, made from the view model on iPhone and iPad and
@@ -197,7 +224,7 @@ struct SubseriesTagFiltersTests {
 
         var filters = SubseriesTagFilters()
         filters.choose("cuba", in: "1961-63")
-        #expect(filters.volumes(in: "1961-63", of: manifest, tagStore: tagStore).count == 19)
+        #expect(filters.volumes(in: "1961-63", of: manifest).count == 19)
         #expect(manifest.filter { $0.subseries == "1961-63" }.count == 27)
 
         #expect(manifest.filter { tagStore.tagGroups(of: $0).isEmpty }.map(\.volumeId) == ["frus1981-88v04"])
@@ -217,7 +244,10 @@ struct SubseriesTagFiltersTests {
             for slug in Set(volumes.flatMap(\.tags)) {
                 var filters = SubseriesTagFilters()
                 filters.choose(slug, in: subseries)
-                let listed = Set(filters.volumes(in: subseries, of: volumes, tagStore: tagStore).map(\.volumeId))
+                let listed = Set(filters.volumes(in: subseries, of: volumes).map(\.volumeId))
+                // The rule until L180, by the store's index of the catalogue: the same volumes, for every tag.
+                let indexed = Set(tagStore.volumes(forTagSlug: slug))
+                #expect(listed == Set(volumes.map(\.volumeId)).intersection(indexed), "\(subseries) \(slug)")
                 for volume in volumes where volume.tags.contains(slug) {
                     tried += 1
                     if !listed.contains(volume.volumeId) { missing.append("\(volume.volumeId) \(slug)") }

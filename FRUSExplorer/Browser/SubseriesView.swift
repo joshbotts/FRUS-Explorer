@@ -15,7 +15,7 @@ import SwiftData
 ///
 /// A tag filter bar allows the user to narrow the volume list by volume-level tag,
 /// using AND logic. Tag chips in the VolumeView can push a filter here via
-/// `BrowserViewModel.activateTagFilter(slug:forSubseries:)`.
+/// `BrowserViewModel.activateTagFilter(slug:on:)`.
 ///
 /// Version history:
 ///   1.0 — Session 11: initial implementation
