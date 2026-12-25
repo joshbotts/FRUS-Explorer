@@ -5149,11 +5149,21 @@ struct SemanticMapDatesPicker: View {
     ///
     /// - Parameter seriesDates: The first day a picker offers, and the last.
     private func pickers(over seriesDates: ClosedRange<Date>) -> some View {
-        Group {
-            picker(String(localized: "semanticMap.dates.from", defaultValue: "From"), day: firstDay, over: seriesDates,
-                   identifier: Self.firstIdentifier)
-            picker(String(localized: "semanticMap.dates.to", defaultValue: "To"), day: lastDay, over: seriesDates,
-                   identifier: Self.lastIdentifier)
+        let first = picker(String(localized: "semanticMap.dates.from", defaultValue: "From"), day: firstDay, over: seriesDates,
+                           identifier: Self.firstIdentifier)
+        let last = picker(String(localized: "semanticMap.dates.to", defaultValue: "To"), day: lastDay, over: seriesDates,
+                          identifier: Self.lastIdentifier)
+        return Group {
+            #if os(macOS)
+            // The Mac draws a day right beside its name, so the two days are put on one edge.
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 8, verticalSpacing: 10) {
+                GridRow { first }
+                GridRow { last }
+            }
+            #else
+            first
+            last
+            #endif
         }
         .datePickerStyle(.compact)
         .environment(\.timeZone, Self.utc.timeZone)
@@ -5161,10 +5171,17 @@ struct SemanticMapDatesPicker: View {
     }
 
     /// One picker: its name beside its day, or, at the accessibility text sizes, over it. Beside it there, a day left so
-    /// little room on an iPhone 17 that *From* broke into three lines and *To* into two.
+    /// little room on an iPhone 17 that *From* broke into three lines and *To* into two. On the Mac, the two cells of a row.
     @ViewBuilder
     private func picker(_ name: String, day: Binding<Date>, over seriesDates: ClosedRange<Date>,
                         identifier: String) -> some View {
+        #if os(macOS)
+        Text(verbatim: name).accessibilityHidden(true)
+        DatePicker(name, selection: day, in: seriesDates, displayedComponents: .date)
+            .labelsHidden()
+            .accessibilityLabel(Text(verbatim: name))
+            .accessibilityIdentifier(identifier)
+        #else
         if textSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 4) {
                 // The picker says its own name to VoiceOver.
@@ -5177,6 +5194,7 @@ struct SemanticMapDatesPicker: View {
             DatePicker(name, selection: day, in: seriesDates, displayedComponents: .date)
                 .accessibilityIdentifier(identifier)
         }
+        #endif
     }
 
     /// The first day's picker: a day past the last takes the last along.
