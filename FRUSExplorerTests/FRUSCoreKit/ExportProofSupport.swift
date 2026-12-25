@@ -814,6 +814,8 @@ struct ExportProofSituations {
     let situations: [Situation]
     /// A scope of whole volumes, as *By Subseries* makes it, which has no sentence of its own (row L126).
     let volumes: Situation
+    /// A range of dates, as *Dates* makes it: the thirteen days of the Cuban missile crisis (row L179).
+    let range: Situation
 
     /// The situations, from the bundled files.
     init() throws {
@@ -887,6 +889,16 @@ struct ExportProofSituations {
             description: "The map scoped By Subseries to 1961-63: all \(subseriesMask.volumeCount) of its volumes, whether or not the device has indexed them.",
             scopeLabel: "1961-63", mask: subseriesMask, scopeDescription: nil,
             plateScope: .volumes(name: "1961-63", volumeCount: subseriesMask.volumeCount), framesTheMap: false)
+        let crisis = SemanticMapDateRange(SeriesMapArtifacts.day(year: 1962, month: 10, day: 16),
+                                          SeriesMapArtifacts.day(year: 1962, month: 10, day: 28))
+        let crisisMask = SemanticMapColouring.scopeMask(range: crisis, dates: maps.dates, map: map.map, index: map.index,
+                                                        eraForVolume: { _ in nil })
+        range = Situation(
+            title: "A range of dates",
+            description: "The map scoped by Dates to the thirteen days of the Cuban missile crisis, October 16 to 28, 1962.",
+            scopeLabel: crisis.name(locale: ExportProof.locale), mask: crisisMask,
+            scopeDescription: SemanticMapColouring.scopeSummary(range: crisis, mask: crisisMask, locale: ExportProof.locale),
+            plateScope: .range(crisis), framesTheMap: false)
     }
 
     /// The bundled files the map family's proofs read, with their stamps.

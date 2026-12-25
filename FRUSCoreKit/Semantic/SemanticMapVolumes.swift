@@ -46,12 +46,13 @@ public enum SemanticMapVolumes {
         coverageYear(of: entry).map { CoverageEra.bucket(year: $0) }
     }
 
-    /// The middle year a volume covers, for the slice's vertical axis.
+    /// The middle year a volume covers: what its era is banded by, and the height of a slice's documents where their own
+    /// dates can't be read.
     ///
-    /// The VOLUME's, not the document's: the manifest gives the years of all 553 volumes, where a
-    /// per-document date exists only for volumes a device has indexed. A y-axis that meant one thing
-    /// for some rows and another for the rest would be worse than a coarse one that means the same
-    /// everywhere — and the slice's caveat says which it is.
+    /// Until row L179 every slice stood its documents at it, for a reason that had lapsed: a document's date was only known
+    /// on a device that had indexed its volume. The series maps' files carry every document's days (``SeriesDates``). A build
+    /// whose files don't belong together refuses them, and its slice stands every document at its volume's middle year, so
+    /// that the axis means one thing for all of them; the slice's caveat says which it is.
     ///
     /// - Parameter entry: The volume's manifest entry.
     /// - Returns: The year, or `nil` when nothing gives the volume one.

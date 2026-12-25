@@ -1572,6 +1572,11 @@ struct SemanticMapSpikeView: View {
     @State private var showsDates = false
     /// Where *Dates* stands in that row, which its popover points at.
     @State private var datesButtonFrame = CGRect.zero
+    /// The scope control's width, and the height of the line under the row, as they stood when *Dates* opened in a popover:
+    /// they keep them until it closes (`holdsStill`).
+    @State private var scopeBarWidth = CGFloat.zero
+    /// The line's height, or 0 with no line.
+    @State private var scopeLineHeight = CGFloat.zero
     /// A request that names dates, waiting for the series' dates to be read before it is applied (row L179).
     @State private var continuationAwaitingDates: SemanticMapRequest?
     /// What that set came to when it was read, which the caption and the exports say; `nil` while a search reads it.
@@ -2380,8 +2385,11 @@ struct SemanticMapSpikeView: View {
     private var provenanceCaveat: some View {
         Group {
             if let names = sliceNames {
-                Text(verbatim: SemanticMapSlice.caveat(from: names.from, to: names.to,
-                                                       height: model.sliceScale?.height ?? .volumeYears))
+                // On an iPhone the axis card covers the strip and its label, so this line says what it holds (row L179).
+                Text(verbatim: [SemanticMapSlice.caveat(from: names.from, to: names.to,
+                                                        height: model.sliceScale?.height ?? .volumeYears),
+                                isCompactWidth ? model.sliceScale.flatMap { SemanticMapExport.sliceStrip($0) } : nil]
+                    .compactMap { $0 }.joined(separator: " "))
             } else {
                 Text(verbatim: SemanticMapExport.mapPosition)
             }
@@ -2639,29 +2647,31 @@ struct SemanticMapSpikeView: View {
                 .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottom)
                 // The strip's own label, only when something is in it: under the documents' own dates what it holds, in the
                 // words Timeline uses for what it leaves out, and in the ticks' color, since a date before 1860 is not
-                // missing (row L179).
+                // missing (row L179). It stands over the strip at the far edge: the axis card covers the near one, and the
+                // poles' names run along the foot.
                 let gutterAt = SemanticMapLabelLayout.project(
                     SIMD2<Float>(-extent, SemanticMapModel.sliceGutterY * extent),
                     camera: model.camera, size: proxy.size)
-                if gutterAt.y > 8, gutterAt.y < proxy.size.height - 8 {
-                    if let holds = SemanticMapSlice.stripContents(scale) {
+                if let holds = SemanticMapSlice.stripContents(scale) {
+                    let above = gutterAt.y - 14
+                    if above > 8, above < proxy.size.height - 8 {
                         Text(verbatim: holds)
                             .font(.caption2)
                             .foregroundStyle(.white.opacity(0.7))
                             .shadow(color: .black.opacity(0.9), radius: 2)
                             .fixedSize()
-                            .padding(.leading, 8)
-                            .frame(width: proxy.size.width, alignment: .leading)
-                            .position(x: proxy.size.width / 2, y: gutterAt.y)
-                    } else if scale.undatedCount > 0 {
-                        Text(String(format: String(
-                            localized: "semanticMap.slice.gutter %lld",
-                            defaultValue: "undated (%lld)"), Int64(scale.undatedCount)))
-                            .font(.caption2)
-                            .foregroundStyle(.orange.opacity(0.9))
-                            .shadow(color: .black.opacity(0.9), radius: 2)
-                            .position(x: 44, y: gutterAt.y)
+                            .padding(.trailing, 12)
+                            .frame(width: proxy.size.width, alignment: .trailing)
+                            .position(x: proxy.size.width / 2, y: above)
                     }
+                } else if scale.undatedCount > 0, gutterAt.y > 8, gutterAt.y < proxy.size.height - 8 {
+                    Text(String(format: String(
+                        localized: "semanticMap.slice.gutter %lld",
+                        defaultValue: "undated (%lld)"), Int64(scale.undatedCount)))
+                        .font(.caption2)
+                        .foregroundStyle(.orange.opacity(0.9))
+                        .shadow(color: .black.opacity(0.9), radius: 2)
+                        .position(x: 44, y: gutterAt.y)
                 }
             }
             .allowsHitTesting(false)
@@ -3620,17 +3630,20 @@ struct SemanticMapSpikeView: View {
             // L77: the reader's own sets, *Your Research*, beside *Administration*. Three layouts, widest first: one row;
             // the bar above the two menus; and, at the largest text sizes, each on a row of its own. L179: *Dates* joins
             // them without a row of its own in any of the three.
+            let bar = scopeBar(scopable)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { if !showsDates { scopeBarWidth = $0 } }
+                .frame(width: holdsStill ? scopeBarWidth : nil, alignment: .leading)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
-                    scopeBar(scopable); administrationMenu(scopable); readerSetsMenu; datesButton()
+                    bar; administrationMenu(scopable); readerSetsMenu; datesButton()
                     Spacer(minLength: 0)
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    scopeBar(scopable)
+                    bar
                     HStack(spacing: 8) { administrationMenu(scopable); readerSetsMenu; datesButton() }
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) { scopeBar(scopable); datesButton(showsName: false) }
+                    HStack(spacing: 8) { bar; datesButton(showsName: false) }
                     administrationMenu(scopable); readerSetsMenu
                 }
             }
@@ -3638,40 +3651,63 @@ struct SemanticMapSpikeView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .coordinateSpace(.named(Self.scopeRowSpace))
             // From the row, and not from the button (`showsDates`).
-            .popover(isPresented: $showsDates, attachmentAnchor: .rect(.rect(datesButtonFrame)), arrowEdge: .top) {
+            .popover(isPresented: $showsDates, attachmentAnchor: .rect(.rect(datesButtonFrame)),
+                     arrowEdge: Self.datesArrowEdge) {
                 SemanticMapDatesPicker(range: scopeDateRange, line: dateRangeScopeSentence,
                                        leavesSomeOut: (model.scope?.leftOutDocumentCount ?? 0) > 0,
                                        isSheet: isCompactWidth,
                                        choose: { applyDates($0) }, clear: { applyScope(nil, label: nil) })
             }
-            if scopeRecord != nil {
-                readerSetCaption
-            } else if model.isReadingTermDates {
-                readingDatesLine
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else if let sentence = termScopeSentence ?? dateRangeScopeSentence {
-                // L97: a president's term, which names the documents dated in it and never whole volumes; and L179: a range
-                // of dates, which does the same.
-                Text(verbatim: sentence)
-                    .font(.caption2)
-                    .foregroundStyle((model.scope?.documentCount ?? 0) == 0 ? FRUSTheme.warningText : Color.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier(Self.scopeCaptionIdentifier)
-            } else if let scope = model.scope {
-                // The denominator, always. A reader looking at a scoped map is looking at a subset
-                // whose size they cannot see — most of the screen is still the corpus — and "12
-                // volumes" alone would let a scope that resolved to almost nothing look the same as
-                // one that resolved to a subseries.
-                Text(verbatim: Self.scopeSummary(documents: scope.documentCount,
-                                                 volumes: scope.volumeCount,
-                                                 ofVolumes: scopable.count))
-                    .font(.caption2)
-                    .foregroundStyle(scope.documentCount == 0 ? FRUSTheme.warningText : Color.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier(Self.scopeCaptionIdentifier)
-            } else if model.hasUnappliedScope {
-                notAppliedCaption
+            if showsScopeLine, !holdsStill || scopeLineHeight > 0 {
+                scopeLine(scopable)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !showsDates { scopeLineHeight = $0 } }
+                    .frame(height: holdsStill ? scopeLineHeight : nil, alignment: .top)
+                    .clipped()
             }
+        }
+    }
+
+    /// Whether the row and the line under it hold still (row L179): while *Dates* is open in a popover, where a range's
+    /// longer name would move the button sideways and its line would lift the row, and the panel would slide out from under
+    /// the calendar a reader is choosing in. The panel says what the range holds meanwhile, and the controls take the
+    /// range's name and line as it closes. An iPhone's sheet covers them.
+    private var holdsStill: Bool { showsDates && !isCompactWidth }
+
+    /// Whether a line under the row says what the scope holds.
+    private var showsScopeLine: Bool {
+        scopeRecord != nil || model.isReadingTermDates || model.scope != nil || model.hasUnappliedScope
+    }
+
+    /// The line under the row, for each kind of scope.
+    @ViewBuilder
+    private func scopeLine(_ scopable: Set<String>) -> some View {
+        if scopeRecord != nil {
+            readerSetCaption
+        } else if model.isReadingTermDates {
+            readingDatesLine
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else if let sentence = termScopeSentence ?? dateRangeScopeSentence {
+            // L97: a president's term, which names the documents dated in it and never whole volumes; and L179: a range
+            // of dates, which does the same.
+            Text(verbatim: sentence)
+                .font(.caption2)
+                .foregroundStyle((model.scope?.documentCount ?? 0) == 0 ? FRUSTheme.warningText : Color.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier(Self.scopeCaptionIdentifier)
+        } else if let scope = model.scope {
+            // The denominator, always. A reader looking at a scoped map is looking at a subset
+            // whose size they cannot see — most of the screen is still the corpus — and "12
+            // volumes" alone would let a scope that resolved to almost nothing look the same as
+            // one that resolved to a subseries.
+            Text(verbatim: Self.scopeSummary(documents: scope.documentCount,
+                                             volumes: scope.volumeCount,
+                                             ofVolumes: scopable.count))
+                .font(.caption2)
+                .foregroundStyle(scope.documentCount == 0 ? FRUSTheme.warningText : Color.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier(Self.scopeCaptionIdentifier)
+        } else if model.hasUnappliedScope {
+            notAppliedCaption
         }
     }
 
@@ -3800,6 +3836,7 @@ struct SemanticMapSpikeView: View {
     private func datesButton(showsName: Bool = true) -> some View {
         let label = Label(String(localized: "semanticMap.scope.dates", defaultValue: "Dates"), systemImage: "calendar")
         return Button {
+            if !showsScopeLine { scopeLineHeight = 0 }
             showsDates = true
         } label: {
             if showsName {
@@ -3817,6 +3854,16 @@ struct SemanticMapSpikeView: View {
 
     /// *Dates*' identifier, which the UI tests find it by.
     static let datesButtonIdentifier = "semanticMap.scope.dates"
+    /// The side of the button *Dates* opens on: over it, since the controls stand at the window's foot. An iPad's system
+    /// picks the side with room. Asked for the top, as the Mac is, it hung the panel under the button, 180 points high, with
+    /// *From* scrolled out of it.
+    private static var datesArrowEdge: Edge? {
+        #if os(macOS)
+        return .top
+        #else
+        return nil
+        #endif
+    }
     /// The row of scope controls' coordinate space, in which *Dates* tells its popover where to point.
     nonisolated private static let scopeRowSpace = "semanticMap.scope.row"
 
@@ -4912,6 +4959,9 @@ extension SemanticMapSpikeView {
 /// the other takes the other along. On the Mac a picker bounded by its partner's day draws a day clamped to the partner's old
 /// one when both move in one update (L73, `MacDatePickerScanTests`), and nothing writes that day back.
 ///
+/// **It is one size from the moment it opens**, with room for the longest line and *Clear Dates* dimmed until there is a range,
+/// because a popover that changes its size closes the calendar over it (`roomForWords`).
+///
 /// **The days are the corpus's own**, counted from January 1, 1970, and the pickers are drawn in UTC on the Gregorian calendar
 /// the counts are made on, so the day picked is the day applied wherever the reader is, and is the day the line names.
 ///
@@ -4933,6 +4983,8 @@ struct SemanticMapDatesPicker: View {
     let clear: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    /// The reader's text size: at the largest, a picker's name stands over its day.
+    @Environment(\.dynamicTypeSize) private var textSize
     /// The series' first day and its last, once its dates are read.
     @State private var seriesDays: ClosedRange<Int32>?
     /// Whether the dates were refused, as a build whose files don't belong together refuses them.
@@ -4999,19 +5051,22 @@ struct SemanticMapDatesPicker: View {
             }
             if let seriesDays {
                 pickers(over: Self.date(seriesDays.lowerBound)...Self.date(seriesDays.upperBound))
-                Text(verbatim: Self.words(line: line, leavesSomeOut: leavesSomeOut))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if range != nil {
-                    Button(String(localized: "semanticMap.dates.clear", defaultValue: "Clear Dates")) {
-                        show(Self.opening(over: seriesDays))
-                        clear()
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .accessibilityIdentifier(Self.clearIdentifier)
+                Button(String(localized: "semanticMap.dates.clear", defaultValue: "Clear Dates")) {
+                    show(Self.opening(over: seriesDays))
+                    clear()
                 }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(range == nil)
+                .accessibilityIdentifier(Self.clearIdentifier)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                ZStack(alignment: .topLeading) {
+                    ForEach(Self.roomForWords, id: \.self) { Text(verbatim: $0).hidden() }
+                    Text(verbatim: Self.words(line: line, leavesSomeOut: leavesSomeOut))
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             } else if isUnreadable {
                 Text(SemanticMapCopy.unreadable)
                     .font(.footnote)
@@ -5044,6 +5099,20 @@ struct SemanticMapDatesPicker: View {
         }
     }
 
+    /// The longest things that can stand under the pickers, which are given room for them from the start, so that the panel
+    /// is one size whatever is chosen: **an iPad closes the calendar over a popover whose size changes** (iPadOS 27.2,
+    /// measured in a test app: moving the popover doesn't). The wheels of the month and the year each set a day as they stop,
+    /// so without this the calendar closed at the month, before a reader reached the year.
+    private static let roomForWords: [String] = {
+        var mask = SemanticMapColouring.ScopeMask(flags: [], documentCount: 888_888, volumeCount: 888, regionEraCounts: [:],
+                                                  unplacedDocumentCount: 0, documentsByVolume: [:])
+        mask.leftOutDocumentCount = 88_888
+        let longest = SemanticMapDateRange(SeriesMapArtifacts.day(year: 1888, month: 9, day: 28),
+                                           SeriesMapArtifacts.day(year: 1988, month: 9, day: 28))
+        return [words(line: nil, leavesSomeOut: false),
+                words(line: SemanticMapColouring.scopeSummary(range: longest, mask: mask), leavesSomeOut: true)]
+    }()
+
     /// What stands under the pickers: before a choice, what the days will do; after it, the range's own line. Either ends on
     /// why a short range leaves so many out, where it does. Of the 8,468 editorial notes on the map, 8,226 carry the dates
     /// of their whole volume, and they are all but a handful of what a week leaves out: October 16 to 28, 1962, holds 304
@@ -5070,16 +5139,33 @@ struct SemanticMapDatesPicker: View {
     /// - Parameter seriesDates: The first day a picker offers, and the last.
     private func pickers(over seriesDates: ClosedRange<Date>) -> some View {
         Group {
-            DatePicker(String(localized: "semanticMap.dates.from", defaultValue: "From"), selection: firstDay,
-                       in: seriesDates, displayedComponents: .date)
-                .accessibilityIdentifier(Self.firstIdentifier)
-            DatePicker(String(localized: "semanticMap.dates.to", defaultValue: "To"), selection: lastDay,
-                       in: seriesDates, displayedComponents: .date)
-                .accessibilityIdentifier(Self.lastIdentifier)
+            picker(String(localized: "semanticMap.dates.from", defaultValue: "From"), day: firstDay, over: seriesDates,
+                   identifier: Self.firstIdentifier)
+            picker(String(localized: "semanticMap.dates.to", defaultValue: "To"), day: lastDay, over: seriesDates,
+                   identifier: Self.lastIdentifier)
         }
         .datePickerStyle(.compact)
         .environment(\.timeZone, Self.utc.timeZone)
         .environment(\.calendar, Self.utc)
+    }
+
+    /// One picker: its name beside its day, or, at the accessibility text sizes, over it. Beside it there, a day left so
+    /// little room on an iPhone 17 that *From* broke into three lines and *To* into two.
+    @ViewBuilder
+    private func picker(_ name: String, day: Binding<Date>, over seriesDates: ClosedRange<Date>,
+                        identifier: String) -> some View {
+        if textSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 4) {
+                // The picker says its own name to VoiceOver.
+                Text(verbatim: name).accessibilityHidden(true)
+                DatePicker(name, selection: day, in: seriesDates, displayedComponents: .date)
+                    .labelsHidden()
+                    .accessibilityIdentifier(identifier)
+            }
+        } else {
+            DatePicker(name, selection: day, in: seriesDates, displayedComponents: .date)
+                .accessibilityIdentifier(identifier)
+        }
     }
 
     /// The first day's picker: a day past the last takes the last along.

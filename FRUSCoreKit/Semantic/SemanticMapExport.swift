@@ -398,7 +398,7 @@ public enum SemanticMapExport {
             return [
                 String(format: String(
                     localized: "semanticMap.export.caveat.slice.dates %@ %@ %@ %@",
-                    defaultValue: "Slice: in place of the map, this figure lays the documents out between two volumes. Left to right is how far each document leans in meaning from %1$@ toward %2$@. Up and down is its date, from %3$@ to %4$@, with later dates higher. A document dated to a span sits at the middle of its span."),
+                    defaultValue: "Slice: in place of the map, this figure lays the documents out between two volumes. Left to right is how far each document leans in meaning from %1$@ toward %2$@. Up and down is the date its editors gave it, from %3$@ to %4$@, with later dates higher. A document dated to a span sits at the middle of its span."),
                     closed(negative), positive, SeriesMapsExport.openingDayName(days.lowerBound, locale: locale),
                     // The sentence's own comma follows it.
                     SeriesMapsExport.dayName(days.upperBound, locale: locale)),
@@ -790,9 +790,10 @@ public enum SemanticMapExport {
                 localized: "semanticMap.export.caveat.lens %@",
                 defaultValue: "Color lens in effect when this export was taken: %1$@. The lens changes only what the points are colored by, never where they sit."),
                 lens.displayName(for: place)),
-            // The owner's wording (row 1.1's copy pass, answer 385).
+            // The owner's wording (row 1.1's copy pass, answer 385), which said "no titles or dates" until row L179: a slice is
+            // laid out by the documents' dates, and a scope can be a range of them, from the app's other files.
             String(localized: "semanticMap.export.caveat.identity",
-                   defaultValue: "The map’s data holds each document’s position and region, but no titles or dates. So an export from it can name regions and counts, but not a document."),
+                   defaultValue: "The map’s data holds each document’s position and region, but no titles. So an export from it can name regions and counts, but not a document."),
         ]
         // The lens's OWN caveat, which until now reached only the on-screen legend. A lens carries
         // a caption exactly when its colouring would otherwise overstate the evidence — the

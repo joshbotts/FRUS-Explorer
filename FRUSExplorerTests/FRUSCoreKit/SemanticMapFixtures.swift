@@ -106,10 +106,13 @@ enum SemanticMapFixture {
     ///
     /// - Parameters:
     ///   - loaded: The bundled map and vectors.
+    ///   - low: The low pole, by default the first volume.
+    ///   - high: The high pole, by default the last volume.
     ///   - dates: Each row's days.
     /// - Returns: The layout.
-    static func slice(_ loaded: Loaded, dates: SeriesDates) throws -> SemanticMapSlice.Layout {
-        SemanticMapSlice.layout(along: try axis(loaded, from: nil, to: nil), map: loaded.map, corpus: loaded.corpus,
+    static func slice(_ loaded: Loaded, from low: String? = nil, to high: String? = nil,
+                      dates: SeriesDates) throws -> SemanticMapSlice.Layout {
+        SemanticMapSlice.layout(along: try axis(loaded, from: low, to: high), map: loaded.map, corpus: loaded.corpus,
                                 dates: dates)
     }
 

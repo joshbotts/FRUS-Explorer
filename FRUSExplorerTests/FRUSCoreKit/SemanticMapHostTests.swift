@@ -430,12 +430,12 @@ struct SemanticMapHostTests {
         #expect(zoomed.hasSuffix(across + height))
         #expect(statement(byDate).extraCaveats.first
                 == "Slice: in place of the map, this figure lays the documents out between two volumes. " + across
-                + "Up and down is its date, from January 1, 1860, to November 20, 1991, with later dates higher. A document dated "
-                + "to a span sits at the middle of its span." + strip + " The map’s region names are left out, because a "
+                + "Up and down is the date its editors gave it, from January 1, 1860, to November 20, 1991, with later dates higher. "
+                + "A document dated to a span sits at the middle of its span." + strip + " The map’s region names are left out, because a "
                 + "region’s place is on the map and not on the slice.")
         // A reader's region that writes no comma before a year puts none after it.
         #expect(SemanticMapExport.sliceCaveat(from: from, to: to, scale: byDate, locale: Locale(identifier: "en_GB"))
-            .contains("Up and down is its date, from 1 January 1860 to 20 November 1991, with later dates higher."))
+            .contains("Up and down is the date its editors gave it, from 1 January 1860 to 20 November 1991, with later dates higher."))
         for scale in [byVolume, nil] {
             let plate = try #require(statement(scale).plate?.paragraphs.first)
             #expect(plate.contains("Up and down is the middle year its volume covers") && !plate.contains("strip"))
