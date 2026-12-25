@@ -445,6 +445,8 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
         XCTAssertTrue(brazil.waitForExistence(timeout: 10), "The volume's open Tags hold no Brazil.")
         liftAboveTheBanner(brazil)
         brazil.tap()
+        XCTAssertTrue(brazil.waitForNonExistence(timeout: 10), "A tap on Brazil stayed on the volume's page.")
+        scrollUpToTheTags()
         requireVolumes(7, after: "A tap on Brazil")
         XCTAssertTrue(app.buttons["Remove Brazil filter"].firstMatch.exists, "No chip names the tag that narrows the list.")
         keepScreenshot(named: "1961–63, narrowed by Brazil")
@@ -468,6 +470,15 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
         app.buttons["Clear All"].firstMatch.tap()
         requireVolumes(27, after: "Clear All")
         XCTAssertFalse(app.buttons["Clear All"].exists, "Clear All stands with no tag to clear.")
+    }
+
+    /// Scrolls the subseries's page back up to its *Filter by Tag* row. A phone keeps the list under a volume opened from it
+    /// where it stood, so a tag tapped on that volume's page narrows the list there, with the row and the heading above the
+    /// top of the screen: the seeded volume is the sixth of 27, two swipes down.
+    private func scrollUpToTheTags() {
+        let add = app.buttons["Add Tag Filter"].firstMatch
+        for _ in 0..<8 where !(add.exists && add.isHittable) { app.swipeDown() }
+        XCTAssertTrue(add.exists && add.isHittable, "The subseries's page has no Add Tag Filter at its top.")
     }
 
     /// Requires the subseries's page to list `count` volumes, by the heading over them.

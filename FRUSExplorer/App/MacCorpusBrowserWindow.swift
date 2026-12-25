@@ -1548,7 +1548,8 @@ private struct CorpusVolumeNotDownloadedView: View {
     var body: some View {
         // Centered where it has the room. Under an open block in a short window it hasn't: it ran up over the block above, and
         // its button out below the window (540 by 492 with Top subjects open, 2026-12-25). There it is drawn closer and
-        // without its symbol, so that the button shows, and scrolls where even that is too tall (L180).
+        // without its symbol, in the height the page keeps for it (`downloadOfferHeight`), so that the button shows. Under
+        // open Editors’ Annotations and another block at that size, or with more to say, it scrolls (L180).
         ViewThatFits(in: .vertical) {
             offer(spacing: 16, withSymbol: true)
                 .padding()
@@ -1733,6 +1734,16 @@ private struct CorpusVolumeDetailView: View {
     /// shortens only where the column cannot give the list this much, at the window's least height.
     static let structureFloor: CGFloat = 60
 
+    /// The height of the offer of the volume's download, drawn close: its two lines, its size and its button, with the
+    /// space around them (`CorpusVolumeNotDownloadedView`).
+    @ScaledMetric(relativeTo: .callout) private var downloadOfferHeight: CGFloat = 126
+
+    /// What an open Tags or Top subjects leaves the phase content: the contents' first rows, or, while the volume isn't on
+    /// the Mac, the whole offer of its download, whose button is what a reader came to that page for (L180).
+    private var contentsFloor: CGFloat {
+        if case .notDownloaded = phase { downloadOfferHeight } else { Self.structureFloor }
+    }
+
     /// The most the open Tags and Top subjects may each take of the column (``VolumeColumnRoom``), under their own caps.
     ///
     /// - Parameters:
@@ -1746,7 +1757,7 @@ private struct CorpusVolumeDetailView: View {
             room: columnHeight - titleHeight - blockTitleHeight * CGFloat(blocks) - (subjectsAreOpen ? captionHeight : 0),
             openChips: (openTags ? 1 : 0) + (subjectsAreOpen ? 1 : 0),
             annotationsFloor: annotations && annotationsAreOpen ? leastAnnotationsHeight : nil,
-            contentsFloor: Self.structureFloor,
+            contentsFloor: contentsFloor,
             least: leastChipsHeight)
     }
 

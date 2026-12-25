@@ -244,10 +244,12 @@ struct VolumeColumnRoomTests {
     /// passes: each block's title row, the caption under open subjects, and the two floors.
     private let least: CGFloat = 440 - 53, row: CGFloat = 41, caption: CGFloat = 58
     private let annotations: CGFloat = 64, contents: CGFloat = 60, line: CGFloat = 40
+    /// The floor in the contents' place while the volume isn't on the Mac: the offer of its download, button and all.
+    private let offer: CGFloat = 126
 
-    private func cap(room: CGFloat, chips: Int, annotationsOpen: Bool = false) -> CGFloat {
+    private func cap(room: CGFloat, chips: Int, annotationsOpen: Bool = false, over floor: CGFloat? = nil) -> CGFloat {
         VolumeColumnRoom.chipsCap(room: room, openChips: chips, annotationsFloor: annotationsOpen ? annotations : nil,
-                                  contentsFloor: contents, least: line)
+                                  contentsFloor: floor ?? contents, least: line)
     }
 
     @Test("One open block takes no more than the contents do, and two or three no more than an equal share")
@@ -272,6 +274,18 @@ struct VolumeColumnRoomTests {
                 }
             }
         }
+    }
+
+    @Test("At the least height the offer of a volume's download fits whole under Tags, Top subjects, or both")
+    func theDownloadOffer() {
+        for (tags, subjects) in [(true, false), (false, true), (true, true)] {
+            let room = least - 3 * row - (subjects ? caption : 0)
+            let chips = (tags ? 1 : 0) + (subjects ? 1 : 0)
+            let left = room - cap(room: room, chips: chips, over: offer) * CGFloat(chips)
+            #expect(left >= offer, "tags \(tags), subjects \(subjects): \(left) left for the offer's \(offer)")
+        }
+        let underSubjects = least - 3 * row - caption
+        #expect(underSubjects - cap(room: underSubjects, chips: 1) < offer, "the contents' own floor is too low for it")
     }
 
     @Test("A column too short for them all still gives each open block a heading and a line of chips")
