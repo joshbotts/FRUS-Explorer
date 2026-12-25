@@ -1233,7 +1233,8 @@ gave the mark: 218 pt on the iPhone 17, as before. Measured on the iPhone 17, iO
 on the iPhone, with the screen's chart given no action, as on `v2`, both tap tests fail (no bar button). **Since R14 a fourth
 test, `testEveryBarHasItsCount`, reads each bar's count from the screen's picture** (answer 904). The chart hides its marks from
 VoiceOver, since the buttons speak for them. A mark hidden after its count was put beside it took the count off the screen once
-something had read the page's accessibility tree, as any UI test does, under iOS 27 in an app built with 27.3's SDK. No query
+something had read the page's accessibility tree, as any UI test does, under iOS 27, whichever SDK the app says it was built
+with, and in 1.1 as in 1867. No query
 can see that, because a count is part of no element, and a drawing made in a unit test has its counts. The fixture's first document
 has 12 references and the others 10, or every bar would reach the plot's end and leave its count no room. On the chart as it
 was, the test finds 0 of 15 counts on an iPad Pro 13-inch (M5) under 27.2 and 0 of 10 on an iPhone 17 under 27.0, whose screen

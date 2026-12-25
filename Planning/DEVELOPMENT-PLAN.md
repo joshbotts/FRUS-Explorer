@@ -10352,3 +10352,27 @@ Row R14 of the plan of record from 2026-12-12, on `claude/r14-dates-gray-and-not
 **Found.** **A picture shows what a test doesn't ask.** The introduction's test would have passed with any of the five faults above. So a mend of a screen's layout is looked at on the smallest screen and the largest, at each size it changes, before its page goes to the owner. And **a rule the app has already is worth looking for first:** Search's strip of *Meaning* had folded at these same sizes since 1.1, with the same ⓘ and the same sheet, and an iPhone SE had been its reason too.
 
 **Records.** The plan: this part's record, decisions 1521 to 1528, L179's Merged line, and the lines on when 1.1.1 goes. The UI tests' runbook and index. EditableContent: one block's words and 37 ranges. Both manuals, one sentence each, and one more in the iPhone and iPad's. The release plan's step A12. No note to the web edition, since no shared code changed.
+
+## Session 2026-12-25 — R14, its fourth part: the counts in *Most-Referenced Documents* (the owner's answer 904)
+
+Row R14 of the plan of record from 2026-12-12, on `claude/r14-counts-at-the-bars-ends`, from `v2` at `e2c1ebf8` (#2344), in its own session and worktree. App code and tests. No shared code, no index version, no stored property, no CloudKit change.
+
+**Why.** T4, taking the new pictures, saw that *Most-Referenced Documents* in Cross-Reference Analytics had no number at the end of any bar on a 13-inch iPad, where 1.1's picture has them. The owner asked for them back before 1867 is archived.
+
+**What it did:**
+- **The bar is hidden from VoiceOver before its count is put beside it,** where it had been hidden after. Two lines of the chart changed places.
+- **Three tests:** one reads the counts from the screen's picture, one reads every chart's source for the same order, and one draws the chart's two forms.
+- **The rail's map test** touches its menu's item again when the touch was lost.
+
+**What went wrong on the way:**
+- **It had most likely been found before, and closed.** T3 saw the same chart without its counts on the Mac, under macOS 27.2.1, on December 12. L137 closed that issue (#2246) as the system's, since macOS 27.3 drew them. R14 came upon it only once its own landing set was running, by asking how 1.1's picture had been taken. A search of the closed issues for the chart's name would have found it at the start.
+- **The first explanation fitted everything known, and was wrong.** The chart named no alignment for its counts, and the three charts that did had kept theirs. T4 then found a fourth that names none and draws them all.
+- **Five test apps drew every count.** A copy of the chart, the chart's own source, the same with the app's gray, the same evaluated over and over, and the same compiled as the app is. All were launched by hand. What they lacked was a runner reading the page. Turning accessibility on inside the app wasn't enough: the flags were set, nothing asked, and nothing changed.
+- **A fixture can have no room for the fault.** In the one UI suite that opens this chart every bar filled the plot. So there was no space past a bar's end to look at, and the app's own pictures from it settled nothing until the fixture had a longer bar.
+- **The new test's second check** first tripped on Browse's words behind the page, on both iPads.
+
+**How it was checked.** The test was seen to fail on the chart as it was, on an iPad under 27.2 and an iPhone under 27.0, before the mend went back in. With it, every count stands on both and on an iPad under 26.5, and the Mac is drawn as it was, to the pixel. 1.1's own build was asked too, and loses its counts the same way. In the landing set `swift test` ran 6,668 tests and the unit target 10,607, 17 of them skipped as before, and none failed.
+
+**Found.** **What a UI test sees can differ from what a plain launch draws, and the fault is the app's all the same,** since VoiceOver reads the tree the runner reads. It took someone looking at a picture to find this one. The unit tests draw and the UI tests ask, and none of either had looked for a number at a bar's end. And **the order of two modifiers can carry a meaning that neither the compiler nor a reader of the code would question.** A scan is cheap where that is so.
+
+**Records.** The plan: this part's record, decisions 1529 to 1533, and #2344's Merged line. The UI tests' index and runbook. No note to the web edition, since no shared code changed.
