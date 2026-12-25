@@ -555,6 +555,7 @@ extension UITestVolumeSeeder {
 ///   1.1 — #1379 review round 1: the counts of suites that seed the browse fixture (seven) and
 ///          launch with the Downloaded filter (four) corrected, and the label shapes named as
 ///          pinned
+///   1.2 — 2026-12-25 (R14, answer 904): two more rows, so that one bar of the ranking is the longest
 extension UITestVolumeSeeder {
 
     /// The launch-environment key a UI test sets, to `1`, to request the matrix rows.
@@ -592,7 +593,8 @@ extension UITestVolumeSeeder {
         /// The citing volume.
         let sourceVolumeId: String
         /// The citing document — always ``crossReferenceMatrixSourcePrefix`` followed by the cited
-        /// volume's position and the citation's ordinal, so each is unique within its volume.
+        /// volume's position and the citation's ordinal, or by `first` for the two that make one bar the
+        /// longest, so each is unique within its volume.
         let sourceDocumentId: String
         /// The cited volume.
         let targetVolumeId: String
@@ -602,7 +604,11 @@ extension UITestVolumeSeeder {
 
     /// Every fixture citation. Each volume cites each other one once, twice or three times — the
     /// count varies with the pair, so the cells shade differently rather than reading as one flat
-    /// colour — for 420 rows in all.
+    /// colour — for 420 rows. Two more cite one document, for 422 in all.
+    ///
+    /// Without those two, the ranking's fifteen documents have ten references each, so every bar reaches the plot's end and
+    /// its count has no room past it (`CrossReferenceRankingChartTests.testEveryBarHasItsCount`). They go to the document that
+    /// already ranks first, from two volumes whose place in the matrix they leave as it was.
     static var crossReferenceMatrixRows: [CrossReferenceMatrixRow] {
         let ids = crossReferenceMatrixVolumeIds
         var rows: [CrossReferenceMatrixRow] = []
@@ -616,6 +622,11 @@ extension UITestVolumeSeeder {
                         targetDocumentId: "d\(1 + (i + k) % 3)"))
                 }
             }
+        }
+        for source in ["frus1945Berlinv01", "frus1952-54v02p1"] {
+            rows.append(CrossReferenceMatrixRow(
+                sourceVolumeId: source, sourceDocumentId: "\(crossReferenceMatrixSourcePrefix)first",
+                targetVolumeId: "frus1864p1", targetDocumentId: "d2"))
         }
         return rows
     }

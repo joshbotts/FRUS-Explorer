@@ -1172,7 +1172,7 @@ xcodebuild test \
 
 **`CrossReferenceMatrixScrollTests` (#1379) must run on BOTH an iPad and an iPhone, and one
 destination gives you only one idiom's cases.** It lives in `AnalyticsRotationTests.swift` and
-launches with `FRUS_UI_TEST_SEED_CROSSREF_MATRIX=1`, which writes 420 citations among fifteen real
+launches with `FRUS_UI_TEST_SEED_CROSSREF_MATRIX=1`, which writes 422 citations among fifteen real
 volumes into the index so the matrix is full with nothing downloaded (`UITestVolumeSeeder`); every
 later debug launch without the key deletes them again. It turns the device to portrait itself. The
 two page-scroll tests need an iPad whose portrait window shows the whole 565 pt grid — iPad Pro
@@ -1230,8 +1230,14 @@ on its *Volume Not Downloaded* page, which names the volume, as the list's row o
 button over its row across the plot (identifier `crossRefAnalytics.ranking.bar.<volume>/<document>`, which
 `RankingChartAxisTests` holds the suite's spelling to), so the first test still measures the row Swift Charts
 gave the mark: 218 pt on the iPhone 17, as before. Measured on the iPhone 17, iOS 27.0, and an iPad Pro 13-inch (M5), iOS 26.5: **3 tests, 3 passed** on each;
-on the iPhone, with the screen's chart given no action, as on `v2`, both tap tests fail (no bar button). Expect **3 tests,
-3 passed**.
+on the iPhone, with the screen's chart given no action, as on `v2`, both tap tests fail (no bar button). **Since R14 a fourth
+test, `testEveryBarHasItsCount`, reads each bar's count from the screen's picture** (answer 904). The chart hides its marks from
+VoiceOver, since the buttons speak for them. A mark hidden after its count was put beside it took the count off the screen once
+something had read the page's accessibility tree, as any UI test does, under iOS 27 in an app built with 27.3's SDK. No query
+can see that, because a count is part of no element, and a drawing made in a unit test has its counts. The fixture's first document
+has 12 references and the others 10, or every bar would reach the plot's end and leave its count no room. On the chart as it
+was, the test finds 0 of 15 counts on an iPad Pro 13-inch (M5) under 27.2 and 0 of 10 on an iPhone 17 under 27.0, whose screen
+holds ten of the bars. Under iPadOS 26.5 all 15 stay, so **a run on iOS 26 guards nothing**. Expect **4 tests, 4 passed**.
 
 **`CollectionProseRowRestTests` (#1360) must run on an iPad AND an iPhone; it lives in
 `CollectionEditorTitleTests.swift`.** It types a long paragraph into a collection note block (and into the
