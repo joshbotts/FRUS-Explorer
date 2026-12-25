@@ -462,7 +462,7 @@ The map sliced from frus1961-63v05 to frus1961-63v14, two of the device's volume
 
 > The figure covers all 314,616 documents FRUS Explorer counted in the series on October 15, 2026. Left to right is how far each document leans in meaning from FRUS, 1961–1963, vol. V, toward vol. XIV. That distance is approximate, so a small gap means little. Up and down is each document’s date, from 1860 to 1991, with later dates higher. A document dated to a span sits at the middle of its span. The strip at the bottom holds the 455 dated before 1860.
 
-¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `semanticMap.plate.slice.strip.early.many %@ %@` · `semanticMap.plate.slice.across %@ %@` · `semanticMap.plate.slice.approximate.dates` · `semanticMap.plate.slice.height.dates %@ %@` · `semanticMap.plate.slice.spans` · `semanticMap.plate.slice.strip %@`
+¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `semanticMap.plate.slice.across %@ %@` · `semanticMap.plate.slice.approximate.dates` · `semanticMap.plate.slice.height.dates %@ %@` · `semanticMap.plate.slice.spans` · `semanticMap.plate.slice.strip %@`
 
 > An AI model measured each document’s meaning, and FRUS Explorer placed the documents by it. The colors show the semantic map’s regions: similarity clusters that an AI model and a clustering algorithm measured.
 
@@ -515,7 +515,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
 | 10 | `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` |
-| 11 | `semanticMap.export.caveat.slice.dates %@ %@ %@ %@` · `semanticMap.plate.slice.strip.early.many %@ %@` · `semanticMap.plate.slice.across %@ %@` · `semanticMap.plate.slice.strip %@` · `semanticMap.export.caveat.slice.names` |
+| 11 | `semanticMap.export.caveat.slice.dates %@ %@ %@ %@` · `semanticMap.plate.slice.across %@ %@` · `semanticMap.plate.slice.strip %@` · `semanticMap.export.caveat.slice.names` |
 | 12 | `semanticMap.export.caveat.experimental` |
 | 13 | `semanticMap.export.caveat.unclustered.v2 %@ %@ %@` |
 | 14 | `semanticMap.export.caveat.method.layout %@ %@ %@ %@ %@` · `semanticMap.export.caveat.method.labels %@ %@ %@` |

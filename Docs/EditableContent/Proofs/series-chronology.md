@@ -79,7 +79,7 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 | 10 | `analytics.export.preamble.method` |
 | 11 | `seriesMaps.chronology.export.dating %@` |
 | 12 | `seriesMaps.export.corpus.counted %@ %@` |
-| 13 | `seriesMaps.chronology.summary.whole.many` · `semanticMap.plate.slice.strip.early.many %@ %@` · `seriesMaps.chronology.unplaced %@` · `seriesMaps.chronology.unplaced.span %@` |
+| 13 | `seriesMaps.chronology.summary.whole.many` · `seriesMaps.chronology.unplaced.early %@ %@` · `seriesMaps.chronology.unplaced %@` · `seriesMaps.chronology.unplaced.span %@` |
 | 14 | `seriesMaps.chronology.export.reading` |
 | 15 | `seriesMaps.export.lens %@` |
 | 16 | `seriesMaps.export.artifact.v2 %@` |
