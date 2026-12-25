@@ -365,18 +365,37 @@ public enum SemanticMapExport {
         }
     }
 
-    /// What a slice's strip holds, as a sentence for its figure and for VoiceOver: "The strip at the bottom holds 455 dated
-    /// before 1860." (row L179), or `nil` when it is empty.
+    /// What a slice's strip holds, as a sentence for its figure, for VoiceOver and for an iPhone's line: "The strip at the
+    /// bottom holds the 455 dated before 1860." (row L179), or `nil` when it is empty. The strip's label counts the same
+    /// documents (``SemanticMapSlice/stripContents(_:locale:)``).
     ///
     /// - Parameters:
     ///   - scale: The slice's scale.
     ///   - locale: The locale that groups the counts.
     /// - Returns: The sentence.
     public static func sliceStrip(_ scale: SemanticMapSlice.Scale, locale: Locale = .autoupdatingCurrent) -> String? {
-        SemanticMapSlice.stripContents(scale, locale: locale).map {
-            String(format: String(localized: "semanticMap.plate.slice.strip %@",
-                                  defaultValue: "The strip at the bottom holds %@."), $0)
+        guard case .documentDates(let days) = scale.height else { return nil }
+        let year = String(SeriesMapArtifacts.civil(days.lowerBound).year)
+        var held: [String] = []
+        if scale.earlyCount == 1 {
+            held.append(String(format: String(localized: "semanticMap.plate.slice.strip.early.one %@",
+                                              defaultValue: "the one dated before %@"), year))
+        } else if scale.earlyCount > 1 {
+            held.append(String(format: String(localized: "semanticMap.plate.slice.strip.early.many %@ %@",
+                                              defaultValue: "the %1$@ dated before %2$@"),
+                               scale.earlyCount.formatted(.number.locale(locale)), year))
         }
+        if scale.undatedCount > 0 {
+            held.append(CountCopy.phrase(
+                scale.undatedCount,
+                one: String(localized: "semanticMap.plate.slice.strip.undated.one", defaultValue: "the one with no date"),
+                many: String(localized: "semanticMap.plate.slice.strip.undated.many", defaultValue: "the %@ with no date"),
+                locale: locale))
+        }
+        guard !held.isEmpty else { return nil }
+        return String(format: String(localized: "semanticMap.plate.slice.strip %@",
+                                     defaultValue: "The strip at the bottom holds %@."),
+                      held.formatted(.list(type: .and).locale(locale)))
     }
 
     /// The sentence that leads a slice figure's method (row Copy-5, decision 632): what a slice is, what its two

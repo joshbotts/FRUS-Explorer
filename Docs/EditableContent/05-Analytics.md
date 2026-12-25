@@ -3281,7 +3281,7 @@ This version of the app has no language summary for one of these volumes, so it 
 <!-- END SOURCE: semanticMap.axis.noSummary -->
 
 #### Reading a slice’s vertical axis, by the documents’ dates
-*Since row L179 (your answer 758) a slice stands each document at its own date. On an iPhone, where the axis card covers the strip at the foot, the line ends on what the strip holds (`semanticMap.plate.slice.strip %@`, with the plate's strings in `08-Reading-Research-Collections.md`). The strip's own label is Timeline's “460 dated before 1860” (`seriesMaps.chronology.unplaced.early %@ %@`, §13.9).*
+*Since row L179 (your answer 758) a slice stands each document at its own date. On an iPhone, where the axis card covers the strip at the foot, the line ends on what the strip holds (`semanticMap.plate.slice.strip %@`, with the plate's strings in `08-Reading-Research-Collections.md`). The strip's own label is Timeline's “455 dated before 1860” (`seriesMaps.chronology.unplaced.early %@ %@`, §13.9).*
 
 <!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapSlice.swift | SemanticMapSlice.caveat(from:to:height:) | lines: 364–365 | key: semanticMap.caveat.slice.vertical.dates | shared: iOS+macOS (single edit point) -->
 
@@ -3575,13 +3575,13 @@ Each frame lights every mapped document in the volumes published so far — whol
 <!-- Placeholder note: `%1$@` and `%2$@` are the slice's two volumes, as in the sentence below, and `%3$@` and `%4$@` the
      first and the last day of the axis, in the reader's form of a date. What the strip holds follows it
      (`semanticMap.plate.slice.strip %@`), and then the sentence on the region names. Row L179. -->
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.sliceCaveat(from:to:scale:locale:) | lines: 400–401 | key: semanticMap.export.caveat.slice.dates %@ %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.sliceCaveat(from:to:scale:locale:) | lines: 419–420 | key: semanticMap.export.caveat.slice.dates %@ %@ %@ %@ -->
 
 Slice: in place of the map, this figure lays the documents out between two volumes. Left to right is how far each document leans in meaning from %1$@ toward %2$@. Up and down is the date its editors gave it, from %3$@ to %4$@, with later dates higher. A document dated to a span sits at the middle of its span.
 
 <!-- END SOURCE: semanticMap.export.caveat.slice.dates %@ %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.sliceCaveat(from:to:scale:locale:) | lines: 406–407 | key: semanticMap.export.caveat.slice.names -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.sliceCaveat(from:to:scale:locale:) | lines: 425–426 | key: semanticMap.export.caveat.slice.names -->
 
 The map’s region names are left out, because a region’s place is on the map and not on the slice.
 
@@ -3592,7 +3592,7 @@ The map’s region names are left out, because a region’s place is on the map 
      1961–1963, vol. V”, the second by its volume alone where the two share their years, “vol. XIV” (your
      answer 382). Keep them, positional numbers included. Row Copy-5 rewrote it to the guide and moved it into
      the kit. Since row L179 only where the app can't read the documents' dates. -->
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.sliceCaveat(from:to:scale:locale:) | lines: 411–413 | key: semanticMap.export.caveat.slice %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.sliceCaveat(from:to:scale:locale:) | lines: 430–432 | key: semanticMap.export.caveat.slice %@ %@ -->
 
 Slice: in place of the map, this figure lays the documents out between two volumes. Left to right is how far each document leans in meaning from %1$@ toward %2$@. Up and down is the middle year its volume covers, with later years higher, not the document’s own date. The map’s region names are left out, because a region’s place is on the map and not on the slice.
 
