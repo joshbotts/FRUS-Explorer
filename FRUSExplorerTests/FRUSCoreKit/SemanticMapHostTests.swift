@@ -380,7 +380,7 @@ struct SemanticMapHostTests {
         }
         #expect(says(455, 0) == "The strip at the bottom holds the 455 dated before 1970.")
         #expect(says(1, 0) == "The strip at the bottom holds the one dated before 1970.")
-        #expect(says(1_455, 3) == "The strip at the bottom holds the 1,455 dated before 1970 and the 3 with no date.")
+        #expect(says(1_455, 3) == "The strip at the bottom holds the 1,455 dated before 1970 and 3 with no date.")
         #expect(says(0, 1) == "The strip at the bottom holds the one with no date.")
         #expect(says(0, 0) == nil && SemanticMapExport.sliceStrip(.init(minYear: 1861, maxYear: 1990, undatedCount: 3)) == nil)
         // An empty strip has no label and no sentence, and a slice by the volumes' years keeps its own.

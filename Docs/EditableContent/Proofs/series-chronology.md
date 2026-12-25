@@ -2,7 +2,7 @@
 
 <!-- Written by ExportProofTests (FRUSExplorerTests/FRUSCoreKit/ExportProofTests.swift). Do not edit it by hand: change the app's text, then run `swift test --filter ExportProofTests`, which rewrites it. -->
 
-What a reader gets from the chronology beside the semantic map: the figure and its table, a row a decade, in the map's four situations, with the map colored by region, and by era over the collection, so that a lens other than the regions' is read in place.
+What a reader gets from the chronology beside the semantic map: the figure and its table, a row a decade, in the map's four situations, with the map colored by region, and by era over the collection, so that a lens other than the regions' is read in place, and over a range of dates in a fifth.
 
 Read from the bundled files: semantic-map-index.json (generated 2026-10-15), the series maps' index (generated 2026-12-19, corpus e971439b), the semantic vectors' index, administration-profiles-index.json and presidential-handovers.json.
 
@@ -79,7 +79,7 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 | 10 | `analytics.export.preamble.method` |
 | 11 | `seriesMaps.chronology.export.dating %@` |
 | 12 | `seriesMaps.export.corpus.counted %@ %@` |
-| 13 | `seriesMaps.chronology.summary.whole.many` · `seriesMaps.chronology.unplaced.early %@ %@` · `seriesMaps.chronology.unplaced %@` · `seriesMaps.chronology.unplaced.span %@` |
+| 13 | `seriesMaps.chronology.summary.whole.many` · `semanticMap.plate.slice.strip.early.many %@ %@` · `seriesMaps.chronology.unplaced %@` · `seriesMaps.chronology.unplaced.span %@` |
 | 14 | `seriesMaps.chronology.export.reading` |
 | 15 | `seriesMaps.export.lens %@` |
 | 16 | `seriesMaps.export.artifact.v2 %@` |
@@ -304,6 +304,81 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 10 | `analytics.export.preamble.method` |
 | 11 | `seriesMaps.chronology.export.dating %@` |
 | 12 | `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.set.collection %@ %@` |
+| 13 | `seriesMaps.chronology.summary.scoped.many` · `seriesMaps.chronology.unplaced %@` · `seriesMaps.chronology.unplaced.span %@` |
+| 14 | `seriesMaps.chronology.export.reading` |
+| 15 | `seriesMaps.export.lens %@` |
+| 16 | `seriesMaps.export.artifact.v2 %@` |
+| 17 | `provenance.method.frusText.amongOthers` |
+| 18 | `provenance.method.computed` |
+| 20 | `analytics.export.attribution` |
+
+## 5. A range of dates
+
+The map scoped by Dates to the thirteen days of the Cuban missile crisis, October 16 to 28, 1962.
+
+### The figure and the table
+
+#### The figure's plate
+
+> The series’ chronology
+
+¶1 · title · `seriesMaps.chronology.export.title`
+
+> October 16 to 28, 1962 · 1860–1991 · Colored by semantic-map region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+
+¶2 · facts · `semanticMap.scope.range.name %@ %@` · `analytics.export.range %lld %lld` · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
+
+> Of the 304 documents dated from October 16 to 28, 1962, the figure draws the 302 dated to a single day. Each decade has its own row, with columns for every day. Those columns show a scaled count of the documents that were dated to that day. The colors come from similarity clusters measured by an AI model. Each row marks its densest month and busiest day.
+
+¶3 · caveat · `seriesMaps.chronology.plate.scope.term %@ %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.cluster.plateSentence` · `seriesMaps.chronology.plate.marks`
+
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
+
+¶4 · credit · `provenance.plate.source`
+
+> The full method is in the CSV export and the exported image’s metadata.
+
+¶5 · data pointer · `analytics.export.figure.seeMethod`
+
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
+
+#### The CSV's preamble
+
+```text
+# FRUS Explorer — analytics export
+#
+# Figure: The series’ chronology
+# Grouped by: Decade
+# Scope: October 16 to 28, 1962
+# Year range: 1860–1991
+# Counting: Documents
+# Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
+#
+# Method and caveats
+# Dating: each document is drawn on the day its editors dated it, and only when that date is a single day on or after January 1, 1860. A document dated earlier, or to a span of days, months, or years, is counted but not drawn.
+# Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. Every count in this export is taken inside the current scope. In scope: the 304 documents on the map dated from October 16 to 28, 1962, in 21 volumes. The 694 dated to spans that run past those days are left out.
+# In scope: the timeline draws 302 documents, each on the day it is dated. It leaves out 2 dated to a span of days, months, or years.
+# How to read it: each decade has its own row, with a column for every day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so that a quiet decade still shows. A column’s colors stack its documents by the color lens. Each row shades its densest month and marks its busiest day.
+# Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
+# Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+#
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
+```
+
+| Line | Keys |
+| --- | --- |
+| 1 | `analytics.export.preamble.header` |
+| 3 | `analytics.export.field.figure` · `seriesMaps.chronology.export.title` |
+| 4 | `analytics.export.field.groupedBy` · `seriesMaps.chronology.column.decade = seriesMaps.chronology.export.axis` |
+| 5 | `analytics.export.field.scope` · `semanticMap.scope.range.name %@ %@` |
+| 6 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
+| 7 | `analytics.export.field.counting` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit = seriesMaps.chronology.column.documents = seriesMaps.export.unit` |
+| 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
+| 10 | `analytics.export.preamble.method` |
+| 11 | `seriesMaps.chronology.export.dating %@` |
+| 12 | `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.range.many %@ %@ %@` · `semanticMap.scope.range.leftOut.many` |
 | 13 | `seriesMaps.chronology.summary.scoped.many` · `seriesMaps.chronology.unplaced %@` · `seriesMaps.chronology.unplaced.span %@` |
 | 14 | `seriesMaps.chronology.export.reading` |
 | 15 | `seriesMaps.export.lens %@` |
