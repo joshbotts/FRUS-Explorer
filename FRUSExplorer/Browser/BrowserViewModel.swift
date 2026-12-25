@@ -110,6 +110,8 @@ import Observation
 ///          section's page the section as the update left it
 ///   1.19 — 2026-12-23 (row L175, the owner's answer 820): `isIndexed(_:of:)`, whether the index can show a section, since a pass
 ///          stores a volume's lists of persons and of sources last
+///   1.20 — L180: the tags chosen in each subseries, what they let through and a volume's tags in their page's order are
+///          `SubseriesTagFilters`' and `VolumeLevelTagStore`'s, which the Mac's Corpus Browser shares
 @Observable
 @MainActor
 public final class BrowserViewModel {
@@ -461,8 +463,9 @@ public final class BrowserViewModel {
 
     // MARK: - Tag Filters (keyed by subseries string)
 
-    /// Active tag-slug filters per subseries. Empty set = no filter.
-    public var tagFilters: [String: Set<String>] = [:]
+    /// The tags each subseries is narrowed by, and the rule for what they let through, which the Mac's Corpus Browser
+    /// shares (L180).
+    public var tagFilters = SubseriesTagFilters()
 
     /// Tag search text for the picker inside a subseries view.
     public var tagSearchText: String = ""
@@ -684,11 +687,7 @@ public final class BrowserViewModel {
     /// - Parameter subseries: The subseries identifier.
     /// - Returns: The volumes, in the catalogue's order.
     private func taggedVolumes(for subseries: String) -> [VolumeManifestEntry] {
-        let volumes = allVolumes.filter { $0.subseries == subseries }
-        let filter = tagFilters[subseries] ?? []
-        guard !filter.isEmpty else { return volumes }
-        let allowed = Set(tagStore.volumes(forTagSlugs: Array(filter)))
-        return volumes.filter { allowed.contains($0.volumeId) }
+        tagFilters.volumes(in: subseries, of: allVolumes, tagStore: tagStore)
     }
 
     /// Why a subseries's page lists no volume, for a page whose list is empty (L162, the owner's answer 790).
@@ -721,7 +720,7 @@ public final class BrowserViewModel {
     /// applied, so the chip's promise — "show other volumes with this tag" — lands
     /// somewhere visible and the breadcrumb stays truthful.
     public func activateTagFilter(slug: String, forSubseries subseries: String) {
-        tagFilters[subseries, default: []].insert(slug)
+        tagFilters.choose(slug, in: subseries)
         if let idx = Self.subseriesAncestorIndex(in: navigationPath, subseries: subseries) {
             navigationPath = Array(navigationPath.prefix(through: idx))
         } else {
@@ -753,12 +752,12 @@ public final class BrowserViewModel {
 
     /// Removes a tag slug filter for the given subseries.
     public func removeTagFilter(slug: String, forSubseries subseries: String) {
-        tagFilters[subseries]?.remove(slug)
+        tagFilters.remove(slug, in: subseries)
     }
 
     /// Clears all tag filters for the given subseries.
     public func clearTagFilters(forSubseries subseries: String) {
-        tagFilters.removeValue(forKey: subseries)
+        tagFilters.clear(subseries)
     }
 
     // MARK: - Download State
@@ -1094,21 +1093,7 @@ public final class BrowserViewModel {
     /// Tag chips for a volume, sorted by category priority (People → Places → Topics),
     /// then alphabetically within category. Used by the Volume level.
     public func tagChips(for volume: VolumeManifestEntry) -> [VolumeLevelTag] {
-        tagStore.resolve(slugs: volume.tags)
-            .sorted { lhs, rhs in
-                let lp = categoryPriority(lhs.category)
-                let rp = categoryPriority(rhs.category)
-                if lp != rp { return lp < rp }
-                return lhs.displayName < rhs.displayName
-            }
-    }
-
-    private func categoryPriority(_ cat: TagCategory) -> Int {
-        switch cat {
-        case .people: return 0
-        case .places: return 1
-        case .topics: return 2
-        }
+        tagStore.tags(of: volume)
     }
 }
 

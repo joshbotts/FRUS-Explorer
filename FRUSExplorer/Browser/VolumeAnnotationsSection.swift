@@ -87,10 +87,10 @@ struct VolumeAnnotationsSection: View {
 
 // MARK: - VolumeSectionFolds
 
-/// What a volume's page keeps of the sections that describe the volume: *Editors’ Annotations*,
-/// *Tags* and *Top subjects* on iPhone and iPad, and *Top subjects* and *Editors’ Annotations* in the
-/// Mac's Corpus Browser (L78, #2121). Each folds from its header and starts folded, so that the page
-/// opens on the volume's own contents; each then stays as the reader left it, for the next volume.
+/// What a volume's page keeps of the sections that describe the volume, *Editors’ Annotations*, *Tags*
+/// and *Top subjects*, on iPhone and iPad and in the Mac's Corpus Browser (L78, #2121). Each folds from
+/// its header and starts folded, so that the page opens on the volume's own contents; each then stays as
+/// the reader left it, for the next volume.
 ///
 /// The owner asked for the three "collapsible, and collapsed by default" (#2121), since this
 /// description of the volume pushed its contents down the page. What is kept is the device's own:
@@ -103,11 +103,12 @@ struct VolumeAnnotationsSection: View {
 ///
 /// Version history:
 ///   1.0 — L78 (#2121): initial implementation
+///   1.1 — L180: the Mac's page has *Tags* too
 enum VolumeSectionFolds {
 
     /// Whether *Editors’ Annotations* is open, on every platform.
     static let annotationsKey = "frus.browser.volumeAnnotations.expanded"
-    /// Whether *Tags* is open (iPhone and iPad; the Mac's column has no Tags block).
+    /// Whether *Tags* is open, on every platform.
     static let tagsKey = "frus.browser.volumeTags.expanded"
     /// Whether *Top subjects* is open, on every platform.
     static let subjectsKey = "frus.browser.volumeSubjects.expanded"
@@ -136,6 +137,11 @@ enum VolumeSectionFolds {
         CountCopy.phrase(count,
                          one: String(localized: "browser.volume.fold.layers.one", defaultValue: "%@ layer"),
                          many: String(localized: "browser.volume.fold.layers.many", defaultValue: "%@ layers"))
+    }
+
+    /// The heading of a volume's tags, on every platform.
+    static var tagsTitle: String {
+        String(localized: "browser.volume.tags.header", defaultValue: "Tags")
     }
 
     /// "1 tag" / "30 tags": how many tags the volume carries.
@@ -190,8 +196,8 @@ extension View {
 // MARK: - VolumeColumnFoldTitle
 
 /// The title of a disclosure in the Mac's volume column: the section's name as a heading, and how
-/// much it holds, so a collapsed block still says what opening it gives (L78, #2121). *Top subjects*
-/// and *Editors’ Annotations* each draw one. A click anywhere on it opens and closes its block
+/// much it holds, so a collapsed block still says what opening it gives (L78, #2121). *Tags*, *Top
+/// subjects* and *Editors’ Annotations* each draw one. A click anywhere on it opens and closes its block
 /// (`togglesDisclosure(_:)`, which the caller applies).
 ///
 /// Version history:
@@ -395,7 +401,8 @@ struct BoundedVolumeAnnotationsBlock: View {
 
     /// The least the open rows are given when the column is short: about two rows, so the block still
     /// shows what it holds and scrolls to the rest.
-    @ScaledMetric(relativeTo: .body) private var minHeight: CGFloat = 64
+    static let leastRowsHeight: CGFloat = 64
+    @ScaledMetric(relativeTo: .body) private var minHeight: CGFloat = Self.leastRowsHeight
 
     /// The block's own title, the disclosure's spacing and the padding, which the room pays for too.
     @ScaledMetric(relativeTo: .headline) private var chromeHeight: CGFloat = 40
@@ -430,6 +437,40 @@ struct BoundedVolumeAnnotationsBlock: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
+    }
+}
+
+// MARK: - VolumeColumnRoom
+
+/// How tall an open block of chips, *Tags* or *Top subjects*, may be in the Mac's volume column (L180).
+///
+/// The column doesn't scroll, and three blocks that fold stand between the volume's title and its contents. So an open one
+/// takes no more than an equal share with the other open ones and the contents: however many the reader opens, the contents
+/// keep as much room as any one of them. Each block also has a cap of its own, which decides in all but a short window. Near
+/// the window's least height the contents and *Editors’ Annotations* have their floors first.
+///
+/// It goes by what the blocks don't change, the column's height and what stands in it whatever they hold, so that no cap
+/// depends on the block it caps.
+///
+/// Version history:
+///   1.0 — L180: initial implementation
+enum VolumeColumnRoom {
+
+    /// The most an open block of chips may take.
+    ///
+    /// - Parameters:
+    ///   - room: The column's height, less the volume's title, the blocks' own title rows and the caption under open subjects.
+    ///   - openChips: How many blocks of chips are open.
+    ///   - annotationsFloor: The least *Editors’ Annotations* is given, or `nil` while it is folded.
+    ///   - contentsFloor: The least the volume's contents are given.
+    ///   - least: The least an open block shows: one heading and its first line of chips.
+    /// - Returns: The height, never under `least`.
+    static func chipsCap(room: CGFloat, openChips: Int, annotationsFloor: CGFloat?, contentsFloor: CGFloat,
+                         least: CGFloat) -> CGFloat {
+        guard openChips > 0 else { return least }
+        let equalShare = room / CGFloat(openChips + (annotationsFloor == nil ? 0 : 1) + 1)
+        let overTheFloors = (room - contentsFloor - (annotationsFloor ?? 0)) / CGFloat(openChips)
+        return max(least, min(equalShare, overTheFloors))
     }
 }
 

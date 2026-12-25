@@ -19,7 +19,9 @@ import Vision
 /// - the volume's own contents are on the screen the page opens on, with no scroll (L78, #2121);
 /// - the page's three described sections, Editors’ Annotations, Tags and Top subjects, start folded,
 ///   each header saying how many it holds and, to VoiceOver, that it is collapsed; a tap opens each
-///   and a second folds it; and a section left open stays open for the next volume (L78, #2121).
+///   and a second folds it; and a section left open stays open for the next volume (L78, #2121);
+/// - a tag on the page shows the volume's subseries narrowed by it, and another chosen there narrows
+///   it further, until each is taken off (L180).
 ///
 /// Every launch opens the page folded: a UI test's launch forgets the folds
 /// (`VolumeSectionFolds.forgetForUITest`), so a test that reads a section's rows opens it first.
@@ -35,6 +37,7 @@ import Vision
 ///   1.0 — 2026-11-06: the editors' annotations design, lane B
 ///   1.1 — L78 (#2121): `testTheContentsShowWithoutAScroll`, the page as it opens
 ///   1.2 — L78 (#2121): the section is opened before its rows are read; the folds' tests
+///   1.3 — L180: `testATagNarrowsTheSubseriesAndAnotherNarrowsItFurther`, over code the Mac now shares
 //
 // Note: the XCUI APIs are main-actor isolated, so the class is `@MainActor` and overrides the ASYNC
 // `setUp`/`tearDown` (see the note at the head of `UIObstructionTests`).
@@ -99,6 +102,7 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        UITestPresentation.dismissAnyPresentation(in: app)
         app = nil
     }
 
@@ -424,6 +428,54 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
         XCTAssertEqual(element("volume.annotations.header").value as? String, Self.collapsed,
                        "Editors’ Annotations, never opened, is open on the next volume's page.")
         keepScreenshot(named: "The next volume, Tags still open")
+    }
+
+    /// A tag on the volume's page shows its subseries narrowed to the volumes that share it; a second
+    /// one, chosen from *Add Tag Filter*, narrows it to those that carry both; each comes off by its ✕,
+    /// and all of them by *Clear All* (L180). The counts are the catalogue's for 1961–63, all of whose
+    /// 27 volumes are listed (`-frus.filterDownloadedOnly NO`).
+    ///
+    /// L180 moved the rule, the bar and the picker into code the Mac's Corpus Browser shares. This test
+    /// passes on the code before it too, which is its purpose: it holds iPhone and iPad to what they did.
+    func testATagNarrowsTheSubseriesAndAnotherNarrowsItFurther() throws {
+        launch(downloadedOnly: false)
+        openSeededVolume()
+        open("volume.tags.header")
+        let brazil = app.buttons["Filter by Brazil"].firstMatch
+        XCTAssertTrue(brazil.waitForExistence(timeout: 10), "The volume's open Tags hold no Brazil.")
+        liftAboveTheBanner(brazil)
+        brazil.tap()
+        requireVolumes(7, after: "A tap on Brazil")
+        XCTAssertTrue(app.buttons["Remove Brazil filter"].firstMatch.exists, "No chip names the tag that narrows the list.")
+        keepScreenshot(named: "1961–63, narrowed by Brazil")
+
+        app.buttons["Add Tag Filter"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Filter by Tag"].firstMatch.waitForExistence(timeout: 10),
+                      "Add Tag Filter opened no picker.")
+        // Some sixty people down the first section.
+        let johnson = app.buttons["Johnson, Lyndon B."].firstMatch
+        for _ in 0..<12 where !(johnson.exists && johnson.isHittable) { app.swipeUp() }
+        XCTAssertTrue(johnson.exists, "The picker lists no Johnson, Lyndon B.")
+        johnson.tap()
+        XCTAssertTrue(johnson.isSelected, "The picker doesn't mark the tag chosen in it.")
+        keepScreenshot(named: "The tag picker")
+        app.navigationBars["Filter by Tag"].buttons["Done"].firstMatch.tap()
+        requireVolumes(5, after: "Johnson, chosen beside Brazil,")
+
+        app.buttons["Remove Brazil filter"].firstMatch.tap()
+        requireVolumes(19, after: "Brazil's ✕")
+        XCTAssertFalse(app.buttons["Remove Brazil filter"].exists, "The chip of a tag taken off is still there.")
+        app.buttons["Clear All"].firstMatch.tap()
+        requireVolumes(27, after: "Clear All")
+        XCTAssertFalse(app.buttons["Clear All"].exists, "Clear All stands with no tag to clear.")
+    }
+
+    /// Requires the subseries's page to list `count` volumes, by the heading over them.
+    private func requireVolumes(_ count: Int, after step: String) {
+        XCTAssertTrue(app.staticTexts["Volumes (\(count))"].firstMatch.waitForExistence(timeout: 10), """
+            \(step) did not leave \(count) volumes. The list's heading reads \
+            "\(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Volumes ('")).firstMatch.label)".
+            """)
     }
 }
 

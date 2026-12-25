@@ -46,6 +46,10 @@ enum CorpusNavValue: Hashable {
     /// by the layer's id (`AnnotationLayer`), with the volume whose page opened it, if one did,
     /// to be marked in its drills.
     case annotationCategory(id: String, fromVolume: String?)
+    /// A subseries's volumes, which a tag on a volume's page opens narrowed to the ones that share the tag, by the
+    /// subseries's identifier. The window keeps the tags (`CorpusBrowserWindowView.tagFilters`), so the list is the one the
+    /// subseries's sidebar row opens, and Back returns to the volume (L180).
+    case subseriesVolumes(String)
 }
 
 // MARK: - CorpusSidebarItem
@@ -150,6 +154,9 @@ enum CorpusSidebarItem: Hashable {
 ///          downloaded, indexed or removed in another window
 ///   1.17 — L162 (the owner's answer 738): a volume's page stays when the catalogue lets the volume go, as it does
 ///          one added from the reader's own file and then removed, and says so (`CorpusVolumePage`); it went blank
+///   1.18 — L180 (the owner's answer 762): a volume's page lists the volume's tags, and one opens the volume's subseries
+///          narrowed to the volumes that share it (`CorpusNavValue.subseriesVolumes`), as on iPhone and iPad. Each
+///          subseries's list has their *Filter by Tag* above it
 struct CorpusBrowserWindowView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
@@ -161,6 +168,9 @@ struct CorpusBrowserWindowView: View {
     @State private var searchText: String = ""
     @State private var sortDescending: Bool = true
     @State private var filterDownloaded: Bool = false
+    /// The tags each subseries is narrowed by, by the rule iPhone and iPad's Browse has (L180). They last until the app
+    /// quits: a closed window keeps its state, and opens again where it was.
+    @State private var tagFilters = SubseriesTagFilters()
     /// Drill-down path for the detail column: volume → section → deeper section. Owned by
     /// the window so it survives detail re-renders and is shared by every pushed level.
     @State private var detailPath: [CorpusNavValue] = []
@@ -346,7 +356,7 @@ struct CorpusBrowserWindowView: View {
                             detailPath.append(.corpusDocuments(id: id, name: name))
                         })
                     case .subseries(let sub)?:
-                        volumeList(for: sub)
+                        volumeList(for: sub, search: $searchText)
                     case nil:
                         ContentUnavailableView(
                             String(localized: "corpus.detail.empty.title",
@@ -377,7 +387,8 @@ struct CorpusBrowserWindowView: View {
                         case .volume(let volumeId):
                             CorpusVolumePage(volumeId: volumeId,
                                              listed: allEntries.first(where: { $0.volumeId == volumeId }),
-                                             path: $detailPath)
+                                             path: $detailPath,
+                                             onChooseTag: narrow(_:by:))
                         case .section(let volumeId, let section):
                             CorpusSectionDocumentView(volumeId: volumeId, opened: section, path: $detailPath)
                         case .axisList(let spec):
@@ -451,6 +462,10 @@ struct CorpusBrowserWindowView: View {
                                         }
                                     })
                             }
+                        case .subseriesVolumes(let sub):
+                            // Its own search field, so that it opens on every volume that has the tag, whatever was
+                            // typed over the sidebar's list.
+                            volumeList(for: sub, search: nil)
                         }
                     }
                     .modifier(WorkingOnBarAbove())
@@ -703,19 +718,22 @@ struct CorpusBrowserWindowView: View {
         }
     }
 
-    @ViewBuilder
-    private func volumeList(for subseries: String) -> some View {
-        let vols = volumes(for: subseries)
-        let filtered: [VolumeManifestEntry] = searchText.isEmpty ? vols : vols.filter {
-            $0.titleMatchText.localizedCaseInsensitiveContains(searchText) ||
-            $0.volumeId.localizedCaseInsensitiveContains(searchText)
-        }
-        SubseriesVolumeListView(
-            title: subseries,
-            filteredVolumes: filtered,
-            searchText: $searchText,
-            path: $detailPath
-        )
+    /// A subseries's volumes: the list its sidebar row opens, whose search the window keeps, and the one a tag on a
+    /// volume's page opens, which keeps its own.
+    private func volumeList(for subseries: String, search: Binding<String>?) -> some View {
+        MacSubseriesVolumesView(subseries: subseries, entries: allEntries, tagFilters: $tagFilters,
+                                path: $detailPath, search: search)
+    }
+
+    /// Narrows a volume's subseries by one of the volume's tags, and shows it over the volume's page, so that Back returns
+    /// there. iPhone and iPad's `BrowserViewModel.activateTagFilter` pops to the subseries where the reader came by it;
+    /// here that would take Back's volume away.
+    private func narrow(_ subseries: String, by slug: String) {
+        tagFilters.choose(slug, in: subseries)
+        detailPath.append(.subseriesVolumes(subseries))
+        #if DEBUG
+        print("[CorpusBrowserWindowView] Tag \(slug) narrows \(subseries)")
+        #endif
     }
 
     /// The All Volumes catalogue at the detail root (#1051 A-1/A-2) — the shared
@@ -904,6 +922,8 @@ private struct DetailStackRootReporter: NSViewRepresentable {
 ///          `AppState.isVolumeIndexed(_:)`, so they follow a volume downloaded, indexed or removed in another
 ///          window
 ///   1.7 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.8 — L180: a subseries's list has *Filter by Tag* above it (`tags`), and says how many volumes its tags let through.
+///          A list whose search or tags let none through says so, where it stood empty
 struct SubseriesVolumeListView: View {
     /// The navigation title — a subseries string today, an axis entity's name from B-2 on.
     let title: String
@@ -920,6 +940,8 @@ struct SubseriesVolumeListView: View {
     /// The R-1 per-row amber attention-note slot (the administration axis's
     /// "Also under Eisenhower" dual-membership disclosure, #1051 B-2).
     var note: (@MainActor (VolumeManifestEntry) -> String?)? = nil
+    /// The tags a subseries's list is narrowed by, in the bar above it; `nil` for an axis's list, which has none (L180).
+    var tags: SubseriesTagChoice? = nil
 
     @Environment(AppState.self) private var appState
     @Environment(\.openWindow) private var openWindow
@@ -929,24 +951,22 @@ struct SubseriesVolumeListView: View {
     @State private var captureName = ""
     @State private var showingCapturePrompt = false
 
+    /// Whether a tag narrows the list.
+    private var isTagged: Bool { !(tags?.chosen().isEmpty ?? true) }
+
     // MARK: - Body
 
     var body: some View {
-        List {
-            if let caption {
-                Section {
-                    Text(caption)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+        VStack(spacing: 0) {
+            if let tags {
+                SubseriesTagFilterBar(choice: tags)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal)
+                    .padding(.vertical, 8)
+                Divider()
             }
-            Section {
-                ForEach(filteredVolumes) { vol in
-                    volumeRow(vol)
-                }
-            }
-        }.measuresLastRows()
-        .listStyle(.inset)
+            volumeRows
+        }
         .searchable(text: $searchText, prompt: "Search volumes…")
         .navigationTitle(title)
         .toolbar {
@@ -983,6 +1003,37 @@ struct SubseriesVolumeListView: View {
         } message: {
             Text(String(localized: "browser.scopes.capture.detail",
                         defaultValue: "The scope keeps this list’s volumes; the axis’s ordering and counts stay here."))
+        }
+    }
+
+    // MARK: - The list
+
+    private var volumeRows: some View {
+        List {
+            if let caption {
+                Section {
+                    Text(caption)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Section {
+                ForEach(filteredVolumes) { vol in
+                    volumeRow(vol)
+                }
+            } header: {
+                if isTagged, !filteredVolumes.isEmpty {
+                    Text(SubseriesVolumesHeader.text(count: filteredVolumes.count))
+                }
+            }
+        }.measuresLastRows()
+        .listStyle(.inset)
+        .overlay {
+            // Only where the reader narrowed the list: an empty scope's list is empty on its own account.
+            if filteredVolumes.isEmpty, isTagged || !searchText.isEmpty {
+                ContentUnavailableView(SubseriesVolumesHeader.text(count: 0), systemImage: "books.vertical",
+                                       description: Text(EmptySubseriesReason.noMatch.sentence))
+            }
         }
     }
 
@@ -1114,6 +1165,46 @@ struct SubseriesVolumeListView: View {
     }
 }
 
+// MARK: - MacSubseriesVolumesView
+
+/// One subseries's volumes in the Corpus Browser, narrowed by the tags chosen for it and by the list's search field: what
+/// the subseries's sidebar row opens, and what a tag on a volume's page opens over that page (L180).
+///
+/// Version history:
+///   1.0 — L180: moved out of `CorpusBrowserWindowView.volumeList(for:)`, with the tags
+private struct MacSubseriesVolumesView: View {
+    /// The subseries's identifier.
+    let subseries: String
+    /// Every volume the browser lists.
+    let entries: [VolumeManifestEntry]
+    /// The window's tags.
+    @Binding var tagFilters: SubseriesTagFilters
+    /// The window's detail-column path; a volume pushes onto it.
+    @Binding var path: [CorpusNavValue]
+    /// The window's search, or `nil` to keep one here.
+    let search: Binding<String>?
+
+    @Environment(AppState.self) private var appState
+    /// The search, where the window passes none.
+    @State private var ownSearch = ""
+
+    var body: some View {
+        let store = appState.volumeLevelTagStore
+        let query = (search ?? $ownSearch).wrappedValue
+        let volumes = tagFilters.volumes(in: subseries, of: entries, tagStore: store)
+        SubseriesVolumeListView(
+            title: subseries,
+            filteredVolumes: query.isEmpty ? volumes : volumes.filter {
+                $0.titleMatchText.localizedCaseInsensitiveContains(query) ||
+                $0.volumeId.localizedCaseInsensitiveContains(query)
+            },
+            searchText: search ?? $ownSearch,
+            path: $path,
+            tags: SubseriesTagChoice(filters: $tagFilters, subseries: subseries, tagStore: store)
+        )
+    }
+}
+
 // MARK: - MacAxisVolumeListView
 
 /// The macOS host for an axis's R-1 drill (`CorpusNavValue.axisList`, #1051 B-2): resolves
@@ -1159,6 +1250,77 @@ private struct MacAxisVolumeListView: View {
 // detail columns below — now lives in its own file, `App/BoundedTitleHeader.swift`
 // (extracted Session 1 / #238 so it is reusable and Dynamic-Type-aware).
 
+// MARK: - BoundedTagsBlock
+
+/// A volume's tags on the Mac: a disclosure titled "Tags", with how many the volume has, over the tags as chips under
+/// *People*, *Places* and *Topics*, bounded in height as Top subjects below it is (`BoundedSubjectsBlock`). Folded until the
+/// reader opens it, and then as they left it, for the next volume too, on this Mac (``VolumeSectionFolds``).
+///
+/// The chips wrap, where Top subjects' rows scroll sideways: `frus1977-80v02` has 140 places, and half of all volumes have 35
+/// tags or more, too many for a row that a mouse has to scroll sideways.
+///
+/// Version history:
+///   1.0 — L180 (the owner's answer 762): initial implementation
+private struct BoundedTagsBlock: View {
+    /// The volume's tags, by category.
+    let groups: [VolumeTagGroup]
+    /// The most the column gives the chips, under their own cap (``VolumeColumnRoom``).
+    let room: CGFloat
+    /// Shows the volume's subseries narrowed by a tag.
+    let onChoose: (_ slug: String) -> Void
+
+    /// The tallest the chips may grow before they scroll, as Top subjects' may.
+    @ScaledMetric(relativeTo: .caption) private var maxHeight: CGFloat = 180
+
+    /// The chips' natural height at the current column width, measured live.
+    @State private var naturalHeight: CGFloat = 0
+
+    /// Whether the reader has opened the block.
+    @AppStorage(VolumeSectionFolds.tagsKey) private var isExpanded = false
+
+    /// The most the chips may take before they scroll.
+    private var cap: CGFloat { min(maxHeight, room) }
+
+    var body: some View {
+        // An explicit height, as Top subjects' chips and Editors’ Annotations' rows have: the Mac's `DisclosureGroup` lays
+        // its content out at its ideal size.
+        DisclosureGroup(isExpanded: $isExpanded) {
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(groups) { group in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(group.category.displayName)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .textCase(.uppercase)
+                                .accessibilityAddTraits(.isHeader)
+                            FlowLayout(spacing: 6) {
+                                ForEach(group.tags) { tag in
+                                    VolumeTagChip(tag: tag) { onChoose(tag.slug) }
+                                }
+                            }
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { naturalHeight = $0 }
+            }
+            // Hugs a few tags and caps many. Starts at 0 before the first measurement, as the blocks beside it do.
+            .frame(height: min(naturalHeight, cap))
+            .scrollDisabled(naturalHeight <= cap)
+            // The cap can fall between two lines of chips, where nothing else shows that more follow.
+            .scrollIndicatorsFlash(onAppear: true)
+        } label: {
+            VolumeColumnFoldTitle(title: VolumeSectionFolds.tagsTitle,
+                                  detail: VolumeSectionFolds.tags(groups.reduce(0) { $0 + $1.tags.count }),
+                                  identifier: "volume.tags.header")
+                .togglesDisclosure($isExpanded)
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+    }
+}
+
 // MARK: - BoundedSubjectsBlock
 
 /// The macOS host for `VolumeSubjectsChips`: a disclosure titled "Top subjects", with how many
@@ -1185,9 +1347,13 @@ private struct MacAxisVolumeListView: View {
 ///          many subjects the volume has; the cap is the chips' alone, the title above it
 ///   1.3 — L94 (B1 and B2 of the owner's Mac sitting of 2026-12-03): the 440 pt the note names is the
 ///          window's minimum height; the caption wraps whole, by the column's layout priority
+///   1.4 — L180: in a short column the chips take no more than the share the column gives them (`room`)
 private struct BoundedSubjectsBlock: View {
     /// The volume whose subject profile is shown.
     let volume: VolumeManifestEntry
+
+    /// The most the column gives the chips, under their own cap (``VolumeColumnRoom``).
+    let room: CGFloat
 
     /// The tallest the chips may grow before they scroll internally. Scaled with the
     /// user's text-size setting (relative to `.caption`, the chips' text style).
@@ -1199,6 +1365,9 @@ private struct BoundedSubjectsBlock: View {
     /// Whether the reader has opened the block: collapsed until they do, then as they left it, for
     /// the next volume too, on this Mac (L78, #2121).
     @AppStorage(VolumeSectionFolds.subjectsKey) private var isExpanded = false
+
+    /// The most the chips may take before they scroll.
+    private var cap: CGFloat { min(maxHeight, room) }
 
     var body: some View {
         // The caption is drawn outside the cap (#1905): inside it, a profile taller than the cap hid
@@ -1225,8 +1394,8 @@ private struct BoundedSubjectsBlock: View {
                 // Hug short profiles (height == natural), cap tall ones (scrolls internally).
                 // Starts at 0 before the first measurement — briefly collapsed is harmless,
                 // a greedy height would reintroduce the overflow this guards against.
-                .frame(height: min(naturalHeight, maxHeight))
-                .scrollDisabled(naturalHeight <= maxHeight)
+                .frame(height: min(naturalHeight, cap))
+                .scrollDisabled(naturalHeight <= cap)
             } label: {
                 VolumeColumnFoldTitle(
                     title: String(localized: "corpus.volume.subjects.header", defaultValue: "Top subjects"),
@@ -1264,6 +1433,8 @@ private struct CorpusVolumePage: View {
     let listed: VolumeManifestEntry?
     /// The window's detail-column path; opening a section pushes onto it.
     @Binding var path: [CorpusNavValue]
+    /// Narrows a subseries by a tag of the volume's, and shows it (L180).
+    let onChooseTag: (_ subseries: String, _ slug: String) -> Void
     /// The last entry the catalogue gave, for the volume it was given for: the window can put another volume in the
     /// page's place.
     @State private var last: VolumeManifestEntry? = nil
@@ -1276,7 +1447,7 @@ private struct CorpusVolumePage: View {
     var body: some View {
         Group {
             if let volume {
-                CorpusVolumeDetailView(volume: volume, path: $path)
+                CorpusVolumeDetailView(volume: volume, path: $path, onChooseTag: { onChooseTag(volume.subseries, $0) })
             }
         }
         .onChange(of: listed, initial: true) { _, entry in
@@ -1307,8 +1478,8 @@ private struct CorpusVolumeRemovedView: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 320)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding()
+        .scrollingWhereShort()
     }
 }
 
@@ -1320,17 +1491,21 @@ private struct CorpusVolumeRemovedView: View {
 /// Version history:
 ///   1.0 — L162: moved out of `CorpusVolumeDetailView`, for `CorpusSectionDocumentView` to draw too, with a least height of
 ///         its own
+///   1.1 — L180: gives way where the room is short, so that its button stays in the window
 private struct CorpusVolumeNotDownloadedView: View {
     let volume: VolumeManifestEntry
     /// Asks for the volume's download, for the page that draws this.
     let requestDownload: () -> Void
     @Environment(AppState.self) private var appState
 
-    var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "arrow.down.circle")
-                .font(.system(size: 48))
-                .foregroundStyle(.secondary)
+    /// The offer, at a spacing and with its symbol or without.
+    private func offer(spacing: CGFloat, withSymbol: Bool) -> some View {
+        VStack(spacing: spacing) {
+            if withSymbol {
+                Image(systemName: "arrow.down.circle")
+                    .font(.system(size: 48))
+                    .foregroundStyle(.secondary)
+            }
             Text("Volume Not Downloaded")
                 .font(.headline)
             // #1766: a page link brought the reader here, since no document on that page could be
@@ -1366,11 +1541,27 @@ private struct CorpusVolumeNotDownloadedView: View {
                 .disabled(appState.downloadManager == nil)
             }
         }
+    }
+
+    var body: some View {
+        // Centered where it has the room. Under an open block in a short window it hasn't: it ran up over the block above, and
+        // its button out below the window (540 by 492 with Top subjects open, 2026-12-25). There it is drawn closer and
+        // without its symbol, so that the button shows, and scrolls where even that is too tall (L180).
+        ViewThatFits(in: .vertical) {
+            offer(spacing: 16, withSymbol: true)
+                .padding()
+            offer(spacing: 8, withSymbol: false)
+                .padding(8)
+            ScrollView(.vertical) {
+                offer(spacing: 8, withSymbol: false)
+                    .padding(8)
+                    .frame(maxWidth: .infinity)
+            }
+        }
         // `minHeight`, because the failed download's line may not compress: without it the window's least height is that
         // line wrapped at no width, some 890 points, and a shorter window drew an open chapter's title up under its
         // toolbar (the check copy, 2026-12-22). The volume's page has a floor of its own (`structureFloor`).
         .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-        .padding()
     }
 
     private static func formattedMB(_ bytes: Int) -> String {
@@ -1398,8 +1589,20 @@ private struct CorpusVolumeDownloadingView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding()
+        .scrollingWhereShort()
+    }
+}
+
+private extension View {
+    /// The view centered in the room it has, and scrolling where that is too short for it: what stands in the place of a
+    /// volume's contents, under blocks that can be open in a window at its least height (L180).
+    func scrollingWhereShort() -> some View {
+        ViewThatFits(in: .vertical) {
+            self
+            ScrollView(.vertical) { frame(maxWidth: .infinity) }
+        }
+        .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
     }
 }
 
@@ -1472,10 +1675,15 @@ private struct CorpusVolumeDownloadingView: View {
 ///          was not indexed
 ///   1.18 — 2026-12-23 (row L172, the owner's answer 857): keeps its own volume's card, where the next volume's took
 ///          its place if that one finished within the card's six seconds
+///   1.19 — L180 (the owner's answer 762): "Tags" above Top subjects (`BoundedTagsBlock`), folded until opened and
+///          remembered as the other two are. With three blocks the column shares its height between the open ones and the
+///          contents (`VolumeColumnRoom`), and has a least height of its own, so that nothing pushes the title up
 private struct CorpusVolumeDetailView: View {
     let volume: VolumeManifestEntry
     /// The window's detail-column path; opening a section pushes onto it.
     @Binding var path: [CorpusNavValue]
+    /// Shows the volume's subseries narrowed by one of the volume's tags (L180).
+    let onChooseTag: (_ slug: String) -> Void
     @Environment(AppState.self) private var appState
     /// Mint tail for `AppState.openDocument` — when no document host is live, a
     /// prose-section open lands in a fresh standalone document window.
@@ -1498,10 +1706,24 @@ private struct CorpusVolumeDetailView: View {
     /// to browse. Search / document text / connections still depend on the index.
     @State private var isVolumeIndexed = false
     @State private var isInterrupted = false
-    /// The column's height, and that of the title and Top subjects above Editors’ Annotations,
+    /// The column's height, and that of the title, Tags and Top subjects above Editors’ Annotations,
     /// measured live: the annotations block shares what is left with the phase content.
     @State private var columnHeight: CGFloat = 0
     @State private var headerHeight: CGFloat = 0
+    /// The title's own height, for what the open Tags and Top subjects may take below it (L180).
+    @State private var titleHeight: CGFloat = 0
+    /// Which of the three blocks are open, as each block keeps it, for the share of the column an open one takes (L180).
+    @AppStorage(VolumeSectionFolds.tagsKey) private var tagsAreOpen = false
+    @AppStorage(VolumeSectionFolds.subjectsKey) private var subjectsAreOpen = false
+    @AppStorage(VolumeSectionFolds.annotationsKey) private var annotationsAreOpen = false
+    /// A block's own title row with its padding and the line under it, open or folded.
+    @ScaledMetric(relativeTo: .headline) private var blockTitleHeight: CGFloat = 41
+    /// The caption under open subjects, with the space above it: its four lines at the column's least width.
+    @ScaledMetric(relativeTo: .caption) private var captionHeight: CGFloat = 58
+    /// The least an open block of chips shows: a heading and its first line of chips.
+    @ScaledMetric(relativeTo: .caption) private var leastChipsHeight: CGFloat = 40
+    /// The least open Editors’ Annotations takes for its rows, as that block has it.
+    @ScaledMetric(relativeTo: .body) private var leastAnnotationsHeight: CGFloat = BoundedVolumeAnnotationsBlock.leastRowsHeight
     private let parser = FRUSDocumentParser()
 
     /// The least height the phase content keeps below the title and the open blocks (L94, B2): the structure list's
@@ -1509,7 +1731,29 @@ private struct CorpusVolumeDetailView: View {
     /// shortens only where the column cannot give the list this much, at the window's least height.
     static let structureFloor: CGFloat = 60
 
+    /// The most the open Tags and Top subjects may each take of the column (``VolumeColumnRoom``), under their own caps.
+    ///
+    /// - Parameters:
+    ///   - blocks: How many of the three blocks the volume has.
+    ///   - tags: Whether it has tags.
+    ///   - annotations: Whether it has annotations.
+    /// - Returns: The height.
+    private func chipsCap(blocks: Int, tags: Bool, annotations: Bool) -> CGFloat {
+        let openTags = tags && tagsAreOpen
+        return VolumeColumnRoom.chipsCap(
+            room: columnHeight - titleHeight - blockTitleHeight * CGFloat(blocks) - (subjectsAreOpen ? captionHeight : 0),
+            openChips: (openTags ? 1 : 0) + (subjectsAreOpen ? 1 : 0),
+            annotationsFloor: annotations && annotationsAreOpen ? leastAnnotationsHeight : nil,
+            contentsFloor: Self.structureFloor,
+            least: leastChipsHeight)
+    }
+
     var body: some View {
+        let tagGroups = appState.volumeLevelTagStore.tagGroups(of: volume)
+        let hasSubjects = VolumeSubjectsChips.hasContent(forVolumeId: volume.volumeId)
+        let hasAnnotations = VolumeAnnotationsPresentation.hasContent(forVolumeId: volume.volumeId)
+        let cap = chipsCap(blocks: [!tagGroups.isEmpty, hasSubjects, hasAnnotations].count { $0 },
+                           tags: !tagGroups.isEmpty, annotations: hasAnnotations)
         // Pushed into the browser window's resizable detail column (not a sheet), so the
         // structure list, and any section drilled into, inherit the window's size.
         // The full volume title heads the content — the window/navigation title truncates
@@ -1519,34 +1763,45 @@ private struct CorpusVolumeDetailView: View {
         // (structure list / download prompt) out of the non-scrolling column.
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                BoundedTitleHeader(title: volume.displayTitle)
-                Divider()
+                VStack(spacing: 0) {
+                    BoundedTitleHeader(title: volume.displayTitle)
+                    Divider()
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = $0 }
+                // Tags (L180): the Office's own, from the volume's header, bundled as the subjects are, and
+                // above them as on iPhone and iPad. Keyed to the volume, as the annotations are, so that the
+                // next volume's open at their first line.
+                if !tagGroups.isEmpty {
+                    BoundedTagsBlock(groups: tagGroups, room: cap, onChoose: onChooseTag)
+                        .id(volume.volumeId)
+                    Divider()
+                }
                 // Top subjects (Session 9): the volume's most characteristic subjects from the
                 // bundled aggregate. Placed above the phase content so it shows regardless of
                 // download/index state (the profiles are bundled, not index-derived). Collapsed until
                 // the reader opens it, as Editors’ Annotations is (L78, #2121); its height, open or
                 // folded, is measured with the title's, so the annotations' room follows it.
-                if VolumeSubjectsChips.hasContent(forVolumeId: volume.volumeId) {
-                    BoundedSubjectsBlock(volume: volume)
+                if hasSubjects {
+                    BoundedSubjectsBlock(volume: volume, room: cap)
                     Divider()
                 }
             }
-            // L94 (B2): the title and Top subjects take their height first, so the subject caption
+            // L94 (B2): the title, Tags and Top subjects take their height first, so the subject caption
             // wraps whole and the phase content's list takes what is left, down to its floor
             // (`structureFloor`). Without it the column's `VStack` shared its height out by each
             // part's flexibility, and the caption, the one part of the header that can shorten, was
             // cut to its first line, "Experimental subject data from the Office of the Historian, not
             // publi…", while the structure list below it had room to spare (the sitting, 540 × 900;
             // a harness of this column, 540 × 600 and 700). Its parts are capped
-            // (`BoundedTitleHeader`, the chips' scroll view), so the header never takes more than it
-            // did open; no part is `fixedSize`, whose trap blanked the page.
+            // (`BoundedTitleHeader`, the chips' scroll views, by `VolumeColumnRoom` where the column is
+            // short); no part is `fixedSize`, whose trap blanked the page.
             .layoutPriority(1)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
             // Editors’ Annotations: bundled, so it shows in every phase, as Top subjects does;
             // collapsed until opened, since this column does not scroll, and open, sharing the room
             // below Top subjects with the phase content. Keyed to the volume, as the path element is
             // replaced in place.
-            if VolumeAnnotationsPresentation.hasContent(forVolumeId: volume.volumeId) {
+            if hasAnnotations {
                 VolumeAnnotationsSection(volumeId: volume.volumeId,
                                          host: .column(room: max(0, columnHeight - headerHeight)),
                                          onOpen: { layer in
@@ -1561,8 +1816,10 @@ private struct CorpusVolumeDetailView: View {
             phaseContent
                 .frame(minHeight: Self.structureFloor)
         }
-            // The whole column, whatever the phase, so that its measured height is the column's.
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            // The whole column, whatever the phase, so that its measured height is the column's. `minHeight`, because a
+            // frame without one passes its content's least height on: with two blocks open at the window's least height the
+            // column asked for 458 points of its 440, and the title stood 9 points up, under the toolbar (L180).
+            .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnHeight = $0 }
             .navigationTitle(volume.displayTitle)
             // Keyed to the volume id: `consumePendingVolume` REPLACES the detail path's

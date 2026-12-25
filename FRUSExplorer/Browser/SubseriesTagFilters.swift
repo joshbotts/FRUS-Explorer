@@ -1,0 +1,159 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+import SwiftUI
+
+// MARK: - SubseriesTagFilters
+
+/// The tags a reader has chosen to narrow each subseries by, and the volumes they let through: the one rule behind
+/// *Filter by Tag* in Browse on iPhone and iPad, and behind the Mac's Corpus Browser since row L180 (the owner's answer
+/// 762).
+///
+/// The tags are the Office of the Historian's own, for people, places and topics, from each volume's TEI header. With two
+/// chosen in a subseries, a volume must carry both. Each window's browser keeps its own in memory: nothing here is saved or
+/// synced.
+///
+/// Version history:
+///   1.0 — L180: moved out of `BrowserViewModel`, which kept the tags in a dictionary, so that the Mac shares the rule
+public struct SubseriesTagFilters: Equatable, Sendable {
+
+    /// The chosen tags' slugs, by subseries. One whose last tag was taken off keeps an empty set, which narrows nothing.
+    private var chosen: [String: Set<String>] = [:]
+
+    /// No tag chosen in any subseries.
+    public init() {}
+
+    /// Whether no subseries has a tag chosen, nor has had one that was only taken off.
+    public var isEmpty: Bool { chosen.isEmpty }
+
+    /// The slugs of the tags chosen in `subseries`, or `nil` where none has been.
+    public subscript(subseries: String) -> Set<String>? {
+        get { chosen[subseries] }
+        set { chosen[subseries] = newValue }
+    }
+
+    /// Adds a tag to the ones `subseries` is narrowed by.
+    ///
+    /// - Parameters:
+    ///   - slug: The tag.
+    ///   - subseries: The subseries identifier.
+    public mutating func choose(_ slug: String, in subseries: String) {
+        chosen[subseries, default: []].insert(slug)
+    }
+
+    /// Takes one tag off `subseries`.
+    ///
+    /// - Parameters:
+    ///   - slug: The tag.
+    ///   - subseries: The subseries identifier.
+    public mutating func remove(_ slug: String, in subseries: String) {
+        chosen[subseries]?.remove(slug)
+    }
+
+    /// Takes every tag off `subseries`.
+    ///
+    /// - Parameter subseries: The subseries identifier.
+    public mutating func clear(_ subseries: String) {
+        chosen.removeValue(forKey: subseries)
+    }
+
+    /// The volumes of `subseries` that carry every tag chosen in it, downloaded or not, and all its volumes while none is.
+    ///
+    /// - Parameters:
+    ///   - subseries: The subseries identifier.
+    ///   - catalogue: The volumes the browser lists.
+    ///   - tagStore: The store that knows which volumes carry a tag.
+    /// - Returns: The volumes, in the catalogue's order.
+    @MainActor
+    public func volumes(in subseries: String, of catalogue: [VolumeManifestEntry],
+                        tagStore: VolumeLevelTagStore) -> [VolumeManifestEntry] {
+        let volumes = catalogue.filter { $0.subseries == subseries }
+        let tags = chosen[subseries] ?? []
+        guard !tags.isEmpty else { return volumes }
+        let allowed = Set(tagStore.volumes(forTagSlugs: Array(tags)))
+        return volumes.filter { allowed.contains($0.volumeId) }
+    }
+}
+
+// MARK: - A volume's tags, in the order its page lists them
+
+/// One category's tags on a volume's page: the Mac's Tags block draws a heading over each (L180).
+struct VolumeTagGroup: Identifiable, Equatable {
+    /// People, places or topics.
+    let category: TagCategory
+    /// The volume's tags in that category, by name.
+    let tags: [VolumeLevelTag]
+
+    var id: TagCategory { category }
+}
+
+extension VolumeLevelTagStore {
+
+    /// A volume's tags as its page lists them: people, then places, then topics, each by name.
+    ///
+    /// - Parameter volume: The volume.
+    /// - Returns: The tags the taxonomy knows.
+    func tags(of volume: VolumeManifestEntry) -> [VolumeLevelTag] {
+        tagGroups(of: volume).flatMap(\.tags)
+    }
+
+    /// ``tags(of:)`` in their categories, without a category the volume has no tag in.
+    ///
+    /// - Parameter volume: The volume.
+    /// - Returns: One group for each category the volume has a tag in, in the page's order.
+    func tagGroups(of volume: VolumeManifestEntry) -> [VolumeTagGroup] {
+        let byCategory = Dictionary(grouping: resolve(slugs: volume.tags), by: \.category)
+        return TagCategory.allCases.compactMap { category in
+            guard let tags = byCategory[category] else { return nil }
+            return VolumeTagGroup(category: category, tags: tags.sorted { $0.displayName < $1.displayName })
+        }
+    }
+}
+
+// MARK: - SubseriesTagChoice
+
+/// One subseries's tag filter as its bar and its tag picker read and change it, whichever window keeps the tags (L180).
+///
+/// iPhone and iPad's go through `BrowserViewModel`, whose choice of a tag also brings the reader to the subseries. The Mac's
+/// change its window's own ``SubseriesTagFilters``, and the window decides where the reader goes.
+///
+/// Version history:
+///   1.0 — L180: initial implementation
+@MainActor
+struct SubseriesTagChoice {
+    /// Where the tags' names come from.
+    let tagStore: VolumeLevelTagStore
+    /// The chosen tags' slugs. A closure, so that each view that reads it hears the tags change.
+    let chosen: () -> Set<String>
+    /// Adds a tag.
+    let choose: (String) -> Void
+    /// Takes one tag off.
+    let remove: (String) -> Void
+    /// Takes every tag off.
+    let clear: () -> Void
+}
+
+extension SubseriesTagChoice {
+    /// iPhone and iPad's: the view model's tags for `subseries`.
+    init(vm: BrowserViewModel, subseries: String) {
+        self.init(tagStore: vm.tagStore,
+                  chosen: { vm.tagFilters[subseries] ?? [] },
+                  choose: { vm.activateTagFilter(slug: $0, forSubseries: subseries) },
+                  remove: { vm.removeTagFilter(slug: $0, forSubseries: subseries) },
+                  clear: { vm.clearTagFilters(forSubseries: subseries) })
+    }
+
+    /// The Mac's: its window's tags for `subseries`.
+    init(filters: Binding<SubseriesTagFilters>, subseries: String, tagStore: VolumeLevelTagStore) {
+        self.init(tagStore: tagStore,
+                  chosen: { filters.wrappedValue[subseries] ?? [] },
+                  choose: { filters.wrappedValue.choose($0, in: subseries) },
+                  remove: { filters.wrappedValue.remove($0, in: subseries) },
+                  clear: { filters.wrappedValue.clear(subseries) })
+    }
+}
