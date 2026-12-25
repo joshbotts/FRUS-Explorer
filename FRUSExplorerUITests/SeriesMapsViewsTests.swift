@@ -479,13 +479,14 @@ final class SeriesMapsViewsTests: XCTestCase {
         XCTAssertTrue(waitUntil(timeout: 10) { !cell.exists }, "The calendar did not close.")
     }
 
-    /// Closes *Dates*: a sheet on an iPhone, by its *Done*, and a popover on an iPad, by a tap beside it.
+    /// Closes *Dates*: a sheet on an iPhone, by its *Done*, and a popover on an iPad, by a tap beside it. The region beside
+    /// it is no button once a calendar has opened over it and closed (iPadOS 27.2), as the calendar's own is.
     private func closeDates() {
         let first = app.datePickers[Self.firstDay].firstMatch
         if isPhone {
             app.buttons.matching(NSPredicate(format: "label == %@", "Done")).allElementsBoundByIndex.last?.tap()
         } else {
-            app.buttons["PopoverDismissRegion"].firstMatch.tap()
+            XCTAssertTrue(UITestPresentation.tapOutsidePopover(in: app), "Dates has no region beside it to tap.")
         }
         XCTAssertTrue(waitUntil(timeout: 10) { !first.exists }, "Dates did not close.")
     }
