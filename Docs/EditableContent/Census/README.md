@@ -23,6 +23,7 @@ git diff --no-index Docs/EditableContent/Census/1.1 Docs/EditableContent/Census/
 | Folder | Taken | At | Devices |
 | --- | --- | --- | --- |
 | [1.1/](1.1/) | 2026-12 (row Copy-6m; Search's two records retaken by row L122; all eight retaken by 1.1's copy pass after the owner's wordings, in its landing run, 04:49 to 05:03 UTC on 2026-12-10, which the Mac's clock put on December 9 and 10: each file's header gives its own day) | each file's header | iPhone 17, iOS 27.0; iPad Pro 13-inch (M5), iOS 27.2 |
+| [1.1.1/](1.1.1/) | 2026-12-24 (row R14, the last of 1866's checks, on the code that 1867 is built from) | each file's header | iPhone 17, iOS 27.0; iPad Pro 13-inch (M5), iOS 27.2 |
 
 ## What it is, and what it is not
 
@@ -35,14 +36,20 @@ git diff --no-index Docs/EditableContent/Census/1.1 Docs/EditableContent/Census/
 - **What the app drew, under the fixture the suite seeds.** Search and the reader read the bulk fixture volume, the
   search is for *quillwort*, and Collections opens the seeded project's collections. Counts are the fixture's, but for
   a count of what the device has indexed, which is whatever the simulator holds: at 1.1's run, 1 volume on the
-  iPhone 17 and 29 on the iPad.
+  iPhone 17 and 29 on the iPad, and at 1.1.1's, 2 on each.
+- **What fits in the window.** A list gives only the rows on the screen or near it. 1.1's iPad records were taken with
+  the app's window 899 points wide, where the *Concordance* is a table with low rows, and all 25 lines of the page fit.
+  1.1.1's were taken with the window filling the screen, 1,032 points, where it's a list, and 17 lines fit. 1.1's own
+  build gives the same 17 there.
 
 ## How to take it
 
 `ScreenTextCensusTests` (in `FRUSExplorerUITests/`) walks the paths. Its entry in
-`Planning/UI-Test-Destinations-Runbook.md` gives the devices and the commands; read it before a run. The simulator
-cannot write to the repository, so each test attaches its record to the result bundle, kept whether it passes or not,
-and the run exports the attachments here:
+`Planning/UI-Test-Destinations-Runbook.md` gives the devices and the commands; read it before a run. Let the app's
+window fill the iPad's screen, and don't start on a simulator erased a moment ago: for its first minutes Apple's word
+analyzer doesn't answer, and *Collocates* holds only *Reading the words around your matches…*. The simulator cannot
+write to the repository, so each test attaches its record to the result bundle, kept whether it passes or not, and the
+run exports the attachments here:
 
 ```bash
 xcrun xcresulttool export attachments --path <the run's .xcresult> --output-path <a scratch folder>
