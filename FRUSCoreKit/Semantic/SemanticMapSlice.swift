@@ -30,8 +30,8 @@ import SemanticVectorsKit
 /// or not, so the height means one thing for every row:
 /// - a document dated to a day sits at that day, and one dated to a span at the middle of its span;
 /// - the axis starts on January 1, 1860, as the series' chronology does (``SeriesChronology/firstDecade``). The series has
-///   460 documents from before then, the oldest of 1620, and an axis that reached them would give the other 314,156 a third
-///   of the height. They sit in a strip below the axis, whose label says what it holds, and so would a document with no
+///   460 documents from before then, the oldest of 1620, and an axis that reached them would give the other 314,156 36% of
+///   the height. They sit in a strip below the axis, whose label says what it holds, and so would a document with no
 ///   date, of which the bundled file has none.
 ///
 /// **Until L179 the height was the middle year the document's volume covers** (``SemanticMapVolumes/coverageYear(of:)``),
