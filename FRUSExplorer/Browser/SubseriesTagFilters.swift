@@ -113,6 +113,17 @@ extension VolumeLevelTagStore {
         tagGroups(of: volume).flatMap(\.tags)
     }
 
+    /// The tags that a volume of `subseries` has, in the tag picker's order: by category, then by name.
+    ///
+    /// - Parameters:
+    ///   - subseries: The subseries identifier.
+    ///   - volumes: The volumes the browser lists.
+    /// - Returns: The tags, each once.
+    func entries(carriedIn subseries: String, of volumes: [VolumeManifestEntry]) -> [TagTaxonomyEntry] {
+        let slugs = volumes.reduce(into: Set<String>()) { if $1.subseries == subseries { $0.formUnion($1.tags) } }
+        return allEntries.filter { slugs.contains($0.slug) }
+    }
+
     /// ``tags(of:)`` in their categories, without a category the volume has no tag in.
     ///
     /// - Parameter volume: The volume.
@@ -139,6 +150,8 @@ extension VolumeLevelTagStore {
 struct SubseriesTagChoice {
     /// Where the tags' names come from.
     let tagStore: VolumeLevelTagStore
+    /// The tags the picker offers: the ones the subseries's volumes have, and no other, since any other lists nothing.
+    let offered: () -> [TagTaxonomyEntry]
     /// The chosen tags' slugs. A closure, so that each view that reads it hears the tags change.
     let chosen: () -> Set<String>
     /// Adds a tag.
@@ -153,6 +166,7 @@ extension SubseriesTagChoice {
     /// iPhone and iPad's: the view model's tags for `subseries`.
     init(vm: BrowserViewModel, subseries: String) {
         self.init(tagStore: vm.tagStore,
+                  offered: { vm.tagStore.entries(carriedIn: subseries, of: vm.allVolumes) },
                   chosen: { vm.tagFilters[subseries] ?? [] },
                   choose: { vm.activateTagFilter(slug: $0, forSubseries: subseries) },
                   remove: { vm.removeTagFilter(slug: $0, forSubseries: subseries) },
@@ -160,8 +174,10 @@ extension SubseriesTagChoice {
     }
 
     /// The Mac's: its window's tags for `subseries`.
-    init(filters: Binding<SubseriesTagFilters>, subseries: String, tagStore: VolumeLevelTagStore) {
+    init(filters: Binding<SubseriesTagFilters>, subseries: String, volumes: [VolumeManifestEntry],
+         tagStore: VolumeLevelTagStore) {
         self.init(tagStore: tagStore,
+                  offered: { tagStore.entries(carriedIn: subseries, of: volumes) },
                   chosen: { filters.wrappedValue[subseries] ?? [] },
                   choose: { filters.wrappedValue.choose($0, in: subseries) },
                   remove: { filters.wrappedValue.remove($0, in: subseries) },

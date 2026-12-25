@@ -1199,7 +1199,8 @@ private struct MacSubseriesVolumesView: View {
             },
             searchText: search ?? $ownSearch,
             path: $path,
-            tags: SubseriesTagChoice(filters: $tagFilters, subseries: subseries, tagStore: appState.volumeLevelTagStore)
+            tags: SubseriesTagChoice(filters: $tagFilters, subseries: subseries, volumes: entries,
+                                     tagStore: appState.volumeLevelTagStore)
         )
     }
 }

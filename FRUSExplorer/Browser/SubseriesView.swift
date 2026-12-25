@@ -415,12 +415,14 @@ private extension View {
 
 // MARK: - TagPickerSheet
 
-/// The tags a subseries can be narrowed by, all of them, under people, places and topics, with a search field.
+/// The tags a subseries can be narrowed by, the ones its volumes have, under people, places and topics, with a search field.
 ///
 /// Version history:
 ///   1.0 — Session 11: initial implementation
 ///   1.1 — L180: the Mac draws it too, in the form of the app's other Mac pickers (`SubjectFacetPicker`), since a
-///          `NavigationStack` with a search field draws its title over the field in a Mac sheet
+///          `NavigationStack` with a search field draws its title over the field in a Mac sheet. And it offers the
+///          subseries's own tags, where it had offered every tag of the series, 298 of whose 509 no volume of 1961–63
+///          has; and a search that finds none says so, as the People index does, where the list went blank
 private struct TagPickerSheet: View {
     /// The subseries's tags, and what the picker does to them.
     let choice: SubseriesTagChoice
@@ -428,7 +430,7 @@ private struct TagPickerSheet: View {
     @State private var searchText: String = ""
 
     private var filteredEntries: [TagTaxonomyEntry] {
-        let all = choice.tagStore.allEntries
+        let all = choice.offered()
         guard !searchText.isEmpty else { return all }
         return all.filter { $0.displayName.localizedCaseInsensitiveContains(searchText) }
     }
@@ -483,11 +485,12 @@ private struct TagPickerSheet: View {
         #endif
     }
 
-    /// The tags the search lets through, each category under its heading.
+    /// The tags the search lets through, each category under its heading, or No Results where it lets none through.
     private var tagList: some View {
-        List {
+        let found = filteredEntries
+        return List {
             ForEach(TagCategory.allCases, id: \.self) { category in
-                let entries = filteredEntries.filter { $0.category == category.rawValue }
+                let entries = found.filter { $0.category == category.rawValue }
                 if !entries.isEmpty {
                     Section(header: Text(category.displayName)) {
                         ForEach(entries, id: \.slug) { entry in
@@ -497,6 +500,9 @@ private struct TagPickerSheet: View {
                 }
             }
         }.measuresLastRows()
+        .overlay {
+            if found.isEmpty { ContentUnavailableView.search(text: searchText) }
+        }
     }
 }
 

@@ -88,7 +88,7 @@ struct SubseriesTagFiltersTests {
         #expect(SubseriesVolumesHeader.text(count: 0) == "No Matching Volumes")
         #expect(EmptySubseriesReason.noMatch.sentence == "No volumes match the current filters.")
 
-        // A tag that only another subseries's volume carries, as the picker, which lists every tag, can choose.
+        // A tag that only another subseries's volume carries, which the picker doesn't offer (``SubseriesTagChoice/offered``).
         var other = SubseriesTagFilters()
         other.choose("berlin", in: "1964-68")
         #expect(listed(other, in: "1964-68").isEmpty)
@@ -181,7 +181,10 @@ struct SubseriesTagFiltersTests {
         var window = SubseriesTagFilters()
         let binding = Binding(get: { window }, set: { window = $0 })
         let phone = SubseriesTagChoice(vm: vm, subseries: "1961-63")
-        let mac = SubseriesTagChoice(filters: binding, subseries: "1961-63", tagStore: store)
+        let mac = SubseriesTagChoice(filters: binding, subseries: "1961-63", volumes: manifest, tagStore: store)
+        #expect(phone.offered().map(\.slug) == ["khrushchev", "berlin", "cuba", "vietnam", "bay-of-pigs"],
+                "the picker offers the subseries's own tags, by category and then by name")
+        #expect(mac.offered() == phone.offered())
 
         let steps: [(name: String, step: @MainActor (SubseriesTagChoice) -> Void, lists: Int)] = [
             ("nothing chosen", { _ in }, 4),
@@ -226,6 +229,9 @@ struct SubseriesTagFiltersTests {
         filters.choose("cuba", in: "1961-63")
         #expect(filters.volumes(in: "1961-63", of: manifest).count == 19)
         #expect(manifest.filter { $0.subseries == "1961-63" }.count == 27)
+
+        #expect(tagStore.allEntries.count == 509)
+        #expect(tagStore.entries(carriedIn: "1961-63", of: manifest).count == 211, "the other 298 would list nothing")
 
         #expect(manifest.filter { tagStore.tagGroups(of: $0).isEmpty }.map(\.volumeId) == ["frus1981-88v04"])
         let most = try #require(manifest.max { tagStore.tags(of: $0).count < tagStore.tags(of: $1).count })
