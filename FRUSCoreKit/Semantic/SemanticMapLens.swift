@@ -290,7 +290,7 @@ public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
 ///          (``scopeMask(term:dates:map:index:handovers:eraForVolume:)``), and its line names the day of the handover last
 ///   1.6 — 2026-12-25: row L179 (the owner's answer 757) — a range of dates the reader chooses:
 ///          ``scopeMask(range:dates:map:index:eraForVolume:)``, ``ScopeMask/leftOutDocumentCount`` and
-///          ``scopeSummary(range:mask:locale:)``
+///          ``scopeSummary(range:mask:locale:)``, over ``SemanticMapDateRange`` and ``SemanticMapDateChoice``
 public enum SemanticMapColouring {
 
     /// How many palette slots the renderer holds.
@@ -1351,5 +1351,50 @@ public struct SemanticMapDateRange: Codable, Hashable, Sendable {
                                   locale: Locale = .autoupdatingCurrent) -> (ids: [String]?, name: String?) {
         let volumes = mask?.documentsByVolume.keys.sorted() ?? []
         return volumes.isEmpty ? (nil, nil) : (volumes, volumesName(locale: locale))
+    }
+}
+
+// MARK: - SemanticMapDateChoice
+
+/// A range of days as a reader moves its two ends, one picker for each (row L179).
+///
+/// **A day moved past the other takes the other along, for as long as it has to.** A picker sets a day one part at a time, by its
+/// wheels or as it is typed, so it passes through days nobody meant: over October 16 to 28, 1962, a last day on its way to February
+/// 1, 1963, is February 28, 1962, first. The first day goes there with it, and comes back to October 16 when the year is in. So the
+/// day the reader chose in each picker is kept apart from the day it shows.
+///
+/// Version history:
+///   1.0 — 2026-12-25: row L179 — initial implementation
+public struct SemanticMapDateChoice: Equatable, Sendable {
+    /// The range as it stands: the two days shown, which the maps are scoped to.
+    public private(set) var range: SemanticMapDateRange
+    /// The first day the reader chose, or was shown to start from.
+    private var ownFirst: Int32
+    /// The last.
+    private var ownLast: Int32
+
+    /// Starts from a range.
+    ///
+    /// - Parameter range: The range to show.
+    public init(_ range: SemanticMapDateRange) {
+        self.range = range
+        ownFirst = range.firstDay
+        ownLast = range.lastDay
+    }
+
+    /// Moves the first day. The last stands at the day the reader chose for it, or at this one if that is earlier.
+    ///
+    /// - Parameter day: The day.
+    public mutating func setFirst(_ day: Int32) {
+        ownFirst = day
+        range = SemanticMapDateRange(day, max(ownLast, day))
+    }
+
+    /// Moves the last day. The first stands at the day the reader chose for it, or at this one if that is later.
+    ///
+    /// - Parameter day: The day.
+    public mutating func setLast(_ day: Int32) {
+        ownLast = day
+        range = SemanticMapDateRange(min(ownFirst, day), day)
     }
 }

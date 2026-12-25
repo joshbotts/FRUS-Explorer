@@ -1294,6 +1294,30 @@ struct SeriesMapsRulesTests {
         #expect(Self.range((1962, 10, 22), (1962, 10, 22)).phrase(locale: Self.english) == "dated October 22, 1962")
     }
 
+    /// A picker sets the month, then the year, then the day, and each is a choice (measured on iOS 27.2's wheels and on the
+    /// Mac's field as it is typed). Until its review *Dates* kept the day the other picker had been dragged to: over October
+    /// 16 to 28, 1962, a last day turned to February 1, 1963, left the first at February 28, 1962.
+    @Test("A day moved past the other takes it along, and gives it back the day the reader chose")
+    func aDayOnItsWayPastTheOther() {
+        var chosen = SemanticMapDateChoice(Self.crisis)
+        for day in [Self.day(1962, 2, 28), Self.day(1963, 2, 28), Self.day(1963, 2, 1)] { chosen.setLast(day) }
+        #expect(chosen.range == Self.range((1962, 10, 16), (1963, 2, 1)))
+        chosen = SemanticMapDateChoice(Self.crisis)
+        chosen.setLast(Self.day(1962, 2, 28))
+        #expect(chosen.range == Self.range((1962, 2, 28), (1962, 2, 28)), "a range never ends before it starts")
+        // And the first day, on its way to November 1961 by way of November 1962.
+        chosen = SemanticMapDateChoice(Self.crisis)
+        for day in [Self.day(1962, 11, 16), Self.day(1961, 11, 16), Self.day(1961, 11, 1)] { chosen.setFirst(day) }
+        #expect(chosen.range == Self.range((1961, 11, 1), (1962, 10, 28)))
+        // A day left past the other keeps it along, and the next day chosen there is the reader's own.
+        chosen.setLast(Self.day(1950, 6, 30))
+        #expect(chosen.range == Self.range((1950, 6, 30), (1950, 6, 30)))
+        chosen.setFirst(Self.day(1950, 6, 25))
+        #expect(chosen.range == Self.range((1950, 6, 25), (1950, 6, 30)))
+        chosen.setLast(Self.day(1950, 7, 1))
+        #expect(chosen.range == Self.range((1950, 6, 25), (1950, 7, 1)))
+    }
+
     @Test("A figure under a range names it as the line does, on each map's plate, and so does a capture")
     func aRangesPlates() throws {
         let (map, maps) = try Self.bundledMaps()

@@ -432,6 +432,11 @@ final class SeriesMapsViewsTests: XCTestCase {
         try choose("Meaning")
         dates.tap()
         XCTAssertTrue(clear.waitForExistence(timeout: 10) && clear.isEnabled, "Dates offers no way back. Buttons: \(buttonLabels())")
+        // The month is set before the year, so on its way to February 1963 the last day is in February 1962, before the first.
+        // The first goes there with it, and comes back.
+        choose(month: "February", day: "1", year: "1963", in: last)
+        XCTAssertTrue(waitUntil(timeout: 15) { open.exists && open.label.contains("dated from October 16, 1962, to February 1, 1963") },
+                      "The last day took the first one's place. Texts: \(texts())")
         clear.tap()
         XCTAssertTrue(waitUntil(timeout: 10) { !clear.isEnabled }, "Clear Dates left the range.")
         closeDates()

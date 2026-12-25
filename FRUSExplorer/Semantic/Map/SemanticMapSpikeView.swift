@@ -4959,8 +4959,9 @@ extension SemanticMapSpikeView {
 /// it out unless all of them are (``SemanticMapDateRange``).
 ///
 /// **Neither picker is bounded by the other's day.** Each runs from the series' first day to its last, and a day moved past
-/// the other takes the other along. On the Mac a picker bounded by its partner's day draws a day clamped to the partner's old
-/// one when both move in one update (L73, `MacDatePickerScanTests`), and nothing writes that day back.
+/// the other takes the other along, for as long as it has to (`SemanticMapDateChoice`). On the Mac a picker bounded by its
+/// partner's day draws a day clamped to the partner's old one when both move in one update (L73, `MacDatePickerScanTests`),
+/// and nothing writes that day back.
 ///
 /// **It is one size from the moment it opens**, with room for the longest line and *Clear Dates* dimmed until there is a range,
 /// because a popover that changes its size closes the calendar over it (`roomForWords`).
@@ -4992,10 +4993,8 @@ struct SemanticMapDatesPicker: View {
     @State private var seriesDays: ClosedRange<Int32>?
     /// Whether the dates were refused, as a build whose files don't belong together refuses them.
     @State private var isUnreadable = false
-    /// The first day shown, as the pickers hold a day.
-    @State private var first: Date
-    /// The last day shown.
-    @State private var last: Date
+    /// The two days shown, with the day the reader chose in each picker.
+    @State private var chosen: SemanticMapDateChoice
     #if os(iOS)
     /// The content's height, which the sheet and the popover take: no taller than they need, so the map shows. At the largest
     /// text sizes the content is taller than there is room for, and scrolls.
@@ -5020,9 +5019,7 @@ struct SemanticMapDatesPicker: View {
         self.clear = clear
         let days = Self.loadedDays()
         _seriesDays = State(initialValue: days)
-        let shown = range ?? Self.opening(over: days ?? 0...0)
-        _first = State(initialValue: Self.date(shown.firstDay))
-        _last = State(initialValue: Self.date(shown.lastDay))
+        _chosen = State(initialValue: SemanticMapDateChoice(range ?? Self.opening(over: days ?? 0...0)))
     }
 
     var body: some View {
@@ -5061,7 +5058,7 @@ struct SemanticMapDatesPicker: View {
             if let seriesDays {
                 pickers(over: Self.date(seriesDays.lowerBound)...Self.date(seriesDays.upperBound))
                 Button(String(localized: "semanticMap.dates.clear", defaultValue: "Clear Dates")) {
-                    show(Self.opening(over: seriesDays))
+                    chosen = SemanticMapDateChoice(Self.opening(over: seriesDays))
                     clear()
                 }
                 .buttonStyle(.bordered)
@@ -5099,12 +5096,12 @@ struct SemanticMapDatesPicker: View {
                 isUnreadable = true
                 return
             }
-            show(range ?? Self.opening(over: days))
+            chosen = SemanticMapDateChoice(range ?? Self.opening(over: days))
             seriesDays = days
         }
-        // A range that came from elsewhere while this was open, as from another device.
+        // A range that came from elsewhere while this was open, as from another device; its own comes back as it was sent.
         .onChange(of: range) { _, range in
-            if let range { show(range) }
+            if let range, range != chosen.range { chosen = SemanticMapDateChoice(range) }
         }
     }
 
@@ -5195,28 +5192,20 @@ struct SemanticMapDatesPicker: View {
         #endif
     }
 
-    /// The first day's picker: a day past the last takes the last along.
+    /// The first day's picker, which scopes the maps at each day it sets.
     private var firstDay: Binding<Date> {
-        Binding(get: { first }, set: { day in
-            first = day
-            last = max(last, day)
-            choose(SemanticMapDateRange(Self.day(first), Self.day(last)))
+        Binding(get: { Self.date(chosen.range.firstDay) }, set: { day in
+            chosen.setFirst(Self.day(day))
+            choose(chosen.range)
         })
     }
 
-    /// The last day's picker: a day before the first takes the first along.
+    /// The last day's.
     private var lastDay: Binding<Date> {
-        Binding(get: { last }, set: { day in
-            last = day
-            first = min(first, day)
-            choose(SemanticMapDateRange(Self.day(first), Self.day(last)))
+        Binding(get: { Self.date(chosen.range.lastDay) }, set: { day in
+            chosen.setLast(Self.day(day))
+            choose(chosen.range)
         })
-    }
-
-    /// Shows a range in the pickers, and applies nothing.
-    private func show(_ range: SemanticMapDateRange) {
-        first = Self.date(range.firstDay)
-        last = Self.date(range.lastDay)
     }
 
     // MARK: Days
