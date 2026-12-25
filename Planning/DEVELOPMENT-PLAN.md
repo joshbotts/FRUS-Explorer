@@ -10301,6 +10301,6 @@ Row L180 of the plan of record from 2026-12-12, on `claude/l180-mac-volume-tags`
 - **A floor has to be as high as what stands on it.** The column kept a volume's contents 60 points, which a list needs. The offer of a download needs 126, and its button was below the window.
 - **A phone keeps the list under a page where it stood.** The walk's first failure was the app's own habit, in 1.1 too, and became the page's fourth question.
 
-**Checks:** the record's. [[LANDINGLOG]]
+**Checks:** the record's. In the landing set the unit target ran 10,587 tests, 17 of them skipped as before, and none failed.
 
-**Records:** the plan: the row's record, decisions [[NUMBERS]], and R14's second Merged line. The Mac's manual, §6.1 and §6.2. EditableContent: one block, and the ranges its log counts. The UI tests' index and runbook. `Docs/screenshots/README.md`.
+**Records:** the plan: the row's record, decisions 1500 to 1506, and R14's second Merged line. The Mac's manual, §6.1 and §6.2. EditableContent: one block, and the ranges its log counts. The UI tests' index and runbook. `Docs/screenshots/README.md`.
