@@ -1,8 +1,8 @@
 # Testing FRUS Explorer 1.1.1 (iOS)
 
-**First early build of 1.1.1,** the update to 1.1 (1865).
+**Second early build of 1.1.1,** the update to 1.1 (1865).
 
-**First launch re-indexes your library once,** from 1.1 or any earlier build: for the whole series, about 13 minutes on a recent iPhone or iPad. Leave FRUS Explorer open: the screen stays awake, and you can read meanwhile.
+**First launch re-indexes your library once,** from 1.1 or earlier, not from 1866: for the whole series, about 13 minutes on a recent iPhone or iPad. Leave FRUS Explorer open: the screen stays awake, and you can read meanwhile.
 
 ## New since 1.1 (1865)
 
@@ -31,11 +31,11 @@
 
 1. **The re-index:** how long did it take, and on which device? Then, does Search find a word from one of your own notes?
 2. **Person:** a row on Browse names the new filter. Choose **Open Search**, then in **Filters** type *Kennedy* and choose John F. Kennedy. Are the results his?
-3. **Long lists:** search for *treaty*. How soon do the first results come, and the rest? Choose **Save as Working Corpus…**. Does it reach your other devices?
+3. **Long lists:** search for *treaty*. How soon do the first results come, and the rest? Choose **Save as Working Corpus…**, then open it in Browse. Does it open at once?
 4. **A long cloud:** in Chronology, show 1961 to 1963, then **This Range** ▸ **Word Cloud for this range**. How long does it take, and does your device get hot?
 5. **On the Map:** in a document's Research rail, try each of the three. Does each show that document?
 6. **Films:** open a letter of spring 1906, then **Sources**. Does a film listed cover its date? Does a touch open only one link?
 7. **iPad:** open **Meanwhile** from a document, and restart the iPad with its window open. Does it come back on the same days?
-8. **Citations:** open a document from a cross-reference, and export its citation. Are the title, place and date its own?
+8. **Typing:** in your longest collection's settings, type a new name quickly. Does every letter show at once?
 
 Report device, iOS version, taps, expected, actual and a document id. Thanks!
