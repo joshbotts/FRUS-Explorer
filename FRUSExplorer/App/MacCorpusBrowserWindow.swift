@@ -1269,8 +1269,10 @@ private struct BoundedTagsBlock: View {
     /// Shows the volume's subseries narrowed by a tag.
     let onChoose: (_ slug: String) -> Void
 
-    /// The tallest the chips may grow before they scroll, as Top subjects' may.
-    @ScaledMetric(relativeTo: .caption) private var maxHeight: CGFloat = 180
+    /// The tallest the chips may grow before they scroll. Not Top subjects' 180: every volume with tags has people and
+    /// places, whose lines stand 29 points apart, and with the people on one line 180 ended between two lines of places,
+    /// with nothing to show that more follow. 192 ends within a line, under *Places* and under *Topics*.
+    @ScaledMetric(relativeTo: .caption) private var maxHeight: CGFloat = 192
 
     /// The chips' natural height at the current column width, measured live.
     @State private var naturalHeight: CGFloat = 0
@@ -1308,7 +1310,7 @@ private struct BoundedTagsBlock: View {
             // Hugs a few tags and caps many. Starts at 0 before the first measurement, as the blocks beside it do.
             .frame(height: min(naturalHeight, cap))
             .scrollDisabled(naturalHeight <= cap)
-            // The cap can fall between two lines of chips, where nothing else shows that more follow.
+            // A short column's cap can fall between two lines of chips, where nothing else shows that more follow.
             .scrollIndicatorsFlash(onAppear: true)
         } label: {
             VolumeColumnFoldTitle(title: VolumeSectionFolds.tagsTitle,
