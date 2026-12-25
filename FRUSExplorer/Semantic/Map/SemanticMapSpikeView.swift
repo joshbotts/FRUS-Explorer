@@ -1838,10 +1838,8 @@ struct SemanticMapSpikeView: View {
         // Keyed on the scope and lens so the activity is refreshed when either changes, rather
         // than advertising the state the map happened to open in.
         .userActivity(AppActivityTypes.semanticMap,
-                      element: SemanticMapRequest(volumeIDs: scopeDateRange == nil ? scopeVolumeIds : dateRangeVolumeIds,
-                                                  // L179: under a range, what a build before it is to call the volumes it
-                                                  // draws in its place. This one goes by the range.
-                                                  scopeLabel: scopeDateRange?.volumesName() ?? scopeLabel,
+                      element: SemanticMapRequest(volumeIDs: requestedVolumes.ids,
+                                                  scopeLabel: requestedVolumes.name,
                                                   lensRawValue: lens.rawValue,
                                                   // Only a COMPLETE axis travels — a lone pole
                                                   // is a gesture in progress, not an analysis.
@@ -3784,10 +3782,10 @@ struct SemanticMapSpikeView: View {
         return SemanticMapColouring.scopeSummary(range: scopeDateRange, mask: scope)
     }
 
-    /// The volumes that hold a document of the range, which a request carries for a build that knows no document's date
-    /// (`SemanticMapRequest.dateRange`); `nil` with no range, or before the map has loaded.
-    private var dateRangeVolumeIds: [String]? {
-        scopeDateRange == nil ? nil : model.scope?.documentsByVolume.keys.sorted()
+    /// The volumes a request carries, and what it calls them: under a range of dates (row L179), those that hold a document
+    /// of it, by a name that says so, for a build that knows no document's date (`SemanticMapRequest.dateRange`).
+    private var requestedVolumes: (ids: [String]?, name: String?) {
+        scopeDateRange?.volumesInItsPlace(mask: model.scope) ?? (scopeVolumeIds, scopeLabel)
     }
 
     /// The scope's own line in an export (L77, L97, L179): a set's, a term's or a range's, or `nil` for a scope of volumes,
@@ -5149,20 +5147,20 @@ struct SemanticMapDatesPicker: View {
     ///
     /// - Parameter seriesDates: The first day a picker offers, and the last.
     private func pickers(over seriesDates: ClosedRange<Date>) -> some View {
-        let first = picker(String(localized: "semanticMap.dates.from", defaultValue: "From"), day: firstDay, over: seriesDates,
-                           identifier: Self.firstIdentifier)
-        let last = picker(String(localized: "semanticMap.dates.to", defaultValue: "To"), day: lastDay, over: seriesDates,
-                          identifier: Self.lastIdentifier)
+        let from = picker(String(localized: "semanticMap.dates.from", defaultValue: "From"), day: firstDay, over: seriesDates,
+                          identifier: Self.firstIdentifier)
+        let to = picker(String(localized: "semanticMap.dates.to", defaultValue: "To"), day: lastDay, over: seriesDates,
+                        identifier: Self.lastIdentifier)
         return Group {
             #if os(macOS)
             // The Mac draws a day right beside its name, so the two days are put on one edge.
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 8, verticalSpacing: 10) {
-                GridRow { first }
-                GridRow { last }
+                GridRow { from }
+                GridRow { to }
             }
             #else
-            first
-            last
+            from
+            to
             #endif
         }
         .datePickerStyle(.compact)
@@ -5239,8 +5237,8 @@ struct SemanticMapDatesPicker: View {
     }
 
     /// The days the pickers open on with no range: from January 1, 1860, where Timeline begins, to the series' last day. The
-    /// 460 documents of before then are a day's change away, and a picker that opened on November 3, 1620, would be further
-    /// from every other.
+    /// 455 documents dated before then are a day's change away, and a picker that opened on November 3, 1620, would be
+    /// further from every other.
     static func opening(over days: ClosedRange<Int32>) -> SemanticMapDateRange {
         let start = SeriesMapArtifacts.day(year: SeriesChronology.firstDecade, month: 1, day: 1)
         return SemanticMapDateRange(min(max(start, days.lowerBound), days.upperBound), days.upperBound)

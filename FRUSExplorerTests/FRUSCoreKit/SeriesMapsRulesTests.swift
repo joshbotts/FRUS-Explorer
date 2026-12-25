@@ -1333,8 +1333,13 @@ struct SeriesMapsRulesTests {
     @Test("The request carries a range in both encodings, beside the volumes an older build draws under a name of their own")
     func theRequestCarriesTheRange() throws {
         let volumes = ["frus1961-63v10", "frus1961-63v11"]
-        let request = SemanticMapRequest(volumeIDs: volumes, scopeLabel: Self.crisis.volumesName(locale: Self.english),
-                                         lensRawValue: "era", dateRange: Self.crisis)
+        func mask(_ documentsByVolume: [String: Int]) -> SemanticMapColouring.ScopeMask {
+            SemanticMapColouring.ScopeMask(flags: [], documentCount: documentsByVolume.values.reduce(0, +),
+                                           volumeCount: documentsByVolume.count, regionEraCounts: [:],
+                                           unplacedDocumentCount: 0, documentsByVolume: documentsByVolume)
+        }
+        let sent = Self.crisis.volumesInItsPlace(mask: mask([volumes[1]: 110, volumes[0]: 2]), locale: Self.english)
+        let request = SemanticMapRequest(volumeIDs: sent.ids, scopeLabel: sent.name, lensRawValue: "era", dateRange: Self.crisis)
         let decoded = try JSONDecoder().decode(SemanticMapRequest.self, from: JSONEncoder().encode(request))
         #expect(decoded == request && decoded.dateRange == Self.crisis)
         let continued = try #require(SemanticMapRequest.from(userInfo: request.userInfo))
@@ -1345,6 +1350,12 @@ struct SeriesMapsRulesTests {
         // A build before L179 reads neither key, and these two instead: whole volumes, under a name that says so.
         #expect(continued.volumeIDs == volumes)
         #expect(continued.scopeLabel == "Volumes with documents dated from October 16 to 28, 1962")
+        // Neither for a range that holds nothing, nor before the map is read: such a build takes an empty list for the whole
+        // series, and would draw it all under the range's name.
+        for nothing in [mask([:]), nil] {
+            let sent = Self.crisis.volumesInItsPlace(mask: nothing)
+            #expect(sent.ids == nil && sent.name == nil)
+        }
 
         // And this build reads a payload from before L179 without a range, and half a range as none.
         let older = try JSONDecoder().decode(SemanticMapRequest.self, from: Data(#"{"lensRawValue":"era"}"#.utf8))

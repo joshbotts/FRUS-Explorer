@@ -1339,4 +1339,17 @@ public struct SemanticMapDateRange: Codable, Hashable, Sendable {
         String(format: String(localized: "semanticMap.scope.range.volumes %@", defaultValue: "Volumes with documents %@"),
                phrase(locale: locale))
     }
+
+    /// What a request carries in the range's place for such a build: the volumes that hold a document of it, by that name.
+    ///
+    /// - Parameters:
+    ///   - mask: The range's mask, or `nil` before the map has loaded.
+    ///   - locale: The locale that names the days.
+    /// - Returns: The volumes and the name, or neither for a range that holds nothing and before there is a mask: such a
+    ///   build reads an empty list as the whole series, and would draw it all under the range's name.
+    public func volumesInItsPlace(mask: SemanticMapColouring.ScopeMask?,
+                                  locale: Locale = .autoupdatingCurrent) -> (ids: [String]?, name: String?) {
+        let volumes = mask?.documentsByVolume.keys.sorted() ?? []
+        return volumes.isEmpty ? (nil, nil) : (volumes, volumesName(locale: locale))
+    }
 }

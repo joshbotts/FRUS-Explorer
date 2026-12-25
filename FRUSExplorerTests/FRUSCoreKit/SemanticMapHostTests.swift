@@ -303,29 +303,36 @@ struct SemanticMapHostTests {
         let layout = try SemanticMapFixture.slice(loaded, dates: dates)
         let first = SeriesMapArtifacts.day(year: 1860, month: 1, day: 1)
         let last = SeriesMapArtifacts.day(year: 1991, month: 11, day: 20)
-        // Counted apart, in Python over the file: 460 documents whose middle day is before 1860, and none undated.
-        #expect(layout.scale == SemanticMapSlice.Scale(days: first...last, hasDatedYears: true, earlyCount: 460, undatedCount: 0))
+        // Counted apart, in Python over the file: 455 documents all of whose days are before 1860, and none undated.
+        #expect(layout.scale == SemanticMapSlice.Scale(days: first...last, hasDatedYears: true, earlyCount: 455, undatedCount: 0))
         #expect(layout.scale.height == .documentDates(first...last))
         #expect(layout.scale.minYear == 1860 && layout.scale.maxYear == 1991)
 
         let extent = Float(SemanticAxis.sliceExtent)
         let strip = Int16(clamping: Int(SemanticMapSlice.gutterY * extent))
         // Every row stands where its own date falls between the axis's two days: worked out here, not read from the kit.
-        var strays = 0, early = 0, years = Set<Int>()
+        var strays = 0, early = 0, atTheFoot = 0, years = Set<Int>()
         dates.forEachRange { row, days in
-            let middle = (Double(days.first) + Double(days.last)) / 2
             let y = layout.positions[row].y
-            guard middle >= Double(first) else {
+            guard days.last >= first else {
                 early += 1
                 if y != strip { strays += 1 }
                 return
             }
+            var middle = (Double(days.first) + Double(days.last)) / 2
+            // Dated from before the axis to after its start, as May 2, 1669, to December 31, 1868, whose middle is 1769.
+            if middle < Double(first) { middle = Double(first); atTheFoot += 1 }
             let share = (middle - Double(first)) / Double(last - first)
             if abs(Double(y) - (-0.82 + share * 1.82) * Double(extent)) > 1.5 { strays += 1 }
             years.insert(SeriesMapArtifacts.civil(Int32(middle)).year)
         }
         #expect(strays == 0, "\(strays) documents stand somewhere other than their own date")
-        #expect(early == 460 && years.count == 132)
+        #expect(early == 455 && atTheFoot == 5 && years.count == 132)
+        // One rule for a span, and one number: a range of the days before the axis holds what the strip does. Until its
+        // review the strip went by a span's middle and said 460, where the range said 455.
+        let before = SemanticMapColouring.scopeMask(range: SemanticMapDateRange(SeriesMapArtifacts.day(year: 1620, month: 1, day: 1), first - 1),
+                                                    dates: dates, map: loaded.map, index: loaded.index, eraForVolume: { _ in nil })
+        #expect(before.documentCount == layout.scale.earlyCount && before.leftOutDocumentCount == 7)
         // The volume that stood on one line stands across its eleven years.
         let japan = try #require(loaded.index.rows(forVolume: "frus1931-41v01"))
         let heights = japan.map { layout.positions[$0].y }
@@ -347,21 +354,26 @@ struct SemanticMapHostTests {
         let dates = { (ranges: [SeriesMapArtifacts.DayRange]) in
             try SeriesDates(data: SeriesMapArtifacts.datesBinary(ranges: ranges, rowKeysDigest: Data(repeating: 1, count: 32)))
         }
-        // Five rows: one of 1950; a span that starts before 1860 whose middle is after it; one of 1846; two undated. A host's
-        // dates may stop short of the map's rows, and those have none either.
-        let across = SeriesMapArtifacts.DayRange(first: SeriesMapArtifacts.day(year: 1859, month: 1, day: 1),
-                                                 last: SeriesMapArtifacts.day(year: 1863, month: 1, day: 1))
+        // Six rows: one of 1950; two spans that start before 1860 and end after it, the middle of the second before it too;
+        // one of 1846; two undated. A host's dates may stop short of the map's rows, and those have none either.
+        let across = { (first: Int, last: Int) in
+            SeriesMapArtifacts.DayRange(first: SeriesMapArtifacts.day(year: first, month: 1, day: 1),
+                                        last: SeriesMapArtifacts.day(year: last, month: 1, day: 1))
+        }
         let layout = try SemanticMapFixture.slice(
-            loaded, dates: try dates([single(1950), across, single(1846), .undated, .undated]))
-        let strip = Int16(clamping: Int(SemanticMapSlice.gutterY * Float(SemanticAxis.sliceExtent)))
-        #expect(layout.positions[2...4].allSatisfy { $0.y == strip } && layout.positions[0].y > strip && layout.positions[1].y > strip)
-        #expect(layout.scale.earlyCount == 1 && layout.scale.undatedCount == loaded.map.documentCount - 3)
+            loaded, dates: try dates([single(1950), across(1859, 1863), across(1817, 1866), single(1846), .undated, .undated]))
+        let extent = Float(SemanticAxis.sliceExtent)
+        let strip = Int16(clamping: Int(SemanticMapSlice.gutterY * extent)), foot = Int16(clamping: Int(-0.82 * extent))
+        #expect(layout.positions[3...5].allSatisfy { $0.y == strip })
+        #expect(layout.positions[0].y > layout.positions[1].y && layout.positions[1].y > foot)
+        #expect(layout.positions[2].y == foot, "a span that reaches the axis stands on it, and not among the early in the strip")
+        #expect(layout.scale.earlyCount == 1 && layout.scale.undatedCount == loaded.map.documentCount - 4)
         #expect(SemanticMapSlice.stripContents(layout.scale, locale: english)
-                == "1 dated before 1860 and \((loaded.map.documentCount - 3).formatted(.number.locale(english))) with no date")
+                == "1 dated before 1860 and \((loaded.map.documentCount - 4).formatted(.number.locale(english))) with no date")
         // The bundled series' strip, on its label and in its sentence.
-        let scale = SemanticMapSlice.Scale(days: 0...10, hasDatedYears: true, earlyCount: 460, undatedCount: 0)
-        #expect(SemanticMapSlice.stripContents(scale, locale: english) == "460 dated before 1970")
-        #expect(SemanticMapExport.sliceStrip(scale, locale: english) == "The strip at the bottom holds 460 dated before 1970.")
+        let scale = SemanticMapSlice.Scale(days: 0...10, hasDatedYears: true, earlyCount: 455, undatedCount: 0)
+        #expect(SemanticMapSlice.stripContents(scale, locale: english) == "455 dated before 1970")
+        #expect(SemanticMapExport.sliceStrip(scale, locale: english) == "The strip at the bottom holds 455 dated before 1970.")
         // An empty strip has no label and no sentence, and a slice by the volumes' years keeps its own.
         #expect(SemanticMapSlice.stripContents(.init(days: 0...10, hasDatedYears: true, earlyCount: 0, undatedCount: 0)) == nil)
         #expect(SemanticMapSlice.stripContents(.init(minYear: 1861, maxYear: 1990, undatedCount: 3)) == nil)
@@ -385,7 +397,7 @@ struct SemanticMapHostTests {
         #expect(ticks(day(1620, 11, 3), day(1991, 11, 20)).count <= 5)
         // A tick stands on its January 1, by the arithmetic that places the documents.
         let days = day(1860, 1, 1)...day(1991, 11, 20)
-        let scale = SemanticMapSlice.Scale(days: days, hasDatedYears: true, earlyCount: 460, undatedCount: 0)
+        let scale = SemanticMapSlice.Scale(days: days, hasDatedYears: true, earlyCount: 455, undatedCount: 0)
         #expect(SemanticMapSlice.y(forYear: 1950, scale: scale) == SemanticMapSlice.y(forDay: Double(day(1950, 1, 1)), in: days))
         #expect(abs(SemanticMapSlice.y(forYear: 1860, scale: scale) - -0.82) < 1e-6)
         #expect(abs(SemanticMapSlice.y(forDay: Double(days.upperBound), in: days) - 1) < 1e-6)
@@ -400,7 +412,7 @@ struct SemanticMapHostTests {
         let from = "FRUS, 1961–1963, vol. V", to = "vol. XIV"
         let across = "Left to right is how far each document leans in meaning from FRUS, 1961–1963, vol. V, toward vol. XIV. "
         let days = SeriesMapArtifacts.day(year: 1860, month: 1, day: 1)...SeriesMapArtifacts.day(year: 1991, month: 11, day: 20)
-        let byDate = SemanticMapSlice.Scale(days: days, hasDatedYears: true, earlyCount: 460, undatedCount: 0)
+        let byDate = SemanticMapSlice.Scale(days: days, hasDatedYears: true, earlyCount: 455, undatedCount: 0)
         let byVolume = SemanticMapSlice.Scale(minYear: 1861, maxYear: 1990, undatedCount: 0)
 
         #expect(SemanticMapSlice.caveat(from: from, to: to, height: byDate.height)
@@ -422,7 +434,7 @@ struct SemanticMapHostTests {
         }
         let height = "That distance is approximate, so a small gap means little. Up and down is each document’s date, from 1860 "
             + "to 1991, with later dates higher. A document dated to a span sits at the middle of its span."
-        let strip = " The strip at the bottom holds 460 dated before 1860."
+        let strip = " The strip at the bottom holds 455 dated before 1860."
         let whole = try #require(statement(byDate).plate?.paragraphs.first)
         #expect(whole.hasSuffix(across + height + strip))
         // A figure that leaves the strip out has nothing to say of it.

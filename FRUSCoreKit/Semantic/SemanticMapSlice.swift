@@ -30,9 +30,12 @@ import SemanticVectorsKit
 /// or not, so the height means one thing for every row:
 /// - a document dated to a day sits at that day, and one dated to a span at the middle of its span;
 /// - the axis starts on January 1, 1860, as the series' chronology does (``SeriesChronology/firstDecade``). The series has
-///   460 documents from before then, the oldest of 1620, and an axis that reached them would leave 36% of the height to the
-///   other 314,156. They sit in a strip below the axis, whose label says what it holds, and so would a document with no
-///   date, of which the bundled file has none.
+///   455 documents dated before then, the oldest of 1620, and an axis that reached them would leave 36% of the height to the
+///   other 314,161. They sit in a strip below the axis, whose label says what it holds, and so would a document with no
+///   date, of which the bundled file has none;
+/// - a span is before 1860 when all of it is, as a range of dates counts it (``SemanticMapDateRange/holds(_:)``), so the
+///   strip's label and that scope give one number. Seven spans begin before 1860 and end after it: they are on the axis,
+///   and the five whose middle is earlier than its first day stand at its foot.
 ///
 /// **Until L179 the height was the middle year the document's volume covers** (``SemanticMapVolumes/coverageYear(of:)``),
 /// from a time when a document's own date was known only once its volume was indexed. That put the whole series on 123
@@ -166,7 +169,8 @@ public enum SemanticMapSlice {
     ///
     /// Each row's x is its place along the axis, as the layout by the volumes' years has it. Its y is its date: its day, or
     /// the middle of its span, on an axis from January 1, 1860 (``SeriesChronology/firstDecade``) to the last date on the
-    /// map. A row dated before then, or with no date, is in the gutter, and the scale counts each.
+    /// map. A row dated before then, all its days, or with no date, is in the gutter, and the scale counts each. A span that
+    /// reaches the axis from before it, and whose middle doesn't, is at the axis's foot.
     ///
     /// - Parameters:
     ///   - axis: The axis to slice along.
@@ -184,8 +188,8 @@ public enum SemanticMapSlice {
         var early = 0, onAxis = 0
         dates.forEachRange { row, days in
             guard row < middles.count, days.isDated else { return }
-            let middle = (Double(days.first) + Double(days.last)) / 2
-            guard middle >= Double(firstDay) else { early += 1; return }
+            guard days.last >= firstDay else { early += 1; return }
+            let middle = max((Double(days.first) + Double(days.last)) / 2, Double(firstDay))
             middles[row] = middle
             onAxis += 1
             lastDay = max(lastDay, Int32(middle.rounded(.up)))
@@ -367,7 +371,7 @@ public enum SemanticMapSlice {
                 SemanticMapExport.sliceApproximate(height), vertical].joined(separator: " ")
     }
 
-    /// What a slice's strip holds, on its label and in the sentences that speak of it (row L179): "460 dated before 1860", in
+    /// What a slice's strip holds, on its label and in the sentences that speak of it (row L179): "455 dated before 1860", in
     /// the words the chronology uses for what it leaves out, or `nil` when the strip is empty.
     ///
     /// - Parameters:

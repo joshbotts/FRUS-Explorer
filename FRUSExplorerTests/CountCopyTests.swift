@@ -251,10 +251,10 @@ struct CountCopySiteTests {
         let days = SeriesMapArtifacts.day(year: 1860, month: 1, day: 1)...SeriesMapArtifacts.day(year: 1991, month: 11, day: 20)
         let byDate = SemanticMapSpikeView.spokenSummary(
             regions: 140, covered: 12_067, between: 92_268, slice: (from: "FRUS, 1961–1963, vol. V", to: "vol. XIV"),
-            scale: SemanticMapSlice.Scale(days: days, hasDatedYears: true, earlyCount: 460, undatedCount: 0))
+            scale: SemanticMapSlice.Scale(days: days, hasDatedYears: true, earlyCount: 455, undatedCount: 0))
         #expect(byDate.hasSuffix("On this slice, left to right is how far each document leans from FRUS, 1961–1963, vol. V, "
                 + "toward vol. XIV. Up and down is each document’s date, from 1860 to 1991, with later dates higher. The strip "
-                + "at the bottom holds 460 dated before 1860."), "\(byDate)")
+                + "at the bottom holds 455 dated before 1860."), "\(byDate)")
     }
 
     /// Corpus Analytics' totals footnote and its VoiceOver value: the `%lld` forms printed

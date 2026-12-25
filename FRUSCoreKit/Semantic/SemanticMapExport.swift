@@ -365,7 +365,7 @@ public enum SemanticMapExport {
         }
     }
 
-    /// What a slice's strip holds, as a sentence for its figure and for VoiceOver: "The strip at the bottom holds 460 dated
+    /// What a slice's strip holds, as a sentence for its figure and for VoiceOver: "The strip at the bottom holds 455 dated
     /// before 1860." (row L179), or `nil` when it is empty.
     ///
     /// - Parameters:

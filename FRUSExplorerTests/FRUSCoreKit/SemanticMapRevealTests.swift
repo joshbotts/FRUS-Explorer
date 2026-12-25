@@ -621,7 +621,7 @@ struct SemanticMapRevealTests {
         guard case .documentDates = try #require(model.sliceScale).height else {
             Issue.record("the slice was not laid out by the documents' dates"); return
         }
-        #expect(model.sliceScale?.earlyCount == 460 && model.positions != plane)
+        #expect(model.sliceScale?.earlyCount == 455 && model.positions != plane)
     }
 
     @MainActor
