@@ -49,11 +49,11 @@ the copyright, and both notes to App Review, which were read against 1867 and ho
 **1.1.1's screenshots** (T4's captures of 1867) come from `~/Desktop/store/upload/` alone, from the
 same four folders as 1.1's, with the same names, order and sizes. The table in 1.1's section holds.
 
-**Two questions about the age rating, due by 2027-01-12.** By Apple's notice, every app that sends an
-update since 2026-11-16 is asked about *Shared Location* and *Dating and Relationships*, and every app
-must have answered both by 2027-01-12. App Store Connect asked neither of 1.1.1 (answer 917). Either
-they had been answered with 1.1, which went in after 2026-11-16 too, or they wait under **App
-Information ▸ Age Ratings**. The answer to both is no ([step 1.5](#15-age-rating)). [BLANK 2: whether they had been answered with 1.1 or were answered after it, and when]
+**Two questions about the age rating, already answered.** Apple added *Shared Location* and *Dating and
+Relationships* on 2026-11-16, and wants both answered for every app by 2027-01-12. Both say no under
+**App Information ▸ Age Ratings**, where the owner looked on 2026-12-26 (answer 918), so 1.1.1's
+submission did not ask (answer 917). When they were answered is not known. What each one covers is in
+[step 1.5](#15-age-rating).
 
 **Before the next version, read Apple's developer news since the last one.** Those two questions were
 announced on 2026-11-02, before 1.1 went in, and this sheet did not have them until 1.1.1.
@@ -336,8 +336,8 @@ three answers that differ from these, and the same 13+** (the 1.1 section above)
 | Simulated Gambling, Contests | None | |
 
 **Two more since 2026-11-16,** each a yes or a no and not a frequency. Apple's notice of 2026-11-02
-asks for both when an app sends an update, and of every app by 2027-01-12. App Store Connect did not
-ask them of 1.1.1 (its section, at the top). An app that says yes to the second is rated 18+ at least.
+asks for both when an app sends an update, and of every app by 2027-01-12. **Both are entered as no,**
+as the owner saw on 2026-12-26 (answer 918). An app that says yes to the second is rated 18+ at least.
 
 | Item | Answer | What the app does |
 |---|---|---|
