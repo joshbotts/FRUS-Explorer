@@ -20,7 +20,7 @@
 
 **Submitted on 2026-12-26 (R17):** 1.1.1 (1867) for both platforms, built from `4313ab3a`, which
 `1.1.1-release` tags. The owner had both in by 01:37 UTC. This section has what their card gave them
-to enter, and what this update asked for that 1.1 did not. **Start here for the next version,** then
+to enter, and what this update needed that 1.1 did not. **Start here for the next version,** then
 read 1.1's section, below, for what every update asks for. Under that is 1.0 (1861)'s sheet, page by
 page. Paste each text field from its file in [paste/](paste/); the table under *The text fields*
 counts them.
@@ -37,12 +37,8 @@ counts them.
 **Not entered again:** the name, the subtitle, the promotional text, the keywords, the two addresses,
 the copyright, and both notes to App Review, which were read against 1867 and hold.
 
-**What this update asked for that 1.1 did not:**
+**What this update needed that 1.1 did not:**
 
-- **Two more answers about the age rating.** Since 2026-11-16 Apple asks every app that sends an
-  update about *Shared Location* and *Dating and Relationships*, and every app must have answered by
-  2027-01-12. The answer to both is no ([step 1.5](#15-age-rating)). 1.1 went in after 2026-11-16
-  too, and no record says whether it was asked. [BLANK 2: whether App Store Connect asked them of 1.1.1, and what the owner answered]
 - **Both iPhone slots, from the start.** The public page shows the 6.3-inch set, and a slot left
   alone keeps the last version's pictures. For 1.1 this sheet had that set as *only if asked for*,
   until the page was read.
@@ -53,8 +49,14 @@ the copyright, and both notes to App Review, which were read against 1867 and ho
 **1.1.1's screenshots** (T4's captures of 1867) come from `~/Desktop/store/upload/` alone, from the
 same four folders as 1.1's, with the same names, order and sizes. The table in 1.1's section holds.
 
-**Before the next version, read Apple's developer news since the last one.** The two questions above
-were announced on 2026-11-02, before 1.1 went in, and this sheet did not have them until 1.1.1.
+**Two questions about the age rating, due by 2027-01-12.** By Apple's notice, every app that sends an
+update since 2026-11-16 is asked about *Shared Location* and *Dating and Relationships*, and every app
+must have answered both by 2027-01-12. App Store Connect asked neither of 1.1.1 (answer 917). Either
+they had been answered with 1.1, which went in after 2026-11-16 too, or they wait under **App
+Information ▸ Age Ratings**. The answer to both is no ([step 1.5](#15-age-rating)). [BLANK 2: whether they had been answered with 1.1 or were answered after it, and when]
+
+**Before the next version, read Apple's developer news since the last one.** Those two questions were
+announced on 2026-11-02, before 1.1 went in, and this sheet did not have them until 1.1.1.
 
 **On or after 2027-01-01,** the promotional text says *166 years* for *165* on both platforms (answer
 903). It needs no new version and no review.
@@ -334,8 +336,8 @@ three answers that differ from these, and the same 13+** (the 1.1 section above)
 | Simulated Gambling, Contests | None | |
 
 **Two more since 2026-11-16,** each a yes or a no and not a frequency. Apple's notice of 2026-11-02
-asks for both when an app sends an update, and of every app by 2027-01-12. An app that says yes to
-the second is rated 18+ at least.
+asks for both when an app sends an update, and of every app by 2027-01-12. App Store Connect did not
+ask them of 1.1.1 (its section, at the top). An app that says yes to the second is rated 18+ at least.
 
 | Item | Answer | What the app does |
 |---|---|---|

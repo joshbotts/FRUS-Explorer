@@ -2807,7 +2807,7 @@ They are the planning session's, and the owner can change any of them.
 
 ### R17's, 2026-12-26
 
-*All three are the owner's: answers 905, 914 and 916. Answers 912, 913 and 915 say what they had done, and are in R14's and R17's records.*
+*All three are the owner's: answers 905, 914 and 916. Answers 912, 913, 915 and 917 say what they had done or seen, and are in R14's and R17's records.*
 
 1545. **1.1.1 is released the way 1.1 was** (answer 905, "Same as 1.1", at 20:16:56 UTC on 2026-12-25, the recommended choice, over a phased release, whose automatic updates go out over seven days and can be paused). On both platforms the owner releases it by hand, everyone can have it at once, and the overview rating is kept. 1.1's were decisions 837, 838 and 840.
 
@@ -5833,7 +5833,8 @@ The times are from optimized builds on the 13-inch iPad's simulator under 27.2 a
 
 - **Submitted by the owner on both platforms,** by 01:37:29 UTC on 2026-12-26 (answer 915, "Both submitted"), after their own pass of 1867 (R14's fourth part's record, above).
 - **What the card gave them to enter,** on each platform's version page: build 1867; the new pictures, the iPhone's in both of its slots (decision 1542); *What's New* (decision 1546); the description (decision 1530); and 1.1's release settings (decision 1545). The other texts stay as they were. The orchestrator read both notes to App Review against 1867, and they hold.
-- **What this update asked for that 1.1 didn't** is in the entry sheet's own section for 1.1.1. Apple has two more questions about the age rating, *Shared Location* and *Dating and Relationships*, each a yes or a no. The app has neither: nothing in 1867 asks a device where it is, or puts one reader in touch with another. [BLANK 2: whether App Store Connect asked them of 1.1.1, and what the owner answered]
+- **What this update needed that 1.1 didn't** is in the entry sheet's own section for 1.1.1.
+- **Two questions about the age rating are due by January 12, 2027:** *Shared Location* and *Dating and Relationships*, each a yes or a no. By Apple's notice, every update since 2026-11-16 is asked both. App Store Connect asked neither of 1.1.1 (answer 917, "It didn't ask", at 02:01:21 UTC on 2026-12-26), so either they had been answered with 1.1, or they wait under App Information ▸ Age Ratings. The app has neither: nothing in 1867 asks a device where it is, or puts one reader in touch with another. [BLANK 2: whether they had been answered with 1.1 or were answered after it, and when]
 - **The tag `1.1.1-release`** was pushed at 01:39 UTC on 2026-12-26, by the orchestrator (decision 1547), annotated "App Store 1.1.1 (1867), both platforms."
 - **No push of vectors waits.** `semantic-shards-manifest.json` is the same file at `1.0-release`, `1.1-release` and `1.1.1-release` (blob `53c0bf896e22`), so 1.1.1 reads the match files 1.1 did.
 - **The website's figures hold:** the nine that `build_site.py` counts matched again on 2026-12-26.
@@ -6193,6 +6194,7 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 - **On or after January 1, 2027, whichever version is out:** the promotional text on both version pages, where a session first changes "165 years" to "166 years" in the listing (answers 512 and 903); and Home's paste, if 1.1.1 came out before that day. The repository's Home has said 166 since T4 (decision 1541). The app doesn't say it.
 - **Whether a finished 1.1.1 waits for the Office** is answered: it doesn't (answer 898, decision 1522).
 - **For 1.1.1:** done, up to its submission on 2026-12-26: the version number (1.1.1, decision 1485), TestFlight's archives, uploads and tags, the device pass, and App Store Connect. Then releasing each platform once Apple approved it, done on [BLANK 4a: the day]; and the website's pages, the Privacy Policy among them (decision 1164), [BLANK 7a: done the same day, or still to paste] (R17, §3).
+- **By January 12, 2027:** Apple's two new questions about the age rating, under App Information ▸ Age Ratings in App Store Connect, with no to both, unless they were answered with 1.1 (answer 917; R17, §3). [BLANK 2: whether they had been answered with 1.1 or were answered after it, and when]
 - **For the version that takes in the Office's documents:** the map's region names, and the shard push (§3).
 - **For after 1.1.1:** the iCloud schema deploy that a collection's own numbers need (decision 1156, answer 764).
 - **After 1.1.1 is out:** reading, changing and filing the note to the Office of the Historian, `OH-Note-2026-12-22.md` (L177). Its Part B has the five things to decide, and the command that says what still stands that day.

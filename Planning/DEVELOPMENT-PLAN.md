@@ -10404,7 +10404,7 @@ Sitting T4 of the plan of record from 2026-12-12 (decision 1498), on `claude/t4-
 
 **Records.** The picture ledger: T4's entry and 35 marks settled. The plan: decisions 1534 to 1544, this row's record, and for R14 #2345's Merged line, Browse's 34 runs, and 1867's archives and tag. `Docs/Website/README.md`: the pages read against 1867, and six citations that had gone stale. The website's entry guide. `Planning/Store-Listing-Draft.md` and its paste files.
 
-## Session 2026-12-26 — R17, the submission of 1.1.1 (1867): submitted on both platforms on December 26, tagged, and released on [BLANK 4a: the day] (the owner's answers 905 and 912 to 916)
+## Session 2026-12-26 — R17, the submission of 1.1.1 (1867): submitted on both platforms on December 26, tagged, and released on [BLANK 4a: the day] (the owner's answers 905 and 912 to 917)
 
 Row R17 of the plan of record from 2026-12-12, on `claude/r17-submission-records`, from `v2` at `1f224be9` (#2346), in R14's own session and worktree. Documents alone. The owner did every step in App Store Connect, and the orchestrator made the card they worked from.
 
@@ -10422,10 +10422,10 @@ Row R17 of the plan of record from 2026-12-12, on `claude/r17-submission-records
 
 **What went wrong on the way:**
 - **The repository's *What's New* was a version behind when the owner submitted.** T4 had put in the text approved the day before, and #2346 merged with it at 01:08 UTC. The new one was approved at 01:19, and both submissions were in by 01:37. The card came with its own two files and said not to use `paste/`.
-- **The entry sheet didn't know two of Apple's questions.** Apple announced them on November 2 and asks them since November 16, so 1.1 had gone in under them too. The orchestrator came on them at 00:16 UTC on the night of the submission, on Apple's own page.
+- **The entry sheet didn't know two of Apple's questions.** Apple announced them on November 2, to be asked of every update from November 16, so 1.1 had gone in under them too. The orchestrator came on them at 00:16 UTC on the night of the submission, on Apple's own page. App Store Connect then asked neither of 1.1.1 (917), and only the owner can see whether they had been answered before. [BLANK 2: whether they had been answered with 1.1 or were answered after it, and when]
 
 **How it was checked.** The repository's seven checks, both paste kits' and the pages' own, and the app's text scans, 209 tests in 29 suites, run by themselves. The kit's *What's New* and description are the approved files, byte for byte. The website's nine figures were counted again from 1867's bundle. A script looked up the owner's words, the decisions' numbers and every commit named, and was seen to fail on five records broken on purpose. The script that reads Apple's public page was tried on the night of the submission, when the page was still 1.1's: every text was 1.1's kit's, on all three devices, and the two that 1.1.1 changes weren't 1.1.1's. The website was read then too, and each of its nine blocks was 1.1's file, whole. No app was built or run.
 
-**Found.** **A store's questions change between two versions, and a sheet of answers can't know it.** The app had changed nothing that bears on its age rating, and the rating still had two questions more. The sheet now says to read Apple's news since the last version before the next one.
+**Found.** **A store's questions change between two versions, and a sheet of answers can't know it.** The app had changed nothing that bears on its age rating, and the rating still had two questions more. The sheet now says to read Apple's news since the last version before the next one. **Nor does a notice say what the pages will do:** by this one every update is asked, and 1.1.1 wasn't.
 
 **Records.** The plan: this row's record, decisions 1545 to 1547, #2346's Merged line, and 1867's release to testers with the owner's pass. `Planning/Store-Listing-Draft.md` and `paste/whats-new.txt`: *What's New* as it was entered. The entry sheet: a section of its own for 1.1.1, and the two questions in step 1.5. The Privacy Policy's date, with the page and the paste made from it. The website's guide and notes: what the site holds now.
