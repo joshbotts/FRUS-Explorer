@@ -2807,7 +2807,7 @@ They are the planning session's, and the owner can change any of them.
 
 ### R17's, 2026-12-26
 
-*All three are the owner's: answers 905, 914 and 916. Answers 912, 913, 915, 917 and 918 say what they had done or seen, and are in R14's and R17's records.*
+*All four are the owner's: answers 905, 914, 916 and 919. Answers 912, 913, 915, 917 and 918 say what they had done or seen, and are in R14's and R17's records.*
 
 1545. **1.1.1 is released the way 1.1 was** (answer 905, "Same as 1.1", at 20:16:56 UTC on 2026-12-25, the recommended choice, over a phased release, whose automatic updates go out over seven days and can be paused). On both platforms the owner releases it by hand, everyone can have it at once, and the overview rating is kept. 1.1's were decisions 837, 838 and 840.
 
@@ -2817,6 +2817,10 @@ They are the planning session's, and the owner can change any of them.
     - It's 2,887 of 4,000 characters, for all three devices, in place of decision 1529's text.
 
 1547. **`1.1.1-release` is on the submitted commit, `4313ab3a`, before Apple's approval** (answer 916, "Yes, push it", at 01:39:09 UTC on 2026-12-26, the recommended choice, over waiting for the approval and over hearing more first), as 1.1's was (decision 841). If Apple needs a new build, the tag moves on the owner's word.
+
+1548. **What 1.1.1 leaves is filed as 82 issues, #2347 to #2428** (answer 919, "File all 82", at 04:38:00 UTC on 2026-12-26, the recommended choice, over leaving some out and over hearing more first). The owner had a page with every text, and had asked for the list and read all 82 titles. The orchestrator filed them by 04:43 UTC and read each one back. This carries out decision 1155's last line. §6 says which of its findings became which.
+    - **By kind, as on the page:** 32 faults a reader can meet (#2347 to #2378); 30 small flaws in looks or wording (#2379 to #2408); three about speed (#2409 to #2411); five about tests, records and unused code (#2412 to #2416); and twelve improvements that decision 1155 kept for after 1.1.1 (#2417 to #2428).
+    - **A comment on #2246,** by the same answer, says that the app had a part in that fault, where decision 1022 had called it the system's.
 
 ---
 
@@ -5822,7 +5826,7 @@ The times are from optimized builds on the 13-inch iPad's simulator under 27.2 a
 - **Until release day** the site shows 1.1.1's pictures beside 1.1's words, as the owner chose (decision 1536).
 - **Owed on release day:** six paste files, `privacy.txt`, `support.txt`, the two quick starts' and the tour's two blocks, pasted; Home's, that day or on January 1, 2027, whichever is later; and the memory hub's record. **With the submission's records,** the policy's date is set and its paste built again. **Before it,** the owner uploads the App Store's pictures from `~/Desktop/store/upload/`.
 - **Merged** as #2346, `1f224be9`, a squash onto `4313ab3a` (#2345) at 01:08:07 UTC on 2026-12-26, by the orchestrator, from its head `af213e72`, whose tree, `17137a36c`, it keeps; auto-merge was off, and it closed no issue. A and B passed, B on a runner in 53 minutes.
-- **`v2`'s run at `1f224be9`** (51875336229): A passed. [BLANK 1: what B and C gave]
+- **`v2`'s run at `1f224be9`** (51875336229): A passed at 01:08:34 UTC on 2026-12-26, and B at 02:10:31, in 57 minutes. C was cancelled at 05:18:19 UTC, past the job's four-hour limit, so it gives no result, as at `4313ab3a`.
 
 **R17. 1.1.1's submission.** The owner's, as R13 was. It follows the device pass of the final build and the pictures (T4, decision 1498), and waits for nothing else (decision 1522).
 - *What's New,* written twice (decisions 1529 and 1546), and the description, with two small changes (decision 1530). No row changed what the other texts say.
@@ -5845,9 +5849,10 @@ The times are from optimized builds on the 13-inch iPad's simulator under 27.2 a
 - **The website's pages:** [BLANK 7: who pasted them, on whose word, and when each was read back whole] They are Privacy, Support `5566695a`, the quick starts `7dac3012` and `542dff20`, and the tour's two large blocks, `ee4c9e07` and `46a30e95`.
 - **Home,** `8e109010`, says *166 years*, which is true from January 1, 2027. [BLANK 9: pasted with the rest, or waiting for that day]
 - **The web edition's pin:** its own sessions move it to `1.1.1-release`. Nothing was posted.
-- **The decisions** are 1545 to 1547. The next is 1548.
+- **What 1.1.1 leaves is filed:** 82 issues, #2347 to #2428, by the orchestrator on 2026-12-26 (decision 1548). §6 has the number of each finding it held, read against the issue's own text.
+- **The decisions** are 1545 to 1548. 1549 and 1550 are the next plan's, so the next is 1551.
 - **Checks:** the repository's seven; both paste kits' and the pages' own; and the app's text scans, 209 tests in 29 suites, the one that reads this plan among them, run by themselves on this Mac. `paste/whats-new.txt` is the approved text, byte for byte. A script read the owner's words, the decisions' numbers and every commit named here against their sources. No app was built or run.
-- **Left after this:** the promotional text's *166 years* and the note to the Office (§8), and the findings to file as issues, each text shown to the owner first (§6).
+- **Left after this:** the promotional text's *166 years* and the note to the Office (§8).
 
 ### When the Office publishes
 
@@ -6016,7 +6021,7 @@ FRUS Explorer Light compiles this repository's shared kits at a pinned commit. I
 
 ## 5. Where every open issue goes
 
-All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854). The rows' own work found five more faults, filed on 2026-12-13 on the owner's word (answer 583, "File all five"): #2264 to #2268. That made 64 open. Seven more were filed from 2026-12-14 to 2026-12-16, five by the web edition's sessions at the owner's request and two by the owner: #2271 to #2277. The owner placed all twelve on 2026-12-16 (decisions 885 to 887). They are last in the table but for ten more, filed on 2026-12-21 on the owner's word (answers 725 and 727): #2312 to #2321. **Wrong**: the app states something that isn't so. **Broken**: something doesn't work, or can't be reached. **Looks**: it reads or looks wrong, and nothing is lost. **Ours**: no reader meets it. **New**: a feature, or speed.
+All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854). The rows' own work found five more faults, filed on 2026-12-13 on the owner's word (answer 583, "File all five"): #2264 to #2268. That made 64 open. Seven more were filed from 2026-12-14 to 2026-12-16, five by the web edition's sessions at the owner's request and two by the owner: #2271 to #2277. The owner placed all twelve on 2026-12-16 (decisions 885 to 887). They are last in the table but for ten more, filed on 2026-12-21 on the owner's word (answers 725 and 727): #2312 to #2321. The 82 filed on 2026-12-26 for what 1.1.1 leaves, #2347 to #2428, aren't in it: the next plan places each (§6, decision 1548). **Wrong**: the app states something that isn't so. **Broken**: something doesn't work, or can't be reached. **Looks**: it reads or looks wrong, and nothing is lost. **Ours**: no reader meets it. **New**: a feature, or speed.
 
 | Issue | What a reader meets | Kind | Goes to |
 |---|---|---|---|
@@ -6145,44 +6150,47 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 
 **Studies:** the accessibility sweep (the 2026-11-25 plan's §5, P2); and Copy-7, which waits on the owner's choice D4 (decision 503). The days two presidents share are done (L160, decisions 617 and 1112), and the rest of the copy strategy is in 1.1.1 but for Copy-7 (decision 1141). L169 did the list of strings by line that was kept here (decisions 1197 on).
 
-**To be filed as issues once 1.1.1 is submitted,** each text shown to the owner first (decision 1155). L161 read the 2026-11-25 plan's unfiled findings against the code, and these are what's left.
+**Filed as issues on 2026-12-26, once 1.1.1 was submitted: 82, #2347 to #2428** (decisions 1155 and 1548). 25 of them are below, each with its number, and each of the other 57 names the row that found it. L161 read the 2026-11-25 plan's unfiled findings against the code, and the first two groups are what was left of those.
+
+**Nine ideas weren't filed,** since each is a choice about how the app works. The owner's page lists them, and the next plan asks about each (`After-1.1.1-findings-gathered.md`, 93 to 101, in the orchestrator's notes).
 
 - **Ten small improvements.** Nothing in them is wrong or lost today.
-  1. iPad: turn to the next document while the Research rail is open, without a keyboard.
-  2. iPad keyboard: ⌥⌘F puts the cursor in Search's field too.
-  3. iPhone: the Lock Screen says "volume 3 of 20" while a queue is indexed, as the Dynamic Island does.
-  4. iPhone and iPad: a project, its Archives Visit and the visit's packet open as three sheets, each over the last.
-  5. Browse: the button that hides volumes not downloaded looks like a Download button. On iPhone and iPad it also stays on after the app is quit.
-  6. Summaries: say which part of a long document is being summarized, and offer *Stop*.
-  7. The Mac's menu bar: Back and Forward, and the User Manual under Help.
-  8. The Mac's Settings: open on the page used last.
-  9. The Mac: close the person and term sheets with Escape. A run will show whether they already do.
-  10. The reader: a selection that ends on the † after a dead link offers no *Highlight*. The series has 300 such links.
+  1. iPad: turn to the next document while the Research rail is open, without a keyboard (#2417).
+  2. iPad keyboard: ⌥⌘F puts the cursor in Search's field too (#2418).
+  3. iPhone: the Lock Screen says "volume 3 of 20" while a queue is indexed, as the Dynamic Island does (#2419).
+  4. iPhone and iPad: a project, its Archives Visit and the visit's packet open as three sheets, each over the last (#2420).
+  5. Browse: the button that hides volumes not downloaded looks like a Download button. On iPhone and iPad it also stays on after the app is quit (#2421).
+  6. Summaries: say which part of a long document is being summarized, and offer *Stop* (#2422).
+  7. The Mac's menu bar: Back and Forward, and the User Manual under Help (#2423).
+  8. The Mac's Settings: open on the page used last (#2424).
+  9. The Mac: close the person and term sheets with Escape. A run will show whether they already do (#2425).
+  10. The reader: a selection that ends on the † after a dead link offers no *Highlight*. The series has 300 such links (#2370).
 - **Six larger items, or questions of their own.**
-  1. *Show Parts* could mark a collection's headings and notes, as it marks its documents.
-  2. The cross-reference graph at three hops can't be read on an iPad when a document is cited often. It needs a new design.
-  3. Accessibility: L161's list, for the study above. Its largest item is that the reader's text doesn't follow the system's text size.
-  4. Summaries on an iPhone 15 Pro or 16, or on iOS 26, have never been tried. That takes one of those devices.
-  5. A list of persons, a list of sources or a packet that's open while its volume updates shows its old contents until it's opened again.
-  6. Two unused pieces of code to remove.
-- **For the next row that changes how a footnote's file is read** (found by L159):
+  1. *Show Parts* could mark a collection's headings and notes, as it marks its documents (#2426).
+  2. The cross-reference graph at three hops can't be read on an iPad when a document is cited often. It needs a new design (#2427).
+  3. Accessibility: L161's list, for the study above. Its largest item is that the reader's text doesn't follow the system's text size (#2428).
+  4. Summaries on an iPhone 15 Pro or 16, or on iOS 26, have never been tried. That takes one of those devices (#2416).
+  5. A list of persons, a list of sources or a packet that's open while its volume updates shows its old contents until it's opened again (#2368).
+  6. Two unused pieces of code to remove (#2413, with six more).
+- **For the next row that changes how a footnote's file is read** (found by L159; both are in #2361):
   - A note on a document's heading isn't read for the files it cites, by design. Eleven of the editorial notes among them cite some: `frus1949v06` d25, note 1, cites `890.0145/2–2149` and `891.6363/2–2349`. The code counts 533 such notes.
   - `frus1948v03` d66, note 1, names a Policy Planning Staff paper before its file. The paper's number is refused, so `840.20/4–648` isn't read.
 - **Found by R14's checks of 1866:**
-  - **Typing in the Mac's long collections still costs about 0.2 s a letter** at 307 documents. In one sample the time goes on three walks over the whole collection: the pane sorts its entries each time the toolbar takes the new name, the preview takes a fingerprint of them, and the popover's two steps count them.
-  - **A first search still waits for the rest of the people's grouping,** 3 to 7 s on the iPad's simulator, most of it reading the years of each mention. L178's cure stands: a connection of its own.
-  - **In a Word export, an empty paragraph stands above the heading** where the volume prints the file number there (`DocxCollectionExporter`). 1.1 has it, by its code.
-  - **Nobody has timed the word analyzer's first answer on a real device.** On a simulator just erased it doesn't come for the first minutes, and a cloud waits up to 90 s for it (#1539's budget).
+  - **Typing in the Mac's long collections still costs about 0.2 s a letter** at 307 documents (#2409). In one sample the time goes on three walks over the whole collection: the pane sorts its entries each time the toolbar takes the new name, the preview takes a fingerprint of them, and the popover's two steps count them.
+  - **A first search still waits for the rest of the people's grouping,** 3 to 7 s on the iPad's simulator, most of it reading the years of each mention (#2410). L178's cure stands: a connection of its own.
+  - **In a Word export, an empty paragraph stands above the heading** where the volume prints the file number there (#2396; `DocxCollectionExporter`). 1.1 has it, by its code.
+  - **Nobody has timed the word analyzer's first answer on a real device** (#2411). On a simulator just erased it doesn't come for the first minutes, and a cloud waits up to 90 s for it (#1539's budget).
 - **Found by R14's third part:**
-  - **Forty more lines and symbols on iPhone and iPad use `Color.secondary`,** about 15 of them lines of text, among them what a word cloud, a working corpus or an excerpt covers. On a bar, in a sheet or in a popover they stay at 3.36 to 1 with Increase Contrast on, where a caption goes to 5.74. `CaptionStyle` is the mend.
-  - **What the introduction's mend leaves** (decision 1524; the owner saw this list with the page):
+  - **Forty more lines and symbols on iPhone and iPad use `Color.secondary`,** about 15 of them lines of text, among them what a word cloud, a working corpus or an excerpt covers (#2379). On a bar, in a sheet or in a popover they stay at 3.36 to 1 with Increase Contrast on, where a caption goes to 5.74. `CaptionStyle` is the mend.
+  - **What the introduction's mend leaves** (decision 1524; the owner saw this list with the page; #2380):
     1. The line under each map loses its end from the third accessibility size up. It did from the first.
     2. The regions' names run into each other on a smaller map.
     3. The scope control says *Whole…* for *Whole corpus* at the two largest sizes (L179's find too).
     4. *Cross-References*' key covers much of its graph at the largest.
     5. On an iPhone SE the two sizes below the largest ordinary one leave the map 26 points or none until the introduction is closed. Its ✕ works there.
     6. An iPhone held sideways has almost no room for a map at these sizes, and at the largest *Cross-References*' line is above the screen.
-- **Found by T4:** an empty band, 64 points tall, over Search's field on an iPad that opens the app full screen with its sidebar already hidden. T4's record (§3) has what brings it and what doesn't.
+- **Found by T4:** an empty band, 64 points tall, over Search's field on an iPad that opens the app full screen with its sidebar already hidden (#2387). T4's record (§3) has what brings it and what doesn't.
+- **Found by the orchestrator on 2026-12-22,** in the code and in a full index, and not seen in the app: where a note cites an accession and a box and no series, an Archives Visit names the target by its box alone. So one *Box 70* can hold papers from two unrelated boxes (#2347).
 
 ---
 

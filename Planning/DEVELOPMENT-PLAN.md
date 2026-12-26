@@ -10404,7 +10404,7 @@ Sitting T4 of the plan of record from 2026-12-12 (decision 1498), on `claude/t4-
 
 **Records.** The picture ledger: T4's entry and 35 marks settled. The plan: decisions 1534 to 1544, this row's record, and for R14 #2345's Merged line, Browse's 34 runs, and 1867's archives and tag. `Docs/Website/README.md`: the pages read against 1867, and six citations that had gone stale. The website's entry guide. `Planning/Store-Listing-Draft.md` and its paste files.
 
-## Session 2026-12-26 — R17, the submission of 1.1.1 (1867): submitted on both platforms on December 26, tagged, and released on [BLANK 4a: the day] (the owner's answers 905 and 912 to 918)
+## Session 2026-12-26 — R17, the submission of 1.1.1 (1867): submitted on both platforms on December 26, tagged, and released on [BLANK 4a: the day] (the owner's answers 905 and 912 to 919)
 
 Row R17 of the plan of record from 2026-12-12, on `claude/r17-submission-records`, from `v2` at `1f224be9` (#2346), in R14's own session and worktree. Documents alone. The owner did every step in App Store Connect, and the orchestrator made the card they worked from.
 
@@ -10415,6 +10415,7 @@ Row R17 of the plan of record from 2026-12-12, on `claude/r17-submission-records
 - ***What's New* was arranged another way before it was entered** (914): the longer lists as the upgrade, and the rest as improvements, performance and bug fixes.
 - **Submitted on both platforms** by 01:37:29 UTC on December 26 (915), for a release by hand, to everyone at once, with the rating kept (905).
 - **Tagged** `1.1.1-release` at 01:39 UTC, on `4313ab3a`, 1867's commit (916).
+- **What 1.1.1 leaves was filed as 82 issues,** #2347 to #2428, by 04:43 UTC, on the owner's "File all 82" (919; decision 1548, which stands in the plan beside this row's three). The orchestrating session filed them, and has an entry of its own. The plan's §6 has the number of each finding it held.
 - **Apple's review:** [BLANK 3: when Apple approved each platform, and anything it asked]
 - **Released by the owner on [BLANK 4a: the day]:** iPhone and iPad's at [BLANK 4b: iPhone and iPad's time] UTC and the Mac's at [BLANK 4c: the Mac's time], by Apple's public page. [BLANK 5: when Apple's lookup gave 1.1.1 in every country asked]
 - **The public page:** [BLANK 6: when it was read, how much of the kit it holds, and which of the iPhone's two sets it shows]
