@@ -961,6 +961,8 @@ public enum SemanticMapExport {
 ///   1.4 — 2026-12-22: row L168 (the owner's answer 743) — a term ends on the day the successor took office, where it
 ///         ended the day before
 ///   1.5 — 2026-12-25: row L179 (the owner's answer 757) — a range of dates (`range(_:)`)
+///   1.6 — 2026-12-26 (#2432): `insideQuotes(_:)` and `quotedList(_:locale:)` public, for the web edition's own sentences
+///         that quote a name
 public enum SemanticMapPlateScope: Sendable, Equatable {
     /// One of the reader's own sets, by its kind and its name.
     case set(SemanticMapScopeRecord.Kind, name: String)
@@ -1101,7 +1103,7 @@ public enum SemanticMapPlateScope: Sendable, Equatable {
     ///
     /// - Parameter sentence: The sentence.
     /// - Returns: The sentence, punctuated.
-    static func insideQuotes(_ sentence: String) -> String {
+    public static func insideQuotes(_ sentence: String) -> String {
         guard let close = sentence.range(of: "”", options: .backwards), close.upperBound < sentence.endIndex
         else { return sentence }
         let mark = sentence[close.upperBound]
@@ -1128,7 +1130,7 @@ public enum SemanticMapPlateScope: Sendable, Equatable {
     ///   - quoted: The names, each already in its quotation marks.
     ///   - locale: The locale that joins them.
     /// - Returns: The list.
-    static func quotedList(_ quoted: [String], locale: Locale) -> String {
+    public static func quotedList(_ quoted: [String], locale: Locale) -> String {
         var rest = Substring(quoted.formatted(.list(type: .and).locale(locale)))
         var list = ""
         // Name by name, so that a mark inside a name stays as the reader wrote it.

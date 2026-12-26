@@ -10403,3 +10403,30 @@ Sitting T4 of the plan of record from 2026-12-12 (decision 1498), on `claude/t4-
 **Found.** **A picture is a test nobody wrote.** The missing counts had passed every suite, since a chart's words are part of no element that a test reads. They showed as soon as the new picture lay beside the old. And **a hidden window is a real one:** it draws all but what goes straight to the display, so what's missing can be handed to it, and nothing has to be taken from the person at the Mac.
 
 **Records.** The picture ledger: T4's entry and 35 marks settled. The plan: decisions 1534 to 1544, this row's record, and for R14 #2345's Merged line, Browse's 34 runs, and 1867's archives and tag. `Docs/Website/README.md`: the pages read against 1867, and six citations that had gone stale. The website's entry guide. `Planning/Store-Listing-Draft.md` and its paste files.
+
+## Session 2026-12-26 — for the web edition: six more of the kit's members are public (#2432), and two of its tests can pass on Linux (#2433)
+
+A web-authored pull request, as the plan of record from 2026-12-12 places them (§4 and decision 852), for two issues filed on 2026-12-26 for a web session to write. On `claude/web-public-members-linux-tests`, cut from `v2` at `1f224be9` (#2346). Nothing changes in the app, on screen or in an export: no index version, no stored property, no CloudKit change.
+
+**What was wrong.**
+- **#2432.** The web edition compiles the kit as a module of its own, so it reaches only what is `public`. The app's panel makes each volume's row again with the volume's name in it (#2290). The web edition can't, since `FacetBucket`'s initializer was the compiler's, so its Search facets name a volume by its id. It works round the lack of the other five: it keeps copies of the two rules that say why a search was refused and of the two that set the marks around a quoted name, and it ranks every collection over the whole series to learn which have a row in the usage index.
+- **#2433.** Two of the kit's tests can't pass on Linux, though the code they test is right. Each asks SQLite something that 3.45.1, Ubuntu 24.04's, answers differently from the Mac's. `theDatesAreReadInTheirOwnOrder` reads *FOR LAST n TERMS* in a query plan, which 3.45.1 words *FOR RIGHT PART OF ORDER BY*. `theWipeMendsTheIndex` has `PRAGMA quick_check` find a ruined page, in one of ten tables at a time. Where the table is `frus_documents_data`, 3.45.1 won't prepare the check at all.
+
+**What it did.**
+- **Public, and otherwise unchanged:** `CollectionUsageIndex.hasRow(forCollectionId:)`, `QueryInspector.refusesExclusionsAlone(_:)` and `refusesNesting(_:)`, and `SemanticMapPlateScope.insideQuotes(_:)` and `quotedList(_:locale:)`.
+- **Written out, public:** `FacetBucket.init(key:label:count:)`, which was the compiler's.
+- **The first test takes either wording** of the plan. Its other two expectations stand: the dates are read by their index, and nothing sorts the whole table.
+- **The second asks `DamagedIndexFile.isSound(_:)`,** which answers no when SQLite won't prepare the check. Catching what `rows(_:in:)` throws wouldn't have done: by then its own `#require` has recorded a failure.
+
+**How it was checked.** Each heavy job went through `Scripts/heavy.sh`, at `v2`'s head and at this one:
+- the kit's build, with no warning, and `swift test`, 6,668 tests at both;
+- the Mac build and build-for-testing, each with `v2`'s two warning lines, and the Mac app's symbols, the same 314,931 at both;
+- the unit target, 10,607 tests at both, 17 of them skipped. None failed here, on an iPhone 17. `v2`'s run was on an iPhone 17e, where `AllNotesFiltersTests` (L170) fails for want of width: it draws a pane 402 points wide, and that screen has 390. One test each of `CaptionStyleTests` and `CorrectedDocumentPageTests` fails there too, in the whole run and alone. On the iPhone 17, which CI uses, all three suites pass at `v2`.
+
+On Linux, in `swift:6.4-noble`, the two tests fail on `v2`'s code as the issue says. Here they pass, and `FRUSCoreKitTests` runs whole with nothing left out: 4,311 tests, none failed. Each of the two still fails with what it guards broken: the copied index left undamaged, or the query made to sort the whole table. A file outside the kit that uses all six through a plain `import FRUSCoreKit` doesn't compile on `v2`'s code, and does here. `Scripts/check_repo_hygiene.py` passed. The pull request has the rest of the figures.
+
+**Records.** The plan: this entry. The kit's runbook: a paragraph at the end of *By area*. EditableContent: 11 ranges re-pointed, with the Amendment-Log's line. A line in the version history of each changed type that keeps one.
+
+**Owed by the owner:** the Mac check in the pull request, then the merge. The web edition's next pin move goes past it, takes out the copies and runs both tests.
+
+**Not done:** the UI suites, iOS 26.x, a device and a signed run.
