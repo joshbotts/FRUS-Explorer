@@ -10458,3 +10458,26 @@ Row R17 of the plan of record from 2026-12-12, on `claude/r17-submission-records
 **Not here yet.** The last two things that the next paragraph names, the Privacy Policy's date and the website's guide and notes, come with the release's own record.
 
 **Records.** The plan: this row's record, decisions 1545 to 1547, #2346's Merged line, and 1867's release to testers with the owner's pass. `Planning/Store-Listing-Draft.md` and `paste/whats-new.txt`: *What's New* as it was entered. The entry sheet: a section of its own for 1.1.1, and the two questions in step 1.5. The Privacy Policy's date, with the page and the paste made from it. The website's guide and notes: what the site holds now.
+
+## Session 2026-12-26 — What 1.1.1 leaves, filed as 82 issues, and the plan for the version after 1.1.1 (the owner's answers 919 to 921, and 928)
+
+The orchestrating session of 1.1.1, on the night of the submission. Documents alone, on `claude/plan-of-record-2026-12-26`.
+
+**Why.** The owner tracks the next version's fixes as issues, so every finding kept for after a release is filed once it's submitted (answers 538 to 540). The plan followed for the reason the last one did: the issues say what is wrong, and somebody has to say in what order it's mended.
+
+**What happened:**
+- **The findings were gathered and read again.** One agent read the plan, the rows' records and the owed list, and gave 157 items, each checked against `v2` and the closed issues. 56 were mended, filed or settled already. The session read the code behind the rest, wrote 82 texts, and left out nine that are choices about how the app should work.
+- **Filed as #2347 to #2428,** from 04:38:34 to 04:42:48 UTC, on the owner's "File all 82" (answer 919), after they had read all 82 titles. Each was read back against its text. A comment on #2246 went up with them: the app had a part in what was closed as the system's fault.
+- **The plan was drafted while Apple reviews 1.1.1** (answer 920), and the owner approved it as its page shows it (answer 921). It has 24 rows, L181 to L204, in seven waves: the worst faults first, six features the owner approved on December 22 after the faults in the same files, and one re-index last, if they take it then.
+- **Eight issues came after that,** #2429 to #2431 and #2435 to #2439, from the web edition's sessions at the owner's request. On December 27 each joined the row that has its files, and no row was added.
+- **It lands on December 29, before the Mac's 1.1.1 is approved,** since the owner wanted the rows unblocked (928). It was to wait for 1.1.1's release. Nothing rests on that wait: a new build of 1.1.1 would come from the tag `1.1.1-release` and not from `v2`.
+
+**What went wrong on the way:**
+- **Five of the plan's own claims were wrong in its draft,** and none reached the owner. It said that the Office's next documents waited for a mend of the map's packer; a new layout writes what the packer lacks. It said that a search can't carry a list of documents; it can, and only the list's name is missing. The three others were a count, a citation and a time with no basis. Each was found by reading the code or the source it named.
+- **"Only two are new in 1.1.1"** was told to the owner before the texts were read to the end. Two others are new in part, and the owner was told so with the list.
+
+**How it was checked.** A script holds the rows as data and writes the plan and the owner's page from them, so the two can't disagree. Another reads the plan back: each open issue has one place, each cited file and line exists at `c43039b7`, the named code is on its line, and each answer and decision cited exists. No build, test or app was run.
+
+**Found.** **A script can say that a plan cites real lines, and not that it reads them rightly.** Each of the five mistakes named a real file or a real number, so the script would have passed them all. Reading found them.
+
+**Records.** New: `Plan-Of-Record-2026-12-26.md`. Moved: `Completed/Plan-Of-Record-2026-12-12.md`, its head marked. Pointers: `Completed/README.md`, `Completed/Plan-Of-Record-2026-12-05.md`, `App-Copy-Strategy-2026-12-04.md`, the cross-platform review's `STATUS.md` and the November review's status line.
