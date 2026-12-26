@@ -39,7 +39,8 @@ quick starts, and Home links to all of the others.
 
 You approved the words of Home, Support, Privacy and the two quick starts on 25 December ("Yes, as
 shown", answer 906), each beside what the site says now. Compared with what the site has held since
-13 December, the kit's files differ by those words and nothing else.
+13 December, the kit's files differ by those words and nothing else. You approved the tour's fifteen sentences
+that evening, with its pictures and the quick starts' ("Yes, as shown", answer 911).
 
 **Until release day, the site shows 1.1.1's pictures beside 1.1's words.** The two quick starts and
 the tour load their pictures from GitHub, so they change when the pull request that holds these pages

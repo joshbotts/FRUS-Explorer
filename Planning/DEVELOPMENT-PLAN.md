@@ -10385,8 +10385,8 @@ Sitting T4 of the plan of record from 2026-12-12 (decision 1498), on `claude/t4-
 
 **What it did:**
 - **Took them again** from 1867's own code, on the iPad and the iPhone in a simulator and on the Mac in a hidden copy, each laid beside the old one before it was kept.
-- **Composed the App Store's frames** and cut the website's crops again.
-- **Changed the words beside them:** nine descriptions in the manuals, and fifteen of the tour's sentences, which go to the owner with its pictures. The tour was read whole against 1867 for it.
+- **Composed the App Store's frames** and cut the website's crops again. 18 of the listing's 25 change, and the owner approved them all (answer 910).
+- **Changed the words beside them:** nine descriptions in the manuals, and fifteen of the tour's sentences, which the owner approved with its pictures (answer 911). The tour was read whole against 1867 for it.
 - **Folded in the website's words for five pages,** which the orchestrator wrote and the owner approved (answer 906). The new paste files were compared with what the site holds, and differ by those words alone.
 - **Put the approved App Store texts in,** *What's New* and the description.
 
@@ -10402,4 +10402,4 @@ Sitting T4 of the plan of record from 2026-12-12 (decision 1498), on `claude/t4-
 
 **Found.** **A picture is a test nobody wrote.** The missing counts had passed every suite, since a chart's words are part of no element that a test reads. They showed as soon as the new picture lay beside the old. And **a hidden window is a real one:** it draws all but what goes straight to the display, so what's missing can be handed to it, and nothing has to be taken from the person at the Mac.
 
-**Records.** The picture ledger: T4's entry and 35 marks settled. The plan: decisions 1534 to 1541 and this row's record. `Docs/Website/README.md`: the pages read against 1867, and six citations that had gone stale. The website's entry guide. `Planning/Store-Listing-Draft.md` and its paste files.
+**Records.** The picture ledger: T4's entry and 35 marks settled. The plan: decisions 1534 to 1544, this row's record, and for R14 #2345's Merged line, Browse's 34 runs, and 1867's archives and tag. `Docs/Website/README.md`: the pages read against 1867, and six citations that had gone stale. The website's entry guide. `Planning/Store-Listing-Draft.md` and its paste files.
