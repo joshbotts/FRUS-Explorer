@@ -342,6 +342,8 @@ public enum FacetPaging {
 /// Version history:
 ///   1.0 — R-1a: initial implementation
 ///   1.1 — FRUS Explorer Light: public, for the web edition's facets
+///   1.2 — 2026-12-26 (#2432): `init(key:label:count:)` written out, public, for the web edition, which can then name a
+///         volume in its row as the app's panel does
 public struct FacetBucket: Sendable, Equatable, Identifiable {
 
     /// The value a facet click filters on — a volume id, a year, a rollup id as a string.
@@ -355,6 +357,18 @@ public struct FacetBucket: Sendable, Equatable, Identifiable {
     public let count: Int
 
     public var id: String { key }
+
+    /// Creates a row.
+    ///
+    /// - Parameters:
+    ///   - key: The value a facet click filters on.
+    ///   - label: What to show.
+    ///   - count: How many documents in the match carry the value.
+    public init(key: String, label: String, count: Int) {
+        self.key = key
+        self.label = label
+        self.count = count
+    }
 }
 
 // MARK: - FacetBound
