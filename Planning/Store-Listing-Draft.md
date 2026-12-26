@@ -61,9 +61,12 @@ correction: this file's *The U.S. diplomatic record* was never live, and the own
 since 1.0 (§1). **Before the next version, read the app's public App Store page first.** This file
 says what was meant to be entered, and the page says what was.
 
-**Approved for 1.1.1 on 2026-12-25.** What's New is written for 1.1.1 (§3, answer 902), and the
-description takes two small changes (§2, answer 903). The name, the subtitle, the keywords and the
-App Review notes were read against 1.1.1 that day and stand.
+**Approved for 1.1.1 on 2026-12-25 and 26.** What's New is written for 1.1.1 (§3, answer 914, whose
+text took the place of answer 902's), and the description takes two small changes (§2, answer 903).
+The name, the subtitle, the keywords and the App Review notes were read against 1.1.1 and stand.
+
+**Entered on 2026-12-26** (R17), when the owner submitted 1.1.1 (1867) on both platforms: What's New
+and the description, on each. The rest was left as 1.1 had it.
 
 **Every field below is counted, not estimated.** The plan's headline correction for this step is a
 length failure — a candidate subtitle 83 characters over a 30-character field — so the counts are
@@ -345,72 +348,69 @@ ON THE EDITORS' WORK with it, and the field was 3,872 / 4,000 that day.
 **4,000-character field, required for every version after the first.** Apple's reference (read
 2026-11-10, and again on 2026-12-03 for an update): "This property isn't available for the first
 version of the app but required for all subsequent versions." Each platform's version page has its
-own, so the same text goes into the iOS page and the Mac page. **3,217 / 4,000 characters as
-pasted**, every one ASCII, so 3,217 bytes too.
+own, so the same text goes into the iOS page and the Mac page. **2,887 / 4,000 characters as
+pasted**, every one ASCII, so 2,887 bytes too.
 
-Written against 1.1 (1865), the version a customer updates from. The orchestrator of 1.1.1 drafted it
-from the notes to testers the owner had approved, reworded for readers, and **the owner approved it
-whole on 2026-12-25** (answer 902, "Yes, as shown"). It opens with the higher limits, as the app's own
-note does. *IF YOU USED 1.0 OR 1.1* keeps two things that note leaves out: to save again any figure,
-table or word cloud that's cited, and to check the NARA key. The re-index line's times are answer
-696's. 1.1's text is in this file as of `e2c1ebf8a`.
+Written against 1.1 (1865), the version a customer updates from, by the orchestrator of 1.1.1. The
+owner had approved another text on 2026-12-25, in seven parts by subject (answer 902). Before it was
+entered they asked for the longer lists as the upgrade, and for the rest as improvements,
+performance and bug fixes, and **approved this one on 2026-12-26** (answer 914, "Leave the four
+out"). The four are pieces of advice that fitted none of those: that a search you saved can find
+fewer documents; to save again any figure, table or word cloud you cite; to enter your NARA key
+again if NARA searches fail; and that the first launch re-indexes. So nothing here tells a reader
+about the re-index. The two times under PERFORMANCE are from the owner's M1 iPad Pro: 13 min 0 s for
+the whole series, where 1.1 took 20 min 57 s (the plan of record's R14 and L143).
+
+The text it replaced is in this file as of `1f224be9`, and 1.1's as of `4313ab3a`.
 
 ```
-FRUS Explorer 1.1.1 lists up to 15,000 results for a search, and a working corpus can hold them all.
-It also finds each person in every volume that names them, and shows any range of dates on the
-series maps.
+FRUS Explorer 1.1.1 raises the limit on search results and working corpora to 15,000 documents. It
+also improves features you already use, runs faster and fixes many bugs.
 
-SEARCH
-- A search lists up to 15,000 results, the best matches first while the rest loads. A list used to
-  stop at 1,000 on iPhone and iPad and at 7,500 on the Mac. A working corpus holds 15,000 documents,
-  up from 7,500.
-- The Person filter finds each person in every volume that names them, however it spells the name. A
-  search you saved by typing a name may ask once which person you meant.
-- Stricter matches: an exact phrase no longer runs from a document's heading into its text, and
-  Documents only, which the Mac called Primary documents, leaves out the front matter a volume's
-  editors wrote. A search you saved can find fewer documents.
-- On iPhone and iPad, Facets opens over a Meaning search's results too.
+UPGRADE
+- A search lists up to 15,000 results. A list used to stop at 1,000 on iPhone and iPad and at 7,500
+  on the Mac.
+- A working corpus holds up to 15,000 documents, up from 7,500.
 
-SERIES MAPS
-- Pick two dates, and all three maps color only the documents dated between them.
-- When you pick two poles on Meaning, each document stands at its own date.
-- In a document's Research rail, On the Map opens any of the three maps on your document, and
-  Meanwhile opens Chronology on the documents dated within a week of it.
-- At very large text sizes on iPhone and iPad, each map's introduction is one line, so the map has
-  room.
-
-ARCHIVES
-- New figures: a document is filed by the archive its source note names first, the list of
-  collections has fewer doubles and no published books, and Flows counts references to a page.
-- Source Explorer finds a letter's film by its dateline, for letters up to August 14, 1906, and says
-  which cables the Department of State still holds.
-- An Archives Visit calls a lot file by the name FRUS prints, and lists every document behind a
-  target.
-
-ALSO
-- A word cloud of a range of dates counts every document in it, which can take a few minutes the
-  first time.
-- In a collection, Sort by Date says what moved and can be undone, and Documents Cited, Not Included
+IMPROVEMENTS
+- Search: the Person filter finds each person in every volume that names them, however it spells the
+  name. On iPhone and iPad, Facets opens over a Meaning search's results too.
+- Series Maps: pick two dates, and all three maps color only the documents dated between them. When
+  you pick two poles on Meaning, each document stands at its own date.
+- Research rail: On the Map opens any of the three maps on your document, and Meanwhile opens
+  Chronology on the documents dated within a week of it.
+- Source Explorer: it finds a letter's film by its dateline, for letters up to August 14, 1906, and
+  says which cables the Department of State still holds.
+- Archives Visits: a visit calls a lot file by the name FRUS prints, and lists every document behind
+  a target.
+- Collections: Sort by Date says what moved and can be undone, and Documents Cited, Not Included
   links to history.state.gov.
-- On the Mac, windows come back where you left them, and on iPad a window comes back on what you
-  opened it for. The first time you open this version, some may not.
-- On the Mac, a volume's page lists its tags. Click one to see which volumes in the subseries share
-  it.
+- Corpus Browser on the Mac: a volume's page lists its tags. Click one to see which volumes in the
+  subseries share it.
+- Deleting a tag, a project, a prompt, a working corpus or a saved search asks first.
+- Settings, Archives and Analytics have plainer wording.
+
+PERFORMANCE
+- Indexing the whole series takes about 13 minutes on a recent iPhone or iPad, down from about 20.
+- A search shows its best matches first, while the rest of the list loads.
+- A large working corpus opens faster, and letters show sooner as you type in a long collection.
+- Browse and Search respond sooner right after indexing.
+
+BUG FIXES
+- An exact phrase no longer runs from a document's heading into its text, and Documents only, which
+  the Mac called Primary documents, leaves out the front matter a volume's editors wrote.
+- Some numbers in Corpus Analytics and word clouds were wrong or partial, above all with
+  Occurrences, with Distinctive words, or over a long range of dates. They're corrected.
+- Archives counts a document under the archive its source note names first, lists fewer collections
+  twice and no published books, and counts references to a page in Flows.
 - A volume counts under the years in its title, and a document from a day two presidents shared
   counts under the one in office when it was written.
-- Deleting a tag, a project, a prompt, a working corpus or a saved search asks first.
-- Plainer wording in Settings, Archives and Analytics.
-- Many fixes.
-
-IF YOU USED 1.0 OR 1.1
-- Save again any figure, table or word cloud you cite. Some numbers were wrong or partial, above all
-  with Occurrences in Corpus Analytics, with Distinctive words, or over a long range of dates.
-- On iPhone and iPad, Cancel in Settings could replace your NARA key with what you had typed. If
-  NARA searches fail, enter your key again.
-
-The first launch after the update re-indexes your downloaded volumes once. For the whole series,
-that takes about 13 minutes on a recent iPhone or iPad, and several minutes on a Mac. Keep the app
-open; you can read while it runs.
+- On the Mac, windows come back where you left them, and on iPad a window comes back on what you
+  opened it for.
+- On iPhone and iPad, Cancel in Settings no longer replaces your NARA key with what you had typed.
+- At very large text sizes on iPhone and iPad, each map's introduction is one line, so the map has
+  room.
+- And many more.
 ```
 
 ---

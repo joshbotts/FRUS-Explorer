@@ -3,7 +3,8 @@
   2026-11-10 on the owner's word: "update App Store Connect assets that I will need when
   submitting build 1861". The section for 1.1, above 1.0's sheet, was added on 2026-12-11 (R11):
   its build is project.yml's when it was written, and its counts the paste files'. R13 brought it to
-  what the owner submitted on 2026-12-12.
+  what the owner submitted on 2026-12-12. The section for 1.1.1, above that, is R17's, written on
+  2026-12-26 from the card the owner had submitted it with.
 
   The field table between the "generated" markers is written by build_paste.py from
   Planning/Store-Listing-Draft.md, the copy of record for every text field: edit the draft and
@@ -15,22 +16,70 @@
   its owner can open. Where a page's wording is given from memory, the step says so.
 -->
 
+# Entering 1.1.1 into App Store Connect
+
+**Submitted on 2026-12-26 (R17):** 1.1.1 (1867) for both platforms, built from `4313ab3a`, which
+`1.1.1-release` tags. The owner had both in by 01:37 UTC. This section has what their card gave them
+to enter, and what this update asked for that 1.1 did not. **Start here for the next version,** then
+read 1.1's section, below, for what every update asks for. Under that is 1.0 (1861)'s sheet, page by
+page. Paste each text field from its file in [paste/](paste/); the table under *The text fields*
+counts them.
+
+| | 1.1.1 (1867), as submitted | 1.1 (1865) |
+|---|---|---|
+| Version (step 4.2) | `1.1.1` | `1.1` |
+| Build (steps 4.3 and 5) | 1.1.1 (1867), on both platforms | 1.1 (1865) |
+| What's New in This Version (step 4.2) | **Required.** [paste/whats-new.txt](paste/whats-new.txt): 2,887 of 4,000 characters (decision 1546) | 2,860 |
+| Description | [paste/description.txt](paste/description.txt): 3,990 of 4,000 characters, 1.1's with two small changes (decision 1530) | 3,981 |
+| Screenshots | 25 pictures, 18 of them new (decision 1542), the iPhone's five at both of its sizes | 25 pictures, all new |
+| Version release (step 4.5) | Manual, to everyone at once, the rating kept, on both platforms (decision 1545) | The same |
+
+**Not entered again:** the name, the subtitle, the promotional text, the keywords, the two addresses,
+the copyright, and both notes to App Review, which were read against 1867 and hold.
+
+**What this update asked for that 1.1 did not:**
+
+- **Two more answers about the age rating.** Since 2026-11-16 Apple asks every app that sends an
+  update about *Shared Location* and *Dating and Relationships*, and every app must have answered by
+  2027-01-12. The answer to both is no ([step 1.5](#15-age-rating)). 1.1 went in after 2026-11-16
+  too, and no record says whether it was asked. [BLANK 2: whether App Store Connect asked them of 1.1.1, and what the owner answered]
+- **Both iPhone slots, from the start.** The public page shows the 6.3-inch set, and a slot left
+  alone keeps the last version's pictures. For 1.1 this sheet had that set as *only if asked for*,
+  until the page was read.
+- **Each slot emptied before the new pictures go in.** 1.1.1's files have 1.1's names, and their
+  headlines are 1.1's too, so only the screen inside tells an old picture from a new one. 1.0's had a
+  red line above the headline.
+
+**1.1.1's screenshots** (T4's captures of 1867) come from `~/Desktop/store/upload/` alone, from the
+same four folders as 1.1's, with the same names, order and sizes. The table in 1.1's section holds.
+
+**Before the next version, read Apple's developer news since the last one.** The two questions above
+were announced on 2026-11-02, before 1.1 went in, and this sheet did not have them until 1.1.1.
+
+**On or after 2027-01-01,** the promotional text says *166 years* for *165* on both platforms (answer
+903). It needs no new version and no review.
+
+**Released on [BLANK 4a: the day].** [BLANK 3: when Apple approved each platform, and anything it asked]
+Apple's public page dates iOS at [BLANK 4b: iPhone and iPad's time] UTC and macOS at [BLANK 4c: the Mac's time].
+[BLANK 5: when Apple's lookup gave 1.1.1 in every country asked]
+
+**The public page.** [BLANK 6: when it was read, how much of the kit it holds, and which of the iPhone's two sets it shows]
+
 # Entering 1.1 into App Store Connect
 
 **Submitted on 2026-12-12 (R13):** 1.1 (1865) for both platforms, built from `a07411b7`, which
 `1.1-release` tags. The owner submitted iOS by 21:40 UTC and macOS by 21:48, each as a submission of
-its own. This section has what was entered, and what an update asks for that a first version did not,
-so **start here for the next version**. Below it is 1.0 (1861)'s sheet, as written for its entry on
-2026-11-20. Paste each text field from its file in [paste/](paste/); the table under *The text
-fields* counts them.
+its own. This section has what was entered, and what an update asks for that a first version did not.
+Below it is 1.0 (1861)'s sheet, as written for its entry on 2026-11-20. In [paste/](paste/), *What's
+New* and the description are 1.1.1's now, and 1.1's are there as of `4313ab3a`.
 
 | | 1.1 (1865), as submitted | 1.0 (1861) |
 |---|---|---|
 | Version (step 4.2) | `1.1` | `1.0` |
 | Build (steps 4.3 and 5) | 1.1 (1865), on both platforms | 1.0 (1861) |
 | Subtitle (step 1.1) | [paste/subtitle.txt](paste/subtitle.txt): 30 of 30 characters (decision 832) | The same. Until 2026-12-12 this sheet gave one that was never live |
-| What's New in This Version (step 4.2) | **Required.** [paste/whats-new.txt](paste/whats-new.txt): 2,860 of 4,000 characters (answers 492 to 498) | Not available on a first version |
-| Description | [paste/description.txt](paste/description.txt): 3,981 of 4,000 characters, the owner's edit (decisions 835 and 836) | 3,423 |
+| What's New in This Version (step 4.2) | **Required.** 2,860 of 4,000 characters (answers 492 to 498) | Not available on a first version |
+| Description | 3,981 of 4,000 characters, the owner's edit (decisions 835 and 836) | 3,423 |
 | Keywords | [paste/keywords.txt](paste/keywords.txt): 100 of 100 bytes, with `transparency` (answer 501) and `records` (decision 833) | 92 |
 | App Review notes, iOS (step 4.4) | [paste/review-notes-ios.txt](paste/review-notes-ios.txt): 3,488 of 4,000 bytes (decision 834) | 3,990, one text for both platforms |
 | App Review notes, macOS (step 5) | [paste/review-notes-mac.txt](paste/review-notes-mac.txt): 3,597 of 4,000 bytes (decision 839) | The same text as iOS's |
@@ -192,7 +241,7 @@ you say so:
 | Promotional Text | [paste/promotional-text.txt](paste/promotional-text.txt) | 137 | 170 characters |
 | Keywords | [paste/keywords.txt](paste/keywords.txt) | 100 | 100 bytes |
 | Description | [paste/description.txt](paste/description.txt) | 3,990 | 4,000 characters |
-| What's New in This Version | [paste/whats-new.txt](paste/whats-new.txt) | 3,217 | 4,000 characters |
+| What's New in This Version | [paste/whats-new.txt](paste/whats-new.txt) | 2,887 | 4,000 characters |
 | App Review Information: Notes (iOS) | [paste/review-notes-ios.txt](paste/review-notes-ios.txt) | 3,488 | 4,000 bytes |
 | App Review Information: Notes (macOS) | [paste/review-notes-mac.txt](paste/review-notes-mac.txt) | 3,597 | 4,000 bytes |
 
@@ -283,6 +332,15 @@ three answers that differ from these, and the same 13+** (the 1.1 section above)
 | Guns or Other Weapons | Frequent | Apple: "References to or depictions of guns, weapons, or objects that may cause bodily harm." Arms sales, arms control and nuclear weapons run through the series. |
 | Gambling, Loot Boxes | no | |
 | Simulated Gambling, Contests | None | |
+
+**Two more since 2026-11-16,** each a yes or a no and not a frequency. Apple's notice of 2026-11-02
+asks for both when an app sends an update, and of every app by 2027-01-12. An app that says yes to
+the second is rated 18+ at least.
+
+| Item | Answer | What the app does |
+|---|---|---|
+| Shared Location | no | Apple: "Sharing of real-world location with another person or group." The app never asks a device where it is. |
+| Dating and Relationships | no | Nothing in the app puts one reader in touch with another. Apple Intelligence writes summaries and headnotes in it, and holds no conversation. |
 
 **The result is 13+**, by Apple's table: infrequent realistic violence, infrequent references to
 alcohol and frequent guns or other weapons each sit at 13+, and nothing above it. With *Frequent*
@@ -482,7 +540,7 @@ so the rule does not reach 1.0 now and will reach an update submitted from April
 
 ## Where each fact was read
 
-All in App Store Connect Help, on 2026-11-10, through a fetched copy of each page:
+All in App Store Connect Help, on 2026-11-10, through a fetched copy of each page, but for the last:
 
 | Page | What it gave |
 |---|---|
@@ -495,3 +553,4 @@ All in App Store Connect Help, on 2026-11-10, through a fetched copy of each pag
 | Manage compliance information ▸ Manage European Union Digital Services Act trader requirements | step 0 |
 | Manage submissions to App Review ▸ Submit an app | step 6 |
 | Manage app accessibility ▸ Overview of Accessibility Nutrition Labels | *Not required now* |
+| Apple's developer news of 2026-11-02, *Upcoming: New age rating content descriptors in App Store Connect* (<https://developer.apple.com/news/?id=yxkh08us>), read on 2026-12-26 | the two questions added to step 1.5 |

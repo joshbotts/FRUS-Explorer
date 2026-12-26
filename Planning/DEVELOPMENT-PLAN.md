@@ -10403,3 +10403,29 @@ Sitting T4 of the plan of record from 2026-12-12 (decision 1498), on `claude/t4-
 **Found.** **A picture is a test nobody wrote.** The missing counts had passed every suite, since a chart's words are part of no element that a test reads. They showed as soon as the new picture lay beside the old. And **a hidden window is a real one:** it draws all but what goes straight to the display, so what's missing can be handed to it, and nothing has to be taken from the person at the Mac.
 
 **Records.** The picture ledger: T4's entry and 35 marks settled. The plan: decisions 1534 to 1544, this row's record, and for R14 #2345's Merged line, Browse's 34 runs, and 1867's archives and tag. `Docs/Website/README.md`: the pages read against 1867, and six citations that had gone stale. The website's entry guide. `Planning/Store-Listing-Draft.md` and its paste files.
+
+## Session 2026-12-26 — R17, the submission of 1.1.1 (1867): submitted on both platforms on December 26, tagged, and released on [BLANK 4a: the day] (the owner's answers 905 and 912 to 916)
+
+Row R17 of the plan of record from 2026-12-12, on `claude/r17-submission-records`, from `v2` at `1f224be9` (#2346), in R14's own session and worktree. Documents alone. The owner did every step in App Store Connect, and the orchestrator made the card they worked from.
+
+**Why.** 1867 was with testers and its pictures were approved, so what was left to do was the owner's. What was left to write was what they entered and what a reader then sees. 1.0's sheet had recorded what was meant and not what was typed, and nobody knew until R13 read the public page. So this was drafted on the night of the submission, with blanks for what only the release could tell.
+
+**What happened:**
+- **The owner tried 1867 on their own devices,** all eleven checks of the archive's card, and reported nothing wrong (912, 913).
+- ***What's New* was arranged another way before it was entered** (914): the longer lists as the upgrade, and the rest as improvements, performance and bug fixes.
+- **Submitted on both platforms** by 01:37:29 UTC on December 26 (915), for a release by hand, to everyone at once, with the rating kept (905).
+- **Tagged** `1.1.1-release` at 01:39 UTC, on `4313ab3a`, 1867's commit (916).
+- **Apple's review:** [BLANK 3: when Apple approved each platform, and anything it asked]
+- **Released by the owner on [BLANK 4a: the day]:** iPhone and iPad's at [BLANK 4b: iPhone and iPad's time] UTC and the Mac's at [BLANK 4c: the Mac's time], by Apple's public page. [BLANK 5: when Apple's lookup gave 1.1.1 in every country asked]
+- **The public page:** [BLANK 6: when it was read, how much of the kit it holds, and which of the iPhone's two sets it shows]
+- **The website:** [BLANK 7: who pasted them, on whose word, and when each was read back whole] Home says *166 years*, which is true from January 1, 2027. [BLANK 9: pasted with the rest, or waiting for that day]
+
+**What went wrong on the way:**
+- **The repository's *What's New* was a version behind when the owner submitted.** T4 had put in the text approved the day before, and #2346 merged with it at 01:08 UTC. The new one was approved at 01:19, and both submissions were in by 01:37. The card came with its own two files and said not to use `paste/`.
+- **The entry sheet didn't know two of Apple's questions.** Apple announced them on November 2 and asks them since November 16, so 1.1 had gone in under them too. The orchestrator came on them at 00:16 UTC on the night of the submission, on Apple's own page.
+
+**How it was checked.** The repository's seven checks, both paste kits' and the pages' own, and the app's text scans, 209 tests in 29 suites, run by themselves. The kit's *What's New* and description are the approved files, byte for byte. The website's nine figures were counted again from 1867's bundle. A script looked up the owner's words, the decisions' numbers and every commit named, and was seen to fail on five records broken on purpose. The script that reads Apple's public page was tried on the night of the submission, when the page was still 1.1's: every text was 1.1's kit's, on all three devices, and the two that 1.1.1 changes weren't 1.1.1's. The website was read then too, and each of its nine blocks was 1.1's file, whole. No app was built or run.
+
+**Found.** **A store's questions change between two versions, and a sheet of answers can't know it.** The app had changed nothing that bears on its age rating, and the rating still had two questions more. The sheet now says to read Apple's news since the last version before the next one.
+
+**Records.** The plan: this row's record, decisions 1545 to 1547, #2346's Merged line, and 1867's release to testers with the owner's pass. `Planning/Store-Listing-Draft.md` and `paste/whats-new.txt`: *What's New* as it was entered. The entry sheet: a section of its own for 1.1.1, and the two questions in step 1.5. The Privacy Policy's date, with the page and the paste made from it. The website's guide and notes: what the site holds now.
