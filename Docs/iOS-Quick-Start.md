@@ -1,6 +1,6 @@
 # FRUS Explorer for iPad and iPhone — Quick Start
 
-> **AI Generated.** This guide was written for version 1.1 (build 1865) by an AI assistant (Claude), from the [user manual](iOS-User-Manual.md), the app's source and the manual's current screenshots, and has not yet been reviewed by the author.
+> **AI Generated.** This guide was written for version 1.1.1 (build 1867) by an AI assistant (Claude), from the [user manual](iOS-User-Manual.md), the app's source and the manual's current screenshots, and has not yet been reviewed by the author.
 
 > **Foreign Relations of the United States Explorer** — *Research the official record of U.S. foreign policy since 1861*
 
@@ -77,7 +77,7 @@ The app has five tabs. On iPad they sit in a tab strip at the top of the screen,
 
 *The Browse tab, with the Subseries list open. Saved searches and projects appear in the sidebar under the tabs once you have some.*
 
-At the top of **Browse**, **Continue reading** returns to the last document you had open, and the search field finds a volume by its title or number. After an update that brings new documents, a row below it names them and offers **Update** or the volume's page. The three buttons at the top right are the **project picker** (the folder), a filter that shows **downloaded volumes only** (the arrow), and the **Analysis Tools** menu (the chart), which opens Chronology, Corpus Analytics, the Word Cloud and the other corpus-wide tools.
+At the top of **Browse**, **Continue reading** returns to the last document you had open, and the search field finds a volume by its title or number. When an update of the app brings something new, a row under **Continue reading** says what. The three buttons at the top right are the **project picker** (the folder), a filter that shows **downloaded volumes only** (the arrow), and the **Analysis Tools** menu (the chart), which opens Chronology, Corpus Analytics, the Word Cloud and the other corpus-wide tools.
 
 ## 4. Open a Document
 
@@ -117,7 +117,7 @@ The second button at the top right of a document (a page with a magnifying glass
 | **Sources** | Source Explorer: where the original is held ([section 9](#9-trace-a-document-to-the-archives)) |
 | **Graph** | The documents this one cites and the documents that cite it |
 | **Related** | A ranked list of the documents most like this one |
-| **On the Map** | A menu of the series' three maps, Meaning, Timeline, and Cross-References, each holding this document |
+| **On the Map** | A menu of the series' three maps, Meaning, Timeline, and Cross-References, each opened at this document |
 | **Meanwhile** | The documents dated within a week of this one, in Chronology |
 | **Share** | Sending the document to Zotero, and sharing its citation |
 

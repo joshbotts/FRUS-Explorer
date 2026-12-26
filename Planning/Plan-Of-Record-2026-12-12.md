@@ -2336,7 +2336,7 @@ They are the planning session's, and the owner can change any of them.
 
 1345. **The storage bar's Search Model part follows the model while the page is open.** The page measures as it opens, and its own buttons change the model after that. Counted as index, as it was, nobody could have seen it; with a part of its own, it would have been plainly wrong.
 
-1346. **The privacy page's date stays** December 3, 2026: nothing about the handling of data changes (decision 1164's reason).
+1346. **The privacy page's date stays** December 3, 2026: nothing about the handling of data changes (decision 1164's reason). *Replaced by decision 1541: the date becomes 1.1.1's release day.*
 
 1347. **The explanation under iCloud's status runs from the left, across its row.** It stood beside the status and was set from the right, which suited a line or two. The words approved for a store that couldn't be opened run to ten lines on an iPhone. Seen in the pictures.
 
@@ -2777,6 +2777,32 @@ They are the planning session's, and the owner can change any of them.
 1532. **A mark is hidden from VoiceOver first, and the words beside it are put there after.** It was the smallest of the ways that brought the counts back: two lines of the chart change places. VoiceOver finds what it found, one element a bar, and no number is drawn by the app's own hand, which is what #2246 had proposed. A scan holds every chart to the order.
 
 1533. **Browse's UI suites run after this request's landing set, on its build.** They were to run on #2344's. The mend came first, and the later build is the one that ships.
+
+### T4's, 2026-12-25
+
+*The owner chose the session (answer 890, decision 1498). 1536 and 1541 to 1544 are the owner's, 1534 and 1535 the orchestrator's, and the rest T4's.*
+
+1534. **The pictures of Chronology stand at October 22, 1962,** on the iPad, the iPhone and the Mac (the orchestrator, at 19:06 UTC on 2026-12-25). The list opens now on a paper dated September 1962 with no day, which on the iPhone is the only document in the frame, under a headline that says *day by day*. A tap on a day's bar takes the list to it, and that day has 27 documents, with Kennedy's letter to Khrushchev second. On the iPad the list is scrolled 40 points more, so that the day's heading is at its top. The pictures as they open are kept too, in case the owner would rather have them.
+
+1535. **Two pictures stay as 1.1 had them, marked stale:** `macos/word-cloud-scope-menu` and `macos/settings-working-corpora-combine` (the orchestrator, at 12:32 UTC on 2026-12-25). No manual, page or App Store picture uses either.
+
+1536. **T4's pull request is merged once its pictures are approved, and doesn't wait for release day** (the owner's answer 907, "When they're ready", at 20:29 UTC on 2026-12-25; release day was recommended). The website's two quick starts and its tour load their pictures from `v2`, so the merge changes 28 pictures there and the three on GitHub's front page at once. Until the pages are pasted on release day, they stand beside 1.1's words, as 1.1's did beside 1.0's for about a day. The App Store's pictures don't depend on it, since they're uploaded from `~/Desktop/store`.
+
+1537. **The working corpus *Berlin* takes the place of *Soviet intentions*** in the demo research, saved at 15,000 of its 16,273 matches. A corpus holds 15,000 documents since L178, so *Soviet intentions*, at 11,122, would no longer be cut short, and the list would have no amber line to show. There are still three, as the tour says.
+
+1538. **The Mac's pictures are taken in a hidden copy.** A picture is kept only of a kind of window whose picture has been shown to match one taken on the display. For the maps that's to within 2 steps in 255 in every pixel. For the two questions that save a corpus, whose words a hidden window's picture leaves out, the app draws the words apart and they're put in their place, where their strength is within 0.003 of the display's.
+
+1539. **Eight iPad pictures that differ by one word are taken too:** `browse-root`, `sidebar-landscape`, `browse-editors`, `browse-annotations`, `browse-scopes`, `browse-scopes-editor`, `topic-index` and `people-list`. *Administrations* is whole on its tile now (L165), and each stands on the way to one that's needed.
+
+1540. **A crop on the website keeps its old box and size.** The live page keeps the old sizes until it's pasted, so none of the 19 changes its own size. Four boxes moved: `meaning.jpg`'s and `chronology.jpg`'s by 53 and 25 pixels, to show whole rows, and `lookup.jpg`'s and `batch.jpg`'s to take in the whole sheet, which iPadOS 27.2 makes 20 points taller.
+
+1541. **The website's words for 1.1.1 on Home, Support, Privacy and the two quick starts are used as shown** (the owner's answer 906, "Yes, as shown", at 20:28 UTC on 2026-12-25). They go up on release day. Home says *166 years* and waits for January 1, 2027 if the release comes first, as answer 512 has it. **The Privacy Policy's date becomes release day's,** which replaces decision 1346: its words changed, though nothing about the handling of data did. Compared with `1.1-release`, 1867 adds no network call, host, synced type or entitlement.
+
+1542. **The App Store's new pictures are used, all of them** (the owner's answer 910, "Yes, use them all", at 00:07:42 UTC on 2026-12-26, the recommended choice): 18 of the listing's 25 change, seven on the iPad, nine on the Mac and two on the iPhone, and no headline or line of text does. Chronology's three stand at October 22, 1962 with it (decision 1534).
+
+1543. **The website's new pictures and the tour's sentences are used as shown** (the owner's answer 911, "Yes, as shown", at 00:09:42 UTC on 2026-12-26, the recommended choice): 28 pictures, 19 of them the tour's and nine the quick starts', and fifteen of the tour's sentences. The pictures go live with the merge (decision 1536), and the sentences when the owner pastes the tour on release day.
+
+1544. **`build-60` stands on `4313ab3a`,** pushed (answer 909, "Yes, push it", at 22:50:25 UTC on 2026-12-25, the recommended choice, over waiting until testers have the build, and over hearing more first). It's annotated "TestFlight 1.1.1 (1867), both platforms.", as `build-59` is for 1866.
 
 ---
 
@@ -5735,7 +5761,23 @@ The times are from optimized builds on the 13-inch iPad's simulator under 27.2 a
 
 **The listing's texts** (answers 902 and 903, decisions 1529 and 1530) go in with the submission's records.
 
-**Browse's UI suites,** which the archive waits for (decision 1528), run after this landing set, on its build (decision 1533). The next row records them.
+**Browse's UI suites,** which the archive waited for (decision 1528), ran on this landing set's build (decision 1533), from 20:08 to 22:20 UTC on 2026-12-25, in three holds of the lock back to back: 34 runs on eight simulators of R14's own, every one as the index expects, and none run twice. Of their 182 tests 152 passed and 30 were skipped, as they are always on those devices. None failed.
+
+| Simulator | Runs | Tests | Suites |
+|---|---|---|---|
+| iPad Pro 13-inch, 27.2 | 14 | 82, 9 skipped | `VolumeAnnotationsSectionTests` with `AnnotationsAxisBrowseTests`, `BrowsePageNameTests`, `VolumeBarTitleTests`, `VolumeDownloadFailureTests`, `IndexSeeLinkTests`, `CompilationDocumentsTests`, `TopicIndexArrivalTests`, `BrowseNestedSectionTests`, `UIObstructionTests`, the two VoiceOver suites (`VolumeSectionFoldVoiceOverTests`, `VolumeDownloadFailureAnnouncementTests`), `TwoPaneDocumentTests`, `BrowseRootSelectionTests` and `AuxWindowCloseTests` |
+| iPhone 17, 27.0 | 13 | 71, 20 skipped | The same but for the last three, and `CrossReferenceMatrixScrollTests` and `CrossReferenceRankingChartTests` |
+| iPad Pro 11-inch, 27.2 | 2 | 13, 1 skipped | `VolumeRemovalTests` and `CrossReferenceMatrixScrollTests` |
+| iPad mini, 26.5 | 1 | 8 | `VolumeRemovalTests` |
+| iPad mini, 27.0 | 1 | 1 | `BrowseNestedSectionTests`' case of the two-pane gate |
+| iPad Pro 11-inch, 26.4 | 1 | 3 | `BrowseWithinScopeTests` |
+| iPhone 17 Pro, 26.4 | 1 | 3 | `BrowseWithinScopeTests` |
+| iPad Pro 13-inch, 26.5 | 1 | 1 | `VolumeAnnotationsSectionTests`' walk of a tag (L180's), which had run on the iPhone 17 under 27.0 and 26.5 and on this iPad under 27.2 |
+
+- **Two suites join for this request's own fixture:** the heat matrix's, on the 11-inch iPad and the iPhone 17, since two references more stand in its index; and *Most-Referenced Documents*' once more on the iPhone 17, where every count was drawn.
+- **One stop, and no run was lost to it.** The second and third holds ended in the second they began, at 20:52 UTC, with 40 GB free: that was the harness's floor, and the space of the simulators just erased came back only a minute later. They began again at 20:53. The floor of 40 GB is for a build from empty. A UI run on a finished build may go down to 25.
+- **Deleted to make room, all of it R14's own:** the landing build's intermediates, its Mac half and its index; the package tests' build; and each simulator once its last turn had passed.
+- **`v2`'s own run at the merge** (51841080675) passed A and B, B on a runner in 53 minutes. C was still running at 22:23 UTC.
 
 **Changed:** 10 files.
 
@@ -5746,6 +5788,24 @@ The times are from optimized builds on the 13-inch iPad's simulator under 27.2 a
 **The landing set,** at `be6c3f9f` (tree `1f3456ec`), on `v2` at `e2c1ebf8`, 19:20 to 19:48 UTC on 2026-12-25, in one `Scripts/heavy.sh` call and from an empty build folder: `swift build --target FRUSCoreKit`; `swift test`, 6,668 tests in 785 suites, none failed, and no proof rewritten; the unit target on the iPhone 17 under iOS 27.0, 10,607 tests in 1,348 suites, of which 10,590 passed and 17 skipped, as before; `build-for-testing` and the Mac build, with the two known warnings and no other; and hygiene, 7 of 7. No retry was needed. The iPhone and iPad app, its widgets and the Mac app each read 1.1.1 (1867). After it only `Planning/` changed. It's the full run for this build (decision 1487), since `v2`'s own has tested nothing to the end since #2341.
 
 **Owed after the merge:** Browse's UI suites; both of an archive's checks at `v2`'s head, and 1867's archive card made again; this worktree held at the merge until the owner has uploaded both builds; the tag `build-60`, on the owner's word; and the memory hub's record. T4 retakes `crossref-analytics` on the iPad and the Mac.
+
+- **Merged** as #2345, `4313ab3a`, a squash onto `e2c1ebf8` (#2344) at 20:07:14 UTC on 2026-12-25, by the orchestrator, from its head `4a6e7947`, whose tree, `0abe21983`, it keeps; auto-merge was off, and it closed no issue. A passed. B got no runner in 15 minutes, so it merged on the Mac's landing set at `be6c3f9f` (answer 648).
+- **Archived and uploaded by the owner on 2026-12-25** (answer 908, "both uploaded, but i haven't released to test flight. please confirm that i archived at the correct commit", at 22:45:41 UTC), from the main checkout at `4313ab3a`: the Mac's archive at 22:33:39 UTC and the iPhone and iPad's at 22:41:27, both uploaded by 22:45. The commit was confirmed from the archives themselves: no line of code in their debug symbols falls outside that commit's files, where 21 and 22 do in the commit before. The tag `build-60` stands on it (decision 1544). The release to testers is still to be recorded.
+- **`v2`'s run at `4313ab3a`** (51841080675): A and B passed, as above. C, the last of its jobs, was still running at 00:11 UTC on 2026-12-26, four hours in.
+
+**T4's record, 2026-12-25: the pictures of 1.1.1.** On `claude/t4-captures-be0c20`, from `v2` at `4313ab3a` (#2345), in its own session and worktree. Pictures, the words beside them, and records. No code, no index version, no stored property and no iCloud change.
+
+- **92 pictures are taken again from 1867:** 3 on the iPhone, 60 on the iPad and 29 on the Mac. 75 come from its code just before #2345 and 17 from `4313ab3a`: #2345 changes one chart, and both pictures of it are among the 17. R14 had listed 81. Eleven more were found by reading all 114 against the changed code, the twelfth, `macos/browser`, came with L180, and one was left out with another that R14 hadn't listed (decision 1535). What each shows that 1.1's didn't is in the ledger, `Docs/screenshots/README.md`, under T4.
+- **The App Store's:** 18 of its 25 pictures change. No headline and no line of text does. The owner approved them (decision 1542), and at 00:08 UTC on 2026-12-26 they were written to `~/Desktop/store`: the 30 upload files and the 38 full-size frames, each the same bytes as the composed set. The 42 other files there weren't touched, so its two contact sheets still show 1.1's.
+- **The website's pictures:** the tour's 19 crops, and nine pictures of the two quick starts.
+- **The tour's words:** it was read whole against 1867, with every label looked up in the app's strings and every figure counted again. Fifteen sentences change. Eight no longer held: 263,644 source notes in 478 volumes and 75 volumes with none, for 264,598, 502 and 51, and their footnote's date; *FRUS + NARA Catalog*, twice; *Meanwhile* among the rail's tiles; *the years it covers*; and *at least 15,000*. Seven say what the new pictures show, and eighteen captions name build 1867. The owner approved them with the pictures (decision 1543).
+- **The website's words on five pages:** Home, Support and the two quick starts, as the owner approved them (decision 1541). The Privacy Policy's were on `v2` already, and its date is release day's. The entry guide opens with what goes up when.
+- **The words that go with them:** nine descriptions in the two manuals; *What's New* and two changes to the description, as the owner approved them (decisions 1529 and 1530), whose paste files match the approved texts.
+- **The Mac needed nothing of the owner's screen** (decision 1538). A copy of the app ran with every window transparent and off the displays, and a small program outside would have ended it if one had been seen. That drew everything but three things, and each was made good inside the copy: a map's own drawing, a menu, and an alert's words. The rehearsal had been expected to manage 25 of the 29.
+- **Found:** the counts missing from *Most-Referenced Documents* (decision 1531), by laying a new picture beside the old one. And an empty band, 64 points tall, over Search's field on an iPad whose sidebar was already hidden when the app opened full screen. One that hides it after has none, and neither has a smaller window opened the same way. It's for an issue after 1.1.1.
+- **The landing set,** at `c38f1bf9` (tree `9ac84d52`), on `v2` at `4313ab3a`, from 23:31 to 23:55 UTC on 2026-12-25, in one `Scripts/heavy.sh` call and from an empty build folder: build-for-testing, with no warning but the two known ones; the whole unit target on an iPhone 17 under iOS 27.0, 10,607 tests in 1,348 suites, none failed and 17 skipped; the Mac build, with the same two warnings; and the repository's seven checks. `swift test` wasn't owed, since no package suite reads a file that changes, and no UI suite was, since no code does. This line came after it.
+- **Until release day** the site shows 1.1.1's pictures beside 1.1's words, as the owner chose (decision 1536).
+- **Owed on release day:** six paste files, `privacy.txt`, `support.txt`, the two quick starts' and the tour's two blocks, pasted; Home's, that day or on January 1, 2027, whichever is later; and the memory hub's record. **With the submission's records,** the policy's date is set and its paste built again. **Before it,** the owner uploads the App Store's pictures from `~/Desktop/store/upload/`.
 
 **R17. 1.1.1's submission.** The owner's, as R13 was. It follows the device pass of the final build and the pictures (T4, decision 1498), and waits for nothing else (decision 1522).
 - *What's New*. The other texts stand unless a row changed what they say.
@@ -6094,7 +6154,7 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 - **Before the first row starts:** the orchestrator's mandate. Renewed on 2026-12-13 (decision 857).
 - **For 1.1:** releasing each platform once Apple approves it, done on 2026-12-13; then the website's six pastes, done the same day (§9).
 - **As rows reach them:** the sentences and choices in §1's fourth column, one at a time, each read with real values.
-- **On or after January 1, 2027, whichever version is out:** the promotional text on both version pages, and Home's paste. First a session changes "165 years" to "166 years" in the repository's copies: Home's headline and lead, and the listing (answer 512). The app doesn't say it.
+- **On or after January 1, 2027, whichever version is out:** the promotional text on both version pages, where a session first changes "165 years" to "166 years" in the listing (answers 512 and 903); and Home's paste, if 1.1.1 came out before that day. The repository's Home has said 166 since T4 (decision 1541). The app doesn't say it.
 - **Whether a finished 1.1.1 waits for the Office** is answered: it doesn't (answer 898, decision 1522).
 - **For 1.1.1:** the version number (1.1.1, decision 1485); TestFlight's archives, uploads and tags; the device pass; App Store Connect; and the Privacy Policy pasted again, once L174 lands (decision 1164).
 - **For the version that takes in the Office's documents:** the map's region names, and the shard push (§3).

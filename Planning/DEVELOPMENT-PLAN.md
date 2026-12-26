@@ -10376,3 +10376,30 @@ Row R14 of the plan of record from 2026-12-12, on `claude/r14-counts-at-the-bars
 **Found.** **What a UI test sees can differ from what a plain launch draws, and the fault is the app's all the same,** since VoiceOver reads the tree the runner reads. It took someone looking at a picture to find this one. The unit tests draw and the UI tests ask, and none of either had looked for a number at a bar's end. And **the order of two modifiers can carry a meaning that neither the compiler nor a reader of the code would question.** A scan is cheap where that is so.
 
 **Records.** The plan: this part's record, decisions 1529 to 1533, and #2344's Merged line. The UI tests' index and runbook. No note to the web edition, since no shared code changed.
+
+## Session 2026-12-25 — T4: the pictures of 1.1.1, on three devices
+
+Sitting T4 of the plan of record from 2026-12-12 (decision 1498), on `claude/t4-captures-be0c20`, from `v2` at `4313ab3a` (#2345), in its own session and worktree. Pictures, words and records. No code.
+
+**Why.** 1.1.1 changes what 92 of the 114 pictures show: words, colors, counts, a tile, a button. The App Store, the website and both manuals use all but four of them.
+
+**What it did:**
+- **Took them again** from 1867's own code, on the iPad and the iPhone in a simulator and on the Mac in a hidden copy, each laid beside the old one before it was kept.
+- **Composed the App Store's frames** and cut the website's crops again. 18 of the listing's 25 change, and the owner approved them all (answer 910).
+- **Changed the words beside them:** nine descriptions in the manuals, and fifteen of the tour's sentences, which the owner approved with its pictures (answer 911). The tour was read whole against 1867 for it.
+- **Folded in the website's words for five pages,** which the orchestrator wrote and the owner approved (answer 906). The new paste files were compared with what the site holds, and differ by those words alone.
+- **Put the approved App Store texts in,** *What's New* and the description.
+
+**What went wrong on the way:**
+- **I ended my own session.** To stop a search running in the background I asked for processes by a pattern, and the first match was the tool's own shell, whose parent is the session itself. Nothing was lost, since the turn at the lock ends by itself. A note from December 5 warned of the same trap, and says now what it can cost.
+- **Two of my turns stopped another row's.** A simulator's space comes back a little after it's shut down, and the next row read the disk in between, twice. The turns wait for it now.
+- **A picture showed the wrong moment.** Chronology's list opened on a paper with no day, under *day by day*. The orchestrator saw it on the page, and it stands at October 22, 1962 now.
+- **My page for the owner left out eight sentences of the tour.** I had built it from the pictures, so it had only the words under them, and eight that no picture gives away were wrong in 1.1.1 too. The orchestrator's list of records owed had them. I found it while writing the records, before the page went to the owner.
+- **Two of the Mac's pictures came out blank in the middle,** the ones with a question over the window. An alert lends its words to its glass, and a hidden window's picture leaves out what is lent. The app draws them apart now, and a script puts them back.
+- **An empty band over Search's field** came into one App Store picture: it's there when an iPad opens the app with its sidebar already hidden, and not when the sidebar is hidden after. The picture was taken again without it. The band itself is the app's, and is listed in the ledger.
+
+**How it was checked.** Each picture was compared with the old one by a script that counts the pixels that differ and says where, and then by eye. The index was made from the very 553 files, by the hash it holds for each. For the Mac, the map that 1.1.1 doesn't change is the control: hidden, it matches the picture taken on the display to within 2 steps in 255 in every pixel. For the questions, the control is one that asks the same thing in 1.1 and 1.1.1: its words' strength differs from the display's by 0.003.
+
+**Found.** **A picture is a test nobody wrote.** The missing counts had passed every suite, since a chart's words are part of no element that a test reads. They showed as soon as the new picture lay beside the old. And **a hidden window is a real one:** it draws all but what goes straight to the display, so what's missing can be handed to it, and nothing has to be taken from the person at the Mac.
+
+**Records.** The picture ledger: T4's entry and 35 marks settled. The plan: decisions 1534 to 1544, this row's record, and for R14 #2345's Merged line, Browse's 34 runs, and 1867's archives and tag. `Docs/Website/README.md`: the pages read against 1867, and six citations that had gone stale. The website's entry guide. `Planning/Store-Listing-Draft.md` and its paste files.

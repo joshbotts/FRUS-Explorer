@@ -96,7 +96,12 @@ were compared with `1c18b51`: no network call site and no `@Model` was added. On
 1.1, the tree at `b85831e4` (1.1 (1864)) was compared with `1.0-release`: one `@Model` was added,
 `CollectionTemplate` (L47, the templates **Save as Template…** saves), which the policy's list of
 your research now names, and no network call site, host or entitlement. The owner approved the
-policy's 1.1 text on 2026-12-11 (answer 511), dated December 3, 2026. A change to anything
+policy's 1.1 text on 2026-12-11 (answer 511), dated December 3, 2026. On 2026-12-25, for 1.1.1, the
+tree at `4313ab3a` (1.1.1 (1867)) was compared with `1.1-release`: no network call site, host,
+`@Model` or entitlement was added. The owner approved the policy's 1.1.1 text that day (answer 906):
+the two match-file buttons' new names, *judgment*, and the sentence on an erase while the app can't use
+iCloud, all L174's. Its date becomes 1.1.1's release
+day, with the submission's records. A change to anything
 in the right-hand column owes the policy an edit. In particular: **the mail draft for Semantic Match Feedback** (decision 26,
 built on 2026-10-18 for build 51) needed no edit beyond its address, since the policy already named
 email as one way to share the file; **a new network request, a new `@Model`, or a new kind of
@@ -113,7 +118,7 @@ record** does.
 | Log Research Sessions governs the trail, is on by default, and Delete Recorded Sessions… removes it | `AppState.isResearchLoggingEnabled(in:)` (default `true`); `Settings/ResearchSessionsView.swift` (`settings.notes.logging`, `settings.sessions.logging.footer.trail.v3` / `…mac.v2`, `settings.sessions.deleteAll`, whose action deletes the whole trail) |
 | A question typed into a search by meaning does not leave the device | The encoder runs in `Vendor/llama.xcframework` on the device; `settings.model.download.detail`: "Runs on this device only; nothing you search leaves it." |
 | Summaries come from Apple Intelligence's on-device model | `Summarization/AppleIntelligenceProvider.swift` (`FoundationModels`, `SystemLanguageModel.default`); both manuals §13 ("no document text leaves your device") |
-| Diagnostic records stay unless copied or exported | `Settings/SyncDiagnosticsView.swift` (`settings.syncDiag.footer`: event types, timing and error codes; Copy and Export…); `DataRecoveryView` (`Copy Report`, `Copy Language Analysis Record`); `IndexHealthView` (`Copy Research-State Record`). None is sent by the app |
+| Diagnostic records stay unless copied or exported | `Settings/SyncDiagnosticsView.swift` (`settings.syncDiag.about`: each sync's type, time and any error, and nothing personal or from the research; Copy to Clipboard and Export…); `DataRecoveryView` (`Copy Report`, `Copy Language Analysis Record`); `IndexHealthView` (`Copy Research-State Record`). None is sent by the app |
 | Semantic Match Feedback is on the device, not synced, sent only by the reader, and what each verdict holds | `Semantic/SemanticFeedbackLog.swift`, with each verdict's fields in `FRUSCoreKit/RelatedDocuments/SemanticFeedbackEntry.swift` (`SemanticFeedbackEntry`); `Settings/SemanticFeedbackView.swift` (`settings.semanticFeedback.privacy.v2`) |
 | The file goes by email to feedback@frusexplorer.app only when the reader sends it | `Settings/SemanticFeedbackView.swift` (`SemanticFeedbackMail.address`; **Email Feedback File** writes a draft the reader sends from their own mail app: `MFMailComposeViewController` on iPhone and iPad, `NSSharingService(named: .composeEmail)` on the Mac), beside **Share Feedback File** |
 | Spotlight index on the device | `Search/IndexingPipeline+App.swift` (`CSSearchableIndex.default().indexSearchableItems`) |
@@ -123,9 +128,9 @@ record** does.
 | iCloud turned off for the app in the device's settings: the research is removed from the device, comes back when it is turned on again, and what is added while off stays, then syncs | Not the app's code: Core Data's mirroring (`NSCloudKitMirroringDelegate`) reads the switch as an account signed out and removes every mirrored row. Measured on 2026-11-29 in a Debug build, `Planning/iCloud-Sync-Switch-Assessment-2026-11-28.md` §7 |
 | Volumes and the index are not synced | They are files on disk, outside SwiftData; `Reset This Device` in both manuals' recovery ladder: "iCloud data survives" |
 | Sync Settings Across Devices: off by default, and what it shares | `SettingsSyncCoordinator` (`enabledKey`, every path gated on `isEnabled`); `SyncSettingsSection` (`settings.sync.toggle.detail`) |
-| API keys in the keychain, carried by iCloud Keychain | `KeychainStore`, `NARAAPIKeyStore`, `ZoteroAccountStore` (`kSecAttrSynchronizable` true); `ConnectionsView` (`Held in your keychain and synced via iCloud Keychain…`) |
+| API keys in the keychain, carried by iCloud Keychain | `KeychainStore`, `NARAAPIKeyStore`, `ZoteroAccountStore` (`kSecAttrSynchronizable` true); `ConnectionsView` (`settings.connections.nara.status.footer`) |
 | Requests carry no identifier of the reader or device | The only headers set are `User-Agent: FRUSExplorer/2.0`, GitHub's `Accept` and API version, NARA's `x-api-key` and Zotero's key and write token; no `identifierForVendor`, advertising identifier, DeviceCheck or App Attest anywhere |
-| The volume list: `api.github.com`, at launch and on opening Volumes & Storage (in Settings' Library group, `SettingsPaneModel.group`, as both pages have written the path since 2026-11-10) or refreshing | `ManifestStore.fetchGitHubListing`; `FRUSExplorerApp` (`fetchLiveManifest()` at launch when online); `VolumesStorageHubView` and `MacVolumesStorageHub` (`refresh()` in `.task` and `refreshCatalog()`) |
+| The volume list: `api.github.com`, at launch and on opening Volumes & Storage (in Settings' Library group, `SettingsPaneModel.group`, as both pages have written the path since 2026-11-10) or refreshing | `ManifestStore.fetchGitHubListing`; `FRUSExplorerApp` (`fetchLiveManifest()` at launch when online); `VolumesStorageHubView` and `MacVolumesStorageHub` (`manifestStore.refresh()` in each one's `.task`); `KeepingCurrentModel.refreshList(manifest:isOnline:session:)`, behind Refresh Available List |
 | Volumes: `raw.githubusercontent.com/HistoryAtState/frus`, on download or update, and at launch or reconnect to finish | `VolumeManifestEntry.downloadUrl` (`FRUSCoreKit/Models/Manifest/ManifestModels.swift`); `DownloadManager.resumeQueuedDownloads()` at launch and in `onChange(of: appState.isOnline)` |
 | Figure images: `static.history.state.gov`, after a download, at launch and reconnect, and one at a time when needed | `FigureImageLibrary.remoteBase`, its ephemeral `session`; `FRUSExplorerApp.fetchMissingFigureImages(with:appState:)`; `PrivacyInfo.xcprivacy`'s comment; `CLAUDE.md` § Figure images |
 | Match files: the developer's `frus-semantic-vectors` repository, with each volume and when a semantic feature needs one, unless Download With Volumes is off; or by the two buttons | `SemanticShardFetcher.defaultBaseURL`; `AppState.fetchSemanticShardIfNeeded(for:reason:)` (gated on `isOnline` and the switch); `SemanticStorageSection` (`Download With Volumes`, `Download Missing Match Files`, `Download Match Files for Every Volume`) |
@@ -136,7 +141,7 @@ record** does.
 | Zotero: citation details with tags and notes, never the text; account lookup on connect and on a device the key reached through iCloud Keychain | `ZoteroAPIClient.send(items:…)`, `resolveAccount(key:)`; `ZoteroAccountStore.resolveAccountIfNeeded()` (at launch and on foreground, only with a key and no user ID); `CollectionExportSheet` (`Over the Zotero web API — carries your tags & research notes.`, and "The Zotero formats render citations and notes — never body content") |
 | About and the Research Guide open a built-in browser, as does the Quick Start on the Research tab of iPhone and iPad; other links the default browser; the built-in one keeps cookies | `Theme/InAppBrowserView.swift` (`WKWebView()` with the default, persistent website data store), which `AboutView`, `IndexingEducationView` and, under `#if os(iOS)`, `ResearchView` (`showQuickStart`, added by #1848 on 2026-11-03 and named in the policy since 2026-11-10) present; the Mac's Help item, `QuickStartHelpMenuItem`, calls `openURL`, the default browser; iOS manual §2.4 |
 | The Quick Start, this policy and the Support page are on the app's own website, which Squarespace hosts; Squarespace counts page visits for the developer; the site sets no analytics cookies (added 2026-11-20, on the owner's word) | `AboutLinks.iosQuickStart`, `macQuickStart`, `privacyPolicy` and `support` (`Settings/AboutView.swift`) are `frusexplorer.app` addresses; the site answers `server: Squarespace`. The visit counts are Squarespace Analytics'; its help centre's page on the cookies Squarespace uses says that with non-essential cookies restricted each page view counts as a separate visit. **Not a code fact**: the last sentence holds only while the site's Cookies & Data Privacy ▸ Advanced Privacy Settings ▸ Non-essential cookies stays at Restrict Cookies. Read on 2026-11-20 before the change: a fresh visit set `crumb` (Squarespace's request-forgery cookie, which it lists as necessary) and the analytics cookies `ss_cvr` and `ss_cvt`, with `cookieSettings.isRestrictiveCookiePolicyEnabled` false; checked after it in a fresh visit's `document.cookie` |
-| Erase Everything… and what it removes; settings kept | `settings.erase.warning.inventory.corrections` (`SettingsView.swift`); `DataRecoveryView` (`.eraseEverything`) |
+| Erase Everything… and what it removes; settings kept; what iCloud and the other devices keep when the app can't use iCloud here (since 1.1.1) | `settings.erase.warning.inventory.v2` and `settings.erase.warning.otherDevices.unreachable`, chosen by `reachesICloud(_:)` (`SettingsView.swift`, L174, answer 815); `DataRecoveryView` (`.eraseEverything`) |
 | Keys stay in the keychain after the app is deleted | Keychain items outlive the app on Apple platforms; the app removes them only through `Remove Key` and `Disconnect` |
 | Apple's crash reports reach the developer only with the reader's analytics consent, with nothing added by the app | Apple's *Share With App Developers* setting; the app has no crash reporter or MetricKit subscriber |
 
@@ -161,10 +166,14 @@ Maps* (already in the Mac guide's table since L93). The rest holds as written, c
 each of the guides' 189 bold labels that is a string of the app's is in `b85831e4`'s source as it
 was in `1.0-release`'s, with none gone, and each menu path's parts the same; and the Mac guide's
 seventeen shortcuts are bound as in 1.0 (⇧⌘R and ⌥⌘R in `FRUSExplorerApp.swift`, the other fifteen
-also in the Mac manual's §19). The onboarding's source has not changed since 1.0. The notice names 1.1 (build
-1865), the build that ships, written with R11's bump (answer 513); they were read against 1864. The
-owner approved the Mac guide's window sentence on 2026-12-11 (answer 510). Their screenshots are 1.0's: `macos/toolbar` shows 1.0's title, and sitting T3
-retakes it with the other screens 1.1 changed. A change to the onboarding's steps, the Research
+also in the Mac manual's §19). The onboarding's source has not changed since 1.0. The owner
+approved the Mac guide's window sentence on 2026-12-11 (answer 510). **Read against 1.1.1 (1867) on
+2026-12-25**, at `4313ab3a`: every button and menu that either guide names is a string of the app's
+there. The owner approved both guides' words for 1.1.1 that day (answer 906): the row in Browse that
+says what an update brings (`WhatsNewRow`, L133), which `CorpusView` puts under *Continue reading*;
+the *On the Map* tile's three maps and *Meanwhile*, the rail's eighth tile (both L147); and what the
+facets break down (L169). The notice names 1.1.1 (build 1867). Their screenshots are 1.1.1's where
+1.1.1 changed the screen (sitting T4), and otherwise as 1.1's release had them. A change to the onboarding's steps, the Research
 rail's tiles, the selection verbs, the menus and their shortcuts, the Settings tree, the Citation
 sheet or popover, the search actions bar, Source Explorer's Add to Archives Visit or the status
 bar owes them an edit. `Docs/screenshots/README.md` names the twenty captures they embed.
@@ -179,13 +188,13 @@ bar owes them an edit. `Docs/screenshots/README.md` names the twenty captures th
 | About links to the platform's quick start and manual | `AboutLinks.iosQuickStart`, `iosManual`, `macQuickStart` and `macManual`, each under its platform's branch of the Resources section (`Settings/AboutView.swift`) |
 | The quick start opens from the Research tab on iPhone and iPad, and from Help on a Mac | `research.sidebar.quickStart`, the row beside the Research Guide's (`Research/ResearchView.swift`, iOS only), which opens `AboutLinks.iosQuickStart` in `InAppBrowserView`; `QuickStartHelpMenuItem` (`App/FRUSExplorerApp.swift`), first in the Help group, `menu.help.quickStart` |
 | Where the Research Guide is | iOS manual §16 (Research tab row; Settings → System → About → FRUS Research Guide); macOS manual's menu table (Help → FRUS Research Guide) |
-| Version and build in About, as *Version 1.1 (1865)*, the build that ships (*Version 1.0 (1861)* until 2026-12-03, then *Version 1.1 (1864)*, the build the pages were read against, until R11's bump) | `AboutView.appVersion` (`"\(v) (\(b))"`) and `about.version`; decision 25 |
+| Version and build in About, as *Version 1.1.1 (1867)*, the build that ships (*Version 1.0 (1861)* until 2026-12-03, *Version 1.1 (1864)*, the build the pages were read against, until R11's bump, and *Version 1.1 (1865)* until 2026-12-25) | `AboutView.appVersion` (`"\(v) (\(b))"`) and `about.version`; decision 25 |
 | The Sync Log path, Export…, and what it holds | `SettingsPaneModel` (System group: Connections, Data & Recovery, About); `DataRecoveryView` (`settings.dataRecovery.syncLog`); `SyncDiagnosticsView` |
 | Requirements | `project.yml` (`deploymentTarget: "26.0"` for every target); both manuals §2.1 |
 | Where the documents come from; offline after download; the Office publishes the series as open TEI | `VolumeManifestEntry.downloadUrl`; `Store-Listing-Draft.md` §2 |
 | What TEI is, and that the app reads its marks to tell a heading from a footnote, or a person's name from the words around it (since the plain-language fold of 2026-11-20) | `FRUSCoreKit/TEI/FRUSDocumentParser.swift`, which builds the reader's AST from the TEI's elements: `head` for a heading, `note` for a footnote or source note, `persName` for a tagged person |
-| Free keys, where they are entered, the NARA card's link | `ConnectionsView` (`A free key from the National Archives Catalog…`, `Get a free key from NARA`); iOS manual (Create a Zotero API key) |
-| Natural-language search: experimental, 310 MB, on the device, where to download | `SemanticModelSection` (`settings.model.footer`, `settings.model.download.detail`, `Download Search Model`), mounted by both Volumes & Storage hubs, a pane of Settings' Library group (`SettingsPaneModel.group`) |
+| Free keys, where they are entered, the NARA card's link | `ConnectionsView` (`This is a free key from the National Archives…`, `Get a free key from NARA`); iOS manual (Create a Zotero API key) |
+| Meaning search, the app's own name for it (*natural-language search* until 2026-12-25): experimental, 310 MB, on the device, where to download | `SemanticModelSection` (`settings.model.footer`, `settings.model.download.detail`, `Download Search Model`), mounted by both Volumes & Storage hubs, a pane of Settings' Library group (`SettingsPaneModel.group`) |
 | The research database export: Mac only, its path, a checked copy, the reader's writing left out unless switched on; the guide | `DataExportSections` (`Export/ResearchDataExportView.swift`: the section under `#if os(macOS)`, `Export Research Database…`, `Include My Notes, Summaries, and Tags`, a `@State` that is `false` on every entry, an `NSSavePanel` named `frus-index.sqlite`), hosted by `DataRecoveryView` in Settings' System group (`SettingsPaneModel.group`); `ResearchDataExporter` (`PRAGMA quick_check` and each FTS table's `integrity-check` after the copy; a copy that fails is named on screen, `settings.export.database.integrity`, never reported as a plain success); `Docs/Agentic-Analysis-Guide.md` |
 | Where the iCloud status is, and the recovery ladder | iOS manual §17 (Settings opens with the status); macOS manual §4.4 (the status bar's iCloud chip); both manuals' Data & Recovery ladder |
 | Source code public under Apache 2.0 | `LICENSE`; `AboutLinks.frusExplorerRepo` |
@@ -204,7 +213,7 @@ question on Android and Windows (decision 843). The site has had this page since
 | Claim | Where it is true |
 |---|---|
 | Free, for iPhone, iPad and Mac | Decisions 28 to 36 (the listing, free in every storefront); the app's page, `APP_STORE_URL` in `Planning/website-drafts/build_paste.py` |
-| All 553 volumes, and 165 years of the series | `manifest.json`'s entries, which the preview's review sheet recounts on every build (`Planning/website-drafts/build_site.py`, `figures()`); `Planning/Store-Listing-Draft.md` §2, the series published since 1861; 166 years from 1 January 2027, when Home's headline and lead and the promotional text change (answer 512) |
+| All 553 volumes, and 166 years of the series | `manifest.json`'s entries, which the preview's review sheet recounts on every build (`Planning/website-drafts/build_site.py`, `figures()`); `Planning/Store-Listing-Draft.md` §2, the series published since 1861, so 166 years from 1 January 2027. Home says 166 since 2026-12-25 and goes on the site on 1.1.1's release day or that day, whichever is later (answers 512 and 906); the promotional text says 165 until then (answer 903) |
 | The disclaimer, in the hero and the first question | As the Support page's row: `Planning/Store-Listing-Draft.md` §2. The hero's shorter form is the owner's of 2026-11-06 (`Planning/website-drafts/README.md`, *What the drafts already follow*) |
 | Search what is downloaded, offline; narrow by year, volume, person or subject; or search by meaning | `SearchService` over the index on the device (`FRUSCoreKit/Search/`); the facet panel's narrowing (`FacetNarrowing`, `FRUSCoreKit/Search/FacetNarrowing.swift`); a search by meaning through the downloaded model, as the policy's row has it |
 | Highlight, note and tag as you read; save searches, gather collections, plan a trip to the archives | `SelectionVerb` (`FRUSCoreKit/DocumentView/`); `ModelContainer.frusModelTypes`, which holds the tags, saved searches, collections and Archives Visit plans (`Models/ModelContainer+FRUS.swift`) |
@@ -214,7 +223,7 @@ question on Android and Windows (decision 843). The site has had this page since
 | 1.1: publish collections as a web page, PDF or Word file, cited in the style you choose, with your own annotations | A collection's three formats (`FRUSCoreKit/Collections/`; iOS manual §12.10), its **Citation style** (`CitationStyle`: History at State, Chicago, Turabian; §12.7), and the templates that print your notes and highlights (§12.7's table) |
 | The editors' work, and the series as open TEI | The Office's repository, `HistoryAtState/frus`, from which every volume downloads (`VolumeManifestEntry.downloadUrl`); `Planning/Store-Listing-Draft.md` §2 |
 | Each volume's page shows its kinds of annotation before a download, and Browse lays each kind out across the eras | `VolumeAnnotationsSection` (`Browser/VolumeAnnotationsSection.swift`), over the bundled `volume-annotations-index.json`; Browse's Annotations tile (`Browser/AnnotationsAxisViews.swift`) |
-| The app labels where each value came from | `ProvenanceSource`'s labels (`FRUSCoreKit/Provenance/ProvenanceSource.swift:105-130`): *FRUS text*, *FRUS + NARA catalog*, *FRUS + OH people data*, *FRUS + OH subjects*, *FRUS + State Dept. schedule*, *FRUS + this app's word lists*, *This app's model* and *Your reading* |
+| The app labels where each value came from | `ProvenanceSource`'s labels (`FRUSCoreKit/Provenance/ProvenanceSource.swift:113-136`): *FRUS text*, *FRUS + NARA Catalog*, *FRUS + OH people data*, *FRUS + OH subjects*, *FRUS + State Dept. schedule*, *FRUS + this app's word lists*, *This app's model* and *Your reading* |
 | A record of searches, saved sets and charts, down to the searches that found nothing | The research trail (the policy's *Log Research Sessions* row); the method appendix's query log, which names its rows that found nothing (`QueryMethodAppendix.zeroResultRowCount`, `FRUSCoreKit/Export/QueryMethodAppendix.swift:274-276`) |
 | Paste a footnote, or a chapter's notes, and review the documents they identify | Citation Lookup, with its batch of pasted notes (`Citation/CitationLookupView.swift`; `CitationMatchingEngine`, `FRUSCoreKit/Citation/`) |
 | When the Office corrects a volume, the app shows what changed in the documents you marked | The corrections check (`VolumeUpdateChecker`, `FRUSCoreKit/Downloads/`) and the review of what moved (`HighlightReview` and `ExcerptReview`, `FRUSCoreKit/DocumentView/`) |
@@ -242,8 +251,8 @@ figures its text states are those the review sheet recounts from the bundle on e
 | Figure | Stated | Where it is counted |
 |---|---|---|
 | Volumes in the catalogue | 553 | `manifest.json`, its entries |
-| Source notes paired with a document | 264,598 | `collection-usage-index.json`, `coverage.noteCount` |
-| Volumes with source notes | 502 | the same, `volumesWithNotes` |
+| Source notes paired with a document | 263,644 (264,598 until 1.1.1) | `collection-usage-index.json`, `coverage.noteCount` |
+| Volumes with source notes | 478, so 75 with none (502 and 51 until 1.1.1) | the same, `volumesWithNotes` |
 | Cross-references between volumes | 8,637 | `resolved-edge-index.json`: its document edges less those within a volume |
 | Documents on the semantic map | 314,616 | `semantic-map-index.json`, `documentCount` |
 | Volumes whose editors tagged people | 288 | `volume-annotations-index.json`, by the kit's rule: at least half a volume's documents link a name |
@@ -280,3 +289,22 @@ captions name build 1865, and step 13's gives Series Maps' route, as the owner a
 which kept 1.0's. The other crops were read against what 1.1 changed and hold: step 11's `chronology.jpg`
 starts below the toolbar that gained **This Range**, and step 19's `lookup.jpg` and step 9's
 `packet.jpg` show nothing a row changed.
+
+**Read against 1.1.1 (1867) on 2026-12-25** (sitting T4), whole, with every label it names looked up in
+1867's strings and every figure above counted again from its bundle. Fifteen of its sentences change:
+
+| Where | What it says now | Why |
+|---|---|---|
+| Before Part I | *263,644* source notes, in *478* volumes; *75* volumes with none; its footnote, *December 2026* | No mark in a volume for 1906 or earlier is a source note (answer 795, L171) |
+| *How this tour labels sources*, twice | *FRUS + NARA Catalog* | The label's own capital (L176) |
+| Step 6 | *Meanwhile*, among the rail's tiles | L147 |
+| Step 14 | *the years it covers*, for the years its documents cover | A volume's lag runs from the last year it covers (answer 839, L176) |
+| Step 18 | *at least 15,000*, for 1,000 | A search lists 15,000 results (L178) |
+| Steps 2, 4, 8, 11 and 19 | What their pictures show, in five descriptions and two captions | The pictures below |
+
+Sitting T4 re-cut nineteen of the twenty-five screens from its captures of 1.1.1 (1867)
+(`Docs/screenshots/README.md`, T4's entry), each at its old crop's size, and their captions but
+`packet.jpg`'s, which names no build, say so. The other six show nothing 1.1.1 changed: `people.jpg`,
+`research.jpg`, `annotations.jpg`, `cite.jpg`, `reader.jpg` and `history.jpg`. The live tour loads its
+screens from `Docs/Website/tour/img/` on `v2`, so the merge changes them there at once, beside 1.1's
+words until the tour is pasted again on 1.1.1's release day (decision 1536).

@@ -16,8 +16,8 @@ Full-text search with stemming, phrases, NEAR() proximity, parentheses, and exac
 SOURCE
 Most documents carry the editors' own note saying where the original came from. FRUS Explorer resolves those notes as far as the offline reference data reaches — a lot file to its record group and series, a decimal file number to the subject it encodes, a collection to the archive that holds it — so a citation becomes a shortcut to where to find the original records.
 
-ANALYSE
-Term frequency over time, cross-reference graphs, person and archival profiles, and maps of the whole published series by meaning, by date and by cross-reference citations, each able to show where a tag, collection or corpus of your own falls. Nearly every chart exports its data as a CSV carrying its full method statement, and most export as a figure too.
+ANALYZE
+Term frequency over time, cross-reference graphs, person and archival profiles, and maps of the whole published series by meaning, by date and by cross-reference citations, each able to show a tag, collection or corpus of your own, or a range of dates. Nearly every chart exports its data as a CSV carrying its full method statement, and most export as a figure too.
 
 COLLECT
 Group documents into collections and projects and annotate them. A collection keeps its own settings and citation style, prints whole documents or selected passages, builds a scholarly apparatus around them, and exports to PDF, DOCX, HTML, BibTeX or RIS.

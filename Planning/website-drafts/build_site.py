@@ -219,8 +219,8 @@ def build_tour():
         "points to the quick starts and this site's pages.",
         "<b>Revised 2026-11-03:</b> all seventeen screens re-cropped from the build-1861 captures, and their "
         "captions, alt text and production notes brought to them. The review sheet sets each beside the crop it replaced.",
-        "<b>Figures:</b> 553, 264,598 in 502 volumes, 8,637 and 314,616 all recount the same from the "
-        "bundle. The counts inside captions (13,177; 9,114; 1,154; 1,000 of 11,122; 900; 103) are read off their screens.",
+        "<b>Figures:</b> 553, 263,644 in 478 volumes, 8,637 and 314,616 all recount the same from the "
+        "bundle. The counts inside captions (13,177; 9,114; 1,155; 15,000 of 16,273; 900; 103) are read off their screens.",
         "<b>Part 0 now shows the Marshall–Stalin meeting</b> (<code>frus1947v02/d127</code>, 15 April 1947), chosen "
         "after PPS 37 and five other candidates. Six kinds are its own; footnote 61's early draft, filed separately, stands "
         "for what wasn't printed, and G is the editorial note listing the conference's delegations (<code>d78</code>). "
@@ -405,9 +405,9 @@ def figures():
          "<code>manifest.json</code>, <code>sizeBytes</code> summed"),
         ("Index, against the volumes", "about as much again", ratio,
          "<code>MacVolumesStorageHub</code>'s sentence, measured on two full libraries at index version 74 for L20 (#1920)"),
-        ("Source notes paired with a document", "264,598", "{:,}".format(usage["noteCount"]),
+        ("Source notes paired with a document", "263,644", "{:,}".format(usage["noteCount"]),
          "<code>collection-usage-index.json</code>, <code>coverage.noteCount</code>"),
-        ("Volumes with source notes", "502", "{:,}".format(usage["volumesWithNotes"]),
+        ("Volumes with source notes", "478", "{:,}".format(usage["volumesWithNotes"]),
          "the same, <code>volumesWithNotes</code>"),
         ("Cross-references between volumes", "8,637", "{:,}".format(cross),
          "<code>resolved-edge-index.json</code>: {:,} document edges less {:,} within a volume".format(

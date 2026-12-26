@@ -61,6 +61,10 @@ correction: this file's *The U.S. diplomatic record* was never live, and the own
 since 1.0 (§1). **Before the next version, read the app's public App Store page first.** This file
 says what was meant to be entered, and the page says what was.
 
+**Approved for 1.1.1 on 2026-12-25.** What's New is written for 1.1.1 (§3, answer 902), and the
+description takes two small changes (§2, answer 903). The name, the subtitle, the keywords and the
+App Review notes were read against 1.1.1 that day and stand.
+
 **Every field below is counted, not estimated.** The plan's headline correction for this step is a
 length failure — a candidate subtitle 83 characters over a 30-character field — so the counts are
 the first thing in each block. Re-count after any edit with the script in §6.
@@ -112,7 +116,8 @@ Editable without a review, so it is the field for anything time-sensitive. The o
 entering 1.0 (1861) on 2026-11-20 (R3); the 153-character text before it led with the volume count,
 which dates the moment a volume is published. Kept for 1.1 (answer 500, 2026-12-11: "Keep mine"); an
 alternate announcing 1.1, drafted on 3 December, was not taken. Its "165 years" counts from 1861, so
-it reads a year short from 1 January 2027; the field changes without a review.
+it becomes "166 years" on 1 January 2027, as the owner decided on 2026-12-25 (answer 903); the field
+changes without a review.
 
 ```
 FRUS Explorer puts powerful research tools on your device, so you can reach and share insights from 165 years of U.S. diplomatic history.
@@ -156,12 +161,12 @@ matches the title, the subtitle, the keywords and the primary category (Referenc
 
 ## 2. Description
 
-**4,000-character field. This draft is 3,981 / 4,000 ✅** (counted as pasted by `build_paste.py`,
-with the owner's edit of 2026-12-12, below; 3,872 on 2026-12-11, after 1.1's SEARCH, ANALYSE and
+**4,000-character field. This draft is 3,990 / 4,000 ✅** (counted as pasted by `build_paste.py`,
+with 1.1.1's two changes, answer 903; 3,981 with the owner's edit of 2026-12-12, below; 3,872 on 2026-12-11, after 1.1's SEARCH, ANALYSE and
 COLLECT, answer 499, and the Editors' Annotations sentence, answer 514; 3,423 by Python's `len()`
 over the block on 2026-10-27; 3,038 on 2026-10-17, after the BUILT ON THE EDITORS' WORK section and
 the READ line's credit to the editors; 2,525 on 2026-10-15 after the owner's three sentences, 2,324
-before them). It has 19 characters left, so a sentence added to it now takes one out.
+before them). It has 10 characters left, so a sentence added to it now takes one out.
 
 The disclaimer is in **this** field, immediately after the "official documentary record" sentence,
 which is the placement §4.1 requires — the two must not be separated.
@@ -210,10 +215,10 @@ resolves those notes as far as the offline reference data reaches — a lot file
 and series, a decimal file number to the subject it encodes, a collection to the archive that holds
 it — so a citation becomes a shortcut to where to find the original records.
 
-ANALYSE
+ANALYZE
 Term frequency over time, cross-reference graphs, person and archival profiles, and maps of the
-whole published series by meaning, by date and by cross-reference citations, each able to
-show where a tag, collection or corpus of your own falls. Nearly every chart exports its data as a
+whole published series by meaning, by date and by cross-reference citations, each able to show a
+tag, collection or corpus of your own, or a range of dates. Nearly every chart exports its data as a
 CSV carrying its full method statement, and most export as a figure too.
 
 COLLECT
@@ -230,6 +235,14 @@ FRUS Explorer is not affiliated with, endorsed by, or sponsored by the National 
 Records Administration (NARA). NARA Catalog data accessed through this app is provided by the
 National Archives and is subject to their terms of use.
 ```
+
+### Changed for 1.1.1 on 2026-12-25
+
+Two changes, both the owner's word that day (answer 903, "all three"), and nothing else in the field:
+
+- **ANALYZE** is spelled as the app's own words are. It was ANALYSE.
+- **The maps** are "each able to show a tag, collection or corpus of your own, or a range of dates",
+  for "each able to show where a tag, collection or corpus of your own falls". 1.1.1 adds the dates.
 
 ### Edited by the owner on 2026-12-12, as 1.1 was entered
 
@@ -327,76 +340,77 @@ ON THE EDITORS' WORK with it, and the field was 3,872 / 4,000 that day.
 
 ---
 
-## 3. What's New in This Version — 1.1
+## 3. What's New in This Version — 1.1.1
 
 **4,000-character field, required for every version after the first.** Apple's reference (read
 2026-11-10, and again on 2026-12-03 for an update): "This property isn't available for the first
 version of the app but required for all subsequent versions." Each platform's version page has its
-own, so the same text goes into the iOS page and the Mac page. **2,860 / 4,000 characters as
-pasted**, every one ASCII, so 2,860 bytes too.
+own, so the same text goes into the iOS page and the Mac page. **3,217 / 4,000 characters as
+pasted**, every one ASCII, so 3,217 bytes too.
 
-Written against 1.0 (1861), the version a customer updates from, as the TestFlight notes are
-(decision 360). It describes features only, with every fix in its one line. Drafted by R11 for the
-release candidate from the 1864 draft of 2026-12-03, with what the rows since 1864 added that a
-reader would notice, and **approved by the owner part by part on 2026-12-11** (answers 492 to 498,
-decision 816) with eight edits: "cross-reference citations" in the opening and in SERIES MAPS;
-COLLECTIONS' four new blocks set apart by semicolons, since *Documents Cited, Not Included* is one
-block; "The Semantic Analytics window", 1.0's name; the plainer ring sentence; "a working corpus" in
-the word cloud's bullet; the Zotero bullet in the app's own words (*Finish Sending*); and a comma
-after "For the whole series". The re-index line's times are the owner's (decisions 808 and 811): the
-two devices timed, an iPhone 14 Pro and an M1 iPad Pro, took 20 to 21 minutes, and a Mac's time
-varies too much across Macs to state more closely than several minutes.
+Written against 1.1 (1865), the version a customer updates from. The orchestrator of 1.1.1 drafted it
+from the notes to testers the owner had approved, reworded for readers, and **the owner approved it
+whole on 2026-12-25** (answer 902, "Yes, as shown"). It opens with the higher limits, as the app's own
+note does. *IF YOU USED 1.0 OR 1.1* keeps two things that note leaves out: to save again any figure,
+table or word cloud that's cited, and to check the NARA key. The re-index line's times are answer
+696's. 1.1's text is in this file as of `e2c1ebf8a`.
 
 ```
-FRUS Explorer 1.1 gives collections their own settings, citations and apparatus, maps the whole
-series by date and by cross-reference citations, and lets you save, combine and reuse sets of
-documents.
+FRUS Explorer 1.1.1 lists up to 15,000 results for a search, and a working corpus can hold them all.
+It also finds each person in every volume that names them, and shows any range of dates on the
+series maps.
 
-COLLECTIONS
-- Collection settings come in two steps, Documents and Apparatus, and are saved on the
-  collection. Save how its documents are presented as a template, or give one document's settings
-  to others.
-- A citation style for each collection. Chicago and Turabian follow the note the Chicago Manual of
-  Style gives for a FRUS document, with a short form when a document is named again.
-- Selected passages: print only the passages you check. What you leave out is marked as left out,
-  and the editors' own marks of omission are kept.
-- A web page, a PDF and a Word file print the same parts in the same order, on Letter or A4. Word
-  can number its pages, a web page's cross-references lead to the documents they cite, and a PDF
-  has an outline of its sections and documents. A PDF made on iOS, iPadOS or macOS 27 is tagged
-  for VoiceOver.
-- Four new blocks built from your documents: Note on the Text; Documents Cited, Not Included;
-  Abbreviations & Terms; and Archival Files Cited. A headnote names who wrote it.
+SEARCH
+- A search lists up to 15,000 results, the best matches first while the rest loads. A list used to
+  stop at 1,000 on iPhone and iPad and at 7,500 on the Mac. A working corpus holds 15,000 documents,
+  up from 7,500.
+- The Person filter finds each person in every volume that names them, however it spells the name. A
+  search you saved by typing a name may ask once which person you meant.
+- Stricter matches: an exact phrase no longer runs from a document's heading into its text, and
+  Documents only, which the Mac called Primary documents, leaves out the front matter a volume's
+  editors wrote. A search you saved can find fewer documents.
+- On iPhone and iPad, Facets opens over a Meaning search's results too.
 
 SERIES MAPS
-- The Semantic Analytics window is now Series Maps. It also draws the whole series by date and by
-  cross-reference citations, on iPhone as on iPad and Mac, from data that comes with the app, so it
-  works before you download a volume.
-- Scope a map to one of your own tags, collections, working corpora or saved searches. The map
-  zooms to the set's documents and rings each document of a small set, so you can find it.
-
-WORKING CORPORA
-- Save one from a cross-reference graph, or from a range of dates in Chronology.
-- Combine corpora, keep the documents they have in common, or subtract one from another. Each new
-  corpus says how it was made.
-- Make a word cloud of a working corpus, or summarize its documents in a batch run.
+- Pick two dates, and all three maps color only the documents dated between them.
+- When you pick two poles on Meaning, each document stands at its own date.
+- In a document's Research rail, On the Map opens any of the three maps on your document, and
+  Meanwhile opens Chronology on the documents dated within a week of it.
+- At very large text sizes on iPhone and iPad, each map's introduction is one line, so the map has
+  room.
 
 ARCHIVES
-- Source Explorer reads footnotes that cite the central files after 1963, and an Archives Visit
-  lists the central-file classes its documents' footnotes cite.
+- New figures: a document is filed by the archive its source note names first, the list of
+  collections has fewer doubles and no published books, and Flows counts references to a page.
+- Source Explorer finds a letter's film by its dateline, for letters up to August 14, 1906, and says
+  which cables the Department of State still holds.
+- An Archives Visit calls a lot file by the name FRUS prints, and lists every document behind a
+  target.
 
 ALSO
-- A volume's page in Browse opens on its contents, with its Editors' Annotations and subjects
-  folded until you open them.
-- A link to a page of a volume you haven't downloaded offers that page on history.state.gov.
-- An analytics export says what it counted, and on what day. An exported figure carries a short
-  note, and its method goes in the CSV.
-- Plainer wording throughout, on screen and in exports.
-- If sending to Zotero is cut short, Finish Sending adds the rest, with nothing sent twice.
+- A word cloud of a range of dates counts every document in it, which can take a few minutes the
+  first time.
+- In a collection, Sort by Date says what moved and can be undone, and Documents Cited, Not Included
+  links to history.state.gov.
+- On the Mac, windows come back where you left them, and on iPad a window comes back on what you
+  opened it for. The first time you open this version, some may not.
+- On the Mac, a volume's page lists its tags. Click one to see which volumes in the subseries share
+  it.
+- A volume counts under the years in its title, and a document from a day two presidents shared
+  counts under the one in office when it was written.
+- Deleting a tag, a project, a prompt, a working corpus or a saved search asks first.
+- Plainer wording in Settings, Archives and Analytics.
 - Many fixes.
 
+IF YOU USED 1.0 OR 1.1
+- Save again any figure, table or word cloud you cite. Some numbers were wrong or partial, above all
+  with Occurrences in Corpus Analytics, with Distinctive words, or over a long range of dates.
+- On iPhone and iPad, Cancel in Settings could replace your NARA key with what you had typed. If
+  NARA searches fail, enter your key again.
+
 The first launch after the update re-indexes your downloaded volumes once. For the whole series,
-that takes about 20 minutes on an iPhone or iPad, and several minutes on a Mac. Keep the app open;
-you can read while it runs.
+that takes about 13 minutes on a recent iPhone or iPad, and several minutes on a Mac. Keep the app
+open; you can read while it runs.
 ```
 
 ---

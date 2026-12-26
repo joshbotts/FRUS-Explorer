@@ -117,7 +117,7 @@
       "headline": "Powerful offline search tools for all the volumes you choose to download.",
       "subline": "Use phrase, proximity, and Boolean queries. Use facets to filter results.",
       "capture": "Docs/screenshots/macos/search.png",
-      "status": "build 1865",
+      "status": "build 1867",
       "foot": "FRUS Explorer is an independent, private-capacity research tool. It is not an official product of the Office of the Historian or the U.S. Department of State."
     },
     {
@@ -141,7 +141,7 @@
       "headline": "Powerful offline search tools for all the volumes you choose to download.",
       "subline": "Use phrase, proximity, and Boolean queries. Use facets to filter results.",
       "capture": "Docs/screenshots/ios/search-facets.png",
-      "status": "build 1787",
+      "status": "build 1867",
       "foot": "FRUS Explorer is an independent, private-capacity research tool. It is not an official product of the Office of the Historian or the U.S. Department of State."
     },
     {
@@ -152,7 +152,7 @@
       "headline": "Highlight, take notes, and tag as you read.",
       "subline": "The editors' footnotes and cross-references open the documents they cite. Highlights come in four colors. Your notes and tags stay apart from the published text.",
       "capture": "Docs/screenshots/ipad/research-rail.png",
-      "status": "build 1865"
+      "status": "build 1867"
     },
     {
       "id": "reader",
@@ -162,7 +162,7 @@
       "headline": "Highlight, take notes, and tag as you read.",
       "subline": "The editors' footnotes and cross-references open the documents they cite. Highlights come in four colors. Your notes and tags stay apart from the published text.",
       "capture": "Docs/screenshots/macos/research-strip.png",
-      "status": "build 1865"
+      "status": "build 1867"
     },
     {
       "id": "reader",
@@ -184,7 +184,7 @@
       "headline": "Map the series.",
       "subline": "Series Maps draws the series three ways: by meaning, by date, and by the editors' cross-references. An AI model placed the meaning map's documents, so that map is experimental.",
       "capture": "Docs/screenshots/ipad/semantic-map.png",
-      "status": "build 1865"
+      "status": "build 1867"
     },
     {
       "id": "map",
@@ -196,7 +196,7 @@
       "headline": "Map the series.",
       "subline": "Series Maps draws the series three ways: by meaning, by date, and by the editors' cross-references. An AI model placed the meaning map's documents, so that map is experimental.",
       "capture": "Docs/screenshots/macos/semantic-map.png",
-      "status": "build 1865"
+      "status": "build 1867"
     },
     {
       "id": "map",
@@ -208,7 +208,7 @@
       "headline": "Map the series.",
       "subline": "An AI model placed similar documents close together. This map is experimental.",
       "capture": "Docs/screenshots/ios/semantic-map.png",
-      "status": "build 1865"
+      "status": "build 1867"
     },
     {
       "id": "source-explorer",
@@ -218,7 +218,7 @@
       "headline": "Follow footnotes to archives.",
       "subline": "Source Explorer matches the editors' source notes to reference data on your device, so it works offline. It also lists files the footnotes cite that FRUS didn't print.",
       "capture": "Docs/screenshots/ipad/source-explorer.png",
-      "status": "build 1787",
+      "status": "build 1867",
       "foot": "Not affiliated with, endorsed by, or sponsored by the National Archives and Records Administration. Catalog data is subject to NARA's terms of use."
     },
     {
@@ -229,7 +229,7 @@
       "headline": "Follow footnotes to archives.",
       "subline": "Source Explorer matches the editors' source notes to reference data on your device, so it works offline. It also lists files the footnotes cite that FRUS didn't print.",
       "capture": "Docs/screenshots/macos/source-explorer.png",
-      "status": "build 1865",
+      "status": "build 1867",
       "foot": "Not affiliated with, endorsed by, or sponsored by the National Archives and Records Administration. Catalog data is subject to NARA's terms of use."
     },
     {
@@ -251,7 +251,7 @@
       "headline": "Follow the editors' cross-references.",
       "subline": "The Cross-Reference Graph draws the cross-references into and out of any document, up to three steps away, as a network or a timeline. Each line is one of the editors' footnotes.",
       "capture": "Docs/screenshots/ipad/cross-reference-graph.png",
-      "status": "build 1865"
+      "status": "build 1867"
     },
     {
       "id": "cross-reference",
@@ -261,7 +261,7 @@
       "headline": "Follow the editors' cross-references.",
       "subline": "The Cross-Reference Graph draws the cross-references into and out of any document, up to three steps away, as a network or a timeline. Each line is one of the editors' footnotes.",
       "capture": "Docs/screenshots/macos/cross-reference-graph.png",
-      "status": "build 1865"
+      "status": "build 1867"
     },
     {
       "id": "keep-track",
@@ -271,7 +271,7 @@
       "headline": "Keep track of your research.",
       "subline": "Research gathers every document you've worked on, with your highlights and notes. Sort it by collection, tag, or highlight color.",
       "capture": "Docs/screenshots/ipad/research.png",
-      "status": "build 1865"
+      "status": "build 1867"
     },
     {
       "id": "keep-track",
@@ -291,7 +291,7 @@
       "headline": "Ask a question in your own words.",
       "subline": "Search by meaning uses an optional AI model that runs on your iPad, so your question stays there. This search is experimental.",
       "capture": "Docs/screenshots/ipad/semantic-search.png",
-      "status": "build 1865"
+      "status": "build 1867"
     },
     {
       "id": "meaning",
@@ -301,7 +301,7 @@
       "headline": "Ask a question in your own words.",
       "subline": "Search by meaning uses an optional AI model that runs on your Mac, so your question stays there. This search is experimental.",
       "capture": "Docs/screenshots/macos/search-meaning.png",
-      "status": "build 1865"
+      "status": "build 1867"
     },
     {
       "id": "chronology",
@@ -311,7 +311,7 @@
       "headline": "Lay out a crisis day by day.",
       "subline": "Set September 1 to November 30, 1962, and see the Cuban Missile Crisis volume's documents beside those from the Berlin, Congo, and Vietnam volumes, day by day.",
       "capture": "Docs/screenshots/ipad/chronology.png",
-      "status": "build 1865"
+      "status": "build 1867"
     },
     {
       "id": "chronology",
@@ -321,7 +321,7 @@
       "headline": "Lay out a crisis day by day.",
       "subline": "Set September 1 to November 30, 1962, and see the Cuban Missile Crisis volume's documents beside those from the Berlin, Congo, and Vietnam volumes, day by day.",
       "capture": "Docs/screenshots/macos/chronology.png",
-      "status": "build 1865"
+      "status": "build 1867"
     },
     {
       "id": "chronology",
@@ -331,7 +331,7 @@
       "headline": "Lay out a crisis day by day.",
       "subline": "Set September 1 to November 30, 1962, and see the Cuban Missile Crisis volume's documents beside those from the Berlin, Congo, and Vietnam volumes, day by day.",
       "capture": "Docs/screenshots/ios/chronology.png",
-      "status": "build 1865"
+      "status": "build 1867"
     },
     {
       "id": "collections",
@@ -351,7 +351,7 @@
       "headline": "Build your own document collections.",
       "subline": "Start from a template, divide the collection into sections, and add your own notes. Export a web page, a PDF, or a Word file, each with the same parts in the same order.",
       "capture": "Docs/screenshots/macos/collections.png",
-      "status": "build 1865"
+      "status": "build 1867"
     },
     {
       "id": "check-citation",
@@ -361,7 +361,7 @@
       "headline": "Check a citation.",
       "subline": "Track down FRUS documents using different reference formats.",
       "capture": "Docs/screenshots/ipad/citation-paste.png",
-      "status": "build 1861"
+      "status": "build 1867"
     },
     {
       "id": "check-citation",
@@ -371,7 +371,7 @@
       "headline": "Check a citation.",
       "subline": "Track down FRUS documents using different reference formats.",
       "capture": "Docs/screenshots/macos/citation-paste.png",
-      "status": "build 1865"
+      "status": "build 1867"
     },
     {
       "id": "archives-visit",
@@ -381,7 +381,7 @@
       "headline": "Plan the trip before you book it.",
       "subline": "An Archives Visit turns your documents into research targets with the RG, entry and NAID lines staff ask you to quote, flags restricted series, and drafts the advance inquiry.",
       "capture": "Docs/screenshots/ipad/trip-packet.png",
-      "status": "build 1861",
+      "status": "build 1867",
       "foot": "Not affiliated with, endorsed by, or sponsored by the National Archives and Records Administration."
     },
     {
@@ -392,7 +392,7 @@
       "headline": "Plan the trip before you book it.",
       "subline": "An Archives Visit turns your documents into research targets with the RG, entry and NAID lines staff ask you to quote, flags restricted series, and drafts the advance inquiry.",
       "capture": "Docs/screenshots/macos/trip-packet.png",
-      "status": "build 1861",
+      "status": "build 1867",
       "foot": "Not affiliated with, endorsed by, or sponsored by the National Archives and Records Administration."
     },
     {
@@ -403,7 +403,7 @@
       "headline": "Cite as you write.",
       "subline": "The Department's recommended citation, BibTeX, RIS, or straight into your own Zotero library. Every search you run can be logged for a method appendix.",
       "capture": "Docs/screenshots/ipad/cite-sheet.png",
-      "status": "build 1823"
+      "status": "build 1867"
     },
     {
       "id": "cite",
@@ -423,7 +423,7 @@
       "headline": "Lecture material before a single download.",
       "subline": "How late the official record runs against the law that governs it, and three more dashboards on the series itself. They ship inside the app and work offline.",
       "capture": "Docs/screenshots/ipad/series-production.png",
-      "status": "build 1861"
+      "status": "build 1867"
     },
     {
       "id": "series-dashboards",
@@ -433,7 +433,7 @@
       "headline": "Lecture material before a single download.",
       "subline": "How late the official record runs against the law that governs it, and three more dashboards on the series itself. They ship inside the app and work offline.",
       "capture": "Docs/screenshots/macos/series-production.png",
-      "status": "build 1861"
+      "status": "build 1867"
     },
     {
       "id": "corpus-analytics",
@@ -443,7 +443,7 @@
       "headline": "Why raw counts mislead, shown live.",
       "subline": "Chart a term by year, switch to share of documents, then narrow the years to the spike and open its documents in Search. The chart exports as a figure or a CSV with its method stated.",
       "capture": "Docs/screenshots/ipad/analytics.png",
-      "status": "build 1865"
+      "status": "build 1867"
     },
     {
       "id": "corpus-analytics",
@@ -453,7 +453,7 @@
       "headline": "Why raw counts mislead, shown live.",
       "subline": "Chart a term by year, switch to share of documents, then narrow the years to the spike and open its documents in Search. The chart exports as a figure or a CSV with its method stated.",
       "capture": "Docs/screenshots/macos/analytics.png",
-      "status": "build 1865"
+      "status": "build 1867"
     },
     {
       "id": "person-network",
@@ -463,7 +463,7 @@
       "headline": "Who the record orbits.",
       "subline": "Person Analytics around any name: the people most often in the same documents, and the trajectories of two rivals across the series.",
       "capture": "Docs/screenshots/ipad/person-analytics-network.png",
-      "status": "build 1865"
+      "status": "build 1867"
     },
     {
       "id": "person-network",
@@ -473,7 +473,7 @@
       "headline": "Who the record orbits.",
       "subline": "Person Analytics around any name: the people most often in the same documents, and the trajectories of two rivals across the series.",
       "capture": "Docs/screenshots/macos/person-analytics-network.png",
-      "status": "build 1865"
+      "status": "build 1867"
     },
     {
       "id": "archival-analytics",
@@ -483,7 +483,7 @@
       "headline": "How the archive itself changed.",
       "subline": "Which collections each era's editors drew on, from the Department's central files to the presidential libraries, with the Central Files umbrella set aside so the others can be read.",
       "capture": "Docs/screenshots/ipad/archival-analytics.png",
-      "status": "build 1861"
+      "status": "build 1867"
     },
     {
       "id": "archival-analytics",
@@ -493,7 +493,7 @@
       "headline": "How the archive itself changed.",
       "subline": "Which collections each era's editors drew on, from the Department's central files to the presidential libraries, with the Central Files umbrella set aside so the others can be read.",
       "capture": "Docs/screenshots/macos/archival-analytics.png",
-      "status": "build 1861"
+      "status": "build 1867"
     }
   ]
 }

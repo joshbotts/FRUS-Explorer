@@ -1,4 +1,4 @@
-<!-- frusexplorer.app/tour · from Docs/Website/tour/tour.html · fingerprint b3025a02 -->
+<!-- frusexplorer.app/tour · from Docs/Website/tour/tour.html · fingerprint 46a30e95 -->
 <style>
 .frus-tour { --paper: #FFFFFF; --ink: #1B1B1F; --muted: #64646C; --rule: #D9D9DE; --tint: #F4F4F6; --red: #A61C2A; --link: #2B7A6B; --note-bg: #FFF7E6; --note-ink: #6B4A00; --note-line: #E8C88A; --new: #5B4FC4; --night: #0F1217; --night-ink: #E8EAF0; --night-muted: #9AA3B2; --night-caveat: #F0A04B; --night-line: #262B35; --night-red: #E8798A; --night-link: #8FD3C4; --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif; --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
 .frus-tour { font-family: var(--serif); font-size: 18px; line-height: 1.6; font-weight: 400; font-style: normal; letter-spacing: normal; text-transform: none; text-align: left; color: var(--ink); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
@@ -194,13 +194,13 @@
             <p>Four charts about the series itself work before you download a single volume: <b class="ui">Production &amp; Timeliness</b>, <b class="ui">Geographic Emphasis</b>, <b class="ui">Archival Sourcing</b> and <b class="ui">Administration Profiles</b>.</p>
             <p>Publication lag compares each volume with the deadline in force when it came out. The deadline was 15 years under a 1961 rule, 20 from 1972, and 30 from 1985. A 1991 law made the 30-year deadline official.</p>
             <p><b>Editors’ Annotations</b> shows how the editors' practices changed. For sixteen kinds of annotation, from tagged people and source notes to cross-references and lists of abbreviations, you can see where a practice began and where it never took hold. Tap an annotation type to list the volumes with it and without it. On iPad and Mac, the annotation types and eras form a table whose cells open one era's volumes.</p>
-            <p class="prov"><span class="pk ed">From the editors</span><span>These charts read the series' record of itself: when each volume came out, the years its documents cover, and the sources its editors cite. The Editors’ Annotations axis counts the annotation in each volume's own text.</span></p>
+            <p class="prov"><span class="pk ed">From the editors</span><span>These charts read the series' record of itself: when each volume came out, the years it covers, and the sources its editors cite. The Editors’ Annotations axis counts the annotation in each volume's own text.</span></p>
           </div>
         </div>
         <div class="stack">
           <figure class="narrow">
           <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/lag.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Publication lag chart, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/lag.jpg" width="900" height="1024" alt="The Research Guide on iPad showing Publication lag over time, one point per volume colored by era, against a dashed line for the deadline" loading="lazy" decoding="async"></a>
-          <figcaption><span class="sn">Source</span>iPad, build 1861. Publication lag over time.</figcaption>
+          <figcaption><span class="sn">Source</span>iPad, build 1867. Publication lag over time.</figcaption>
         </figure>
           <figure class="narrow">
             <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/annotations.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Editors’ Annotations matrix, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/annotations.jpg" width="900" height="1088" alt="Editors’ Annotations on iPad, opened from the Annotations tile in Browse: under Who is named and Where it came from, a strip of eras from 1861 to the retrospectives for each kind of annotation, shaded by the share of volumes that carry it, with People tagged in 288 of 553 volumes" loading="lazy" decoding="async"></a>
@@ -268,7 +268,7 @@
         </div>
         <figure>
           <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/table.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Corpus Analytics table, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/table.jpg" width="1500" height="599" alt="Corpus Analytics on Mac as a table: Berlin by year from 1944, 9,114 documents spread across 267 of 553 volumes" loading="lazy" decoding="async"></a>
-          <figcaption><span class="sn">Source</span>Mac, build 1865. <span class="mono">Berlin</span> by year, 1944–1975, as a table: 9,114 documents across 267 of 553 volumes.</figcaption>
+          <figcaption><span class="sn">Source</span>Mac, build 1867. <span class="mono">Berlin</span> by year, 1944–1975, as a table: 9,114 documents across 267 of 553 volumes.</figcaption>
         </figure>
       </article>
     </div>
@@ -294,7 +294,7 @@
           <div class="ebody">
             <p>A claim against the record, such as “mentions of ‘United Nations’ fell after 1950,” has to include a scope of investigation. The app keeps that record as you work. Saving a working corpus fixes a set of documents, so counts made inside it mean the same thing next month, no matter what you download or gets published later. Chart a term's occurrence as a share of all documents, not just a raw count. Nearly every chart exports a spreadsheet that begins with an explanation of its method.</p>
             <p><b class="ui">History</b> lists every document you opened, every search you ran, and every collection you exported, filed by project. The method appendix turns your searches into a table for a detailed methods note: when each one ran, what it found, how many volumes were indexed, and what it searched within.</p>
-            <p class="limit">The appendix keeps the searches that found nothing, because “I found nothing” is evidence only when it is anchored to a date and a scope. A count that hit the app's limit is written as a floor, such as “at least 1,000,” never as a total.</p>
+            <p class="limit">The appendix keeps the searches that found nothing, because “I found nothing” is evidence only when it is anchored to a date and a scope. A count that hit the app's limit is written as a floor, such as “at least 15,000,” never as a total.</p>
             <p class="prov"><span class="pk cp">Made by the app</span><span>The appendix says what each count was drawn from: the volumes' text, or the app's model for a search by meaning.</span></p>
           </div>
         </div>
@@ -305,7 +305,7 @@
           </figure>
           <figure>
             <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/appendix.jpg" target="_blank" rel="noopener" aria-label="Enlarge the method appendix, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/appendix.jpg" width="1500" height="917" alt="The method appendix open in the Files app on iPad: the project Early Cold War, its research question, and a table of seven searches giving when each ran, its query, its results, the 553 volumes indexed and its scope, among them “Why did the wartime alliance unravel?” with 0 results, followed by notes on how to read the table and where it came from" loading="lazy" decoding="async"></a>
-            <figcaption><span class="sn">Source</span>iPad, build 1861. The method appendix for these seven searches, opened in the Files app: a Markdown table with notes on how to read it. A CSV comes with it.</figcaption>
+            <figcaption><span class="sn">Source</span>iPad, build 1867. The method appendix for these seven searches, opened in the Files app: a Markdown table with notes on how to read it. A CSV comes with it.</figcaption>
           </figure>
         </div>
       </article>
@@ -324,12 +324,12 @@
         </div>
         <div class="stack">
           <figure>
-            <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/lookup.jpg" target="_blank" rel="noopener" aria-label="Enlarge the citation lookup, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/lookup.jpg" width="900" height="993" alt="Citation Lookup on iPad after a citation was pasted: Parsed Fields reads Subseries 1955-57, Volume XIV and Document no. 23, and Results (1 found) shows an Exact match, d23 in frus1955-57v14, with a View Document button" loading="lazy" decoding="async"></a>
-            <figcaption><span class="sn">Source</span>iPad, build 1861. Paste Citation reads the short form <i>FRUS 1955–57, vol. XIV, doc. 23</i> into its fields and finds the one document it names. Structured Entry takes the same fields by hand.</figcaption>
+            <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/lookup.jpg" target="_blank" rel="noopener" aria-label="Enlarge the citation lookup, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/lookup.jpg" width="900" height="993" alt="Citation Lookup on iPad after a citation was pasted: Parsed Fields reads Subseries 1955-57, Volume XIV and Document no. 23, and Results (1 found) shows an Exact match, Telegram From the Embassy in Israel to the Department of State, Document 23 in 1955–1957, Volume XIV, with a View Document button" loading="lazy" decoding="async"></a>
+            <figcaption><span class="sn">Source</span>iPad, build 1867. Paste Citation reads the short form <i>FRUS 1955–57, vol. XIV, doc. 23</i> into its fields and finds the one document it names. Structured Entry takes the same fields by hand.</figcaption>
           </figure>
           <figure>
             <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/batch.jpg" target="_blank" rel="noopener" aria-label="Enlarge the Batch results, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/batch.jpg" width="900" height="1021" alt="Citation Lookup's Batch results on iPad: 25 citations, 17 resolved, 5 ambiguous, 1 best guess and 2 unresolved, with Needs work first on, so the two footnotes with no match, the best guess and those with two or three possible documents are listed first" loading="lazy" decoding="async"></a>
-            <figcaption><span class="sn">Source</span>iPad, build 1861. Batch checks the 25 footnotes in one chapter of a 1949 volume that cite another volume, and lists first the ones that need work.</figcaption>
+            <figcaption><span class="sn">Source</span>iPad, build 1867. Batch checks the 25 footnotes in one chapter of a 1949 volume that cite another volume, and lists first the ones that need work.</figcaption>
           </figure>
         </div>
       </article>
@@ -349,11 +349,11 @@
         <div class="stack">
           <figure>
             <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/banner.jpg" target="_blank" rel="noopener" aria-label="Enlarge the reader with its change banner, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/banner.jpg" width="900" height="976" alt="The Long Telegram in the reader on iPad, under a banner reading The text of this document changed in a volume update. Some highlights may be misaligned, with a Review button; near the foot of the page, an amber highlight on item (b), shifted off the words it was made on" loading="lazy" decoding="async"></a>
-            <figcaption><span class="sn">Source</span>iPad, build 1861. On a corrected document, a banner says what changed, and a highlight made on the old text turns amber.</figcaption>
+            <figcaption><span class="sn">Source</span>iPad, build 1867. On a corrected document, a banner says what changed, and a highlight made on the old text turns amber.</figcaption>
           </figure>
           <figure>
             <a class="zoom" href="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/corrected.jpg" target="_blank" rel="noopener" aria-label="Enlarge the review sheet, at full size in a new tab"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/Website/tour/img/corrected.jpg" width="900" height="1007" alt="The review sheet on iPad for the Long Telegram: under What Changed, The text of this document changed in a volume update, with Mark Reviewed; under Highlights, a highlight made against an earlier version of the text, its words shown in their new context and found once at a new position in the corrected text, with Move Here, Confirm and Remove…" loading="lazy" decoding="async"></a>
-            <figcaption><span class="sn">Source</span>iPad, build 1861. After a correction, the review sheet shows where a highlight's words now are, and moves it only when you choose Move Here.</figcaption>
+            <figcaption><span class="sn">Source</span>iPad, build 1867. After a correction, the review sheet shows where a highlight's words now are, and moves it only when you choose Move Here.</figcaption>
           </figure>
         </div>
       </article>
