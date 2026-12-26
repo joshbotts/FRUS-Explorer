@@ -10403,3 +10403,20 @@ Sitting T4 of the plan of record from 2026-12-12 (decision 1498), on `claude/t4-
 **Found.** **A picture is a test nobody wrote.** The missing counts had passed every suite, since a chart's words are part of no element that a test reads. They showed as soon as the new picture lay beside the old. And **a hidden window is a real one:** it draws all but what goes straight to the display, so what's missing can be handed to it, and nothing has to be taken from the person at the Mac.
 
 **Records.** The picture ledger: T4's entry and 35 marks settled. The plan: decisions 1534 to 1544, this row's record, and for R14 #2345's Merged line, Browse's 34 runs, and 1867's archives and tag. `Docs/Website/README.md`: the pages read against 1867, and six citations that had gone stale. The website's entry guide. `Planning/Store-Listing-Draft.md` and its paste files.
+
+## Session 2026-12-26 — Can the app's data be updated between releases? An assessment
+
+The owner's question, taken in a cloud session on `claude/funny-fermat-7ke9py`, from `v2` at `1f224be9` (#2346). Documents alone: no code, no data file, no decision.
+
+**Why.** The owner asked whether the app could take newer bundled data and vectors from GitHub between its releases, so that the Office's new volumes don't wait for App Review, and so that corrections and NARA's findings reach readers sooner.
+
+**What it did.** Wrote `Data-Updates-Between-Releases-Assessment-2026-12-26.md`. It read the code and the release plan, counted `v2`'s own history, and read the headers of the three volumes published since the Office began to date them in the file.
+
+**Found:**
+- **It can be done, and App Review is the smaller part of the wait:** about a day both times, against two and a half for the work before it.
+- **A new volume could be listed from its own header, on the Office's own day,** with nothing published by us. All three volumes named their day from the first commit.
+- **Most changes to the data have needed the code too.** Of 62 since September 5, 10 did not. All 16 since 1.0 was submitted did.
+
+**Not done.** Nothing was built or run: the container has no Xcode and no Swift toolchain. The memo's §7 has three questions for the owner. The first would change D-1 and decision 849.
+
+**Records.** This entry and the memo. The plan of record is unchanged, since nothing is decided.
