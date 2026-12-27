@@ -10433,7 +10433,7 @@ On Linux, in `swift:6.4-noble`, the two tests fail on `v2`'s code as the issue s
 
 ## Session 2026-12-26 — R17, the submission of 1.1.1 (1867): submitted on both platforms on December 26, tagged, and released on [BLANK 4a: the day] (the owner's answers 905 and 912 to 919)
 
-Row R17 of the plan of record from 2026-12-12, on `claude/r17-submission-records`, from `v2` at `1f224be9` (#2346), in R14's own session and worktree. Documents alone. The owner did every step in App Store Connect, and the orchestrator made the card they worked from.
+Row R17 of the plan of record from 2026-12-12, on `claude/r17-submission-records`, from `v2` at `1f224be9` (#2346), with `v2` at `c43039b7` (#2434) merged in on December 27, in R14's own session and worktree. Documents alone. The owner did every step in App Store Connect, and the orchestrator made the card they worked from.
 
 **Why.** 1867 was with testers and its pictures were approved, so what was left to do was the owner's. What was left to write was what they entered and what a reader then sees. 1.0's sheet had recorded what was meant and not what was typed, and nobody knew until R13 read the public page. So this was drafted on the night of the submission, with blanks for what only the release could tell.
 
