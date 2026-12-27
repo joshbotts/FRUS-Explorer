@@ -445,6 +445,8 @@ public struct ZeroResultDecomposition: Sendable, Equatable {
 ///         refusals, through the probe `refusesSomethingSearchable(_:)` reads
 ///   1.10 — 2026-12-21 (row L169): `refusesNesting(_:)`, which tells a query of parentheses nested past the parser's limit
 ///         from text with nothing to find in it, so that each has a sentence of its own (the owner's answer 728)
+///   1.11 — 2026-12-26 (#2432): `refusesExclusionsAlone(_:)` and `refusesNesting(_:)` public, for the web edition, which
+///         gives the app's reasons for refusing a search
 public struct QueryInspector: Sendable {
 
     /// The service every lookup runs through — counts, stems and vocabulary alike.
@@ -608,7 +610,7 @@ public struct QueryInspector: Sendable {
     ///
     /// - Parameter parameters: The refused search's parameters.
     /// - Returns: Whether the nesting is what refused it.
-    static func refusesNesting(_ parameters: SearchParameters) -> Bool {
+    public static func refusesNesting(_ parameters: SearchParameters) -> Bool {
         let probe = refusalProbe(of: parameters)
         return probe.expression == nil && probe.malformedProximity == nil
     }
@@ -633,7 +635,7 @@ public struct QueryInspector: Sendable {
     /// - text with nothing searchable in it, such as a lone `"` or `(`, which probes to the stand-in alone;
     /// - a query that searches for a term and is refused all the same, such as `-(war -korea) -korea`, whose `korea`
     ///   inside the group is searched for.
-    static func refusesExclusionsAlone(_ parameters: SearchParameters) -> Bool {
+    public static func refusesExclusionsAlone(_ parameters: SearchParameters) -> Bool {
         let probe = refusalProbe(of: parameters)
         guard let expression = probe.expression, expression != refusalProbeAlone else { return false }
         // The stand-in is the probe's one structured operand searched for: it takes the place of the reader's phrase and

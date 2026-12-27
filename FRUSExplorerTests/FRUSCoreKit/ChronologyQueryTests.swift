@@ -353,9 +353,11 @@ struct ChronologyQueryTests {
                     let plan = try await pipeline.documentsInDateRangePlanForTesting(range, scopeVolumeIds: nil, ascending: ascending,
                                                                                      limit: 5000, userSource: .index)
                     #expect(plan.contains("dd USING INDEX idx_doc_dates"), "\(range): \(plan)")
-                    // "FOR LAST n TERMS": the days come in order from the index. A sort of the whole table reads "FOR ORDER BY",
-                    // and took 1.3 seconds on a full index with no range.
-                    #expect(plan.contains("USE TEMP B-TREE FOR LAST"), "\(range): \(plan)")
+                    // "FOR LAST n TERMS", or "FOR RIGHT PART" in the words of the web edition's SQLite, 3.45.1 (#2433): the
+                    // days come in order from the index. A sort of the whole table reads "FOR ORDER BY", and took 1.3
+                    // seconds on a full index with no range.
+                    #expect(plan.contains("USE TEMP B-TREE FOR LAST") || plan.contains("USE TEMP B-TREE FOR RIGHT PART OF ORDER BY"),
+                            "\(range): \(plan)")
                     #expect(!plan.contains("USE TEMP B-TREE FOR ORDER BY"), "\(range): \(plan)")
                 }
             }

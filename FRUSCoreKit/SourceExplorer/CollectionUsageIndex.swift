@@ -39,6 +39,7 @@ import Foundation
 ///          loaded from a URL the host gives (`init(contentsOf:)`); `CollectionUsageIndexStore`, which
 ///          reads the app's bundle, stays in the app (`CollectionUsageIndexStore.swift`)
 ///   1.3 — 2026-12-06 (row L118, the owner's answer 260): `seriesCount`, its count and the day it was counted
+///   1.4 — 2026-12-26 (#2432): `hasRow(forCollectionId:)` public, for the web edition's Archival network
 public struct CollectionUsageIndex: Decodable, Sendable {
 
     /// One key's per-volume document counts. Wire names are one letter — the artifact carries
@@ -168,7 +169,7 @@ public struct CollectionUsageIndex: Decodable, Sendable {
     /// document count is `min(focus, partner)` per shared volume, and reading a missing row as `[:]`
     /// made every such partner print "0 documents" — a number the index never measured (#1467,
     /// filed when 2,599 of the 4,432 authority records then shipped had no row).
-    func hasRow(forCollectionId id: String) -> Bool {
+    public func hasRow(forCollectionId id: String) -> Bool {
         collectionRows[id] != nil
     }
 

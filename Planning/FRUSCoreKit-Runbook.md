@@ -337,6 +337,10 @@ Row L175 of the plan of record from 2026-12-12 rewrites the words of Source Expl
 
 **What stayed as it was:** every key a stored plan is kept by, the packet's file format, and the classifier's homes for a letter before 1906, but for the films that run backward.
 
+### #2432 and #2433 (for the web edition): six members made public, and two tests that an older SQLite can pass
+
+Two issues filed for the web edition, which compiles the kit as a module of its own and so reaches only what is `public`. **Made public, unchanged:** `CollectionUsageIndex.hasRow(forCollectionId:)`, whether any document's source note resolved to the collection; `QueryInspector.refusesExclusionsAlone(_:)` and `refusesNesting(_:)`, which say why a search was refused, and mean something only once its combined parse is `nil`; and `SemanticMapPlateScope.insideQuotes(_:)` and `quotedList(_:locale:)`, which set the marks of a sentence that quotes a name, and of a list of quoted names. **Written out, public:** `FacetBucket.init(key:label:count:)`, which was the compiler's. With it a host makes a volume's row again with the volume's name in it, as `FacetPanelView` does (#2290), and `FacetPaging` then sorts and filters by the name. Nothing that calls them changed. **In the suites (#2433):** the web edition runs them on Linux with SQLite 3.45.1, which says `USE TEMP B-TREE FOR RIGHT PART OF ORDER BY` of a plan where the Mac's says `FOR LAST n TERMS`, and won't prepare `PRAGMA quick_check` where the ruined page is `frus_documents_data`'s, since it can't open the text index then. So `ChronologyQueryTests` takes the plan in either wording, and `DamagedIndexTests` asks `DamagedIndexFile.isSound(_:)`, which answers no when SQLite won't prepare the check.
+
 ## Access, suites and checks
 
 ### What `public` marks

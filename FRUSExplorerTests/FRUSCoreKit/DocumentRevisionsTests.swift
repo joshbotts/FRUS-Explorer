@@ -1201,6 +1201,20 @@ enum DamagedIndexFile {
         try file.write(contentsOf: Data(repeating: 0xA5, count: size))
     }
 
+    /// Whether SQLite finds the index at `url` sound.
+    ///
+    /// A check that SQLite won't prepare counts as damage (#2433). With the first page of `frus_documents_data` ruined, the
+    /// web edition's SQLite, 3.45.1, can't open the text index and won't prepare one; the Mac's prepares it, and the check
+    /// names the damage.
+    static func isSound(_ url: URL) throws -> Bool {
+        var db: OpaquePointer?, statement: OpaquePointer?
+        defer { sqlite3_finalize(statement); sqlite3_close(db) }
+        try #require(sqlite3_open(url.path, &db) == SQLITE_OK)
+        guard sqlite3_prepare_v2(db, "PRAGMA quick_check(1)", -1, &statement, nil) == SQLITE_OK,
+              sqlite3_step(statement) == SQLITE_ROW else { return false }
+        return sqlite3_column_text(statement, 0).map { String(cString: $0) } == "ok"
+    }
+
     /// The first column of every row `sql` gives over the index at `url`, through a connection of its own.
     @discardableResult
     static func rows(_ sql: String, in url: URL) throws -> [String] {
@@ -1231,6 +1245,8 @@ enum DamagedIndexFile {
 ///
 /// Version history:
 ///   1.0 — 2026-12-22 (L173): initial implementation
+///   1.1 — 2026-12-26 (#2433): a check that SQLite won't prepare counts as damage, since the web edition's older SQLite
+///         prepares none where the page is `frus_documents_data`'s
 @Suite("FRUSCoreKit — wiping an index that is damaged inside (L173)")
 struct DamagedIndexTests {
 
@@ -1309,7 +1325,7 @@ struct DamagedIndexTests {
         try #require(changed?.changeKind == "body" && changed?.reviewedAt != nil)
         let damaged = library.folder.appendingPathComponent("damaged.db")
         try DamagedIndexFile.make(from: library.index, at: damaged, ruining: table)
-        try #require(try DamagedIndexFile.rows("PRAGMA quick_check(1)", in: damaged) != ["ok"], "the page isn't ruined")
+        try #require(try !DamagedIndexFile.isSound(damaged), "the page isn't ruined")
 
         // It opens, which sets it apart from an index damaged at its start. A search before the wipe has the store
         // hold what it read of the old text index.
