@@ -656,6 +656,12 @@ struct PersonRollupWiringTests {
         try looksThroughThePrintedNames("FRUSExplorer/Browser/PersonIndexView.swift")
     }
 
+    /// The issue doesn't name this one. *Merge with another person…* opens it, and so does a scope's *Add Volumes by Person*.
+    @Test("The list a person is merged from looks through the names the volumes print, and says which one it was")
+    func mergeListLooksThroughThePrintedNames() throws {
+        try looksThroughThePrintedNames("FRUSExplorer/Browser/PersonCorrectionsView.swift")
+    }
+
     /// Fails unless the list in `path`, which holds everyone, looks through the kit's names and says the spelling that matched.
     private func looksThroughThePrintedNames(_ path: String) throws {
         let text = try source(path)

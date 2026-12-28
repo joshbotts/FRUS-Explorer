@@ -15,9 +15,9 @@ import SwiftData
 /// (#243). Picking a person hands it back through `onPick` and dismisses; the launching detail
 /// sheet then shows a merge-confirmation alert.
 ///
-/// The full rollup list (~18k identities) is loaded once and filtered in memory by name; the
-/// `List` renders lazily, so only visible rows are built. The current person's own rollup is
-/// excluded (a self-merge is a no-op).
+/// The full rollup list (~18k identities) is loaded once and filtered in memory, by any name the
+/// volumes print for a person (`PersonSpellings`, #2350); the `List` renders lazily, so only visible
+/// rows are built. The current person's own rollup is excluded (a self-merge is a no-op).
 ///
 /// Follows the codebase's sheet-chrome convention: `NavigationStack` + toolbar on iOS, a plain
 /// `VStack` with a bottom-right Done on macOS (a `NavigationStack` renders sidebar-style artifacts
@@ -31,6 +31,8 @@ import SwiftData
 ///   1.2 — #258 Phase 4: optional `title` override so the scope editor can reuse this
 ///          picker as its people facet; `nil` (all pre-existing callers) keeps the merge
 ///          title and chrome byte-identical
+///   1.3 — 2026-12-28 (row L183, #2350): a person is found by any name the volumes print for them, as in People, and the
+///          row says which. The list looked at people's main names alone, so "Chou En-lai" found no one
 struct PersonMergePickerSheet: View {
 
     /// The current person's rollup id, excluded from the results.
@@ -53,16 +55,12 @@ struct PersonMergePickerSheet: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
 
-    /// One searchable candidate: the entry plus its precomputed case/diacritic-folded
-    /// name, so the per-keystroke scan is a plain `contains` (no per-row folding).
-    private struct Candidate: Sendable {
-        let entry: PersonIndexEntry
-        let foldedName: String
-    }
-
-    /// Every other rollup identity (the current one excluded at load), sorted by name,
-    /// with folded names precomputed once.
-    @State private var candidates: [Candidate] = []
+    /// Every other rollup identity (the current one excluded at load), sorted by name.
+    @State private var candidates: [PersonIndexEntry] = []
+    /// Every name the volumes print for them, which the field looks through.
+    @State private var spellings = PersonSpellings()
+    /// Whom the debounced search text finds, with the spelling that matched.
+    @State private var found = PersonNameFilter.everyone
     /// The rows currently shown — `candidates` filtered by the debounced search text.
     @State private var results: [PersonIndexEntry] = []
     @State private var isLoading = true
@@ -70,8 +68,7 @@ struct PersonMergePickerSheet: View {
 
     /// Debounce for the search filter (plan item 1: ~18,600 rollups feed this list, so
     /// the scan runs at most once per pause, off the keystroke path, and stale runs are
-    /// cancelled). Measured on-corpus: a folded `contains` scan over 18,641 names is
-    /// ~5–10 ms — the debounce exists to keep even that off every keystroke.
+    /// cancelled). The debounce exists to keep the scan's few milliseconds off every keystroke.
     private static let searchDebounceNanos: UInt64 = 150_000_000
 
     var body: some View {
@@ -139,12 +136,16 @@ struct PersonMergePickerSheet: View {
                 ContentUnavailableView.search(text: searchText)
             } else {
                 List(results) { entry in
+                    let printed = found.printedSpelling(of: entry).map(PrintedSpelling.line)
                     Button {
                         onPick(entry)
                         dismiss()
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(entry.entry.name).font(.body).foregroundStyle(.primary)
+                            if let printed {
+                                Text(printed).font(.caption).foregroundStyle(.secondary)
+                            }
                             if let sub = entry.entry.roleEraSubtitle {
                                 Text(sub).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                             }
@@ -155,7 +156,7 @@ struct PersonMergePickerSheet: View {
                     .buttonStyle(.plain)
                     // Combined name + role/era label so VoiceOver can disambiguate the many
                     // same-named people; the action phrasing moves to the hint.
-                    .accessibilityLabel([entry.entry.name, entry.entry.roleEraSubtitle]
+                    .accessibilityLabel([entry.entry.name, printed, entry.entry.roleEraSubtitle]
                         .compactMap { $0 }.joined(separator: ", "))
                     .accessibilityHint(rowHint ?? String(localized: "people.mergePicker.row.hint",
                                               defaultValue: "Merges this person into the current identity"))
@@ -171,27 +172,23 @@ struct PersonMergePickerSheet: View {
                 try? await Task.sleep(nanoseconds: Self.searchDebounceNanos)
                 guard !Task.isCancelled else { return }
             }
-            results = Self.filter(candidates, by: searchText)
+            showWhom(searchText)
         }
     }
 
-    /// Filters candidates by a case/diacritic-folded substring match on the precomputed
-    /// folded names. Pure and `nonisolated` so it never contends with the main actor.
-    private nonisolated static func filter(_ candidates: [Candidate], by query: String) -> [PersonIndexEntry] {
-        guard !query.isEmpty else { return candidates.map(\.entry) }
-        let folded = query.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-        return candidates.filter { $0.foldedName.contains(folded) }.map(\.entry)
+    /// Puts whom `text` finds in the rows, each with the spelling that matched, both at once: a row is never drawn with the
+    /// last text's.
+    private func showWhom(_ text: String) {
+        found = spellings.matching(text)
+        results = candidates.filter(found.includes)
     }
 
     private func load() async {
         guard let store = appState.personMentionStore else { isLoading = false; return }
         let all = (try? await store.allPersonsSortedByName()) ?? []
-        candidates = all
-            .filter { $0.rollupId != excludingRollupId }
-            .map { Candidate(entry: $0,
-                             foldedName: $0.entry.name.folding(
-                                options: [.caseInsensitive, .diacriticInsensitive], locale: .current)) }
-        results = candidates.map(\.entry)
+        spellings = (try? await store.spellings()) ?? PersonSpellings(of: all)
+        candidates = all.filter { $0.rollupId != excludingRollupId }
+        showWhom(searchText)
         isLoading = false
     }
 }
