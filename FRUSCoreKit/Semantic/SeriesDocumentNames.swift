@@ -247,10 +247,10 @@ public enum SeriesDocumentNames {
     frus1943 d523 | Quadrant final report | 1943 | The Combined Chiefs of Staff to President Roosevelt and
     frus1943CairoTehran d181 | Moscow secret protocol | 1943 | Most Secret Protocol of the Moscow Conference
     frus1943CairoTehran d343 | Cairo Declaration | 1943 | Final Text of the Communiqué
-    frus1943CairoTehran d419 | Declaration on Iran | 1943 | The Declaration on Iran
+    frus1943CairoTehran d419 | Tehran Declaration on Iran | 1943 | The Declaration on Iran
     frus1943v01 d456 | London Declaration on looted property | 1943 | Inter-Allied Declaration Against Acts of Dispossession
     frus1943v01 d684 | Moscow protocol | 1943 | Protocol, Signed at Moscow, November 1, 1943
-    frus1943v04 d432 | Declaration on Iran | 1943 | Declaration Regarding Iran, December 1, 1943
+    frus1943v04 d432 | Tehran Declaration on Iran | 1943 | Declaration Regarding Iran, December 1, 1943
     frus1944Quebec d299 | Hyde Park aide-mémoire | 1944 | Aide-Mémoire Initialed by President Roosevelt and Prime
     frus1944v01 d506 | Dumbarton Oaks Proposals | 1944 | Press Release Issued by the Department of State, October 9
     frus1944v02 d885 | Combined Development Trust Agreement | 1944 | Agreement Between the United States and the United Kingdom
@@ -293,7 +293,7 @@ public enum SeriesDocumentNames {
     frus1948v06 d588 | NSC 13/2 | 1948 | Note by the NSC Executive Secretary (Souers) to President
     frus1949v03 d66 | Washington Agreements on Germany | 1949 | List of Papers Agreed by the Foreign Ministers of France
     frus1949v03 d141 | Petersberg Protocol | 1949 | The United States High Commissioner for Germany (McCloy) to
-    frus1949v03 d522 | Paris communiqué | 1949 | Communiqué of the Sixth Session of the Council of Foreign
+    frus1949v03 d522 | Paris CFM communiqué | 1949 | Communiqué of the Sixth Session of the Council of Foreign
     frus1949v04 d144 | North Atlantic Treaty | 1949 | Text of Treaty Signed at Washington, April 4, 1949
     frus1949v04 d325 | NSC 19/5 | 1949 | Memorandum by the Executive Secretary of the National
     frus1949v05 d17 | NSC 58/2 | 1949 | Report to the President by the National Security Council
@@ -342,7 +342,7 @@ public enum SeriesDocumentNames {
     frus1951v01 d357 | NSC 104 | 1951 | Memorandum by the Executive Secretary of the National
     frus1951v01 d368 | NSC 104/2 | 1951 | Draft Statement of Policy Proposed by the National Security
     frus1951v03p1 d452 | EDC interim report | 1951 | Interim Report of the Delegations to the Conference for the
-    frus1951v03p1 d661 | Declaration on European Unity | 1951 | Declaration of the Foreign Ministers of France, the United
+    frus1951v03p1 d661 | Tripartite Declaration on European Unity | 1951 | Declaration of the Foreign Ministers of France, the United
     frus1951v04p1 d240 | NSC 67/3 | 1951 | Statement of Policy Proposed by the National Security
     frus1951v04p1 d380 | NSC 72/6 | 1951 | Statement of Policy Proposed by the National Security
     frus1951v05 d20 | NSC 47/5 | 1951 | Statement of Policy Proposed by the National Security
@@ -417,7 +417,7 @@ public enum SeriesDocumentNames {
     frus1955-57v05 d257 | Geneva Directive | 1955 | Directive of the Heads of Government of the Four Powers to
     frus1955-57v06 d16 | NSC 5613/1 | 1956 | National Security Council Report
     frus1955-57v08 d5 | NSC 5701 | 1957 | National Security Council Report
-    frus1955-57v15 d223 | Omega memorandum | 1956 | Memorandum From the Secretary of State to the President
+    frus1955-57v15 d223 | Dulles’s Omega memorandum | 1956 | Memorandum From the Secretary of State to the President
     frus1955-57v17 d78 | U.S. aide-mémoire to Israel, February 11 | 1957 | Aide-Mémoire From the Department of State to the Israeli
     frus1955-57v18 d19 | Nixon’s Africa report | 1957 | Report by the Vice President
     frus1955-57v18 d24 | NSC 5719/1 | 1957 | National Security Council Report
@@ -468,7 +468,7 @@ public enum SeriesDocumentNames {
     frus1961-63v06 d67 | Kennedy’s letter of October 27 | 1962 | Telegram From the Department of State to the Embassy in the
     frus1961-63v08 d68 | NSAM 124 | 1962 | National Security Action Memorandum No. 124
     frus1961-63v08 d105 | NSAM 182 | 1962 | National Security Action Memorandum No. 182
-    frus1961-63v10 d291 | The Cuba Project | 1962 | Program Review by the Chief of Operations, Operation
+    frus1961-63v10 d291 | Lansdale’s Cuba Project | 1962 | Program Review by the Chief of Operations, Operation
     frus1961-63v11 d84 | Khrushchev’s letter of October 26 | 1962 | Telegram From the Embassy in the Soviet Union to the
     frus1961-63v11 d91 | Khrushchev’s letter of October 27 | 1962 | Message From Chairman Khrushchev to President Kennedy
     frus1961-63v11 d95 | Kennedy’s letter of October 27 | 1962 | Telegram From the Department of State to the Embassy in the
@@ -479,7 +479,7 @@ public enum SeriesDocumentNames {
     frus1961-63v22 d256 | NSAM 151 | 1962 | National Security Action Memorandum No. 151
     frus1961-63v22 d352 | NSAM 133 | 1962 | National Security Action Memorandum No. 133
     frus1961-63v23 d287 | NSAM 179 | 1962 | National Security Action Memorandum No. 179
-    frus1961-63v25 d144 | USIA mission statement | 1963 | Memorandum From President Kennedy to the Director of the
+    frus1961-63v25 d144 | Kennedy’s USIA mission statement | 1963 | Memorandum From President Kennedy to the Director of the
     frus1964-68v01 d84 | McNamara’s report of March 16 | 1964 | Memorandum From the Secretary of Defense (McNamara) to the
     frus1964-68v01 d87 | NSAM 288 | 1964 | National Security Action Memorandum No. 288
     frus1964-68v01 d345 | NSAM 314 | 1964 | National Security Action Memorandum No. 314
@@ -497,7 +497,7 @@ public enum SeriesDocumentNames {
     frus1964-68v34 d82 | NSAM 342 | 1966 | National Security Action Memorandum No. 342
     frus1969-76v01 d29 | Nixon Doctrine | 1969 | Editorial Note
     frus1969-76v01 d60 | Nixon’s first foreign policy report | 1970 | Report by President Nixon to the Congress
-    frus1969-76v01 d116 | Basic Principles of Relations | 1972 | Paper Agreed Upon by the United States and the Soviet Union
+    frus1969-76v01 d116 | Basic Principles of U.S.–Soviet Relations | 1972 | Paper Agreed Upon by the United States and the Soviet Union
     frus1969-76v02 d11 | NSDM 2 | 1969 | National Security Decision Memorandum 2
     frus1969-76v02 d13 | NSDM 4 | 1969 | National Security Decision Memorandum 4
     frus1969-76v02 d71 | NSDM 4 (revised) | 1969 | National Security Decision Memorandum 4 (Revised)
@@ -634,12 +634,12 @@ public enum SeriesDocumentNames {
     frus1977-80v28 d7 | PD-2 | 1977 | Presidential Directive/NSC–2
     frus1977-80v28 d59 | PD-17 | 1977 | Presidential Directive/NSC–17
     frus1981-88v01 d69 | “Zero Option” speech | 1981 | Remarks by President Reagan
-    frus1981-88v01 d99 | Eureka College speech | 1982 | Address by President Reagan
-    frus1981-88v01 d104 | Westminster Address | 1982 | Address by President Reagan Before the British Parliament
+    frus1981-88v01 d99 | Reagan’s Eureka College speech | 1982 | Address by President Reagan
+    frus1981-88v01 d104 | Reagan’s Westminster Address | 1982 | Address by President Reagan Before the British Parliament
     frus1981-88v01 d116 | Reagan Plan | 1982 | Address by President Reagan to the Nation
     frus1981-88v01 d145 | “Star Wars” speech | 1983 | Address by President Reagan to the Nation
-    frus1981-88v01 d182 | “Ivan and Anya” speech | 1984 | Address by President Reagan to the Nation and Other
-    frus1981-88v01 d303 | Brandenburg Gate speech | 1987 | Remarks by President Reagan
+    frus1981-88v01 d182 | Reagan’s “Ivan and Anya” speech | 1984 | Address by President Reagan to the Nation and Other
+    frus1981-88v01 d303 | Reagan’s Brandenburg Gate speech | 1987 | Remarks by President Reagan
     frus1981-88v03 d260 | NSDD 75 | 1983 | National Security Decision Directive 75
     frus1981-88v04 d348 | NSDD 153 | 1985 | National Security Decision Directive 153
     frus1981-88v10 d18 | NSDD 54 | 1982 | National Security Decision Directive 54

@@ -479,6 +479,11 @@ enum SeriesGraphLabels {
     /// an iPhone 17 and 375 by 245.5 on an iPhone SE (3rd generation), the frames the UI suite measured; decision 487).
     nonisolated static let maximumShareOfWidth: CGFloat = 0.4
 
+    /// The widest a label by the name historians use is where one may be ``maximumWidth`` wide, so that no name in the table
+    /// is cut on an iPad, on the Mac or in a figure (row L189): the longest, *Geneva Convention on the Wounded and Sick, 1929*,
+    /// takes about 286 points at the standard text size. A volume's topic can be of any length, and keeps the 260.
+    nonisolated static let maximumNameWidth: CGFloat = 300
+
     /// A label's widest in a frame: ``maximumWidth``, or two fifths of the frame where that is less, as on a phone. A
     /// frame 650 points wide or more, an iPad's, the Mac's and the figure's (1,144), keeps the 260.
     /// - Parameter size: The frame, in points.
@@ -591,8 +596,9 @@ enum SeriesGraphLabels {
                                                         camera: camera ?? model.graphCamera, size: size)
             let entry = document.entry()
             entries[document.rank] = entry
+            let room = document.known != nil && widest >= maximumWidth ? max(widest, maximumNameWidth) : widest
             return SeriesGraph.LabelLayout.Candidate(rank: document.rank, anchor: anchor,
-                                                     size: measure(entry, maximumWidth: widest, at: textSize))
+                                                     size: measure(entry, maximumWidth: room, at: textSize))
         }
         // #2265 (row L137): the marker around each of a small scope's documents, at this frame's scale. The screen
         // draws it 12 points across, where the layout moves nothing; a figure's plate draws it the share of its height

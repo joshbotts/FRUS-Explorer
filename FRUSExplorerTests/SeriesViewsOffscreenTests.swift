@@ -678,6 +678,15 @@ struct SeriesViewsSittingTests {
         #expect(shortest > tallest, "\(shortest) and \(tallest)")
     }
 
+    /// At the 260 points a volume's topic keeps to, eleven of the table's names lost their last letters on every screen.
+    @Test("Every name in the table is drawn whole on an iPad, on the Mac and in a figure")
+    func everyNameIsWholeOnAWideGraph() {
+        let cut = SeriesDocumentNames.all.map(\.title).filter {
+            SeriesGraphLabels.nameSize($0, at: .large).width > SeriesGraphLabels.maximumNameWidth
+        }
+        #expect(cut.isEmpty, "too long for a label: \(cut)")
+    }
+
     @Test("The graph's card gives a document's name and its volume, and its lists give both")
     func theCardGivesBoth() {
         let known = SeriesDocumentNames.name(volumeID: "frus1941v01", documentID: "d372")
