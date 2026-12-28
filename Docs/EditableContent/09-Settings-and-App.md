@@ -166,6 +166,8 @@ Open Research
 #### Row button
 <!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 199–199 | key: settings.updateReview.markVolumeReviewed | shared: iOS+macOS (single edit point) -->
 
+*Since row L186 it stands on the line “Updates changed documents” too, while no changed document carries the reader’s research. There it asks nothing first (your answer 944).*
+
 Mark Reviewed
 
 <!-- END SOURCE: settings.updateReview.markVolumeReviewed -->
