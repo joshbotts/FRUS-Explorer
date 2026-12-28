@@ -312,12 +312,13 @@ struct ArchivalPlaceTests {
 
 // MARK: - PrintedBoxesTests
 
-/// The boxes a library's note prints, and the words before them (`PrintedBoxes`; row L182, the owner's answer 949). Every note is
-/// the corpus's own, as a full index at version 81 stores it, cut at a sentence's end.
+/// The boxes a note prints, and the words before them (`PrintedBoxes`; row L182, the owner's answer 949): a library's, a lot's cited
+/// through the Department of State, and an agency's own files'. Every note is the corpus's own, as a full index at version 81
+/// stores it, cut at a sentence's end.
 ///
 /// Version history:
 ///   1.0 — 2026-12-28 (row L182)
-@Suite("The boxes a library's note prints (row L182)")
+@Suite("The boxes a note prints (row L182)")
 struct PrintedBoxesTests {
 
     private static func boxes(_ note: String) throws -> PrintedBoxes {
@@ -413,10 +414,36 @@ struct PrintedBoxesTests {
         #expect(try Self.boxes(note) == PrintedBoxes(numbers: [], wordsBefore: ""))
     }
 
-    @Test("Only a library's note is read", arguments: [
+    @Test("A lot cited through the Department has its box read after its number", arguments: [
+        ("Source: Department of State, Office of the Secretariat Staff, Cyrus R. Vance, Secretary of State—1977–1980, Lot 84D241, Box 10, unlabeled folder. Secret; Nodis.", "10", ""), // frus1977-80v20 d147
+        ("Source: Department of State, Bureau of Arms Control and Disarmament, Lot 01D127, 1969–1990 Subject Records of James P. Timbie, Box 1, START / INF 1987. Secret.",
+         "1", "1969–1990 Subject Records of James P. Timbie"),                                  // frus1981-88v11 d256
+        ("C.F.M. Files: Lot M–88: Box 2061: CFM Documents", "2061", ""),                        // frus1946v02 d115
+        ("RSC Lot 60–D 224, Box 96: US Cr Min 23", "96", ""),                                   // frus1945v01 d193
+        ("ECA message files, lot 53 A 278, box 30, Paris Repto: Telegram", "30", ""),           // frus1951v03p2 d144
+        // The parse has the box in the lot's number, and stops short of a misprinted one's end.
+        ("Paris Embassy Files: Lot 55F–139 Box 2, File 631", "2", ""),                          // frus1945v04 d733
+        ("International Trade Flies, Lot 57D2S4, Box 111", "111", ""),                          // frus1950v01 d246
+    ])
+    func aLotsBox(note: String, number: String, words: String) throws {
+        #expect(try Self.boxes(note) == PrintedBoxes(numbers: [number], wordsBefore: words))
+    }
+
+    @Test("An agency's own files have their box read after their name, under the accession a note prints first", arguments: [
+        ("Source: National Security Council, National Security Council Institutional Files, Box SR–090, NSDD 178. Top Secret; Special Access.", "SR–090", ""), // frus1981-88v44p1 d25
+        ("Source: Department of Defense, Afghan War Collection, Box 5, PRC Support for Insurgents. Secret; [handling restriction not declassified].", "5", ""), // frus1977-80v12 d205
+        ("Source: National Security Council, Nixon Intelligence Files, Subject Files, Box 8, Iraqi Kurds, 7 April 1969–12 June 1974. Secret; Sensitive; Eyes Only; Outside System.",
+         "8", "Subject Files"),                                                                 // frus1969-76v27 d233
+        ("MSA – FOA Director’s files, FRC 56 A 632, box 9, “Treaties Bricker Resolution”", "9", "FRC 56 A 632"), // frus1952-54v01p2 d319
+    ])
+    func anAgencysBox(note: String, number: String, words: String) throws {
+        #expect(try Self.boxes(note) == PrintedBoxes(numbers: [number], wordsBefore: words))
+    }
+
+    @Test("The National Archives' notes, the CIA's and a central file's are read by other rules, or by none", arguments: [
         "Source: National Archives, RG 84, Tehran Embassy Files, 1950–1952, classified general records, Box 10. Secret; Security Information.",
         "Source: Central Intelligence Agency, DDI Files, Job 79T00937A, Box 1, Folder 1, Staff Memoranda—1951. Secret.",
-        "Source: Department of State, Office of the Secretariat Staff, Cyrus R. Vance, Secretary of State—1977–1980, Lot 84D241, Box 10, unlabeled folder. Secret; Nodis.",
+        "Source: National Archives, RG 59, Central Foreign Policy File, P850106–1825. Secret; Immediate; Nodis.",
     ])
     func otherNotes(note: String) {
         #expect(SourceNoteParser.boxes(of: note, parsed: SourceNoteParser().parse(note)) == nil)

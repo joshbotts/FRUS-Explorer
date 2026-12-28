@@ -104,7 +104,7 @@ import SwiftData
 ///         targets says which
 ///   1.21 — 2026-12-28 (row L182): a target that FRUS cites at the Washington National Records Center says so
 ///   1.22 — 2026-12-28 (row L182, the owner's answer 949): a library's collection lists its boxes too, the first six lines of them
-///         and a button for the rest
+///         and a button for the rest; and so do a lot cited through the Department of State and an agency's own files
 struct ArchiveVisitEditorView: View {
 
     let plan: ArchiveVisitPlan
@@ -1118,8 +1118,8 @@ struct ArchiveVisitEditorView: View {
         .contextMenu { targetContextMenu(for: target.key, derived: derived, isOrphan: false) }
     }
 
-    /// The boxes of a series, of one of its lots or of a library's collection, a line for those numbered together (row L182, the
-    /// owner's answers 930 and 949).
+    /// The boxes a target's notes print, or one of its lots', a line for those numbered together (row L182, the owner's answers 930
+    /// and 949).
     @ViewBuilder
     private func boxLines(_ lines: [TripPacketModel.BoxLine], of owner: String) -> some View {
         let list = seedingLists.shown(of: lines, .boxes, target: owner)

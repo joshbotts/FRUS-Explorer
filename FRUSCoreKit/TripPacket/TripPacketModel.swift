@@ -202,7 +202,8 @@ public struct TripPacketTopicSentence: Equatable, Sendable {
 ///          asks anything of the reader (`TargetRestriction.needsAsking`)
 ///   2.12 — 2026-12-28 (row L182): a target counts the documents that their notes put at the Washington National Records Center
 ///          (`Target.documentsAtRecordsCenter`), which is not where the app sends a reader for them
-///   2.13 — 2026-12-28 (row L182, the owner's answer 949): a library's collection lists its boxes too
+///   2.13 — 2026-12-28 (row L182, the owner's answer 949): a library's collection lists its boxes too; and so do a lot cited through the
+///          Department of State and an agency's own files
 public struct TripPacketModel: Equatable, Sendable {
 
     /// One archival group the reading list touches.
@@ -232,7 +233,7 @@ public struct TripPacketModel: Equatable, Sendable {
             /// citation resolves to no NARA series.
             public let sourceNote: String
             /// The box a National Archives note puts the document in, as it prints it (row L182); `nil` where it prints none, and
-            /// for every other note. A library's box is its ``fileDesignation``: "Box 38".
+            /// for every other note. A library's box, or a lot's, is its ``fileDesignation``: "Box 38".
             public let box: String?
 
             public var id: String { "\(volumeId)/\(documentId)" }
@@ -374,7 +375,7 @@ public struct TripPacketModel: Equatable, Sendable {
     /// always. The words are the notes' own, and nothing is guessed: "Box 14" under other words is another line, whatever box
     /// 14 it is. A library's boxes have the words alone (the owner's answer 949), so its collection can have many lines: the
     /// Johnson Library's *National Security File* has 54 in a visit of one volume, *Arms Control and Disarmament*
-    /// (`frus1964-68v11`).
+    /// (`frus1964-68v11`). A lot's and an agency's files' have the words alone too, and most print none: "Boxes 3, 9, and 10".
     public struct BoxLine: Equatable, Sendable {
         /// What the notes print between the target's name and the box: "1950–1952, classified general records". Where they
         /// don't agree, what more than half of them open with. Empty where they print nothing.
@@ -532,9 +533,9 @@ public struct TripPacketModel: Equatable, Sendable {
         /// every other target. The target's own ``resolution`` and ``restriction`` are `nil` then:
         /// they would speak for one lot over documents that cite another.
         public let lots: [Lot]
-        /// The boxes its documents are in, where their source notes print them (row L182): a National Archives series', and a
-        /// library's collection's. A lot stated apart in ``lots`` has its own. The boxes that footnotes cite stand with their
-        /// citations, in ``pointedAt``.
+        /// The boxes its documents are in, where their source notes print them (row L182): a National Archives series', a library's
+        /// collection's, a lot's or an agency's own files'. A lot stated apart in ``lots`` has its own. The boxes that footnotes cite
+        /// stand with their citations, in ``pointedAt``.
         public let boxes: [BoxLine]
         /// How many of the documents published from it have a note that prints no box. Read beside ``listsBoxes``: where no
         /// note prints one, nothing is said of boxes.

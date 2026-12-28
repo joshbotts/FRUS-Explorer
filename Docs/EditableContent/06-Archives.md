@@ -3081,9 +3081,9 @@ Lot %1$@ — %2$@
 
 <!-- END SOURCE: archiveVisit.target.lot %@ %@ -->
 
-#### The boxes of a National Archives series, or of a library's collection
+#### A target's boxes
 
-*Under a target's counts, and under a lot's line where the target states its lots apart, in the plan and in the packet (row L182, your answers 930 and 949): the boxes that are numbered together, under what the documents' source notes print before them. “1953–1955, classified general files: box 10.” “Brzezinski Material, Subject File: boxes 8, 34, 38, and 50.” %1$@ is the notes' own words, with a capital to open the line, and %2$@ is the box, or the list of them.*
+*Under a target's counts, and under a lot's line where the target states its lots apart, in the plan and in the packet (row L182, your answers 930 and 949): the boxes of a National Archives series, a library's collection, a lot or an agency's own files. A line holds the boxes that are numbered together, under what the documents' source notes print before them. “1953–1955, classified general files: box 10.” “Brzezinski Material, Subject File: boxes 8, 34, 38, and 50.” %1$@ is the notes' own words, with a capital to open the line, and %2$@ is the box, or the list of them.*
 
 <!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.boxes | lines: 83–84 | keys: archiveVisit.boxes.words.one %@ %@, archiveVisit.boxes.words.many %@ %@ | shared: iOS+macOS (single edit point) -->
 

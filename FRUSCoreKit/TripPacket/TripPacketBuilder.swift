@@ -126,6 +126,8 @@ import SourceNoteKit
 ///          Center, in Suitland, though the index stores every one of them as the National Archives'
 ///   1.24 — 2026-12-28 (row L182, the owner's answer 949): a library's collection lists its boxes too, each under the words its
 ///          notes print before it (`SourceNoteParser.boxes(of:parsed:)`). No key and no label moves
+///   1.25 — 2026-12-28 (row L182): so do a lot cited through the Department of State and an agency's own files, by the same rule. They
+///          were the last whose notes print boxes and whose targets said nothing of them, but for the Central Intelligence Agency's
 @MainActor
 public enum TripPacketBuilder {
 
@@ -276,7 +278,7 @@ public enum TripPacketBuilder {
             row.place.map { (key: row.keyed.key, identity: $0.identity, recordGroup: $0.recordGroup) }
         })
         var places: [String: [(place: ArchivalPlace, record: CollectionGeneratedBlocks.SourceRecord)]] = [:]
-        var libraryBoxes: [String: [NoteBoxes]] = [:]
+        var printedBoxes: [String: [NoteBoxes]] = [:]
 
         // The pointed-at channel's rows (below), in the packet's channel, and the key each carries: with the
         // drawn-from rows', what picks the one key a class printed two ways is listed under.
@@ -294,7 +296,7 @@ public enum TripPacketBuilder {
         for row in placedRows {
             let key = row.place.flatMap { entryKeys[$0.identity] } ?? sharedClassKeys[row.keyed.key] ?? row.keyed.key
             if let place = row.place { places[key, default: []].append((place, row.record)) }
-            if let printed = row.boxes { libraryBoxes[key, default: []].append(NoteBoxes(printed)) }
+            if let printed = row.boxes { printedBoxes[key, default: []].append(NoteBoxes(printed)) }
             if grouped[key] == nil {
                 grouped[key] = (row.record, Self.label(of: key, keyed: row.keyed.key, label: row.keyed.label),
                                 row.keyed.lotAsPrinted, [], [])
@@ -328,6 +330,8 @@ public enum TripPacketBuilder {
             // resolves (L72).
             if key.hasPrefix("rg256|") { resolution = ParisPeaceRecords.generalRecordsResolution }
             if key.hasPrefix("nf|") { resolution = TripPacketBuilder.numericalFileResolution }
+            // A library's, a lot's or an agency's; the National Archives' are below, with their lots.
+            if let printed = printedBoxes[key] { boxes[key] = Self.boxes(of: printed) }
             // #1692: a collection's key is its repository and series, so its documents can differ
             // in everything else the label names. It names what they all share, and a lot cited
             // through the National Archives speaks for the target only when every document cites
@@ -335,7 +339,6 @@ public enum TripPacketBuilder {
             if key.hasPrefix("coll|") {
                 let shared = Self.sharedRecord(of: entry.records)
                 label = CollectionGeneratedBlocks.tripPacketLabel(for: shared)
-                if let printed = libraryBoxes[key] { boxes[key] = Self.boxes(of: printed) }
                 if record.repository == Self.nationalArchives {
                     var lots = Self.citedLots(in: entry.records, indexes: indexes.archival)
                     let rows = places[key] ?? []
@@ -565,8 +568,9 @@ public enum TripPacketBuilder {
             }
         }
 
-        /// A library's note's. The words are all that says which boxes are numbered together: *National Security Affairs* has a box
-        /// 38 of its *Trip File* and another of its *Subject File*.
+        /// A library's note's, or one's that cites a lot through the Department of State or an agency's own files. The words are all
+        /// that says which boxes are numbered together: *National Security Affairs* has a box 38 of its *Trip File* and another of its
+        /// *Subject File*. A lot's notes seldom print any (91 of the 1,536 that print a box), so its boxes nearly always share a line.
         init(_ printed: PrintedBoxes) {
             numbers = printed.numbers
             words = printed.wordsBefore

@@ -16,6 +16,7 @@ import Foundation
 // Version history:
 //   1.0 — 2026-12-28 (row L182, the owner's answer 930): initial implementation
 //   1.1 — 2026-12-28 (row L182, the owner's answer 949): the boxes a library's note prints (``PrintedBoxes``)
+//   1.2 — 2026-12-28 (row L182): and those of a lot cited through the Department of State, and of an agency's own files
 
 // MARK: - RecordsCenterAccession
 
@@ -400,9 +401,10 @@ extension SourceNoteParser {
 
 // MARK: - PrintedBoxes
 
-/// The boxes a library's source note puts its document in, and what it prints before them, as an Archives Visit lists them (row
-/// L182, the owner's answer 949): of "Carter Library, National Security Affairs, Brzezinski Material, Subject File, Box 38, …",
-/// box 38, under "Brzezinski Material, Subject File".
+/// The boxes a source note puts its document in, and what it prints before them, as an Archives Visit lists them (row L182, the
+/// owner's answer 949): of "Carter Library, National Security Affairs, Brzezinski Material, Subject File, Box 38, …", box 38, under
+/// "Brzezinski Material, Subject File". A library's note is read so, and one that cites a lot through the Department of State or an
+/// agency's own files. The National Archives' notes are ``ArchivalPlace``'s.
 ///
 /// The words are what tell two boxes of one number apart. In *China, 1977–1980*, box 38 is the Trip File's (`frus1977-80v13`
 /// d106), the Oksenberg Subject File's (d201) and the Subject File's (d311).
@@ -410,7 +412,8 @@ public struct PrintedBoxes: Equatable, Sendable {
     /// The boxes, as the note prints them: `38`, `H–116`, `CL 344`, `94E`. Two for "Boxes H–67 and H–68", and one for a span,
     /// `570–573`. Empty where the note prints none.
     public let numbers: [String]
-    /// What the note prints between its collection's name and the first box. Empty where it prints nothing there, or no box.
+    /// What the note prints between the name its entry goes by, a collection's or a lot's or its files', and the first box. Empty where
+    /// it prints nothing there, or no box.
     public let wordsBefore: String
 
     /// The memberwise initialiser, spelt out because a synthesized one is never `public`.
@@ -459,20 +462,32 @@ public struct PrintedBoxes: Equatable, Sendable {
 
 extension SourceNoteParser {
 
-    /// The boxes that a library's note puts its document in, or `nil` for a note that is no library's. The note gives them after
-    /// its collection's name, and none where that name is the box: "Nixon Presidential Materials, Box 1039, Files for the President"
-    /// (`frus1969-76v07` d254).
+    /// The boxes that a note puts its document in, where the entry it's listed under is a library's collection, a lot cited through
+    /// the Department of State, or an agency's own files; `nil` for every other note.
+    ///
+    /// The note gives them after the entry's name, and none where the name is the box: "Nixon Presidential Materials, Box 1039, Files
+    /// for the President" (`frus1969-76v07` d254).
     ///
     /// - Parameters:
     ///   - sourceNote: The note as the index stores it.
-    ///   - parsed: Its parse, whose library and collection it reads after.
+    ///   - parsed: Its parse, whose collection, lot or files it reads after.
     public static func boxes(of sourceNote: String, parsed: ParsedSourceNote) -> PrintedBoxes? {
-        guard case .presidentialLibrary(let library, let collection, _) = parsed else { return nil }
+        let library: String?, name: String
+        switch parsed {
+        case .presidentialLibrary(let holder, let collection, _): (library, name) = (holder, collection)
+        // The number alone, where the parse has the box in it: "Lot 55F–139 Box 2" (`frus1945v04` d733).
+        case .lotFile(_, let lot, _): (library, name) = (nil, lot.range(of: " Box").map { String(lot[..<$0.lowerBound]) } ?? lot)
+        case .namedFileSeries(let files, _): (library, name) = (nil, files)
+        default: return nil
+        }
         let text = archiveClaim(of: citationText(of: sourceNote)).text
         // The parse gives some libraries one name for the several that the notes print.
-        let named = text.range(of: library) ?? nixonMaterialsRange(in: text) ?? earliestLibraryKeyword(in: text)?.range
-        let start = named?.upperBound ?? text.startIndex
-        return PrintedBoxes.first(in: text, after: text.range(of: collection, range: start..<text.endIndex)?.upperBound ?? start)
+        let holder = library.flatMap { text.range(of: $0) ?? nixonMaterialsRange(in: text) ?? earliestLibraryKeyword(in: text)?.range }
+        let start = holder?.upperBound ?? text.startIndex
+        var end = text.range(of: name, range: start..<text.endIndex)?.upperBound ?? start
+        // Past the rest of a lot's misprinted number: "Lot 57D2S4", which the parse reads as 57D2S (`frus1950v01` d246).
+        while end < text.endIndex, text[end].isNumber { end = text.index(after: end) }
+        return PrintedBoxes.first(in: text, after: end)
     }
 }
 

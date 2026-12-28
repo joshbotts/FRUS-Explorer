@@ -28,10 +28,10 @@ import Testing
 // MARK: - Fixtures
 
 /// A document's source note as a full index at version 81 stores it, with `series` its `series_name`: a National Archives series and
-/// its box in one name, as every version of the app before row L182 keyed its target, or a library's collection. A long note's
-/// text stops at a sentence's end.
+/// its box in one name, as every version of the app before row L182 keyed its target; a library's collection; a lot's box; or an
+/// agency's files. A long note's text stops at a sentence's end.
 private struct Note {
-    let volume: String, document: String, repository: String, recordGroup: String?, lot: String?, series: String?, era: String, text: String
+    let volume: String, document: String, repository: String?, recordGroup: String?, lot: String?, series: String?, era: String, text: String
 
     init(_ volume: String, _ document: String, rg: String, lot: String? = nil, series: String?, era: String = "structured", _ text: String) {
         (self.volume, self.document, repository, recordGroup) = (volume, document, "National Archives", rg)
@@ -44,9 +44,21 @@ private struct Note {
         (lot, series, era, self.text) = (nil, collection, "structured", text)
     }
 
+    /// One that cites a lot through the Department of State.
+    init(_ volume: String, _ document: String, stateLot lot: String, series: String?, _ text: String) {
+        (self.volume, self.document, repository, recordGroup) = (volume, document, "Department of State", "59")
+        (self.lot, self.series, era, self.text) = (lot, series, "lot_file", text)
+    }
+
+    /// One that cites an agency's own files, which the index gives no repository.
+    init(_ volume: String, _ document: String, files: String, _ text: String) {
+        (self.volume, self.document, repository, recordGroup) = (volume, document, nil, nil)
+        (lot, series, era, self.text) = (nil, files, "named_series", text)
+    }
+
     var key: String { "\(volume)/\(document)" }
     /// The key the document's target had in 1.1.1.
-    var formerKey: String { "coll|\(repository)|\(series ?? "")" }
+    var formerKey: String { "coll|\(repository ?? "")|\(series ?? "")" }
     var record: CollectionGeneratedBlocks.SourceRecord {
         .init(volumeId: volume, documentId: document, repository: repository, recordGroup: recordGroup, lotFile: lot,
               seriesName: series, rawText: text, citationEra: era)
@@ -137,6 +149,23 @@ private let institutional = [
     ("d90", "Box H–32, NSSM 212, U.S. Security Assistance to the Republic of China. Top Secret; Sensitive."),
 ].map { Note("frus1969-76v18", $0.0, library: "Ford Library", collection: "NSC Institutional Files", "Source: Ford Library, NSC Institutional Files (H-Files), " + $0.1) }
 
+/// Secretary Vance's papers, lot 84 D 241, in `frus1977-80v20` (*Eastern Europe*), and a lot of `frus1969-76v04`, two of whose notes
+/// print a box and two of which print none.
+private let vance = [
+    ("d147", "10", "unlabeled folder. Secret; Nodis."), ("d190", "9", "Vance Nodis MemCons, 1978. Secret; Priority Exdis."),
+    ("d191", "10", "Vance EXDIS MemCons, 1978. Secret; Exdis."), ("d281", "3", "President’s Breakfast—1–3/80. Secret; Sensitive."),
+].map { Note("frus1977-80v20", $0.0, stateLot: "84D241", series: "Box \($0.1)", "Source: Department of State, Office of the Secretariat Staff, Cyrus R. Vance, Secretary of State—1977–1980, Lot 84D241, Box \($0.1), \($0.2)") }
+private let secretariat = ([
+    ("d108", nil, "NSC /Misc. No classification marking."), ("d146", "Box 835", "Box 835, CIEPSM 16. Confidential."),
+    ("d232", "Box 837", "Box 837, NSC / USC Memos. Confidential."), ("d369", nil, "NSC / USC Memos. No classification marking."),
+] as [(String, String?, String)]).map { Note("frus1969-76v04", $0.0, stateLot: "73 D 288", series: $0.1, "Source: National Archives, RG 59, S/S Files: Lot 73 D 288, " + $0.2) }
+
+/// *OSD Files* in `frus1969-76ve09p1` (*Documents on North Africa, 1973–1976*): two boxes 2, each of another shipment.
+private let defense = [
+    ("d10", "FRC 330–780002, Box 6, Libya 452. Secret; Priority; Exdis."), ("d65", "FRC 330–780011, Box 68, Morocco 1974. Secret."),
+    ("d85", "FRC 330–800024, Box 2, Morocco. Secret."), ("d118", "FRC 330–800025, Box 2, Tunisia. Confidential."),
+].map { Note("frus1969-76ve09p1", $0.0, files: "OSD Files", "Source: Washington National Records Center, OSD Files: " + $0.1) }
+
 @MainActor
 private struct Stub: TripPacketReferenceDataSource {
     var sources: [CollectionGeneratedBlocks.SourceRecord]
@@ -171,6 +200,7 @@ private func model(_ notes: [Note]) async -> TripPacketModel {
 /// Version history:
 ///   1.0 — 2026-12-28 (row L182)
 ///   1.1 — 2026-12-28 (row L182, the owner's answer 949): a library's collection lists its boxes too
+///   1.2 — 2026-12-28 (row L182): and so do a lot cited through the Department of State and an agency's own files
 @Suite("An Archives Visit by series")
 @MainActor
 struct ArchiveVisitSeriesTests {
@@ -377,6 +407,42 @@ struct ArchiveVisitSeriesTests {
         #expect(email.contains("  - National Security File, Johnson Library (9 documents published from this file)\n" + lines.map { "    " + $0 }.joined(separator: "\n")), "\(email)")
     }
 
+    // MARK: A lot's boxes, and an agency's
+
+    @Test("A lot cited through the Department lists its boxes, and says of how many documents its notes print none")
+    func aStateLotListsItsBoxes() async throws {
+        let visit = await model(vance)
+        #expect(visit.targets.map(\.key) == ["lot|84D241"] && visit.targets.map(\.label) == ["Lot 84D241, RG 59, Department of State"], "\(visit.targets.map(\.label))")
+        #expect(visit.targets.first?.boxes == [.init(words: "", boxes: ["3", "9", "10"])], "\(visit.targets.first?.boxes ?? [])")
+        #expect(visit.targets.first?.drawnFrom.map(\.fileDesignation) == ["Box 10", "Box 9", "Box 10", "Box 3"], "each document's own, as before")
+        let rows = try await Self.rows(secretariat)
+        #expect(rows.first == "### S/S Files, Lot 73 D 288, RG 59, Department of State" && rows.contains("Boxes 835 and 837") && rows.contains("FRUS gives no box for 2 documents."), "\(rows)")
+    }
+
+    @Test("What a lot's notes print between its number and the box stands before the box")
+    func aStateLotsWords() async {
+        let visit = await model([
+            Note("frus1981-88v11", "d83", stateLot: "01D127", series: "Box 2", "Source: Department of State, Bureau of Arms Control and Disarmament, Lot 01D127, 1969–1990 Subject Records of James P. Timbie, Box 2, Papers for DepSec Ken Dam, 1983–1985. Secret."),
+            Note("frus1981-88v11", "d256", stateLot: "01D127", series: "Box 1", "Source: Department of State, Bureau of Arms Control and Disarmament, Lot 01D127, 1969–1990 Subject Records of James P. Timbie, Box 1, START / INF 1987. Secret."),
+        ])
+        #expect(visit.targets.first?.boxes == [.init(words: "1969–1990 Subject Records of James P. Timbie", boxes: ["1", "2"])], "\(visit.targets.first?.boxes ?? [])")
+    }
+
+    @Test("An agency's own files list their boxes, and two boxes of one number stand apart under their accessions")
+    func anAgencysFilesListTheirBoxes() async throws {
+        let visit = await model(defense)
+        #expect(visit.targets.map(\.key) == ["coll||OSD Files"], "the key it had")
+        #expect(visit.targets.first?.boxes == [
+            .init(words: "FRC 330–780002", boxes: ["6"]), .init(words: "FRC 330–780011", boxes: ["68"]),
+            .init(words: "FRC 330–800024", boxes: ["2"]), .init(words: "FRC 330–800025", boxes: ["2"]),
+        ], "\(visit.targets.first?.boxes ?? [])")
+        let council = await model([
+            Note("frus1981-88v44p1", "d25", files: "National Security Council, National Security Council Institutional Files", "Source: National Security Council, National Security Council Institutional Files, Box SR–090, NSDD 178. Top Secret; Special Access."),
+            Note("frus1981-88v44p1", "d21", files: "National Security Council, National Security Council Institutional Files", "Source: National Security Council, National Security Council Institutional Files, Box SR–088, NSDD 161. Secret; Noforn; Nocontract; Orcon; Wnintel."),
+        ])
+        #expect(council.targets.first?.boxes == [.init(words: "", boxes: ["SR–088", "SR–090"])])
+    }
+
     // MARK: The packet
 
     private static func rows(_ notes: [Note]) async throws -> [String] {
@@ -499,10 +565,11 @@ struct ArchiveVisitSeriesTests {
     }
 
     /// The visit whose packet `ExportProofTests` prints: a series with its boxes and a lot's, two accessions, a central file some of
-    /// whose notes print a box, a series some of whose notes print none, two notes that name only a record group, and two libraries'
-    /// collections, one of them with a note that prints no box; with a tier and a note saved in 1.1.1 on box 29 and on "Box 70".
+    /// whose notes print a box, a series some of whose notes print none, two notes that name only a record group, two libraries'
+    /// collections, one of them with a note that prints no box, a lot cited through the Department of State and an agency's own files;
+    /// with a tier and a note saved in 1.1.1 on box 29 and on "Box 70".
     static func visitForTheProof() async -> ArchiveVisitDerivation.Derived {
-        await derive(Tehran.all + gti + boxSeventy + centralFiles + intelligence + carter + [johnson[0], johnson[8]],
+        await derive(Tehran.all + gti + boxSeventy + centralFiles + intelligence + carter + [johnson[0], johnson[8]] + vance + defense,
                      [stored(Tehran.d42.formerKey, tier: dayOne, note: "Ask for this box first"), stored("coll|National Archives|Box 70", tier: dayTwo)])
     }
 

@@ -195,7 +195,7 @@ enum TripPacketEnglish {
 ///          (`ArchiveVisitCopy.recordsCenter(_:)`), and the email asks where those records are now. The sentence for it stood under
 ///          "Confirm before you travel", and no target the app's index gives could reach it
 ///   2.18 — 2026-12-28 (row L182, the owner's answer 949): a library's collection has every line of its boxes, in the email's list
-///          too, where the plan opens on the first six
+///          too, where the plan opens on the first six; and so do a lot cited through the Department of State and an agency's own files
 public struct TripPacketExporter {
 
     /// The packet to render.
@@ -1372,7 +1372,7 @@ public struct TripPacketExporter {
     /// the file the document was drawn from, and its box.
     ///
     /// The box follows the citation, or the file: "…, Document 151 — Box 10.", "…, Document 206 — file POL 13–10 Arab, Box 2045."
-    /// (row L182). A library's designation is most often a box already, and says so without "file".
+    /// (row L182). A library's designation, or a lot's, is most often a box already, and says so without "file".
     ///
     /// Naming a file, the line continues the citation, so the citation's closing period comes off
     /// before " — file" and the line ends in the packet's own (#1392); the designation's comes off
