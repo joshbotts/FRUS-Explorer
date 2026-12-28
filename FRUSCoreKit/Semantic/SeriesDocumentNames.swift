@@ -45,7 +45,10 @@ public struct SeriesDocumentName: Equatable, Sendable {
 ///
 /// - **The document's own text holds what is named.** A volume's page can be cited for a treaty that it prints under a
 ///   letter, and the link then goes to the letter: `frus1906p2` d569 is cited by 42 documents for the Act of Algeciras, and
-///   holds none of it. Such a document keeps its volume and its number.
+///   holds none of it. Such a document keeps its volume and its number. One name stands on a note: `frus1917Supp02v01`
+///   d350, a telegram about Turkey, has the Balfour Declaration in its first footnote, and seven documents cite it for that.
+/// - **A document about it is not it.** The *Sonnenfeldt Doctrine* is `frus1969-76v38p1` d68, which gives his remarks, and
+///   not d73, the talk in which he said that the press had them wrong.
 /// - **Someone uses the name.** A numbered paper goes by its number, as the *NSC 68* that it is called.
 /// - **The year is the text's own.**
 ///
@@ -546,7 +549,7 @@ public enum SeriesDocumentNames {
     frus1969-76v36 d171 | NSSM 174 | 1973 | National Security Study Memorandum 174
     frus1969-76v37 d93 | NSSM 237 | 1976 | National Security Study Memorandum 237/Council on
     frus1969-76v38p1 d8 | “Year of Europe” speech | 1973 | Address by the President’s Assistant for National Security
-    frus1969-76v38p1 d73 | Sonnenfeldt Doctrine | 1976 | Notes of an Address by the Counselor of the Department of
+    frus1969-76v38p1 d68 | Sonnenfeldt Doctrine | 1975 | Telegram From the Department of State to All European
     frus1969-76v38p2 d70 | Executive Order 11905 | 1976 | Executive Order 11905
     frus1969-76v38p2 d103 | Stanton Panel report | 1975 | Report of the Panel on International Information
     frus1969-76v39 d21 | NSSM 92 | 1970 | National Security Study Memorandum 92
