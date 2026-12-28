@@ -700,7 +700,7 @@ struct DownloadedVolumesListModelTests {
         await UITestVolumeSeeder.prepareStorageRowIndex(pipeline: pipeline, requested: true)
         let dm = DownloadManager(volumesDirectory: volumes, concurrencyLimit: 1,
                                  downloadTask: { _ in throw CancellationError() },
-                                 onStateChanged: { _ in })
+                                 onStateChanged: { _ in }, preferences: makeTestUserDefaults())
 
         let appState = AppState()
         appState.indexingPipeline = pipeline

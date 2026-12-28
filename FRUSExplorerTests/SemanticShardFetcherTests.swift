@@ -21,17 +21,27 @@ import Foundation
 ///
 /// Registered per-session rather than globally, so a stray registration cannot affect the rest of
 /// the suite.
+///
+/// **Each session has replies of its own, at an address of its own** (L181). They were one set until then, which
+/// the tests of two suites wrote, so two that ran at once could take each other's.
 final class StubShardProtocol: URLProtocol, @unchecked Sendable {
 
-    /// Response bodies by last path component, and the status to answer with.
-    nonisolated(unsafe) static var bodies: [String: (Data, Int)] = [:]
+    private static let lock = NSLock()
+    /// Each session's response bodies, by last path component, with the status to answer with; under the host
+    /// that is that session's alone.
+    nonisolated(unsafe) private static var replies: [String: [String: (Data, Int)]] = [:]
+
+    /// The reply to `url`, which is 404 at a host no session has.
+    private static func reply(to url: URL?) -> (Data, Int) {
+        lock.lock(); defer { lock.unlock() }
+        return replies[url?.host ?? ""]?[url?.lastPathComponent ?? ""] ?? (Data(), 404)
+    }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
-        let name = request.url?.lastPathComponent ?? ""
-        let (data, status) = Self.bodies[name] ?? (Data(), 404)
+        let (data, status) = Self.reply(to: request.url)
         let response = HTTPURLResponse(
             url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
@@ -41,11 +51,18 @@ final class StubShardProtocol: URLProtocol, @unchecked Sendable {
 
     override func stopLoading() {}
 
-    /// A session that answers from `bodies`.
-    static func makeSession() -> URLSession {
+    /// A session that answers from `bodies`, and the address it answers at.
+    ///
+    /// - Parameter bodies: The response bodies by last path component, with the status to answer with. Anything
+    ///   else asked for is a 404.
+    static func makeSession(answering bodies: [String: (Data, Int)] = [:]) -> (session: URLSession, baseURL: URL) {
+        let host = "\(UUID().uuidString.lowercased()).stub.invalid"
+        lock.lock()
+        replies[host] = bodies
+        lock.unlock()
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubShardProtocol.self]
-        return URLSession(configuration: configuration)
+        return (URLSession(configuration: configuration), URL(string: "https://\(host)/shards")!)
     }
 }
 
@@ -55,6 +72,7 @@ final class StubShardProtocol: URLProtocol, @unchecked Sendable {
 ///   1.0 — V-2b: initial implementation
 ///   1.1 — B4 (#1659): the shard and model addresses name their generation and their release
 ///   1.2 — L128: the shard address names a whole commit, and its files were read there against the bundled manifest
+///   1.3 — 2026-12-28 (row L181): each session has canned replies of its own
 @Suite("Semantic shard fetch")
 struct SemanticShardFetcherTests {
 
@@ -182,11 +200,24 @@ struct SemanticShardFetcherTests {
 
     // MARK: - Verification
 
+    /// The stub's own rule, which the tests below depend on when they run at once (L181). Until then the stub kept one
+    /// set of replies, and the first of these two sessions was answered with the second's.
+    @Test("Two sessions made at once are each answered with their own replies")
+    func eachSessionHasRepliesOfItsOwn() async throws {
+        let first = StubShardProtocol.makeSession(answering: ["frus1861.vec": (Data("the first's".utf8), 200)])
+        let second = StubShardProtocol.makeSession(answering: ["frus1861.vec": (Data("the second's".utf8), 503)])
+        for (stub, body, status) in [(first, "the first's", 200), (second, "the second's", 503)] {
+            let (data, response) = try await stub.session.data(from: stub.baseURL.appendingPathComponent("frus1861.vec"))
+            #expect(String(decoding: data, as: UTF8.self) == body)
+            #expect((response as? HTTPURLResponse)?.statusCode == status)
+        }
+    }
+
     @Test("A volume the manifest does not list is refused before any request")
     func unknownVolumeIsRefused() async throws {
         let (store, _) = try await Self.makeStore()
         let fetcher = SemanticShardFetcher(
-            expectations: [:], session: StubShardProtocol.makeSession())
+            expectations: [:], session: StubShardProtocol.makeSession().session)
         #expect(await fetcher.hasShard(for: "frus1861") == false)
         await #expect(throws: SemanticShardFetcher.FetchError.notInManifest("frus1861")) {
             try await fetcher.fetchShard(for: "frus1861", into: store)
@@ -199,12 +230,12 @@ struct SemanticShardFetcherTests {
         let (store, index) = try await Self.makeStore()
         let volumeID = index.volumes[0].volumeID
         let payload = Data(repeating: 0xAB, count: 4096)
-        StubShardProtocol.bodies = ["\(volumeID).vec": (payload, 200)]
+        let stub = StubShardProtocol.makeSession(answering: ["\(volumeID).vec": (payload, 200)])
         // The manifest expects the right length but a different digest.
         let fetcher = SemanticShardFetcher(
-            baseURL: URL(string: "https://stub.invalid/shards")!,
+            baseURL: stub.baseURL,
             expectations: [volumeID: .init(bytes: 4096, sha256: String(repeating: "0", count: 64))],
-            session: StubShardProtocol.makeSession())
+            session: stub.session)
 
         await #expect(throws: SemanticShardFetcher.FetchError.self) {
             try await fetcher.fetchShard(for: volumeID, into: store)
@@ -217,12 +248,12 @@ struct SemanticShardFetcherTests {
         let (store, index) = try await Self.makeStore()
         let volumeID = index.volumes[0].volumeID
         let payload = Data(repeating: 0xAB, count: 100)
-        StubShardProtocol.bodies = ["\(volumeID).vec": (payload, 200)]
+        let stub = StubShardProtocol.makeSession(answering: ["\(volumeID).vec": (payload, 200)])
         let digest = Data(SHA256.hash(data: payload)).map { String(format: "%02x", $0) }.joined()
         let fetcher = SemanticShardFetcher(
-            baseURL: URL(string: "https://stub.invalid/shards")!,
+            baseURL: stub.baseURL,
             expectations: [volumeID: .init(bytes: 999_999, sha256: digest)],
-            session: StubShardProtocol.makeSession())
+            session: stub.session)
 
         await #expect(throws: SemanticShardFetcher.FetchError.self) {
             try await fetcher.fetchShard(for: volumeID, into: store)
@@ -234,11 +265,11 @@ struct SemanticShardFetcherTests {
     func httpFailureIsRemembered() async throws {
         let (store, index) = try await Self.makeStore()
         let volumeID = index.volumes[0].volumeID
-        StubShardProtocol.bodies = ["\(volumeID).vec": (Data(), 404)]
+        let stub = StubShardProtocol.makeSession(answering: ["\(volumeID).vec": (Data(), 404)])
         let fetcher = SemanticShardFetcher(
-            baseURL: URL(string: "https://stub.invalid/shards")!,
+            baseURL: stub.baseURL,
             expectations: [volumeID: .init(bytes: 10, sha256: String(repeating: "0", count: 64))],
-            session: StubShardProtocol.makeSession())
+            session: stub.session)
 
         await #expect(throws: SemanticShardFetcher.FetchError.self) {
             try await fetcher.fetchShard(for: volumeID, into: store)
@@ -264,12 +295,12 @@ struct SemanticShardFetcherTests {
             return
         }
 
-        StubShardProtocol.bodies = ["\(volume.volumeID).vec": (payload, 200)]
+        let stub = StubShardProtocol.makeSession(answering: ["\(volume.volumeID).vec": (payload, 200)])
         let digest = Data(SHA256.hash(data: payload)).map { String(format: "%02x", $0) }.joined()
         let fetcher = SemanticShardFetcher(
-            baseURL: URL(string: "https://stub.invalid/shards")!,
+            baseURL: stub.baseURL,
             expectations: [volume.volumeID: .init(bytes: payload.count, sha256: digest)],
-            session: StubShardProtocol.makeSession())
+            session: stub.session)
 
         try await fetcher.fetchShard(for: volume.volumeID, into: store)
         #expect(await store.volumeIDsOnDisk() == [volume.volumeID])
@@ -303,11 +334,11 @@ struct SemanticShardFetcherTests {
         // Not a shard: right transport, wrong contents. The store's header check rejects it.
         let payload = Data(repeating: 0x7F, count: 4_096)
         let digest = Data(SHA256.hash(data: payload)).map { String(format: "%02x", $0) }.joined()
-        StubShardProtocol.bodies = ["\(volumeID).vec": (payload, 200)]
+        let stub = StubShardProtocol.makeSession(answering: ["\(volumeID).vec": (payload, 200)])
         let fetcher = SemanticShardFetcher(
-            baseURL: URL(string: "https://stub.invalid/shards")!,
+            baseURL: stub.baseURL,
             expectations: [volumeID: .init(bytes: payload.count, sha256: digest)],
-            session: StubShardProtocol.makeSession())
+            session: stub.session)
 
         await #expect(throws: (any Error).self) {
             try await fetcher.fetchShard(for: volumeID, into: store)
