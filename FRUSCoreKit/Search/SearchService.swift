@@ -988,8 +988,7 @@ public actor SearchService {
     /// Builds a minimal fallback snippet from a header and dateline string.
     ///
     /// Used when the body holds nothing the query looks for (the match was in a reader's text
-    /// kept apart from the index, or the app-side Porter stem
-    /// disagrees with SQLite's). Showing the header and dateline is preferable to an
+    /// kept apart from the index). Showing the header and dateline is preferable to an
     /// empty snippet row. A match in the body's own heading, source note or dateline is a
     /// body match, and gets the opening prose instead (``keywordSnippet(body:header:dateline:sourceNote:stemmedTerms:)``).
     private func headerFallbackSnippet(header: String, dateline: String?) -> String {
@@ -1041,8 +1040,7 @@ public actor SearchService {
     /// prose holds none of the other words starts as a row whose words are only in its own fields does.
     ///
     /// A stem the vocabulary does not hold is held as rare as any: a word no document holds cannot
-    /// anchor a window, and the few Swift stems SQLite's stemmer spells otherwise are words, not marks.
-    /// Where the vocabulary cannot be read, every stem is one tier, A10b's rule.
+    /// anchor a window. Where the vocabulary cannot be read, every stem is one tier, A10b's rule.
     ///
     /// - Parameter anchors: The query's positive terms as the index reads them (``keywordAnchors(from:)``).
     /// - Returns: The tiers, most telling first; one tier for a query of one word.

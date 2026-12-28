@@ -175,6 +175,10 @@ struct KeywordMatcherTests {
         // A word inside a phrase that's also the search's own is the phrase's.
         ("\"cold war\" war", "The cold war, a hot war.", "The ⟦cold war⟧, a hot ⟦war⟧."),
         ("\"cold war\" \"the cold war\"", "In the cold war.", "In ⟦the cold war⟧."),
+        // Words that once shared a stem with others by mistake.
+        ("statement", "The State Department stated its statements.", "The State Department stated its ⟦statements⟧."),
+        ("alliance", "The Allied powers, allies in an alliance.", "The Allied powers, allies in an ⟦alliance⟧."),
+        ("document", "The documentation of a document.", "The ⟦documentation⟧ of a ⟦document⟧."),
         // Nothing to find, and nothing to find it in.
         ("zanzibar", "The missile crisis.", "The missile crisis."),
         ("crisis", "", ""),
@@ -409,6 +413,7 @@ struct OneSetOfMatchesTests {
         "Détente began. The détente of the day was no detente of theirs.",
         "They would co-operate, and co-operated; the Anglo-American staff would cooperate too.",
         "The military aid to Europe was late. Nothing military was said of anyone at all by those who had left for all of Europe.",
+        "The State Department issued a statement. State and defense had stated their views, and the statements agreed.",
     ]
 
     /// A search, and the words of the concordance's lines, in order.
@@ -420,6 +425,7 @@ struct OneSetOfMatchesTests {
         ("detente", ["Détente", "détente", "detente"]),
         ("co-operate", ["co-operate", "co-operated"]),
         ("NEAR(military europe, 2)", ["military", "Europe"]),
+        ("statement", ["statement", "statements"]),
         // An `=` beside an OR applies to no result, so the search finds the word's other forms and each has its line.
         ("\"missile crisis\" OR =containment",
          ["containment", "containment", "contain", "containers", "missile crisis", "Missile Crisis"]),

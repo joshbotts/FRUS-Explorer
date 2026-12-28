@@ -57,10 +57,8 @@ struct KWICBuilderTests {
 
     @Test("The match is the document's word, not the stem and not the query")
     func matchIsTheSurfaceForm() {
-        let scan = build("Their alliances were reaffirmed.", ["alli"])
+        let scan = build("Their alliances were reaffirmed.", ["allianc"])
         #expect(scan.lines.count == 1)
-        // `alli`, not `allianc`: the app's Swift PorterStemmer and SQLite's `porter unicode61`
-        // disagree on this very word.
         #expect(scan.lines[0].match == "alliances",
                 "A concordance shows what the document says; substituting the stem would misquote it")
         // A phrase's line has the marks and spaces that stand between its words in the document.
@@ -169,7 +167,7 @@ struct KWICBuilderTests {
 
     @Test("Several query terms all produce lines, in document order")
     func multipleStems() {
-        let scan = build("The alliance preceded the treaty by a decade.", ["alli", "treati"])
+        let scan = build("The alliance preceded the treaty by a decade.", ["allianc", "treati"])
         #expect(scan.lines.map(\.match) == ["alliance", "treaty"])
     }
 

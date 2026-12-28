@@ -117,12 +117,12 @@ struct CollocationWindowTests {
 
     @Test("Matching is by Porter stem, so the words counted are the words the reader sees highlighted")
     func matchesByStem() {
-        // `alli`, not `allianc`: the app's Swift PorterStemmer and SQLite's porter unicode61
-        // disagree on this word.
-        let hit = scan("their alliances were reaffirmed quickly", ["alli"], window: 1)
+        let hit = scan("their alliances were reaffirmed quickly", ["allianc"], window: 1)
         #expect(!hit.runs.isEmpty)
         #expect(hit.anchorCount == 1)
-        #expect(scan("their alliances were reaffirmed quickly", ["allianc"], window: 1).anchorCount == 0)
+        // The stem the app gave *alliance* until row L185, which *allied* and *ally* share.
+        #expect(scan("their alliances were reaffirmed quickly", ["alli"], window: 1).anchorCount == 0)
+        #expect(scan("the Allied powers", ["allianc"], window: 1).anchorCount == 0)
     }
 
     /// Until row L185 each word of a phrase was a place to read around, wherever it stood.

@@ -106,9 +106,9 @@ enum KeywordAnchor: Hashable, Sendable, ExpressibleByStringLiteral {
 ///   So of three words each needs both of the others, and a word given twice is near itself.
 ///
 /// ## Agreeing with the index
-/// ``IndexWords`` divides a text where the `unicode61` tokenizer does, and `ExactWordMatcher` takes off case and accents. Over
-/// the 225 million words of the full index the two differ from SQLite's in 134, each with a Greek or Cyrillic letter in it
-/// (2026-12-28). `PorterStemmer` gives some words another stem than SQLite does.
+/// ``IndexWords`` divides a text where the `unicode61` tokenizer does, `ExactWordMatcher` takes off case and accents, and
+/// `PorterStemmer` gives the tokenizer's own stems. Over the 225 million words of the full index the first two differ from
+/// SQLite's in 134, each with a Greek or Cyrillic letter in it, and the stems in none (2026-12-28).
 ///
 /// ## What it costs
 /// It reads a text's bytes where they are and keeps only the words that are the search's own, so a scan holds no copy of the
