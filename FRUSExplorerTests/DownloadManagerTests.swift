@@ -10,6 +10,7 @@ import Testing
 import Foundation
 import CoreGraphics
 import ImageIO
+import os
 @testable import FRUSExplorer
 
 // MARK: - Test Helpers
@@ -78,8 +79,10 @@ private func makeCapturingDownloadTask(
     }
 }
 
-/// A shared UserDefaults suite isolated per test to prevent cross-test contamination.
-private func makeTestUserDefaults() -> UserDefaults {
+/// Settings of a test's own, for a manager it builds: where the manager keeps its queue, its side-load record and
+/// its files' digests, and reads whether a download may use cellular. Built with none, a manager takes the app's
+/// real ones, which every suite of a run shares (L181).
+func makeTestUserDefaults() -> UserDefaults {
     let suite = "frus.test.\(UUID().uuidString)"
     return UserDefaults(suiteName: suite)!
 }
@@ -90,6 +93,43 @@ private func makeTestUserDefaults() -> UserDefaults {
 /// storage reporting, and volume deletion.
 struct DownloadManagerTests {
 
+    // MARK: - Settings of a test's own
+
+    /// A manager built without `preferences:` keeps its queue in the app's real settings, and restores the queue it
+    /// finds there. So a test's manager could begin another test's downloads, and the simulator's app the ones a test
+    /// left waiting. 31 of the unit target's managers were built so until L181, 27 of them in this file.
+    ///
+    /// The scan reads each call to its closing parenthesis, and takes a call to be a manager's by the argument every
+    /// one begins with.
+    @Test("Every download manager a unit test builds has settings of its own")
+    func everyManagerATestBuildsHasSettingsOfItsOwn() throws {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        let files = try #require(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
+        var built = 0
+        var without: [String] = []
+        for case let url as URL in files where url.pathExtension == "swift" {
+            let source = try String(contentsOf: url, encoding: .utf8)
+            for call in source.matches(of: #/\bDownloadManager\(\s*volumesDirectory:/#) {
+                var depth = 1
+                var end = source[call.range].firstIndex(of: "(").map(source.index(after:)) ?? call.range.upperBound
+                while depth > 0, end < source.endIndex {
+                    if source[end] == "(" { depth += 1 }
+                    if source[end] == ")" { depth -= 1 }
+                    end = source.index(after: end)
+                }
+                built += 1
+                guard !source[call.range.lowerBound..<end].contains("preferences:") else { continue }
+                let line = source[..<call.range.lowerBound].reduce(1) { $0 + ($1 == "\n" ? 1 : 0) }
+                without.append("\(url.lastPathComponent):\(line)")
+            }
+        }
+        #expect(built >= 55, "read only \(built) managers, where the tests built 61 on 2026-12-28: the scan is broken")
+        #expect(without.isEmpty, """
+            Built over the app's real settings, which every suite of a run shares: \(without.joined(separator: ", ")). \
+            Give each `preferences: makeTestUserDefaults()`.
+            """)
+    }
+
     // MARK: - Enqueue and Download
 
     @Test("Enqueuing a volume starts the download when enabled")
@@ -99,7 +139,8 @@ struct DownloadManagerTests {
                 volumesDirectory: dir,
                 concurrencyLimit: 4,
                 downloadTask: makeMockDownloadTask(),
-                onStateChanged: { _ in }
+                onStateChanged: { _ in },
+                preferences: makeTestUserDefaults()
             )
             await dm.resumeQueuedDownloads()
             await dm.enqueueDownload(volumeId: "frus1969-76v01", downloadUrl: "https://example.com/frus1969-76v01.xml")
@@ -131,7 +172,8 @@ struct DownloadManagerTests {
                     await counter.increment()
                     throw URLError(.cancelled)
                 },
-                onStateChanged: { _ in }
+                onStateChanged: { _ in },
+                preferences: makeTestUserDefaults()
             )
             await dm.resumeQueuedDownloads()
             await dm.enqueueDownload(volumeId: "frus1969-76v01", downloadUrl: "https://example.com/frus1969-76v01.xml")
@@ -147,7 +189,8 @@ struct DownloadManagerTests {
                 volumesDirectory: dir,
                 concurrencyLimit: 4,
                 downloadTask: makeMockDownloadTask(),
-                onStateChanged: { _ in }
+                onStateChanged: { _ in },
+                preferences: makeTestUserDefaults()
             )
             #expect(dm.isVolumeDownloaded("frus1969-76v01") == false)
             await dm.resumeQueuedDownloads()
@@ -172,7 +215,8 @@ struct DownloadManagerTests {
                 volumesDirectory: dir,
                 concurrencyLimit: 4,
                 downloadTask: makeMockDownloadTask(),
-                onStateChanged: { _ in }
+                onStateChanged: { _ in },
+                preferences: makeTestUserDefaults()
             )
             // Not calling resumeQueuedDownloads → isEnabled remains false.
             await dm.enqueueDownload(volumeId: "frus1969-76v01", downloadUrl: "https://example.com/frus1969-76v01.xml")
@@ -193,7 +237,8 @@ struct DownloadManagerTests {
                 volumesDirectory: dir,
                 concurrencyLimit: 4,
                 downloadTask: makeMockDownloadTask(delay: .milliseconds(20)),
-                onStateChanged: { _ in }
+                onStateChanged: { _ in },
+                preferences: makeTestUserDefaults()
             )
             await dm.enqueueDownload(volumeId: "frus1969-76v01", downloadUrl: "https://example.com/frus1969-76v01.xml")
             await dm.resumeQueuedDownloads()
@@ -239,7 +284,8 @@ struct DownloadManagerTests {
                 volumesDirectory: dir,
                 concurrencyLimit: limit,
                 downloadTask: mockTask,
-                onStateChanged: { _ in }
+                onStateChanged: { _ in },
+                preferences: makeTestUserDefaults()
             )
             await dm.resumeQueuedDownloads()
 
@@ -274,7 +320,8 @@ struct DownloadManagerTests {
                 volumesDirectory: dir,
                 concurrencyLimit: 4,
                 downloadTask: makeMockDownloadTask(),
-                onStateChanged: { _ in }
+                onStateChanged: { _ in },
+                preferences: makeTestUserDefaults()
             )
             // Offline — stays pending.
             await dm.enqueueDownload(volumeId: "frus1969-76v01", downloadUrl: "https://example.com/frus1969-76v01.xml")
@@ -298,7 +345,8 @@ struct DownloadManagerTests {
                 volumesDirectory: dir,
                 concurrencyLimit: 4,
                 downloadTask: makeMockDownloadTask(),
-                onStateChanged: { _ in }
+                onStateChanged: { _ in },
+                preferences: makeTestUserDefaults()
             )
             #expect(dm.isVolumeDownloaded("frus1969-76v01") == true)
             try await dm.deleteVolume(volumeId: "frus1969-76v01")
@@ -306,34 +354,37 @@ struct DownloadManagerTests {
         }
     }
 
+    /// The volume's id is this test's own (L181): every manager posts to one notification center, so the observer hears
+    /// the deletions of whatever runs beside it. `post` calls the observer before it returns, so nothing is waited for
+    /// once `deleteVolume` is back. Until then the test read the last deletion anyone had posted, 20 ms after its own.
     @Test("deleteVolume posts frusVolumeDeleted notification")
     func deleteVolumePostsNotification() async throws {
+        let volumeId = "frus-deleted-with-a-notice"
         try await withTempDirectory { dir in
-            let dest = dir.appendingPathComponent("frus1969-76v01.xml")
+            let dest = dir.appendingPathComponent("\(volumeId).xml")
             try "<volumes/>".write(to: dest, atomically: true, encoding: .utf8)
 
             let dm = DownloadManager(
                 volumesDirectory: dir,
                 concurrencyLimit: 4,
                 downloadTask: makeMockDownloadTask(),
-                onStateChanged: { _ in }
+                onStateChanged: { _ in },
+                preferences: makeTestUserDefaults()
             )
 
-            actor ReceivedVolumeId { var value: String?; func set(_ v: String) { value = v } }
-            let received = ReceivedVolumeId()
+            let announced = OSAllocatedUnfairLock<[String]>(initialState: [])
             let token = NotificationCenter.default.addObserver(
                 forName: .frusVolumeDeleted, object: nil, queue: nil
             ) { note in
-                if let id = note.userInfo?["volumeId"] as? String {
-                    Task { await received.set(id) }
-                }
+                if let id = note.userInfo?["volumeId"] as? String { announced.withLock { $0.append(id) } }
             }
             defer { NotificationCenter.default.removeObserver(token) }
 
-            try await dm.deleteVolume(volumeId: "frus1969-76v01")
-            // Allow the Task inside the notification handler to complete.
-            try await Task.sleep(for: .milliseconds(20))
-            #expect(await received.value == "frus1969-76v01", "frusVolumeDeleted notification must carry the deleted volumeId")
+            try await dm.deleteVolume(volumeId: volumeId)
+            let heard = announced.withLock { $0 }
+            #expect(heard.contains(volumeId), """
+                frusVolumeDeleted notification must carry the deleted volumeId; the deletions heard were \(heard)
+                """)
         }
     }
 
@@ -344,7 +395,8 @@ struct DownloadManagerTests {
                 volumesDirectory: dir,
                 concurrencyLimit: 4,
                 downloadTask: makeMockDownloadTask(),
-                onStateChanged: { _ in }
+                onStateChanged: { _ in },
+                preferences: makeTestUserDefaults()
             )
             // Should not throw.
             try await dm.deleteVolume(volumeId: "frus-does-not-exist")
@@ -365,7 +417,8 @@ struct DownloadManagerTests {
                 volumesDirectory: dir,
                 concurrencyLimit: 4,
                 downloadTask: makeMockDownloadTask(),
-                onStateChanged: { _ in }
+                onStateChanged: { _ in },
+                preferences: makeTestUserDefaults()
             )
             let report = try await dm.storageReport()
             #expect(report.perVolume.count == 2)
@@ -382,7 +435,8 @@ struct DownloadManagerTests {
                 volumesDirectory: dir,
                 concurrencyLimit: 4,
                 downloadTask: makeMockDownloadTask(),
-                onStateChanged: { _ in }
+                onStateChanged: { _ in },
+                preferences: makeTestUserDefaults()
             )
             let report = try await dm.storageReport()
             #expect(report.perVolume.isEmpty)
@@ -399,7 +453,8 @@ struct DownloadManagerTests {
                 volumesDirectory: dir,
                 concurrencyLimit: 4,
                 downloadTask: makeMockDownloadTask(delay: .milliseconds(10)),
-                onStateChanged: { _ in }
+                onStateChanged: { _ in },
+                preferences: makeTestUserDefaults()
             )
             await dm.resumeQueuedDownloads()
             await dm.enqueueDownload(volumeId: "frus1969-76v01", downloadUrl: "https://example.com/frus1969-76v01.xml")
@@ -429,7 +484,8 @@ struct DownloadManagerTests {
                 downloadTask: makeMockDownloadTask(delay: .milliseconds(10)),
                 onStateChanged: { @MainActor state in
                     Task { await log.record(state) }
-                }
+                },
+                preferences: makeTestUserDefaults()
             )
             await dm.resumeQueuedDownloads()
             await dm.enqueueDownload(volumeId: "frus1969-76v01", downloadUrl: "https://example.com/frus1969-76v01.xml")
@@ -451,15 +507,13 @@ struct DownloadManagerTests {
     @Test("Downloads allow cellular access by default")
     func cellularAllowedByDefault() async throws {
         try await withTempDirectory { dir in
-            UserDefaults.standard.removeObject(forKey: SettingsKeys.allowCellularDownloads)
-            defer { UserDefaults.standard.removeObject(forKey: SettingsKeys.allowCellularDownloads) }
-
             let capture = RequestCapture()
             let dm = DownloadManager(
                 volumesDirectory: dir,
                 concurrencyLimit: 4,
                 downloadTask: makeCapturingDownloadTask(capture: capture),
-                onStateChanged: { _ in }
+                onStateChanged: { _ in },
+                preferences: makeTestUserDefaults()
             )
             await dm.resumeQueuedDownloads()
             await dm.enqueueDownload(volumeId: "frus1969-76v01", downloadUrl: "https://example.com/frus1969-76v01.xml")
@@ -478,15 +532,16 @@ struct DownloadManagerTests {
     @Test("Disabling cellular downloads is applied per-request")
     func cellularDownloadsCanBeDisabled() async throws {
         try await withTempDirectory { dir in
-            UserDefaults.standard.set(false, forKey: SettingsKeys.allowCellularDownloads)
-            defer { UserDefaults.standard.removeObject(forKey: SettingsKeys.allowCellularDownloads) }
+            let preferences = makeTestUserDefaults()
+            preferences.set(false, forKey: SettingsKeys.allowCellularDownloads)
 
             let capture = RequestCapture()
             let dm = DownloadManager(
                 volumesDirectory: dir,
                 concurrencyLimit: 4,
                 downloadTask: makeCapturingDownloadTask(capture: capture),
-                onStateChanged: { _ in }
+                onStateChanged: { _ in },
+                preferences: preferences
             )
             await dm.resumeQueuedDownloads()
             await dm.enqueueDownload(volumeId: "frus1969-76v01", downloadUrl: "https://example.com/frus1969-76v01.xml")
@@ -539,7 +594,8 @@ struct DownloadManagerTests {
                 volumesDirectory: dir,
                 concurrencyLimit: 4,
                 downloadTask: makeMockDownloadTask(),
-                onStateChanged: { _ in }
+                onStateChanged: { _ in },
+                preferences: makeTestUserDefaults()
             )
             #expect(await dm.blobSHA(for: "frus-does-not-exist") == nil)
             #expect(await dm.localVolumeInfo(for: "frus-does-not-exist") == nil)
@@ -585,7 +641,8 @@ struct DownloadManagerTests {
                 volumesDirectory: dir,
                 concurrencyLimit: 4,
                 downloadTask: makeMockDownloadTask(content: "<new/>"),
-                onStateChanged: { _ in }
+                onStateChanged: { _ in },
+                preferences: makeTestUserDefaults()
             )
             await dm.resumeQueuedDownloads()
             await dm.enqueueDownload(volumeId: volumeId, downloadUrl: "https://example.com/\(volumeId).xml", force: true)
@@ -612,7 +669,8 @@ struct DownloadManagerTests {
                 volumesDirectory: dir,
                 concurrencyLimit: 4,
                 downloadTask: makeMockDownloadTask(content: "<new/>"),
-                onStateChanged: { _ in }
+                onStateChanged: { _ in },
+                preferences: makeTestUserDefaults()
             )
             await dm.resumeQueuedDownloads()
             await dm.enqueueDownload(volumeId: volumeId, downloadUrl: "https://example.com/\(volumeId).xml")
@@ -671,7 +729,8 @@ struct DownloadManagerTests {
         try write(300, "SemanticVectors/frus1900.vec")
         try write(5_000, "SemanticModel/embeddinggemma-2.gguf")
         let dm = DownloadManager(volumesDirectory: dir.appendingPathComponent("Volumes", isDirectory: true),
-                                 concurrencyLimit: 1, downloadTask: makeMockDownloadTask(), onStateChanged: { _ in })
+                                 concurrencyLimit: 1, downloadTask: makeMockDownloadTask(), onStateChanged: { _ in },
+                                 preferences: makeTestUserDefaults())
         let report = try await dm.storageReport(indexDirectory: dir)
         #expect(report.totalIndexBytes == 1_100)
         #expect(report.totalModelBytes == 5_000)
@@ -698,7 +757,8 @@ struct DownloadManagerTests {
                 concurrencyLimit: 1,
                 downloadTask: makeMockDownloadTask(),
                 onStateChanged: { _ in },
-                onVolumeDeleted: { id in await seen.add(id) }
+                onVolumeDeleted: { id in await seen.add(id) },
+                preferences: makeTestUserDefaults()
             )
             #expect(dm.isVolumeDownloaded("frus1969-76v01") == false)
             try await dm.deleteVolume(volumeId: "frus1969-76v01")
@@ -822,7 +882,7 @@ enum FigureTestImages {
             concurrencyLimit: 1,
             downloadTask: makeMockDownloadTask(content: volumeXML),
             onStateChanged: { _ in },
-            figureTransfer: transfer(png: png, asked: asked))
+            figureTransfer: transfer(png: png, asked: asked), preferences: makeTestUserDefaults())
     }
 
     /// Writes `volumeXML` as `volumeId`'s file in `library`'s directory.
@@ -1088,7 +1148,8 @@ struct FigureImageDownloadTests {
                 volumesDirectory: library.volumesDirectory,
                 downloadTask: makeMockDownloadTask(),
                 onStateChanged: { _ in },
-                figureTransfer: FigureTestImages.heldTransfer(png: png, asked: asked, gate: gate))
+                figureTransfer: FigureTestImages.heldTransfer(png: png, asked: asked, gate: gate),
+                preferences: makeTestUserDefaults())
             try FigureTestImages.seedVolume("frus1946v01", in: library)
             let fetch = Task { await dm.fetchFigureImages(for: "frus1946v01") }
             // The first image is in flight, and held there, when the volume is removed.
@@ -1115,7 +1176,8 @@ struct FigureImageDownloadTests {
                 concurrencyLimit: 1,
                 downloadTask: makeMockDownloadTask(content: FigureTestImages.updatedVolumeXML),
                 onStateChanged: { _ in },
-                figureTransfer: FigureTestImages.heldTransfer(png: png, asked: asked, gate: gate))
+                figureTransfer: FigureTestImages.heldTransfer(png: png, asked: asked, gate: gate),
+                preferences: makeTestUserDefaults())
             try FigureTestImages.seedVolume("frus1946v01", in: library)
             let first = Task { await dm.fetchFigureImages(for: "frus1946v01") }
             #expect(await FigureTestImages.eventually { await asked.values == ["figure_1162.png"] })
@@ -1233,7 +1295,8 @@ struct FigureImageDownloadTests {
                     case "figure_1163.png": return (png, response(500))
                     default: return (png, response(200))
                     }
-                })
+                },
+                preferences: makeTestUserDefaults())
             try FigureTestImages.seedVolume("frus1946v01", in: library)
 
             var expected = FigureFetchOutcome()
@@ -1291,7 +1354,7 @@ struct FigureImageDownloadTests {
         try await FigureTestImages.withLibrary { library in
             let dm = DownloadManager(volumesDirectory: library.volumesDirectory,
                                      downloadTask: makeMockDownloadTask(content: FigureTestImages.volumeXML),
-                                     onStateChanged: { _ in })
+                                     onStateChanged: { _ in }, preferences: makeTestUserDefaults())
             try FigureTestImages.seedVolume("frus1946v01", in: library)
             #expect(await dm.fetchFigureImages(for: "frus1946v01") == FigureFetchOutcome())
             #expect(await dm.fetchFigureImage(volumeId: "frus1946v01", fileName: "figure_1162.png") == false)
@@ -1431,7 +1494,8 @@ struct FigureImageDownloadTests {
                 await asked.add("\(volumeId)/\(url.lastPathComponent)")
                 guard serves(volumeId) else { throw URLError(.notConnectedToInternet) }
                 return (png, HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil)!)
-            })
+            },
+            preferences: makeTestUserDefaults())
     }
 
     /// The completion record on disk: which volumes are recorded as needing no further fetch.

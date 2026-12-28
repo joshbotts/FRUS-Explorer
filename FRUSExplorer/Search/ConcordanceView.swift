@@ -34,6 +34,9 @@ import SwiftUI
 ///          (which stopped the app), and its header draws *Align by* and the segments at their own size
 ///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///          verb or pronoun a count governs agrees with it (the owner's answer 668)
+///   1.4 — 2026-12-28 (row L185, the owner's answer 945): it has a line for every place the search found, so an empty page
+///          and a document with no line say what's left of the reason: the words are in the reader's own notes or summaries
+///          alone, or the search has none
 struct ConcordanceView: View {
 
     /// Which set the search is showing, so the occurrence count can name its own denominator.
@@ -41,6 +44,9 @@ struct ConcordanceView: View {
 
     /// The lines to show, already built for the page on screen.
     let result: ConcordanceResult
+    /// Whether the search has words, and not filters alone, as a person's *Find all mentions* has. It has nothing to line up
+    /// without any.
+    let searchHasWords: Bool
     /// The active ordering.
     @Binding var sort: KWICSort
     /// Opens a document when a line is chosen.
@@ -62,12 +68,15 @@ struct ConcordanceView: View {
         VStack(spacing: 0) {
             header
             Divider()
-            if result.lines.isEmpty {
+            if !result.lines.isEmpty {
+                lines
+            } else if result.documentsWithoutLines > 0 || !searchHasWords {
                 emptyState
             } else {
-                lines
+                // Nothing is built yet, so there's nothing to say of it.
+                Color.clear
             }
-            if result.omittedCount > 0 || result.documentsWithoutLines > 0 { caveats }
+            if result.omittedCount > 0 || hasDocumentsWithoutLines { caveats }
         }
         .background {
             GeometryReader { proxy in
@@ -270,15 +279,35 @@ struct ConcordanceView: View {
         text.isEmpty ? " " : text
     }
 
+    /// A page with no line: a search with no words, or documents that only the reader's own notes or summaries brought.
     private var emptyState: some View {
         ContentUnavailableView(
-            String(localized: "search.kwic.empty.title", defaultValue: "No Aligned Occurrences"),
+            String(localized: "search.kwic.empty.title.v2", defaultValue: "No Lines"),
             systemImage: "text.alignleft",
-            description: Text(String(
-                localized: "search.kwic.empty.detail",
-                defaultValue: "These results matched, but none of their text could be aligned on your search term. Phrase, wildcard and proximity searches match in ways a concordance cannot center on a single word."
-            ))
+            description: Text(Self.emptyDetail(searchHasWords: searchHasWords))
         )
+    }
+
+    /// Why a page of results has no line. Not private, so that a test can read the sentences.
+    static func emptyDetail(searchHasWords: Bool) -> String {
+        searchHasWords
+            ? String(localized: "search.kwic.empty.ownWords",
+                     defaultValue: "Your words aren’t in the text of these documents. They’re only in your own notes or summaries, which the Concordance doesn’t read.")
+            : String(localized: "search.kwic.empty.noWords",
+                     defaultValue: "This search has filters and no words, so there’s nothing to line up. Add a word or a phrase to see each place it’s used.")
+    }
+
+    /// Whether some of the page's documents have no line beside others that have, which the empty page says of all of them.
+    private var hasDocumentsWithoutLines: Bool { result.documentsWithoutLines > 0 && !result.lines.isEmpty }
+
+    /// That `count` of the page's documents have no line, and why. Not private, so that a test can read it.
+    static func withoutLines(_ count: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        CountCopy.phrase(count,
+                         one: String(localized: "search.kwic.withoutLines.one",
+                                     defaultValue: "On this page, %@ document has no line, because your words are only in your own note or summary."),
+                         many: String(localized: "search.kwic.withoutLines.many",
+                                      defaultValue: "On this page, %@ documents have no line, because your words are only in your own notes or summaries."),
+                         locale: locale)
     }
 
     /// What the concordance could not show. Stated rather than left to be inferred from a short list.
@@ -296,13 +325,7 @@ struct ConcordanceView: View {
                                                               many: String(localized: "search.kwic.omitted.lines.many",
                                                                            defaultValue: "%@ lines"))]))
             }
-            if result.documentsWithoutLines > 0 {
-                Text(CountCopy.phrase(result.documentsWithoutLines,
-                                      one: String(localized: "search.kwic.unaligned.one",
-                                                  defaultValue: "%@ matching document contributed no line — its match isn’t a whole word this view can center on."),
-                                      many: String(localized: "search.kwic.unaligned.many",
-                                                   defaultValue: "%@ matching documents contributed no line — their match isn’t a whole word this view can center on.")))
-            }
+            if hasDocumentsWithoutLines { Text(Self.withoutLines(result.documentsWithoutLines)) }
         }
         .font(.caption2)
         .foregroundStyle(.secondary)

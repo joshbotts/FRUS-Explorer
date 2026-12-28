@@ -148,6 +148,10 @@ enum PersonAnalyticsMode: String, CaseIterable, Codable, Hashable {
 ///   1.13 — 2026-12-23 (row L176, the owner's answer 866): while volumes are being indexed or their people grouped, a
 ///          ranking of an index that lists no one says so (`StillGatheringPeople`), where it read "No People in These
 ///          Years"; and an axis of shares writes its numbers in full
+///   1.14 — 2026-12-28 (row L183, #2350): both fields for a person's name find them by any name the volumes print, with or
+///          without its accents, as Search's Person filter does, and say which it was. They looked at people's main names
+///          alone. A slow answer to an earlier letter no longer takes the place of a later one's. And on an iPhone the
+///          comparison's field comes to the top once it lists people, whom the keyboard covered
 struct PersonAnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -237,7 +241,8 @@ struct PersonAnalyticsView: View {
     /// `maxComparisonPeople`.
     @State private var selectedPeople: [PersonMentionRanking] = []
     @State private var searchText: String = ""
-    @State private var searchResults: [PersonMentionRanking] = []
+    /// Whom the typed name finds, for the comparison's field and the network's, the best match first (#2350).
+    @State private var searchResults: [PersonNameMatch] = []
 
     /// The dated documents that name each selected person (rollup → year → count): what the chart
     /// draws, and the normalized numerator.
@@ -685,6 +690,7 @@ struct PersonAnalyticsView: View {
             }
             .padding(.vertical, 8)
         }
+        .modifier(PersonFieldAboveItsPeople(isListing: !searchResults.isEmpty))
     }
 
     /// Chart/table display toggle for the ranking — moved out of the shared toolbar into this
@@ -1170,7 +1176,7 @@ struct PersonAnalyticsView: View {
                     text: $searchText
                 )
                 .textFieldStyle(.roundedBorder)
-                .onChange(of: searchText) { _, _ in Task { await runPersonSearch() } }
+                .task(id: personSearchKey) { await runPersonSearch() }
             }
             .padding(.horizontal)
 
@@ -1178,20 +1184,14 @@ struct PersonAnalyticsView: View {
                 VStack(spacing: 0) {
                     ForEach(searchResults.prefix(6)) { result in
                         Button {
-                            networkFocus.pick(result, storesGeneration: appState.readOnlyStoresGeneration)
+                            networkFocus.pick(result.ranking, storesGeneration: appState.readOnlyStoresGeneration)
                             searchText = ""
                             searchResults = []
                         } label: {
-                            HStack {
-                                Text(result.canonicalName).font(.body)
-                                Spacer()
-                                Text(result.mentionCount, format: .number)
-                                    .font(.caption.monospacedDigit())
-                                    .foregroundStyle(.secondary)
-                            }
-                            .contentShape(Rectangle())
-                            .padding(.vertical, 5)
-                            .padding(.horizontal)
+                            foundPerson(result)
+                                .contentShape(Rectangle())
+                                .padding(.vertical, 5)
+                                .padding(.horizontal)
                         }
                         .buttonStyle(.plain)
                         Divider()
@@ -1201,6 +1201,25 @@ struct PersonAnalyticsView: View {
             }
         }
         .padding(.vertical, 8)
+    }
+
+    /// One person the typed name finds, in either field's list: their name, the spelling that matched where theirs hasn't the
+    /// words, and how many documents name them.
+    private func foundPerson(_ match: PersonNameMatch) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(match.person.entry.name).font(.body)
+                if let spelling = match.printedSpelling {
+                    Text(PrintedSpelling.line(spelling))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            Text(match.person.mentionCount, format: .number)
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+        }
     }
 
     private var searchToAddField: some View {
@@ -1213,9 +1232,12 @@ struct PersonAnalyticsView: View {
                 )
                 .textFieldStyle(.roundedBorder)
                 .disabled(atComparisonCap)
-                .onChange(of: searchText) { _, _ in Task { await runPersonSearch() } }
+                .task(id: personSearchKey) { await runPersonSearch() }
             }
             .padding(.horizontal)
+            #if os(iOS)
+            .id(PersonFieldAboveItsPeople.fieldID)
+            #endif
 
             if atComparisonCap {
                 Text(CountCopy.phrase(Self.maxComparisonPeople,
@@ -1230,26 +1252,20 @@ struct PersonAnalyticsView: View {
                 VStack(spacing: 0) {
                     ForEach(searchResults.prefix(6)) { result in
                         Button {
-                            addToComparison(result)
+                            addToComparison(result.ranking)
                             searchText = ""
                             searchResults = []
                         } label: {
-                            HStack {
-                                Text(result.canonicalName).font(.body)
-                                Spacer()
-                                Text(result.mentionCount, format: .number)
-                                    .font(.caption.monospacedDigit())
-                                    .foregroundStyle(.secondary)
-                            }
-                            .padding(.horizontal)
-                            // Win 5: full-width, ≥44pt row so a tap anywhere across it (including the
-                            // gap before the count) adds the person. contentShape must be OUTERMOST so
-                            // the whole padded/44pt area is hittable, not just the text glyphs.
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .contentShape(Rectangle())
+                            foundPerson(result)
+                                .padding(.horizontal)
+                                // Win 5: full-width, ≥44pt row so a tap anywhere across it (including the
+                                // gap before the count) adds the person. contentShape must be OUTERMOST so
+                                // the whole padded/44pt area is hittable, not just the text glyphs.
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .disabled(isSelected(result))
+                        .disabled(isSelected(result.ranking))
                         Divider()
                     }
                 }
@@ -1504,11 +1520,20 @@ struct PersonAnalyticsView: View {
         isLoadingRanking = false
     }
 
+    /// What the lookup of a typed name goes by: the text, and the grouping whose numbers its people have, since a name left in
+    /// the field is looked up again when the index groups its people afresh.
+    private var personSearchKey: [String] { [searchText, String(appState.personRollupGeneration)] }
+
+    /// Looks up the typed name once the reader pauses. Each letter cancels the lookup of the one before it, so a slow answer
+    /// to an earlier letter never takes the place of a later one's, nor fills the list once the field is empty.
     private func runPersonSearch() async {
-        guard let store = appState.personMentionStore else { return }
-        let q = searchText.trimmingCharacters(in: .whitespaces)
-        guard !q.isEmpty else { searchResults = []; return }
-        searchResults = (try? await store.rollupsMatchingName(q, limit: 20)) ?? []
+        let name = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return searchResults = [] }
+        try? await Task.sleep(for: .milliseconds(150))
+        guard !Task.isCancelled, let store = appState.personMentionStore else { return }
+        let found = (try? await store.peopleMatchingName(name))?.people ?? []
+        guard !Task.isCancelled else { return }
+        searchResults = found
     }
 
     private func loadTrajectories() async {
@@ -1550,5 +1575,15 @@ struct PersonAnalyticsView: View {
         guard token == relationshipFetchToken else { return }
         relationshipTimeline = timeline
         isLoadingRelationship = false
+    }
+}
+
+// MARK: - PersonNameMatch
+
+private extension PersonNameMatch {
+    /// The person as the charts and the network hold them. The index numbers everyone it finds by name.
+    var ranking: PersonMentionRanking {
+        PersonMentionRanking(rollupId: person.rollupId ?? PersonFilterBinding.personNotOnDevice,
+                             canonicalName: person.entry.name, mentionCount: person.mentionCount)
     }
 }

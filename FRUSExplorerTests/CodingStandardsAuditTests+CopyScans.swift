@@ -3718,7 +3718,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 428
+    static let coverageBaselineCeiling = 427
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -4043,7 +4043,6 @@ extension CodingStandardsAuditTests {
         #"search.sort.relevance.help"#,
         #"search.subject.facet.row.hint"#,
         #"search.token.add.help"#,
-        #"search.token.atRest.none"#,
         #"search.token.editor.advanced.help"#,
         #"search.token.editor.elsewhere.help"#,
         #"search.token.editor.facets.help"#,

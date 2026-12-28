@@ -65,9 +65,9 @@ public enum DocumentTypeFilter: String, Codable, Sendable, Equatable {
 /// lets a live filter, a saved scope signature, or an open dashboard re-find the same *person*
 /// after a renumber instead of holding an integer that now names someone else.
 ///
-/// The member is the rollup's representative (`PersonMentionStore.representativeMember`), so the
-/// anchor stays meaningful for a merged cluster: merging two identities keeps both members, and
-/// either one re-resolves to the surviving rollup.
+/// The member is the person's main entry (``PersonNameMatch/anchor``). A search saved before #2429 keeps the first in order of
+/// volume, and one opened from a document whose volume's people weren't gathered yet keeps that volume's. Each stays meaningful
+/// for a merged cluster: merging two identities keeps both members, and either one re-resolves to the surviving rollup.
 public struct PersonRollupAnchor: Sendable, Equatable, Hashable, Codable {
 
     /// The volume the anchoring person entry lives in.

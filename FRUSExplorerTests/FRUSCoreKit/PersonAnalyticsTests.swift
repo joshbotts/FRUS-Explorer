@@ -31,8 +31,8 @@ import CoreGraphics
 // MARK: - PersonAnalyticsQueryTests
 
 /// Query-layer tests for the CA-5 person-analytics read path in `PersonMentionStore`:
-/// `topPeopleByMentions`, `rollupsMatchingName`,
-/// `datedDocumentTotalsByYear`, and `mentioningDocumentTrajectories`.
+/// `topPeopleByMentions`, `datedDocumentTotalsByYear`, and `mentioningDocumentTrajectories`.
+/// Its fields for a name ask `peopleMatchingName`, which `PersonFilterIndexTests` covers.
 ///
 /// Each test builds a fresh SQLite database (schema seeded via `IndexingPipeline`) and
 /// inserts `person_mentions`, `person_rollup(_member)`, and `document_dates` fixtures
@@ -259,23 +259,6 @@ struct PersonAnalyticsQueryTests {
         let limited = try await store.topPeopleByMentions(inYearRange: 1969...1971, limit: 1)
         #expect(limited.count == 1)
         #expect(limited.first?.rollupId == 1)  // the most-mentioned
-    }
-
-    @Test("rollupsMatchingName searches canonical names, ordered by mention count")
-    func rollupSearchByName() async throws {
-        let (dir, dbURL, store) = try makeFixture()
-        defer { try? FileManager.default.removeItem(at: dir) }
-        seedStandard(dbURL)
-
-        let hits = try await store.rollupsMatchingName("i")  // matches Kissinger + Nixon
-        #expect(hits.count == 2)
-        // Ordered by mention_count DESC: Kissinger (5) before Nixon (2).
-        #expect(hits.first?.canonicalName == "Kissinger, Henry A.")
-
-        let one = try await store.rollupsMatchingName("Nixon")
-        #expect(one.map(\.canonicalName) == ["Nixon, Richard M."])
-
-        #expect(try await store.rollupsMatchingName("   ").isEmpty)
     }
 
     @Test("datedDocumentTotalsByYear counts only dated documents")
@@ -943,8 +926,8 @@ struct PersonNetworkFocusTests {
                 "networkFocusBar reads networkFocus.focusName \(Self.count("networkFocus.focusName", in: bar)) times, not once")
         #expect(Self.count("networkFocus.pick(", in: bar) == 1,
                 "networkFocusBar's search result calls networkFocus.pick( \(Self.count("networkFocus.pick(", in: bar)) times, not once")
-        #expect(Self.count("canonicalName", in: bar) == 1,
-                "networkFocusBar reads canonicalName \(Self.count("canonicalName", in: bar)) times; only a search result's row may")
+        #expect(Self.count("canonicalName", in: bar) == 0,
+                "networkFocusBar reads canonicalName \(Self.count("canonicalName", in: bar)) times; a search result's row is foundPerson(_:)'s")
 
         // The graph: the host's own view model, and a new view whenever it is replaced.
         let content = try Self.declaration("private var networkContent: some View {", in: hostType)

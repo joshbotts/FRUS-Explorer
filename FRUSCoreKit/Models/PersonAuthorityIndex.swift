@@ -29,6 +29,7 @@ import Foundation
 ///   1.3 — FRUSCoreKit, part 2: moved into the kit; `loadBundled(bundle:)` and
 ///         `PersonAuthorityIndexStore` stay in the app, in `PersonAuthorityIndexStore.swift`
 ///   1.4 — #1767: `apart`, the anchors that belong to no reconciled person (`standsApart(volumeId:ref:)`)
+///   1.5 — L183: `apart` holds the entries that the registry itself gives to someone else, too
 public struct PersonAuthorityIndex: Codable, Sendable {
 
     /// Index schema version.
@@ -42,9 +43,10 @@ public struct PersonAuthorityIndex: Codable, Sendable {
     /// `"canonicalId" → entry` for every canonical person referenced by the crosswalk.
     public let authority: [String: AuthorityEntry]
     /// `volumeId → [ref]`: the anchors that belong to no reconciled person (#1767). Each is an anchor
-    /// the generator's corrections hold apart from the person an overlay entry wrongly gave it to,
-    /// and that no registry record could be shown to be. The rollup never joins one to a covered
-    /// person (`PersonClusterInput.standsApart`). Empty for a file generated before the key.
+    /// the generator's corrections hold apart from the person an overlay entry, or since L183 the
+    /// registry, wrongly gave it to, and that no registry record could be shown to be. The rollup
+    /// never joins one to a covered person (`PersonClusterInput.standsApart`). Empty for a file
+    /// generated before the key.
     public let apart: [String: [String]]
 
     /// A canonical person: preferred name, life years, and reconciled external identifiers.

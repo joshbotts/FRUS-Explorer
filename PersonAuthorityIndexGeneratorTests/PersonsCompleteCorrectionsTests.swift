@@ -723,6 +723,140 @@ struct PersonsCompleteCorrectionsTests {
 
     // MARK: - The file
 
+    // MARK: - An anchor the registry gives to someone else (L183)
+
+    /// Three registry records as `HistoryAtState/people` has them, cut down, in a directory of their own:
+    /// the Secretary of Defense with both Wilsons of 1952–1954 vol. II Part 1, King Hussein with his own
+    /// entry in 1977–1980 vol. VIII and his brother's, and that brother with 1964–1968 vol. XX's.
+    private func withMergedRegistry(_ body: (URL) throws -> Void) throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("paig-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        for (id, name, anchors) in [
+            ("114659", "Wilson, Charles Erwin", ["frus1952-54v02p1/persons#p_WILSONCE1", "frus1952-54v02p1/persons#p_WILSONCE2"]),
+            ("106325", "Hussein bin Talal", ["frus1977-80v08/persons#p_TH_1", "frus1977-80v08/persons#p_HT_1"]),
+            ("105656", "Hassan bin Talal", ["frus1964-68v20/persons#p_Hassan1"]),
+        ] {
+            let urls = anchors.map { "<source-url>https://history.state.gov/historicaldocuments/\($0)</source-url>" }.joined()
+            try "<person><id>\(id)</id><names><preferred><name>\(name)</name></preferred><originals><original>\(urls)</original></originals></names></person>"
+                .write(to: dir.appendingPathComponent("\(id).xml"), atomically: true, encoding: .utf8)
+        }
+        try body(dir)
+    }
+
+    /// `FRUS-29860` and `FRUS-12849`, cut down: the overlay repeats both of the registry's merges.
+    private func mergedEntries() -> [PersonsCompleteOverlay.Entry] {
+        [("FRUS-29860", "114659", ["frus1952-54v02p1/persons#p_WILSONCE1", "frus1952-54v02p1/persons#p_WILSONCE2"]),
+         ("FRUS-12849", "106325", ["frus1977-80v08/persons#p_TH_1", "frus1977-80v08/persons#p_HT_1"])].map { entry, id, anchors in
+            PersonsCompleteOverlay.parseEntry("<person xml:id=\"\(entry)\"><idno type=\"people-id\">\(id)</idno>"
+                + anchors.map { "<idno type=\"frus-ref\">\($0)</idno>" }.joined() + "</person>")
+        }
+    }
+
+    private let charlesEdward = PersonsCompleteCorrections.Separated(
+        peopleId: "114659", registryName: "Wilson, Charles Erwin", otherPerson: "Charles Edward Wilson",
+        anchors: ["frus1952-54v02p1/persons#p_WILSONCE1"], reason: "L183")
+    private let hassan = PersonsCompleteCorrections.Separated(
+        peopleId: "106325", registryName: "Hussein bin Talal", otherPerson: "Hassan bin Talal",
+        anchors: ["frus1977-80v08/persons#p_TH_1"], joins: .init(peopleId: "105656", registryName: "Hassan bin Talal"),
+        reason: "L183")
+
+    private func build(_ separated: [PersonsCompleteCorrections.Separated], in dir: URL,
+                       keepVolume: ((String) -> Bool)? = nil) throws -> (index: PersonAuthorityIndex, stats: BuildStats) {
+        try PersonAuthorityIndexBuilder.build(
+            dataDirectory: dir, version: 2, generated: "test", source: "test", keepVolume: keepVolume,
+            overlay: .init(entries: mergedEntries(), flaggedPeopleIds: [], separated: separated))
+    }
+
+    @Test("An anchor separated from its registry record leaves it for good, and joins its own person's or stands apart")
+    func separatedAnchorsLeaveTheirRecord() throws {
+        try withMergedRegistry { dir in
+            // Both sources merge the two men, so nothing before L183 could part them.
+            let merged = try build([], in: dir).index
+            #expect(merged.crosswalk["frus1952-54v02p1"] == ["p_WILSONCE1": 114659, "p_WILSONCE2": 114659])
+            #expect(merged.crosswalk["frus1977-80v08"] == ["p_TH_1": 106325, "p_HT_1": 106325] && merged.apart == nil)
+
+            let (index, stats) = try build([charlesEdward, hassan], in: dir)
+            #expect(index.crosswalk["frus1952-54v02p1"] == ["p_WILSONCE2": 114659], "the overlay's entry does not give it back")
+            #expect(index.apart == ["frus1952-54v02p1": ["p_WILSONCE1"]], "Charles Edward Wilson has no record")
+            #expect(index.crosswalk["frus1977-80v08"] == ["p_TH_1": 105656, "p_HT_1": 106325], "the Prince's record, and the King's")
+            #expect(index.authority == merged.authority, "the records themselves do not change")
+            #expect(stats.registryAnchorsSeparated == 2 && stats.separatedAnchorsJoined == 1 && stats.overlayAnchorsJoined == 0)
+            #expect(stats.crosswalkConflicts.isEmpty, "a settled anchor is no disagreement to read")
+
+            // A volume the run does not keep: its anchor is not looked for, and nothing is listed.
+            let kept = try build([charlesEdward, hassan], in: dir, keepVolume: { $0 != "frus1952-54v02p1" })
+            #expect(kept.index.apart == nil && kept.stats.registryAnchorsSeparated == 1)
+        }
+    }
+
+    @Test("Separated anchors that no longer fit the registry are refused, not left to do nothing")
+    func staleSeparationsAreRefused() throws {
+        func edited(_ entry: PersonsCompleteCorrections.Separated, name: String? = nil, anchor: String? = nil,
+                    joins: PersonsCompleteCorrections.HeldApart.Joins? = nil) -> PersonsCompleteCorrections.Separated {
+            .init(peopleId: entry.peopleId, registryName: name ?? entry.registryName, otherPerson: entry.otherPerson,
+                  anchors: anchor.map { [$0] } ?? entry.anchors, joins: joins ?? entry.joins, reason: entry.reason)
+        }
+        try withMergedRegistry { dir in
+            #expect(throws: PersonsCompleteCorrections.Problem.separatedNameDiffers(
+                peopleId: "114659", expected: "Wilson, Charles Edward", found: "Wilson, Charles Erwin")) {
+                try build([edited(charlesEdward, name: "Wilson, Charles Edward")], in: dir)
+            }
+            #expect(throws: PersonsCompleteCorrections.Problem.separatedJoinNameDiffers(
+                peopleId: "106325", joins: "105657", expected: "Hassan bin Talal", found: nil)) {
+                try build([edited(hassan, joins: .init(peopleId: "105657", registryName: "Hassan bin Talal"))], in: dir)
+            }
+            // The registry gives the anchor to no one, or to the right person at last.
+            #expect(throws: PersonsCompleteCorrections.Problem.separatedNotTheRegistrys(
+                anchor: "frus1952-54v02p2/persons#p_WILSONCE1", peopleId: "114659", registry: nil)) {
+                try build([edited(charlesEdward, anchor: "frus1952-54v02p2/persons#p_WILSONCE1")], in: dir)
+            }
+            #expect(throws: PersonsCompleteCorrections.Problem.separatedNotTheRegistrys(
+                anchor: "frus1964-68v20/persons#p_Hassan1", peopleId: "106325", registry: 105656)) {
+                try build([edited(hassan, anchor: "frus1964-68v20/persons#p_Hassan1")], in: dir)
+            }
+        }
+        #expect(PersonsCompleteCorrections.Problem.separatedNotTheRegistrys(
+            anchor: "a", peopleId: "106325", registry: 105656).description.contains("upstream may have mended it"))
+    }
+
+    @Test("A file's separated anchors that are incomplete, malformed, repeated or listed elsewhere are refused")
+    func loadSeparatedRefusesBadFiles() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("paig-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let anchor = "frus1977-80v08/persons#p_TH_1"
+        func load(heldApart: String = "", assigned: String = "", standsApart: String = "", _ separated: String?) throws
+            -> [PersonsCompleteCorrections.Separated] {
+            let url = dir.appendingPathComponent("\(UUID().uuidString).json")
+            let tail = separated.map { #","separated":[\#($0)]"# } ?? ""
+            try #"{"heldApart":[\#(heldApart)],"assigned":[\#(assigned)],"standsApart":[\#(standsApart)]\#(tail)}"#
+                .write(to: url, atomically: true, encoding: .utf8)
+            return try PersonsCompleteCorrections.loadSeparated(path: url.path)
+        }
+        func entry(_ anchors: [String]? = nil, joins: String = "105656", reason: String = "r") -> String {
+            let listed = (anchors ?? [anchor]).map { "\"\($0)\"" }.joined(separator: ",")
+            return #"{"peopleId":"106325","registryName":"n","otherPerson":"o","anchors":[\#(listed)],"joins":{"peopleId":"\#(joins)","registryName":"m"},"reason":"\#(reason)"}"#
+        }
+        #expect(try load(nil).isEmpty, "a file written before L183 has none")
+        #expect(try load(entry()).first?.joins?.peopleId == "105656")
+        #expect(throws: PersonsCompleteCorrections.Problem.separatedIncomplete(peopleId: "106325")) { try load(entry(reason: " ")) }
+        #expect(throws: PersonsCompleteCorrections.Problem.separatedIncomplete(peopleId: "106325")) { try load(entry([])) }
+        #expect(throws: PersonsCompleteCorrections.Problem.badSeparatedAnchor(peopleId: "106325", anchor: "frus1977-80v08#p_TH_1")) {
+            try load(entry(["frus1977-80v08#p_TH_1"]))
+        }
+        #expect(throws: PersonsCompleteCorrections.Problem.separatedJoinMisplaced(peopleId: "106325")) { try load(entry(joins: "106325")) }
+        #expect(throws: PersonsCompleteCorrections.Problem.duplicateSeparated(anchor: anchor)) { try load(entry() + "," + entry()) }
+        let held = #"{"peopleId":"1","registryName":"n","otherPerson":"o","anchors":["\#(anchor)"],"wikidata":null,"viaf":null,"reason":"r"}"#
+        let assigned = #"{"anchor":"\#(anchor)","peopleId":"1","registryName":"n","reason":"r"}"#
+        let apart = #"{"anchor":"\#(anchor)","name":"n","reason":"r"}"#
+        #expect(throws: PersonsCompleteCorrections.Problem.separatedAlsoListed(anchor: anchor)) { try load(heldApart: held, entry()) }
+        #expect(throws: PersonsCompleteCorrections.Problem.separatedAlsoListed(anchor: anchor)) { try load(assigned: assigned, entry()) }
+        #expect(throws: PersonsCompleteCorrections.Problem.separatedAlsoListed(anchor: anchor)) { try load(standsApart: apart, entry()) }
+    }
+
     @Test("A corrections file that is incomplete, has a malformed anchor, repeats an id or misplaces a join is refused")
     func loadRefusesBadFiles() throws {
         let dir = FileManager.default.temporaryDirectory
@@ -772,28 +906,34 @@ struct PersonsCompleteCorrectionsTests {
         }
     }
 
-    @Test("The committed corrections hold apart the two entries #1657 names, A4c's eighty and #1767's five")
+    @Test("The committed corrections hold apart the two entries #1657 names, A4c's eighty, #1767's five and L183's four")
     func committedCorrections() throws {
         let corrections = try PersonsCompleteCorrections.load(
             path: Self.repoRoot.appendingPathComponent(PersonsCompleteCorrections.defaultPath).path)
         #expect(Array(corrections.map(\.peopleId).prefix(2)) == ["107235", "107120"])
-        #expect(corrections.count == 87, "#1657's two, A4c's eighty, and five that withhold identifiers alone (#1767)")
-        #expect(corrections.reduce(0) { $0 + $1.anchors.count } == 156)
-        #expect(corrections.count { $0.joins != nil } == 21,
-                "A4c's sixteen, and five #1767 found a record for: Jeane Kirkpatrick's, Mueller's, and three with no FRUS anchor")
+        #expect(corrections.count == 91,
+                "#1657's two, A4c's eighty, five that withhold identifiers alone (#1767), and L183's four")
+        #expect(corrections.reduce(0) { $0 + $1.anchors.count } == 157)
+        #expect(corrections.count { $0.joins != nil } == 22,
+                "A4c's sixteen, five #1767 found a record for (Jeane Kirkpatrick's, Mueller's, and three with no FRUS anchor), and L183's")
         let joined = Dictionary(uniqueKeysWithValues: corrections.compactMap { c in c.joins.map { (c.peopleId, $0.peopleId) } })
         #expect(joined["107235"] == "107237", "Jeane J. Kirkpatrick's entries are Jeane Jordan Kirkpatrick's")
         #expect(joined["106247"] == "106238" && joined["108798"] == "108802" && joined["109156"] == "109170",
                 "John Hughes, Richard T. McCormack and William G. Miller, known to the registry from POCOM alone")
         #expect(joined["109500"] == "109501")
-        #expect(corrections.count { $0.role != nil } == 23)
-        #expect(corrections.count { $0.wikidata != nil } == 59)
+        #expect(joined["109557"] == "109558", "John M. Murphy of New York, off John E. Murphy of AID (L183)")
+        #expect(corrections.count { $0.role != nil } == 26)
+        #expect(corrections.count { $0.wikidata != nil } == 60)
         #expect(corrections.count { $0.viaf != nil } == 48)
         // #1767's follow-up: identifiers only, read on wikidata.org, each a namesake's or a relative's
         // that the identifier rule cannot see.
         let identifiersOnly = corrections.filter(\.anchors.isEmpty)
-        #expect(identifiersOnly.map(\.peopleId) == ["108175", "113545", "108250", "103111", "105525"],
-                "Sir William Luce, Warren E. Thompson, General MacArthur, Gustav Dahrendorf, Inam-ul-Haq")
+        #expect(identifiersOnly.map(\.peopleId) == ["108175", "113545", "108250", "103111", "105525", "104173", "111330", "111580"],
+                """
+                Sir William Luce, Warren E. Thompson, General MacArthur, Gustav Dahrendorf, Inam-ul-Haq; and L183's: \
+                the role texts of General Fawzi and Mohamed Riad off the two foreign ministers, and the President's \
+                item off Franklin D. Roosevelt, Jr.
+                """)
         #expect(identifiersOnly.first { $0.peopleId == "108250" }?.wikidata == nil,
                 "Q127417 is the General's own item; only his nephew's VIAF id is withheld")
         let allen = try #require(corrections.first { $0.peopleId == "100307" })
@@ -819,9 +959,16 @@ struct PersonsCompleteCorrectionsTests {
         #expect(assigned.map(\.anchor) == ["frus1977-80v15/persons#p_MDG_1", "frus1981-88v44p1/persons#p_WSJO_1",
                                            "frus1981-88v01/persons#p_WJO_1", "frus1917-72PubDipv08/persons#p_WJ_1",
                                            "frus1977-80v15/persons#p_WJC_1", "frus1981-88v01/persons#p_WJC_2",
-                                           "frus1981-88v44p1/persons#p_WJ_3"])
-        #expect(assigned.map(\.peopleId) == ["108264", "114825", "114825", "114818", "114818", "114818", "114818"],
-                "Donald G. MacDonald of AID, Sir Oliver Wright twice, and Speaker Jim Wright four times")
+                                           "frus1981-88v44p1/persons#p_WJ_3", "frus1981-88v24/persons#p_BWJ_1",
+                                           "frus1989-92v31/persons#p_BWJ_1", "frus1981-88v06/persons#p_BW_1",
+                                           "frus1981-88v11/persons#p_WFBurns_1", "frus1981-88v44p1/persons#p_BWF_1",
+                                           "frus1989-92v31/persons#p_BWF_1", "frus1917-72PubDipv07/persons#p_CWR_1"])
+        #expect(assigned.map(\.peopleId) == ["108264", "114825", "114825", "114818", "114818", "114818", "114818",
+                                             "101978", "101978", "101977", "101977", "101977", "101977", "102610"],
+                """
+                Donald G. MacDonald of AID, Sir Oliver Wright twice, and Speaker Jim Wright four times; and L183's: \
+                William J. Burns twice, General William F. Burns four times, and Ramsey Clark
+                """)
 
         let standingApart = try PersonsCompleteCorrections.loadStandingApart(
             path: Self.repoRoot.appendingPathComponent(PersonsCompleteCorrections.defaultPath).path)
@@ -830,6 +977,21 @@ struct PersonsCompleteCorrectionsTests {
             path: Self.repoRoot.appendingPathComponent(PersonsCompleteCorrections.defaultPath).path)
         #expect(withheld == [.init(peopleId: "116214", registryName: "Truman, Harry", wikidata: "Q11613", viaf: nil,
                                    reason: withheld.first?.reason ?? "")], "the President's item, off his nephew")
+
+        // The registry's own merges (L183), each entry read against its volume.
+        let separated = try PersonsCompleteCorrections.loadSeparated(
+            path: Self.repoRoot.appendingPathComponent(PersonsCompleteCorrections.defaultPath).path)
+        #expect(separated.map(\.peopleId) == ["114659", "114659", "111579", "106325", "110290", "105399", "104173", "111330",
+                                              "107867", "103051", "102056", "114003", "106885", "100561"])
+        #expect(separated.reduce(0) { $0 + $1.anchors.count } == 28)
+        #expect(separated.compactMap { $0.joins?.peopleId } == ["111580", "105656", "105401", "104174", "111331"],
+                "Franklin D. Roosevelt, Jr., Crown Prince Hassan, Robert Haldeman, General Fawzi and Mohamed Riad")
+        // The entries read and left, whose documents name the man they stand under, or whose list joins the two.
+        let taken = Set(separated.flatMap(\.anchors))
+        for left in ["frus1961-63v23/persons#p_JHD1", "frus1952-54v02p2/persons#p_WILSONCE1", "frus1952-54v06p2/persons#p_WILSONCE1",
+                     "frus1952-54v08/persons#p_WCE1", "frus1964-68v18/persons#p_FM5", "frus1964-68v20/persons#p_FM1"] {
+            #expect(!taken.contains(left), "\(left) stays")
+        }
     }
 
     /// The shipped file, read from the repository: regenerated with the corrections, it gives none of
@@ -868,7 +1030,7 @@ struct PersonsCompleteCorrectionsTests {
                 }
             }
         }
-        #expect(checked == 156, "every held-apart anchor was looked up")
+        #expect(checked == 157, "every held-apart anchor was looked up")
         // Every held-apart anchor is answered or stands apart, never both (#1767): the 69 that no source,
         // join or assignment answers, people no record could be shown to be.
         var standingApart = 0
@@ -884,8 +1046,28 @@ struct PersonsCompleteCorrectionsTests {
             }
         }
         #expect(standingApart == 69)
-        #expect(index.apart?.values.reduce(0) { $0 + $1.count } == 70,
-                "the list holds nothing a correction does not, and E. Romney Wheeler (#1767's follow-up)")
+        // What L183 takes from a registry record is the record's no more: its own person's, or no one's.
+        let separated = try PersonsCompleteCorrections.loadSeparated(
+            path: Self.repoRoot.appendingPathComponent(PersonsCompleteCorrections.defaultPath).path)
+        var parted = 0
+        for entry in separated {
+            for anchor in entry.parsedAnchors {
+                #expect(index.crosswalk[anchor.volumeId]?[anchor.ref] == entry.joins.flatMap { Int($0.peopleId) },
+                        "\(anchor.volumeId)#\(anchor.ref) is \(entry.otherPerson)'s")
+                #expect(index.apart?[anchor.volumeId]?.contains(anchor.ref) ?? false == (entry.joins == nil))
+                if entry.joins == nil { parted += 1 }
+            }
+        }
+        #expect(parted == 21)
+        #expect(index.crosswalk["frus1952-54v02p1"]?["p_WILSONCE2"] == 114659, "the Secretary keeps his own entry")
+        #expect(index.crosswalk["frus1961-63v23"]?["p_JHD1"] == 106708, "read and left: its documents name Ambassador Jones")
+        #expect(index.crosswalk["frus1981-88v24"]?["p_BWJ_1"] == 101978 && index.crosswalk["frus1981-88v06"]?["p_BW_1"] == 101977,
+                "William J. Burns, and General William F. Burns")
+        #expect(index.authority["101978"]?.s == "burns-william-joseph" && index.authority["101977"]?.s == "burns-william-f")
+        #expect(index.crosswalk["frus1917-72PubDipv07"]?["p_CWR_1"] == 102610, "Ramsey Clark")
+        #expect(index.source.contains("separated from the registry's record"), "the provenance names what was taken")
+        #expect(index.apart?.values.reduce(0) { $0 + $1.count } == 91,
+                "the 69, E. Romney Wheeler (#1767's follow-up), and the 21 of L183's whose person has no record")
         #expect(index.apart?["frus1917-72PubDipv06"] == ["p_WER_1"], "standing apart from General Earle G. Wheeler")
         #expect(index.crosswalk["frus1917-72PubDipv06"]?["p_WEG_1"] == 114476 && index.authority["114476"]?.n == "Wheeler, Earle G.")
         #expect(index.apart?.values.allSatisfy { $0 == $0.sorted() } == true)
@@ -932,7 +1114,8 @@ struct PersonsCompleteCorrectionsTests {
     /// agrees: 1,859 Wikidata ids of the 3,769, and 1,468 of the overlay's 3,010 VIAF ids beside the
     /// registry's own 142, at people `63b537ad` and the snapshot fetched 2026-10-30. #1767's follow-up
     /// gives Luigi R. Einaudi and General MacArthur their own items and takes seven wrong ids off by
-    /// correction and one by the file's withheld list: 1,856 and 1,465. Every Wikidata id
+    /// correction and one by the file's withheld list: 1,856 and 1,465. L183 takes President Roosevelt's
+    /// item off his son: 1,855. Every Wikidata id
     /// is an item of the snapshot's that is a person. A regeneration against a newer registry or a
     /// refreshed snapshot may move the counts; the generator prints every id the rule withheld, and why.
     @Test("The bundled index takes the overlay's Wikidata and VIAF ids only through the rule")
@@ -942,13 +1125,17 @@ struct PersonsCompleteCorrectionsTests {
         let index = try JSONDecoder().decode(PersonAuthorityIndex.self, from: data)
         let snapshot = try WikidataSnapshot.load(
             path: Self.repoRoot.appendingPathComponent(WikidataSnapshot.defaultPath).path)
-        #expect(index.authority.count == 12_839, "the registry's 12,836 records, and three a join keeps (#1767)")
+        #expect(index.authority.count == 12_841,
+                "the registry's 12,836 records, three a join keeps (#1767), and the two Burnses an assignment keeps (L183)")
         let wikidata = index.authority.values.compactMap(\.q)
-        #expect(wikidata.count == 1_856)
+        #expect(wikidata.count == 1_855)
         #expect(wikidata.allSatisfy { snapshot.items[$0]?.human == true }, "each is a person in the snapshot")
         #expect(index.authority.values.count { $0.v != nil } == 1_607, "the registry's 142, and 1,465 of the overlay's")
-        #expect(index.authority.values.count { $0.r != nil } == 12_754,
-                "the overlay's role texts, less the 33 an entry carrying several people gave to the wrong ones")
+        #expect(index.authority.values.count { $0.r != nil } == 12_751,
+                """
+                the overlay's role texts, less the 33 an entry carrying several people gave to the wrong ones, and \
+                the three L183's corrections withhold
+                """)
         #expect(index.source.contains("the overlay's Wikidata and VIAF ids are taken only where the Wikidata snapshot of \(snapshot.fetched)"),
                 "the provenance names the snapshot")
     }

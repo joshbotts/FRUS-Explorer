@@ -1334,7 +1334,7 @@ struct PrintedFormWiringTests {
         #expect(printed.upperBound <= plain.lowerBound)
         // One refusal view for both branches, so the two cannot say different things.
         #expect(unavailable.components(separatedBy: "ContentUnavailableView(").count == 2)
-        #expect(unavailable.contains(squeezed("description: Text(Self.detail(for: reason))")))
+        #expect(unavailable.contains(squeezed("description: Text(Self.detail(for: reason, searchHasWords: searchHasWords))")))
     }
 
     @Test("The scan tells the ranking the form its own tokenizer counted in")

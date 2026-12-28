@@ -127,8 +127,10 @@ struct SearchFilterToken: Identifiable, Equatable, Sendable {
 /// ## The honesty problem this type exists to make impossible
 /// The design's at-rest caption states the whole default in words — *"no filters — all types,
 /// front matter included, everything indexed"* — and that sentence is what licenses removing the
-/// always-visible Type chips. **It is also a claim that can be false.** `SearchParameters` carries
-/// narrowings that none of the seven tokens represent:
+/// always-visible Type chips. **It is also a claim that can be false,** in two ways. It's a keyword
+/// search's default and no other search's, so the caption is told what the search covers
+/// (``Coverage``, #2385). And `SearchParameters` carries narrowings that none of the seven tokens
+/// represent:
 ///
 /// - `documentIds` — an applied working corpus, a project History gate, or both intersected
 /// - `phrase`, `excludedTerms`, `prefixWildcard` — set in the Advanced popover
@@ -143,6 +145,9 @@ struct SearchFilterToken: Identifiable, Equatable, Sendable {
 /// Version history:
 ///   1.0 — M-4 / design option 3a
 ///   1.1 — 2026-12-22 (row L170, the owner's answer 832): the Type token takes its value's name from Search
+///   1.2 — 2026-12-28 (row L184, #2385): the caption says what the search on screen covers (``Coverage``). It had a keyword
+///          search's sentence over every search, so over a Meaning search it said "front matter included, everything
+///          indexed", which such a search never finds and isn't limited to
 enum SearchFilterTokens {
 
     /// The label strings the view model already computes, passed in so this stays a pure function.
@@ -312,12 +317,41 @@ enum SearchFilterTokens {
         return found
     }
 
+    /// What a search covers while no filter narrows it, which is what the sentence with no filters says (#2385).
+    enum Coverage: Equatable, Sendable, CaseIterable {
+        /// Words looked for in the library: documents, editorial notes and front matter, in every volume indexed.
+        case library
+        /// A question asked of the series: documents and editorial notes, in volumes that aren't on this Mac too. Front
+        /// matter has no match data, so such a search never finds it. The Meaning strip under this row says both.
+        case meaning
+        /// Words or a question inside a held list. The row above names the list, and it may hold front matter, which a
+        /// question over a keyword list keeps and lists last. So the sentence says no more than that nothing narrows it.
+        case heldList
+    }
+
+    /// The sentence for a search that no filter narrows, by what it covers.
+    ///
+    /// - Parameter coverage: What the search covers.
+    /// - Returns: The sentence.
+    private static func atRest(over coverage: Coverage) -> String {
+        switch coverage {
+        case .library:
+            return String(localized: "search.token.atRest.none",
+                          defaultValue: "no filters — all types, front matter included, everything indexed")
+        case .meaning:
+            return String(localized: "search.token.atRest.none.meaning",
+                          defaultValue: "no filters — documents and editorial notes")
+        case .heldList:
+            return String(localized: "search.token.atRest.none.held", defaultValue: "no filters")
+        }
+    }
+
     /// The sentence the row shows beside its tokens, or `nil` when the tokens say everything.
     ///
     /// Three cases, and the middle one is the one a naive "at-rest caption" misses:
     ///
-    /// - **No tokens, nothing residual** — state the whole default, which is what licenses having
-    ///   removed the always-visible Type chips.
+    /// - **No tokens, nothing residual** — state the whole default for what the search covers, which is
+    ///   what licenses having removed the always-visible Type chips.
     /// - **Residual in force** — name it, *whether or not tokens are present*. A Date token beside
     ///   an applied working corpus otherwise leaves the stronger narrowing unstated.
     /// - **Tokens, nothing residual** — say nothing; the tokens are the whole truth.
@@ -325,14 +359,10 @@ enum SearchFilterTokens {
     /// - Parameters:
     ///   - parameters: The executed search parameters.
     ///   - hasTokens: Whether any token is on screen.
-    static func caption(parameters: SearchParameters, hasTokens: Bool) -> String? {
+    ///   - coverage: What the search covers. A document set that a question ranks inside is a residual narrowing, and named.
+    static func caption(parameters: SearchParameters, hasTokens: Bool, over coverage: Coverage) -> String? {
         let residual = residualNarrowings(parameters: parameters)
-        if residual.isEmpty {
-            guard !hasTokens else { return nil }
-            return String(
-                localized: "search.token.atRest.none",
-                defaultValue: "no filters — all types, front matter included, everything indexed")
-        }
+        if residual.isEmpty { return hasTokens ? nil : atRest(over: coverage) }
         let named = residual.map(\.displayName)
             .formatted(.list(type: .and, width: .standard))
         return String(
@@ -343,10 +373,13 @@ enum SearchFilterTokens {
 
     /// The no-token line, kept as the name the design uses for it.
     ///
+    /// - Parameters:
+    ///   - parameters: The executed search parameters.
+    ///   - coverage: What the search covers.
     /// - Returns: The full-default sentence when nothing at all narrows the search, and otherwise
     ///   a sentence naming what does. **Never the default sentence while something is in force** —
     ///   that is the whole point of computing it rather than writing it into the view.
-    static func atRestCaption(parameters: SearchParameters) -> String {
-        caption(parameters: parameters, hasTokens: false) ?? ""
+    static func atRestCaption(parameters: SearchParameters, over coverage: Coverage = .library) -> String {
+        caption(parameters: parameters, hasTokens: false, over: coverage) ?? ""
     }
 }

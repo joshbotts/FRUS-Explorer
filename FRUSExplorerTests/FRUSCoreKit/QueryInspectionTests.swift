@@ -267,27 +267,20 @@ struct QueryInspectionTests {
         #expect(first.isStemBroadening, "containment → contain is the trap worth flagging")
     }
 
-    /// The claim Q-3a exists to support, tested on the word that actually discriminates.
+    /// The claim Q-3a exists to support, on the word that once told the two stemmers apart.
     ///
-    /// `containment` stems to `contain` in *both* implementations, so it cannot tell them
-    /// apart — an earlier version of this test used it and passed while the inspector was
-    /// mutated to use `PorterStemmer`. `alliance` is the case: Swift says `alli`, SQLite
-    /// says `allianc`, and only the latter is a term the index contains.
-    @Test("The stem is SQLite's, not PorterStemmer's, where the two disagree")
-    func stemIsSQLitesNotSwifts() async throws {
+    /// Until row L185 the Swift stemmer said `alli` for *alliance*, where SQLite says `allianc`, and only the latter is a term
+    /// the index contains. The two agree now (`PorterStemmerParityTests`), so this no longer says which of them the inspector
+    /// asks: it says that the stem it shows is one the index holds.
+    @Test("The stem shown is one the index holds")
+    func stemIsTheIndexs() async throws {
         let (dir, inspector) = try await makeFixture()
         defer { cleanUp(dir) }
-
-        // Guard the premise: if either stemmer ever changed, this test would quietly stop
-        // discriminating rather than fail.
-        #expect(PorterStemmer.stem("alliance") == "alli",
-                "the Swift stem for alliance changed — pick a new discriminating word")
 
         let inspection = await inspector.inspect(
             parameters: SearchParameters(keywords: "alliance"), indexedVolumeCount: 1)
         let first = try #require(inspection.operands.first)
-        #expect(first.stem == "allianc",
-                "the inspector must report SQLite's stem, not PorterStemmer's `alli`")
+        #expect(first.stem == "allianc")
         #expect(first.corpusDocumentFrequency == 1,
                 "and that stem must resolve in the vocabulary — `alli` would return nothing")
     }

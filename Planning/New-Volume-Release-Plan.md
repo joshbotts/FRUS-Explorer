@@ -442,8 +442,9 @@ before anything is written.** `pool_docs.py` records the store in the pool's `po
 the store (`store`) and its `layout.bin`'s SHA-256 (`layoutSHA256`) into `layout-meta.json`; and
 the preflight refuses a layout whose store is not `STORE` by its model, weights, width, chunking or
 prefix, a `layout.bin` that is not the file its metadata describes, and a layout that names
-neither. The committed `layout-meta.json` of 2026-10-15 names neither, so the pack refuses it until
-step 11 writes a new one. **And a gitignored `layout.bin` can outlive its `layout-meta.json`**: until
+neither. The committed `layout-meta.json` of 2026-10-15 named neither until 2026-12-28, when L181
+wrote both in, from the store's run manifest and the shipped map, so it packs as a new one does.
+**And a gitignored `layout.bin` can outlive its `layout-meta.json`**: until
 2026-11-26 the root checkout's `Planning/semantic-map/` held the committed `layout-meta.json` of
 EmbeddingGemma 2's layout (2026-10-15) beside a `layout.bin` that was the 300m's (SHA-256
 `80a9af07…`, 2026-10-10), since B4 laid its layout out elsewhere, so a pack run there with the

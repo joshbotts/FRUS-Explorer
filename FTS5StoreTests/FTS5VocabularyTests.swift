@@ -33,6 +33,8 @@ import CSQLite
 ///         stem is a missing vocabulary row.
 ///   1.2 — Session 2026-10-04: imports `CSQLite` where `SQLite3` cannot be imported (Linux), so these
 ///          tests compile there; Apple platforms still import `SQLite3`
+///   1.3 — 2026-12-28 (row L185): the two stemmers agree, so the test of where they didn't asks that a stem from either
+///          can be looked up. `PorterStemmerParityTests` compares them over every ending
 @Suite("Corpus vocabulary and stem transparency")
 struct FTS5VocabularyTests {
 
@@ -48,8 +50,8 @@ struct FTS5VocabularyTests {
         "industries, industrialization, industrialized economies",
         "production, productive capacity, productivity gains",
         "Europe and the European recovery programme",
-        // Present so the two-stemmer test exercises a real disagreement rather than
-        // skipping it: Swift's PorterStemmer says `alli`, SQLite's says `allianc`.
+        // Present so the two-stemmer test asks after a word the two once read differently: until row
+        // L185 Swift's PorterStemmer said `alli`, and SQLite's says `allianc`.
         "the atlantic alliance and its alliances in western europe",
     ]
 
@@ -212,68 +214,27 @@ struct FTS5VocabularyTests {
         #expect(try await store.indexStem(of: "containment") == "contain")
     }
 
-    // MARK: - The two-stemmer disagreement, measured
+    // MARK: - The two stemmers
 
-    /// The hazard Q-3 exists to close, stated as a measurement rather than a belief.
-    ///
-    /// The app ships two Porter implementations: Swift `PorterStemmer` (snippet
-    /// highlighting) and SQLite's `porter unicode61` (which built the index). If they
-    /// agreed everywhere, sourcing a stem line from either would be fine and this whole
-    /// layer would be unnecessary. This test records the truth either way, so a future
-    /// session reads a number instead of re-litigating the question.
-    @Test("Where the two stemmers disagree, only SQLite's answer can be looked up")
-    func twoStemmersDisagreeAndSQLiteWins() async throws {
+    /// The app ships two Porter implementations: Swift `PorterStemmer`, by which it finds a search's words in a text, and
+    /// SQLite's `porter unicode61`, which built the index. Until row L185 they disagreed, and a stem from the first could be one
+    /// the index had never seen: `alliance` was `alli` to one and `allianc` to the other.
+    @Test("A stem from either stemmer is the one the index holds")
+    func eitherStemCanBeLookedUp() async throws {
         let (store, dir) = try await makeStore()
         defer { cleanUp(dir) }
 
-        let words = ["containment", "industrialization", "productivity", "guarantees",
-                     "europe", "policies", "negotiating", "alliance", "agreed",
-                     "commitments", "sovereignty", "recovery"]
-
-        var disagreements: [(String, swift: String, sqlite: String)] = []
-        for word in words {
-            let sqliteStem = try #require(try await store.indexStem(of: word),
-                                          "\(word) should be a single token")
-            let swiftStem = PorterStemmer.stem(word)
-            if swiftStem != sqliteStem {
-                disagreements.append((word, swift: swiftStem, sqlite: sqliteStem))
-            }
+        for word in ["containment", "industrialization", "productivity", "policy", "priority", "economies",
+                     "europe", "alliance", "alliances", "recovery"] {
+            let sqliteStem = try #require(try await store.indexStem(of: word), "\(word) should be a single token")
+            #expect(PorterStemmer.stem(word) == sqliteStem)
+            let entry = try #require(try await store.vocabularyEntry(stem: PorterStemmer.stem(word)),
+                                     "the index has never seen the stem of \(word), which its corpus holds")
+            #expect(entry.documentFrequency > 0)
         }
-
-        // Not an assertion about the *count* — that would break on any tokenizer update
-        // for no good reason. The assertion is the one that matters: whatever SQLite
-        // produced is what the index contains, so it is always the lookupable one.
-        for word in words {
-            let sqliteStem = try #require(try await store.indexStem(of: word))
-            let byStem = try await store.vocabularyEntry(stem: sqliteStem)
-            let bySwift = try await store.vocabularyEntry(stem: PorterStemmer.stem(word))
-            if let byStem {
-                if PorterStemmer.stem(word) != sqliteStem {
-                    #expect(bySwift == nil || bySwift?.documentFrequency != byStem.documentFrequency,
-                            "the Swift stem for \(word) resolved identically, so this test is not measuring what it claims")
-                }
-            }
-        }
-
-        // The disagreement must be REAL for at least one word this corpus contains,
-        // otherwise the whole premise of sourcing stems from SQLite is unevidenced and
-        // this test is decoration. `alliance` is the case, and it is not incidental —
-        // it is the central noun of the report this workstream is built to reproduce.
-        let allianceStem = try #require(try await store.indexStem(of: "alliance"))
-        #expect(allianceStem == "allianc", "SQLite's stem for alliance changed")
-        #expect(PorterStemmer.stem("alliance") == "alli", "the Swift stem for alliance changed")
-        let allianceEntry = try #require(try await store.vocabularyEntry(stem: allianceStem))
-        #expect(allianceEntry.documentFrequency > 0, "the corpus must actually contain alliance")
-        #expect(try await store.vocabularyEntry(stem: "alli") == nil,
-                "the Swift stem `alli` must be absent from the index — that absence is the entire reason a stem line cannot be sourced from PorterStemmer")
-
-        // Recorded, not asserted — visible in the test log when it matters.
-        if !disagreements.isEmpty {
-            let summary = disagreements
-                .map { "\($0.0): swift=\($0.swift) sqlite=\($0.sqlite)" }
-                .joined(separator: "; ")
-            print("[FTS5VocabularyTests] stemmer disagreement (informational): \(summary)")
-        }
+        // The word this workstream was built on, by name.
+        #expect(try await store.indexStem(of: "alliance") == "allianc")
+        #expect(try await store.vocabularyEntry(stem: "alli") == nil)
     }
 
     // MARK: - Schema lifecycle
