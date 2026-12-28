@@ -7,6 +7,7 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import Foundation
+import Observation
 import SwiftData
 
 // MARK: - CollectionDateSortScope
@@ -419,6 +420,7 @@ enum CollectionEntryData {
 ///   1.3 — L29 (#1995): an append lands ahead of the collection's back matter (`backMatter(of:)`,
 ///          `nextSortOrder(in:outline:count:)`, `backMatterRoom`), and an editor's append goes into its outline there
 ///          (`insertAppended(_:into:)`)
+///   1.4 — L192 (#2409): a sort reads each entry's position once (`inOrder(_:listed:)`, `inPositionOrder()`)
 enum CollectionEntryOrdering {
 
     /// The entries `collection` holds that its context has not deleted, in no particular order. An entry deleted from
@@ -485,15 +487,27 @@ enum CollectionEntryOrdering {
         guard !unheld.isEmpty else { return live }
         let listed = Dictionary(outline.enumerated().map { (ObjectIdentifier($1), $0) },
                                 uniquingKeysWith: { first, _ in first })
-        return (live + unheld).sorted { a, b in
-            if a.sortOrder != b.sortOrder { return a.sortOrder < b.sortOrder }
-            switch (listed[ObjectIdentifier(a)], listed[ObjectIdentifier(b)]) {
-            case let (x?, y?): return x < y
-            case (.some, nil): return true
-            case (nil, .some): return false
-            case (nil, nil): return a.id.uuidString < b.id.uuidString
+        return inOrder(live + unheld) { listed[ObjectIdentifier($0)] }
+    }
+
+    /// `entries` by position; at a shared position, by the place `listed` gives them, and after those, by id.
+    ///
+    /// Each entry's position, place and id are read once, before the sort (L192). A stored property costs over a
+    /// microsecond to read. A sort of 307 entries that asked for two positions at each comparison read 5,000 of them, and
+    /// took 8.5 ms each time an editor drew.
+    private static func inOrder(_ entries: [CollectionEntry],
+                                listed: (CollectionEntry) -> Int?) -> [CollectionEntry] {
+        entries.map { (entry: $0, position: $0.sortOrder, place: listed($0), id: $0.id) }
+            .sorted { a, b in
+                if a.position != b.position { return a.position < b.position }
+                switch (a.place, b.place) {
+                case let (x?, y?): return x < y
+                case (.some, nil): return true
+                case (nil, .some): return false
+                case (nil, nil): return a.id.uuidString < b.id.uuidString
+                }
             }
-        }
+            .map(\.entry)
     }
 
     /// Puts `entry`, just appended, into `outline` where the collection holds it: before the first entry that sits after
@@ -508,15 +522,7 @@ enum CollectionEntryOrdering {
     @MainActor
     static func modelOrder(of collection: Collection, outline: [CollectionEntry] = []) -> [CollectionEntry] {
         let listed = Dictionary(outline.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return liveEntries(of: collection).sorted { a, b in
-            if a.sortOrder != b.sortOrder { return a.sortOrder < b.sortOrder }
-            switch (listed[a.id], listed[b.id]) {
-            case let (x?, y?): return x < y
-            case (.some, nil): return true
-            case (nil, .some): return false
-            case (nil, nil): return a.id.uuidString < b.id.uuidString
-            }
-        }
+        return inOrder(liveEntries(of: collection)) { listed[$0.id] }
     }
 
     /// `outline` brought into step with the entries `collection` holds, or `nil` when it already is — so following
@@ -594,5 +600,156 @@ enum CollectionEntryOrdering {
         let gone = Set(ids)
         outline.removeAll { gone.contains($0.id) }
         return ids
+    }
+}
+
+extension Sequence where Element == CollectionEntry {
+
+    /// The entries by position. Entries that share one keep the order they came in.
+    ///
+    /// Each position is read once, before the sort (L192), for the reason ``CollectionEntryOrdering`` gives: `sorted` with
+    /// a comparison that reads `sortOrder` costs twenty times as much in a collection of 307 entries.
+    func inPositionOrder() -> [CollectionEntry] {
+        map { (entry: $0, position: $0.sortOrder) }.sorted { $0.position < $1.position }.map(\.entry)
+    }
+}
+
+// MARK: - KeptReading (L192)
+
+/// Something a view works out by reading many stored models, kept until one of them changes.
+///
+/// A collection's preview reads every property of every entry to know whether its page is still right, and Collection
+/// settings counts the entries that set a setting for themselves. In a collection of 307 documents one such reading takes
+/// about 11 ms. SwiftUI draws a view again whenever anything it reads changes, the collection's name among it, so each
+/// letter typed there read every entry again (#2409).
+///
+/// **Nothing is missed.** The reading runs under `withObservationTracking`, which is told of a change to anything it read, as
+/// SwiftUI is told of what a body reads. The first change lets the value go, and draws the body that asked for it again. So
+/// an entry changed in another window, or brought by iCloud, is noticed as it always was.
+///
+/// **A save lets it go too,** though no entry has changed. While any `@Query` is on the screen, SwiftData answers a save by
+/// telling whatever is watching that every property of every model has changed (measured on macOS 27.3, L192). So an editor
+/// that saved at each letter would gain nothing by this. ``SaveAfterTyping`` is its other half.
+///
+/// Hold one in a view's `@State`, and ask it in the body.
+///
+/// Version history:
+///   1.0 — L192 (#2409): initial implementation
+@MainActor
+@Observable
+final class KeptReading<Value> {
+
+    /// A value, and what it was read from.
+    private struct Kept {
+        /// The models. Held, so that none is replaced by another at the same address.
+        let models: [AnyObject]
+        /// What else the value depends on.
+        let key: AnyHashable?
+        /// The value.
+        let value: Value
+        /// Which reading it was.
+        let reading: Int
+    }
+
+    /// The last value read, while nothing it was read from has changed.
+    @ObservationIgnored private var kept: Kept?
+
+    /// Moves when what the last value was read from changes. A body that asks for the value reads this, so it's drawn again.
+    private var changes = 0
+
+    /// How many times the models have been read. The tests read it.
+    @ObservationIgnored private(set) var readings = 0
+
+    /// Creates one that has read nothing yet.
+    init() {}
+
+    /// The value `read` gives, read again only where `models` are other models, or in another order, where `key` is
+    /// another, or where something the last reading read has changed since.
+    ///
+    /// - Parameters:
+    ///   - models: The models the value is read from.
+    ///   - key: What else it depends on, where anything does.
+    ///   - read: Reads the value. It writes nothing.
+    /// - Returns: The value.
+    func value(of models: [AnyObject], for key: AnyHashable? = nil, _ read: () -> Value) -> Value {
+        _ = changes
+        if let kept, kept.key == key, kept.models.count == models.count,
+           zip(kept.models, models).allSatisfy({ $0 === $1 }) {
+            return kept.value
+        }
+        readings += 1
+        let reading = readings
+        let value = withObservationTracking(read) { [weak self] in
+            // Told on the thread that makes the change, which is the main one for the editors' own context.
+            guard Thread.isMainThread else {
+                Task { @MainActor in self?.letGo(of: reading) }
+                return
+            }
+            MainActor.assumeIsolated { self?.letGo(of: reading) }
+        }
+        kept = Kept(models: models, key: key, value: value, reading: reading)
+        return value
+    }
+
+    /// Lets the value go, unless a later reading has already replaced it.
+    private func letGo(of reading: Int) {
+        guard kept?.reading == reading else { return }
+        kept = nil
+        changes += 1
+    }
+}
+
+// MARK: - SaveAfterTyping (L192)
+
+/// Saves what the reader types in the Mac's Collection settings once they pause, where the window saved at each letter.
+///
+/// Each letter is on the collection at once, so every screen shows it. Only the save waits. A save draws everything on the
+/// screen that reads any stored model again (``KeptReading`` says why). In a collection of 307 documents that took about
+/// 0.2 s, so a quick typist got ahead of it (#2409).
+///
+/// **What a reader could lose** is what they typed in the last second, and only where the app is stopped outright. Closing the
+/// popover saves at once, and so does leaving the app or quitting it (``SavesTypingAtOnce``). A save for any other reason,
+/// anywhere in the app, takes what was typed with it.
+///
+/// Version history:
+///   1.0 — L192 (#2409): initial implementation
+@MainActor
+final class SaveAfterTyping {
+
+    /// How long the reader pauses before what they typed is saved: the time the preview waits before it draws its page again,
+    /// so that both come in one pause.
+    static let pause: Duration = .seconds(1)
+
+    /// How long this one waits.
+    private let pause: Duration
+    /// The save that waits.
+    private var waiting: Task<Void, Never>?
+    /// The context with something to save.
+    private var unsaved: ModelContext?
+
+    /// Creates one. A test passes a shorter `pause`.
+    init(pause: Duration = SaveAfterTyping.pause) {
+        self.pause = pause
+    }
+
+    /// Saves `context` once `pause` has gone by without another call. The save comes even where this object is gone by then.
+    func save(_ context: ModelContext) {
+        waiting?.cancel()
+        unsaved = context
+        waiting = Task { [weak self, pause] in
+            try? await Task.sleep(for: pause)
+            guard !Task.isCancelled else { return }
+            try? context.save()
+            self?.unsaved = nil
+        }
+    }
+
+    /// Saves now what a call to ``save(_:)`` has left waiting. Nothing where nothing waits.
+    func saveNow() {
+        waiting?.cancel()
+        waiting = nil
+        guard let context = unsaved else { return }
+        unsaved = nil
+        try? context.save()
     }
 }

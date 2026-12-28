@@ -1254,7 +1254,7 @@ func collectionEntrySectionHeadnoteDefault(_ entry: CollectionEntry) -> Bool? {
     let entries = collection.documentEntries ?? []
     // Each document row asks, so the common case, where no section sets one, costs no sort.
     guard entries.contains(where: { $0.headnoteDefault != nil && $0.entryKind == .heading }) else { return nil }
-    let ordered = entries.sorted { $0.sortOrder < $1.sortOrder }
+    let ordered = entries.inPositionOrder()
     guard let index = ordered.firstIndex(where: { $0.id == entry.id }) else { return nil }
     return CollectionOutline.sectionOverrideValues(
         ordered.map(CollectionOutline.StructuralRef.init),

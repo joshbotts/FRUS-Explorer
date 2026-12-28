@@ -198,6 +198,8 @@ import UniformTypeIdentifiers
 ///          while the reader types (`HeldText`), as the iPhone's and iPad's do
 ///   1.42 — R14 (the owner's answer 887): Contents' rows are `CollectionContentsRows`, one view each with no tag, so a long
 ///          collection's list builds the rows it shows, where it built every row each time the pane drew
+///   1.44 — L192 (#2409): a letter typed in Collection settings no longer draws the detail pane (`CollectionDetailPane`'s own
+///          comment says how), and what is typed there is saved once the reader pauses (`SaveAfterTyping`)
 struct MacCollectionManagerView: View {
 
     @Environment(AppState.self) private var appState
@@ -260,6 +262,23 @@ struct MacCollectionManagerView: View {
     private var hiddenCollectionCount: Int {
         guard let projectId = appState.activeProjectId else { return 0 }
         return allCollections.filter { !$0.projectIds.contains(projectId) }.count
+    }
+
+    /// What the project banner says (L192), which the pane compares to know whether to draw it again.
+    struct ProjectFilter: Equatable, Sendable {
+        /// The active project's name.
+        let projectName: String
+        /// Whether the window lists every project's collections.
+        let showsAll: Bool
+        /// The collections left out where it doesn't.
+        let hidden: Int
+    }
+
+    /// What ``projectFilterBanner`` says, or `nil` with no active project, when there is no banner.
+    private var projectFilter: ProjectFilter? {
+        guard appState.activeProjectId != nil else { return nil }
+        return ProjectFilter(projectName: activeProjectDisplayName, showsAll: showAllCollections,
+                             hidden: hiddenCollectionCount)
     }
 
     private var selectedCollection: Collection? {
@@ -359,8 +378,10 @@ struct MacCollectionManagerView: View {
             // the Contents label and the top of the first row, and the banner's gray rose under the toolbar.
             if let c = selectedCollection {
                 CollectionDetailPane(collection: c, allNotes: allNotes, allTags: allTags,
-                                     banner: projectFilterBanner,
+                                     banner: projectFilterBanner, bannerSays: projectFilter,
                                      onSnapshot: { smart in Task { await snapshotSmartCollection(smart) } })
+                    // L192: this window is drawn again at each letter typed in Collection settings, and the pane isn't.
+                    .equatable()
                     .id(c.id)
             } else {
                 // No collection, no inspector: the banner sits under the toolbar as it should.
@@ -578,31 +599,32 @@ struct MacCollectionManagerView: View {
     /// Informs the user when the window is scoped to the active project and lets them
     /// override that scoping (and back again) — the macOS parity of the iOS
     /// `CollectionListView.projectFilterBanner`. Hidden when there is no active project.
+    ///
+    /// It's drawn from ``projectFilter`` alone, since the pane that holds it is drawn again only when that changes (L192).
     @ViewBuilder
     private var projectFilterBanner: some View {
-        if appState.activeProjectId != nil {
+        if let filter = projectFilter {
             HStack(spacing: 8) {
-                Image(systemName: showAllCollections ? "tray.full" : "line.3.horizontal.decrease.circle")
+                Image(systemName: filter.showsAll ? "tray.full" : "line.3.horizontal.decrease.circle")
                     .foregroundStyle(.secondary)
                     .imageScale(.small)
 
-                if showAllCollections {
+                if filter.showsAll {
                     // The banner's sentences are the kit's, shared with iPhone and iPad (row Copy-6m).
-                    Text(CollectionScreenCopy.filterBannerShowingAll(projectName: activeProjectDisplayName))
+                    Text(CollectionScreenCopy.filterBannerShowingAll(projectName: filter.projectName))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer(minLength: 8)
                     Button(String(localized: "collections.filterBanner.scopeToProject",
-                                  defaultValue: "Scope to “\(activeProjectDisplayName)”")) {
+                                  defaultValue: "Scope to “\(filter.projectName)”")) {
                         showAllCollections = false
                     }
                     .font(.caption)
                 } else {
-                    let hidden = hiddenCollectionCount
-                    Text(CollectionScreenCopy.filterBannerFiltered(projectName: activeProjectDisplayName, hidden: hidden))
+                    Text(CollectionScreenCopy.filterBannerFiltered(projectName: filter.projectName, hidden: filter.hidden))
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    if hidden > 0 {
+                    if filter.hidden > 0 {
                         Spacer(minLength: 8)
                         Button(String(localized: "collections.filterBanner.showAll",
                                       defaultValue: "Show All")) {
@@ -722,6 +744,9 @@ private struct MacManageCollectionsSheet: View {
     @State private var deleting: [Collection] = []
     /// The collection a row's Export… is exporting; `nil` while the export sheet is closed (L35).
     @State private var exporting: Collection? = nil
+    /// Saves a new name once the reader pauses, or as the sheet closes (L192): a save at each letter drew the window behind
+    /// the sheet again.
+    @State private var typing = SaveAfterTyping()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -745,6 +770,7 @@ private struct MacManageCollectionsSheet: View {
                     ForEach(collections) { c in
                         ManageCollectionRow(
                             collection: c,
+                            typing: typing,
                             onExport: { exporting = c },
                             onDuplicate: { duplicate(c) },
                             onWordCloud: { onWordCloud(c) },
@@ -759,6 +785,7 @@ private struct MacManageCollectionsSheet: View {
             }
         }
         .frame(minWidth: 440, minHeight: 420)
+        .modifier(SavesTypingAtOnce(typing: typing))
         // L35: a row's Export… opens the export sheet over this one; one sheet presents from here at a time.
         .sheet(item: $exporting) { collection in
             CollectionListExportSheet(collection: collection)
@@ -792,11 +819,13 @@ private struct MacManageCollectionsSheet: View {
 /// VoiceOver actions too (L35, #2006).
 ///
 /// The field commits as the reader types, through the editor's `CollectionEditorCommit.name` — trimmed, and only when
-/// the name changes — and saves (#1823); it was bound to `name` itself, which wrote the field untrimmed and left the
-/// save to autosave. It follows a rename made elsewhere, as the detail pane's Name does.
+/// the name changes — and saves once they pause (#1823, L192); it was bound to `name` itself, which wrote the field
+/// untrimmed and left the save to autosave. It follows a rename made elsewhere, as the detail pane's Name does.
 private struct ManageCollectionRow: View {
     /// The collection the row manages.
     let collection: Collection
+    /// Saves the name the reader types (L192).
+    let typing: SaveAfterTyping
     @Environment(\.modelContext) private var modelContext
     /// Opens the export sheet for this collection (L35).
     let onExport: () -> Void
@@ -819,7 +848,7 @@ private struct ManageCollectionRow: View {
             TextField(String(localized: "collection.untitled.name", defaultValue: "Untitled Collection"),
                       text: Binding(get: { draftName }, set: { newValue in
                           draftName = newValue
-                          if CollectionEditorCommit.name(newValue, to: collection) { try? modelContext.save() }
+                          if CollectionEditorCommit.name(newValue, to: collection) { typing.save(modelContext) }
                       }))
                 .textFieldStyle(.plain)
                 .focused($isNameFocused)
@@ -891,6 +920,19 @@ private struct ManageCollectionRow: View {
 // MARK: - CollectionDetailPane
 
 /// Detail pane that lets the user edit a single selected collection.
+///
+/// **A letter typed in Collection settings doesn't draw it** (L192, #2409). It drew nearly three times for each, and each
+/// time sorted the collection's entries, read every one for the preview and built the toolbar and the rows on the screen, so
+/// a quick typist got ahead of it in a collection of 307 documents. Four things keep it still:
+/// 1. What the reader types is held in ``CollectionPaneTexts``, which the pane's body never reads. The fields and the
+///    window's title read it in views of their own (``DrawnApart``, ``CollectionPaneTitle``).
+/// 2. It holds no `@Query`. SwiftData draws the view that holds one again at every change to any model. The author line's
+///    prompt and the saved searches are read by views of their own too.
+/// 3. It's compared before it's drawn. The window above it holds queries, so the window is drawn at each letter, and hands
+///    the pane new closures each time (``CollectionPaneInputs``).
+/// 4. What the reader types is saved once they pause (``SaveAfterTyping``). A save draws every view that has read a model.
+///
+/// An entry that iCloud brings, or another window changes, draws it as before: its body reads the entries.
 private struct CollectionDetailPane<Banner: View>: View {
 
     let collection: Collection
@@ -899,30 +941,24 @@ private struct CollectionDetailPane<Banner: View>: View {
     /// The window's project-scope banner, drawn above the pane's columns, inside the view that carries `.inspector`
     /// (#2220, L135): drawn above that view, it left a blank strip over the Contents label while the inspector was closed.
     let banner: Banner
+    /// What the window hands the pane, compared before the pane is drawn again (L192).
+    private let inputs: CollectionPaneInputs
 
     @Environment(AppState.self) private var appState
     /// #755: opens a collection entry in the reader, minting a window when no host is live.
     @Environment(\.openWindow) private var openWindow
     @Environment(\.modelContext) private var modelContext
 
-    /// Projects, for the author-line placeholder (the active project's name is offered
-    /// as a suggestion only — never persisted automatically).
-    @Query(sort: \Project.name) private var allProjects: [Project]
-    /// Saved searches, for the name of the one a smart collection is linked to, in the ⚙ popover's Smart Collection
-    /// rows (#1619 review).
-    @Query(sort: \SavedSearch.createdAt, order: .reverse) private var allSavedSearchCopies: [SavedSearch]
-
-    @State private var name: String
-    @State private var note: String
+    /// The pane's copies of the collection's own texts, live-autosaved from the ⚙ popover's fields: its name, its note, and
+    /// the title page's subtitle and author line (placeholder = active Project name). The body never reads them (L192).
+    @State private var texts: CollectionPaneTexts
+    /// Saves what the reader types in the popover once they pause (L192).
+    @State private var typing = SaveAfterTyping()
     @State private var sortedEntries: [CollectionEntry]
     /// The last *Sort by Date*, for as long as the outline is the order it left (`CollectionDateSortFollow`): the line at
     /// the top of the list says what it did and holds its *Undo* (L173). It goes with the pane when another collection
     /// is chosen.
     @State private var dateSort: CollectionDateSort?
-    /// Front matter (Authoring Phase 4): title-page subtitle, live-autosaved like name.
-    @State private var subtitle: String
-    /// Front matter: title-page author line (placeholder = active Project name).
-    @State private var authorLine: String
     /// Front matter: whether exports end with the colophon (default off).
     @State private var includeColophon: Bool
     /// Front matter: whether exports stamp the active project on the title page (#377 Phase 4, default off).
@@ -1017,16 +1053,17 @@ private struct CollectionDetailPane<Banner: View>: View {
     let onSnapshot: (Collection) -> Void
 
     init(collection: Collection, allNotes: [ResearchNote], allTags: [UserTag], banner: Banner,
-         onSnapshot: @escaping (Collection) -> Void) {
+         bannerSays: MacCollectionManagerView.ProjectFilter?, onSnapshot: @escaping (Collection) -> Void) {
         self.collection = collection
         self.allNotes = allNotes
         self.allTags = allTags
         self.banner = banner
         self.onSnapshot = onSnapshot
-        _name = State(initialValue: collection.name)
-        _note = State(initialValue: collection.note ?? "")
-        _subtitle = State(initialValue: collection.subtitle ?? "")
-        _authorLine = State(initialValue: collection.authorLine ?? "")
+        inputs = CollectionPaneInputs(collection: ObjectIdentifier(collection),
+                                      notes: allNotes.map { ObjectIdentifier($0) },
+                                      tags: allTags.map { ObjectIdentifier($0) },
+                                      banner: bannerSays)
+        _texts = State(initialValue: CollectionPaneTexts(of: collection))
         _includeColophon = State(initialValue: collection.includeColophon)
         _includeProjectProvenance = State(initialValue: collection.includeProjectProvenance)
         _includeMethodAppendix = State(initialValue: collection.includeMethodAppendix)
@@ -1066,7 +1103,7 @@ private struct CollectionDetailPane<Banner: View>: View {
                 }
             }
         }
-        .navigationTitle(CollectionEditorNaming.navigationTitle(savedName: name, isNewCollection: false))
+        .modifier(CollectionPaneTitle(texts: texts))
         .toolbar { toolbarContent }
         // Each field commits ITSELF, from its own control (`committing`, `commitNote`), through the iOS editor's
         // rules (`CollectionEditorCommit`): only that field, and only when the edit changes what is saved. Before,
@@ -1083,14 +1120,16 @@ private struct CollectionDetailPane<Banner: View>: View {
         // editor on screen, and the reader's next keystroke there writes the editor's text back over it. (Before MACCOL
         // nothing followed the Note at all.)
         .modifier(FrontMatterModelSync(
-            collectionName: $name,
-            collectionNote: $note,
-            collectionSubtitle: $subtitle,
-            collectionAuthorLine: $authorLine,
+            collectionName: $texts.name,
+            collectionNote: $texts.note,
+            collectionSubtitle: $texts.subtitle,
+            collectionAuthorLine: $texts.authorLine,
             includeColophon: $includeColophon,
             includeProjectProvenance: $includeProjectProvenance,
             includeMethodAppendix: $includeMethodAppendix,
             collection: collection))
+        // L192: what the reader has typed is saved at once when they leave the app or quit it.
+        .modifier(SavesTypingAtOnce(typing: typing))
         // #1416: the outline follows entries another writer adds, removes or moves — a document window's Add to
         // Collection, iCloud — so the rows, the live preview and the export sheet all see them.
         .modifier(CollectionEntriesModelSync(outline: $sortedEntries, collection: collection))
@@ -1157,13 +1196,15 @@ private struct CollectionDetailPane<Banner: View>: View {
         // #1687: the ⚙ popover's Link to Saved Search… opens the editor's picker here, and the link commits as the
         // popover's Unlink does, through the editor's rule.
         .sheet(isPresented: $showLinkSavedSearch) {
-            LinkSavedSearchPicker(
-                savedSearches: allSavedSearches,
-                onLink: { searchId in
-                    if CollectionEditorCommit.savedSearch(searchId, to: collection) { try? modelContext.save() }
-                    showLinkSavedSearch = false
-                },
-                onCancel: { showLinkSavedSearch = false })
+            SavedSearchesRead { allSavedSearches in
+                LinkSavedSearchPicker(
+                    savedSearches: allSavedSearches,
+                    onLink: { searchId in
+                        if CollectionEditorCommit.savedSearch(searchId, to: collection) { try? modelContext.save() }
+                        showLinkSavedSearch = false
+                    },
+                    onCancel: { showLinkSavedSearch = false })
+            }
         }
         .sheet(item: $noteCreateContext) { ctx in
             InlineNoteCreateSheet(
@@ -1350,20 +1391,6 @@ private struct CollectionDetailPane<Banner: View>: View {
     // the pane toolbar (`toolbarContent`). Name/note/front-matter/composition live in the
     // ⚙ Collection popover (`macCollectionSettingsPopover`, its form `macCollectionSettingsForm`).
 
-    /// The active project's name as the author line's prompt (suggestion only — never written to the model unless the
-    /// user types it). L92: the prompt only. As the field's title, which a Mac `Form` draws as the row's label, it
-    /// labelled the row, and named the field for VoiceOver, with the project's name (the Mac sitting of 2026-12-03, C1:
-    /// "A3c walk | Jane Doe").
-    private var authorPlaceholder: String {
-        if let pid = appState.activeProjectId,
-           let project = allProjects.first(where: { $0.id == pid }),
-           !project.name.isEmpty {
-            return project.name
-        }
-        return String(localized: "collection.frontmatter.author.placeholder",
-                      defaultValue: "Author")
-    }
-
     // MARK: - Collection settings popover (Composer v2 §B)
 
     /// The ⚙ popover's content (L84): its form (`macCollectionSettingsForm`) under a scroll reader, so that a click
@@ -1384,6 +1411,9 @@ private struct CollectionDetailPane<Banner: View>: View {
     /// search. Each control commits its own field as it is edited (`committing`, `commitNote`), step 2's three switches
     /// among them.
     ///
+    /// L192: each text field is ``DrawnApart``, so that a letter in it draws the field and not the form, whose two steps
+    /// read the collection's rows.
+    ///
     /// L84: each field of the collection's own parts carries its part, which the popover scrolls to
     /// (`macCollectionSettingsPopover`) and gives keyboard focus (`CollectionSettingsRevealFocus`,
     /// `CollectionSettingsRevealEditor`) when a click on its line in the preview opens it; the three sections' headers
@@ -1391,23 +1421,29 @@ private struct CollectionDetailPane<Banner: View>: View {
     private var macCollectionSettingsForm: some View {
         Form {
             Section {
-                HeldText(committing($name) { CollectionEditorCommit.name($0, to: collection) }) { text in
-                    TextField(String(localized: "collection.editor.name.placeholder",
-                                     defaultValue: "Collection Name"), text: text)
+                DrawnApart {
+                    HeldText(committing($texts.name) { CollectionEditorCommit.name($0, to: collection) }) { text in
+                        TextField(String(localized: "collection.editor.name.placeholder",
+                                         defaultValue: "Collection Name"), text: text)
+                    }
                 }
                     .id(CollectionFrontMatterPart.name)
                     .modifier(CollectionSettingsRevealFocus(reveal: $settingsReveal, part: .name))
-                HeldText(committing($subtitle) { CollectionEditorCommit.text($0, to: \.subtitle, of: collection) }) { text in
-                    TextField(String(localized: "collection.frontmatter.subtitle.placeholder",
-                                     defaultValue: "Subtitle (title page)"), text: text)
+                DrawnApart {
+                    HeldText(committing($texts.subtitle) { CollectionEditorCommit.text($0, to: \.subtitle, of: collection) }) { text in
+                        TextField(String(localized: "collection.frontmatter.subtitle.placeholder",
+                                         defaultValue: "Subtitle (title page)"), text: text)
+                    }
                 }
                     .id(CollectionFrontMatterPart.subtitle)
                     .modifier(CollectionSettingsRevealFocus(reveal: $settingsReveal, part: .subtitle))
                 // L92 (C1): labelled by the part's name, *Author line*, as the preview's outline and VoiceOver name it;
                 // the active project's name is only the prompt, which the field shows while it is empty.
-                HeldText(committing($authorLine) { CollectionEditorCommit.text($0, to: \.authorLine, of: collection) }) { text in
-                    TextField(text: text, prompt: Text(authorPlaceholder)) {
-                        Text(CollectionFrontMatterPart.authorLine.partName)
+                AuthorLinePrompt { authorPlaceholder in
+                    HeldText(committing($texts.authorLine) { CollectionEditorCommit.text($0, to: \.authorLine, of: collection) }) { text in
+                        TextField(text: text, prompt: Text(authorPlaceholder)) {
+                            Text(CollectionFrontMatterPart.authorLine.partName)
+                        }
                     }
                 }
                 .id(CollectionFrontMatterPart.authorLine)
@@ -1423,9 +1459,9 @@ private struct CollectionDetailPane<Banner: View>: View {
                 // #1449: rests capped at six lines with an ellipsis, like the Introduction below it — the fixed
                 // 60–140 pt `TextEditor` it replaces scrolled a long note and cut it through a line. Plain-text mode,
                 // because the note is a plain `String?` on the model and a rich one would be a stored property, a
-                // CloudKit schema change. Loaded from `note` when the popover opens; edits commit through `commitNote`.
+                // CloudKit schema change. Loaded from `texts.note` when the popover opens; edits commit through `commitNote`.
                 CollectionSettingsRevealEditor(reveal: $settingsReveal, part: .note) { focusRequest in
-                    RichTextEditor(initialRTF: nil, plainFallback: note, restingCap: .noteInPopover,
+                    RichTextEditor(initialRTF: nil, plainFallback: texts.note, restingCap: .noteInPopover,
                                    plainText: true, focusRequest: focusRequest) { _, plain in
                         commitNote(plain)
                     }
@@ -1458,18 +1494,20 @@ private struct CollectionDetailPane<Banner: View>: View {
             // Collection's New Collection created a collection. Its picker is the editor's (`LinkSavedSearchPicker`),
             // presented on the pane once this popover has closed.
             Section {
-                if let searchId = collection.savedSearchId {
-                    let linked = allSavedSearches.first(where: { $0.id == searchId })
-                    SmartCollectionLinkRows(
-                        savedSearchName: linked?.name,
-                        savedSearchTagIds: linked?.searchParameters.userTagIds ?? [],
-                        onUnlink: {
-                            if CollectionEditorCommit.savedSearch(nil, to: collection) { try? modelContext.save() }
-                        })
-                } else {
-                    SmartCollectionLinkButton(hasSavedSearches: !allSavedSearches.isEmpty) {
-                        opensLinkPickerOnClose = true
-                        showCollectionSettingsPopover = false
+                SavedSearchesRead { allSavedSearches in
+                    if let searchId = collection.savedSearchId {
+                        let linked = allSavedSearches.first(where: { $0.id == searchId })
+                        SmartCollectionLinkRows(
+                            savedSearchName: linked?.name,
+                            savedSearchTagIds: linked?.searchParameters.userTagIds ?? [],
+                            onUnlink: {
+                                if CollectionEditorCommit.savedSearch(nil, to: collection) { try? modelContext.save() }
+                            })
+                    } else {
+                        SmartCollectionLinkButton(hasSavedSearches: !allSavedSearches.isEmpty) {
+                            opensLinkPickerOnClose = true
+                            showCollectionSettingsPopover = false
+                        }
                     }
                 }
             } header: {
@@ -1885,7 +1923,7 @@ private struct CollectionDetailPane<Banner: View>: View {
             collection.introductionText = plain
             collection.introductionRichText = rtf
         }
-        try? modelContext.save()
+        typing.save(modelContext)
     }
 
     // MARK: - Toolbar
@@ -1991,6 +2029,8 @@ private struct CollectionDetailPane<Banner: View>: View {
                          defaultValue: "Edit this collection’s name, front matter, and composition"))
             .popover(isPresented: $showCollectionSettingsPopover, arrowEdge: .top) {
                 macCollectionSettingsPopover
+                    // L192: what the reader typed is saved as the popover closes.
+                    .onDisappear { typing.saveNow() }
                     // #1687: Link to Saved Search… closes the popover, and its going opens the picker on the pane.
                     .onDisappear {
                         guard opensLinkPickerOnClose else { return }
@@ -2194,8 +2234,9 @@ private struct CollectionDetailPane<Banner: View>: View {
 
     /// A binding to one of the pane's own field copies whose setter also commits the reader's edit to the collection:
     /// `commit` — a `CollectionEditorCommit` rule — writes that one field when the edit changes what is saved (trimmed,
-    /// `nil` when empty, for text) and says whether it did, and a write is then saved, so it survives the app being
-    /// closed. Only the reader's edits come through here: `FrontMatterModelSync` follows a change made elsewhere by
+    /// `nil` when empty, for text) and says whether it did, and a write is then saved once the reader pauses, or at once
+    /// when they close the popover, leave the app or quit it, so it survives the app being closed (``SaveAfterTyping``,
+    /// L192). Only the reader's edits come through here: `FrontMatterModelSync` follows a change made elsewhere by
     /// writing the copy directly, so following never commits anything. The iOS editor's `committing` is the same
     /// shape; this one records no active project, which the Mac pane never added. A text goes into `HeldText`, never
     /// straight into a field (R14).
@@ -2203,7 +2244,7 @@ private struct CollectionDetailPane<Banner: View>: View {
                                    _ commit: @escaping (Value) -> Bool) -> Binding<Value> {
         Binding(get: { field.wrappedValue }, set: { newValue in
             field.wrappedValue = newValue
-            if commit(newValue) { try? modelContext.save() }
+            if commit(newValue) { typing.save(modelContext) }
         })
     }
 
@@ -2211,8 +2252,128 @@ private struct CollectionDetailPane<Banner: View>: View {
     /// way `committing` commits a bound field: the pane's copy follows the editor, and the collection's note is written,
     /// and saved, only when the edit changes it.
     private func commitNote(_ plain: String) {
-        note = plain
-        if CollectionEditorCommit.text(plain, to: \.note, of: collection) { try? modelContext.save() }
+        texts.note = plain
+        if CollectionEditorCommit.text(plain, to: \.note, of: collection) { typing.save(modelContext) }
+    }
+}
+
+extension CollectionDetailPane: Equatable {
+    /// Whether two of the window's panes would draw the same (L192), its closures left out: they act on the window's own
+    /// state, which a new one shares with the last.
+    nonisolated static func == (one: Self, other: Self) -> Bool { one.inputs == other.inputs }
+}
+
+/// What the window hands ``CollectionDetailPane`` (L192), by what it is and not by its contents, which the pane reads for
+/// itself.
+private struct CollectionPaneInputs: Equatable, Sendable {
+    /// The collection.
+    let collection: ObjectIdentifier
+    /// The notes, in order.
+    let notes: [ObjectIdentifier]
+    /// The tags, in order.
+    let tags: [ObjectIdentifier]
+    /// What the project banner says.
+    let banner: MacCollectionManagerView.ProjectFilter?
+}
+
+/// The pane's copies of the collection's own texts (L192). An object, so that a letter in one draws the view that reads that
+/// text again. They were four `@State`s of the pane's, and a letter in any of them drew the whole pane.
+@MainActor
+@Observable
+private final class CollectionPaneTexts {
+    /// The collection's name.
+    var name: String
+    /// Its note, printed on the title page.
+    var note: String
+    /// Its subtitle.
+    var subtitle: String
+    /// Its author line.
+    var authorLine: String
+
+    /// Copies of `collection`'s, a text it lacks empty.
+    init(of collection: Collection) {
+        name = collection.name
+        note = collection.note ?? ""
+        subtitle = collection.subtitle ?? ""
+        authorLine = collection.authorLine ?? ""
+    }
+}
+
+/// The window's title, the collection's name as the reader types it (L192): the one thing over the pane that a letter there
+/// changes.
+private struct CollectionPaneTitle: ViewModifier {
+    /// The pane's texts.
+    let texts: CollectionPaneTexts
+
+    /// `content` under the collection's name.
+    func body(content: Content) -> some View {
+        let name = texts.name
+        content
+            .navigationTitle(CollectionEditorNaming.navigationTitle(savedName: name, isNewCollection: false))
+    }
+}
+
+/// Its content, drawn as a view of its own (L192): what `content` reads draws this again, and not the form around it.
+private struct DrawnApart<Content: View>: View {
+    /// The content.
+    @ViewBuilder let content: () -> Content
+
+    var body: some View { content() }
+}
+
+/// The active project's name as the author line's prompt (suggestion only — never written to the model unless the
+/// user types it). L92: the prompt only. As the field's title, which a Mac `Form` draws as the row's label, it
+/// labelled the row, and named the field for VoiceOver, with the project's name (the Mac sitting of 2026-12-03, C1:
+/// "A3c walk | Jane Doe"). A view of its own since L192, with the projects' query, so that the pane holds none.
+private struct AuthorLinePrompt<Field: View>: View {
+    /// The field, given its prompt.
+    @ViewBuilder let field: (String) -> Field
+
+    @Environment(AppState.self) private var appState
+    /// Projects, for the active one's name.
+    @Query(sort: \Project.name) private var allProjects: [Project]
+
+    /// The prompt: the active project's name, else *Author*.
+    private var prompt: String {
+        if let pid = appState.activeProjectId,
+           let project = allProjects.first(where: { $0.id == pid }),
+           !project.name.isEmpty {
+            return project.name
+        }
+        return String(localized: "collection.frontmatter.author.placeholder",
+                      defaultValue: "Author")
+    }
+
+    var body: some View { field(prompt) }
+}
+
+/// Every saved search, one copy of each, newest first: what Link to Saved Search… offers and what names a smart
+/// collection's search in the ⚙ popover (#1619 review). A view of its own since L192, so that the pane holds no query.
+private struct SavedSearchesRead<Content: View>: View {
+    /// What is drawn from the saved searches.
+    @ViewBuilder let content: ([SavedSearch]) -> Content
+
+    @Query(sort: \SavedSearch.createdAt, order: .reverse) private var allSavedSearchCopies: [SavedSearch]
+
+    var body: some View { content(SavedSearch.oneCopyEach(allSavedSearchCopies)) }
+}
+
+/// Saves what the reader has typed in Collection settings at once (L192), where ``SaveAfterTyping`` would wait: when they
+/// leave the app for another or quit it, and when the pane goes. Closing the popover saves too, where the popover is.
+private struct SavesTypingAtOnce: ViewModifier {
+    /// What waits.
+    let typing: SaveAfterTyping
+
+    /// `content`, with the four moments followed.
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.willResignActiveNotification)) { _ in
+                typing.saveNow()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+                typing.saveNow()
+            }
+            .onDisappear { typing.saveNow() }
     }
 }
 
@@ -2399,18 +2560,12 @@ private struct MacEntryRow: View {
     }
 }
 
-// MARK: - One copy of each note and saved search (#1791)
+// MARK: - One copy of each note (#1791)
 
 extension MacCollectionManagerView {
     /// Every note, one copy of each however many are stored under its id (`DuplicateCopies`),
     /// newest first: what the detail pane's entries, note pickers and exports read.
     private var allNotes: [ResearchNote] { ResearchNote.oneCopyEach(allNoteCopies) }
-}
-
-extension CollectionDetailPane {
-    /// Every saved search, one copy of each, newest first: what Link to Saved Search… offers and
-    /// what names a smart collection's search.
-    private var allSavedSearches: [SavedSearch] { SavedSearch.oneCopyEach(allSavedSearchCopies) }
 }
 
 #endif
