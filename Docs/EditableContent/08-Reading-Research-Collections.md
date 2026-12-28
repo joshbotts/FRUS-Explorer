@@ -3697,7 +3697,7 @@ A bar’s length is the number of times these volumes’ footnotes cite material
 
 <!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.rankingPlate | lines: 458–459 | key: archival.plate.ranking.color -->
 
-A bar’s color shows its collection’s custodian, as the legend names them. *(Under the named collections only: a class's bars are all one color.)*
+A bar’s color marks its collection’s custodian, as the legend shows. *(Under the named collections only: a class's bars are all one color.)*
 
 <!-- END SOURCE: archival.plate.ranking.color -->
 

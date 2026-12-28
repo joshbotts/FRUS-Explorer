@@ -38,7 +38,7 @@ import SwiftData
 ///   1.0 — queue-grained indexing banner
 ///   1.1 — 2026-12-18 (L156): the wait for the queue's end waits first for AppState to read both volumes' ends
 ///   1.2 — 2026-12-22 (L166, #2320): the watchdog's test shortens the timeout on its own `AppState`, where it shortened
-///         it for every queue in the process, and only once it has read its queue standing, where it had 0.4 s to
+///         it for every queue in the process, and only once it has read its queue standing, where it had 0.4 s to do so
 ///   1.3 — 2026-12-23 (row L172, the owner's answer 857): what a queue's card says is the queue's, its documents and its
 ///          volumes, and it comes up when two volumes' passes ran by turns
 @Suite("Indexing — queue lifecycle across volumes")

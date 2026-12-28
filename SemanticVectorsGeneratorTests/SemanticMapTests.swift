@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import Testing
+import CryptoKit
 import Foundation
 import SemanticVectorsKit
 import WordCloudKit
@@ -241,6 +242,7 @@ struct SemanticMapArtifactShapeTests {
 ///
 /// Version history:
 ///   1.0 — V-4: initial implementation
+///   1.1 — 2026-12-28 (row L181): the layout's committed record against the map and the vectors that ship
 @Suite("SemanticMap — committed artifact")
 struct SemanticMapCommittedTests {
 
@@ -278,6 +280,35 @@ struct SemanticMapCommittedTests {
                 + map.documentCount * SemanticMapArtifacts.bytesPerDocument)
         #expect(String(data: data.prefix(4), encoding: .utf8) == SemanticMapArtifacts.mapMagic)
         #expect(data[20..<52].map { String(format: "%02x", $0) }.joined() == map.provenanceDigest)
+    }
+
+    /// The committed record of the layout is the shipped map's, and says what the packer asks of it (#2023): which
+    /// store's vectors were laid out, and which `layout.bin` it describes. That file is not in the repository, but the
+    /// map holds it whole after its header, so its digest is read from there.
+    ///
+    /// Until L181 the record had neither, and the packer refused the layout that ships.
+    @Test("The committed layout's record names the shipped vectors' store and the shipped map's placements")
+    func theLayoutsRecordIsTheShippedMaps() throws {
+        let map = try #require(Self.mapIndex)
+        let vectors = try JSONDecoder().decode(SemanticVectorsArtifacts.Index.self, from: Data(contentsOf:
+            Self.resources.appendingPathComponent("semantic-vectors-index.json")))
+        let record = try SemanticMapPacker.readLayoutMeta(in: Self.resources
+            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Planning/semantic-map"))
+
+        // The comparison `pack` makes, against the shipped vectors' own pin.
+        let pin = vectors.provenance
+        #expect(throws: Never.self) {
+            try SemanticMapPacker.requireSource(of: record, is: SemanticMapPacker.VectorSource(
+                model: pin.model, modelFileSHA256: pin.modelFileSHA256, dim: pin.nativeDims,
+                chunkChars: pin.chunkChars, overlapChars: pin.overlapChars, prefix: pin.prefix))
+        }
+        let layout = try Data(contentsOf: Self.resources.appendingPathComponent("semantic-map.bin"))
+            .dropFirst(SemanticVectorsArtifacts.headerBytes)
+        #expect(record.layoutSHA256 == SHA256.hash(data: layout).map { String(format: "%02x", $0) }.joined(), """
+            Planning/semantic-map/layout-meta.json describes another layout than the map that ships: commit the one \
+            tools/semantic-map/build_layout.py wrote with it.
+            """)
+        #expect(record.documents == map.documentCount)
     }
 
     /// Every cluster the binary references must exist in the roster, or the map draws a region it

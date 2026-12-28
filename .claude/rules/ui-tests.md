@@ -50,7 +50,7 @@ is the index, not the entry.
 | `CollectionTemplateActionNamesTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests; skips below iOS 27; run each test alone, on a simulator shut down before it; allow 600 s a test |
 | `CollectionInspectorOpenDocumentTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips |
 | `CollectionHeadnoteWriterChipTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s |
-| `CollectionHeadnoteWriteYourOwnTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5), booted first | 3 tests, 3 passed on each; never skips; needs Apple Intelligence on the simulator's Mac; pass both allowance flags at 900 |
+| `CollectionHeadnoteWriteYourOwnTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17, and iPad Pro 13-inch (M5) under `OS=27.2`, each booted first | 3 tests, 3 passed on each; never skips; needs Apple Intelligence on the simulator's Mac; pass both allowance flags at 900 |
 | `CollectionSettingsColumnTests` (in `CollectionEditorTitleTests.swift`) | iPad Pro 13-inch (M5), in Full Screen Apps | 7 tests, 7 passed; an iPhone skips; boot the iPad first; allow 900 s a test |
 | `CollectionOpeningCardTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5), in portrait | 3 tests, 3 passed on each; never skips; allow 900 s a test |
 | `CollectionListExportTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; allow 600 s a test |
@@ -68,7 +68,7 @@ is the index, not the entry.
 | `AnalyticsKeyboardTests`, `KeyboardDismissBarReachTests`, `ToolbarOverflowAccessibilityTests` | iPad mini (A17 Pro), `OS=27.0`; `KeyboardDismissBarReachTests`' year-range test on `OS=26.5` as well | 9 tests, 0 skipped; four skip on a mini that draws no software keyboard; green on iPhone 17 and iPad Pro 13-inch too, but only the mini guards #1279 |
 | `SearchActionsBarFitTests` | iPhone 17 and iPhone SE (3rd generation), iOS 27 | iPhone-only; self-skips at iPad width |
 | `SearchHitAreaTests` (in `SearchTipsSheetTests.swift`) | iPhone 17, iPhone SE (3rd generation) and iPad Pro 13-inch (M5) | 7 tests, 7 passed on each; never skips; the menus' four are the guard; allow 600 s a test |
-| `AuxWindowCloseTests` | iPad Pro 13-inch (M5), in Windowed Apps, made for the run | 15 tests, 15 passed under 27.2; iPad-only; the floating window's case skips in Full Screen Apps; which cases guard depends on the multitasking mode; allow 720 s |
+| `AuxWindowCloseTests` | iPad Pro 13-inch (M5), `OS=27.2`, in Windowed Apps, made for the run | 15 tests, 15 passed under 27.2; iPad-only; the floating window's case skips in Full Screen Apps; which cases guard depends on the multitasking mode; allow 720 s |
 | `VolumeRemovalTests` | an iPad on iOS 27 and one on iOS 26, full screen | 8 tests, 0 skipped; an iPhone skips the 2 popover-anchor tests |
 | `DownloadCancelAllTests` (in `VolumeRemovalTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; allow 600 s a test |
 | `OnboardingBackCancelsDownloadsTests` (in `VolumeRemovalTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s a test |
