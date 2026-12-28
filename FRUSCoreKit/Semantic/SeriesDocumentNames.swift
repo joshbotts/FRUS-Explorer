@@ -52,8 +52,9 @@ public struct SeriesDocumentName: Equatable, Sendable {
 /// ## How a line reads
 ///
 /// `volume document | name | year | the start of its heading`, with `-` where the volume prints no heading. The corpus suite
-/// `SeriesDocumentNamesCorpusTests` holds each heading to its volume, and so does the website's tool before it draws.
-/// Review the table when the Office corrects a volume that it names (`tools/series-maps/README.md`).
+/// `SeriesDocumentNamesCorpusTests` holds each heading to its volume, its spaces and capitals aside, and so does the
+/// website's tool before it draws. Review the table when the Office corrects a volume that it names
+/// (`tools/series-maps/README.md`).
 ///
 /// Version history:
 ///   1.0 — 2026-12-28 (row L189): initial implementation, the ten names of `maps_graph.py`'s `HUBS` among them
@@ -91,7 +92,7 @@ public enum SeriesDocumentNames {
 
     /// The table. Keep it in the volumes' order, and one document to a line.
     static let table = """
-    frus1871 d257 | Treaty of Washington | 1871 | Treaty between the United States and Great Britain. —
+    frus1871 d257 | Treaty of Washington | 1871 | Treaty between the United States and Great Britain.
     frus1878 d515 | Treaty of San Stefano | 1878 | Mr. Maynard to Mr. Evarts
     frus1878 d523 | Treaty of Berlin | 1878 | Mr. Maynard to Mr. Evarts.
     frus1898 d711a | Peace protocol with Spain | 1898 | -
@@ -606,26 +607,26 @@ public enum SeriesDocumentNames {
     frus1977-80v01 d40 | Notre Dame address | 1977 | Address by President Carter
     frus1977-80v01 d87 | Carter’s Annapolis speech | 1978 | Address by President Carter
     frus1977-80v01 d138 | Carter Doctrine | 1980 | Address by President Carter on the State of the Union
-    frus1977-80v02 d46 | PRM-28 | 1977 | Presidential Review Memorandum/ NSC –28
+    frus1977-80v02 d46 | PRM-28 | 1977 | Presidential Review Memorandum/NSC–28
     frus1977-80v02 d119 | PD-30 | 1978 | Presidential Directive/NSC–30
-    frus1977-80v04 d4 | PRM-10 | 1977 | Presidential Review Memorandum/ NSC –10
-    frus1977-80v04 d31 | PD-18 | 1977 | Presidential Directive/ NSC –18
-    frus1977-80v04 d91 | PD-41 | 1978 | Presidential Directive/ NSC -41
+    frus1977-80v04 d4 | PRM-10 | 1977 | Presidential Review Memorandum/NSC–10
+    frus1977-80v04 d31 | PD-18 | 1977 | Presidential Directive/NSC–18
+    frus1977-80v04 d91 | PD-41 | 1978 | Presidential Directive/NSC-41
     frus1977-80v08 d120 | U.S.–Soviet statement on the Middle East | 1977 | Telegram From Secretary of State Vance’s Delegation to
-    frus1977-80v13 d24 | PRM-24 | 1977 | Presidential Review Memorandum/ NSC 24
+    frus1977-80v13 d24 | PRM-24 | 1977 | Presidential Review Memorandum/NSC 24
     frus1977-80v13 d171 | Normalization communiqué with China | 1978 | Backchannel Message From Secretary of State Vance and the
-    frus1977-80v17p2 d11 | PRM-36 | 1978 | Presidential Review Memorandum/ NSC –36
-    frus1977-80v20 d16 | PD-21 | 1977 | Presidential Directive/ NSC –21
+    frus1977-80v17p2 d11 | PRM-36 | 1978 | Presidential Review Memorandum/NSC–36
+    frus1977-80v20 d16 | PD-21 | 1977 | Presidential Directive/NSC–21
     frus1977-80v21 d8 | Clifford’s Cyprus report | 1977 | Report by the President’s Personal Emissary to Greece
     frus1977-80v23 d9 | PD-6 | 1977 | Presidential Directive/NSC–6
-    frus1977-80v24 d1 | PRM-17 | 1977 | Presidential Review Memorandum/ NSC –17
-    frus1977-80v26 d70 | PD-15 | 1977 | Presidential Directive/ NSC –15
-    frus1977-80v26 d259 | PRM-12 | 1977 | Presidential Review Memorandum/ NSC –12
-    frus1977-80v26 d271 | PD-13 | 1977 | Presidential Directive/ NSC –13
+    frus1977-80v24 d1 | PRM-17 | 1977 | Presidential Review Memorandum/NSC–17
+    frus1977-80v26 d70 | PD-15 | 1977 | Presidential Directive/NSC–15
+    frus1977-80v26 d259 | PRM-12 | 1977 | Presidential Review Memorandum/NSC–12
+    frus1977-80v26 d271 | PD-13 | 1977 | Presidential Directive/NSC–13
     frus1977-80v26 d317 | PRM-15 | 1977 | Presidential Review Memorandum/NSC–15
     frus1977-80v27 d94 | PD-9 | 1977 | Presidential Directive/NSC 9
-    frus1977-80v28 d7 | PD-2 | 1977 | Presidential Directive/ NSC –2
-    frus1977-80v28 d59 | PD-17 | 1977 | Presidential Directive/ NSC –17
+    frus1977-80v28 d7 | PD-2 | 1977 | Presidential Directive/NSC–2
+    frus1977-80v28 d59 | PD-17 | 1977 | Presidential Directive/NSC–17
     frus1981-88v01 d69 | “Zero Option” speech | 1981 | Remarks by President Reagan
     frus1981-88v01 d99 | Eureka College speech | 1982 | Address by President Reagan
     frus1981-88v01 d104 | Westminster Address | 1982 | Address by President Reagan Before the British Parliament
