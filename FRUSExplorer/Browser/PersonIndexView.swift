@@ -442,7 +442,7 @@ private struct PersonIndexRow: View {
 ///          without the register's loose "on" and then the register's own note, both at the dates' size
 ///          and gray; 64 posts were listed as though the person had held them. And the section's line says
 ///          that some of the register's titles and countries' names are later ones (the owner's answer 777)
-///   1.9 — 2026-12-28 (row L183, #2349; D-L183-2, the owner's answer 932): the Office's own role shows only where no
+///   1.9 — 2026-12-28 (row L183, #2349; decision 1580, the owner's answer 932): the Office's own role shows only where no
 ///          volume says the same for the person. It was compared with the one line shown, so Kennedy's page would have read
 ///          "Democratic Senator from Massachusetts" under "President of the United States"
 struct PersonIndexDetailSheet: View {

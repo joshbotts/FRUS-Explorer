@@ -2407,7 +2407,7 @@ public actor IndexingPipeline {
     /// the General's 61-member rollup to one of his own; the rollups go from 18,024 to 18,025, and the
     /// candidate pairs from 171 to 172, the new one the two Wheelers; 1,607 rollups carry a `viaf_id`
     /// where 1,610 did. A rebuild took 13.0 s, against 13.2 s. A rollup rebuild only; no index version.
-    /// v16 (#2349; D-L183-1, the owner's answer 932): a rollup's description and role are those of one member, the one that
+    /// v16 (#2349; decision 1579, the owner's answer 932): a rollup's description and role are those of one member, the one that
     /// `PersonLine` chooses by a vote of the person's volumes, where each was the first by the alphabet. Kennedy's was
     /// *Democratic Senator from Massachusetts*. The rule moves no member, count or year.
     /// The same version carries the owner's answer 941: the bundled `person-authority-index.json` no longer gives one

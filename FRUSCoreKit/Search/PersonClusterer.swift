@@ -119,7 +119,7 @@ public struct PersonClusterInput: Sendable {
 // MARK: - PersonLine
 
 /// The one line that says who a person is, chosen among the descriptions that the volumes' lists of persons give them (#2349;
-/// D-L183-1, the owner's answer 932). People, a person's page, Search's Person filter and a collection's Persons Index show it.
+/// decision 1579, the owner's answer 932). People, a person's page, Search's Person filter and a collection's Persons Index show it.
 ///
 /// A list describes people by the post they held at the time, so one person can have dozens of descriptions: John F. Kennedy is
 /// in the lists of 58 volumes, with 27. Until rollup v16 the first by the alphabet was shown, and his was *Democratic Senator

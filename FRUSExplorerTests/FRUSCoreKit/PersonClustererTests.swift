@@ -675,7 +675,7 @@ struct PersonClusterOverrideStoreTests {
 
 // MARK: - PersonLineTests
 
-/// The one line that says who a person is (#2349; D-L183-1, the owner's answer 932).
+/// The one line that says who a person is (#2349; decision 1579, the owner's answer 932).
 ///
 /// The people are the series' own, from an index of its 553 volumes on 2026-12-28 (version 81). Each line of theirs is a
 /// description, after how many documents of each volume that gives it name the person.
@@ -982,7 +982,7 @@ struct PersonLineTests {
         #expect(PersonLine.compared(a) != PersonLine.compared(b))
     }
 
-    // MARK: - The Office's own line on a person's page (D-L183-2)
+    // MARK: - The Office's own line on a person's page (decision 1580)
 
     @Test("The Office's line is said where a volume gives the same office, and one cut short where it begins what a volume says",
           arguments: [
