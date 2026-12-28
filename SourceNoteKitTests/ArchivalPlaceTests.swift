@@ -1,0 +1,261 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+import Testing
+@testable import SourceNoteKit
+
+// MARK: - ArchivalPlaceTests
+
+/// Where a National Archives note says its document is, as an Archives Visit lists it (`ArchivalPlace`). Every note is the
+/// corpus's own, as a full index at version 81 stores it.
+///
+/// Version history:
+///   1.0 — 2026-12-28 (row L182, the owner's answer 930)
+@Suite("Where a National Archives note puts its document (row L182)")
+struct ArchivalPlaceTests {
+
+    private static func place(_ note: String) throws -> ArchivalPlace {
+        try #require(SourceNoteParser.place(of: note, parsed: SourceNoteParser().parse(note)), "\(note)")
+    }
+
+    // MARK: What an entry goes by
+
+    @Test("A series is the note's own name for it, and the box and the words before it stand apart", arguments: [
+        ("Source: National Archives, RG 84, Tehran Embassy Files, 1950–1952, classified general records, Box 10. Secret; Security Information. Drafted by Melbourne.",
+         "Tehran Embassy Files", "10", "1950–1952, classified general records"),          // frus1951-54Iran d151
+        ("Source: National Archives, RG 84, Tehran Embassy Files, 1950–1952, classified general records,Box 29. Confidential.",
+         "Tehran Embassy Files", "29", "1950–1952, classified general records"),          // d42, with no space before the box
+        ("Source: National Archives, RG 84, Tehran Embassy Files, 1953–1955, classified general records, Box 9. Secret; Security Information.",
+         "Tehran Embassy Files", "9", "1953–1955, classified general records"),           // d324, a box of one digit
+        ("Source: National Archives, RG 59, GTI Files, Lot 57 D 529, Alleged British Intrigues. Top Secret. Drafted by Richards.",
+         "GTI Files", nil, ""),                                                           // d210
+        ("Source: National Archives, RG 59, Executive Secretariat, Office Files of William P. Rogers: Lot 73 D 443, Box 22, WPR —White House Correspondence. Secret. Drafted by Kissinger.",
+         "Executive Secretariat", "22", "Office Files of William P. Rogers: Lot 73 D 443"), // frus1969-76v02 d174
+    ] as [(String, String, String?, String)])
+    func aSeries(note: String, name: String, box: String?, words: String) throws {
+        let place = try Self.place(note)
+        #expect(place.unit == .series(name))
+        #expect(place.box == box)
+        #expect(place.wordsBeforeBox == words)
+    }
+
+    /// The parse stops a series' name at 60 characters, and finds none where the record group isn't followed by a comma.
+    @Test("A series' whole name is read where the parse gives none", arguments: [
+        ("Source: National Archives, RG 56, Records of Assistant Secretary of the Treasury for International Affairs C. Fred Bergsten, 1977–1979, Box 2, International Monetary. No classification marking. Drafted on February 14.",
+         "Records of Assistant Secretary of the Treasury for International Affairs C. Fred Bergsten", "2", "1977–1979"),  // frus1977-80v03 d107
+        ("Source: National Archives, RG 59, Office of the Deputy Secretary: Records of Warren Christopher, 1977–1980, Lot 81D113, Box 8, Memoranda to the Secretary—1978. No classification marking.",
+         "Office of the Deputy Secretary: Records of Warren Christopher", "8", "1977–1980, Lot 81D113"),                 // frus1977-80v02 d144
+        ("Source: National Archives, RG 59, Lot 72 D 320: Presidential and Secretary of State Correspondence with Heads of State, 1969–1971. No classification marking. Lleras Restrepo’s April 14 letter is ibid.",
+         "Presidential and Secretary of State Correspondence with Heads of State", nil, ""),                             // frus1969-76ve10 d161
+        ("Source: National Archives, RG 364, Office of the Special Representative for Trade Negotiations: Lot 78 B 1, Nonrubber Footwear—Options Papers by Agencies Other Than STR. No classification marking.",
+         "Office of the Special Representative for Trade Negotiations", nil, ""),                                        // frus1969-76v04 d212
+        ("Source: National Archives and Records Administration, RG59, Central Files 1964–66, POL JAPAN–US. Secret. Drafted by Wickel and approved in the White House on February 2.",
+         "Central Files 1964–66", nil, ""),                                                                              // frus1964-68v29p2 d41
+        ("Source: National Archives, Record Group 59, State Archiving System. Secret; Priority; Limdis. Repeated for information to Bangkok, Paris, and CINCPAC.",
+         "State Archiving System", nil, ""),                                                                             // frus1969-76ve12 d66
+        ("Policy guidance on plans for central war. Top Secret; Restricted Data. 7 pp. National Archives and Records Administration, Record Group 218, JCS Records, JMF 3001, BNSP (5 May 1961), Sec. 2.",
+         "JCS Records", nil, ""),                                                                                        // frus1961-63v07-09mSupp d236
+        ("Source: National Archives and Records Administration, Gift Collection (Record Group 200), Papers of Robert S. McNamara, Memoranda of Conversation, Germany, vol. 2, sec 1, tab 103. Secret.",
+         "Papers of Robert S. McNamara", nil, ""),                                                                       // frus1964-68v15 d141
+    ] as [(String, String, String?, String)])
+    func aWholeName(note: String, name: String, box: String?, words: String) throws {
+        guard case .naraCollection(_, let series, _, _) = SourceNoteParser().parse(note) else { Issue.record("\(note)"); return }
+        #expect(series == nil, "the fixture is of a name the parse leaves out")
+        let place = try Self.place(note)
+        #expect(place.unit == .series(name))
+        #expect(place.box == box)
+        #expect(place.wordsBeforeBox == words)
+    }
+
+    @Test("A note that names only a record group goes by it")
+    func aRecordGroupAlone() throws {
+        // frus1964-68v10 d55
+        let place = try Self.place("Source: National Archives and Records Administration, RG 263. Top Secret; Controlled Dissem. A cover sheet, prefatory note, title page, and table of contents are not printed.")
+        #expect(place.unit == .recordGroup)
+        #expect(place.recordGroup == "263")
+        #expect(place.identity == "group|263")
+    }
+
+    @Test("Only a National Archives note with a record group has a place", arguments: [
+        "Source: Department of State, Central Files, 788.00/4–855. Confidential. Repeated to London, Meshed, Isfahan, and Tabriz.",     // frus1955-57v12 d304
+        "Source: Eisenhower Library, Whitman File, NSC Series, Box 4, 135th Meeting of the National Security Council. Top Secret; Security Information; Eyes Only. Drafted by Gleason on March 5.",  // frus1951-54Iran d171
+        "Source: Central Intelligence Agency, DDO Files, Job 80–01701R, Box 3, Folder 7, TPAJAX Vol. I. Top Secret; Security Information.",  // frus1951-54Iran d227
+    ])
+    func otherNotes(note: String) {
+        #expect(SourceNoteParser.place(of: note, parsed: SourceNoteParser().parse(note)) == nil)
+    }
+
+    // MARK: Accessions
+
+    private static func accession(_ note: String) throws -> RecordsCenterAccession {
+        guard case .accession(let accession) = try place(note).unit else { throw NotAnAccession(note: note) }
+        return accession
+    }
+    private struct NotAnAccession: Error { let note: String }
+
+    /// Issue 2347's two boxes: the index stores "Box 70" as the series of both.
+    @Test("Two boxes of one number in two shipments are two places")
+    func twoBoxesSeventy() throws {
+        let one = try Self.place("Source: Washington National Records Center, OSD Files: FRC 330–76–0197, Box 70, Middle East. Secret.")          // frus1969-76v24 d30
+        let other = try Self.place("Source: Washington National Records Center, OSD Files: FRC 330–79–0049, Box 70, Iran 091.112, 1976. Secret.") // frus1969-76v27 d158
+        #expect(one.box == "70" && other.box == "70")
+        #expect(one.identity == "accession|330-76-197")
+        #expect(other.identity == "accession|330-79-49")
+        #expect(one.wordsBeforeBox.isEmpty && other.wordsBeforeBox.isEmpty)
+    }
+
+    /// The forms one number is printed in, each pair or more read together: the same office's files, of the same years.
+    @Test("One accession is one, however its number is printed", arguments: [
+        ("330-76-197", ["Source: Washington National Records Center, OSD Files: FRC 330–76–0197, Box 70, Middle East. Secret.",                    // frus1969-76v24 d30
+                        "Source: Washington National Records Center, OSD Files: FRC 330–76–197, 77, USSR 092, 1971. Secret; No Foreign Dissem; Background Use Only.",  // frus1969-76v13 d325
+                        "Source: Washington National Records Center, RG 330, OSD Files: FRC 330 76 197, 020 NSA 1971. Secret."]),                    // frus1969-76v02 d260
+        ("56-79-15", ["Source: Washington National Records Center, Department of the Treasury, Files of Under Secretary Volcker: FRC 56 79 15, 1971 Contingency Planning Papers. Confidential; Limdis.", // frus1969-76v03 d150
+                      "Source: Washington National Records Center, Department of the Treasury, Files of Under Secretary Volcker: FRC 56 79 A 15, IFI s. No classification marking. Drafted by E.J. Finkel."]), // frus1969-76v04 d102
+        ("383-98-4", ["Source: Washington National Records Center, Office of Director, Subject Files of the Former Executive Director Office, December 1969–December 1970: FRC 383–98–0004, Chemical Biological and Radiological Warfare (CBW), Laser Technology and U.S. Position on Toxins, February 1970. Secret. Drafted by Van Doren (ACDA / GC).", // frus1969-76ve02 d186
+                      "Source: Washington National Records Center, Office of the Director, Subject Files of the Former Executive Director Office, December 1969–December 1970: FRC 383–98–4, Chemical Biological and Radiological Warfare (CBW), Laser Technology and U.S. Position on Toxins, August–December 1970. Secret. Drafted by C.I. Bevans."]), // d203
+        ("330-71-3470", ["Source: Washington National Records Center, OSD Files: FRC 330 71 A 3470, ABM Memo and JCS View Folder 103. Top Secret.", // frus1964-68v10 d155
+                         "Recommendations on implementation of Army reorganization proposal. Secret. 4 pp. Washington National Records Center, Record Group 330, OSD Files: FRC 71 A 3470.", // frus1961-63v07-09mSupp d251
+                         "Source: Washington National Records Center, RG 330, McNamara Files: FRC 71-A-3470, Back Up Documents and Notes 9/25/63-Trip to SVN. Secret."]),  // frus1961-63v04 d154
+        ("330-82-217-B", ["Source: Washington National Records Center, OSD Files, FRC 330–82–0217B, Egypt (May–July) 1980. Secret.",                // frus1977-80v09Ed2 d395
+                          "Source: Washington National Records Center, OSD Files, FRC: 330–82–0217–B, Panama 1980. Confidential."]),                 // frus1977-80v29 d273
+        ("330-80-17", ["Source: Washington National Records Center, OSD Files, FRC: 330–80–0017, Panama 821 (Mar-15 July 1977). Secret.",           // frus1977-80v29 d40
+                       "Source: Washington National Records Center, OSD Files: FRC 330–80–0017, Panama 821 (Sept 1–26, 1977). Confidential."]),      // d93
+    ] as [(String, [String])])
+    func oneNumberInSeveralForms(identity: String, notes: [String]) throws {
+        for note in notes { #expect(try Self.accession(note).identity == identity, "\(note)") }
+    }
+
+    @Test("A number is kept as its note prints it", arguments: [
+        ("OSD Files: FRC 330–76–0197, Box 70", "330–76–0197"), ("OSD Files, FRC: 330–82–0217–B, Panama 1980", "330–82–0217–B"),
+        ("OSD Files: FRC 330 69 A 7425, A–471.61 (25 Jan 64)", "330 69 A 7425"), ("ACDA Files, FRC 330 383–97–0010, Box 1", "383–97–0010"),
+        ("Saigon: FRC 67A677, USIS 1962", "67A677"), ("OSD Files: FRC 77–0075, Box 1", "77–0075"),
+        ("OSD Files: FRC 70 A 5127, 381 Vietnam Sensitive", "70 A 5127"),
+    ])
+    func printed(text: String, number: String) throws {
+        let found = try #require(RecordsCenterAccession.first(in: text, recordGroup: "330"))
+        #expect(found.accession.printed == number)
+        #expect(text[..<found.range.upperBound].hasSuffix(number))
+    }
+
+    /// The notes print each of these apart, and nothing in them says that two are one.
+    @Test("Numbers that differ in their letter, their part or a digit are different accessions")
+    func differentNumbers() throws {
+        let numbers = ["60 A 1339", "60 B 1339", "69 G 1866", "69 A 1866", "330–82–0217", "330–82–0217B", "330–83–008", "330–87–0008",
+                       "77-01131", "77-0131"]
+        let identities = try numbers.map { try #require(RecordsCenterAccession.first(in: "OSD Files: FRC \($0), 1", recordGroup: "330"), "\($0)").accession.identity }
+        #expect(Set(identities).count == numbers.count, "\(identities)")
+    }
+
+    @Test("No accession is read from a parenthesis, from what records had before, or from less than a number", arguments: [
+        "RG 59, Central Files 1970–73, POL 7 IRAN (Washington National Records Center, OSD Files: FRC 330–78–0002, Box 6)",
+        "RG 84, Djakarta Embassy Files [formerly FRC 69 A 6509], Box 116",
+        "OASD/ISA Files: FRC 330–4, 1974", "OSD Files: FRC 330 76, 1971", "Saigon Embassy Files: FRC 66 A 33s, Program Direction",
+    ])
+    func noAccession(text: String) {
+        #expect(RecordsCenterAccession.first(in: text, recordGroup: "330") == nil)
+    }
+
+    /// Accession 66 A 878 holds the files of two embassies (`frus1958-60v16` d125 and d92).
+    @Test("An embassy's files go by the embassy, though an accession follows")
+    func anEmbassysFiles() throws {
+        let saigon = try Self.place("Source: Washington National Records Center, RG 84, Saigon Embassy Files: FRC 66 A 878, International Political Affairs, Vietnam (GVN /Cambodia, July to Dec. 1959). Secret; Limited Distribution.")
+        let cambodia = try Self.place("Source: Washington National Records Center, RG 84, Cambodia Embassy Files, FRC 66 A 878, 350 Cambodia 1956–58, Classified. Secret; Official/Informal.")
+        #expect(saigon.unit == .series("Saigon Embassy Files: FRC 66 A 878"))
+        #expect(cambodia.unit == .series("Cambodia Embassy Files"))
+        #expect(saigon.identity != cambodia.identity)
+    }
+
+    /// `frus1969-76ve02` d72 prints the box before the number.
+    @Test("A box printed before the accession has no words before it")
+    func aBoxBeforeTheNumber() throws {
+        let place = try Self.place("Source: Washington National Records Center, OSD Files, Box 7, FRC 330–75–103, 388.3 (August 1969). Top Secret.")
+        #expect(place.identity == "accession|330-75-103")
+        #expect(place.box == "7")
+        #expect(place.wordsBeforeBox.isEmpty)
+    }
+
+    // MARK: Comparing names
+
+    @Test("Two spellings of one series are one", arguments: [
+        ("Central Files 1970–73", "Central Files 1970-73"), ("Central Files 1970–73", "Central Files1970-73"),
+        ("Central Files 1970–73", "Central files 1970—73"), ("Central Files 1970–73", "Central Files 1970–1973"),
+        ("Records of Henry Kissinger", "Records of Henry Kissinger:"), ("USAID/O/ADMIN/ExecSec", "USAID /O/Admin/ExecSec"),
+        ("Saigon Embassy Files: FRC 67 A 677", "Saigon Embassy Files: FRC 67A677"),
+    ])
+    func oneName(one: String, other: String) {
+        #expect(ArchivalPlace.compared(one) == ArchivalPlace.compared(other))
+        #expect(ArchivalPlace.namesOneEntry(one, other))
+    }
+
+    @Test("Names that say something else are apart", arguments: [
+        ("Central Files 1967–69", "Central Files 1970–73"), ("Central Files", "Central Files 1970–73"),
+        ("Records of Henry Kissinger", "Records of Secretary of State Henry Kissinger"), ("56–10–1", "56–101"),
+        ("Executive Secretariat, RG 59", "Executive Secretariat, RG 56"), ("OSD Files: FRC 69 A 7425", "OSD Files: FRC 69 A 7426"),
+        ("Saigon Embassy Files: FRC 66 A 878", "Cambodia Embassy Files: FRC 66 A 878"), ("RG 263", "RG 26"),
+    ])
+    func twoNames(one: String, other: String) {
+        #expect(!ArchivalPlace.namesOneEntry(one, other))
+    }
+
+    @Test("A name is one entry's with or without its record group", arguments: [
+        ("Executive Secretariat", "Executive Secretariat, RG 59"), ("FRC 330 69 A 7425", "OSD Files: FRC 69 A 7425"),
+        ("OSD /Admin Files: FRC 69 A 7425", "OASD/ISA Files: FRC 69 A 7425"),
+    ])
+    func aNameWithItsRecordGroup(one: String, other: String) {
+        #expect(ArchivalPlace.namesOneEntry(one, other))
+        #expect(ArchivalPlace.namesOneEntry(other, one))
+    }
+
+    @Test("The Treasury's Executive Secretariat is not the State Department's")
+    func oneNameInTwoRecordGroups() throws {
+        let state = try Self.place("Source: National Archives, RG 59, Executive Secretariat, Memorandums of the Executive Secretariat, 1964–1976, Box 6, S/S – S Memos, April–Sept 1971, Vol. 3. Secret.")
+        let treasury = try Self.place("Source: Washington National Records Center, RG 56, Executive Secretariat, Congressional Files, 1987, 56–90–29, Box 34, Dept and Agen, s/ World Bank ’87. No classification marking. Copies were sent to the G–10 Finance Ministers.")
+        #expect(state.unit == treasury.unit)
+        #expect(state.identity != treasury.identity)
+    }
+
+    // MARK: Which boxes are numbered together
+
+    @Test("An entry number is read in each form the notes print it", arguments: [
+        ("1973–1977, Entry 5403", "5403"), ("Entry 5403", "5403"), ("1973–1977, E5177", "5177"), ("Entry No. 5000", "5000"),
+        ("1968–1972, Entry A1–42", "a1-42"), ("Subject Files, 1953–2000, Entry A–1 1066", "a1-1066"), ("Subject Files, 1953–2000, Entry A1–1066", "a1-1066"),
+        ("1953–1969, Entry UD WW 266", "udww266"), ("Entry 5403, Lot 78D217", "5403"), ("1966–1972, Entry 3051B: Lot 70 D 387", "3051b"),
+        ("1950–1952, classified general records", nil),
+    ] as [(String, String?)])
+    func entryNumbers(words: String, number: String?) {
+        #expect(ArchivalPlace(unit: .recordGroup, recordGroup: "59", box: "1", wordsBeforeBox: words).entryNumber == number)
+    }
+
+    @Test("The lot leaves the words, and nothing else does", arguments: [
+        ("Subject Files, 1961–1962: Lot 63D135, Entry A1–5072", "63D135", "Subject Files, 1961–1962, Entry A1–5072"),
+        ("Records of Warren Christopher, 1977–1980, Lot 81D113", "81D113", "Records of Warren Christopher, 1977–1980"),
+        ("Lot File 91D414, 1973–77", "91D414", "1973–77"), ("Lot 57 D 529", "57 D 529", ""),
+        ("Office of Iran Affairs, Lot File, 76D470", "76D470", "Office of Iran Affairs"),
+        ("Assistant Secretary John Richardson, 1968–1976, Lots 76D186 and 78D184, Entry P–242", nil,
+         "Assistant Secretary John Richardson, 1968–1976, Lots 76D186 and 78D184, Entry P–242"),
+    ] as [(String, String?, String)])
+    func wordsWithoutTheLot(words: String, lot: String?, left: String) {
+        #expect(ArchivalPlace(unit: .recordGroup, recordGroup: "59", box: "1", wordsBeforeBox: words).wordsBeforeBox(withoutLot: lot) == left)
+    }
+
+    @Test("Boxes numbered together stand under the words more than half of their notes open with", arguments: [
+        // Lot 64 D 563, frus1945-50Intel: a folder's title follows in one note.
+        (["Policy Planning Staff Files 1947–53", "Policy Planning Staff Files, 1947–53", "Policy Planning Staff Files 1947–53, Pol & Psych Warfare 1948–50",
+          "Policy Planning Staff Files 1947–53"], "Policy Planning Staff Files 1947–53"),
+        // Lot 85D389, frus1977-80v20: two wordings of one name share their first part.
+        (["Office of Eastern Europe and Yugoslavia, Hungarian Holy Crown—Crown Follow Up 1979 and Prior Years 1945–1980",
+          "Office of Eastern Europe and Yugoslavia, Hungarian Holy Crown—Crown Follow Up and Prior Years 1945–1980"], "Office of Eastern Europe and Yugoslavia"),
+        (["Entry 5403", "Entry 5403", "1973–1977, Entry 5403"], "Entry 5403"),
+        (["1973–77, Entry 5403", "1973–1977, Entry 5403"], "1973–1977, Entry 5403"),
+        (["Records of Admiral Moorer", "Records of the Chairman"], ""), (["", "1973–1977"], ""), ([], ""),
+    ] as [([String], String)])
+    func sharedWords(wordings: [String], shared: String) {
+        #expect(ArchivalPlace.sharedWords(of: wordings) == shared)
+        #expect(ArchivalPlace.sharedWords(of: wordings.reversed()) == shared, "whatever order the notes come in")
+    }
+}

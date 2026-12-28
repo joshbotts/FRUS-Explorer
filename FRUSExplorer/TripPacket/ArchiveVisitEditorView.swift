@@ -98,6 +98,10 @@ import SwiftData
 ///   1.19 — 2026-12-23 (row L175, the owner's answer 819): a target lists its first eight documents, and its first eight citations,
 ///         and a button lists them all, where a line said that the packet has the same short list; and footnotes are counted,
 ///         not the citations in them
+///   1.20 — 2026-12-28 (row L182, the owner's answer 930, "By series"; issues 2347 and 2389): a National Archives series lists its
+///         boxes, and each of its lots its own; an access line has the warning color only where it asks something of the
+///         reader, and an unrestricted series' has the other lines'; and a stored target whose documents are now in several
+///         targets says which
 struct ArchiveVisitEditorView: View {
 
     let plan: ArchiveVisitPlan
@@ -1052,6 +1056,8 @@ struct ArchiveVisitEditorView: View {
                 Text(claimCountsLine(target))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                boxLines(target.boxes)
+                if target.lots.isEmpty { withoutBoxLine(target) }
                 if target.drawnFrom.contains(where: { hasSubstitute($0, derived: derived) }) {
                     let line = String(localized: "archiveVisit.target.substitute",
                                       defaultValue: "⇄ Some of these records are digitized or on microfilm. NARA requires you to read those copies instead of the originals.")
@@ -1065,10 +1071,7 @@ struct ArchiveVisitEditorView: View {
                 // must read identically here and in the exported packet (§3a's one-line
                 // rule); a localized mirror would be a second sentence to drift. The claim
                 // counts above localize because they are arithmetic labels, not quotations.
-                ForEach(TripPacketExporter.restrictionLines(target.restriction), id: \.self) {
-                    Text($0).font(.caption2).foregroundStyle(FRUSTheme.warningText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                accessLine(target.restriction)
                 // A collection whose documents cite several lots: each lot's own lines, which the
                 // target's would state for one lot over documents citing another (#1692). The
                 // access line is the packet's English sentence, as above.
@@ -1079,15 +1082,16 @@ struct ArchiveVisitEditorView: View {
                                     lot.lotAsPrinted, CountCopy.documents(lot.documentCount)))
                             .font(.caption.weight(.medium))
                             .foregroundStyle(.secondary)
+                        boxLines(lot.boxes)
                         if let line = lot.recordsLine {
                             Text(line).font(.caption).foregroundStyle(.secondary)
                         }
-                        ForEach(TripPacketExporter.restrictionLines(lot.restriction), id: \.self) {
-                            Text($0).font(.caption2).foregroundStyle(FRUSTheme.warningText)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                        accessLine(lot.restriction)
                     }
+                    // A stack in a row's stack is offered an equal share of its height, and would cut a line short (row L175).
+                    .fixedSize(horizontal: false, vertical: true)
                 }
+                if !target.lots.isEmpty { withoutBoxLine(target) }
                 if let note = derived.overlay.notes[target.key] {
                     Text(note).font(.caption).italic().foregroundStyle(.secondary)
                 }
@@ -1100,6 +1104,33 @@ struct ArchiveVisitEditorView: View {
             }
         }
         .contextMenu { targetContextMenu(for: target.key, derived: derived, isOrphan: false) }
+    }
+
+    /// A series' boxes, or a lot's, a line for those numbered together (row L182, the owner's answer 930).
+    private func boxLines(_ lines: [TripPacketModel.BoxLine]) -> some View {
+        ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+            Text(ArchiveVisitCopy.boxes(line)).font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// How many of the target's documents have a note that prints no box, under the boxes the others print.
+    @ViewBuilder
+    private func withoutBoxLine(_ target: TripPacketModel.Target) -> some View {
+        if let line = ArchiveVisitCopy.withoutBox(target) {
+            Text(line).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    /// An access line, in the warning color where it asks something of the reader: a series is restricted, or NARA records no
+    /// status for one of them (`TargetRestriction.needsAsking`). An unrestricted series' line has the color of the lines around
+    /// it (issue 2389).
+    private func accessLine(_ restriction: TripPacketModel.TargetRestriction?) -> some View {
+        ForEach(TripPacketExporter.restrictionLines(restriction), id: \.self) {
+            Text($0).font(.caption2)
+                .foregroundStyle(StatusLineStyle(isWarning: restriction?.needsAsking == true))
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     /// The expanded row: the seedings, itemized under their claims with verbatim context —
@@ -1310,8 +1341,13 @@ struct ArchiveVisitEditorView: View {
                            defaultValue: "Stored targets")) {
                 ForEach(derived.overlay.orphanKeys, id: \.self) { key in
                     storedTargetRow(key, derived: derived) {
-                        Text(String(localized: "archiveVisit.orphan.caption",
-                                    defaultValue: "None of this plan’s documents leads to this target on this device. A volume may not be indexed here, or you may have removed or switched off the document it came from. The app keeps your tier, note, or exclusion until you remove it."))
+                        if let entry = derived.overlay.divided[key] {
+                            Text(ArchiveVisitCopy.dividedCaption(into: entry.targetKeys.map(targetName(forKey:))))
+                            if entry.excluded { excludedAlone }
+                        } else {
+                            Text(String(localized: "archiveVisit.orphan.caption",
+                                        defaultValue: "None of this plan’s documents leads to this target on this device. A volume may not be indexed here, or you may have removed or switched off the document it came from. The app keeps your tier, note, or exclusion until you remove it."))
+                        }
                     }
                 }
                 ForEach(superseded, id: \.self) { key in
@@ -1321,15 +1357,18 @@ struct ArchiveVisitEditorView: View {
                                 format: String(localized: "archiveVisit.superseded.caption %@",
                                                defaultValue: "This target is now part of “%@”, which shows its own tier, note, or exclusion. The app keeps the ones you gave this target until you remove it."),
                                 targetName(forKey: entry.targetKey))))
-                            if entry.excluded {
-                                Text(String(localized: "archiveVisit.superseded.excluded",
-                                            defaultValue: "You excluded it from the packet when it was a target of its own."))
-                            }
+                            if entry.excluded { excludedAlone }
                         }
                     }
                 }
             }
         }
+    }
+
+    /// What a stored target that is now part of another, or of several, says of its exclusion, which applies to none of them.
+    private var excludedAlone: some View {
+        Text(String(localized: "archiveVisit.superseded.excluded",
+                    defaultValue: "You excluded it from the packet when it was a target of its own."))
     }
 
     /// One row under Stored targets: the stored key's label with its tier menu, `caption`, and the

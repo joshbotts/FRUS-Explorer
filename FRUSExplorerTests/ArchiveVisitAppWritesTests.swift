@@ -73,6 +73,8 @@ private func sets(_ read: () -> Void, during write: () -> Void) -> Bool {
 /// Version history:
 ///   1.0 — 2026-11-24: FRUS Explorer Light's S30b — the derivation and the plan's write rules moved into
 ///          FRUSCoreKit
+///   1.1 — 2026-12-28 (row L182, the owner's answer 930): a series that shows a row set on one of its boxes takes that row's
+///          tier and note into its own when it is written
 @Suite("Archive Visit writes — the kit's rules applied to the app's rows")
 struct ArchiveVisitAppWritesTests {
 
@@ -228,6 +230,56 @@ struct ArchiveVisitAppWritesTests {
         #expect(state.id == ArchiveVisitPlanWrites.derivedChildId(planId: copy.id, key: "lot|64D199"))
         #expect(state.stateData == Data([4]))
         #expect(state.userNote == "Box 4")
+    }
+
+    /// A visit made in 1.1.1: a tier and a note were set on one box of *Tehran Embassy Files*, a target of its own then. Its series
+    /// shows them. The first write to the series adds a row of the series' own that carries both, and leaves the box's row as a
+    /// device still on 1.1.1 reads it.
+    @MainActor
+    @Test("A series that shows one of its boxes' tier and note takes them into a row of its own when it is written")
+    func aSeriesTakesItsBoxsStateIntoItsOwnRow() async throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        let plan = ArchiveVisitPlan(name: "Iran")
+        let tier = ArchiveVisitTier(label: "Day one", order: 0)
+        plan.tiers = [tier]
+        context.insert(plan)
+        plan.addSeeds([("frus1951-54Iran", "d42"), ("frus1951-54Iran", "d151")], includeSource: true, includeExternalRefs: false, in: context)
+        let box = "coll|National Archives|Tehran Embassy Files, Box 29", series = "coll|National Archives|Tehran Embassy Files"
+        plan.setTier(tier.id, forKey: box, resolvedBy: nil, in: context)
+        plan.setNote(fromDraft: "Ask for this one first", forKey: box, resolvedBy: nil, in: context)
+        try context.save()
+        let stub = AppFormsStub(sources: [
+            .init(volumeId: "frus1951-54Iran", documentId: "d42", repository: "National Archives", recordGroup: "84", lotFile: nil,
+                  seriesName: "Tehran Embassy Files, Box 29",
+                  rawText: "Source: National Archives, RG 84, Tehran Embassy Files, 1950–1952, classified general records,Box 29. Confidential.",
+                  citationEra: "structured"),
+            .init(volumeId: "frus1951-54Iran", documentId: "d151", repository: "National Archives", recordGroup: "84", lotFile: nil,
+                  seriesName: "Tehran Embassy Files, Box 10",
+                  rawText: "Source: National Archives, RG 84, Tehran Embassy Files, 1950–1952, classified general records, Box 10. Secret; Security Information. Drafted by Melbourne. A copy was sent to Stutesman.",
+                  citationEra: "structured"),
+        ])
+
+        let opened = await ArchiveVisitDerivation.derive(plan: plan, indexedVolumeIds: ["frus1951-54Iran"], dataSource: stub)
+        #expect(opened.model.targets.map(\.key) == [series])
+        #expect(opened.overlay.tierAssignments == [series: tier.id])
+        #expect(opened.overlay.notes == [series: "Ask for this one first"])
+
+        plan.setIncluded(false, forKey: series, resolvedBy: opened.overlay, in: context)
+        try context.save()
+        let rows = Dictionary(uniqueKeysWithValues: (plan.targets ?? []).map { ($0.targetKey, $0) })
+        try #require(rows.count == 2, "\(rows.keys.sorted())")
+        let own = try #require(rows[series]), kept = try #require(rows[box])
+        #expect(own.id == ArchiveVisitPlanWrites.derivedChildId(planId: plan.id, key: series))
+        #expect(own.tierId == tier.id && own.userNote == "Ask for this one first" && !own.included)
+        #expect(kept.tierId == tier.id && kept.userNote == "Ask for this one first" && kept.included, "the box's row is as it was")
+
+        let written = await ArchiveVisitDerivation.derive(plan: plan, indexedVolumeIds: ["frus1951-54Iran"], dataSource: stub)
+        #expect(written.overlay.excludedKeys == [series])
+        #expect(written.overlay.superseded.keys.sorted() == [box])
+        plan.setNote(fromDraft: "", forKey: series, resolvedBy: written.overlay, in: context)
+        #expect(plan.targets?.count == 2, "the next write is the series' own row's")
+        #expect(own.userNote == nil && own.tierId == tier.id && kept.userNote == "Ask for this one first")
     }
 
     /// The app's rows map to the records a host that never held them would write: each field from the plan's own

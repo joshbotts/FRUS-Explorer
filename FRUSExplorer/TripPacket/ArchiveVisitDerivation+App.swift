@@ -33,6 +33,8 @@ import SwiftData
 //          was, each write through the kit's rule, with the editor's tier and target writes beside it
 //   1.1 — 2026-12-22 (row L162, the owner's answer 732): `InputSignature.indexPasses(in:)`, so that the editor and
 //          the list derive a plan again when a seed's volume is indexed again
+//   1.2 — 2026-12-28 (row L182, the owner's answer 930): a new row takes the tier, the note and the exclusion its record
+//          carries, which a series' does where a row set on one of its boxes showed until then
 
 // MARK: - ArchiveVisitDerivation over the plan's rows
 
@@ -231,10 +233,14 @@ extension ArchiveVisitPlan {
         }
     }
 
-    /// A new stored row for `record`, a minted target, under the id its key derives.
+    /// A new stored row for `record`, a minted target, under the id its key derives, with the state it carries: none, or
+    /// what its target showed of a row set on a part of it (`ArchiveVisitOverlay.shownParts`).
     private func insertTarget(_ record: ArchiveVisitTargetExport, in context: ModelContext) -> ArchiveVisitTarget {
         let row = ArchiveVisitTarget(planId: id, targetKey: record.targetKey)
         row.plan = self
+        row.tierId = record.tierId
+        row.included = record.included
+        row.userNote = record.userNote
         context.insert(row)
         return row
     }

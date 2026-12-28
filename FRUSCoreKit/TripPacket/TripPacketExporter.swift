@@ -187,6 +187,10 @@ enum TripPacketEnglish {
 ///          says "listed above"
 ///   2.15 — 2026-12-23 (row L175, the owner's answer 819): footnotes are counted, not the citations in them; and the plan lists
 ///          every document, as the line under the first eight says, so the summary speaks of each listed document
+///   2.16 — 2026-12-28 (row L182, the owner's answer 930, "By series"): a target of the National Archives' is a series, and its
+///          boxes are printed under it, in the plan's words (`ArchiveVisitCopy.boxes(_:)`), in the email's list too, with each
+///          document's own on its line; a central-file target some of whose notes print a box says so of the others; and the
+///          stored targets whose documents are now in several are counted apart
 public struct TripPacketExporter {
 
     /// The packet to render.
@@ -419,15 +423,23 @@ public struct TripPacketExporter {
         }
         if target.form == .parisPeaceConference { out.append(ParisPeaceRecords.packetFindingAidsLine) }
         out.append(contentsOf: Self.restrictionLines(target.restriction))
+        out.append(contentsOf: target.boxes.map(ArchiveVisitCopy.boxes))
         out.append(contentsOf: Self.lotLines(target))
-        // Not for what the Department of State still holds, which no pull slip asks for.
-        if Self.isCentralFileTarget(target), !target.isStillAtState {
+        let isCentralFile = Self.isCentralFileTarget(target) && !target.isStillAtState
+        if !isCentralFile, let line = ArchiveVisitCopy.withoutBox(target) { out.append(line) }
+        // Not for what the Department of State still holds, which no pull slip asks for, nor where every note prints a box.
+        if isCentralFile, !target.listsBoxes || target.documentsWithoutBox > 0 {
             // §3a's one crib fold: NARA's guidance asks that central-file citations carry
             // no box number, so the row says so once rather than leaving a blank column
             // to be misread as missing data. The reader looks the boxes up: NARA's "Getting Started" sheet says that
             // a pull slip needs one, and that the research room's finding aids or the catalog have it (row L175).
-            out.append("FRUS Explorer gives no box numbers here, because NARA's citation guidance asks that "
-                       + "central-file citations carry none. You will need them to request records. Look them up in "
+            let others = target.documentsWithoutBox, one = target.listsBoxes && others == 1
+            let given = !target.listsBoxes ? "no box numbers here"
+                : one ? "no box number for the other document"
+                : "no box number for the other \(TripPacketEnglish.count(others, "document", "documents"))"
+            let them = one ? "it" : "them"
+            out.append("FRUS Explorer gives \(given), because NARA's citation guidance asks that "
+                       + "central-file citations carry none. You will need \(them) to request records. Look \(them) up in "
                        + "NARA's finding aids in the research room, where staff can help.")
         }
 
@@ -579,12 +591,14 @@ public struct TripPacketExporter {
                 if target.form == .parisPeaceConference {
                     out.append("    \(ParisPeaceRecords.packetFindingAidsLine)")
                 }
+                for line in target.boxes { out.append("    \(ArchiveVisitCopy.boxes(line))") }
                 // A collection whose documents cite several lots names each, with its series
                 // where one resolved (#1692): reference staff pull by lot, not by the series name
                 // the notes share.
                 for lot in target.lots {
                     out.append("    Lot \(lot.lotAsPrinted)" + (lot.recordsLine.map { ": \($0)" } ?? ""))
                     if let url = lot.resolution?.catalogURL { out.append("    \(url)") }
+                    for line in lot.boxes { out.append("      \(ArchiveVisitCopy.boxes(line))") }
                 }
             }
             if targets.count > Self.recordsOfInterestLimit {
@@ -784,7 +798,8 @@ public struct TripPacketExporter {
         // and what the researcher excluded — both disclosed, never silently applied.
         if let overlay, overlay.storedKeyCount > 0 {
             let stored = overlay.storedKeyCount
-            let orphans = overlay.orphanKeys.count
+            // One whose documents are now in several targets still comes from the plan's documents (row L182), and is said below.
+            let orphans = overlay.orphanKeys.count - overlay.divided.count
             var line = "This plan keeps your tiers, notes, and exclusions for "
                 + TripPacketEnglish.count(stored, "target", "targets") + "."
             if orphans == 0 {
@@ -812,6 +827,13 @@ public struct TripPacketExporter {
                     + (n == 1 ? ", which shows its own tier and note." : ", which show their own tiers and notes.")
                     + " FRUS Explorer keeps "
                     + (n == 1 ? "it, labeled, and never deletes it." : "them, labeled, and never deletes them.")
+            }
+            if !overlay.divided.isEmpty {
+                let n = overlay.divided.count
+                line += " The documents behind \(TripPacketEnglish.number(n)) of these targets are now in several targets. "
+                    + "FRUS Explorer cannot tell which of them you meant, so none shows "
+                    + (n == 1 ? "its tier or note." : "their tiers or notes.") + " It keeps "
+                    + (n == 1 ? "that one, labeled, and never deletes it." : "those, labeled, and never deletes them.")
             }
             out.append(line)
         }
@@ -948,9 +970,7 @@ public struct TripPacketExporter {
             }
             let flagged = triage.needingAdvanceContact
             // A divided lot is clear only when every claimant is measured and unrestricted.
-            let dividedUnclear = divided.filter {
-                $0.worstSeverity.warrantsAdvanceContact || $0.unmeasuredClaimantCount > 0
-            }
+            let dividedUnclear = divided.filter(\.needsAsking)
             // The series a target resolves to by itself (the triage's rows).
             if !flagged.isEmpty {
                 let whole = triage.rows.count
@@ -1333,7 +1353,10 @@ public struct TripPacketExporter {
     }
 
     /// One "Published from this file" line: the citation and, when the source note names one,
-    /// the file the document was drawn from.
+    /// the file the document was drawn from, and its box.
+    ///
+    /// The box follows the citation, or the file: "…, Document 151 — Box 10.", "…, Document 206 — file POL 13–10 Arab, Box 2045."
+    /// (row L182). A library's designation is most often a box already, and says so without "file".
     ///
     /// Naming a file, the line continues the citation, so the citation's closing period comes off
     /// before " — file" and the line ends in the packet's own (#1392); the designation's comes off
@@ -1343,9 +1366,11 @@ public struct TripPacketExporter {
     /// library designations corpus-wide end in a period ("files under 741.6111/10–1144."). Naming
     /// none, the citation stands alone and keeps the formatter's period.
     public static func drawnFromLine(for document: TripPacketModel.Group.DocumentRef) -> String {
-        guard let designation = document.fileDesignation else { return document.citation }
-        return CitationPunctuation.withoutTerminalPeriod(document.citation)
-            + " — file " + CitationPunctuation.withoutTerminalPeriod(designation) + "."
+        let file = document.fileDesignation.map { CitationPunctuation.withoutTerminalPeriod($0) }
+        let isBox = file?.range(of: #"^Box(?:es)?\s"#, options: [.regularExpression, .caseInsensitive]) != nil
+        let place = [file.map { isBox ? $0 : "file " + $0 }, isBox ? nil : document.box.map { "Box " + $0 }].compactMap { $0 }
+        guard !place.isEmpty else { return document.citation }
+        return CitationPunctuation.withoutTerminalPeriod(document.citation) + " — " + place.joined(separator: ", ") + "."
     }
 
     /// The claim-separated counts line — "3 documents published from this file · cited in 2 footnotes",
@@ -1430,7 +1455,7 @@ public struct TripPacketExporter {
     }
 
     /// The lots a collection target's documents cite, each with its own records line, catalog
-    /// link and access line, when they do not all cite one (#1692); nothing for any other target.
+    /// link, access line and boxes (row L182), when they do not all cite one (#1692); nothing for any other target.
     ///
     /// A lot's lines are indented under its number, so "this lot" in its access line is the lot
     /// above it. The editor's row states the same lines under a localized header.
@@ -1443,6 +1468,7 @@ public struct TripPacketExporter {
                 if let url = lot.resolution?.catalogURL { lines.append("  " + url) }
             }
             lines.append(contentsOf: restrictionLines(lot.restriction).map { "  " + $0 })
+            lines.append(contentsOf: lot.boxes.map { "  " + ArchiveVisitCopy.boxes($0) })
             return lines
         }
     }

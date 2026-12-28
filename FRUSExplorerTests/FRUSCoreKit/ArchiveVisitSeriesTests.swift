@@ -1,0 +1,495 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import Foundation
+import Testing
+// Compiled twice: into the app's test target by Xcode, and against FRUSCoreKit alone by the
+// package's FRUSCoreKitTests, where whatever needs the app sits inside `#if !SWIFT_PACKAGE`.
+#if SWIFT_PACKAGE
+@testable import FRUSCoreKit
+#if canImport(SourceNoteKit)
+@testable import SourceNoteKit
+#endif
+#else
+@testable import FRUSExplorer
+#endif
+
+// MARK: - Fixtures
+
+/// A document's National Archives source note as a full index at version 81 stores it, with `series` its `series_name`: the series
+/// and the box in one name, as every version of the app before row L182 keyed its target. A long note's text stops at a
+/// sentence's end.
+private struct Note {
+    let volume: String, document: String, recordGroup: String, lot: String?, series: String?, era: String, text: String
+
+    init(_ volume: String, _ document: String, rg: String, lot: String? = nil, series: String?, era: String = "structured", _ text: String) {
+        (self.volume, self.document, recordGroup, self.lot, self.series, self.era, self.text) = (volume, document, rg, lot, series, era, text)
+    }
+
+    var key: String { "\(volume)/\(document)" }
+    /// The key the document's target had in 1.1.1.
+    var formerKey: String { "coll|National Archives|\(series ?? "")" }
+    var record: CollectionGeneratedBlocks.SourceRecord {
+        .init(volumeId: volume, documentId: document, repository: "National Archives", recordGroup: recordGroup, lotFile: lot,
+              seriesName: series, rawText: text, citationEra: era)
+    }
+}
+
+/// *Tehran Embassy Files*, in `frus1951-54Iran`: two boxes of 1950–1952 with one number, a box 10 of each of two series, a box of
+/// one digit, one of a lot, and one with no years printed.
+private enum Tehran {
+    static let d42 = Note("frus1951-54Iran", "d42", rg: "84", series: "Tehran Embassy Files, Box 29", "Source: National Archives, RG 84, Tehran Embassy Files, 1950–1952, classified general records,Box 29. Confidential.")
+    static let d72 = Note("frus1951-54Iran", "d72", rg: "84", series: "Tehran Embassy Files, Box 29", "Source: National Archives, RG 84, Tehran Embassy Files, 1950–1952, classified general records, Box 29. Secret; Security Information. Drafted by Melbourne and Henderson.")
+    static let d151 = Note("frus1951-54Iran", "d151", rg: "84", series: "Tehran Embassy Files, Box 10", "Source: National Archives, RG 84, Tehran Embassy Files, 1950–1952, classified general records, Box 10. Secret; Security Information. Drafted by Melbourne. A copy was sent to Stutesman.")
+    static let d215 = Note("frus1951-54Iran", "d215", rg: "84", series: "Tehran Embassy Files, Box 14", "Source: National Archives, RG 84, Tehran Embassy Files, general classified records, Box 14. Secret; Security Information. Drafted by Stutesman.")
+    static let d288 = Note("frus1951-54Iran", "d288", rg: "84", lot: "60 F 86", series: "Tehran Embassy Files", "Source: National Archives, RG 84, Tehran Embassy Files, Lot 60 F 86, general records, 1953–1955, Box 7. Restricted; NIACT. Drafted by Cuomo and repeated NIACT to London.")
+    static let d324 = Note("frus1951-54Iran", "d324", rg: "84", series: "Tehran Embassy Files", "Source: National Archives, RG 84, Tehran Embassy Files, 1953–1955, classified general records, Box 9. Secret; Security Information.")
+    static let d357 = Note("frus1951-54Iran", "d357", rg: "84", series: "Tehran Embassy Files, Box 10", "Source: National Archives, RG 84, Tehran Embassy Files, 1953–1955, classified general files, Box 10. Secret. Drafted by Melbourne.")
+    static let all = [d42, d72, d151, d215, d288, d324, d357]
+    static let key = "coll|National Archives|Tehran Embassy Files"
+}
+
+/// Issue 2347's two documents, whose target was "Box 70".
+private let boxSeventy = [
+    Note("frus1969-76v24", "d30", rg: "330", series: "Box 70", "Source: Washington National Records Center, OSD Files: FRC 330–76–0197, Box 70, Middle East. Secret."),
+    Note("frus1969-76v27", "d158", rg: "330", series: "Box 70", "Source: Washington National Records Center, OSD Files: FRC 330–79–0049, Box 70, Iran 091.112, 1976. Secret. Drafted by Glenn Blitgen and approved by Jordan. The meeting was held in Secretary Rumsfeld’s dining room at the Pentagon."),
+]
+private let accessionKeys = ["coll|National Archives|FRC 330–76–0197", "coll|National Archives|FRC 330–79–0049"]
+
+/// *GTI Files* in lot 57 D 529: one note prints its box, and one prints none.
+private let gti = [
+    Note("frus1951-54Iran", "d105", rg: "59", lot: "57 D 529", series: "GTI Files, Box 40", "Source: National Archives, RG 59, GTI Files, Lot 57 D 529, Box 40. Top Secret; Security Information. Drafted by Stutesman."),
+    Note("frus1951-54Iran", "d210", rg: "59", lot: "57 D 529", series: "GTI Files", "Source: National Archives, RG 59, GTI Files, Lot 57 D 529, Alleged British Intrigues. Top Secret. Drafted by Richards."),
+]
+
+/// *Central Files 1970–73*, whose notes seldom print a box: the first does.
+private let centralFiles = [
+    Note("frus1969-76ve03", "d206", rg: "59", series: "Central Files 1970–73, Box 2045", era: "subject_numeric", "Source: National Archives, RG 59, Central Files 1970–73, Box 2045, POL 13–10 Arab, 3–1–73. Secret."),
+    Note("frus1969-76ve03", "d144", rg: "59", series: "Central Files 1970–73", era: "subject_numeric", "Source: National Archives, RG 59, Central Files 1970–73, SOC 11–5. Administratively Confidential. Copies were sent to Ehrlichman and Cole."),
+    Note("frus1969-76ve03", "d145", rg: "59", series: "Central Files 1970–73", era: "subject_numeric", "Source: National Archives, RG 59, Central Files 1970–73, SOC 11–5. Limited Official Use."),
+]
+
+/// Three notes whose series the index leaves out, so that each shared 1.1.1's "National Archives" target: a name of more than 60
+/// characters, and two that name nothing but a record group.
+private let bergsten = Note("frus1977-80v03", "d107", rg: "56", series: nil, "Source: National Archives, RG 56, Records of Assistant Secretary of the Treasury for International Affairs C. Fred Bergsten, 1977–1979, Box 2, International Monetary. No classification marking. Drafted on February 14.")
+private let intelligence = [
+    Note("frus1964-68v10", "d55", rg: "263", series: nil, "Source: National Archives and Records Administration, RG 263. Top Secret; Controlled Dissem. A cover sheet, prefatory note, title page, and table of contents are not printed."),
+    Note("frus1964-68v10", "d88", rg: "263", series: nil, "Source: National Archives and Records Administration, RG 263. Top Secret. A cover sheet and prefatory note are not printed."),
+]
+
+@MainActor
+private struct Stub: TripPacketReferenceDataSource {
+    var sources: [CollectionGeneratedBlocks.SourceRecord]
+    func citation(volumeId: String, documentId: String, printedNumber: String?) -> String {
+        "FRUS, \(volumeId), Document \(documentId.dropFirst())."
+    }
+    func dateMetadata(for documents: [(volumeId: String, documentId: String)]) async -> [String: DocumentDateMetadata] { [:] }
+    func documentNumbers(for documents: [(volumeId: String, documentId: String)]) async -> [String: String] { [:] }
+    func documentSources(for documents: [(volumeId: String, documentId: String)]) async -> [CollectionGeneratedBlocks.SourceRecord] {
+        let asked = Set(documents.map { "\($0.volumeId)/\($0.documentId)" })
+        return sources.filter { asked.contains("\($0.volumeId)/\($0.documentId)") }
+    }
+    func externalCitations(for documents: [(volumeId: String, documentId: String)]) async -> [String: [ExternalCitation]] { [:] }
+    func archivalResolution(recordGroup: String?, lotFile: String?) -> CollectionGeneratedBlocks.ArchivalLink? { nil }
+    func personMentions(for documents: [(volumeId: String, documentId: String)]) async -> [CollectionGeneratedBlocks.PersonMention] { [] }
+    func tagRecords() async -> [CollectionGeneratedBlocks.TagRecord] { [] }
+}
+
+@MainActor
+private func model(_ notes: [Note]) async -> TripPacketModel {
+    let documents = notes.map { (volumeId: $0.volume, documentId: $0.document) }
+    return await TripPacketBuilder.build(sourceDocuments: documents, referenceDocuments: documents, researchQuestion: nil,
+                                         dataSource: Stub(sources: notes.map(\.record)), indexes: TripPacketIndexes())
+}
+
+// MARK: - ArchiveVisitSeriesTests
+
+/// An Archives Visit lists the National Archives' records by series, and a series lists its boxes (row L182, the owner's answer
+/// 930, "By series"; issue 2347). Until then each box from 10 up was a target of its own, boxes 1 to 9 were the series', and the
+/// notes that name no series shared one target, or one for each box number.
+///
+/// Version history:
+///   1.0 — 2026-12-28 (row L182)
+@Suite("An Archives Visit by series")
+@MainActor
+struct ArchiveVisitSeriesTests {
+
+    // MARK: The targets
+
+    @Test("A series is one target, whichever of its boxes its documents are in, and lists them apart by what their notes print")
+    func aSeriesIsOneTarget() async throws {
+        let visit = await model(Tehran.all)
+        try #require(visit.targets.map(\.key) == [Tehran.key], "\(visit.targets.map(\.key))")
+        let target = visit.targets[0]
+        #expect(target.label == "Tehran Embassy Files, RG 84, National Archives")
+        #expect(target.drawnFrom.count == 7)
+        #expect(target.boxes == [
+            .init(words: "1950–1952, classified general records", boxes: ["10", "29"]),
+            .init(words: "1953–1955, classified general files", boxes: ["10"]),
+            .init(words: "1953–1955, classified general records", boxes: ["9"]),
+            .init(words: "general classified records", boxes: ["14"]),
+        ], "\(target.boxes)")
+        // The one note that cites a lot has its box with the lot.
+        #expect(target.lots.map(\.lotAsPrinted) == ["60 F 86"])
+        #expect(target.lots.first?.boxes == [.init(words: "general records, 1953–1955", boxes: ["7"])])
+        #expect(target.documentsWithoutBox == 0)
+        // Each document has its own.
+        #expect(target.drawnFrom.map(\.box) == ["29", "29", "10", "14", "7", "9", "10"])
+    }
+
+    @Test("Two boxes of one number in two shipments are two targets, each named with its accession (issue 2347)")
+    func boxSeventyComesApart() async throws {
+        let visit = await model(boxSeventy)
+        #expect(visit.targets.map(\.key).sorted() == accessionKeys)
+        #expect(visit.targets.map(\.label).sorted() == ["OSD Files, FRC 330–76–0197, RG 330, National Archives",
+                                                       "OSD Files, FRC 330–79–0049, RG 330, National Archives"])
+        #expect(visit.targets.allSatisfy { $0.boxes == [.init(words: "", boxes: ["70"])] && $0.form == .collection })
+        #expect(visit.targets.allSatisfy { $0.facility.chapterHeading == ResearchFacilityResolver.collegePark })
+    }
+
+    /// One number printed two ways, under two names of its office, in notes that name the record group and in one that doesn't.
+    @Test("An accession is one target, however its notes print its number and whatever office they name")
+    func oneAccessionIsOneTarget() async throws {
+        let visit = await model([
+            Note("frus1964-68v28", "d102", rg: "330", series: "OSD /Admin Files: FRC 69 A 7425", "Source: Washington National Records Center, RG 330, OSD /Admin Files: FRC 69 A 7425, Laos 381, Jan-June 1964. Secret. A note on the source text indicates McNamara saw it."),
+            Note("frus1964-68v23", "d379", rg: "330", series: "OSD Files: FRC 69 A 7425", "Source: Washington National Records Center, RG 330, OSD Files: FRC 69 A 7425, Congo 381 (12 Aug. 64). Secret."),
+            Note("frus1964-68v10", "d25", rg: "330", series: nil, "Source: Washington National Records Center, OSD Files: FRC 330 69 A 7425, A–471.61 (25 Jan 64). Top Secret; Restricted Data."),
+            Note("frus1964-68v10", "d29", rg: "330", series: nil, "Source: Washington National Records Center, OSD Files: FRC 330 69 A 7425, A–471.61 (25 Jan 64). Top Secret; Restricted Data. Stamped notations indicate that Vance and Howard saw the memorandum."),
+        ])
+        try #require(visit.targets.count == 1, "\(visit.targets.map(\.key))")
+        #expect(visit.targets[0].key == "coll|National Archives|FRC 330 69 A 7425", "the key most of its notes give")
+        #expect(visit.targets[0].label == "OSD Files, FRC 330 69 A 7425, RG 330, National Archives", "the name more than half of them give")
+        #expect(visit.targets[0].formerKeys == ["coll|National Archives|", "coll|National Archives|OSD Files: FRC 69 A 7425",
+                                                "coll|National Archives|OSD /Admin Files: FRC 69 A 7425"])
+    }
+
+    @Test("A series printed two ways is one target, under the spelling most of its notes print")
+    func oneSeriesTwoSpellings() async throws {
+        let visit = await model([
+            Note("frus1969-76v27", "d1", rg: "59", series: "Central Files 1970–73", era: "subject_numeric", "Source: National Archives, RG 59, Central Files 1970–73, POL 1 IRAN. Secret."),
+            Note("frus1969-76v27", "d26", rg: "59", series: "Central Files 1970–73", era: "subject_numeric", "Source: National Archives, RG 59, Central Files 1970–73, POL 7 IRAN. Secret; Sensitive; Exdis. Prepared by Brett and approved by Hill."),
+            Note("frus1969-76v27", "d29", rg: "59", series: "Central Files 1970–1973", era: "subject_numeric", "Source: National Archives, RG 59, Central Files 1970–1973, POL 7 IRAN. Secret; Sensitive. Drafted by Brett and approved by Hill."),
+            Note("frus1969-76ve01", "d307", rg: "59", series: "Central Files 1970-73", era: "subject_numeric", "Source: National Archives, RG 59, Central Files 1970-73. SCI 41 ECE. Confidential."),
+        ])
+        #expect(visit.targets.map(\.key) == ["coll|National Archives|Central Files 1970–73"])
+        #expect(visit.targets.first?.label == "Central Files 1970–73, RG 59, National Archives")
+        #expect(visit.targets.first?.category == .subjectNumericFile)
+    }
+
+    @Test("One name in two record groups is two series, and each key names its own")
+    func oneNameTwoRecordGroups() async {
+        let state = Note("frus1969-76v02", "d335", rg: "59", series: "Executive Secretariat", "Source: National Archives, RG 59, Executive Secretariat, Memorandums of the Executive Secretariat, 1964–1976, Box 6, S/S – S Memos, April–Sept 1971, Vol. 3. Secret.")
+        let treasury = Note("frus1981-88v38", "d225", rg: "56", series: "Executive Secretariat, Box 34", "Source: Washington National Records Center, RG 56, Executive Secretariat, Congressional Files, 1987, 56–90–29, Box 34, Dept and Agen, s/ World Bank ’87. No classification marking. Copies were sent to the G–10 Finance Ministers.")
+        #expect(await model([state, treasury]).targets.map(\.key).sorted()
+                == ["coll|National Archives|Executive Secretariat, RG 56", "coll|National Archives|Executive Secretariat, RG 59"])
+        #expect(await model([state]).targets.map(\.key) == ["coll|National Archives|Executive Secretariat"], "alone, it needs no record group")
+        #expect(await model([state, treasury]).targets.map(\.label).sorted()
+                == ["Executive Secretariat, RG 56, National Archives", "Executive Secretariat, RG 59, National Archives"])
+    }
+
+    /// The 601 documents of a full index at version 81 with no series stored shared one target, called "National Archives".
+    @Test("Notes with no series stored are listed by what they name, and by their record group where they name nothing")
+    func notesWithNoSeriesStored() async {
+        let christopher = Note("frus1977-80v02", "d29", rg: "59", lot: "81D113", series: "Box 12", "Source: National Archives, RG 59, Office of the Deputy Secretary: Records of Warren Christopher, 1977–1980, Lot 81D113, Withdrawn Material, RC #1126, Box 12 of 13. Secret. Drafted by Vogelgesang on March 24.")
+        let visit = await model([bergsten, christopher] + intelligence)
+        #expect(Dictionary(uniqueKeysWithValues: visit.targets.map { ($0.label, $0.drawnFrom.map(\.documentId)) }) == [
+            "Records of Assistant Secretary of the Treasury for International Affairs C. Fred Bergsten, RG 56, National Archives": ["d107"],
+            "Office of the Deputy Secretary: Records of Warren Christopher, Lot 81D113, RG 59, National Archives": ["d29"],
+            "RG 263, National Archives": ["d55", "d88"],
+        ])
+    }
+
+    @Test("Boxes of one entry number, or of one lot, stand on one line however their notes word the rest")
+    func oneNumberingIsOneLine() async throws {
+        let entry = await model([
+            Note("frus1969-76v30", "d25", rg: "59", series: "Records of Henry Kissinger, Box 10", "Source: National Archives, RG 59, Records of Henry Kissinger, 1973–1977, Entry 5403, Box 10, Nodis Memcons, 9/74. Confidential; Immediate."),
+            Note("frus1969-76v30", "d95", rg: "59", series: "Records of Henry Kissinger", "Source: National Archives, RG 59, Records of Henry Kissinger, 1973–77, Entry 5403, Box 9, Nodis Memoranda of Conversations, August 1974, Folder 5. Secret; Nodis."),
+            Note("frus1969-76v30", "d112", rg: "59", series: "Records of Henry Kissinger", "Source: National Archives, RG 59, Records of Henry Kissinger, Entry 5403, Box 9, July 1974 Nodis Memcons. Confidential. Drafted by John Day and cleared by Wells Stabler."),
+            Note("frus1969-76v30", "d122", rg: "59", series: "Records of Henry Kissinger", "Source: National Archives, RG 59, Records of Henry Kissinger, Entry 5403, Box 3, Nodis Letters, Folder 5. Secret; Nodis."),
+            Note("frus1969-76v30", "d137", rg: "59", series: "Records of Henry Kissinger", "Source: National Archives, RG 59, Records of Henry Kissinger, Box 9, Nodis Memoranda of Conversations, August 1974, Folder 5. Secret; Nodis. Drafted by Djerejian."),
+        ])
+        #expect(entry.targets.first?.boxes == [.init(words: "", boxes: ["9"]), .init(words: "Entry 5403", boxes: ["3", "9", "10"])],
+                "a box printed with no entry number may be another's: \(entry.targets.first?.boxes ?? [])")
+
+        let lot = await model([
+            Note("frus1945-50Intel", "d262", rg: "59", lot: "64 D 563", series: "Records of the Department of State, Box 11", "Source: National Archives and Records Administration, RG 59, Records of the Department of State, Policy Planning Staff Files 1947–53: Lot 64 D 563, Pol amp; Psych Warfare 1948–50, Box 11. Top Secret."),
+            Note("frus1945-50Intel", "d279", rg: "59", lot: "64 D 563", series: "Records of the Department of State, Box 719", "Source: National Archives and Records Administration, RG 59, Records of the Department of State, Policy Planning Staff Files, 1947–53: Lot 64 D 563, Box 719, Pol & Psych Warfare. Top Secret."),
+            Note("frus1945-50Intel", "d294", rg: "59", lot: "64 D 563", series: "Records of the Department of State, Box 11A", "Source: National Archives and Records Administration, RG 59, Records of the Department of State, Policy Planning Staff Files 1947–53: Lot 64 D 563, Box 11A. Top Secret."),
+        ])
+        #expect(lot.targets.first?.label == "Records of the Department of State, Lot 64 D 563, RG 59, National Archives")
+        #expect(lot.targets.first?.boxes == [.init(words: "Policy Planning Staff Files 1947–53", boxes: ["11", "11A", "719"])],
+                "\(lot.targets.first?.boxes ?? [])")
+    }
+
+    /// `frus1969-76v16` prints the lot where the series' name goes.
+    @Test("A series its notes call by its lot alone doesn't name the lot twice")
+    func aSeriesCalledByItsLot() async {
+        let visit = await model([
+            Note("frus1969-76v16", "d1", rg: "59", series: "Lot File 81D286", "Source: National Archives, RG 59, Lot File 81D286, Records of the Office of the Counselor, Box 8, Soviet Union, Aug–Sept 1974. Secret; Sensitive."),
+        ])
+        #expect(visit.targets.map(\.label) == ["Lot File 81D286, RG 59, National Archives"])
+        #expect(visit.targets.first?.boxes == [.init(words: "Records of the Office of the Counselor", boxes: ["8"])])
+    }
+
+    @Test("A library's target is as it was: its key, its label, and no list of boxes")
+    func aLibraryIsUnchanged() async {
+        let record = CollectionGeneratedBlocks.SourceRecord(
+            volumeId: "frus1951-54Iran", documentId: "d171", repository: "Eisenhower Library", recordGroup: nil, lotFile: nil, seriesName: "Whitman File",
+            rawText: "Source: Eisenhower Library, Whitman File, NSC Series, Box 4, 135th Meeting of the National Security Council. Top Secret; Security Information; Eyes Only. Drafted by Gleason on March 5.",
+            citationEra: "structured")
+        let visit = await TripPacketBuilder.build(documents: [("frus1951-54Iran", "d171")], researchQuestion: nil,
+                                                  dataSource: Stub(sources: [record]), indexes: TripPacketIndexes())
+        #expect(visit.targets.map(\.key) == ["coll|Eisenhower Library|Whitman File"])
+        #expect(visit.targets.map(\.label) == ["Whitman File, Eisenhower Library"])
+        #expect(visit.targets.first?.listsBoxes == false && visit.targets.first?.formerKeys == [])
+    }
+
+    // MARK: The packet
+
+    private static func rows(_ notes: [Note]) async throws -> [String] {
+        let visit = await model(notes)
+        return try TripPacketExporter(model: visit, projectName: "P").targetRows(#require(visit.targets.first))
+    }
+
+    @Test("The packet prints a series' boxes under it, and each document's own on its line")
+    func thePacketPrintsTheBoxes() async throws {
+        let rows = try await Self.rows(Tehran.all)
+        let printed = ["### Tehran Embassy Files, RG 84, National Archives", "", "7 documents published from this file",
+                       "1950–1952, classified general records: boxes 10 and 29", "1953–1955, classified general files: box 10",
+                       "1953–1955, classified general records: box 9", "General classified records: box 14",
+                       "Lot 60 F 86 — 1 document", "  General records, 1953–1955: box 7", "", "Published from this file:"]
+        #expect(Array(rows.prefix(printed.count)) == printed, "\(rows.prefix(printed.count + 2).joined(separator: "\n"))")
+        #expect(rows.contains("  - FRUS, frus1951-54Iran, Document 151 — Box 10."))
+        #expect(rows.contains("  - FRUS, frus1951-54Iran, Document 324 — Box 9."))
+    }
+
+    @Test("The email's list of records gives the boxes too")
+    func theEmailGivesTheBoxes() async throws {
+        let visit = await model([Tehran.d42, Tehran.d151] + boxSeventy)
+        let email = TripPacketExporter(model: visit, projectName: "P").inquiryDrafts
+        #expect(email.contains("""
+              - Tehran Embassy Files, RG 84, National Archives (2 documents published from this file)
+                1950–1952, classified general records: boxes 10 and 29
+            """), "\(email)")
+        #expect(email.contains("""
+              - OSD Files, FRC 330–76–0197, RG 330, National Archives (1 document published from this file)
+                Box 70
+            """), "\(email)")
+    }
+
+    @Test("A target some of whose notes print no box says how many")
+    func documentsWithNoBox() async throws {
+        let rows = try await Self.rows(gti)
+        #expect(Array(rows.prefix(5)) == ["### GTI Files, Lot 57 D 529, RG 59, National Archives", "", "2 documents published from this file",
+                                          "Box 40", "No box printed: 1 document"], "\(rows.prefix(6))")
+        let none = try await Self.rows([gti[1]])
+        #expect(!none.contains { $0.localizedCaseInsensitiveContains("box") }, "nothing is said of boxes where no note prints one: \(none)")
+    }
+
+    /// NARA's guidance asks that a central-file citation carry no box, and 21 notes of 5,963 print one all the same.
+    @Test("A central-file series says why it has no boxes, and of which documents where some notes print one")
+    func centralFilesBoxes() async throws {
+        let (boxed, first, second) = (centralFiles[0], centralFiles[1], centralFiles[2])
+        let why = ", because NARA's citation guidance asks that central-file citations carry none. You will need "
+        #expect(try await Self.rows([first, second]).contains { $0.hasPrefix("FRUS Explorer gives no box numbers here" + why + "them") })
+        let mixed = try await Self.rows([boxed, first, second])
+        #expect(mixed.contains("Box 2045"))
+        #expect(mixed.contains { $0.hasPrefix("FRUS Explorer gives no box number for the other 2 documents" + why + "them") }, "\(mixed)")
+        #expect(!mixed.contains { $0.hasPrefix("No box printed") }, "said once")
+        #expect(mixed.contains("  - FRUS, frus1969-76ve03, Document 206 — file POL 13-10 ARAB, Box 2045."), "\(mixed)")
+        #expect(try await Self.rows([boxed, first]).contains { $0.hasPrefix("FRUS Explorer gives no box number for the other document" + why + "it") })
+        #expect(try await !Self.rows([boxed]).contains { $0.contains(why) }, "every note prints its box")
+    }
+
+    @Test("A library's box reads as a box, and not as a file")
+    func aLibrarysBox() {
+        func line(_ designation: String?, box: String? = nil) -> String {
+            TripPacketExporter.drawnFromLine(for: .init(volumeId: "v", documentId: "d1", citation: "FRUS, Document 1.", fileDesignation: designation,
+                                                        documentDay: nil, sourceNote: "", box: box))
+        }
+        #expect(line("Box 4") == "FRUS, Document 1 — Box 4.")
+        #expect(line("POL 27 VIET S") == "FRUS, Document 1 — file POL 27 VIET S.")
+        #expect(line("788.00/3–151", box: "2045") == "FRUS, Document 1 — file 788.00/3–151, Box 2045.")
+        #expect(line(nil, box: "29") == "FRUS, Document 1 — Box 29.")
+        #expect(line(nil) == "FRUS, Document 1.")
+    }
+
+    // MARK: Choices saved in 1.1.1
+
+    private static let planId = UUID(uuidString: "0B1C2D3E-4F50-4617-8293-A4B5C6D7E8F9")!
+    private static let dayOne = ArchiveVisitTier(label: "Day one", order: 0), dayTwo = ArchiveVisitTier(label: "Day two", order: 1)
+
+    private static func stored(_ key: String, tier: ArchiveVisitTier? = nil, included: Bool = true, note: String? = nil, minute: Double = 0)
+        -> ArchiveVisitTargetExport {
+        let day = Date(timeIntervalSince1970: 1_780_000_000 + minute * 60)
+        return ArchiveVisitTargetExport(id: ArchiveVisitPlanWrites.derivedChildId(planId: planId, key: key), targetKey: key, tierId: tier?.id,
+                                        included: included, userNote: note, createdAt: day, lastModified: day)
+    }
+
+    private static func derive(_ notes: [Note], _ rows: [ArchiveVisitTargetExport]) async -> ArchiveVisitDerivation.Derived {
+        let day = Date(timeIntervalSince1970: 1_780_000_000)
+        let plan = ArchiveVisitPlanExport(
+            id: planId, name: "P", inquiryText: nil, projectIds: [], tiers: [dayOne, dayTwo], deliverables: ArchiveVisitDeliverables(),
+            documents: notes.map { ArchiveVisitDocumentExport(id: UUID(), documentKey: $0.key, includeSource: true, includeExternalRefs: false,
+                                                              createdAt: day, lastModified: day) },
+            targets: rows, createdAt: day, lastModified: day)
+        return await ArchiveVisitDerivation.derive(plan: plan, indexedVolumeIds: Set(notes.map(\.volume)), dataSource: Stub(sources: notes.map(\.record)),
+                                                   indexes: TripPacketIndexes())
+    }
+
+    /// The visit whose packet `ExportProofTests` prints: a series with its boxes and a lot's, two accessions, a central file some of
+    /// whose notes print a box, a series some of whose notes print none, and two notes that name only a record group; with a tier and
+    /// a note saved in 1.1.1 on box 29 and on "Box 70".
+    static func visitForTheProof() async -> ArchiveVisitDerivation.Derived {
+        await derive(Tehran.all + gti + boxSeventy + centralFiles + intelligence,
+                     [stored(Tehran.d42.formerKey, tier: dayOne, note: "Ask for this box first"), stored("coll|National Archives|Box 70", tier: dayTwo)])
+    }
+
+    @Test("A tier and a note saved on one box show on its series")
+    func aBoxsChoiceMovesToItsSeries() async {
+        let visit = await Self.derive(Tehran.all, [Self.stored(Tehran.d42.formerKey, tier: Self.dayOne, note: "Ask for this one first")])
+        #expect(visit.overlay.tier(for: Tehran.key) == Self.dayOne)
+        #expect(visit.overlay.notes[Tehran.key] == "Ask for this one first")
+        #expect(visit.overlay.orphanKeys.isEmpty && visit.overlay.superseded.isEmpty && visit.overlay.divided.isEmpty)
+        #expect(visit.overlay.shownParts == [Tehran.key: Tehran.d42.formerKey])
+    }
+
+    /// The series' own row, where 1.1.1 kept its boxes 1 to 9, is shown before a box's; without one, the first made is.
+    @Test("Where two boxes of a series have their own, the series shows one and keeps the other")
+    func twoBoxesChoices() async {
+        let twentyNine = Self.stored(Tehran.d42.formerKey, tier: Self.dayOne, note: "First", minute: 1)
+        let ten = Self.stored(Tehran.d151.formerKey, tier: Self.dayTwo, note: "Second", minute: 2)
+        let both = await Self.derive(Tehran.all, [ten, twentyNine])
+        #expect(both.overlay.tier(for: Tehran.key) == Self.dayOne && both.overlay.notes[Tehran.key] == "First")
+        #expect(both.overlay.superseded == [Tehran.d151.formerKey: .init(targetKey: Tehran.key, excluded: false)])
+        #expect(both.overlay.tierAssignments[Tehran.d151.formerKey] == Self.dayTwo.id && both.overlay.notes[Tehran.d151.formerKey] == "Second",
+                "the other keeps its tier and note")
+        let withOwn = await Self.derive(Tehran.all, [ten, twentyNine, Self.stored(Tehran.key, note: "The series", minute: 3)])
+        #expect(withOwn.overlay.notes[Tehran.key] == "The series" && withOwn.overlay.tier(for: Tehran.key) == nil)
+        #expect(Set(withOwn.overlay.superseded.keys) == [Tehran.d42.formerKey, Tehran.d151.formerKey])
+    }
+
+    @Test("A choice saved on “Box 70” is kept, and names the two targets its documents are in now")
+    func boxSeventysChoiceIsKept() async throws {
+        let row = Self.stored("coll|National Archives|Box 70", tier: Self.dayOne, included: false, note: "Ask Suitland")
+        let visit = await Self.derive(boxSeventy, [row])
+        #expect(visit.overlay.divided == ["coll|National Archives|Box 70": .init(targetKeys: accessionKeys, excluded: true)])
+        #expect(visit.overlay.orphanKeys == ["coll|National Archives|Box 70"], "listed under Stored targets")
+        #expect(visit.overlay.tierAssignments == ["coll|National Archives|Box 70": Self.dayOne.id])
+        #expect(visit.overlay.notes == ["coll|National Archives|Box 70": "Ask Suitland"])
+        #expect(visit.overlay.excludedKeys.isEmpty, "neither target leaves the packet")
+        // Where one box answers for them, both stay.
+        let one = await Self.derive([boxSeventy[0]], [row])
+        #expect(one.overlay.tier(for: accessionKeys[0]) == Self.dayOne && one.overlay.notes[accessionKeys[0]] == "Ask Suitland")
+        #expect(one.overlay.excludedKeys == [accessionKeys[0]] && one.overlay.divided.isEmpty && one.overlay.orphanKeys.isEmpty)
+        #expect(one.overlay.storedKeys == [accessionKeys[0]: "coll|National Archives|Box 70"], "and a new choice goes to that row")
+    }
+
+    /// 1.1.1's shared "National Archives" target.
+    @Test("A choice saved on “National Archives” follows its documents to one target, and to none where they are in several")
+    func theSharedTargetsChoice() async {
+        let row = Self.stored("coll|National Archives|", note: "Suitland?")
+        let one = await Self.derive([bergsten], [row])
+        #expect(one.overlay.notes["coll|National Archives|Records of Assistant Secretary of the Treasury for International Affairs C. Fred Bergsten"] == "Suitland?")
+        let several = await Self.derive([bergsten, intelligence[0]], [row])
+        #expect(several.overlay.divided["coll|National Archives|"]?.targetKeys.count == 2)
+        #expect(several.overlay.notes == ["coll|National Archives|": "Suitland?"])
+    }
+
+    @Test("A box's exclusion doesn't take the other boxes out of the packet")
+    func aBoxsExclusion() async {
+        let one = await Self.derive(Tehran.all, [Self.stored(Tehran.d42.formerKey, included: false, note: "Not this one")])
+        #expect(one.overlay.excludedKeys.isEmpty, "box 29 alone was excluded")
+        #expect(one.overlay.superseded == [Tehran.d42.formerKey: .init(targetKey: Tehran.key, excluded: true)])
+        #expect(one.overlay.notes == [Tehran.d42.formerKey: "Not this one"], "kept, under its own name")
+        // Beside a box with a tier, the tier shows, though the excluded box's row is older.
+        let two = await Self.derive(Tehran.all, [Self.stored(Tehran.d42.formerKey, included: false, minute: 1),
+                                                 Self.stored(Tehran.d151.formerKey, tier: Self.dayOne, minute: 2)])
+        #expect(two.overlay.excludedKeys.isEmpty && two.overlay.tier(for: Tehran.key) == Self.dayOne)
+        // Boxes 1 to 9 were the series' own target, and weren't excluded with box 29: in this visit, box 9.
+        for (documents, box) in [([Tehran.d42, Tehran.d324], Tehran.d42.formerKey), ([Tehran.d324], "coll|National Archives|Tehran Embassy Files, Box 42")] {
+            let low = await Self.derive(documents, [Self.stored(box, tier: Self.dayTwo, included: false)])
+            #expect(low.overlay.excludedKeys.isEmpty, "\(box)")
+            #expect(low.overlay.superseded == [box: .init(targetKey: Tehran.key, excluded: true)], "\(box)")
+        }
+        // A visit that reaches only that box, or whose every box was excluded, leaves the series out.
+        let only = await Self.derive([Tehran.d42, Tehran.d72], [Self.stored(Tehran.d42.formerKey, included: false)])
+        #expect(only.overlay.excludedKeys == [Tehran.key])
+        let every = await Self.derive([Tehran.d42, Tehran.d151], [Self.stored(Tehran.d42.formerKey, included: false), Self.stored(Tehran.d151.formerKey, included: false)])
+        #expect(every.overlay.excludedKeys == [Tehran.key])
+    }
+
+    /// Writes one change through the kit's rule, as the app applies it, and derives again.
+    private static func writing(_ notes: [Note], _ rows: [ArchiveVisitTargetExport],
+                                _ change: (ArchiveVisitOverlay, [ArchiveVisitTargetExport]) -> ArchiveVisitPlanWrites.TargetRow) async
+        -> (rows: [ArchiveVisitTargetExport], overlay: ArchiveVisitOverlay) {
+        var rows = rows
+        switch change(await derive(notes, rows).overlay, rows) {
+        case .stored(let row): rows[row.index] = row.record
+        case .minted(let record): rows.append(record)
+        }
+        return (rows, await derive(notes, rows).overlay)
+    }
+
+    @Test("A new choice for the series is the series' own, starts from what it showed, and leaves the box's row alone")
+    func aWriteMintsTheSeriesRow() async {
+        let box = Self.stored(Tehran.d42.formerKey, tier: Self.dayOne, note: "Ask first")
+        let excluded = await Self.writing(Tehran.all, [box]) {
+            ArchiveVisitPlanWrites.settingIncluded(false, forKey: Tehran.key, resolvedBy: $0, among: $1, planId: Self.planId)
+        }
+        #expect(excluded.rows.map(\.targetKey) == [Tehran.d42.formerKey, Tehran.key])
+        #expect(excluded.rows[0] == box, "another device still on 1.1.1 finds the box's row as it was")
+        #expect(excluded.overlay.excludedKeys == [Tehran.key], "the choice takes effect")
+        #expect(excluded.overlay.tier(for: Tehran.key) == Self.dayOne && excluded.overlay.notes[Tehran.key] == "Ask first", "and changes nothing else")
+        #expect(excluded.overlay.superseded.keys.sorted() == [Tehran.d42.formerKey])
+        // And back again, on the series' own row.
+        let included = await Self.writing(Tehran.all, excluded.rows) {
+            ArchiveVisitPlanWrites.settingIncluded(true, forKey: Tehran.key, resolvedBy: $0, among: $1, planId: Self.planId)
+        }
+        #expect(included.rows.count == 2 && included.overlay.excludedKeys.isEmpty)
+        // Including a series whose every box was excluded.
+        let every = [Tehran.d42, Tehran.d151].map { Self.stored($0.formerKey, included: false) }
+        let back = await Self.writing([Tehran.d42, Tehran.d151], every) {
+            ArchiveVisitPlanWrites.settingIncluded(true, forKey: Tehran.key, resolvedBy: $0, among: $1, planId: Self.planId)
+        }
+        #expect(back.overlay.excludedKeys.isEmpty)
+    }
+
+    @Test("A choice saved on a box whose documents have left the visit still shows on its series")
+    func aBoxNoLongerInTheVisit() async {
+        let visit = await Self.derive([Tehran.d151], [Self.stored("coll|National Archives|Tehran Embassy Files, Box 42", tier: Self.dayTwo)])
+        #expect(visit.overlay.tier(for: Tehran.key) == Self.dayTwo && visit.overlay.orphanKeys.isEmpty)
+        let box = await Self.derive([Tehran.d151], [Self.stored("coll|National Archives|Box 42", tier: Self.dayTwo)])
+        #expect(box.overlay.orphanKeys == ["coll|National Archives|Box 42"], "a box with no series names none")
+    }
+
+    @Test("The coverage report counts a divided target apart from one the plan no longer leads to")
+    func theCoverageReportsWords() async {
+        let visit = await Self.derive(boxSeventy, [Self.stored("coll|National Archives|Box 70", note: "Ask Suitland"), Self.stored("lot|99Z999", note: "Gone")])
+        let report = TripPacketExporter(model: visit.model, projectName: "P", overlay: visit.overlay).coverageReport
+        #expect(report.contains("This plan keeps your tiers, notes, and exclusions for 2 targets. Of these targets, 1 comes from none of the plan's indexed documents. FRUS Explorer keeps it, labeled, and never deletes it. The documents behind 1 of these targets are now in several targets. FRUS Explorer cannot tell which of them you meant, so none shows its tier or note. It keeps that one, labeled, and never deletes it."), "\(report)")
+    }
+
+    // MARK: The access line (issue 2389)
+
+    @Test("An access line asks something of the reader where a series is restricted, or one has no recorded status", arguments: [
+        ("Unrestricted", 1, 0, false), ("Restricted - Partly", 1, 0, true), ("Restricted - Possibly", 1, 0, true), ("Restricted - Fully", 1, 0, true),
+        ("Undetermined", 1, 0, true), ("Unrestricted", 3, 0, false), ("Unrestricted", 3, 2, true), ("", 3, 3, true),
+    ] as [(String, Int, Int, Bool)])
+    func whatAnAccessLineAsks(status: String, claimants: Int, unmeasured: Int, asks: Bool) {
+        let restriction = TripPacketModel.TargetRestriction(worstCoveredStatus: status, worstSeverity: .from(accessStatus: status), claimantSeriesTitle: nil,
+                                                            claimantCount: claimants, unmeasuredClaimantCount: unmeasured)
+        #expect(restriction.needsAsking == asks)
+    }
+}

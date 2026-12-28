@@ -1,0 +1,400 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+import Foundation
+
+// Where a source note says its document is, read for an Archives Visit's list (row L182, the owner's answer 930, "By
+// series"): the series or the accession an entry goes by, the box, and what the note prints between the two. It is read
+// from the note when a visit is built. Nothing of it is stored, and `SourceNoteParser.parse(_:)` is as it was, so it
+// asks no index version.
+//
+// Version history:
+//   1.0 — 2026-12-28 (row L182, the owner's answer 930): initial implementation
+
+// MARK: - RecordsCenterAccession
+
+/// A records center's accession number, as a source note prints it: `FRC 330–76–0197`.
+///
+/// A Federal Records Center gives one to each shipment of boxes an agency sends it, and numbers the boxes within it. So
+/// "Box 70" names a box only with its number: `frus1969-76v24` d30's is in 330–76–0197, and `frus1969-76v27` d158's in
+/// 330–79–0049 (issue 2347).
+///
+/// **One number is printed several ways.** Read over the 1,560 National Archives notes that print one in a full index at
+/// version 81, some 220 accessions, two forms of one number differ in no more than this:
+/// - the dashes: `330–76–197`, `330 76 197`;
+/// - the zeros before the last part: `330–76–197` and `330–76–0197`, each *OSD Files* of 1971;
+/// - an *A* before it, which the older numbers carry and some volumes leave out: `56 79 15` and `56 79 A 15`, each *Files of
+///   Under Secretary Volcker*;
+/// - the record group, where the note prints it apart: `RG 330, … FRC 71 A 3470` and `FRC 330 71 A 3470`, each *OSD Files*.
+///
+/// **Two numbers that differ in anything else are two accessions**, since nothing in the notes says otherwise: `60 A 1339`
+/// and `60 B 1339`, `330–82–0217` and `330–82–0217B`.
+public struct RecordsCenterAccession: Equatable, Sendable {
+
+    /// What two notes that cite one accession share, however each prints its number: `330-76-197`, `330-60-B-1339`.
+    public let identity: String
+
+    /// The number as the note prints it, after its "FRC": `330–76–0197`, `71 A 3470`.
+    public let printed: String
+
+    /// The first accession that `text` prints, and where, its "FRC" included.
+    ///
+    /// Not one in parentheses, where the notes name a copy of the document, nor one the records had before they came to
+    /// the National Archives ("Djakarta Embassy Files [formerly FRC 69 A 6509]", `frus1964-68v26`).
+    ///
+    /// - Parameters:
+    ///   - text: A note's citation.
+    ///   - recordGroup: The record group the note gives, which a number printed without one belongs to.
+    static func first(in text: String, recordGroup: String) -> (accession: RecordsCenterAccession, range: Range<String.Index>)? {
+        for mark in center.ranges(in: text) {
+            let before = text[..<mark.lowerBound]
+            guard before.filter({ $0 == "(" }).count <= before.filter({ $0 == ")" }).count, !formerly.matches(String(before)) else { continue }
+            let rest = String(text[mark.upperBound...].prefix(40))
+            for form in Form.allCases {
+                guard let parts = form.pattern.groups(in: rest) else { continue }
+                let (group, year, letter, number, part) = form.fields(of: parts)
+                guard let serial = Int(number.text), let end = part.end ?? number.end, let start = parts.dropFirst().first(where: { $0 != nil })??.range.lowerBound
+                else { continue }
+                let series = letter.uppercased()
+                let identity = [group.isEmpty ? recordGroup : group, year] + (series.isEmpty || series == "A" ? [] : [series])
+                    + [String(serial)] + (part.text.isEmpty ? [] : [part.text])
+                let printed = String(rest[start..<end])
+                let upper = text.index(mark.upperBound, offsetBy: rest.distance(from: rest.startIndex, to: end))
+                return (RecordsCenterAccession(identity: identity.joined(separator: "-"), printed: printed), mark.lowerBound..<upper)
+            }
+        }
+        return nil
+    }
+
+    /// The forms a number is printed in, each read at the start of what follows "FRC".
+    private enum Form: CaseIterable {
+        /// `330–76–0197`, `330 70 A 1266`, `56 79 15`, `330–82–0217B`. One note prints a second record group before the
+        /// number's own (`FRC 330 383–97–0010`, `frus1969-76v32` d251).
+        case whole
+        /// `71 A 3470`, `67A677`, with no record group.
+        case withoutGroup
+        /// `77–0075`, with neither.
+        case yearAndNumber
+
+        var pattern: Pattern {
+            switch self {
+            case .whole: Self.wholePattern
+            case .withoutGroup: Self.withoutGroupPattern
+            case .yearAndNumber: Self.yearAndNumberPattern
+            }
+        }
+
+        private static let dash = "[–—-]", gap = "[ –—-]"
+        private static let tail = "(?!\\d)(?:\(dash)?([A-Z]))?(?![A-Za-z0-9])"
+        private static let wholePattern = Pattern(
+            "^(?:\\d{2,3} (?=\\d{3}\(dash)\\d{2}\(dash)))?(\\d{2,3})\(gap)+(\\d{2})(?!\\d)\(gap)*([A-Za-z])?\(gap)*(\\d{1,5})" + tail)
+        private static let withoutGroupPattern = Pattern("^(\\d{2})(?!\\d)\(gap)*([A-Za-z])\(gap)*(\\d{1,5})" + tail)
+        private static let yearAndNumberPattern = Pattern("^(\\d{2})\(dash)(\\d{1,5})" + tail)
+
+        /// The record group, year, letter, number and part of a match of the form's pattern.
+        func fields(of parts: [Pattern.Group?])
+            -> (group: String, year: String, letter: String, number: (text: String, end: String.Index?), part: (text: String, end: String.Index?)) {
+            func text(_ index: Int) -> String { index < parts.count ? parts[index]?.text ?? "" : "" }
+            func ended(_ index: Int) -> (text: String, end: String.Index?) { (text(index), index < parts.count ? parts[index]?.range.upperBound : nil) }
+            switch self {
+            case .whole: return (text(1), text(2), text(3), ended(4), ended(5))
+            case .withoutGroup: return ("", text(1), text(2), ended(3), ended(4))
+            case .yearAndNumber: return ("", text(1), "", ended(2), ended(3))
+            }
+        }
+    }
+
+    /// "FRC" before a number, with the marks a volume can put between them (`FRC: 330–80–0017`, `FRC #383–98–0143`), and "FR",
+    /// a misprint (`frus1964-68v10` d145).
+    private static let center = Pattern(#"\b(?:FRCs?|FR)\b[\s:.#–—-]*(?=\d)"#)
+    private static let formerly = Pattern(#"(?i)\bformerly\s*$"#)
+}
+
+// MARK: - ArchivalPlace
+
+/// Where a National Archives source note says its document is, as an Archives Visit lists it: the unit an entry goes by, the
+/// box, and what the note prints between the two (row L182, the owner's answer 930).
+///
+/// ``ParsedSourceNote`` gives such a note's series as the words after its record group, and its box apart. An entry needs
+/// more in three cases, of the 10,173 notes of a full index at version 81:
+/// - **An accession in place of a series.** `OSD Files: FRC 330–76–0197, Box 70` names no series when no "RG 330" stands
+///   before it, and where one does, the series it gives is the office and the number together. 1,510 notes go by the number.
+/// - **A series' whole name.** The parse stops at 60 characters, so 130 notes with a longer name give none: "Records of
+///   Assistant Secretary of the Treasury for International Affairs C. Fred Bergsten" (`frus1977-80v03`).
+/// - **Nothing but a record group**, in five notes (`RG 263`, `frus1964-68v10`).
+///
+/// An embassy's files keep the embassy's name though an accession follows it, since one shipment can hold the files of
+/// several: 66 A 878 has Saigon's and Phnom Penh's.
+public struct ArchivalPlace: Equatable, Sendable {
+
+    /// What an entry of a visit goes by.
+    public enum Unit: Equatable, Sendable {
+        /// A series, by the name the note gives it, without the mark that ends it: "Tehran Embassy Files".
+        case series(String)
+        /// A records center's accession.
+        case accession(RecordsCenterAccession)
+        /// The record group, where the note names nothing in it.
+        case recordGroup
+    }
+
+    /// What the entry goes by.
+    public let unit: Unit
+    /// The note's record group, as a number: `84`.
+    public let recordGroup: String
+    /// The box, as the note prints it, or `nil` where it prints none.
+    public let box: String?
+    /// What the note prints between the unit and the box: "1950–1952, classified general records". Empty where it prints
+    /// nothing, or no box.
+    public let wordsBeforeBox: String
+
+    /// The memberwise initialiser, spelt out because a synthesized one is never `public`.
+    public init(unit: Unit, recordGroup: String, box: String?, wordsBeforeBox: String) {
+        self.unit = unit
+        self.recordGroup = recordGroup
+        self.box = box
+        self.wordsBeforeBox = wordsBeforeBox
+    }
+
+    /// What two notes of one entry share: a series' name and its record group, by ``compared(_:)``; an accession's number;
+    /// or the record group. Two record groups never share a series: *Executive Secretariat* is the State Department's in
+    /// Record Group 59 and the Treasury's in 56.
+    public var identity: String {
+        switch unit {
+        case .series(let name): "series|\(recordGroup)|\(Self.compared(name))"
+        case .accession(let accession): "accession|\(accession.identity)"
+        case .recordGroup: "group|\(recordGroup)"
+        }
+    }
+
+    // MARK: Comparing printed words
+
+    /// What two spellings of one name share: its letters and digits, in lower case, with a span's last year written out and
+    /// a hyphen where a mark or a space parts two digits.
+    ///
+    /// "Central Files 1970-73", "Central Files 1970–73", "Central files 1970—73" and "Central Files 1970–1973" are one series,
+    /// and so are "Records of Henry Kissinger" and "Records of Henry Kissinger:", which a lot's number follows. "56–10–1" and
+    /// "56–101" are two numbers.
+    public static func compared(_ words: String) -> String {
+        let characters = Array(yearsWrittenOut(words).lowercased())
+        func isWord(_ character: Character) -> Bool { character.isLetter || character.isNumber }
+        var folded = "", parted = false
+        for character in characters {
+            guard isWord(character) else { parted = true; continue }
+            if parted, character.isNumber, folded.last?.isNumber == true { folded.append("-") }
+            folded.append(character)
+            parted = false
+        }
+        return folded
+    }
+
+    /// Whether `one` and `other`, each a name an entry is known by, are one entry's: one accession, in whichever form each
+    /// prints it, or one series by ``compared(_:)``. A record group that only one of them names keeps no two apart, since an
+    /// entry's name leaves it out where it needs none: "FRC 330 69 A 7425" is "OSD Files: FRC 69 A 7425", and "Executive
+    /// Secretariat" is "Executive Secretariat, RG 59".
+    public static func namesOneEntry(_ one: String, _ other: String) -> Bool {
+        func parts(_ name: String) -> (accession: String?, series: String, group: String) {
+            if let accession = RecordsCenterAccession.first(in: name, recordGroup: ""), !SourceNoteParser.namesPost(name) {
+                let number = accession.accession.identity.split(separator: "-", maxSplits: 1, omittingEmptySubsequences: false)
+                return (String(number[1]), "", String(number[0]))
+            }
+            let group = named.groups(in: name)
+            let series = group.flatMap { $0[0] }.map { String(name[..<$0.range.lowerBound]) } ?? name
+            return (nil, compared(series), group?[1]?.text ?? "")
+        }
+        let (a, b) = (parts(one), parts(other))
+        guard a.group.isEmpty || b.group.isEmpty || a.group == b.group else { return false }
+        return a.accession == b.accession && a.series == b.series && (a.accession != nil || !a.series.isEmpty)
+    }
+
+    /// `words` with the last year of each span in full: "1973–77" as "1973–1977".
+    private static func yearsWrittenOut(_ words: String) -> String {
+        var written = "", from = words.startIndex
+        for span in yearSpan.matches(in: words) {
+            guard let first = span[1], let last = span[2], let opens = Int(first.text), let closes = Int(last.text) else { continue }
+            let century = opens / 100 + (closes < opens % 100 ? 1 : 0)
+            written += words[from..<last.range.lowerBound] + "\(century)" + last.text
+            from = last.range.upperBound
+        }
+        return written + words[from...]
+    }
+
+    /// The words that more than half of `wordings` open with, up to a comma, a colon or a semicolon, in their commonest
+    /// spelling, or none: what a list says once for boxes whose notes word their place differently. Of "Policy Planning Staff
+    /// Files, 1947–53" and "Policy Planning Staff Files 1947–53, Pol & Psych Warfare 1948–50", both in lot 64 D 563, it is the
+    /// first.
+    public static func sharedWords(of wordings: [String]) -> String {
+        var openings: [String: [String]] = [:]
+        for words in wordings where !words.isEmpty {
+            let ends = clauseEnd.ranges(in: words).map(\.lowerBound) + [words.endIndex]
+            var seen = Set<String>()
+            for end in ends {
+                let opening = String(words[..<end]), compared = compared(opening)
+                if !compared.isEmpty, seen.insert(compared).inserted { openings[compared, default: []].append(opening) }
+            }
+        }
+        guard let shared = openings.filter({ $0.value.count * 2 > wordings.count }).max(by: { $0.key.count < $1.key.count })
+        else { return "" }
+        return commonest(shared.value) ?? ""
+    }
+
+    /// The value most of `values` are, and of two as common the first in order, so that the order they come in never decides.
+    public static func commonest(_ values: [String]) -> String? {
+        Dictionary(grouping: values, by: { $0 }).mapValues(\.count).min { ($1.value, $0.key) < ($0.value, $1.key) }?.key
+    }
+
+    // MARK: Which boxes are numbered together
+
+    /// The number the National Archives' finding aid lists the series by, where the note prints it before the box, compared
+    /// as ``compared(_:)`` compares: "5403" of "1973–77, Entry 5403" and of "E5403". Boxes are numbered within an entry.
+    public var entryNumber: String? {
+        guard let match = Self.entry.groups(in: wordsBeforeBox), let printed = match[1] ?? match[2] else { return nil }
+        let number = Self.compared(printed.text)
+        return number.contains(where: \.isNumber) && number.count <= 16 ? number : nil
+    }
+
+    /// ``wordsBeforeBox`` without the lot `lot`, which a list gives apart: "Subject Files, 1961–1962: Lot 63D135, Entry
+    /// A1–5072" is "Subject Files, 1961–1962, Entry A1–5072".
+    public func wordsBeforeBox(withoutLot lot: String?) -> String {
+        guard let lot = lot?.trimmingCharacters(in: .whitespaces), !lot.isEmpty,
+              let printed = Pattern(#"(?i)\bLots?(?:\s+Files?)?,?(?:\s+Nos?\.?)?\s*"# + NSRegularExpression.escapedPattern(for: lot) + #"(?![A-Za-z0-9])"#)
+                .ranges(in: wordsBeforeBox).first
+        else { return wordsBeforeBox }
+        return [wordsBeforeBox[..<printed.lowerBound], wordsBeforeBox[printed.upperBound...]]
+            .map { Self.withoutMarks(String($0)) }.filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    /// `words` without the spaces and marks that part them from what stands on either side, a bracket closed before them or
+    /// opened after them included.
+    static func withoutMarks(_ words: String) -> String {
+        func parts(_ character: Character, _ bracket: String) -> Bool {
+            character.isWhitespace || ",;:.–—-".contains(character) || bracket.contains(character)
+        }
+        let opened = words.drop { parts($0, ")]") }
+        return String(opened.reversed().drop { parts($0, "([") }.reversed())
+    }
+
+    /// The record group that a name ends in where two share the name.
+    private static let named = Pattern(#", RG (\d+)$"#)
+    private static let yearSpan = Pattern(#"\b(1[89]\d\d|20\d\d)\s*[–—-]\s*(\d\d)(?!\d)"#)
+    private static let clauseEnd = Pattern(#"[,:;]\s+"#)
+    private static let entry = Pattern(#"\bEntry(?:\s+No\.)?\s*((?:(?!\s+Lots?\b)[^,;:])+)|\bE\s?(\d{4})\b"#)
+}
+
+// MARK: - SourceNoteParser.place
+
+extension SourceNoteParser {
+
+    /// Where `sourceNote` says its document is, as an Archives Visit lists it (``ArchivalPlace``), or `nil` for a note that is
+    /// not the National Archives' with a record group.
+    ///
+    /// - Parameters:
+    ///   - sourceNote: The note as the index stores it.
+    ///   - parsed: Its parse, whose series and box it takes where the parse has them.
+    public static func place(of sourceNote: String, parsed: ParsedSourceNote) -> ArchivalPlace? {
+        guard case .naraCollection(let recordGroup, let series, _, let box) = parsed else { return nil }
+        let text = archiveClaim(of: citationText(of: sourceNote)).text
+        let unit: ArchivalPlace.Unit, end: String.Index
+        let accession = RecordsCenterAccession.first(in: text, recordGroup: recordGroup)
+        if let accession, !namesPost(String(text[..<accession.range.lowerBound])) {
+            (unit, end) = (.accession(accession.accession), accession.range.upperBound)
+        } else {
+            let start = recordGroupEnd(recordGroup, in: text) ?? text.startIndex
+            if let named = seriesName(stored: series, from: start, in: text) {
+                (unit, end) = (.series(named.name), named.end)
+            } else {
+                (unit, end) = (.recordGroup, start)
+            }
+        }
+        var words = ""
+        if box != nil, let printed = boxNumberRegex?.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+           let range = Range(printed.range, in: text), end <= range.lowerBound {
+            words = ArchivalPlace.withoutMarks(String(text[end..<range.lowerBound]))
+        }
+        return ArchivalPlace(unit: unit, recordGroup: recordGroup, box: box, wordsBeforeBox: words)
+    }
+
+    /// Where the record group ends in `text`, past a repeat of it ("RG 306, RG 306, DIRCTR Sub Files", `frus1917-72PubDipv06`),
+    /// or `nil` where the number was read from an accession's.
+    private static func recordGroupEnd(_ recordGroup: String, in text: String) -> String.Index? {
+        let mention = Pattern(#"(?i)(?:\bRG[,.]?\s*-?|\bRecord Group\s+)"# + NSRegularExpression.escapedPattern(for: recordGroup) + #"\b"#)
+        var end: String.Index?
+        for range in mention.ranges(in: text) {
+            if let past = end, text[past..<range.lowerBound].contains(where: { $0.isLetter || $0.isNumber }) { break }
+            end = range.upperBound
+        }
+        return end
+    }
+
+    /// The name the note gives its series after `start`, and where it ends: the parse's, or, where the parse has none, the
+    /// words up to a comma, a lot or a box.
+    private static func seriesName(stored: String?, from start: String.Index, in text: String) -> (name: String, end: String.Index)? {
+        let stored = stored?.trimmingCharacters(in: CharacterSet(charactersIn: ",;:").union(.whitespaces)) ?? ""
+        if !stored.isEmpty, !groupAlone.matches(stored) {
+            return (stored, (text.range(of: stored, range: start..<text.endIndex) ?? text.range(of: stored))?.upperBound ?? start)
+        }
+        guard start > text.startIndex else { return nil }
+        // Past the marks after the record group, and past a lot that stands before the name: "RG 59, Lot 72 D 320: Presidential
+        // and Secretary of State Correspondence with Heads of State" (`frus1969-76ve10` d161).
+        var rest = String(text[start...]), passed = 0
+        for lead in [marksBefore, lotBefore] {
+            guard let range = lead.ranges(in: rest).first else { continue }
+            passed += rest.distance(from: rest.startIndex, to: range.upperBound)
+            rest = String(rest[range.upperBound...])
+        }
+        var depth = 0
+        let end = rest.indices.first { index in
+            switch rest[index] {
+            case "(", "[": depth += 1
+            case ")", "]": depth = max(0, depth - 1)
+            default: return depth == 0 && nameEnd.matches(String(rest[index...].prefix(12)))
+            }
+            return false
+        } ?? rest.endIndex
+        let name = ArchivalPlace.withoutMarks(String(rest[..<end]))
+        guard name.count <= 200, name.contains(where: \.isLetter) else { return nil }
+        return (name, text.index(start, offsetBy: passed + rest.distance(from: rest.startIndex, to: end)))
+    }
+
+    /// Whether `words` name a post abroad, whose files keep its name.
+    static func namesPost(_ words: String) -> Bool { post.matches(words) }
+
+    private static let post = Pattern(#"\b(?:Embassy|Consulate|Legation)\b"#)
+    private static let groupAlone = Pattern(#"^(?:RG|Record Group)\s*\d+$"#)
+    private static let marksBefore = Pattern(#"^[\s,.:;)\]]+"#)
+    private static let lotBefore = Pattern(#"^(?i:Lots?)(?:\s+(?i:Files?))?(?:\s+Nos?\.?)?\s*\d[\w –—-]*?[:,]\s*"#)
+    /// A comma, but not one before "Jr."; or a lot or a box, with the mark before it.
+    private static let nameEnd = Pattern(#"^(?:,(?!\s+Jr\b)|[:;.,]?\s+(?:Lots?\b|Box(?:es)?\s))"#)
+}
+
+// MARK: - Pattern
+
+/// A pattern these readers read a note by, compiled once.
+private struct Pattern: Sendable {
+    /// One group of a match: its text and its place.
+    struct Group { let text: String, range: Range<String.Index> }
+
+    private let regex: NSRegularExpression?
+
+    init(_ pattern: String) { regex = try? NSRegularExpression(pattern: pattern) }
+
+    /// Every match in `text`, each with its groups, the whole match first.
+    func matches(in text: String) -> [[Group?]] {
+        (regex?.matches(in: text, range: NSRange(text.startIndex..., in: text)) ?? []).map { match in
+            (0..<match.numberOfRanges).map { Range(match.range(at: $0), in: text).map { Group(text: String(text[$0]), range: $0) } }
+        }
+    }
+
+    /// The first match's groups, the whole match first.
+    func groups(in text: String) -> [Group?]? { matches(in: text).first }
+
+    /// Every match's place in `text`.
+    func ranges(in text: String) -> [Range<String.Index>] { matches(in: text).compactMap { $0[0]?.range } }
+
+    /// Whether `text` holds a match.
+    func matches(_ text: String) -> Bool { regex?.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil }
+}

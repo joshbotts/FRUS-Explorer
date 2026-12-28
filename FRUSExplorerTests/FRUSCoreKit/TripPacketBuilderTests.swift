@@ -70,6 +70,9 @@ import SourceNoteKit
 ///   2.12 — 2026-12-23 (row L175, the owner's answer 816): a document of the Central Foreign Policy File that the Department
 ///          of State still holds is neither at College Park nor unplaced, its file is named in full, and the counts of what was
 ///          read leave out a volume this device hasn't indexed
+///   2.13 — 2026-12-28 (row L182, the owner's answer 930, "By series"): a lot cited through the National Archives goes by the
+///          series its note names and lists its boxes, where each box was a target of its own; and a label names only what
+///          every document shares, over a series cited with its lot and without it. `ArchiveVisitSeriesTests` has the rest
 @Suite("Trip packet builder (#830 T-2)")
 struct TripPacketBuilderTests {
 
@@ -1245,18 +1248,31 @@ struct TripPacketBuilderTests {
                            "lot|64D199": "Lot 64 D 199"])
     }
 
-    /// 68 notes cite a lot through the National Archives with a box as their series. Each box is a target of its own,
-    /// so the label must go on naming it.
+    /// 68 notes cite a lot through the National Archives with a box as their series. Each box was a target of its own, called "Box
+    /// 12, Lot 81D113", and a note with a box of one digit or none was in the shared "National Archives". The records go by series
+    /// since row L182 (the owner's answer 930): the one the note names, which the parse leaves out for its length.
     @MainActor
-    @Test("A lot cited through the National Archives keeps the box its target is")
-    func aNationalArchivesBoxStaysInItsLabel() async {
-        let note = CollectionGeneratedBlocks.SourceRecord(
-            volumeId: "frus1977-80v02", documentId: "d29", repository: "National Archives", recordGroup: "59",
-            lotFile: "81D113", seriesName: "Box 12",
-            rawText: "Source: National Archives, RG 59, Office of the Deputy Secretary: Records of Warren Christopher, 1977–1980, Lot 81D113, Withdrawn Material, RC #1126, Box 12 of 13. Secret.",
-            citationEra: "structured")
-        #expect(await Self.labels([note])
-                == ["coll|National Archives|Box 12": "Box 12, Lot 81D113, RG 59, National Archives"])
+    @Test("A lot cited through the National Archives goes by the series its notes name, and lists its boxes")
+    func aNationalArchivesLotGoesByItsSeries() async throws {
+        func christopher(_ document: String, _ stored: String?, _ rest: String) -> CollectionGeneratedBlocks.SourceRecord {
+            .init(volumeId: "frus1977-80v02", documentId: document, repository: "National Archives", recordGroup: "59",
+                  lotFile: "81D113", seriesName: stored,
+                  rawText: "Source: National Archives, RG 59, Office of the Deputy Secretary: Records of Warren Christopher, 1977–1980, Lot 81D113, \(rest)",
+                  citationEra: "structured")
+        }
+        let notes = [christopher("d12", nil, "Memoranda to the Secretary—1977. No classification marking."),
+                     christopher("d28", "Box 16", "Box 16, Human Rights—Early Efforts. Limited Official Use."),
+                     christopher("d29", "Box 12", "Withdrawn Material, RC #1126, Box 12 of 13. Secret."),
+                     christopher("d37", nil, "Box 7, Memoranda to the Secretary—1977. No classification marking.")]
+        #expect(await Self.labels(notes)
+                == ["coll|National Archives|Office of the Deputy Secretary: Records of Warren Christopher":
+                        "Office of the Deputy Secretary: Records of Warren Christopher, Lot 81D113, RG 59, National Archives"])
+        let model = await TripPacketBuilder.build(
+            documents: notes.map { ($0.volumeId, $0.documentId) }, researchQuestion: nil, dataSource: Stub(sources: notes))
+        let target = try #require(model.targets.first)
+        #expect(target.boxes == [.init(words: "1977–1980", boxes: ["7", "12", "16"])], "one lot is one line: \(target.boxes)")
+        #expect(target.documentsWithoutBox == 1)
+        #expect(target.formerKeys == ["coll|National Archives|", "coll|National Archives|Box 12", "coll|National Archives|Box 16"])
     }
 
     /// The index keeps the Central Intelligence Agency's job number where it keeps a lot's.
@@ -1384,34 +1400,38 @@ struct TripPacketBuilderTests {
             "For Lot 73D288 (Executive Secretariat, RG 59, National Archives): "))
     }
 
-    /// Documents citing no lot beside one that does, of two record groups, under the key with no
-    /// series: the label names what both share, the repository, and the one lot is stated apart.
+    /// Two documents that cite a lot beside one that doesn't, of one series: the label names what all three share, and the one
+    /// lot is stated apart. Two notes of two record groups under the key with no series said so until row L182, which gives each
+    /// a target of its own.
     @MainActor
     @Test("A collection's label names only what all its documents share")
     func labelNamesWhatEveryDocumentShares() async throws {
-        let stub = Stub(sources: [
-            // frus1977-80v02/d12, as the index stores it.
-            .init(volumeId: "frus1977-80v02", documentId: "d12", repository: "National Archives",
-                  recordGroup: "59", lotFile: "81D113", seriesName: nil,
-                  rawText: "Source: National Archives, RG 59, Office of the Deputy Secretary: Records of Warren Christopher, 1977–1980, Lot 81D113, Memoranda to the Secretary—1977. No classification marking.",
-                  citationEra: "structured"),
-            // frus1958-60v01/d198, as the index stores it.
-            .init(volumeId: "frus1958-60v01", documentId: "d198", repository: "National Archives",
-                  recordGroup: "330", lotFile: nil, seriesName: nil,
-                  rawText: "Source: Washington National Records Center, RG 330, Lansdale Papers: FRC 63 A 1803 Vietnam Correspondence 1960. Secret. Douglas’ initials on a covering note from Lansdale to Black, dated September 21, indicate that the Deputy Secretary of Defense also saw this memorandum.",
-                  citationEra: "structured"),
-        ])
+        // Three notes of frus1977-80v22, as the index stores them.
+        func secretariat(_ document: String, lot: String?, _ rest: String) -> CollectionGeneratedBlocks.SourceRecord {
+            .init(volumeId: "frus1977-80v22", documentId: document, repository: "National Archives", recordGroup: "59", lotFile: lot,
+                  seriesName: "Office of the Secretariat Staff",
+                  rawText: "Source: National Archives, RG 59, Office of the Secretariat Staff, Records of Edmund Muskie, 1980–1981, \(rest)",
+                  citationEra: "structured")
+        }
+        let notes = [
+            secretariat("d222", lot: "83D66", "Lot 83D66, Box 2, Memoranda 1980–1981. Confidential; Immediate; Exdis. Sent for information to Bangkok, Beijing, Canberra, Jakarta, Manila, Moscow, Singapore, and Tokyo."),
+            secretariat("d277", lot: nil, "Box 2, Memoranda 1980–1981. Secret; Nodis. Drafted by Frank C. Bennett (EA/ANZ) on June 16 and concurred in by Holbrooke."),
+            secretariat("d279", lot: "83D66", "Lot 83D66, Box 3, Memcons: October–December 1980. Secret; Exdis. Drafted by Bennett (EA/ANZ) on October 8; concurred in by Holbrooke, Newsom, McCall, and Bartholomew."),
+        ]
         let model = await TripPacketBuilder.build(
-            documents: [("frus1977-80v02", "d12"), ("frus1958-60v01", "d198")],
-            researchQuestion: nil, dataSource: stub)
+            documents: notes.map { ($0.volumeId, $0.documentId) }, researchQuestion: nil, dataSource: Stub(sources: notes))
         try #require(model.targets.count == 1)
         let target = model.targets[0]
-        #expect(target.key == "coll|National Archives|")
-        #expect(target.label == "National Archives", "got «\(target.label)»")
-        #expect(target.lots.map(\.lotAsPrinted) == ["81D113"])
+        #expect(target.key == "coll|National Archives|Office of the Secretariat Staff")
+        #expect(target.label == "Office of the Secretariat Staff, RG 59, National Archives", "got «\(target.label)»")
+        #expect(target.lots.map(\.lotAsPrinted) == ["83D66"])
+        #expect(target.lots.first?.resolution != nil, "fixture guard: the shipped index must still resolve 83D66")
         #expect(target.lots.first?.resolution
-                == ArchivalResolver.documentResolution(lotFile: "81D113", indexes: TripPacketIndexes.bundled.archival))
-        #expect(target.resolution == nil, "a lot one of two documents cites is not the target's own")
+                == ArchivalResolver.documentResolution(lotFile: "83D66", indexes: TripPacketIndexes.bundled.archival))
+        #expect(target.resolution == nil, "a lot two of three documents cite is not the target's own")
+        // The boxes stand with what their notes cite: a box 2 of the lot, and one of a note that names no lot.
+        #expect(target.lots.first?.boxes == [.init(words: "Records of Edmund Muskie, 1980–1981", boxes: ["2", "3"])])
+        #expect(target.boxes == [.init(words: "Records of Edmund Muskie, 1980–1981", boxes: ["2"])])
     }
 
     /// The lot's spellings fold as the bundled lookups fold them, so `83D066` and `83D66` are one

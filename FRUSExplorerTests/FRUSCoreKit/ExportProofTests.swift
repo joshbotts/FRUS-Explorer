@@ -950,6 +950,8 @@ struct WholeSeriesDayTests {
 ///          rule leaves no one, over R12's collection of four documents
 ///   1.10 — 2026-12-21 (row L169, the owner's answer 728): the cross-references' method says its markers are on the
 ///         graph
+///   1.11 — 2026-12-28 (row L182, the owner's answer 930): a third situation of the trip packet, the National Archives' records by
+///         series, with their boxes
 @Suite("Export proofs: an export's finished text under a fixed host")
 struct ExportProofTests {
 
@@ -1910,8 +1912,9 @@ struct ExportProofTests {
     /// (`TripPacketEnglish`), not through `CountCopy`, whose "%@ documents" would claim a line it never wrote.
     private static let tripPacketFiles = ["FRUSCoreKit/TripPacket/"]
 
-    @Test("The trip packet: a plan's whole packet, and one repository's slice")
-    func tripPacket() throws {
+    @MainActor
+    @Test("The trip packet: a plan's whole packet, one repository's slice, and the National Archives' records by series")
+    func tripPacket() async throws {
         let whole = TripPacketExporter(
             model: TripPacketExporterTests.oracleModel(), projectName: "Berlin, 1948",
             deliverables: ArchiveVisitDeliverables(includeCitationCrib: true),
@@ -1922,7 +1925,7 @@ struct ExportProofTests {
         var document = ExportProofDocument(
             title: "the trip packet",
             intro: [
-                "What a researcher gets from an Archives Visit plan: its packet, which the app shows on its sheet and draws as a PDF, in two situations. The plan is the exporter's own (`TripPacketExporterTests.oracleModel`): a central-file class; three lot files, one resolved to a series whose access is restricted and which NARA divides across two series, one that resolves to none, and one that footnotes cite without printing from it; a presidential library's collection; and a foreign archive that no repository serves. One document has a filmed substitute.",
+                "What a researcher gets from an Archives Visit plan: its packet, which the app shows on its sheet and draws as a PDF, in three situations. The first two situations' plan is the exporter's own (`TripPacketExporterTests.oracleModel`): a central-file class; three lot files, one resolved to a series whose access is restricted and which NARA divides across two series, one that resolves to none, and one that footnotes cite without printing from it; a presidential library's collection; and a foreign archive that no repository serves. One document has a filmed substitute.",
                 "Each paragraph is a block of the packet's text between blank lines, as the exporter writes it. The PDF's fonts, page breaks and links are not shown.",
                 "Taken as given: the plan's 57 seeding documents, 55 of them indexed on this device; its documents, which the fixture numbers from 1 in each volume and cites as \"FRUS 1948 II\"; the reader's choice of deliverables, all four of them, the citation crib included; and the repository table and series facts the plan was built against.",
             ],
@@ -1933,6 +1936,15 @@ struct ExportProofTests {
         document.situation("2. One repository's slice", ["The same plan, scoped to \(slice.facilityScope ?? "")."])
         document.export("The packet")
         document.blocks(slice.export())
+        let visit = await ArchiveVisitSeriesTests.visitForTheProof(), documents = visit.model.targets.reduce(0) { $0 + $1.drawnFrom.count }
+        let bySeries = TripPacketExporter(
+            model: visit.model, projectName: "Iran, 1951–1954", overlay: visit.overlay, generatedOn: ExportProof.exportDate,
+            seededDocumentCount: documents, resolvedDocumentCount: documents, timeZone: ExportProof.timeZone)
+        document.situation("3. The National Archives by series", [
+            "A plan of \(documents) documents, each with its volume's own source note: seven of *Tehran Embassy Files*, one of which cites a lot; two of *GTI Files*, one of whose notes prints no box; two of the Defense Department's, whose notes print an accession number and no series; three of a central file, one of whose notes prints a box; and two whose notes name only a record group. The plan keeps a tier and a note that were set on Tehran Embassy Files' box 29, and a tier that was set on \"Box 70,\" when each box was a target of its own. It was built without the app's catalog files, so no target has a records line.",
+        ])
+        document.export("The packet")
+        document.blocks(bySeries.export())
         ExportProof.check(document.text, file: "trip-packet.md")
     }
 
