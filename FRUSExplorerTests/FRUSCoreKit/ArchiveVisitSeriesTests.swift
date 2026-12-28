@@ -460,6 +460,26 @@ struct ArchiveVisitSeriesTests {
         #expect(council.targets.first?.boxes == [.init(words: "", boxes: ["SR–088", "SR–090"])])
     }
 
+    /// FRUS prints a hyphen, a dash, a space or nothing between a box's letters and its number, and the number with zeros before it or
+    /// without. Over every volume as a visit, 12 lines of 3,707 stood out of order by the mark alone, and two listed one box twice.
+    @Test("A box stands in its list by its letters and its number, whatever is printed between them, and zeros before the number make no second box")
+    func aBoxStandsByItsNumber() async {
+        let files = "National Security Council, National Security Council Institutional Files"
+        let council = await model([
+            ("d190", "SR 94, NSDD 250. Top Secret. Sent for information."), ("d146", "SR–094, NSDD 250. Secret."), ("d150", "SR–094, NSDD 250. Top Secret. Sent for action."),
+            ("d21", "SR–088, NSDD 161. Secret; Noforn; Nocontract; Orcon; Wnintel."), ("d100", "SR–110, NSPG 0130. Secret. Prepared by Wright."), ("d94", "SR–91 NSDD 202. Secret; Noforn; Nocontract; Orcon; Wnintel."),
+        ].map { Note("frus1981-88v44p1", $0.0, files: files, "Source: \(files), Box \($0.1)") })
+        #expect(council.targets.first?.boxes == [.init(words: "", boxes: ["SR–088", "SR–91", "SR–094", "SR–110"])], "\(council.targets.first?.boxes ?? [])")
+        let nixon = await model([
+            ("d48", "H—113, SRG Minutes, Originals. Secret."), ("d204", "H–110, NSC Minutes, Originals. Top Secret; Sensitive; Exclusively Eyes Only."),
+            ("d124", "H–085, WSAG Meeting, Vietnam, 4/17/72. Secret; Sensitive."), ("d34", "H–188, NSSM Files, NSSM 143."),
+        ].map {
+            Note("frus1969-76v14", $0.0, library: "Nixon Presidential Materials", collection: "NSC Files",
+                 "Source: National Archives, Nixon Presidential Materials, NSC Files, NSC Institutional Files (H-Files), Box \($0.1)")
+        })
+        #expect(nixon.targets.first?.boxes.first?.boxes == ["H–085", "H–110", "H—113", "H–188"], "\(nixon.targets.first?.boxes ?? [])")
+    }
+
     /// A target that shows a choice from an old key starts a row of its own when the reader changes it. On the old row, the new choice
     /// would leave the target once a document from another job, or from another shipment's Box 70, joined the visit; and an exclusion of
     /// a series would become one of its box.

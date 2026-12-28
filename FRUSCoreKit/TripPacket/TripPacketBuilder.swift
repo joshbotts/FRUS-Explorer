@@ -606,7 +606,7 @@ public enum TripPacketBuilder {
 
         /// A library's note's, or one's that cites a lot through the Department of State or an agency's own files. The words are all
         /// that says which boxes are numbered together: *National Security Affairs* has a box 38 of its *Trip File* and another of its
-        /// *Subject File*. A lot's notes seldom print any (91 of the 1,536 that print a box), so its boxes nearly always share a line.
+        /// *Subject File*. A lot's notes seldom print any (91 of the 1,543 that print a box), so its boxes nearly always share a line.
         init(_ printed: PrintedBoxes) {
             numbers = printed.numbers
             words = printed.wordsBefore
@@ -619,8 +619,8 @@ public enum TripPacketBuilder {
     /// The boxes of `notes`, a line for those numbered together (``TripPacketModel/BoxLine``), and how many of the notes print none.
     static func boxes(of notes: [NoteBoxes]) -> TripPacketModel.GroupBoxes {
         let lines = Dictionary(grouping: notes.filter { !$0.numbers.isEmpty }, by: \.numbering).values.map { line in
-            // One box printed two ways, "H–116" and "H116", is listed once.
-            let printed = Dictionary(grouping: line.flatMap(\.numbers), by: ArchivalPlace.compared).values.compactMap(ArchivalPlace.commonest)
+            // One box printed two ways, "H–116" and "H116", or "SR–094" and "SR 94", is listed once.
+            let printed = Dictionary(grouping: line.flatMap(\.numbers), by: boxCompared).values.compactMap(ArchivalPlace.commonest)
             // The files print some names with a space beside a dash: "NSC Institutional Files (H -Files)".
             var words = ArchivalPlace.sharedWords(of: line.map { PrintedLotName.closedUp($0.words) })
             // The entry number is what numbers these boxes together, so it's said where the words they share leave it out.
@@ -628,11 +628,20 @@ public enum TripPacketBuilder {
                let entry = ArchivalPlace.commonest(line.compactMap { ArchivalPlace.entry(in: $0.words)?.printed }) {
                 words = words.isEmpty ? entry : "\(words), \(entry)"
             }
-            return TripPacketModel.BoxLine(words: words, boxes: printed.sorted(by: inPrintedOrder))
+            return TripPacketModel.BoxLine(words: words, boxes: printed.sorted(by: inBoxOrder))
         }
-        return .init(lines: lines.sorted { ($0.words == $1.words) ? inPrintedOrder($0.boxes[0], $1.boxes[0]) : inPrintedOrder($0.words, $1.words) },
+        return .init(lines: lines.sorted { ($0.words == $1.words) ? inBoxOrder($0.boxes[0], $1.boxes[0]) : inPrintedOrder($0.words, $1.words) },
                      documentsWithout: notes.filter(\.numbers.isEmpty).count)
     }
+
+    /// What two forms of one box's number share: its letters and digits (`ArchivalPlace.compared(_:)`), without zeros before a number.
+    private static func boxCompared(_ box: String) -> String {
+        ArchivalPlace.compared(box).replacingOccurrences(of: #"(?<!\d)0+(?=\d)"#, with: "", options: .regularExpression)
+    }
+
+    /// Whether box `one` stands before box `other` in a list: by its letters, then by its number, whatever is printed between them,
+    /// so that "SR–088" stands before "SR 94".
+    private static func inBoxOrder(_ one: String, _ other: String) -> Bool { inPrintedOrder(boxCompared(one), boxCompared(other)) }
 
     /// Whether `one` stands before `other` in a list, their numbers read as numbers: box 9 before 10, and 1950 before 1953.
     private static func inPrintedOrder(_ one: String, _ other: String) -> Bool {
