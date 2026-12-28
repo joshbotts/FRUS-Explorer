@@ -48,6 +48,7 @@ import SwiftData
 ///          verb or pronoun a count governs agrees with it (the owner's answer 668), so a one-volume scope reads "not
 ///          indexed yet" where it read "none"
 ///   1.6 — L174 (the owner's answer 794): the question before a delete hangs on the row that asks it
+///   1.7 — L192 (#2398): on iPhone and iPad the whole *Add Volumes By…* row opens its menu (`MenuRow`)
 struct CustomScopesView: View {
 
     @Environment(AppState.self) private var appState
@@ -330,7 +331,7 @@ struct CustomScopeEditorView: View {
     /// The "Add Volumes By…" facet menu (#258 Phase 4): the four rich facets, each
     /// opening a picker that UNIONS matches into the selection. Shared by both bodies.
     private var addByFacetMenu: some View {
-        Menu {
+        MenuRow {
             Button {
                 facetSheet = .subject
             } label: {

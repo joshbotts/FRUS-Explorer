@@ -2998,35 +2998,40 @@ func documentRowText(in app: XCUIApplication) -> XCUIElement {
                                          "UI Test Document One", "Document d1")).firstMatch
 }
 
-// MARK: - CollectionRowMenuTouchTests (L192)
+// MARK: - MenuRowTouchTests (L192)
 
-/// A menu that fills a row of a list opens wherever the row is tapped, as a button's row answers anywhere (#2398): *Sort by
-/// Date*, under *Actions* in a collection's editor.
+/// A menu that fills a row of a list opens wherever the row is tapped, as a button's row answers anywhere (#2398). Three rows
+/// are such menus: *Sort by Date*, under *Actions* in a collection's editor; *Suggested for…*, the first of the shortcuts in
+/// step 2 of Collection settings; and *Add Volumes By…*, under the name in a volume scope's editor.
 ///
 /// ## The defect it stops
-/// The menu answered on its icon and its words alone. A tap on the rest of the row did nothing, and one beside *Export…*, the
-/// row under it, opened the export sheet.
+/// Each menu answered on its icon and its words alone. A tap on the rest of the row did nothing, and one beside *Export…*, the
+/// row under *Sort by Date*, opened the export sheet.
 ///
 /// ## What it taps
-/// Six points of the row, by the frame of its cell: the words, beside them, the row's end, and close to its left, top and
-/// bottom edges, which are the list's margins and not the label. Each has to open the menu, whose two choices are looked
+/// Six points of each row, by the frame of its cell: the words, beside them, the row's end, and close to its left, top and
+/// bottom edges, which are the list's margins and not the label. Each has to open the menu, one of whose choices is looked
 /// for. The menu is then closed by a tap on the bar, which chooses nothing.
 ///
 /// ## Devices
-/// **iPhone 17**, `OS=27.0`. The row is the narrow editor's. An iPad in Full Screen Apps has *Sort* in its bar and no such
-/// row, so the test skips there. Allow 600 s.
+/// **iPhone 17** and **iPad Pro 13-inch (M5)**, both `OS=27.0`. *Sort by Date* is a row of the narrow editor's. An iPad in Full
+/// Screen Apps has *Sort* in its bar and no such row, so that test skips there. Allow 600 s a test.
 ///
 /// ## On the code before L192
-/// It fails at the second point, beside the words.
+/// Each fails at its second point, beside the words.
 ///
 /// Version history:
 ///   1.0 — L192 (#2398): initial implementation
 @MainActor
-final class CollectionRowMenuTouchTests: XCTestCase {
+final class MenuRowTouchTests: XCTestCase {
 
     var app: XCUIApplication!
     private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
     private var driver: CollectionSettingsDriver { CollectionSettingsDriver(app: app) }
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
 
     override func tearDown() async throws {
         UITestPresentation.dismissAnyPresentation(in: app)
@@ -3036,36 +3041,68 @@ final class CollectionRowMenuTouchTests: XCTestCase {
     }
 
     func testTheWholeSortByDateRowOpensItsMenu() throws {
-        continueAfterFailure = false
         app = CollectionHighlightsFixture.launch()
         CollectionHighlightsFixture.openTheCollection(in: app, by: navigator)
         try XCTSkipIf(driver.element("collection.editor.settings.button").exists,
                       "The wide editor has Sort in its bar, and no Sort by Date row")
-
         let bar = CollectionHighlightsFixture.collectionName
-        let words = driver.reveal(app.buttons["Sort by Date"].firstMatch, what: "Sort by Date", under: bar)
+        driver.reveal(app.buttons["Sort by Date"].firstMatch, what: "Sort by Date", under: bar)
         // The export row under it comes up with it, so the whole of this one is on the screen.
         driver.reveal(app.buttons["Export…"].firstMatch, what: "Export…", under: bar)
-        let cell = app.collectionViews.cells.containing(NSPredicate(format: "label == %@", "Sort by Date")).firstMatch
-        XCTAssertTrue(cell.exists, "Sort by Date is in no row")
-        let row = cell.frame, label = words.frame
-        print("[L192 row] row \(row), what answers \(label)")
+        try tapAcross("Sort by Date", opening: "Within Each Section", under: bar)
+    }
 
+    func testTheWholeSuggestedForRowOpensItsMenu() throws {
+        app = CollectionHighlightsFixture.launch()
+        CollectionHighlightsFixture.openTheCollection(in: app, by: navigator)
+        driver.openSettings()
+        driver.openStep("collection.settings.apparatus.row", title: CollectionSettingsDriver.apparatusTitle)
+        // Every choice begins with the row's own words, and goes on to name a template.
+        try tapAcross("Suggested for…", opening: "Suggested for ", under: CollectionSettingsDriver.apparatusTitle)
+    }
+
+    func testTheWholeAddVolumesByRowOpensItsMenu() throws {
+        app = CollectionHighlightsFixture.launch(startingOn: .settings)
+        XCTAssertTrue(navigator.select(.settings, resolveTimeout: 15).tapped, "Could not open the Settings tab")
+        let scopes = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Volume Scopes")).firstMatch
+        _ = scopes.waitForExistence(timeout: 5)
+        for _ in 0..<10 where !(scopes.exists && scopes.isHittable) {
+            app.swipeUp(velocity: .slow)
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        XCTAssertTrue(scopes.exists, "Volume Scopes is not reachable from Settings")
+        scopes.tap()
+        let new = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "New Scope")).firstMatch
+        XCTAssertTrue(new.waitForExistence(timeout: CollectionSettingsDriver.patience), "Volume Scopes offers no New Scope…")
+        new.tap()
+        XCTAssertTrue(app.buttons["Add Volumes By…"].firstMatch.waitForExistence(timeout: CollectionSettingsDriver.patience),
+                      "The scope's editor has no Add Volumes By…")
+        // The editor's own bar, which holds its Save.
+        let bar = app.navigationBars.containing(.button, identifier: "Save").firstMatch
+        try tapAcross("Add Volumes By…", opening: "Coverage Years", under: bar.identifier)
+    }
+
+    /// Taps six points of the row that holds `label`, and requires a menu with a choice that begins with `choice` at each.
+    private func tapAcross(_ label: String, opening choice: String, under bar: String, line: UInt = #line) throws {
+        let cell = app.collectionViews.cells.containing(NSPredicate(format: "label == %@", label)).firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: CollectionSettingsDriver.patience), "\(label) is in no row", line: line)
+        let row = cell.frame, words = app.buttons[label].firstMatch.frame, top = app.navigationBars[bar].frame
+        print("[L192 row] \(label): row \(row), what answers \(words)")
         let points: [(String, CGPoint)] = [
             ("its words", CGPoint(x: row.minX + 60, y: row.midY)),
-            ("beside its words", CGPoint(x: row.midX + 40, y: row.midY)),
+            ("the row beside its words", CGPoint(x: row.midX + 60, y: row.midY)),
             ("the row's end", CGPoint(x: row.maxX - 6, y: row.midY)),
             ("the row's left edge", CGPoint(x: row.minX + 5, y: row.midY)),
-            ("the row's top edge", CGPoint(x: row.midX + 40, y: row.minY + 3)),
-            ("the row's bottom edge", CGPoint(x: row.midX + 40, y: row.maxY - 3)),
+            ("the row's top edge", CGPoint(x: row.midX + 60, y: row.minY + 3)),
+            ("the row's bottom edge", CGPoint(x: row.midX + 60, y: row.maxY - 3)),
         ]
         let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
         for (place, point) in points {
             origin.withOffset(CGVector(dx: point.x, dy: point.y)).tap()
-            let choice = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Within Each Section")).firstMatch
-            XCTAssertTrue(choice.waitForExistence(timeout: 5), "A tap on \(place) opened no menu, at \(point) in a row at \(row)")
-            origin.withOffset(CGVector(dx: app.navigationBars[bar].frame.midX, dy: app.navigationBars[bar].frame.midY)).tap()
-            XCTAssertTrue(choice.waitForNonExistence(timeout: CollectionSettingsDriver.patience), "The menu did not close")
+            let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label != %@", choice, label)).firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 5), "A tap on \(place) opened no menu: \(label), at \(point) in \(row)", line: line)
+            origin.withOffset(CGVector(dx: top.midX, dy: top.midY)).tap()
+            XCTAssertTrue(item.waitForNonExistence(timeout: CollectionSettingsDriver.patience), "\(label)'s menu did not close", line: line)
         }
     }
 }
@@ -3215,14 +3252,14 @@ private enum CollectionHighlightsFixture {
     /// `UITestProjectSeeder.highlightsCollectionName`.
     static let collectionName = "UI Test Highlights Collection"
 
-    /// The app, launched on the Collections tab with that collection in its store.
-    static func launch() -> XCUIApplication {
+    /// The app, launched on `tab` with that collection in its store.
+    static func launch(startingOn tab: TabDestination = .collections) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
         app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
         app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = "highlights"
-        app.launchArguments = UITestLaunch.arguments(startingOn: .collections)
+        app.launchArguments = UITestLaunch.arguments(startingOn: tab)
         app.launch()
         return app
     }

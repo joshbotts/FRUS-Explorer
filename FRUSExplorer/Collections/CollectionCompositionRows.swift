@@ -1205,6 +1205,8 @@ struct CollectionOwnSettingsList: View {
 ///   1.1 — L50: the line of coverage under the Persons Index's and Sources & Archives' ticks
 ///          (`CollectionApparatusRows.coverageLine(for:in:index:)`)
 ///   1.2 — L92: each control is a stop the Mac's ⚙ popover brings into view as the keyboard reaches it
+///   1.3 — L192: what the step reads of the collection's rows is kept until one changes (#2409), and on iPhone and iPad the
+///          whole *Suggested for…* row opens its menu (`MenuRow`, #2398)
 struct CollectionApparatusStep: View {
     /// The collection whose settings these are.
     @Bindable var collection: Collection
@@ -1249,7 +1251,7 @@ struct CollectionApparatusStep: View {
         let reading = keptReading.value(of: [collection]) { Reading(of: collection) }
         let current = reading.current
         Section {
-            Menu {
+            MenuRow {
                 ForEach(CollectionPreset.suggestionOrder(for: collection.documentSettings)) { preset in
                     Button(CollectionApparatusShortcut.suggested(preset).title) { apply(.suggested(preset), to: current) }
                 }

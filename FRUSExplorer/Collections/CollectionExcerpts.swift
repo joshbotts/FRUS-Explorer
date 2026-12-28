@@ -493,7 +493,10 @@ struct CollectionAddHighlightsSheet: View {
         #if os(macOS)
         HStack(alignment: .firstTextBaseline, spacing: 5) {
             CollectionPassageDot(color: choice.color)
-            Text(verbatim: "\(choice.color.displayName) \(choice.takes.count.formatted())")
+            Text(choice.color.displayName)
+                .lineLimit(1)
+            Text(choice.takes.count.formatted())
+                .layoutPriority(1)
         }
         #else
         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -542,6 +545,11 @@ struct CollectionAddHighlightsSheet: View {
     // MARK: - macOS body
 
     #if os(macOS)
+    /// The least width of the sheet.
+    private static let leastWidth: CGFloat = 520
+    /// The most of the line that one color takes: what *Choose All* leaves of it where the sheet is at its narrowest.
+    private static let widestColor: CGFloat = 380
+
     /// macOS layout: plain VStack + button bar (a `NavigationStack { List }` inside a
     /// macOS sheet renders as a collapsed split-column — the house sheet pattern).
     private func macBody(_ list: CollectionPassageList) -> some View {
@@ -560,9 +568,9 @@ struct CollectionAddHighlightsSheet: View {
             if list.offersChoices {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     // Where they don't all fit beside the button, the rest go on another line. They have the whole of what the
-                    // button leaves: a spacer between the two would take half of it.
+                    // button leaves: a spacer between the two would take half of it. A name longer than that is cut short.
                     BreadcrumbFlowLayout(horizontalSpacing: 16, verticalSpacing: 6) {
-                        ForEach(list.colors) { colorToggle($0, in: list) }
+                        ForEach(list.colors) { colorToggle($0, in: list).frame(maxWidth: Self.widestColor, alignment: .leading) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     chooseAllButton(list)
@@ -596,7 +604,7 @@ struct CollectionAddHighlightsSheet: View {
             .padding(.vertical, 14)
         }
         .toggleStyle(.checkbox)
-        .frame(minWidth: 520, minHeight: 360)
+        .frame(minWidth: Self.leastWidth, minHeight: 360)
     }
     #endif
 

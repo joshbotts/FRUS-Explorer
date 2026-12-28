@@ -974,7 +974,8 @@ struct AnswersAloneButtonStyle: PrimitiveButtonStyle {
 /// On the Mac a menu in a form is a button of its own, and stays one.
 ///
 /// Version history:
-///   1.0 — L192 (#2398): initial implementation, for a collection's *Sort by Date*
+///   1.0 — L192 (#2398): initial implementation, for a collection's *Sort by Date* and *Suggested for…*, and *Add Volumes
+///          By…* in a volume scope's editor
 struct MenuRow<Items: View, RowLabel: View>: View {
     /// The menu's items.
     @ViewBuilder let items: () -> Items

@@ -216,7 +216,7 @@ enum UITestScopeSeeder {
 /// ## The highlights collection
 /// With the value ``highlightsValue`` the seed also writes ``highlightsCollectionName`` (L192): six documents of Kennedy's and
 /// Khrushchev's exchanges, eight highlights in them in three colors, and one of those in the collection already, for
-/// `CollectionHighlightChoiceTests` and `CollectionRowMenuTouchTests`. The passages are the volumes' own words. On a
+/// `CollectionHighlightChoiceTests` and `MenuRowTouchTests`. The passages are the volumes' own words. On a
 /// simulator that has the two volumes indexed, their documents go by their headings, and otherwise by their ids.
 ///
 /// ## Contract — the other seeders' own

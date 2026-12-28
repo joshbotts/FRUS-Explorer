@@ -1817,14 +1817,15 @@ draws the first. **With the mend,** both passed on an iPhone 17 under 27.0 and 2
 60 points on an iPhone and 54 on the iPad, where *Not chosen* takes 42 and 38. The Mac draws the paper's menu too and no
 test opens it there: `MenuSecondLineAuditTests` (unit) holds its form, and the row read it in the check copy.
 
-**`CollectionRowMenuTouchTests` (L192, #2398, in `CollectionEditorTitleTests.swift`) runs on an iPhone.** It opens the
-collection of highlights that `UITestProjectSeeder` writes (`FRUS_UI_TEST_SEED_PROJECT=highlights`), and taps six points
-of the *Sort by Date* row, under *Actions* at the foot of the outline: its words, beside them, the row's end, and close to
-its left, top and bottom edges. Each has to open the menu, whose second choice is looked for, and a tap on the bar closes
-it. The points are taken from the row's cell and not from the menu's own frame, since the margins that the list keeps
-round a row are outside it. **An iPad in Full Screen Apps has *Sort* in its bar and no such row,** so the test skips
-there. **On the code before L192** a `Menu` in a row answered on its icon and its words alone, and the test fails at its
-second point.
+**`MenuRowTouchTests` (L192, #2398, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad.** Three rows of the
+app's lists are a menu each: *Sort by Date*, under *Actions* at the foot of a collection's outline; *Suggested for…*, the
+first of the shortcuts in step 2 of Collection settings; and *Add Volumes By…*, under the name in a volume scope's editor.
+The suite taps six points of each: its words, beside them, the row's end, and close to its left, top and bottom edges. Each
+has to open the menu, one of whose choices is looked for, and a tap on the bar closes it. The points are taken from the
+row's cell and not from the menu's own frame, since the margins that the list keeps round a row are outside it. The first
+two are read in the collection of highlights that `UITestProjectSeeder` writes (`FRUS_UI_TEST_SEED_PROJECT=highlights`).
+**An iPad in Full Screen Apps has *Sort* in its bar and no *Sort by Date* row,** so that test skips there. **On the code
+before L192** a `Menu` in a row answered on its icon and its words alone, and each test fails at its second point.
 
 **`CollectionHighlightChoiceTests` (L192, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad.** It opens
 *Add Highlighted Passages…* over the same collection: six documents, and eight passages of the volumes' own words, three
@@ -1866,7 +1867,7 @@ xcodebuild test \
   -only-testing FRUSExplorerUITests/CollectionListExportTests \
   -only-testing FRUSExplorerUITests/CollectionExportSheetFitTests \
   -only-testing FRUSExplorerUITests/CollectionExportMenuTests \
-  -only-testing FRUSExplorerUITests/CollectionRowMenuTouchTests \
+  -only-testing FRUSExplorerUITests/MenuRowTouchTests \
   -only-testing FRUSExplorerUITests/CollectionHighlightChoiceTests \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600
 

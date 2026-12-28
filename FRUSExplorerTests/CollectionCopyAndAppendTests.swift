@@ -690,6 +690,31 @@ struct CollectionPassageListTests {
     }
 }
 
+// MARK: - MenuRowSourceTests (L192)
+
+/// The menus that fill a row of a list on iPhone and iPad are `MenuRow`s, which open wherever the row is tapped (#2398). A
+/// plain `Menu` in a row answers on its words alone, and nothing on the screen shows the difference. `MenuRowTouchTests`
+/// taps across all three.
+///
+/// Version history:
+///   1.0 — L192 (#2398): initial implementation
+@Suite("A menu that fills a row of a list opens wherever the row is tapped (#2398)")
+struct MenuRowSourceTests {
+
+    /// The three menus, each as it opens in its file, on one line.
+    @Test("Sort by Date, Suggested for… and Add Volumes By… are each a row's menu", arguments: [
+        ("Collections/CollectionEditorView.swift", "if offersDateSort { MenuRow { CollectionDateSortItems(sort: sortByDate) } label: {"),
+        ("Collections/CollectionCompositionRows.swift", "Section { MenuRow { ForEach(CollectionPreset.suggestionOrder(for: collection.documentSettings)) { preset in"),
+        ("Settings/CustomScopesView.swift", "private var addByFacetMenu: some View { MenuRow {"),
+    ])
+    func eachIsARowsMenu(_ path: String, opening: String) throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let code = try String(contentsOf: root.appending(path: "FRUSExplorer/\(path)"), encoding: .utf8)
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        #expect(code.contains(opening), "\(path) has the menu in a row that answers on its words alone, or it has moved")
+    }
+}
+
 // MARK: - CollectionFactsCopyTests (L43)
 
 /// What a copy of a collection carries of L43's facts, and the walk over the schema that holds every stored property
