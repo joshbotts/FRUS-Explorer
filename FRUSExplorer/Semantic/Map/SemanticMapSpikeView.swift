@@ -4669,7 +4669,7 @@ struct SemanticMapSpikeView: View {
                 // Two whole rows. A height that cuts a row in half reads as a rendering fault rather than
                 // as "there is more" — measured at 54, which clipped the second row's text mid-glyph. At an accessibility text
                 // size a row grows with its words, which 22 points cut in half.
-                .frame(maxHeight: inSheet ? .infinity : textSize.isAccessibilitySize ? keyRow * (entries.count > 2 ? 2 : 1) : entries.count > 2 ? 48 : 22)
+                .frame(maxHeight: inSheet ? .infinity : keyHeight(names: entries.count))
                 .scrollDisabled(inSheet)
                 .fixedSize(horizontal: false, vertical: inSheet)
                 // Only Meaning's map has the regions' names on it: not a slice, and neither series map (row L176).
@@ -4682,6 +4682,14 @@ struct SemanticMapSpikeView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    /// The most the key takes under a map: two rows, or one for a key of two names.
+    /// - Parameter names: How many names the key has.
+    /// - Returns: The height, in points.
+    private func keyHeight(names: Int) -> CGFloat {
+        if textSize.isAccessibilitySize { return keyRow * (names > 2 ? 2 : 1) }
+        return names > 2 ? 48 : 22
     }
 
     /// The colour a legend swatch shows, taken from the renderer's own palette.

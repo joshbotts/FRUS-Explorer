@@ -510,7 +510,6 @@ enum SeriesGraphLabels {
         let sharesItsName: Bool
 
         /// Its label's parts: the name and its year, or its volume's topic and tag.
-        /// - Parameter row: Its row.
         /// - Returns: The entry.
         func entry() -> SeriesGraphLabel.Entry {
             guard let known else {

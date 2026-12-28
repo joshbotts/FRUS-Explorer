@@ -23,6 +23,7 @@ import SwiftUI
 ///
 /// Version history:
 ///   1.0 — 2026-12-28 (row L189, #2380): initial implementation
+@MainActor
 enum SeriesMapsRoom {
 
     /// The least of the page's height that a map keeps with no card open: a third.
