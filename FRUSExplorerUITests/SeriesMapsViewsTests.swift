@@ -48,12 +48,22 @@ import XCTest
 /// by its shape and not its counts, Timeline scrolled to the 1960s, and *Clear Dates*, which brings the whole series back.
 /// *Dates* stands in *Administration*'s row on an iPhone, which has no room for one more. No device skips it.
 ///
+/// ## The map's share of the page (row L189, #2380)
+/// `testEveryMapHasRoomAtTheLargestTextSize` and `testAnIPhoneHeldSidewaysKeepsRoomForEachMap` require each map to keep a
+/// third of the page, the header over it and what stands under it folded to a line each where the page is short, and open
+/// both lines' sheets as a reader does. *Meaning*'s map is measured by its DEBUG readout (`semanticMap.debug.surface`), and
+/// the other two by their own elements. On an iPhone SE the header is a line at every text size (`expectHeader`).
+///
+/// ## A slice's way back (row L189, #2393)
+/// `testASliceKeepsItsWayBackUnderItOnAnIPhone` draws a slice from two documents' cards, as a reader does, and requires
+/// *Back to the map* under it and no card over it.
+///
 /// ## Devices
 /// iPad Pro 13-inch (M5), `OS=27.2`, in Windowed Apps, where the map is a window of its own (CW-9a) and a window
 /// narrows; under 27.0 `backboardd` aborted as the map's window opened (#1620). iPhone 17, `OS=27.0`, and the iPhone SE
-/// (3rd generation), the narrowest, where the iPhone's half runs. On the iPad all four tests run, each alone on a
-/// fresh boot; on an iPhone the narrowed window's case skips. The Mac's half is walked in the check copy, since no UI
-/// suite runs on the Mac.
+/// (3rd generation), the narrowest, where the iPhone's half runs. On the iPad five of the seven tests run, each alone on a
+/// fresh boot, and the iPhone's two, held sideways and with a slice, skip; on an iPhone the narrowed window's case skips.
+/// The Mac's half is walked in the check copy, since no UI suite runs on the Mac.
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
@@ -88,6 +98,9 @@ import XCTest
 ///          again; and the panel's words are read against their ground
 ///   1.12 — 2026-12-25 (R14, the owner's answer 901): the three maps at the largest text size
 ///          (`testEveryMapHasRoomAtTheLargestTextSize`)
+///   1.13 — 2026-12-28 (row L189, #2380, #2393): each map keeps a third of the page at that size and on an iPhone held
+///          sideways (`testAnIPhoneHeldSidewaysKeepsRoomForEachMap`), and a slice's way back is under it on an iPhone
+///          (`testASliceKeepsItsWayBackUnderItOnAnIPhone`)
 @MainActor
 final class SeriesMapsViewsTests: XCTestCase {
 
@@ -151,6 +164,12 @@ final class SeriesMapsViewsTests: XCTestCase {
     private static let clearDates = "semanticMap.dates.clear"
     /// `SemanticMapSpikeView.scopeCaptionIdentifier`: the line that says what a scope holds.
     private static let scopeCaption = "semanticMap.scope.caption"
+    /// `SemanticMapSpikeView.controlsLineIdentifier`: the line that what stands under a map folds to (row L189).
+    private static let controlsLine = "seriesMaps.controlsLine"
+    /// `SemanticMapSpikeView.surfaceReadoutIdentifier`: in a DEBUG build, an element as large as *Meaning*'s map (row L189).
+    private static let mapSurface = "semanticMap.debug.surface"
+    /// The three maps by their names in the picker, with the kind each header's identifier ends with.
+    private static let maps = [("Meaning", "map"), ("Timeline", "chronology"), ("Cross-References", "crossReferences")]
     /// *Meaning*'s title in its header (L93; the owner's words since L95's EditableContent review).
     private static let languageTitle = "A model’s reading of the series"
     /// Long: the map and the series maps load lazily, and this Mac is not always quiet.
@@ -196,11 +215,13 @@ final class SeriesMapsViewsTests: XCTestCase {
         app.launchArguments = UITestLaunch.arguments(startingOn: .browse, contentSizeCategory: contentSizeCategory)
             + ["-frus.semantic.autoDownloadShards", "<false/>"]
         app.launch()
-        let administration = app.buttons[Self.administration].firstMatch
-        if !administration.waitForExistence(timeout: 5) {
+        // What stands under a map, or at the largest text sizes the line it folds to (row L189).
+        let controls = app.buttons.matching(NSPredicate(format: "label == %@ OR identifier == %@", Self.administration,
+                                                        Self.controlsLine)).firstMatch
+        if !controls.waitForExistence(timeout: 5) {
             try AnalysisToolsMenu.open("Series Maps", in: app, through: navigator)
         }
-        XCTAssertTrue(administration.waitForExistence(timeout: Self.patience), """
+        XCTAssertTrue(controls.waitForExistence(timeout: Self.patience), """
             The map's controls are not on screen. Buttons: \(buttonLabels())
             """)
     }
@@ -209,8 +230,8 @@ final class SeriesMapsViewsTests: XCTestCase {
     /// scopes both, as it scopes the map. On both devices since L100; on an iPhone, upright, the picker is a menu, each
     /// card stands under its view in the controls' place, and the document's graph opens in a sheet.
     func testTheViewsBesideTheMap() throws {
-        // L100: on an iPhone in landscape the header and the controls fill the screen's height, and the map's canvas
-        // drew no frame (L79, `testTheMapCardOpensItsClusterInBrowse`); the views are built for a phone held upright.
+        // An iPhone is held upright here, where every control is on the page. `testAnIPhoneHeldSidewaysKeepsRoomForEachMap`
+        // turns it.
         if isPhone { XCUIDevice.shared.orientation = .portrait }
         try openTheMap()
         keepScreenshot(named: "The map, with the three views offered")
@@ -237,19 +258,6 @@ final class SeriesMapsViewsTests: XCTestCase {
         XCTAssertTrue(matches(chronologyLine.label, #"^The timeline draws [0-9,]+ documents, each on the day it is dated\. It leaves out .+\.$"#),
                       "The chronology's line: \(chronologyLine.label)")
         keepScreenshot(named: "The chronology, the whole series")
-        if isPhone {
-            // L100 (decision 481): held sideways, the header and the controls take most of the height, as they take
-            // Meaning's. What the record measures, then upright again for the cards.
-            XCUIDevice.shared.orientation = .landscapeLeft
-            Thread.sleep(forTimeInterval: 2)
-            print("""
-                [SeriesMapsViewsTests] sideways, the timeline \(element(Self.chronology).frame) in the window \
-                \(app.windows.firstMatch.frame)
-                """)
-            keepScreenshot(named: "The chronology, the iPhone held sideways")
-            XCUIDevice.shared.orientation = .portrait
-            Thread.sleep(forTimeInterval: 2)
-        }
         try openADaysCard(compact: isPhone)
 
         try choose("Cross-References")
@@ -460,42 +468,194 @@ final class SeriesMapsViewsTests: XCTestCase {
         XCTAssertTrue(waitUntil(timeout: 10) { !line.exists }, "The whole series still has a scope's line: \(texts())")
     }
 
-    /// At the largest text size each map keeps its header's line, its controls and some room of its own on the screen, and the
-    /// line opens what the header says in a sheet (R14). As the header was, it stood whole over each map: *Meaning*'s was
-    /// taller than an iPhone's screen, with its ✕ above it and every control below it, and nothing scrolled.
+    /// At the largest text size each map keeps a third of the page, its header a line, and what stands under it a line too
+    /// where the page is short, as on every iPhone. Each line opens what it folds away in a sheet (R14; row L189, #2380).
+    /// Before R14 *Meaning*'s header was taller than an iPhone's screen, with its ✕ above it and every control below it, and
+    /// nothing scrolled. After it, the controls took half the page and the map a fifth of an iPhone's screen.
     func testEveryMapHasRoomAtTheLargestTextSize() throws {
         if isPhone { XCUIDevice.shared.orientation = .portrait }
         try openTheMap(contentSizeCategory: "UICTContentSizeCategoryAccessibilityXXXL")
-        for (name, kind, words, below) in [
-            ("Meaning", "map", "Every document placed by an AI model", nil),
-            ("Timeline", "chronology", "Each document is on the day the editors dated it", Self.chronologyCaption),
-            ("Cross-References", "crossReferences", "Each line joins a document to another that it cites", Self.graphCaption)
-        ] as [(String, String, String, String?)] {
+        for (name, kind, words, under) in [
+            ("Meaning", "map", "Every document placed by an AI model", "Documents near each other"),
+            ("Timeline", "chronology", "Each document is on the day the editors dated it", "The timeline draws "),
+            ("Cross-References", "crossReferences", "Each line joins a document to another that it cites", "The graph draws ")
+        ] {
             try choose(name)
             let window = SeriesMapsPicker.window(in: app)?.frame ?? app.windows.firstMatch.frame
-            let bar = app.navigationBars.firstMatch.frame.maxY
+            let bar = barsFoot()
             let line = app.otherElements["seriesMaps.header." + kind].firstMatch.buttons.firstMatch
             XCTAssertTrue(line.waitForExistence(timeout: 10), "\(name)'s header has no line to touch. Buttons: \(buttonLabels())")
             XCTAssertGreaterThan(line.frame.maxY, bar + 40, "\(name)'s header is under the bar, which ends at \(bar): \(line.frame)")
-            let caption = below.map { app.staticTexts[$0].firstMatch }
-                ?? app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Documents near each other")).firstMatch
-            XCTAssertTrue(caption.waitForExistence(timeout: Self.patience), "\(name) has no line under it. Texts: \(texts())")
-            XCTAssertGreaterThanOrEqual(caption.frame.minY - line.frame.maxY, 80, "\(name) has no room: \(line.frame) to \(caption.frame)")
-            for control in ["Analysis scope", Self.administration, Self.dates] {
-                let place = app.buttons[control].firstMatch.frame
-                XCTAssertTrue(place.midY > bar && place.midY < window.maxY, "\(name): \(control) is off the screen, at \(place) in \(window)")
-            }
-            // Below the bar, which the line's own frame reaches up behind.
-            let top = max(bar, line.frame.minY)
-            app.coordinate(withNormalizedOffset: .zero)
-                .withOffset(CGVector(dx: line.frame.midX - app.frame.minX, dy: (top + line.frame.maxY) / 2 - app.frame.minY)).tap()
-            let said = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
+            expectAThirdOfThePage(for: name, kind)
+            keepScreenshot(named: "\(name) at the largest text size")
+            touch(line)
+            let said = text(beginning: words)
             XCTAssertTrue(said.waitForExistence(timeout: 10), "A touch on \(name)'s line opened nothing. Texts: \(texts())")
             keepScreenshot(named: "What \(name)'s header says, at the largest text size")
-            app.buttons.matching(NSPredicate(format: "label == %@", "Done")).allElementsBoundByIndex.last?.tap()
-            XCTAssertTrue(said.waitForNonExistence(timeout: 10), "Done did not close what \(name)'s header says.")
-            keepScreenshot(named: "\(name) at the largest text size")
+            closeTheSheet(over: said, of: "\(name)'s header")
+
+            let folded = app.buttons[Self.controlsLine].firstMatch
+            let caption = text(beginning: under)
+            if isPhone { XCTAssertTrue(folded.exists, "\(name)'s controls aren't folded. Buttons: \(buttonLabels())") }
+            guard folded.exists else {
+                XCTAssertTrue(caption.waitForExistence(timeout: Self.patience), "\(name) has no line under it. Texts: \(texts())")
+                for control in ["Analysis scope", Self.administration, Self.dates] {
+                    let place = app.buttons[control].firstMatch.frame
+                    XCTAssertTrue(place.midY > bar && place.midY < window.maxY, "\(name): \(control) is off the screen, at \(place) in \(window)")
+                }
+                continue
+            }
+            touch(folded)
+            XCTAssertTrue(app.buttons[Self.administration].firstMatch.waitForExistence(timeout: 10),
+                          "A touch on the line under \(name) opened nothing. Buttons: \(buttonLabels())")
+            for control in ["Analysis scope", Self.administration, Self.dates] {
+                XCTAssertTrue(comesIntoReach(app.buttons[control].firstMatch), "\(name): \(control) is out of reach in the sheet. Buttons: \(buttonLabels())")
+            }
+            XCTAssertTrue(caption.exists, "The sheet leaves out \(name)'s own line. Texts: \(texts())")
+            keepScreenshot(named: "What stands under \(name), at the largest text size")
+            closeTheSheet(over: caption, of: "the line under \(name)")
         }
+    }
+
+    /// On an iPhone held sideways each map keeps a third of the page, with a line over it and a line under it, and a
+    /// president's term chosen from the second is on the map (row L189, #2380). Until then the header and the controls filled
+    /// the height there, and *Meaning*'s canvas drew no frame (L79, L100).
+    func testAnIPhoneHeldSidewaysKeepsRoomForEachMap() throws {
+        guard isPhone else { throw XCTSkip("An iPad's page is tall enough for its maps, held either way.") }
+        XCUIDevice.shared.orientation = .portrait
+        try openTheMap()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let controls = app.buttons[Self.controlsLine].firstMatch
+        XCTAssertTrue(controls.waitForExistence(timeout: 15), "Sideways, the controls aren't folded. Buttons: \(buttonLabels())")
+        for (name, kind) in Self.maps {
+            try choose(name)
+            XCTAssertTrue(app.otherElements["seriesMaps.header." + kind].firstMatch.buttons.firstMatch.waitForExistence(timeout: 10),
+                          "\(name)'s header is no line sideways. Buttons: \(buttonLabels())")
+            expectAThirdOfThePage(for: name, kind)
+            keepScreenshot(named: "\(name), the iPhone held sideways")
+        }
+        touch(controls)
+        let menu = app.buttons[Self.administration].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 10) && comesIntoReach(menu), "The sheet has no Administration. Buttons: \(buttonLabels())")
+        menu.tap()
+        let kennedy = app.buttons[Self.kennedy].firstMatch
+        XCTAssertTrue(revealInAdministrationMenu(kennedy, maxSwipes: 12), "Administration has no \(Self.kennedy). Buttons: \(buttonLabels())")
+        kennedy.tap()
+        closeTheSheet(over: menu, of: "the line under the map")
+        XCTAssertTrue(waitUntil(timeout: Self.patience) { controls.exists && controls.label.hasPrefix(Self.kennedy) },
+                      "The line under the map does not name the term chosen: \(controls.exists ? controls.label : buttonLabels())")
+        keepScreenshot(named: "Kennedy's term, chosen with the iPhone held sideways")
+    }
+
+    /// On an iPhone a slice's way back stands under it, and no card covers its years and its two volumes' names (row L189,
+    /// #2393). The axis's card is as wide as an iPhone's map, and until then it stood over the slice's lower third.
+    func testASliceKeepsItsWayBackUnderItOnAnIPhone() throws {
+        guard isPhone else { throw XCTSkip("An iPad's slice is wider than the axis's card, which stands in its corner.") }
+        XCUIDevice.shared.orientation = .portrait
+        try openTheMap(environment: [Self.mapFocusSeam: "clustered"])
+        let from = app.buttons["Axis: from here"].firstMatch, to = app.buttons["…to here"].firstMatch
+        XCTAssertTrue(from.waitForExistence(timeout: Self.patience), "No document's card is on the map. Texts: \(texts())")
+        let first = try XCTUnwrap(shownVolume(), "The card names no volume. Texts: \(texts())")
+        from.tap()
+        let dismiss = app.buttons["Dismiss"].firstMatch
+        XCTAssertTrue(dismiss.waitForExistence(timeout: 10), "The document's card has no ✕. Buttons: \(buttonLabels())")
+        dismiss.tap()
+        // One end is set, so the axis's card says what the other needs. It's over the map, whose top is free.
+        let card = app.buttons["Clear axis and return to the map"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "With one end set, nothing says what the other needs. Texts: \(texts())")
+        let map = app.otherElements[Self.mapSurface].firstMatch.frame
+        let height = (map.minY + card.frame.minY) / 2
+        var second: String?
+        for share in [0.5, 0.35, 0.65, 0.2, 0.8] where second == nil {
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: map.minX + map.width * share - app.frame.minX, dy: height - app.frame.minY)).tap()
+            // A touch on a region's name opens the region's card, and one beside the first document may find its own volume.
+            if to.waitForExistence(timeout: 5), let shown = shownVolume(), shown != first { second = shown } else if dismiss.exists { dismiss.tap() }
+        }
+        _ = try XCTUnwrap(second, "Five touches on the map found no document of a volume other than \(first). Texts: \(texts())")
+        to.tap()
+        let back = app.buttons["Back to the map"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: Self.patience), "No slice was drawn. Texts: \(texts())")
+        dismiss.tap()
+        XCTAssertTrue(waitUntil(timeout: 10) { !to.exists }, "The document's card did not close.")
+        let slice = app.otherElements[Self.mapSurface].firstMatch.frame
+        print("[SeriesMapsViewsTests] the slice \(slice), and its way back \(back.frame)")
+        XCTAssertFalse(card.exists, "The axis's card stands over the slice, at \(card.exists ? card.frame : .zero) in \(slice)")
+        XCTAssertGreaterThanOrEqual(back.frame.minY, slice.maxY - 0.5, "The way back is over the slice: \(back.frame) in \(slice)")
+        XCTAssertTrue(back.isHittable, "The way back is out of reach, at \(back.frame)")
+        keepScreenshot(named: "A slice, its way back under it")
+        back.tap()
+        XCTAssertTrue(waitUntil(timeout: 15) { !back.exists }, "Back to the map left the slice on the map.")
+    }
+
+    /// Where the bar of the maps' window ends.
+    private func barsFoot() -> CGFloat {
+        (SeriesMapsPicker.window(in: app) ?? app.windows.firstMatch).navigationBars.firstMatch.frame.maxY
+    }
+
+    /// Requires the shown map to keep a third of the page, which is the window under its bar (row L189, #2380). The page that
+    /// the app measures ends above the home indicator, 34 points at most.
+    /// - Parameters:
+    ///   - name: The map's name in the picker.
+    ///   - kind: The kind that its header's identifier ends with.
+    private func expectAThirdOfThePage(for name: String, _ kind: String) {
+        let window = SeriesMapsPicker.window(in: app)?.frame ?? app.windows.firstMatch.frame
+        let page = window.maxY - barsFoot(), map = mapFrame(kind)
+        // What the record measures: how much of the page the map has.
+        print("[SeriesMapsViewsTests] \(name) has \(map.height) points of the page's \(page), \(map.width) wide")
+        XCTAssertGreaterThanOrEqual(map.height, (page - 34) / 3, "\(name) keeps \(map.height) points of the page's \(page): \(map)")
+    }
+
+    /// Where the shown map is drawn: *Meaning*'s by its DEBUG readout, the timeline's strips by their scroll, and the graph
+    /// above its line, where the line isn't folded away.
+    /// - Parameter kind: The kind that its header's identifier ends with.
+    private func mapFrame(_ kind: String) -> CGRect {
+        let drawn = switch kind {
+        case "map": app.otherElements[Self.mapSurface].firstMatch
+        case "chronology": element(Self.chronology).scrollViews.firstMatch
+        default: element(Self.graph)
+        }
+        guard drawn.waitForExistence(timeout: Self.patience) else { return .zero }
+        var frame = drawn.frame
+        let line = app.staticTexts[Self.graphCaption].firstMatch
+        if kind == "crossReferences", line.exists { frame.size.height = line.frame.minY - frame.minY }
+        return frame
+    }
+
+    /// Touches a line at the middle of what shows of it: a header's frame reaches up behind the bar.
+    private func touch(_ line: XCUIElement) {
+        let top = max(barsFoot(), line.frame.minY)
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: line.frame.midX - app.frame.minX, dy: (top + line.frame.maxY) / 2 - app.frame.minY)).tap()
+    }
+
+    /// Closes the sheet that a line opened, by its *Done*.
+    /// - Parameters:
+    ///   - shown: Something the sheet alone shows.
+    ///   - what: What the line stands for, for a failure's message.
+    private func closeTheSheet(over shown: XCUIElement, of what: String) {
+        app.buttons.matching(NSPredicate(format: "label == %@", "Done")).allElementsBoundByIndex.last?.tap()
+        XCTAssertTrue(shown.waitForNonExistence(timeout: 10), "Done did not close what \(what) opened.")
+    }
+
+    /// Whether a control in a sheet can be touched, once the sheet has been swiped up as far as it needs.
+    private func comesIntoReach(_ control: XCUIElement) -> Bool {
+        for _ in 0..<6 {
+            if control.exists, control.isHittable { return true }
+            app.swipeUp()
+        }
+        return control.exists && control.isHittable
+    }
+
+    /// The static text that begins with some words.
+    private func text(beginning words: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
+    }
+
+    /// The volume of the document whose card is on the map, by the card's line *frus1861 · d1*.
+    private func shownVolume() -> String? {
+        let line = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", #"^frus[0-9A-Za-z-]+ · \S+$"#)).firstMatch
+        return line.exists ? line.label.components(separatedBy: " · ").first : nil
     }
 
     /// Chooses a day in a compact date picker's calendar, as a reader does: its month and its year on the wheels the
@@ -806,13 +966,18 @@ final class SeriesMapsViewsTests: XCTestCase {
     }
 
     /// Checks the shown map's header (L93): its title, its line by its shape, and no model's warning, which is
-    /// *Meaning*'s alone. The line's counts come from the bundled index, read when the map is first shown.
+    /// *Meaning*'s alone. The line's counts come from the bundled index, read when the map is first shown. Where the header is
+    /// one line, as on an iPhone SE at every text size (row L189), that line is the title, and its sheet has the rest.
     private func expectHeader(title: String, line pattern: String) throws {
-        XCTAssertTrue(app.staticTexts[title].firstMatch.waitForExistence(timeout: Self.patience),
+        let whole = app.staticTexts[title].firstMatch, folded = app.buttons[title].firstMatch
+        XCTAssertTrue(waitUntil(timeout: Self.patience) { folded.exists || whole.exists },
                       "The header does not name \(title). Texts: \(texts())")
+        let isOneLine = folded.exists
+        if isOneLine { touch(folded) }
         let line = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", pattern)).firstMatch
         XCTAssertTrue(line.waitForExistence(timeout: Self.patience),
                       "The header's line under \(title) does not read as it should. Texts: \(texts())")
+        if isOneLine { closeTheSheet(over: line, of: title) }
         XCTAssertFalse(showsWarning(), "The model's warning shows under \(title). Texts: \(texts())")
     }
 

@@ -1684,6 +1684,7 @@ struct SemanticMapSpikeView: View {
                     // the frame counter is what distinguishes a live surface from a dead one — so
                     // they stay for developers rather than being deleted.
                     .overlay(alignment: .topLeading) { statsOverlay }
+                    .overlay { surfaceReadout }
                     #endif
                     .overlay { unavailableOverlay }
                     // Before the drag gesture, so a tap is a tap and a drag is still a pan.
@@ -2651,6 +2652,19 @@ struct SemanticMapSpikeView: View {
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 6))
         .padding(8)
     }
+
+    /// An element as large as the map, by whose frame a UI test tells how much of the page the map keeps (row L189), as it
+    /// does by the timeline's and the graph's own.
+    private var surfaceReadout: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .accessibilityElement()
+            .accessibilityLabel(Text(verbatim: "Map"))
+            .accessibilityIdentifier(Self.surfaceReadoutIdentifier)
+    }
+
+    /// That element's identifier.
+    static let surfaceReadoutIdentifier = "semanticMap.debug.surface"
 
     /// The camera readout's identifier, which the UI tests find it by (L80).
     static let cameraReadoutIdentifier = "semanticMap.debug.camera"
