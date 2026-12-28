@@ -84,15 +84,15 @@ public enum ArchiveVisitCopy {
                       words, numbers)
     }
 
-    /// How many of a target's documents have a note that prints no box, where others print one; `nil` where every note prints
-    /// one, or none does, and nothing needs saying.
+    /// How many of a target's documents have a note that prints no box, where others print one: "FRUS gives no box for 3
+    /// documents." `nil` where every note prints one, or none does, and nothing needs saying.
     ///
     /// - Parameters:
     ///   - target: A derived research target.
     ///   - locale: The locale that groups the count; the packet passes its own.
     public static func withoutBox(_ target: TripPacketModel.Target, locale: Locale = .autoupdatingCurrent) -> String? {
         guard target.listsBoxes, target.documentsWithoutBox > 0 else { return nil }
-        return String(format: String(localized: "archiveVisit.boxes.none %@", defaultValue: "No box printed: %@"),
+        return String(format: String(localized: "archiveVisit.boxes.none %@", defaultValue: "FRUS gives no box for %@."),
                       CountCopy.documents(target.documentsWithoutBox, locale: locale))
     }
 

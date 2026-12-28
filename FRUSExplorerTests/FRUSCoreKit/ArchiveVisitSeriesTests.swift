@@ -326,7 +326,7 @@ struct ArchiveVisitSeriesTests {
     func documentsWithNoBox() async throws {
         let rows = try await Self.rows(gti)
         #expect(Array(rows.prefix(5)) == ["### GTI Files, Lot 57 D 529, RG 59, National Archives", "", "2 documents published from this file",
-                                          "Box 40", "No box printed: 1 document"], "\(rows.prefix(6))")
+                                          "Box 40", "FRUS gives no box for 1 document."], "\(rows.prefix(6))")
         let none = try await Self.rows([gti[1]])
         #expect(!none.contains { $0.localizedCaseInsensitiveContains("box") }, "nothing is said of boxes where no note prints one: \(none)")
     }
@@ -340,7 +340,7 @@ struct ArchiveVisitSeriesTests {
         let mixed = try await Self.rows([boxed, first, second])
         #expect(mixed.contains("Box 2045"))
         #expect(mixed.contains { $0.hasPrefix("FRUS Explorer gives no box number for the other 2 documents" + why + "them") }, "\(mixed)")
-        #expect(!mixed.contains { $0.hasPrefix("No box printed") }, "said once")
+        #expect(!mixed.contains { $0.hasPrefix("FRUS gives no box") }, "said once")
         #expect(mixed.contains("  - FRUS, frus1969-76ve03, Document 206 — file POL 13-10 ARAB, Box 2045."), "\(mixed)")
         #expect(try await Self.rows([boxed, first]).contains { $0.hasPrefix("FRUS Explorer gives no box number for the other document" + why + "it") })
         #expect(try await !Self.rows([boxed]).contains { $0.contains(why) }, "every note prints its box")
@@ -428,6 +428,8 @@ struct ArchiveVisitSeriesTests {
         // One that names its box already, and one on a series with that box alone, stand as they were written.
         let named = await Self.derive(Tehran.all, [Self.stored(Tehran.d42.formerKey, note: "Start with box 29")])
         #expect(named.overlay.notes[Tehran.key] == "Start with box 29")
+        let another = await Self.derive(Tehran.all, [Self.stored(Tehran.d151.formerKey, note: "After box 101")])
+        #expect(another.overlay.notes[Tehran.key] == "Box 10: After box 101", "box 101 isn't box 10")
         let alone = await Self.derive([Tehran.d42, Tehran.d72], [Self.stored(Tehran.d42.formerKey, note: "Ask for this one first")])
         #expect(alone.overlay.notes[Tehran.key] == "Ask for this one first")
     }

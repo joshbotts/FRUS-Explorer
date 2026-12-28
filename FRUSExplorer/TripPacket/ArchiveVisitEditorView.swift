@@ -1124,7 +1124,7 @@ struct ArchiveVisitEditorView: View {
     @ViewBuilder
     private func withoutBoxLine(_ target: TripPacketModel.Target) -> some View {
         if let line = ArchiveVisitCopy.withoutBox(target) {
-            Text(line).font(.caption).foregroundStyle(.secondary)
+            Text(line).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
 

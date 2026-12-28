@@ -403,7 +403,7 @@ public enum ArchiveVisitDerivation {
                     overlay.shownParts[key] = shown.targetKey
                     // The reader wrote it of one box, and it stands on the whole series now.
                     if let note = overlay.notes[key], let box = ArchiveVisitTargetKeys.box(ofKey: shown.targetKey),
-                       note.range(of: box, options: .caseInsensitive) == nil {
+                       !ArchiveVisitTargetKeys.names(box, in: note) {
                         overlay.notes[key] = "\(box): \(note)"
                     }
                 } else if shown.targetKey != key {
@@ -578,6 +578,12 @@ public enum ArchiveVisitTargetKeys {
     static func box(ofKey key: String) -> String? {
         guard isEntryKey(key), let box = key.range(of: #"(?<=\||, )Box [^,|]+$"#, options: .regularExpression) else { return nil }
         return String(key[box])
+    }
+
+    /// Whether `note` names `box` itself: "After box 101" doesn't name box 10.
+    static func names(_ box: String, in note: String) -> Bool {
+        note.range(of: NSRegularExpression.escapedPattern(for: box) + #"(?![\p{L}\p{N}]|[–—-]\p{N})"#,
+                   options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     /// The name in a key of the National Archives', without the box a key could end in, or `nil` where that is all it holds.

@@ -335,7 +335,7 @@ Every repository, with every deliverable.
 
 > ### Lot files and other records entries
 
-¶50 · `archiveVisit.divided.last %@ %@ = archiveVisit.list.two %@ %@`
+¶50 · no key: values only
 
 > NARA's "Citing Foreign Affairs Records" gives this form (Example 8, which NARA notes "also serves as a model that can be followed for all other records entries other than those of the Department of State central files"):
 
@@ -490,7 +490,7 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 
 > ### Lot files and other records entries
 
-¶23 · `archiveVisit.divided.last %@ %@ = archiveVisit.list.two %@ %@`
+¶23 · no key: values only
 
 > NARA's "Citing Foreign Affairs Records" gives this form (Example 8, which NARA notes "also serves as a model that can be followed for all other records entries other than those of the Department of State central files"):
 
@@ -544,7 +544,7 @@ A plan of 16 documents, each with its volume's own source note: seven of *Tehran
 ¶6 · no key: values only
 
 > 7 documents published from this file
-> Note: Ask for this box first
+> Note: Box 29: Ask for this box first
 > 1950–1952, classified general records: boxes 10 and 29
 > 1953–1955, classified general files: box 10
 > 1953–1955, classified general records: box 9

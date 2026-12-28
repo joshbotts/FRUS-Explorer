@@ -3109,7 +3109,7 @@ Lot %1$@ — %2$@
 
 <!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.withoutBox | lines: 95–95 | key: archiveVisit.boxes.none %@ | shared: iOS+macOS (single edit point) -->
 
-No box printed: %@
+FRUS gives no box for %@.
 
 <!-- END SOURCE: archiveVisit.boxes.none %@ -->
 
