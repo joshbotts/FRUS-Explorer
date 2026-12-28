@@ -40,6 +40,7 @@ import SemanticVectorsKit
 /// Version history:
 ///   1.0 — 2026-12-01: row L80 of the plan of record from 2026-11-25: initial implementation
 ///   1.1 — 2026-12-13: row L126 (#2213) — what a camera shows of a layout, which a figure's plate counts by
+///   1.2 — 2026-12-28: row L189 — where most of a range's or a term's documents lie close together
 @Suite("Semantic map — framing a set")
 struct SemanticMapFramingTests {
 
@@ -189,6 +190,40 @@ struct SemanticMapFramingTests {
         #expect(SemanticMapFraming.bounds(positions: set.positions, scopeFlags: Array(set.flags.prefix(1))) == nil)
     }
 
+    // MARK: Where most of a scope lies (row L189)
+
+    /// Four documents within 400 units and two at the map's far sides: the box that holds them all is the whole map, and the
+    /// gathering is the four.
+    @Test("Most of a scope that lies close together is framed, and says how much of it that is")
+    func mostOfAScopeIsFramed() throws {
+        let set = layout([(5_000, 5_000), (5_200, 5_300), (5_400, 5_100), (5_100, 5_400), (-28_000, 0), (28_000, -27_000), (5_300, 5_300)],
+                         inScope: [0, 1, 2, 3, 4, 5])
+        #expect(SemanticMapFraming.camera(positions: set.positions, scopeFlags: set.flags, wholeExtent: whole)?.halfExtent == whole)
+        let gathering = try #require(SemanticMapFraming.gathering(positions: set.positions, scopeFlags: set.flags, wholeExtent: whole))
+        #expect(gathering.documentCount == 4 && gathering.scopedDocumentCount == 6)
+        // Four within 400 units are framed as near as a reveal comes, and are all in view.
+        #expect(gathering.camera.halfExtent == SemanticMapFraming.closestHalfExtent)
+        let four = layout([(5_000, 5_000), (5_200, 5_300), (5_400, 5_100), (5_100, 5_400)], inScope: [0, 1, 2, 3])
+        #expect(holds(four.positions, four.flags, camera: gathering.camera, aspect: 0.5, room: 0))
+    }
+
+    /// The frame may take a quarter of the map's width and no more: 15,000 of its 60,000 units. Two documents `s` apart need a
+    /// frame 1.25 `s` wide, so they gather up to about 12,000 apart.
+    @Test("A scope whose documents lie far apart has no gathering, and neither has an empty one")
+    func aScopeFarApartHasNone() {
+        func gathering(_ side: Int16) -> SemanticMapFraming.Gathering? {
+            let set = layout([(0, 0), (side, 0), (0, side)], inScope: [0, 1, 2])
+            return SemanticMapFraming.gathering(positions: set.positions, scopeFlags: set.flags, wholeExtent: whole)
+        }
+        // Two of the three are two thirds, so a pair on one side is what is framed.
+        #expect(gathering(11_000)?.documentCount == 2 && gathering(13_000) == nil)
+        let none = layout([(0, 0), (1_000, 1_000)], inScope: [])
+        #expect(SemanticMapFraming.gathering(positions: none.positions, scopeFlags: none.flags, wholeExtent: whole) == nil)
+        #expect(SemanticMapFraming.gathering(positions: [], scopeFlags: [], wholeExtent: whole) == nil)
+        #expect(SemanticMapFraming.gathering(positions: none.positions, scopeFlags: [0], wholeExtent: whole) == nil)
+        #expect(SemanticMapFraming.gathering(positions: none.positions, scopeFlags: [0, 0], wholeExtent: 0) == nil)
+    }
+
     // MARK: What a camera shows (row L126, #2213)
 
     /// A figure says by this count how much of the map it shows, so the count is worked by hand here: a view twice as
@@ -281,6 +316,32 @@ struct SemanticMapFramingTests {
             camera: SemanticMapCamera(centre: .zero, halfExtent: Float(maps.layout.gridExtent)), aspect: 1_144 / 900)
             == SemanticMapFraming.InView(documentCount: graph.count, placedDocumentCount: graph.count,
                                          scopedDocumentCount: 3))
+    }
+
+    /// The thirteen days of the Cuban missile crisis, whose 304 documents reach over most of the map's height: two thirds of
+    /// them lie in a patch 27 times closer than the whole map. Truman's term reaches too far to gather.
+    @Test("The missile crisis's days gather on the bundled map, and Truman's term doesn't")
+    func aRangeGathersAndATermNeedNot() throws {
+        let loaded = try SemanticMapFixture.load()
+        let positions = Self.planePositions(loaded.map)
+        let maps = try SeriesBundledMaps(
+            indexAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.index, "json"),
+            datesAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.dates, "bin"),
+            linksAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.links, "bin"),
+            layoutAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.layout, "bin"),
+            mapIndex: loaded.mapIndex)
+        func gathering(_ first: Int32, _ last: Int32) -> SemanticMapFraming.Gathering? {
+            let mask = SemanticMapColouring.scopeMask(range: SemanticMapDateRange(first, last), dates: maps.dates,
+                                                      map: loaded.map, index: loaded.index, eraForVolume: { _ in nil })
+            return SemanticMapFraming.gathering(positions: positions, scopeFlags: mask.flags,
+                                                wholeExtent: Float(loaded.map.gridExtent))
+        }
+        let day = SeriesMapArtifacts.day(year:month:day:)
+        let crisis = try #require(gathering(day(1962, 10, 16), day(1962, 10, 28)))
+        #expect(crisis.scopedDocumentCount == 304)
+        #expect(crisis.documentCount * 3 >= 304 * 2 && crisis.documentCount < 304)
+        #expect(crisis.camera.halfExtent < Float(loaded.map.gridExtent) / 20)
+        #expect(gathering(day(1945, 4, 12), day(1953, 1, 19)) == nil)
     }
 
     /// The map as the app frames it is whole on a figure's plate, though its frame stops at 30,000 units and the grid's

@@ -750,6 +750,38 @@ struct SemanticMapSurfaceTests {
         }
     }
 
+    /// Row L189 (#2380): centers 72 points apart keep two names clear at the standard text size, where a name is about that
+    /// wide. At the first accessibility size a name is about 130, and the names ran together.
+    @Test("Measured names keep clear of one another by their own size, and each is whole inside the view")
+    func measuredNamesKeepClear() {
+        let camera = SemanticMapCamera(centre: SIMD2<Float>(0, 0), halfExtent: 10_000)
+        // Fifty of the map's units to a point: two regions 100 points apart, and one at the view's near edge.
+        let size = CGSize(width: 400, height: 400)
+        let regions = [
+            makeCluster(id: 1, terms: ["berlin"], x: 0, y: 0, documents: 900),
+            makeCluster(id: 2, terms: ["soviet"], x: 5_000, y: 0, documents: 800),
+            makeCluster(id: 3, terms: ["edge"], x: -9_900, y: 8_000, documents: 700),
+        ]
+        func labels(_ width: CGFloat, _ height: CGFloat = 20) -> [SemanticMapLabel] {
+            SemanticMapLabelLayout.labels(for: regions, camera: camera, size: size,
+                                          measure: { _ in CGSize(width: width, height: height) })
+        }
+        // At 96 points each there are 4 between the two, the least there may be. At 97 the larger region keeps its name.
+        #expect(labels(96).map(\.id) == [1, 2, 3])
+        #expect(labels(97).map(\.id) == [1, 3])
+        #expect(labels(130).map(\.id) == [1, 3])
+        for width: CGFloat in [40, 96, 130, 300] {
+            for label in labels(width) {
+                #expect(label.position.x - width / 2 >= 4 && label.position.x + width / 2 <= size.width - 4, "\(width): \(label)")
+                #expect(label.position.y - 10 >= 4 && label.position.y + 10 <= size.height - 4, "\(width): \(label)")
+            }
+        }
+        // One wider than the view stands in its middle, and leaves room for no other on its line.
+        #expect(labels(500).map(\.position.x) == [200, 200])
+        // A host that measures nothing keeps the rule of the centers.
+        #expect(SemanticMapLabelLayout.labels(for: regions, camera: camera, size: size).map(\.id) == [1, 2, 3])
+    }
+
     // MARK: - Picking
 
     /// A tap resolved through a slightly different rule than the one that drew the point would select
