@@ -479,25 +479,12 @@ enum SeriesGraphLabels {
     /// an iPhone 17 and 375 by 245.5 on an iPhone SE (3rd generation), the frames the UI suite measured; decision 487).
     nonisolated static let maximumShareOfWidth: CGFloat = 0.4
 
-    /// The widest a label by the name historians use is where one may be ``maximumWidth`` wide, so that no name in the table
-    /// is cut on an iPad, on the Mac or in a figure (row L189): the longest, *Geneva Convention on the Wounded and Sick, 1929*,
-    /// takes about 286 points at the standard text size. A volume's topic can be of any length, and keeps the 260.
-    nonisolated static let maximumNameWidth: CGFloat = 300
-
-    /// The share of a narrower frame's width that such a label takes where there is room for it, three fifths, before it is
-    /// cut to the share of any other label (``maximumShareOfWidth``) (row L189). Over the whole series, each president's term
-    /// and each decade, an iPhone 17's graph draws as many labels as it would with every name cut to that share, and cuts 34
-    /// of the 104 names in place of 47.
-    nonisolated static let maximumShareForAName: CGFloat = 0.6
-
-    /// The widest a label by the name historians use is in a frame.
-    /// - Parameters:
-    ///   - size: The frame, in points.
-    ///   - widest: The widest that any other label is there.
-    /// - Returns: The width, in points.
-    nonisolated static func maximumNameWidth(for size: CGSize, beside widest: CGFloat) -> CGFloat {
-        max(widest, widest >= maximumWidth ? maximumNameWidth : (size.width * maximumShareForAName).rounded(.down))
-    }
+    /// The share of a frame's width that a label by the name historians use takes where there is room for it, three quarters,
+    /// before it is cut as any other label is (``maximumWidth(for:)``) (row L189). At the standard text size that leaves every
+    /// name whole on an iPad, on the Mac and in a figure: the longest, *Geneva Convention on the Wounded and Sick, 1929*, takes
+    /// about 286 points. Over the whole series, each president's term and each decade, an iPhone 17's graph draws as many labels
+    /// as it would with every name cut to two fifths of it, and cuts 32 of the 104 names in place of 47.
+    nonisolated static let maximumShareForAName: CGFloat = 0.75
 
     /// A label's widest in a frame: ``maximumWidth``, or two fifths of the frame where that is less, as on a phone. A
     /// frame 650 points wide or more, an iPad's, the Mac's and the figure's (1,144), keeps the 260.
@@ -615,7 +602,8 @@ enum SeriesGraphLabels {
             guard document.known != nil else {
                 return SeriesGraph.LabelLayout.Candidate(rank: document.rank, anchor: anchor, size: cut)
             }
-            let whole = measure(entry, maximumWidth: maximumNameWidth(for: size, beside: widest), at: textSize)
+            let whole = measure(entry, maximumWidth: max(widest, (size.width * maximumShareForAName).rounded(.down)),
+                                at: textSize)
             return SeriesGraph.LabelLayout.Candidate(rank: document.rank, anchor: anchor, size: whole,
                                                      narrower: cut.width < whole.width ? cut : nil)
         }

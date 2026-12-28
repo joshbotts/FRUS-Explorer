@@ -694,12 +694,12 @@ struct SeriesViewsSittingTests {
         #expect(shortest > tallest, "\(shortest) and \(tallest)")
     }
 
-    /// At the 260 points a volume's topic keeps to, eleven of the table's names lost their last letters on every screen.
-    @Test("Every name in the table is drawn whole on an iPad, on the Mac and in a figure")
+    /// In a graph 650 points wide, the narrowest in which a volume's topic may take its 260. At those 260 eleven of the table's
+    /// names lost their last letters on every screen.
+    @Test("Every name in the table fits whole on an iPad, on the Mac and in a figure")
     func everyNameIsWholeOnAWideGraph() {
-        let cut = SeriesDocumentNames.all.map(\.title).filter {
-            SeriesGraphLabels.nameSize($0, at: .large).width > SeriesGraphLabels.maximumNameWidth
-        }
+        let widest = 650 * SeriesGraphLabels.maximumShareForAName
+        let cut = SeriesDocumentNames.all.map(\.title).filter { SeriesGraphLabels.nameSize($0, at: .large).width > widest }
         #expect(cut.isEmpty, "too long for a label: \(cut)")
     }
 
@@ -1181,6 +1181,36 @@ struct SeriesMapsRoomTests {
         Page(device: "iPhone 17, sideways", onPhone: true, size: CGSize(width: 750, height: 304), text: .accessibility3, line: 39,
              introductions: [515, 169, 261], folded: [93, 64, 63],
              under: [448, 483, 448], underLine: 54),
+        Page(device: "iPad Pro 13-inch, narrowest window", onPhone: false, size: CGSize(width: 375, height: 926), text: .large, line: 16,
+             introductions: [227, 91, 133], folded: [nil, nil, nil],
+             under: [243, 256, 243], underLine: nil),
+        Page(device: "iPad Pro 13-inch, narrowest window", onPhone: false, size: CGSize(width: 375, height: 926), text: .xxxLarge, line: 23,
+             introductions: [405, 140, 225], folded: [60, nil, nil],
+             under: [333, 377, 355], underLine: nil),
+        Page(device: "iPad Pro 13-inch, narrowest window", onPhone: false, size: CGSize(width: 375, height: 926), text: .accessibility1, line: 27,
+             introductions: [552, 193, 289], folded: [69, 83, 83],
+             under: [372, 447, 397], underLine: nil),
+        Page(device: "iPad Pro 13-inch, narrowest window", onPhone: false, size: CGSize(width: 375, height: 926), text: .accessibility3, line: 39,
+             introductions: [1135, 403, 541], folded: [72, 94, 88],
+             under: [590, 695, 590], underLine: 93),
+        Page(device: "iPad Pro 13-inch, narrowest window", onPhone: false, size: CGSize(width: 375, height: 926), text: .accessibility5, line: 51,
+             introductions: [2041, 640, 880], folded: [65, 85, 80],
+             under: [960, 1248, 1056], underLine: 93),
+        Page(device: "iPad Pro 13-inch, whole", onPhone: false, size: CGSize(width: 1376, height: 921), text: .large, line: 16,
+             introductions: [111, 70, 70], folded: [nil, nil, nil],
+             under: [193, 193, 193], underLine: nil),
+        Page(device: "iPad Pro 13-inch, whole", onPhone: false, size: CGSize(width: 1376, height: 921), text: .xxxLarge, line: 23,
+             introductions: [139, 84, 112], folded: [nil, nil, nil],
+             under: [229, 229, 229], underLine: nil),
+        Page(device: "iPad Pro 13-inch, whole", onPhone: false, size: CGSize(width: 1376, height: 921), text: .accessibility1, line: 27,
+             introductions: [218, 95, 127], folded: [42, 49, 49],
+             under: [249, 274, 249], underLine: nil),
+        Page(device: "iPad Pro 13-inch, whole", onPhone: false, size: CGSize(width: 1376, height: 921), text: .accessibility3, line: 39,
+             introductions: [299, 123, 169], folded: [54, 64, 64],
+             under: [316, 351, 316], underLine: nil),
+        Page(device: "iPad Pro 13-inch, whole", onPhone: false, size: CGSize(width: 1376, height: 921), text: .accessibility5, line: 51,
+             introductions: [554, 214, 274], folded: [67, 79, 79],
+             under: [444, 540, 492], underLine: 67),
     ]
 
     /// Whether the rule folds what stands under the maps on a page, and which introductions it folds.
