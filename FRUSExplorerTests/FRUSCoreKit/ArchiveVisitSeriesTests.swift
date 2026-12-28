@@ -171,6 +171,30 @@ private let defense = [
     ("d10", "FRC 330–780002, Box 6, Libya 452. Secret; Priority; Exdis."), ("d65", "FRC 330–780011, Box 68, Morocco 1974. Secret."),
     ("d85", "FRC 330–800024, Box 2, Morocco. Secret."), ("d118", "FRC 330–800025, Box 2, Tunisia. Confidential."),
 ].map { Note("frus1969-76ve09p1", $0.0, files: "OSD Files", "Source: Washington National Records Center, OSD Files: " + $0.1) }
+private let defenseKeys = ["330–780002", "330–780011", "330–800024", "330–800025"].map { "coll||FRC \($0)" }
+
+/// *OSD/ISA Files* in `frus1958-60v01` (*Vietnam*): three shipments, each cited in some notes with Record Group 330 and in others
+/// with none, so that the index gives seven of the fourteen no archive.
+private let vietnam = [
+    ("d10", false, "62 A 1698, 092 Vietnam. Secret."), ("d14", true, "62 A 1698, 200 MAAG Vietnam. Secret."),
+    ("d32", true, "62 A 1698, 324.5 Vietnam. Secret."), ("d44", false, "62 A 1698, 451.2 Vietnam. Secret."),
+    ("d48", false, "63 A 1672, 452.1 Vietnam. Secret."), ("d67", true, "63 A 1672, 686 Vietnam. Secret."),
+    ("d70", false, "63 A 1672, 686 Vietnam. Secret."), ("d80", true, "63 A 1672, 092 Vietnam. Secret."),
+    ("d146", false, "64 A 2170, 092 Vietnam. Secret."), ("d170", false, "64 A 2170, 342.5 Vietnam. Secret."),
+    ("d178", false, "64 A 2170, 381 Vietnam. Secret."), ("d183", true, "64 A 2170, 092 Vietnam. Secret."),
+    ("d195", true, "64 A 2170, 092 Vietnam. Secret."), ("d212", true, "64 A 2170, 092 Vietnam. Secret; Official–Informal."),
+].map { document, namesGroup, text in
+    let number = String(text.prefix { $0 != "," })
+    return namesGroup
+        ? Note("frus1958-60v01", document, rg: "330", series: "OSD/ISA Files: FRC \(number)", "Source: Washington National Records Center, RG 330, OSD/ISA Files: FRC " + text)
+        : Note("frus1958-60v01", document, files: "OSD/ISA Files", "Source: Washington National Records Center, OSD/ISA Files: FRC " + text)
+}
+private let vietnamKeys = ["62 A 1698", "63 A 1672", "64 A 2170"].map { "coll|National Archives|OSD/ISA Files: FRC \($0)" }
+
+/// The Mutual Security Agency's, in `frus1952-54v01p1`, whose notes print a shipment's number and name no place for it.
+private let mutualSecurity = [
+    ("d77", "“Technical Cooperation”"), ("d167", "box 1, “Bureau of the Budget 1953”"), ("d168", "box 8, “State Department 1953”"),
+].map { Note("frus1952-54v01p1", $0.0, files: "MSA – FOA Director’s files", "MSA – FOA Director’s files, FRC 56 A 632, " + $0.1) }
 
 /// The Central Intelligence Agency's, in `frus1951-54Iran`: one job in one box, one in two, and two notes that print no number.
 private let agency = [
@@ -218,6 +242,7 @@ private func model(_ notes: [Note]) async -> TripPacketModel {
 ///   1.1 — 2026-12-28 (row L182, the owner's answer 949): a library's collection lists its boxes too
 ///   1.2 — 2026-12-28 (row L182): and so do a lot cited through the Department of State and an agency's own files
 ///   1.3 — 2026-12-28 (row L182, the owner's answer 950): the Central Intelligence Agency's records go by job
+///   1.4 — 2026-12-28 (row L182, the owner's answer 965): and an agency's own files at the records center, by their shipment
 @Suite("An Archives Visit by series")
 @MainActor
 struct ArchiveVisitSeriesTests {
@@ -455,14 +480,14 @@ struct ArchiveVisitSeriesTests {
         #expect(visit.targets.first?.boxes == [.init(words: "1969–1990 Subject Records of James P. Timbie", boxes: ["1", "2"])], "\(visit.targets.first?.boxes ?? [])")
     }
 
-    @Test("An agency's own files list their boxes, and two boxes of one number stand apart under their accessions")
+    /// The Mutual Security Agency's note names no archive and no records center, so its files keep their name, and the number stands
+    /// before their boxes.
+    @Test("An agency's own files list their boxes, under a shipment's number where the notes name no place for it")
     func anAgencysFilesListTheirBoxes() async throws {
-        let visit = await model(defense)
-        #expect(visit.targets.map(\.key) == ["coll||OSD Files"], "the key it had")
-        #expect(visit.targets.first?.boxes == [
-            .init(words: "FRC 330–780002", boxes: ["6"]), .init(words: "FRC 330–780011", boxes: ["68"]),
-            .init(words: "FRC 330–800024", boxes: ["2"]), .init(words: "FRC 330–800025", boxes: ["2"]),
-        ], "\(visit.targets.first?.boxes ?? [])")
+        let director = await model(mutualSecurity)
+        #expect(director.targets.map(\.key) == ["coll||MSA – FOA Director’s files"], "the key it had")
+        #expect(director.targets.first?.boxes == [.init(words: "FRC 56 A 632", boxes: ["1", "8"])], "\(director.targets.first?.boxes ?? [])")
+        #expect(director.targets.first?.documentsWithoutBox == 1)
         let council = await model([
             Note("frus1981-88v44p1", "d25", files: "National Security Council, National Security Council Institutional Files", "Source: National Security Council, National Security Council Institutional Files, Box SR–090, NSDD 178. Top Secret; Special Access."),
             Note("frus1981-88v44p1", "d21", files: "National Security Council, National Security Council Institutional Files", "Source: National Security Council, National Security Council Institutional Files, Box SR–088, NSDD 161. Secret; Noforn; Nocontract; Orcon; Wnintel."),
@@ -502,6 +527,8 @@ struct ArchiveVisitSeriesTests {
         let cases: [(before: [Note], after: [Note], old: String, target: String)] = [
             ([agency[1], agency[2]], agency, "coll|Central Intelligence Agency|", agencyKeys[1]),
             ([boxSeventy[0]], boxSeventy, "coll|National Archives|Box 70", accessionKeys[0]),
+            ([defense[0]], defense, "coll||OSD Files", defenseKeys[0]),
+            ([vietnam[0], vietnam[1]], vietnam, "coll||OSD/ISA Files", vietnamKeys[0]),
             ([bergsten], [bergsten, intelligence[0]], "coll|National Archives|",
              "coll|National Archives|Records of Assistant Secretary of the Treasury for International Affairs C. Fred Bergsten"),
             ([Tehran.d42, Tehran.d72], Tehran.all, Tehran.d42.formerKey, Tehran.key),
@@ -520,6 +547,114 @@ struct ArchiveVisitSeriesTests {
     }
 
     private enum Written: Error { case toTheOldRow }
+
+    // MARK: An agency's own files at the records center, by shipment (the owner's answer 965)
+
+    /// The visit listed four targets here: the three shipments with their record group, and *OSD/ISA Files*, which held seven documents
+    /// from all three and said nothing of their numbers.
+    @Test("A shipment is one target whether its notes print the record group or not, and the National Archives' where any of them does")
+    func oneShipmentWithItsGroupAndWithout() async throws {
+        for notes in [vietnam, vietnam.reversed()] {
+            let visit = await model(notes)
+            let targets = Dictionary(uniqueKeysWithValues: visit.targets.map { ($0.key, $0) })
+            try #require(Set(targets.keys) == Set(vietnamKeys), "\(targets.keys)")
+            #expect(vietnamKeys.map { targets[$0]?.label } == ["62 A 1698", "63 A 1672", "64 A 2170"].map { "OSD/ISA Files, FRC \($0), RG 330, National Archives" })
+            #expect(vietnamKeys.map { targets[$0]?.drawnFrom.count } == [4, 4, 6])
+            #expect(vietnamKeys.map { targets[$0]?.documentsAtRecordsCenter } == [4, 4, 6])
+            #expect(visit.targets.allSatisfy { $0.category == .naraCollection && $0.facility.chapterHeading == ResearchFacilityResolver.collegePark })
+            #expect(visit.targets.allSatisfy { $0.formerKeys == [$0.key, "coll||OSD/ISA Files"] && $0.lots.isEmpty })
+        }
+    }
+
+    @Test("A shipment that only an agency's own notes cite is a target by its number, with its boxes")
+    func aShipmentOfItsOwn() async throws {
+        let visit = await model(defense)
+        let targets = Dictionary(uniqueKeysWithValues: visit.targets.map { ($0.key, $0) })
+        try #require(Set(targets.keys) == Set(defenseKeys), "\(targets.keys)")
+        #expect(defenseKeys.map { targets[$0]?.label } == ["330–780002", "330–780011", "330–800024", "330–800025"].map { "OSD Files, FRC \($0)" })
+        let boxes: [[TripPacketModel.BoxLine]?] = ["6", "68", "2", "2"].map { [TripPacketModel.BoxLine(words: "", boxes: [$0])] }
+        #expect(defenseKeys.map { targets[$0]?.boxes } == boxes)
+        #expect(visit.targets.allSatisfy { $0.form == .collection && $0.facility.chapterHeading == ResearchFacilityResolver.collegePark })
+        // The file its document's line names has the number and the box in it already.
+        let libya = try #require(targets[defenseKeys[0]]?.drawnFrom.first)
+        #expect(TripPacketExporter.drawnFromLine(for: libya) == "FRUS, frus1969-76ve09p1, Document 10 — file FRC 330–780002, Box 6, Libya 452.")
+    }
+
+    /// The Defense Department's files on Iran and Tunisia print a comma inside the number, or the box before it, and in one volume the
+    /// number has its record group.
+    @Test("A shipment's number is read however it's printed, and one that no record group in the visit has goes by itself")
+    func aShipmentsNumberInItsForms() async {
+        let iran = ["Box 19, FRC 330–73A, 1975, Iran 000.1—, 333, 1970, 320.2, Iran", "Box 19, FRC 330–73A–1975, Iran 000.1–333, 1970, 121 Iran",
+                    "FRC 330–73A, 1975, Iran, 334—1970, 400 Iran"].enumerated().map { index, text in
+            Note("frus1969-76ve04", ["d79", "d88", "d90"][index], files: "OASD Files", "Source: Washington National Records Center, OASD Files, ISA Files, \(text). Secret.")
+        }
+        let tunisia = Note("frus1969-76ve05p2", "d149", files: "OASD/ ISA Files", "Source: Washington National Records Center, OASD/ ISA Files, Box 24, FRC 73-A-1975, Tunisia 1970, 000.1, Jan—. Secret")
+        let one = await model(iran)
+        #expect(one.targets.map(\.key) == ["coll||FRC 330–73A–1975"] && one.targets.first?.label == "OASD Files, ISA Files, FRC 330–73A–1975", "\(one.targets.map(\.label))")
+        #expect(one.targets.first?.boxes == [.init(words: "", boxes: ["19"])] && one.targets.first?.documentsWithoutBox == 1)
+        let other = await model([tunisia])
+        #expect(other.targets.map(\.key) == ["coll||FRC 73-A-1975"] && other.targets.first?.label == "OASD/ISA Files, FRC 73-A-1975", "\(other.targets.map(\.label))")
+        // Together, the one number is one shipment.
+        let both = await model(iran + [tunisia])
+        #expect(both.targets.map(\.key) == ["coll||FRC 330–73A–1975"] && both.targets.first?.boxes == [.init(words: "", boxes: ["19", "24"])])
+    }
+
+    /// No volume has two record groups with one number, so the second of these is made up.
+    @Test("Where two record groups have the number, a note that prints neither stays apart from both")
+    func twoGroupsWithOneNumber() async {
+        let state = Note("frus1958-60v01", "d900", rg: "59", series: "S/S Files: FRC 62 A 1698", "Source: Washington National Records Center, RG 59, S/S Files: FRC 62 A 1698, Vietnam. Secret.")
+        let visit = await model([vietnam[0], vietnam[1], state])
+        #expect(visit.targets.map(\.key).sorted() == [vietnamKeys[0], "coll|National Archives|S/S Files: FRC 62 A 1698", "coll||FRC 62 A 1698"], "\(visit.targets.map(\.key))")
+        // And one that prints another group than the target's is another's.
+        let printed = Note("frus1958-60v01", "d901", files: "OSD Files", "Source: Washington National Records Center, OSD Files, FRC 330, 62 A 1698, Vietnam. Secret.")
+        #expect(await model([printed, state]).targets.count == 2)
+        #expect(await model([printed, vietnam[1]]).targets.map(\.key) == [vietnamKeys[0]])
+    }
+
+    @Test("A misprinted number and an embassy's files keep the files' name")
+    func theFilesKeepTheirName() async {
+        let visit = await model([
+            Note("frus1969-76v24", "d157", files: "OASD/ISA Files", "Source: Washington National Records Center, OASD/ISA Files: FRC 330–4–083, Box 25, Saudi Arabia 1971. Confidential."),
+            Note("frus1961-63v24", "d13", files: "Bangkok Embassy Files", "Source: Washington National Records Center, Bangkok Embassy Files: FRC 68 A 5612, 350 Political Affairs—Laos (C), 1961. Secret; Limited Distribution."),
+        ])
+        #expect(visit.targets.map(\.key).sorted() == ["coll||Bangkok Embassy Files", "coll||OASD/ISA Files"])
+        #expect(visit.targets.allSatisfy { $0.formerKeys.isEmpty })
+    }
+
+    @Test("A choice saved on an agency's files follows its documents to their shipment, and to none where they are from several")
+    func anAgencysFilesChoice() async {
+        let old = "coll||OSD/ISA Files", own = "coll||FRC 62 A 1698"
+        let row = Self.stored(old, tier: Self.dayOne, note: "Ask Suitland"), excluded = Self.stored(old, included: false)
+        // One shipment, with none of the National Archives' notes, and with two of them.
+        for (notes, key) in [([vietnam[0], vietnam[3]], own), (Array(vietnam[0...3]), vietnamKeys[0])] {
+            let overlay = await Self.derive(notes, [row]).overlay
+            #expect(overlay.tier(for: key) == Self.dayOne && overlay.notes[key] == "Ask Suitland", "\(key)")
+            #expect(overlay.inheritedKeys == [key: old] && overlay.orphanKeys.isEmpty && overlay.superseded.isEmpty, "\(key)")
+        }
+        let several = await Self.derive(vietnam, [row]).overlay
+        #expect(several.divided == [old: .init(targetKeys: vietnamKeys, excluded: false)] && several.orphanKeys == [old])
+        #expect(several.tierAssignments == [old: Self.dayOne.id] && several.notes == [old: "Ask Suitland"], "kept, and on none of the three")
+        // Its exclusion follows too, but takes none of the National Archives' documents out of the packet.
+        #expect(await Self.derive([vietnam[0], vietnam[3]], [excluded]).overlay.excludedKeys == [own])
+        let shared = await Self.derive(Array(vietnam[0...3]), [excluded]).overlay
+        #expect(shared.excludedKeys.isEmpty && shared.superseded == [old: .init(targetKey: vietnamKeys[0], excluded: true)])
+        // Where a note that prints no number it can go by keeps the files' name, so does the choice.
+        let named = [Note("frus1969-76v24", "d157", files: "OASD/ISA Files", "Source: Washington National Records Center, OASD/ISA Files: FRC 330–4–083, Box 25, Saudi Arabia 1971. Confidential."),
+                     Note("frus1969-76ve05p2", "d128", files: "OASD/ISA Files", "Source: Washington National Records Center, OASD/ISA Files, FRC 75–0125, Box 15, Morocco 000.1, 1972.")]
+        let live = await Self.derive(named, [Self.stored("coll||OASD/ISA Files", tier: Self.dayTwo)]).overlay
+        #expect(live.tierAssignments == ["coll||OASD/ISA Files": Self.dayTwo.id] && live.inheritedKeys.isEmpty && live.orphanKeys.isEmpty)
+    }
+
+    /// The target's key is the National Archives' once a note with the record group joins the visit, and its own again when it leaves.
+    @Test("A choice made on a shipment stays with it when a note with its record group joins the visit, or leaves it")
+    func aShipmentsChoiceStays() async {
+        let own = "coll||FRC 62 A 1698"
+        let joined = await Self.derive(Array(vietnam[0...3]), [Self.stored(own, tier: Self.dayTwo, included: false, note: "Ask first")]).overlay
+        #expect(joined.tier(for: vietnamKeys[0]) == Self.dayTwo && joined.notes[vietnamKeys[0]] == "Ask first" && joined.excludedKeys == [vietnamKeys[0]])
+        #expect(joined.storedKeys == [vietnamKeys[0]: own] && joined.orphanKeys.isEmpty && joined.superseded.isEmpty, "one row, whichever key the target has")
+        let left = await Self.derive([vietnam[0]], [Self.stored(vietnamKeys[0], tier: Self.dayTwo)]).overlay
+        #expect(left.tier(for: own) == Self.dayTwo && left.orphanKeys.isEmpty)
+    }
 
     // MARK: The Central Intelligence Agency's records, by job (the owner's answer 950)
 
@@ -662,16 +797,17 @@ struct ArchiveVisitSeriesTests {
         let latinAmerica = [
             Note("frus1961-63v10-12mSupp", "d24", stateLot: "61 D 298", series: nil, "Chilean attitude toward Cuban problem; aid to Chile Christian Democratic Party. Confidential. 2 pp. DOS, Task Force on Latin America Files: Lot 61 D 298, Chile."),
             Note("frus1961-63v10-12mSupp", "d180", stateLot: "61 D 298", series: "Box 9", "Mexican oil import problem. Secret. 3 pp. WNRC, RG 59, TFLA Subject and Chron Files: Lot 61 D 298, Box 9."),
-        ], lot = "lot|61D298", files = "coll||OSD Files"
+        ], lot = "lot|61D298"
         let visit = await model(boxSeventy + jointChiefs + Tehran.all + defense + latinAmerica), jcs = "coll|National Archives|JCS Files"
         let targets = Dictionary(uniqueKeysWithValues: visit.targets.map { ($0.key, $0) })
-        #expect(targets.mapValues(\.documentsAtRecordsCenter) == [accessionKeys[0]: 1, accessionKeys[1]: 1, jcs: 3, Tehran.key: 0, files: 4, lot: 1])
+        #expect(targets.mapValues(\.documentsAtRecordsCenter) == [accessionKeys[0]: 1, accessionKeys[1]: 1, jcs: 3, Tehran.key: 0, lot: 1,
+                                                                   defenseKeys[0]: 1, defenseKeys[1]: 1, defenseKeys[2]: 1, defenseKeys[3]: 1])
         #expect(visit.targets.allSatisfy { $0.facility.chapterHeading == ResearchFacilityResolver.collegePark }, "each stays in College Park's list")
         let exporter = TripPacketExporter(model: visit, projectName: "P")
         func lines(_ key: String) throws -> [String] { try exporter.targetRows(#require(targets[key])).filter { $0.contains("Records Center") } }
         #expect(try lines(accessionKeys[0]) == ["FRUS cites these records at the Washington National Records Center in Suitland, Maryland. Ask staff where they are now."])
         #expect(try lines(jcs) == ["FRUS cites 3 of these 6 documents at the Washington National Records Center in Suitland, Maryland. Ask staff where they are now."])
-        #expect(try lines(files) == lines(accessionKeys[0]))
+        #expect(try lines(defenseKeys[0]) == lines(accessionKeys[0]))
         #expect(try lines(lot) == ["FRUS cites 1 of these 2 documents at the Washington National Records Center in Suitland, Maryland. Ask staff where they are now."])
         #expect(try lines(Tehran.key).isEmpty)
     }
@@ -685,6 +821,34 @@ struct ArchiveVisitSeriesTests {
         #expect(await email(boxSeventy).contains("  - FRUS cites the records above at the Washington National Records Center. Where are they now?"))
         let none = await email(Tehran.all)
         #expect(!none.contains("Records Center") && !none.contains("Questions:"), "\(none)")
+    }
+
+    // MARK: Which files the email names (the owner's answer 966)
+
+    /// By the alphabet, *Central Files* came first and *Tehran Embassy Files*, with seven documents, wasn't named.
+    @Test("The email names the files the reader has put in a tier first, in the tiers' order, and then the ones with the most documents")
+    func theEmailsTwelve() async {
+        let visit = await Self.derive(
+            Tehran.all + jointChiefs + vietnam + centralFiles + gti + intelligence + [bergsten] + boxSeventy + defense,
+            [Self.stored(defenseKeys[3], tier: Self.dayTwo), Self.stored("coll|National Archives|GTI Files", tier: Self.dayOne)])
+        #expect(visit.model.targets.count == 15)
+        let named = TripPacketExporterTests.recordsOfInterest(
+            in: TripPacketExporter(model: visit.model, projectName: "P", overlay: visit.overlay).inquiryDrafts)
+        #expect(named == [
+            "GTI Files, Lot 57 D 529, RG 59, National Archives (2 documents published from this file)",
+            "OSD Files, FRC 330–800025 (1 document published from this file)",
+            "Tehran Embassy Files, RG 84, National Archives (7 documents published from this file)",
+            "JCS Files, RG 218, National Archives (6 documents published from this file)",
+            "OSD/ISA Files, FRC 64 A 2170, RG 330, National Archives (6 documents published from this file)",
+            "OSD/ISA Files, FRC 62 A 1698, RG 330, National Archives (4 documents published from this file)",
+            "OSD/ISA Files, FRC 63 A 1672, RG 330, National Archives (4 documents published from this file)",
+            "Central Files 1970–73, RG 59, National Archives (3 documents published from this file)",
+            "RG 263, National Archives (2 documents published from this file)",
+            "OSD Files, FRC 330–76–0197, RG 330, National Archives (1 document published from this file)",
+            "OSD Files, FRC 330–780002 (1 document published from this file)",
+            "OSD Files, FRC 330–780011 (1 document published from this file)",
+            "…and 3 more targets, not listed here.",
+        ], "\(named)")
     }
 
     // MARK: Choices saved in 1.1.1
@@ -712,10 +876,12 @@ struct ArchiveVisitSeriesTests {
 
     /// The visit whose packet `ExportProofTests` prints: a series with its boxes and a lot's, two accessions, a central file some of
     /// whose notes print a box, a series some of whose notes print none, two notes that name only a record group, two libraries'
-    /// collections, one of them with a note that prints no box, a lot cited through the Department of State and an agency's own files, and
-    /// the Central Intelligence Agency's, by job; with a tier and a note saved in 1.1.1 on box 29 and on "Box 70".
+    /// collections, one of them with a note that prints no box, a lot cited through the Department of State, a shipment that one note
+    /// cites with its record group and one without, one that only an agency's own note cites, an agency's own files that name no place,
+    /// and the Central Intelligence Agency's, by job; with a tier and a note saved in 1.1.1 on box 29 and on "Box 70".
     static func visitForTheProof() async -> ArchiveVisitDerivation.Derived {
-        await derive(Tehran.all + gti + boxSeventy + centralFiles + intelligence + carter + [johnson[0], johnson[8]] + vance + defense + agency,
+        await derive(Tehran.all + gti + boxSeventy + centralFiles + intelligence + carter + [johnson[0], johnson[8]] + vance
+                        + [vietnam[0], vietnam[1], defense[0]] + mutualSecurity + agency,
                      [stored(Tehran.d42.formerKey, tier: dayOne, note: "Ask for this box first"), stored("coll|National Archives|Box 70", tier: dayTwo)])
     }
 

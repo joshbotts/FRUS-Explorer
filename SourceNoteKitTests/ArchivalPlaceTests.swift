@@ -17,6 +17,7 @@ import Testing
 /// Version history:
 ///   1.0 — 2026-12-28 (row L182, the owner's answer 930)
 ///   1.1 — 2026-12-28 (row L182, the owner's answer 950): the Central Intelligence Agency's jobs
+///   1.2 — 2026-12-28 (row L182, the owner's answer 965): the shipment an agency's own files are cited in
 @Suite("Where a National Archives note puts its document (row L182)")
 struct ArchivalPlaceTests {
 
@@ -282,6 +283,46 @@ struct ArchivalPlaceTests {
         #expect(SourceNoteParser.isAtRecordsCenter(note) == isThere)
     }
 
+    /// The index gives these no archive, since they name the center and no record group (the owner's answer 965). Two of the numbers have
+    /// a comma inside them, which a label's own commas would hide.
+    @Test("An agency's own files at the records center are in the shipment their note prints", arguments: [
+        ("Source: Washington National Records Center, OSD/ISA Files: FRC 62 A 1698, 092 Vietnam. Secret. Notes on the source text indicate Sprague and Byers saw this memorandum.",
+         "-62-1698", "62 A 1698", nil, "OSD/ISA Files"),                                                                               // frus1958-60v01 d10
+        ("Source: Washington National Records Center, OSD Files: FRC 330–780002, Box 6, Libya 452. Secret; Priority; Exdis.",
+         "330-78-2", "330–780002", "6", "OSD Files"),                                                                                  // frus1969-76ve09p1 d10
+        ("Source: Washington National Records Center, OSD Files, FRC 330, 69 A 7425, Cuba 381, May–July 1964. Secret.",
+         "330-69-7425", "330 69 A 7425", nil, "OSD Files"),                                                                            // frus1964-68v32 d263
+        ("Source: Washington National Records Center, OASD Files, ISA Files, Box 19, FRC 330–73A, 1975, Iran 000.1—, 333, 1970, 320.2, Iran. Secret.",
+         "330-73-1975", "330–73A–1975", "19", "OASD Files, ISA Files"),                                                                // frus1969-76ve04 d79
+        ("Source: Washington National Records Center, OASD Files, ISA Files, Box 19, FRC 330–73A–1975, Iran 000.1–333, 1970, 121 Iran. Secret.",
+         "330-73-1975", "330–73A–1975", "19", "OASD Files, ISA Files"),                                                                // d88
+        ("Source: Washington National Records Center, OSD Files: FRC 330\u{2212}78-0058, Box 70, Middle East 381, 1975. Confidential.",
+         "330-78-58", "330\u{2212}78-0058", "70", "OSD Files"),                                                                        // frus1969-76v37 d52
+        ("Source: Washington National Records Center, OASD/ ISA Files: FRC 60 b 1339, 400 Laos. Top Secret.",
+         "-60-B-1339", "60 b 1339", nil, "OASD/ ISA Files"),                                                                           // frus1955-57v21 d351
+        ("U.S. courses of action in case of a revolt in Cuba. Top Secret. 3 pp. WNRC, OASD / ISA Files: FRC 69 A 0926, Cuba Sensitive 1963, 38/1–35752/63 15 June 63.",
+         "-69-926", "69 A 0926", nil, "OASD / ISA Files"),                                                                             // frus1961-63v10-12mSupp d688
+    ] as [(String, String, String, String?, String)])
+    func anAgencysShipment(note: String, identity: String, printed: String, box: String?, files: String) throws {
+        let place = try #require(SourceNoteParser.shipment(of: note, parsed: SourceNoteParser().parse(note)), "\(note)")
+        guard case .accession(let accession) = place.unit else { throw NotAnAccession(note: note) }
+        #expect(accession.identity == identity && accession.printed == printed, "\(accession)")
+        #expect("\(accession.recordGroup)-\(accession.number)" == identity)
+        #expect(place.box == box && place.wordsBeforeNumber == files && place.wordsBeforeBox.isEmpty && place.recordGroup.isEmpty, "\(place)")
+    }
+
+    @Test("Any other note is in none: one with a misprinted number, an embassy's, one that names no center, and one the index gives an archive", arguments: [
+        "Source: Washington National Records Center, OASD/ISA Files: FRC 330–4–083, Box 25, Saudi Arabia 1971. Confidential.",           // frus1969-76v24 d157
+        "Source: Washington National Records Center, Bangkok Embassy Files: FRC 68 A 5612, 350 Political Affairs—Laos (C), 1961. Secret; Limited Distribution.", // frus1961-63v24 d13
+        "MSA – FOA Director’s files, FRC 56 A 632, box 1, “Bureau of the Budget 1953”",                                                 // frus1952-54v01p1 d167
+        "Source: Department of Defense, OASD/ISA Files, NESA Records, Pakistan. Secret.",                                              // frus1955-57v08 d206
+        "Source: Washington National Records Center, RG 330, OSD/ISA Files: FRC 62 A 1698, 200 MAAG Vietnam. Secret.",                   // frus1958-60v01 d14
+        "Source: Washington National Records Center, OSD Files: FRC 330–76–0197, Box 70, Middle East. Secret.",                          // frus1969-76v24 d30
+    ])
+    func noShipment(note: String) {
+        #expect(SourceNoteParser.shipment(of: note, parsed: SourceNoteParser().parse(note)) == nil)
+    }
+
     // MARK: Comparing names
 
     @Test("Two spellings of one series are one", arguments: [
@@ -307,7 +348,7 @@ struct ArchivalPlaceTests {
 
     @Test("A name is one entry's with or without its record group", arguments: [
         ("Executive Secretariat", "Executive Secretariat, RG 59"), ("FRC 330 69 A 7425", "OSD Files: FRC 69 A 7425"),
-        ("OSD /Admin Files: FRC 69 A 7425", "OASD/ISA Files: FRC 69 A 7425"),
+        ("OSD /Admin Files: FRC 69 A 7425", "OASD/ISA Files: FRC 69 A 7425"), ("FRC 330–780002", "OSD Files: FRC 330–78–0002"),
     ])
     func aNameWithItsRecordGroup(one: String, other: String) {
         #expect(ArchivalPlace.namesOneEntry(one, other))

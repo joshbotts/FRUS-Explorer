@@ -2743,7 +2743,7 @@ This deletes the plan, its priority tiers, and its per-target notes — from you
 
 #### The summary line
 <!-- Placeholder note: keep `\(ArchiveVisitCounts.targets(targets))` and `\(ArchiveVisitCounts.repositories(repositories))` intact. -->
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | lines: 156–157 | key: archiveVisit.editor.summary.v3 -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | lines: 152–153 | key: archiveVisit.editor.summary.v3 -->
 
 \(ArchiveVisitCounts.targets(targets)) across \(ArchiveVisitCounts.repositories(repositories)).
 
@@ -2753,7 +2753,11 @@ This deletes the plan, its priority tiers, and its per-target notes — from you
 
 #### The plan’s first line — none of its targets is at a repository
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | ArchiveVisitCounts.editorSummary | lines: 153–154 | key: archiveVisit.editor.summary.noRepository.many | shared: iOS+macOS (single edit point) -->
+> ⚠️ **RETIRED — editing this block has no effect.** No line holds it: row L182 (your answer 966) gives the
+> number of targets alone, in the block after these three. Kept so the wording is not lost; delete it when you
+> next revise this section.
+
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | ArchiveVisitCounts.editorSummary | key: archiveVisit.editor.summary.noRepository.many | shared: iOS+macOS (single edit point) -->
 
 None of the %@ targets is placed at a repository.
 
@@ -2761,7 +2765,11 @@ None of the %@ targets is placed at a repository.
 
 #### The same, with two targets
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | ArchiveVisitCounts.editorSummary | lines: 151–152 | key: archiveVisit.editor.summary.noRepository.two | shared: iOS+macOS (single edit point) -->
+> ⚠️ **RETIRED — editing this block has no effect.** No line holds it: row L182 (your answer 966) gives the
+> number of targets alone, in the block after these three. Kept so the wording is not lost; delete it when you
+> next revise this section.
+
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | ArchiveVisitCounts.editorSummary | key: archiveVisit.editor.summary.noRepository.two | shared: iOS+macOS (single edit point) -->
 
 Neither of the 2 targets is placed at a repository.
 
@@ -2769,15 +2777,29 @@ Neither of the 2 targets is placed at a repository.
 
 #### The same, with one target
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | ArchiveVisitCounts.editorSummary | lines: 148–149 | key: archiveVisit.editor.summary.noRepository.one | shared: iOS+macOS (single edit point) -->
+> ⚠️ **RETIRED — editing this block has no effect.** No line holds it: row L182 (your answer 966) gives the
+> number of targets alone, in the block after these three. Kept so the wording is not lost; delete it when you
+> next revise this section.
+
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | ArchiveVisitCounts.editorSummary | key: archiveVisit.editor.summary.noRepository.one | shared: iOS+macOS (single edit point) -->
 
 The one target isn’t placed at a repository.
 
 <!-- END SOURCE: archiveVisit.editor.summary.noRepository.one -->
 
+#### The plan’s first line, where none of its targets is at a repository
+
+*`%@` is the number of targets and its noun: “6 targets”, “1 target”. Where they are, the headings under it say: “At the Central Intelligence Agency”, or “Confirm before you travel”.*
+
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | ArchiveVisitCounts.editorSummary | lines: 149–150 | key: archiveVisit.editor.summary.targetsAlone %@ | shared: iOS+macOS (single edit point) -->
+
+%@.
+
+<!-- END SOURCE: archiveVisit.editor.summary.targetsAlone %@ -->
+
 #### The Targets list — the group for records the Department of State still holds
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | ArchiveVisitCounts.stateDepartmentSectionHeading | lines: 72–72 | key: archiveVisit.section.stateDepartment | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | ArchiveVisitCounts.stateDepartmentSectionHeading | lines: 73–73 | key: archiveVisit.section.stateDepartment | shared: iOS+macOS (single edit point) -->
 
 Still at the Department of State
 
@@ -2785,7 +2807,7 @@ Still at the Department of State
 
 #### Under that heading
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | ArchiveVisitCounts.stateDepartmentSectionNote | lines: 77–78 | key: archiveVisit.section.stateDepartment.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | ArchiveVisitCounts.stateDepartmentSectionNote | lines: 78–79 | key: archiveVisit.section.stateDepartment.note | shared: iOS+macOS (single edit point) -->
 
 NARA says that the Department of State still holds its central files from 1980 on, and NARA sends requests for film numbers from P80 on there too. To see these records, send the Department a request under the Freedom of Information Act.
 
@@ -2795,7 +2817,7 @@ NARA says that the Department of State still holds its central files from 1980 o
 
 *After the Department of State's group, in the plan and in the packet (row L182, your answer 950). Each job number that FRUS cites is a target in it.*
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | ArchiveVisitCounts.intelligenceSectionHeading | lines: 84–84 | key: archiveVisit.section.intelligence | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | ArchiveVisitCounts.intelligenceSectionHeading | lines: 85–85 | key: archiveVisit.section.intelligence | shared: iOS+macOS (single edit point) -->
 
 At the Central Intelligence Agency
 
@@ -2805,7 +2827,7 @@ At the Central Intelligence Agency
 
 *With a link below it, in the plan, to CREST: “Browse CIA CREST Database”, as Source Explorer's button says.*
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | ArchiveVisitCounts.intelligenceSectionNote | lines: 89–90 | key: archiveVisit.section.intelligence.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCounts.swift | ArchiveVisitCounts.intelligenceSectionNote | lines: 90–91 | key: archiveVisit.section.intelligence.note | shared: iOS+macOS (single edit point) -->
 
 The editors of FRUS found these records at the CIA, not at the National Archives. Look first in its CREST database, at cia.gov/readingroom, which holds declassified CIA documents. For a record that is not there, ask the CIA to review it for release, under the Freedom of Information Act or by mandatory declassification review, and give its job number, box, and folder.
 
@@ -2815,7 +2837,7 @@ The editors of FRUS found these records at the CIA, not at the National Archives
 
 *What the one target for them is called, before “, Central Intelligence Agency”. The others are called by their files and their number: “DDO Files, Job 79–01228A, Central Intelligence Agency”.*
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/TripPacketBuilder.swift | TripPacketBuilder.entryLabel | lines: 574–574 | key: archiveVisit.target.noJob | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/TripPacketBuilder.swift | TripPacketBuilder.entryLabel | lines: 593–593 | key: archiveVisit.target.noJob | shared: iOS+macOS (single edit point) -->
 
 No job number
 

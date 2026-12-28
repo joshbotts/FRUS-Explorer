@@ -377,7 +377,7 @@ public enum ArchiveVisitDerivation {
         for row in storedRows {
             guard let key = resolution[row.targetKey] else {
                 // Documents now in several targets (row L182): the row is kept and listed as an orphan is, with their names.
-                let holders: Set<String> = ArchiveVisitTargetKeys.isEntryKey(row.targetKey) ? (textKeys[row.targetKey] ?? []) : []
+                let holders = ArchiveVisitTargetKeys.holders(ofKey: row.targetKey, in: textKeys)
                 if holders.count > 1 {
                     overlay.divided[row.targetKey] = .init(targetKeys: holders.sorted(), excluded: !row.included)
                 }
@@ -389,10 +389,11 @@ public enum ArchiveVisitDerivation {
         }
         for (key, rows) in answering {
             // The keys the target's documents had while each box was a target of its own; none for any other target. A row set on
-            // the one key that all of them had speaks for the whole target, and one set on any other for a part of it.
+            // the one key that all of them had speaks for the whole target, and one set on any other for a part of it, unless it was
+            // set on the shipment itself, before a note with its record group joined the visit.
             let parts = formerKeys[key] ?? []
             func isPart(_ row: ArchiveVisitTargetExport) -> Bool {
-                row.targetKey != key && !parts.isEmpty && parts != Set([row.targetKey])
+                row.targetKey != key && !parts.isEmpty && parts != Set([row.targetKey]) && !ArchiveVisitTargetKeys.isShipmentKey(row.targetKey)
             }
             let everyPartExcluded = !parts.isEmpty && parts.isSubset(of: rows.filter { !$0.included }.map(\.targetKey))
             let shown = ArchiveVisitTargetKeys.shownRow(
@@ -405,7 +406,7 @@ public enum ArchiveVisitDerivation {
                     overlay.notes[key] = "\(box): \(note)"
                 }
                 if shown.targetKey != key {
-                    if isPart(shown) || ArchiveVisitTargetKeys.isRetired(shown.targetKey) {
+                    if isPart(shown) || ArchiveVisitTargetKeys.isRetired(shown.targetKey, on: key) {
                         overlay.inheritedKeys[key] = shown.targetKey
                     } else {
                         overlay.storedKeys[key] = shown.targetKey
@@ -518,6 +519,13 @@ public enum ArchiveVisitDerivation {
 /// target where a visit's notes cite one job, and for none where they cite two or more, or print no number in some: of the 138 volumes
 /// with such notes, 108 have more than one target.
 ///
+/// **And a row on an agency's own files** (the owner's answer 965). A note that names the Washington National Records Center and no
+/// record group keyed on its files' name (`coll||OSD Files`), whichever shipments it was from, and one that prints a shipment's
+/// number goes by the number now: to the National Archives' entry that has it, where the visit has one, and to one of its own
+/// (`coll||FRC 330–780002`) where it hasn't. A row on the files' name answers for the one target its documents are in, and for none
+/// where they are in several: ten of the 55 such entries over a visit of each whole volume. Where some of the visit's documents still
+/// go by the files' name, the row stays with them.
+///
 /// **Several rows can answer for one target** since decision 62: a target that had a row of its
 /// own and a note whose row now follows it there, two notes of one file that each had a row, or a
 /// re-spelled row beside one minted on the new spelling. The target shows one of them
@@ -545,6 +553,8 @@ public enum ArchiveVisitDerivation {
 ///   1.8 — 2026-12-28 (row L182, the owner's answer 930, "By series"): the National Archives' targets are its series
 ///          (``entryKeys(_:)``), and a row stored on a box follows its documents to theirs
 ///   1.9 — 2026-12-28 (row L182, the owner's answer 950, "An entry per job"): and the Central Intelligence Agency's are its jobs
+///   1.10 — 2026-12-28 (row L182, the owner's answer 965, "By number"): and a shipment an agency's own files are cited in is one
+///          target with the National Archives' notes of its number (``entryKeys(_:)``)
 public enum ArchiveVisitTargetKeys {
 
     /// `key` with every space removed — the form the #1421 re-join cannot change, since it
@@ -556,13 +566,25 @@ public enum ArchiveVisitTargetKeys {
     /// The prefix of a central-file class's key (`TripPacketBuilder.targetKey(for:category:parsed:)`).
     static let classPrefix = "class|"
 
+    /// The prefix of the key of an agency's own files, whose notes name no archive: "coll||OSD Files".
+    static let filesPrefix = "coll||"
+
     /// The prefixes of the keys of targets that go by what their notes say of a place (`ArchivalPlace`): the National Archives'
     /// series and accessions, and the Central Intelligence Agency's jobs.
     static let entryPrefixes = [TripPacketBuilder.nationalArchives, TripPacketBuilder.centralIntelligenceAgency].map { "coll|\($0)|" }
 
     /// Whether `key` is one of the National Archives' series or accessions, or of a box of one, or a job of the Central
-    /// Intelligence Agency's.
-    static func isEntryKey(_ key: String) -> Bool { entryPrefixes.contains { key.hasPrefix($0) } }
+    /// Intelligence Agency's; or a shipment that an agency's own files are cited in, "coll||FRC 330–780002".
+    static func isEntryKey(_ key: String) -> Bool { prefix(ofEntry: key) != nil }
+
+    /// Whether `key` is a shipment's that only an agency's own notes cite, "coll||FRC 330–780002". No target had such a key before
+    /// row L182, so a row on one was set on the whole shipment.
+    static func isShipmentKey(_ key: String) -> Bool { key.hasPrefix(filesPrefix + "FRC ") }
+
+    /// The prefix of an entry's key (``isEntryKey(_:)``), or `nil` for any other.
+    private static func prefix(ofEntry key: String) -> String? {
+        entryPrefixes.first { key.hasPrefix($0) } ?? (isShipmentKey(key) ? filesPrefix : nil)
+    }
 
     /// The key a packet lists each of the National Archives' and the Central Intelligence Agency's targets under, by what the target's
     /// notes share (`ArchivalPlace.identity`): the key most of its notes give, a tie going to the one that sorts first, as a class
@@ -573,15 +595,37 @@ public enum ArchiveVisitTargetKeys {
     /// Where a name is a series of two record groups, each key names its own ("Executive Secretariat, RG 59"): both would
     /// have the one key otherwise, and a row stored on the name alone answers for neither.
     ///
-    /// - Parameter notes: Each note's own key, what it shares with the other notes of its target, and its record group.
-    /// - Returns: What a target's notes share, to the key it is listed under.
-    public static func entryKeys(_ notes: [(key: String, identity: String, recordGroup: String)]) -> [String: String] {
-        let targets = Dictionary(grouping: notes, by: \.identity)
-        let keys = targets.compactMapValues { ArchivalPlace.commonest($0.map(\.key)) }
+    /// **A shipment's number that a note prints without a record group is the one group's that has it in the visit** (the owner's
+    /// answer 965), so its notes join that group's target, and the key is the National Archives' own where any of the target's notes is
+    /// its. In a visit of `frus1958-60v01`, seven notes print "OSD/ISA Files: FRC 62 A 1698" or one of two other numbers and no record
+    /// group, and seven more give the same three numbers and Record Group 330. Where two groups have the number, or none has, the notes
+    /// without one are a target of their own.
+    ///
+    /// - Parameter notes: Each note's own key, and its place.
+    /// - Returns: What each note's place shares with others (`ArchivalPlace.identity`), to the key its target is listed under.
+    public static func entryKeys(_ notes: [(key: String, place: ArchivalPlace)]) -> [String: String] {
+        // The shipments of the visit that a record group is given for, by their number alone.
+        var shipments: [String: Set<String>] = [:]
+        for note in notes {
+            guard case .accession(let accession) = note.place.unit, !accession.recordGroup.isEmpty else { continue }
+            shipments[accession.number, default: []].insert(note.place.identity)
+        }
+        func target(of place: ArchivalPlace) -> String {
+            guard case .accession(let accession) = place.unit, accession.recordGroup.isEmpty,
+                  let named = shipments[accession.number], named.count == 1 else { return place.identity }
+            return named.first ?? place.identity
+        }
+        let targets = Dictionary(grouping: notes) { target(of: $0.place) }
+        let keys = targets.compactMapValues { notes in
+            let archives = notes.filter { !$0.key.hasPrefix(filesPrefix) }
+            return ArchivalPlace.commonest((archives.isEmpty ? notes : archives).map(\.key))
+        }
         let targetsByKey = Dictionary(grouping: keys, by: \.value)
-        return keys.reduce(into: [:]) { listed, entry in
-            let isShared = (targetsByKey[entry.value]?.count ?? 0) > 1
-            listed[entry.key] = isShared ? "\(entry.value), RG \(targets[entry.key]?.first?.recordGroup ?? "")" : entry.value
+        return notes.reduce(into: [:]) { listed, note in
+            let joined = target(of: note.place)
+            guard let key = keys[joined] else { return }
+            let recordGroup = targets[joined]?.map(\.place.recordGroup).first { !$0.isEmpty }
+            listed[note.place.identity] = (targetsByKey[key]?.count ?? 0) > 1 ? "\(key), RG \(recordGroup ?? "")" : key
         }
     }
 
@@ -591,9 +635,19 @@ public enum ArchiveVisitTargetKeys {
         return String(key[box])
     }
 
-    /// Whether `key` is one that no target has now, though a row stored on it can answer for one: a National Archives key that ends in a
-    /// box, or holds nothing but one ("Box 70") or nothing at all, and the one key the Central Intelligence Agency's records had.
-    static func isRetired(_ key: String) -> Bool { isEntryKey(key) && (box(ofKey: key) != nil || entry(ofKey: key) == nil) }
+    /// Whether the stored key `key` is one that no target has for the documents `target` lists, though its row answers for `target`: a
+    /// National Archives key that ends in a box, or holds nothing but one ("Box 70") or nothing at all; the one key the Central
+    /// Intelligence Agency's records had; and an agency's files' name, where `target` is a shipment of them. A choice the reader makes
+    /// on `target` now is kept under its own key, since documents added to the visit can take such a key's to another target.
+    static func isRetired(_ key: String, on target: String) -> Bool {
+        guard isEntryKey(key) else { return key.hasPrefix(filesPrefix) && isEntryKey(target) }
+        return box(ofKey: key) != nil || entry(ofKey: key) == nil
+    }
+
+    /// The targets that hold the documents which had the stored key `key` before row L182, or none for a key no document had.
+    static func holders(ofKey key: String, in textKeys: [String: Set<String>]) -> Set<String> {
+        key.hasPrefix("coll|") ? textKeys[key] ?? [] : []
+    }
 
     /// Whether `note` names `box` itself: "After box 101" doesn't name box 10.
     static func names(_ box: String, in note: String) -> Bool {
@@ -603,7 +657,7 @@ public enum ArchiveVisitTargetKeys {
 
     /// The name in such a key, without the box a key could end in, or `nil` where that is all it holds; and whose key it is.
     private static func entry(ofKey key: String) -> (prefix: String, name: String)? {
-        guard let prefix = entryPrefixes.first(where: { key.hasPrefix($0) }) else { return nil }
+        guard let prefix = Self.prefix(ofEntry: key) else { return nil }
         let name = key.dropFirst(prefix.count).replacingOccurrences(of: #"(?:^|, )Box [^,]*$"#, with: "", options: .regularExpression)
         return name.isEmpty ? nil : (prefix, name)
     }
@@ -687,7 +741,8 @@ public enum ArchiveVisitTargetKeys {
     /// are removed, begins the longer: the cut takes more of the printed text once its spaces are
     /// gone, so the two agree only as far as the shorter reaches. Or two keys of the National Archives' that name one
     /// series or one accession, either of them with a box, or two of the Central Intelligence Agency's that name one job
-    /// (`ArchivalPlace.namesOneEntry(_:_:)`, row L182).
+    /// (`ArchivalPlace.namesOneEntry(_:_:)`, row L182). Or two that name one shipment, one of them an agency's own files': its target
+    /// has the National Archives' key once the visit has a note of theirs with that number, and its own again without one.
     ///
     /// The `class|` rule is index version 69's: `POL 1 US - USSR` was stored as `POL 1 US USSR`
     /// and is `POL 1 US-USSR`. It is read character for character, so two keys of different
@@ -704,7 +759,8 @@ public enum ArchiveVisitTargetKeys {
             == classFold(String(derived.dropFirst(classPrefix.count))) {
             return true
         }
-        if let one = entry(ofKey: stored), let other = entry(ofKey: derived), one.prefix == other.prefix,
+        if let one = entry(ofKey: stored), let other = entry(ofKey: derived),
+           one.prefix == other.prefix || one.prefix == filesPrefix || other.prefix == filesPrefix,
            ArchivalPlace.namesOneEntry(one.name, other.name) {
             return true
         }
@@ -735,8 +791,8 @@ public enum ArchiveVisitTargetKeys {
     /// joined (L171, the owner's answer 766): `class|800.51W` for the target `class|800.51W89` that `800.51 W 89/—`
     /// is in. A seeding whose class has not moved gives none.
     ///
-    /// And, since row L182, the keys a National Archives target's documents had while each box was a target of its own, and the one key
-    /// that all of the Central Intelligence Agency's had.
+    /// And, since row L182, the keys a National Archives target's documents had while each box was a target of its own, the one key
+    /// that all of the Central Intelligence Agency's had, and an agency's files' name for a shipment of them.
     public static func textKeys(of targets: [TripPacketModel.Target]) -> [String: Set<String>] {
         var keys: [String: Set<String>] = [:]
         for target in targets {
@@ -758,8 +814,9 @@ public enum ArchiveVisitTargetKeys {
     /// text, the one target that text sits in now; else the one derived key it
     /// ``sameTarget(stored:derived:)``s or whose seedings' text it equals once spaces are removed; else,
     /// for a class, the one target whose notes gave it before their file's mark was joined (index
-    /// version 81) — and nothing when that is ambiguous. A National Archives key, or the Central Intelligence Agency's, is read first
-    /// by where the documents that had it are now (row L182), and nothing else is asked of it when they are in several targets.
+    /// version 81) — and nothing when that is ambiguous. A National Archives key, the Central Intelligence Agency's, or an agency's
+    /// files' name is read first by where the documents that had it are now (row L182), and nothing else is asked of it when they are
+    /// in several targets.
     ///
     /// A stored key that names two derived keys resolves to neither: which target a row's state
     /// lands on must never be a guess, and an unresolved row is an orphan, which the plan
@@ -797,7 +854,8 @@ public enum ArchiveVisitTargetKeys {
                 resolved[stored] = holder
                 continue
             }
-            if isEntryKey(stored), let holders = textKeys[stored] {
+            let holders = Self.holders(ofKey: stored, in: textKeys)
+            if !holders.isEmpty {
                 if holders.count == 1, let holder = holders.first { resolved[stored] = holder }
                 continue
             }

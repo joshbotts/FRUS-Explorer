@@ -19,6 +19,8 @@ import Foundation
 //   1.2 — 2026-12-28 (row L182): and those of a lot cited through the Department of State, and of an agency's own files
 //   1.3 — 2026-12-28 (row L182, the owner's answer 950, "An entry per job"): a Central Intelligence Agency note's place, by its job
 //         number (``IntelligenceJob``)
+//   1.4 — 2026-12-28 (row L182, the owner's answer 965, "By number"): the shipment an agency's own files are cited in, where the note
+//         names the records center and no record group (`SourceNoteParser.shipment(of:parsed:)`)
 
 // MARK: - RecordsCenterAccession
 
@@ -36,6 +38,10 @@ import Foundation
 ///   Under Secretary Volcker*;
 /// - the record group, where the note prints it apart: `RG 330, … FRC 71 A 3470` and `FRC 330 71 A 3470`, each *OSD Files*.
 ///
+/// Thirteen notes of agencies' own files, which name no record group, print one in two more ways: `330–780002`, run together
+/// (nine, all in `frus1969-76ve09p1`), and with a comma inside it, `330, 69 A 7425` (`frus1964-68v32` d263) or `330–73A, 1975`
+/// (three in `frus1969-76ve04`, where d88 has `330–73A–1975`).
+///
 /// **Two numbers that differ in anything else are two accessions**, since nothing in the notes says otherwise: `60 A 1339`
 /// and `60 B 1339`, `330–82–0217` and `330–82–0217B`.
 public struct RecordsCenterAccession: Equatable, Sendable {
@@ -43,8 +49,14 @@ public struct RecordsCenterAccession: Equatable, Sendable {
     /// What two notes that cite one accession share, however each prints its number: `330-76-197`, `330-60-B-1339`.
     public let identity: String
 
-    /// The number as the note prints it, after its "FRC": `330–76–0197`, `71 A 3470`.
+    /// The number as the note prints it, after its "FRC", without a comma printed inside it: `330–76–0197`, `71 A 3470`.
     public let printed: String
+
+    /// The record group in ``identity``: `330`, or empty where neither the number nor its note gives one.
+    public var recordGroup: String { String(identity.prefix { $0 != "-" }) }
+
+    /// ``identity`` without its record group: `76-197`. Two notes of one shipment share it where one of them prints no record group.
+    public var number: String { String(identity.dropFirst(recordGroup.count + 1)) }
 
     /// The first accession that `text` prints, and where, its "FRC" included.
     ///
@@ -66,7 +78,7 @@ public struct RecordsCenterAccession: Equatable, Sendable {
                 let series = letter.uppercased()
                 let identity = [group.isEmpty ? recordGroup : group, year] + (series.isEmpty || series == "A" ? [] : [series])
                     + [String(serial)] + (part.text.isEmpty ? [] : [part.text])
-                let printed = String(rest[start..<end])
+                let printed = form.withoutComma(String(rest[start..<end]))
                 let upper = text.index(mark.upperBound, offsetBy: rest.distance(from: rest.startIndex, to: end))
                 return (RecordsCenterAccession(identity: identity.joined(separator: "-"), printed: printed), mark.lowerBound..<upper)
             }
@@ -83,21 +95,38 @@ public struct RecordsCenterAccession: Equatable, Sendable {
         case withoutGroup
         /// `77–0075`, with neither.
         case yearAndNumber
+        /// `330–780002`: the year and a number of four digits, run together.
+        case runTogether
+        /// `330, 69 A 7425` and `330–73A, 1975`, with a comma after the record group or before the number.
+        case withComma
 
         var pattern: Pattern {
             switch self {
             case .whole: Self.wholePattern
             case .withoutGroup: Self.withoutGroupPattern
             case .yearAndNumber: Self.yearAndNumberPattern
+            case .runTogether: Self.runTogetherPattern
+            case .withComma: Self.withCommaPattern
             }
         }
 
-        private static let dash = "[–—-]", gap = "[ –—-]"
+        // The last of these is a minus sign: "FRC 330−78-0058" (`frus1969-76v37` d52).
+        private static let dash = "[–—\u{2212}-]", gap = "[ –—\u{2212}-]"
         private static let tail = "(?!\\d)(?:\(dash)?([A-Z]))?(?![A-Za-z0-9])"
         private static let wholePattern = Pattern(
             "^(?:\\d{2,3} (?=\\d{3}\(dash)\\d{2}\(dash)))?(\\d{2,3})\(gap)+(\\d{2})(?!\\d)\(gap)*([A-Za-z])?\(gap)*(\\d{1,5})" + tail)
         private static let withoutGroupPattern = Pattern("^(\\d{2})(?!\\d)\(gap)*([A-Za-z])\(gap)*(\\d{1,5})" + tail)
         private static let yearAndNumberPattern = Pattern("^(\\d{2})\(dash)(\\d{1,5})" + tail)
+        private static let runTogetherPattern = Pattern("^(\\d{3})\(dash)(\\d{2})(\\d{4})" + tail)
+        private static let withCommaPattern = Pattern(
+            "^(\\d{3})(?:, |\(gap))(\\d{2})\(gap)*([A-Za-z])(?:, (?=\\d{4}(?!\\d))|\(gap)*)(\\d{1,5})" + tail)
+
+        /// A number of ``withComma``'s as the volumes print it elsewhere, since a label's own commas part its names: "FRC
+        /// 330–73A–1975".
+        func withoutComma(_ printed: String) -> String {
+            guard case .withComma = self else { return printed }
+            return printed.replacingOccurrences(of: ", ", with: printed.contains { "–—\u{2212}-".contains($0) } ? "–" : " ")
+        }
 
         /// The record group, year, letter, number and part of a match of the form's pattern.
         func fields(of parts: [Pattern.Group?])
@@ -105,9 +134,10 @@ public struct RecordsCenterAccession: Equatable, Sendable {
             func text(_ index: Int) -> String { index < parts.count ? parts[index]?.text ?? "" : "" }
             func ended(_ index: Int) -> (text: String, end: String.Index?) { (text(index), index < parts.count ? parts[index]?.range.upperBound : nil) }
             switch self {
-            case .whole: return (text(1), text(2), text(3), ended(4), ended(5))
+            case .whole, .withComma: return (text(1), text(2), text(3), ended(4), ended(5))
             case .withoutGroup: return ("", text(1), text(2), ended(3), ended(4))
             case .yearAndNumber: return ("", text(1), "", ended(2), ended(3))
+            case .runTogether: return (text(1), text(2), "", ended(3), ended(4))
             }
         }
     }
@@ -203,7 +233,8 @@ public struct ArchivalPlace: Equatable, Sendable {
 
     /// What the entry goes by.
     public let unit: Unit
-    /// The note's record group, as a number: `84`. Empty for the Central Intelligence Agency's.
+    /// The note's record group, as a number: `84`. Empty for the Central Intelligence Agency's, and for an agency's own files, whose
+    /// notes print none.
     public let recordGroup: String
     /// The box, as the note prints it, or `nil` where it prints none.
     public let box: String?
@@ -265,9 +296,8 @@ public struct ArchivalPlace: Equatable, Sendable {
     public static func namesOneEntry(_ one: String, _ other: String) -> Bool {
         func parts(_ name: String) -> (accession: String?, series: String, group: String) {
             if name.hasPrefix("Job "), let job = IntelligenceJob.first(in: name)?.job { return ("job|\(job.identity)", "", "") }
-            if let accession = RecordsCenterAccession.first(in: name, recordGroup: ""), !SourceNoteParser.namesPost(name) {
-                let number = accession.accession.identity.split(separator: "-", maxSplits: 1, omittingEmptySubsequences: false)
-                return (String(number[1]), "", String(number[0]))
+            if let accession = RecordsCenterAccession.first(in: name, recordGroup: "")?.accession, !SourceNoteParser.namesPost(name) {
+                return (accession.number, "", accession.recordGroup)
             }
             let group = named.groups(in: name)
             let series = group.flatMap { $0[0] }.map { String(name[..<$0.range.lowerBound]) } ?? name
@@ -422,6 +452,31 @@ extension SourceNoteParser {
     /// that a copy is at the center doesn't put its document there.
     public static func isAtRecordsCenter(_ sourceNote: String) -> Bool {
         recordsCenter.matches(archiveClaim(of: citationText(of: sourceNote)).text)
+    }
+
+    /// Where a note of an agency's own files says its document is, where it puts it at the Washington National Records Center
+    /// (``isAtRecordsCenter(_:)``) and prints a shipment's number there: in that shipment (row L182, the owner's answer 965). `nil` for
+    /// any other note.
+    ///
+    /// Such a note prints no record group, so the parse gives it no archive, and its files' name stands for it: "Washington National
+    /// Records Center, OSD Files: FRC 330–780002, Box 6" (`frus1969-76ve09p1` d10) is *OSD Files*. 112 notes of a full index at version
+    /// 81 open so, in 38 volumes. All but two are read here: `FRC 330–4–083` is a misprint (`frus1969-76v24` d157), and *Bangkok
+    /// Embassy Files* keep the embassy's name (`frus1961-63v24` d13), as every post's do (``ArchivalPlace``).
+    ///
+    /// - Parameters:
+    ///   - sourceNote: The note as the index stores it.
+    ///   - parsed: Its parse.
+    public static func shipment(of sourceNote: String, parsed: ParsedSourceNote) -> ArchivalPlace? {
+        guard case .namedFileSeries = parsed, isAtRecordsCenter(sourceNote) else { return nil }
+        let text = archiveClaim(of: citationText(of: sourceNote)).text
+        guard let (accession, range) = RecordsCenterAccession.first(in: text, recordGroup: "") else { return nil }
+        let before = String(text[(archive.ranges(in: text).first?.upperBound ?? text.startIndex)..<range.lowerBound])
+        guard !namesPost(before) else { return nil }
+        // Three of them print the box before the number: "OASD/ISA Files, Box 24, FRC 73-A-1975".
+        let files = before.replacingOccurrences(of: #"[\s,:;]+Box(?:es)?\s.*$"#, with: "", options: .regularExpression)
+        let numbers = boxes(of: sourceNote, parsed: parsed)?.numbers ?? []
+        return ArchivalPlace(unit: .accession(accession), recordGroup: "", box: numbers.isEmpty ? nil : numbers.joined(separator: " and "),
+                             wordsBeforeBox: "", wordsBeforeNumber: ArchivalPlace.withoutMarks(files))
     }
 
     /// Where the record group ends in `text`, past a repeat of it ("RG 306, RG 306, DIRCTR Sub Files", `frus1917-72PubDipv06`),

@@ -545,7 +545,7 @@ public struct TripPacketModel: Equatable, Sendable {
         /// The keys its documents' targets had while each box of a series was a target of its own, and notes that name no series
         /// shared one (before row L182): its own among them where a document had it, as one from boxes 1 to 9 did. A tier, a note
         /// or an exclusion stored on one of them answers for this target (`ArchiveVisitTargetKeys.textKeys(of:)`). None for a
-        /// target of any other repository.
+        /// target that goes by nothing of the kind: a library's, a lot's, or an agency's files by name.
         public let formerKeys: Set<String>
         /// How many of the documents published from it have a note that puts them at the Washington National Records Center, in
         /// Suitland, Maryland (`SourceNoteParser.isAtRecordsCenter(_:)`). The index gives most such notes the National Archives as
