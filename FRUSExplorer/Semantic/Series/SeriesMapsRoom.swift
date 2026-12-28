@@ -22,7 +22,7 @@ import SwiftUI
 /// and whose window is no shorter than 520 points.
 ///
 /// Both ask the same question: whether the map would keep its share with the two of them as they'd be drawn. What stands under
-/// a map can't be measured while it's folded, so ``heightUnderTheMap(line:isScoped:in:)`` tells it from the height of a line of
+/// a map can't be measured while it's folded, so ``heightUnderTheMap(line:with:in:)`` tells it from the height of a line of
 /// its text. The figures are what an iPhone SE, an iPhone 17 and an iPad measured on 2026-12-28, for the map that needs the
 /// most, so that the three maps fold alike and a reader who goes from one to another finds the map where it was.
 ///
@@ -34,6 +34,16 @@ enum SeriesMapsRoom {
     /// The least of the page's height that a map keeps with no card open: a third.
     static let leastShare: CGFloat = 1.0 / 3.0
 
+    /// What stands under a map besides its own line and the controls.
+    struct Additions: OptionSet {
+        /// The additions, a bit each.
+        let rawValue: Int
+        /// A chosen scope's own line, which says what it holds, and its longer name.
+        static let scope = Additions(rawValue: 1)
+        /// A slice's way back, where it stands under the slice, and its longer line.
+        static let slice = Additions(rawValue: 2)
+    }
+
     /// Whether the introduction over a map is one line: at the text sizes at which Search's Meaning strip is one
     /// (``SemanticModeStrip/drawsRow(at:onPhone:)``), and wherever, whole, it would leave the map less than its share, as on
     /// an iPhone SE and on an iPhone held sideways.
@@ -44,14 +54,14 @@ enum SeriesMapsRoom {
     ///   - height: The introduction's height, whole, or 0 before it is measured.
     ///   - page: The page's size, or zero before it is measured.
     ///   - line: The height of a line of the controls' text at that size.
-    ///   - isScoped: Whether a scope is chosen, whose own line under its name says what it holds.
+    ///   - additions: What else stands under the map.
     /// - Returns: `true` for one line.
     static func foldsIntroduction(at size: DynamicTypeSize, onPhone: Bool, height: CGFloat, in page: CGSize,
-                                  line: CGFloat, isScoped: Bool) -> Bool {
+                                  line: CGFloat, with additions: Additions) -> Bool {
         #if os(iOS)
         SemanticModeStrip.drawsRow(at: size, onPhone: onPhone)
             || (page.height > 0
-                && !leavesTheMapItsShare(height + heightUnderTheMap(line: line, isScoped: isScoped, in: page), in: page))
+                && !leavesTheMapItsShare(height + heightUnderTheMap(line: line, with: additions, in: page), in: page))
         #else
         false
         #endif
@@ -64,30 +74,34 @@ enum SeriesMapsRoom {
     ///   - size: The reader's text size.
     ///   - page: The page's size, or zero before it is measured.
     ///   - line: The height of a line of the controls' text at that size.
-    ///   - isScoped: Whether a scope is chosen, whose own line under its name says what it holds.
+    ///   - additions: What else stands under the map.
     /// - Returns: `true` for one line.
-    static func foldsControls(at size: DynamicTypeSize, in page: CGSize, line: CGFloat, isScoped: Bool) -> Bool {
+    static func foldsControls(at size: DynamicTypeSize, in page: CGSize, line: CGFloat, with additions: Additions) -> Bool {
         #if os(iOS)
         guard page.height > 0 else { return size.isAccessibilitySize }
         return !leavesTheMapItsShare(introductionLine(line: line)
-                                        + heightUnderTheMap(line: line, isScoped: isScoped, in: page), in: page)
+                                        + heightUnderTheMap(line: line, with: additions, in: page), in: page)
         #else
         false
         #endif
     }
 
-    /// The height of what stands under a map, whole: the map's own line, the scope, the colors and their key.
+    /// The height of what stands under a map, whole: the map's own line, the scope, the colors and their key, and what else
+    /// there is.
     ///
     /// - Parameters:
     ///   - line: The height of a line of the controls' text.
-    ///   - isScoped: Whether a scope is chosen, whose own line under its name says what it holds.
+    ///   - additions: What else stands under the map.
     ///   - page: The page's size.
     /// - Returns: Points, within a tenth of what was measured at every size at which the answer is near.
-    static func heightUnderTheMap(line: CGFloat, isScoped: Bool, in page: CGSize) -> CGFloat {
-        guard page.width < 500 else { return (isScoped ? 14.5 : 12) * line }
-        // Two rows of the controls stand in one where a line of text is small beside the page: an iPhone 17's at the standard size.
-        let row: CGFloat = page.width >= 24.5 * line ? 0 : 33
-        return (isScoped ? 22 : 16.5) * line - 43 + row
+    static func heightUnderTheMap(line: CGFloat, with additions: Additions, in page: CGSize) -> CGFloat {
+        let slice: CGFloat = additions.contains(.slice) ? 2.5 * line + 40 : 0
+        let isScoped = additions.contains(.scope)
+        guard page.width < 500 else { return (isScoped ? 14.5 : 12) * line + slice }
+        // The scope, *Administration* and *Dates* stand in one row where a line of text is small beside the page, as on an iPhone
+        // 17 at the standard size, and in two once a scope's longer name is in it.
+        let row: CGFloat = isScoped || page.width < 24.5 * line ? 33 : 0
+        return (isScoped ? 21 : 16.5) * line - 43 + row + slice
     }
 
     /// The height of an introduction folded to its line, which is of two lines of text at the largest sizes, no taller there

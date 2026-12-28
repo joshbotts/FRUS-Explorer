@@ -1632,7 +1632,7 @@ struct SemanticMapSpikeView: View {
     @ScaledMetric(relativeTo: .caption2) private var keyRow: CGFloat = 22
     @ScaledMetric(relativeTo: .caption2) private var keyName: CGFloat = 132
     /// A line of the controls' text at that size, by which the page tells whether they leave the map its share
-    /// (`SeriesMapsRoom.foldsControls(at:in:line:isScoped:)`).
+    /// (`SeriesMapsRoom.foldsControls(at:in:line:with:)`).
     @ScaledMetric(relativeTo: .caption) private var controlsTextLine: CGFloat = 16
     /// The page's size, and the controls' own height, and a series card's.
     @State private var page = CGSize.zero
@@ -1646,7 +1646,7 @@ struct SemanticMapSpikeView: View {
             // L93 (the owner's answer 146): a header for the map shown, its title and the line saying what it is drawn
             // from, where one header for the window said of all three that it placed documents "by an AI model's
             // scoring … not by citations", which the Cross-References view is.
-            SeriesMapsHeader(kind: shownView, page: page, isScoped: showsScopeLine)
+            SeriesMapsHeader(kind: shownView, page: page, additions: additions)
             // The surface is ALWAYS present, and an unavailability is drawn OVER it rather than
             // replacing it. Not because a swap would destroy the renderer — it would not, the model
             // owns it — but because a transient or premature unavailable state would otherwise tear
@@ -4800,7 +4800,15 @@ struct SemanticMapSpikeView: View {
     /// is open: a range chosen on an iPhone SE folds the controls that *Dates* opened from, and closed it at the first day.
     private var foldsControls: Bool {
         showsControls || (!showsDates && SeriesMapsRoom.foldsControls(at: textSize, in: page, line: controlsTextLine,
-                                                                      isScoped: showsScopeLine))
+                                                                      with: additions))
+    }
+
+    /// What stands under the map shown besides its own line and the controls.
+    private var additions: SeriesMapsRoom.Additions {
+        var additions: SeriesMapsRoom.Additions = []
+        if showsScopeLine { additions.insert(.scope) }
+        if shownView == .map, axisStandsUnderTheMap { additions.insert(.slice) }
+        return additions
     }
 
     /// The controls folded: a line that says what the maps cover and what colors them, and opens the rest.

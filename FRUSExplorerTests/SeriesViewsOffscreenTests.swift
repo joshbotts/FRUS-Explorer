@@ -1106,7 +1106,7 @@ struct SeriesMapsHeaderTests {
 struct SeriesMapsRoomTests {
 
     /// A page as it was measured. Each list is in the order of the maps' menu: *Meaning*, *Timeline* and *Cross-References*; or
-    /// it has the one map that was measured with a scope chosen.
+    /// it has the one map that was measured with a scope chosen, or a slice drawn.
     struct Page: CustomTestStringConvertible, Sendable {
         /// The device, and how it is held or how wide its window is.
         let device: String
@@ -1126,10 +1126,12 @@ struct SeriesMapsRoomTests {
         let under: [CGFloat]
         /// The one line that folds to, where the walk folded it.
         let underLine: CGFloat?
-        /// Whether a scope was chosen.
-        var isScoped = false
+        /// What else stood under the map: a scope's line, or a slice's way back.
+        var with: SeriesMapsRoom.Additions = []
 
-        nonisolated var testDescription: String { "\(device), \(text)\(isScoped ? ", with a scope" : "")" }
+        nonisolated var testDescription: String {
+            "\(device), \(text)" + (with.contains(.scope) ? ", with a scope" : with.contains(.slice) ? ", with a slice" : "")
+        }
     }
 
     /// Every page measured.
@@ -1214,27 +1216,33 @@ struct SeriesMapsRoomTests {
              under: [444, 540, 492], underLine: 67),
         Page(device: "iPhone 17, upright", onPhone: true, size: CGSize(width: 402, height: 708), text: .large, line: 16,
              introductions: [227], folded: [nil],
-             under: [279], underLine: nil, isScoped: true),
+             under: [289], underLine: nil, with: .slice),
+        Page(device: "iPhone 17, upright", onPhone: true, size: CGSize(width: 402, height: 708), text: .large, line: 16,
+             introductions: [227], folded: [30],
+             under: [279], underLine: nil, with: .scope),
         Page(device: "iPhone 17, upright", onPhone: true, size: CGSize(width: 402, height: 708), text: .large, line: 16,
              introductions: [111], folded: [nil],
-             under: [318], underLine: nil, isScoped: true),
+             under: [318], underLine: nil, with: .scope),
         Page(device: "iPhone SE, upright", onPhone: true, size: CGSize(width: 375, height: 577), text: .large, line: 16,
              introductions: [227], folded: [30],
-             under: [293], underLine: nil, isScoped: true),
+             under: [335], underLine: nil, with: .slice),
+        Page(device: "iPhone SE, upright", onPhone: true, size: CGSize(width: 375, height: 577), text: .large, line: 16,
+             introductions: [227], folded: [30],
+             under: [293], underLine: nil, with: .scope),
         Page(device: "iPad Pro 13-inch, whole", onPhone: false, size: CGSize(width: 1376, height: 921), text: .large, line: 16,
              introductions: [111], folded: [nil],
-             under: [217], underLine: nil, isScoped: true),
+             under: [217], underLine: nil, with: .scope),
         Page(device: "iPad Pro 13-inch, whole", onPhone: false, size: CGSize(width: 1376, height: 921), text: .large, line: 16,
              introductions: [70], folded: [nil],
-             under: [217], underLine: nil, isScoped: true),
+             under: [217], underLine: nil, with: .scope),
     ]
 
     /// Whether the rule folds what stands under the maps on a page, and which introductions it folds.
     private func rule(on page: Page) -> (introductions: [Bool], controls: Bool) {
         (page.introductions.map {
             SeriesMapsRoom.foldsIntroduction(at: page.text, onPhone: page.onPhone, height: $0, in: page.size, line: page.line,
-                                             isScoped: page.isScoped)
-        }, SeriesMapsRoom.foldsControls(at: page.text, in: page.size, line: page.line, isScoped: page.isScoped))
+                                             with: page.with)
+        }, SeriesMapsRoom.foldsControls(at: page.text, in: page.size, line: page.line, with: page.with))
     }
 
     @Test("Each map keeps a third of its page, and its introduction gives way before what stands under it", arguments: pages)
@@ -1265,7 +1273,7 @@ struct SeriesMapsRoomTests {
     @Test("At the standard text size an iPhone 17 held upright and an iPad's whole window fold nothing")
     func nothingFoldsWhereThereIsRoom() {
         let roomy = Self.pages.filter {
-            $0.text == .large && !$0.isScoped && ["iPhone 17, upright", "iPad Pro 13-inch, whole"].contains($0.device)
+            $0.text == .large && $0.with.isEmpty && ["iPhone 17, upright", "iPad Pro 13-inch, whole"].contains($0.device)
         }
         #expect(!roomy.isEmpty)
         for page in roomy {
