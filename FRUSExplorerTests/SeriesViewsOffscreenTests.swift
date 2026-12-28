@@ -1270,6 +1270,22 @@ struct SeriesMapsRoomTests {
         #expect(least < SeriesMapsRoom.leastShare + 0.03, "Whole, they would leave every map \(least) of the page.")
     }
 
+    /// The first six are as the app drew them: three chips in a row on an iPhone 17 at the standard size, and two rows on an
+    /// iPhone SE, whose page is 27 points narrower. Those with *Your Research* are worked out from the chips' widths.
+    @Test("The scope and the menus beside it take the rows that the page gives them")
+    func theScopesRows() {
+        let iPhone: CGFloat = 402, small: CGFloat = 375, sideways: CGFloat = 750, iPad: CGFloat = 1_376
+        #expect(SeriesMapsRoom.scopeRows(line: 16, with: [], width: iPhone) == 1)
+        #expect(SeriesMapsRoom.scopeRows(line: 16, with: [], width: small) == 2)
+        #expect(SeriesMapsRoom.scopeRows(line: 19, with: [], width: iPhone) == 2)
+        #expect(SeriesMapsRoom.scopeRows(line: 16, with: .scope, width: iPhone) == 2)
+        #expect(SeriesMapsRoom.scopeRows(line: 27, with: [], width: sideways) == 1)
+        #expect(SeriesMapsRoom.scopeRows(line: 39, with: [], width: sideways) == 2)
+        #expect(SeriesMapsRoom.scopeRows(line: 16, with: .sets, width: iPhone) == 2)
+        #expect(SeriesMapsRoom.scopeRows(line: 19, with: .sets, width: iPhone) == 3)
+        #expect(SeriesMapsRoom.scopeRows(line: 39, with: [.sets, .scope], width: iPad) == 1)
+    }
+
     @Test("At the standard text size an iPhone 17 held upright and an iPad's whole window fold nothing")
     func nothingFoldsWhereThereIsRoom() {
         let roomy = Self.pages.filter {

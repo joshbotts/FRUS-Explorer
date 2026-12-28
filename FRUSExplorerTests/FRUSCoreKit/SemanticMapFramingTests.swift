@@ -345,6 +345,29 @@ struct SemanticMapFramingTests {
         #expect(gathering(day(1945, 4, 12), day(1953, 1, 19)) == nil)
     }
 
+    /// A volume and a subseries gather as a range does (the owner's answer 968): the volume on the missile crisis comes as near
+    /// as the map goes, and Reagan's subseries, whose volumes are on many subjects, five times closer than the whole map. The
+    /// documents of 1950's volumes, a year on every part of the world, lie too far apart.
+    @Test("The volume on the missile crisis and Reagan's subseries gather on the bundled map, and 1950's volumes don't")
+    func aVolumeAndASubseriesGather() throws {
+        let loaded = try SemanticMapFixture.load()
+        let positions = Self.planePositions(loaded.map), extent = Float(loaded.map.gridExtent)
+        func gathering(_ isInScope: (String) -> Bool) throws -> SemanticMapFraming.Gathering? {
+            let volumes = Set(loaded.index.volumes.map(\.volumeID).filter(isInScope))
+            try #require(!volumes.isEmpty)
+            let mask = SemanticMapColouring.scopeMask(volumeIDs: volumes, map: loaded.map, index: loaded.index,
+                                                      eraForVolume: { _ in nil })
+            return SemanticMapFraming.gathering(positions: positions, scopeFlags: mask?.flags ?? [], wholeExtent: extent)
+        }
+        let crisis = try #require(try gathering { $0 == "frus1961-63v11" })
+        #expect(crisis.camera.halfExtent == SemanticMapFraming.closestHalfExtent)
+        #expect(crisis.documentCount * 3 >= crisis.scopedDocumentCount * 2)
+        let reagan = try #require(try gathering { $0.hasPrefix("frus1981-88v") })
+        #expect(reagan.scopedDocumentCount > crisis.scopedDocumentCount)
+        #expect(reagan.camera.halfExtent < extent / 5)
+        #expect(try gathering { $0.hasPrefix("frus1950v") } == nil)
+    }
+
     /// The map as the app frames it is whole on a figure's plate, though its frame stops at 30,000 units and the grid's
     /// plane at 32,768; and a zoomed plate's count is of the points drawn on it: the documents that the label layer's own
     /// projection, which mirrors the points' shader, puts on the plate.

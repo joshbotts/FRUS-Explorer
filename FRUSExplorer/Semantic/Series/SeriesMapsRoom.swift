@@ -42,6 +42,8 @@ enum SeriesMapsRoom {
         static let scope = Additions(rawValue: 1)
         /// A slice's way back, where it stands under the slice, and its longer line.
         static let slice = Additions(rawValue: 2)
+        /// *Your Research*, among the controls of a reader who has tags, collections, working corpora or saved searches.
+        static let sets = Additions(rawValue: 4)
     }
 
     /// Whether the introduction over a map is one line: at the text sizes at which Search's Meaning strip is one
@@ -97,11 +99,33 @@ enum SeriesMapsRoom {
     static func heightUnderTheMap(line: CGFloat, with additions: Additions, in page: CGSize) -> CGFloat {
         let slice: CGFloat = additions.contains(.slice) ? 2.5 * line + 40 : 0
         let isScoped = additions.contains(.scope)
-        guard page.width < 500 else { return (isScoped ? 14.5 : 12) * line + slice }
-        // The scope, *Administration* and *Dates* stand in one row where a line of text is small beside the page, as on an iPhone
-        // 17 at the standard size, and in two once a scope's longer name is in it.
-        let row: CGFloat = isScoped || page.width < 24.5 * line ? 33 : 0
-        return (isScoped ? 21 : 16.5) * line - 43 + row + slice
+        let rows = scopeRows(line: line, with: additions, width: page.width), row = 1.1 * line + 15.6
+        guard page.width < 500 else {
+            let more = CGFloat(rows - scopeRows(line: line, with: [], width: page.width))
+            return (isScoped ? 14.5 : 12) * line + more * row + slice
+        }
+        return (isScoped ? 21 : 16.5) * line - 10 + CGFloat(rows - 2) * row + slice
+    }
+
+    /// How many rows the scope, *Administration*, *Your Research* and *Dates* take, by the three layouts that the page's own
+    /// controls try (`SemanticMapSpikeView.scopeControls(inSheet:)`): one row; the scope over the rest; and the scope beside
+    /// *Dates*' calendar over a row for each of the others. The widths are the chips' at the standard text size, on an iPhone
+    /// 17, of which 22 points don't grow with the text.
+    ///
+    /// - Parameters:
+    ///   - line: The height of a line of the controls' text.
+    ///   - additions: What else stands under the map.
+    ///   - width: The page's width.
+    /// - Returns: One, two or three.
+    static func scopeRows(line: CGFloat, with additions: Additions, width: CGFloat) -> Int {
+        func row(_ chips: [CGFloat]) -> CGFloat {
+            chips.reduce(CGFloat(chips.count - 1) * 8) { $0 + 22 + ($1 - 22) * line / 16 }
+        }
+        // A scope's own name is longer than "Whole corpus": "October 16 to 28, 1962".
+        let scope: CGFloat = additions.contains(.scope) ? 186 : 133
+        let hasSets = additions.contains(.sets), rest: [CGFloat] = hasSets ? [123, 121, 75] : [123, 75], room = width - 32
+        if row([scope] + rest) <= room { return 1 }
+        return row(rest) <= room || !hasSets ? 2 : 3
     }
 
     /// The height of an introduction folded to its line, which is of two lines of text at the largest sizes, no taller there

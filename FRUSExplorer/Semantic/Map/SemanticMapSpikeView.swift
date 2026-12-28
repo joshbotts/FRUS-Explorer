@@ -417,19 +417,21 @@ final class SemanticMapModel {
         payOwedScopeFrame()
     }
 
-    /// Where most of a range's or a term's documents lie close together on the layout drawn (row L189), or `nil`: another
-    /// scope, or one whose documents lie too far apart. A range and a term leave the camera where it is, so the map offers
-    /// the move instead (`SemanticMapZoomButton`).
+    /// Where most of a scope's documents lie close together on the layout drawn (row L189, the owner's answer 968), or `nil`:
+    /// no scope, one whose documents lie too far apart, or one of the reader's own sets, which the map frames whole by itself.
+    /// A range, a term and a scope of volumes leave the camera where it is, so the map offers the move instead
+    /// (`SemanticMapZoomButton`). A volume, a subseries, a subject's volumes and a reader's own list of volumes are one kind
+    /// of scope here, so one rule serves them.
     private(set) var gathering: SemanticMapFraming.Gathering?
 
     /// Finds ``gathering`` for the scope and the layout as they now stand.
     private func findGathering() {
         switch requestedScope {
-        case .term, .dates:
+        case .volumes, .term, .dates:
             gathering = scope.flatMap {
                 SemanticMapFraming.gathering(positions: positions, scopeFlags: $0.flags, wholeExtent: layoutExtent)
             }
-        case .volumes, .documents, nil:
+        case .documents, nil:
             gathering = nil
         }
     }
@@ -1640,6 +1642,9 @@ struct SemanticMapSpikeView: View {
     @State private var seriesCardHeight: CGFloat = 0
     /// Whether the sheet that holds what is folded away under a map is open (row L189).
     @State private var showsControls = false
+    /// Whether the reader has sets of their own, whose menu can add a row to the controls (`additions`). The menu says so, where
+    /// it is drawn: its queries are its own, so that they don't draw the page again.
+    @State private var hasReaderSets = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -4022,6 +4027,8 @@ struct SemanticMapSpikeView: View {
         SemanticMapReaderSetsMenu(chosen: scopeRecord) { record, name in
             applyRecord(record, label: name)
         }
+        // Only a menu that is there has a width (`additions`).
+        .onGeometryChange(for: Bool.self) { $0.size.width > 1 } action: { hasReaderSets = $0 }
     }
 
     /// *Dates*, beside *Administration* and *Your Research* (row L179, the owner's answer 757): opens the two days the maps
@@ -4809,6 +4816,7 @@ struct SemanticMapSpikeView: View {
         var additions: SeriesMapsRoom.Additions = []
         if showsScopeLine { additions.insert(.scope) }
         if shownView == .map, axisStandsUnderTheMap { additions.insert(.slice) }
+        if hasReaderSets { additions.insert(.sets) }
         return additions
     }
 
@@ -5154,8 +5162,8 @@ extension SemanticMapSurface: UIViewRepresentable {
 
 // MARK: - SemanticMapZoomButton (row L189)
 
-/// The way in on most of a range's or a term's documents, where they lie close together, and the way back: over the map's far
-/// top corner. A range and a term never move the camera by themselves (`SemanticMapModel.setScope(_:)`).
+/// The way in on most of a scope's documents, where they lie close together, and the way back: over the map's far top corner.
+/// A range, a term and a scope of volumes never move the camera by themselves (`SemanticMapModel.setScope(_:)`).
 ///
 /// **A view of its own because it reads the camera.** Read in the page's body, the camera drew the whole page again at each step
 /// of a pan, and of its own move.

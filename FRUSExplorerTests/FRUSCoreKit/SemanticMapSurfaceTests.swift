@@ -1389,6 +1389,42 @@ struct SemanticMapSurfaceTests {
         #expect(model.camera == framed)
     }
 
+    /// L189 (the owner's answer 968): a scope that leaves the camera where it is offers the way in on most of its documents,
+    /// where they lie together (`SemanticMapZoomButton`). A volume has it and so has a subseries, which the page holds as one
+    /// kind of scope with the chip's other sets of volumes. One of the reader's own sets, which is framed whole when it is
+    /// chosen, has none.
+    @MainActor
+    @Test("A volume and a subseries offer the way in on most of their documents, and one of the reader's sets doesn't",
+          .enabled(if: semanticMapHasMetal))
+    func aScopeOfVolumesOffersTheWayIn() async throws {
+        await BundledSemanticMap.prepare()
+        let index = try #require(BundledSemanticVectors.index)
+        let model = SemanticMapModel()
+        await model.prepare(lens: .cluster, eraForVolume: { _ in nil }, isDownloaded: { _ in false })
+        let whole = model.camera
+        #expect(model.gathering == nil && model.showsWholeLayout, "the whole series, whole, has nowhere closer to go")
+
+        let subseries = Set(index.volumes.map(\.volumeID).filter { $0.hasPrefix("frus1981-88v") })
+        try #require(subseries.count > 1)
+        for volumes: Set<String> in [["frus1961-63v11"], subseries] {
+            model.setScope(volumeIDs: volumes)
+            #expect(model.camera == whole, "a scope of volumes never moves the camera by itself")
+            let gathering = try #require(model.gathering, "\(volumes.count) volumes offer no way in")
+            #expect(gathering.scopedDocumentCount == model.scope?.documentCount)
+            model.frameGathering()
+            #expect(model.camera == gathering.camera && model.renderer?.camera == model.camera && !model.showsWholeLayout)
+            model.frameAll()
+            #expect(model.camera == whole && model.showsWholeLayout)
+        }
+
+        model.setScope(volumeIDs: ["frus1950v06"])
+        #expect(model.scope != nil && model.gathering == nil, "two thirds of this volume's documents lie too far apart")
+        model.setScope(documentKeys: try threeDocumentKeys(index))
+        #expect(model.scope != nil && model.gathering == nil, "a set of the reader's own has its own frame")
+        model.setScope(volumeIDs: nil)
+        #expect(model.gathering == nil)
+    }
+
     /// L80: a saved search scopes the map to nothing while it runs. The frame its choice owed waits for its results;
     /// a zoom while it runs, or a reveal, takes the frame's place, and the results then leave the camera where it is.
     @MainActor

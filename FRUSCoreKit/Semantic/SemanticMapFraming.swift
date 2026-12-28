@@ -172,8 +172,9 @@ public enum SemanticMapFraming {
     ///
     /// **A set of the reader's own is framed whole (``camera(positions:scopeFlags:wholeExtent:)``), and a range of dates
     /// can't be.** The 304 documents of October 16 to 28, 1962 reach over 43% of the map's width and 82% of its height, so
-    /// the frame that holds every one is the whole map, while two thirds of them lie within 3% of its width. A president's
-    /// term does not gather so: two thirds of Truman's documents reach over 39%.
+    /// the frame that holds every one is the whole map, while two thirds of them lie within 3% of its width. So do most
+    /// volumes' documents: 514 of the 553 volumes have a gathering, 62 of the 107 subseries, and every president's term from
+    /// Lincoln to Taft. Truman's has none: two thirds of his documents reach over 39% of the width.
     ///
     /// - Parameters:
     ///   - positions: Each row's place in the layout drawn.
