@@ -36,6 +36,7 @@ private let offscreenHasMetal = MTLCreateSystemDefaultDevice() != nil
 ///   1.1 — 2026-12-01 (row L81): a small scope's marker, read at its ring, its gap and its core
 ///   1.2 — 2026-12-07 (row Copy-3; D1, the owner's answer 284): the figure's PNG and PDF carry its title, its whole
 ///          method and the app that wrote it in their own metadata, read back byte for byte
+///   1.3 — 2026-12-28 (row L189, #2392): a slice's picture has its years along its side, as the screen has them
 @Suite("Semantic map offscreen export", .serialized)
 struct SemanticMapOffscreenTests {
 
@@ -341,6 +342,39 @@ struct SemanticMapOffscreenTests {
         }
         let png = AnalyticsFigureExporter.render(canvas, format: .png)
         #expect(png != nil && (png?.count ?? 0) > 1000)
+    }
+
+    /// #2392 (row L189): the screen drew a slice's years along its side, and its saved picture had none. One view draws both
+    /// since, so what is read here is the picture: a year's light at the height where its documents stand on the plate.
+    @Test("A slice's picture has its years along its near side, each where its documents stand, and the map's has none")
+    @MainActor
+    func aSlicesPictureHasItsYears() throws {
+        let day = { (year: Int) in SeriesMapArtifacts.day(year: year, month: 1, day: 1) }
+        let scale = SemanticMapSlice.Scale(days: day(1860)...day(1991), hasDatedYears: true, earlyCount: 455, undatedCount: 5)
+        let camera = SemanticMapCamera(centre: .zero, halfExtent: Float(SemanticAxis.sliceExtent))
+        let size = CGSize(width: 1_144, height: 900)
+        let places = SemanticMapSliceYears.places(scale: scale, camera: camera, size: size)
+        #expect(places.map(\.year) == [1875, 1900, 1925, 1950, 1975])
+        #expect(zip(places, places.dropFirst()).allSatisfy { $0.y > $1.y }, "a later year stands higher: \(places)")
+
+        let context = try #require(CGContext(data: nil, width: 1_144, height: 900, bitsPerComponent: 8, bytesPerRow: 0,
+                                             space: CGColorSpaceCreateDeviceRGB(),
+                                             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 1))
+        context.fill(CGRect(origin: .zero, size: size))
+        let plate = try #require(context.makeImage())
+        func lit(_ sliceScale: SemanticMapSlice.Scale?) throws -> [(x: Int, y: Int)] {
+            let renderer = ImageRenderer(content: SemanticMapFigureContent(
+                plate: plate, plateScale: 1, size: size, labels: [], sliceScale: sliceScale, camera: camera))
+            renderer.scale = 1
+            return litPixels(of: try #require(renderer.cgImage))
+        }
+        let drawn = try lit(scale)
+        for place in places {
+            #expect(drawn.contains { abs($0.x - 24) < 16 && abs(CGFloat($0.y) - place.y) < 6 }, "no \(place.year) at \(place.y)")
+        }
+        #expect(drawn.allSatisfy { pixel in pixel.x < 48 && places.contains { abs(CGFloat(pixel.y) - $0.y) < 12 } })
+        #expect(try lit(nil).isEmpty)
     }
 
     /// The short plate points to the original file's metadata for the method (row Copy-3; D1), so each file must hold

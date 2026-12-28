@@ -564,6 +564,8 @@ struct SeriesViewsOffscreenTests {
 ///          windows (`labelsKeepClearOfOneAnother`)
 ///   1.2 — 2026-12-17 (row L137, #2245): the busiest day's mark keeps to its lane above its strip, the row's line
 ///          being under the strip since then (`busiestDayMarkHasItsOwnLane`)
+///   1.3 — 2026-12-28 (row L189, the owner's answer 760): the names historians use, on the labels, on the card and for
+///          VoiceOver; and a figure's labels measured at the text size it is drawn at
 @Suite("Series views — what the graph names, the chronology's mark and the reader's entry (L93)", .serialized)
 @MainActor
 struct SeriesViewsSittingTests {
@@ -628,6 +630,68 @@ struct SeriesViewsSittingTests {
         // The topic leaves the title's year to the tag, as `VolumeLabels.volumeTopic(from:)` always has.
         #expect(parts.topic == "The Conference of Berlin (The Potsdam Conference)", "\(parts.topic)")
         #expect(parts.tag == "1945 Berlin v2", "\(parts.tag)")
+    }
+
+    // MARK: The names historians use (row L189, the owner's answer 760)
+
+    /// A label gives the name and its year over the count, and leaves the volume and the id to VoiceOver and the card. Kept on
+    /// the label, the id alone took back all the room the name made on an iPhone SE.
+    @Test("A label names a document as historians do, and VoiceOver has its volume and its id as well")
+    func aLabelNamesADocumentAsHistoriansDo() async throws {
+        let model = try await preparedModel()
+        let manifest = ManifestStore()
+        let named = SeriesGraphLabels.named(model: model, volumeLabel: { volumeID in
+            manifest.entry(forVolumeId: volumeID).map(SeriesGraphLabels.volumeLabelParts(for:))
+        })
+        let first = try #require(named.first)
+        let entry = first.entry()
+        #expect(entry.line == "Atlantic Charter, 1941" && entry.topic == "Atlantic Charter" && entry.tag == "1941")
+        #expect(entry.detail == first.citedBy && !entry.detail.contains("d372"), "\(entry.detail)")
+        #expect(first.name.hasPrefix("Atlantic Charter, 1941. ") && first.name.hasSuffix(" · 1941 v1 · d372"), "\(first.name)")
+        // Every one of the series' ten has a name, and none of them shares it with another of the ten.
+        #expect(named.allSatisfy { $0.known != nil && !$0.sharesItsName })
+        // A document with no name keeps its volume's topic and tag, and its id before its count.
+        let plain = SeriesGraphLabels.Named(row: 1, rank: 2, name: "", topic: "Vietnam, 1962", tag: "1961-63 v2",
+                                            documentID: "d309", citedBy: "Cited by 4 documents", known: nil, sharesItsName: false)
+        #expect(plain.entry().line == "Vietnam, 1962 · 1961-63 v2" && plain.entry().detail == "d309 · Cited by 4 documents")
+        // Two of a scope's ten by one name, as the Yalta communiqué's two printings, each have their volume after it.
+        let yalta = SeriesDocumentNames.name(volumeID: "frus1945Malta", documentID: "d500")
+        let shared = SeriesGraphLabels.Named(row: 1, rank: 2, name: "", topic: "Conferences at Malta and Yalta", tag: "1945 Malta",
+                                             documentID: "d500", citedBy: "Cited by 84 documents", known: yalta, sharesItsName: true)
+        #expect(shared.entry().line == "Yalta communiqué, 1945 · 1945 Malta")
+    }
+
+    /// A figure is drawn at the standard text size whatever the reader's (`AnalyticsFigureCanvas`), and its labels were
+    /// measured at the reader's: at the largest, labels four times too large took the room of others.
+    @Test("A figure names its ten at every text size of the reader's, and its labels are measured at its own",
+          .enabled(if: seriesOffscreenHasMetal))
+    func aFigureIsMeasuredAtItsOwnTextSize() async throws {
+        let model = try await preparedModel()
+        let size = CGSize(width: 1_144, height: 900)
+        func labels(_ textSize: DynamicTypeSize?) -> [SeriesGraphLabel] {
+            SeriesGraphLabels.labels(model: model, size: size, textSize: textSize, volumeLabel: { _ in nil })
+        }
+        let standard = labels(.large), largest = labels(.accessibility5)
+        #expect(SeriesGraphLabels.ranks(standard) == Array(1...SeriesViewsModel.labelledDocumentLimit))
+        // One document's label at the largest text size is taller than two documents' at the standard one.
+        let tallest = try #require(standard.map(\.frame.height).max()), shortest = try #require(largest.map(\.frame.height).min())
+        #expect(shortest > tallest, "\(shortest) and \(tallest)")
+    }
+
+    @Test("The graph's card gives a document's name and its volume, and its lists give both")
+    func theCardGivesBoth() {
+        let known = SeriesDocumentNames.name(volumeID: "frus1941v01", documentID: "d372")
+        var document = SeriesCardDocument(
+            row: 0, volumeID: "frus1941v01", documentID: "d372", topic: "General, The Soviet Union", tag: "1941 v1",
+            headline: "Foreign Relations of the United States, 1941, General, The Soviet Union, Volume I · d372",
+            isOnDevice: true, known: known)
+        let line = SeriesDocumentNameLine(onTheGraph: document)
+        #expect(line.topic == "Atlantic Charter" && line.separator == ", " && line.tail == "1941 · 1941 v1 · d372")
+        // The cross-reference graph's window is titled as it was, by the volume and the id.
+        #expect(document.graphEntry.header == document.headline)
+        document.known = nil
+        let plain = SeriesDocumentNameLine(onTheGraph: document)
+        #expect(plain.topic == "General, The Soviet Union" && plain.separator == " · " && plain.tail == "1941 v1 · d372")
     }
 
     @Test("The busiest day's mark sits in its lane above its strip, clear of the strip and of the row above")
@@ -733,6 +797,19 @@ struct SeriesViewsPhoneTests {
                     #expect(!label.frame.intersects(other.frame), "\(size): \(label.frame) lies on \(other.frame)")
                 }
             }
+        }
+    }
+
+    /// By its volume and its id the graph named one of the ten most cited on an iPhone SE, "General, The Soviet… · 1941 v1"
+    /// over "d372 · Cited by 161 documents", for want of room (row L189, the owner's answer 760).
+    @Test("By the names historians use, both phones' graphs name six of the ten most cited", .enabled(if: seriesOffscreenHasMetal))
+    func aPhoneGraphNamesSix() async throws {
+        let model = SeriesViewsModel()
+        await model.prepare()
+        try #require(model.maps != nil, "the bundled series maps did not load: \(model.unavailable ?? "no reason")")
+        for size in Self.phoneFrames {
+            let placed = SeriesGraphLabels.labels(model: model, size: size, volumeLabel: { _ in nil })
+            #expect(SeriesGraphLabels.ranks(placed).count >= 6, "\(size): \(SeriesGraphLabels.ranks(placed))")
         }
     }
 

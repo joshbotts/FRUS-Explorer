@@ -5126,18 +5126,38 @@ struct SemanticMapSliceYears: View {
     /// The view's size, or the picture's, in points.
     let size: CGSize
 
-    var body: some View {
+    /// A year, and how far down the view it stands.
+    struct Place: Identifiable, Equatable {
+        /// The year.
+        let year: Int
+        /// Its height, in points from the top.
+        let y: CGFloat
+        /// The year.
+        var id: Int { year }
+    }
+
+    /// The years with room in a view, each at its height: none within 8 points of the top or the foot, where it would be cut.
+    /// - Parameters:
+    ///   - scale: The slice's scale.
+    ///   - camera: The camera.
+    ///   - size: The view's size, in points.
+    /// - Returns: The years, the earliest first.
+    static func places(scale: SemanticMapSlice.Scale, camera: SemanticMapCamera, size: CGSize) -> [Place] {
         let extent = Float(SemanticAxis.sliceExtent)
-        ForEach(SemanticMapSlice.tickYears(for: scale), id: \.self) { year in
+        return SemanticMapSlice.tickYears(for: scale).compactMap { year in
             let y = SemanticMapSlice.y(forYear: year, scale: scale) * extent
             let at = SemanticMapLabelLayout.project(SIMD2<Float>(-extent, y), camera: camera, size: size)
-            if at.y > 8, at.y < size.height - 8 {
-                Text(verbatim: String(year))
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.white.opacity(0.7))
-                    .shadow(color: .black.opacity(0.9), radius: 2)
-                    .position(x: 24, y: at.y)
-            }
+            return at.y > 8 && at.y < size.height - 8 ? Place(year: year, y: at.y) : nil
+        }
+    }
+
+    var body: some View {
+        ForEach(Self.places(scale: scale, camera: camera, size: size)) { place in
+            Text(verbatim: String(place.year))
+                .font(.caption2.monospacedDigit())
+                .foregroundStyle(.white.opacity(0.7))
+                .shadow(color: .black.opacity(0.9), radius: 2)
+                .position(x: 24, y: place.y)
         }
     }
 }
@@ -5155,7 +5175,7 @@ struct SemanticMapSliceYears: View {
 /// Version history:
 ///   1.0 — W-3 (#1007): initial implementation
 ///   1.1 — 2026-12-28 (row L189, #2392): a slice's years along its side
-private struct SemanticMapFigureContent: View {
+struct SemanticMapFigureContent: View {
     /// The point layer, rendered offscreen at `size × plateScale` pixels.
     let plate: CGImage
     /// The figure raster scale (`AnalyticsFigureExporter.scale`).
