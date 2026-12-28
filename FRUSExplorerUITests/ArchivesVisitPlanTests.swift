@@ -95,8 +95,10 @@ final class ArchivesVisitPlanTests: XCTestCase {
     /// A library's collection opens on its first six lines of boxes, and the button under them lists the other two, with the row still closed.
     func testShowAllBoxesListsEveryLine() throws {
         try openThePlan()
-        let button = scrollTo(app.buttons["archiveVisit.seedings.showAll.boxes"].firstMatch, "the Show all boxes button")
-        XCTAssertEqual(button.label, "Show all boxes")
+        // The closed row is an element too, of the row's own words, and has the identifier of the first thing in it that has one: the
+        // button. So the button is asked for by its words as well. A press of the row opens the row (row L182).
+        let named = app.buttons.matching(identifier: "archiveVisit.seedings.showAll.boxes")
+        let button = scrollTo(named.matching(NSPredicate(format: "label == 'Show all boxes'")).firstMatch, "the Show all boxes button")
         XCTAssertTrue(text(containing: "Subject File: box 6").exists, "the sixth line is not listed. Texts: \(texts())")
         for hidden in ["Trip File: box 7", "VIP Visits: box 8"] { XCTAssertFalse(text(containing: hidden).exists, "\(hidden) is listed before the button is pressed") }
         XCTAssertTrue(text(containing: "FRUS gives no box for 1 document.").exists, "nothing is said of the document with no box")

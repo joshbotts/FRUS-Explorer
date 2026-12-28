@@ -122,6 +122,8 @@ struct ArchiveVisitEditorView: View {
     /// re-run when a project is deleted or merged away, and Re-seed from Project would stay on the
     /// menu with nothing behind it (#1366 review).
     @Query private var projects: [Project]
+    /// The reader's text size: at an accessibility size a target's name has a line of its own, over its tier.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     #if os(iOS)
     /// Compact width consolidates the toolbar into one labeled menu (the Collections
     /// editor's `collectionAuthoringToolbar` rule).
@@ -997,6 +999,9 @@ struct ArchiveVisitEditorView: View {
         }
         ForEach(sections, id: \.self) { heading in
             Section {
+                #if os(macOS)
+                sectionNote(under: heading)
+                #endif
                 // Within a repository: tier groups in order, Unprioritized last (§5),
                 // label-sorted within a group — the exporter's own ordering.
                 let members = visible.filter { sectionKey(for: $0) == heading }
@@ -1021,21 +1026,9 @@ struct ArchiveVisitEditorView: View {
                                derived: ArchiveVisitDerivation.Derived) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(heading)
-            if let note = ArchiveVisitCounts.sectionNote(under: heading) {
-                // Where the records are, and what to do, once for the group, as the packet says it (rows L175 and L182).
-                Text(note)
-                    .font(.caption)
-                    .textCase(nil)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if heading == ArchiveVisitCounts.intelligenceSectionHeading {
-                // Source Explorer's own button for a CIA record whose job it doesn't know.
-                Link(destination: NARACatalogClient.ciaReadingRoomURL) {
-                    Text(SourceExplorerCopy.crestLabel(jobNumber: nil)).multilineTextAlignment(.leading)
-                }
-                .font(.caption)
-                .textCase(nil)
-            }
+            #if os(iOS)
+            sectionNote(under: heading)
+            #endif
             let row = RepositoryFactTable.current.row(forHeading: heading)
             if let row {
                 ForEach(row.links.filter(\.isPrintable), id: \.url) { link in
@@ -1049,6 +1042,34 @@ struct ArchiveVisitEditorView: View {
         }
     }
 
+    /// What a group that is no repository says under its heading: where its records are, and what to do, once for the group, as the
+    /// packet says it (rows L175 and L182). The Central Intelligence Agency's has Source Explorer's own button for a record of the
+    /// CIA's whose job it doesn't know.
+    ///
+    /// The Mac draws it as the group's first row, since a Mac list draws a heading on one line and cut both sentences short (row L182).
+    @ViewBuilder
+    private func sectionNote(under heading: String) -> some View {
+        if let note = ArchiveVisitCounts.sectionNote(under: heading) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(note)
+                    #if os(macOS)
+                    .foregroundStyle(.secondary) // a heading has it already
+                    #endif
+                    .fixedSize(horizontal: false, vertical: true)
+                if heading == ArchiveVisitCounts.intelligenceSectionHeading {
+                    Link(destination: NARACatalogClient.ciaReadingRoomURL) {
+                        Text(SourceExplorerCopy.crestLabel(jobNumber: nil)).multilineTextAlignment(.leading)
+                    }
+                }
+            }
+            .font(.caption)
+            .textCase(nil)
+            #if os(macOS)
+            .listRowSeparator(.hidden)
+            #endif
+        }
+    }
+
     // MARK: - Target rows
 
     @ViewBuilder
@@ -1059,12 +1080,17 @@ struct ArchiveVisitEditorView: View {
             seedingRows(target, derived: derived)
         } label: {
             VStack(alignment: .leading, spacing: 3) {
-                HStack {
+                // One above the other at an accessibility text size: side by side at the largest on an iPhone 17, the name broke inside
+                // its words, "Em-bassy" and "Archive-s" (row L182).
+                let stacked = dynamicTypeSize.isAccessibilitySize
+                let title = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
+                title {
                     Text(target.label)
                         .font(.callout.weight(.medium))
                         .strikethrough(excluded)
                         .foregroundStyle(excluded ? Color.secondary : Color.primary)
-                    Spacer()
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !stacked { Spacer() }
                     tierMenu(for: target.key, derived: derived)
                 }
                 if let line = target.recordsLine {
