@@ -46,6 +46,9 @@ import SwiftData
 ///          "No People Indexed"
 ///   1.9 — 2026-12-23 (row L176, the owner's answer 866): while volumes are being indexed or their people grouped, a list
 ///          with no one in it says so (`StillGatheringPeople`), where it read "No People Indexed"
+///   1.10 — 2026-12-28 (row L183, #2350): the search field finds a person by any name the volumes print for them, with or
+///          without its accents, and the row says which. It looked at the name in the row alone, so "Chou En-lai" found no
+///          one
 struct PersonIndexView: View {
 
     /// Whether the title is pinned `.inline` instead of this view's usual `.large` (#1367).
@@ -76,6 +79,8 @@ struct PersonIndexView: View {
     #endif
 
     @State private var sections: [PersonIndexSection] = []
+    /// Every name the volumes print for the people listed, which the search field looks through (#2350).
+    @State private var spellings = PersonSpellings()
     @State private var isLoading = true
     @State private var searchText: String = ""
     @State private var selectedIndexEntry: PersonIndexEntry?
@@ -94,16 +99,18 @@ struct PersonIndexView: View {
     /// People Indexed" for a moment between the end of the grouping and the read that follows it.
     private var isBehind: Bool { sections.isEmpty && readGeneration != appState.personRollupGeneration }
 
-    private var displaySections: [PersonIndexSection] {
-        guard !searchText.isEmpty else { return sections }
-        let q = searchText.lowercased()
+    /// The people that a typed name finds, under their own letters and in the list's order.
+    private func sectionsShown(_ found: PersonNameFilter) -> [PersonIndexSection] {
+        guard found != .everyone else { return sections }
         return sections.compactMap { s in
-            let filtered = s.entries.filter { $0.entry.name.lowercased().contains(q) }
+            let filtered = s.entries.filter(found.includes)
             return filtered.isEmpty ? nil : PersonIndexSection(letter: s.letter, entries: filtered)
         }
     }
 
     var body: some View {
+        let found = spellings.matching(searchText)
+        let displaySections = sectionsShown(found)
         Group {
             if isLoading || isBehind {
                 ProgressView(String(localized: "people.loading", defaultValue: "Loading people\u{2026}"))
@@ -139,6 +146,7 @@ struct PersonIndexView: View {
                             ForEach(section.entries) { indexEntry in
                                 PersonIndexRow(
                                     indexEntry: indexEntry,
+                                    printedSpelling: found.printedSpelling(of: indexEntry),
                                     hasCandidate: indexEntry.rollupId.map { candidateRollupIds.contains($0) } ?? false
                                 ) {
                                     selectedIndexEntry = indexEntry
@@ -225,6 +233,8 @@ struct PersonIndexView: View {
         guard let store = appState.personMentionStore else { return }
         let generation = appState.personRollupGeneration
         let entries = (try? await store.allPersonsSortedByName()) ?? []
+        // Where the volumes' own names can't be read, the field goes on finding people by the names in the rows.
+        spellings = (try? await store.spellings()) ?? PersonSpellings(of: entries)
         sections = PersonIndexSection.makeSections(from: entries)
         candidateRollupIds = (try? await store.rollupIdsWithCandidates()) ?? []
         readGeneration = generation
@@ -300,6 +310,8 @@ struct PersonIndexSection: Identifiable {
 
 private struct PersonIndexRow: View {
     let indexEntry: PersonIndexEntry
+    /// The spelling a volume prints that the typed name found, where the person's own name hasn't its words (#2350).
+    let printedSpelling: String?
     /// Whether this rollup has a pending "possibly the same" suggestion (Phase 4 hint).
     let hasCandidate: Bool
     let onTap: () -> Void
@@ -322,6 +334,7 @@ private struct PersonIndexRow: View {
     /// possible-duplicate hint — so the row reads as a single stop instead of four elements.
     private var accessibilityLabelText: String {
         var parts: [String] = [indexEntry.entry.name]
+        if let printedSpelling { parts.append(PrintedSpelling.line(printedSpelling)) }
         if let subtitle { parts.append(subtitle) }
         if indexEntry.mentionCount > 0 {
             parts.append(PersonIndexView.spokenMentionCount(indexEntry.mentionCount))
@@ -339,6 +352,11 @@ private struct PersonIndexRow: View {
                     Text(indexEntry.entry.name)
                         .font(.body)
                         .foregroundStyle(.primary)
+                    if let printedSpelling {
+                        Text(PrintedSpelling.line(printedSpelling))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                     if let subtitle {
                         Text(subtitle)
                             .font(.caption)

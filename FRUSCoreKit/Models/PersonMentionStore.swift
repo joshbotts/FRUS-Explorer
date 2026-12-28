@@ -114,6 +114,107 @@ public struct PersonNameMatches: Sendable {
     }
 }
 
+// MARK: - PersonNameFilter
+
+/// Which of a list's people a typed name finds (#2350): everyone while nothing is typed, and then those with a name that has
+/// the words.
+enum PersonNameFilter: Sendable, Equatable {
+    /// Nothing is typed, so no one is left out.
+    case everyone
+    /// The people found, by number, each with the spelling a volume prints that has the words, or `nil` where their own name
+    /// has them.
+    case found([Int: String?])
+
+    /// Whether the list shows `person`.
+    func includes(_ person: PersonIndexEntry) -> Bool {
+        switch self {
+        case .everyone: true
+        case .found(let people): person.rollupId.map(people.keys.contains) ?? false
+        }
+    }
+
+    /// The spelling that found `person`, where their own name hasn't the words.
+    func printedSpelling(of person: PersonIndexEntry) -> String? {
+        guard case .found(let people) = self, let number = person.rollupId else { return nil }
+        return people[number] ?? nil
+    }
+}
+
+// MARK: - PersonSpellings
+
+/// Every name the volumes print for the people of an index, for a list that holds everyone and looks through them as its
+/// reader types (#2350): People, and the list a person is merged from.
+///
+/// It finds whom ``PersonMentionStore/peopleMatchingName(_:limit:)`` finds, by the same spelling. That one asks the index,
+/// which over the whole series takes about 50 ms for a name and 700 for a single letter. A list with a field above it
+/// answers every letter at once, so this reads the names once.
+struct PersonSpellings: Sendable {
+
+    /// One name of one person.
+    struct Name: Sendable {
+        /// The person's number.
+        let person: Int
+        /// The name in plain letters, as a typed one is compared with it.
+        let plain: String
+        /// The name as the volumes print it, or `nil` for the person's own, which the list shows anyway.
+        let printed: String?
+        /// How many volumes print it.
+        let volumes: Int
+
+        /// A name, `printed` where it's another than the person's own.
+        init(person: Int, name: String, printed: String?, volumes: Int) {
+            self.person = person
+            // As SQLite's `LIKE` compares it with a typed name: a name of plain characters alone keeps every one of them.
+            plain = name.utf8.allSatisfy { $0 < 0x80 } ? name.lowercased() : PersonMentionStore.plainName(name)
+            self.printed = printed
+            self.volumes = volumes
+        }
+    }
+
+    /// The names, in no order that matters.
+    private let names: [Name]
+
+    /// The names given, or none, as before a list is read.
+    init(_ names: [Name] = []) { self.names = names }
+
+    /// The names in `people`'s rows alone, for a list whose volumes' names can't be read.
+    init(of people: [PersonIndexEntry]) {
+        names = people.compactMap { person in
+            person.rollupId.map { Name(person: $0, name: person.entry.name, printed: nil, volumes: 0) }
+        }
+    }
+
+    /// Whom `text` finds: those with a name that has every word of it, in any order, without regard to letter case or accents.
+    ///
+    /// Of several spellings that have the words, the one given begins with the text, if one does, and then is the one that
+    /// most volumes print.
+    func matching(_ text: String) -> PersonNameFilter {
+        let typed = PersonMentionStore.TypedName(text)
+        guard !typed.words.isEmpty else { return .everyone }
+        var own: Set<Int> = []
+        var spelled: [Int: Name] = [:]
+        for name in names where typed.words.allSatisfy({ name.plain.contains($0) }) {
+            if name.printed == nil {
+                own.insert(name.person)
+            } else if spelled[name.person].map({ Self.isBetter(name, than: $0, for: typed) }) ?? true {
+                spelled[name.person] = name
+            }
+        }
+        var found = spelled.mapValues(\.printed)
+        for person in own { found[person] = .some(nil) }
+        return .found(found)
+    }
+
+    /// Whether `a` says better than `b` why a typed name found their person: it begins with the text and `b` doesn't, or
+    /// else more volumes print it. The alphabet decides between equals.
+    private static func isBetter(_ a: Name, than b: Name, for typed: PersonMentionStore.TypedName) -> Bool {
+        let (aBegins, bBegins) = (a.plain.hasPrefix(typed.beginning), b.plain.hasPrefix(typed.beginning))
+        if aBegins != bBegins { return aBegins }
+        if a.volumes != b.volumes { return a.volumes > b.volumes }
+        return (a.printed ?? "") < (b.printed ?? "")
+    }
+}
+
 // MARK: - PersonRollupMember
 
 /// A single per-volume record (`(volumeId, ref)` + its `persons` row) belonging to a person rollup,
@@ -226,7 +327,7 @@ public struct PersonMentionRanking: Sendable, Identifiable {
 ///          `mentionTrajectories(rollupIds:)` (rollup → year → mention count over the
 ///          dated core join), `topPeopleByMentions(inYearRange:limit:)` (most-mentioned
 ///          rollups in a coverage window), `rollupsMatchingName(_:limit:)` (the picker
-///          search), and `datedDocumentTotalsByYear()` (the dated-only `% of documents`
+///          search, gone since 1.12), and `datedDocumentTotalsByYear()` (the dated-only `% of documents`
 ///          denominator). All read-only over the existing tables — no schema change.
 ///   1.6 — CA-8 (analytics CA-track): person co-mention read path —
 ///          `topCoMentionedPeople(forRollupId:limit:)` (the ego partners, bounded to the
@@ -256,6 +357,10 @@ public struct PersonMentionRanking: Sendable, Identifiable {
 ///          numbers people now; and `people(withEntry:in:named:)`, the people one volume's id could stand for.
 ///          `personsMatchingName(_:limit:)`, the volumes' own entries for a name, went with the filter that offered
 ///          them. Read-only
+///   1.12 — 2026-12-28: L183 — a person is kept by their main entry, which most documents name them by, where it was the
+///          first in order of volume (#2429); ``spellings()``, every name the volumes print, which People and the list a
+///          person is merged from look through (#2350); and Person Analytics' fields ask ``peopleMatchingName(_:limit:)``,
+///          so `rollupsMatchingName(_:limit:)`, which looked at people's main names alone, is gone. Read-only
 public actor PersonMentionStore {
 
     // nonisolated(unsafe): deinit is nonisolated and must close the handle.
@@ -357,10 +462,6 @@ public actor PersonMentionStore {
     /// Returns all unique person refs mentioned in the given document.
     ///
     /// Results are returned in alphabetical order.
-///   1.12 — 2026-12-28: L183 — a person is kept by their main entry, which most documents name them by, where it was the
-///          first in order of volume (#2429); ``spellings()``, every name the volumes print, which People and the list a
-///          person is merged from look through (#2350); and Person Analytics' fields ask ``peopleMatchingName(_:limit:)``,
-///          so `rollupsMatchingName(_:limit:)`, which looked at people's main names alone, is gone. Read-only
     public func personRefs(forDocumentId documentId: String, volumeId: String) throws -> [String] {
         let sql = """
             SELECT person_ref FROM person_mentions
@@ -719,48 +820,15 @@ public actor PersonMentionStore {
         return results
     }
 
-    /// Rollups whose canonical name contains `query` (case-insensitive), for the
-    /// comparison picker's search-to-add field (CA-5). Ordered by mention count so the
-    /// most-mentioned matches surface first.
-    ///
-    /// - Parameters:
-    ///   - query: Free-text fragment; blank → empty result.
-    ///   - limit: Maximum rows (default 20).
-    /// - Returns: Matching rollups as `PersonMentionRanking` rows (`mentionCount` is the
-    ///   materialised cross-corpus count, not year-scoped).
-    public func rollupsMatchingName(_ query: String, limit: Int = 20) throws -> [PersonMentionRanking] {
-        guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
-        let sql = """
-            SELECT rollup_id, canonical_name, mention_count
-            FROM person_rollup
-            WHERE canonical_name LIKE ?
-            ORDER BY mention_count DESC, canonical_name ASC
-            LIMIT ?
-            """
-        let stmt = try prepare(sql)
-        defer { sqlite3_finalize(stmt) }
-        bind(stmt, 1, "%\(query)%")
-        sqlite3_bind_int64(stmt, 2, Int64(limit))
-        var results: [PersonMentionRanking] = []
-        while step(stmt) {
-            results.append(PersonMentionRanking(
-                rollupId: Int(sqlite3_column_int64(stmt, 0)),
-                canonicalName: columnString(stmt, 1) ?? "",
-                mentionCount: Int(sqlite3_column_int64(stmt, 2))))
-        }
-        return results
-    }
+    // MARK: - People by name (#2210, #2350)
 
-    // MARK: - The person filter (#2210)
-
-    /// The people a typed name finds, for Search's Person filter.
+    /// The people a typed name finds, the best match first: for Search's Person filter, and the two fields of Person
+    /// Analytics. A list that holds everyone looks through ``spellings()`` instead, and finds the same people.
     ///
     /// Each word typed must appear in the person's own name, or in one spelling a volume prints for them, in any
     /// order: *Kennedy, J*, *John Kennedy* and *Chou En-lai* each find their person. Letter case, accents and the shape
     /// of an apostrophe or a hyphen make no difference (``plainName(_:)``), so *Schroder* finds *Schröder*. People with
     /// a name that begins with what was typed come first, then the most mentioned.
-    ///
-    /// `rollupsMatchingName(_:limit:)`, Person Analytics' picker, matches the person's own name alone, accents and all.
     ///
     /// - Parameters:
     ///   - query: What was typed. Blank, or commas alone, finds no one.
@@ -769,11 +837,10 @@ public actor PersonMentionStore {
     /// - Throws: ``PersonMentionError/noPeople`` where the volumes list people the index has yet to gather, so that a
     ///   name that finds no one is not taken for a name they do not list. It gathers them once it has finished indexing.
     public func peopleMatchingName(_ query: String, limit: Int = 20) throws -> PersonNameMatches {
-        let words = query.split { $0.isWhitespace || $0 == "," }.prefix(Self.mostWordsMatched).map(String.init)
-        guard !words.isEmpty else { return .none }
+        let typed = TypedName(query)
+        guard !typed.words.isEmpty else { return .none }
         // ?1 is the text a name may begin with, ?2 on the words, and the last the limit.
-        let typed = query.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        let binds = [Self.likeFragment(typed) + "%"] + words.map { "%" + Self.likeFragment($0) + "%" }
+        let binds = [Self.likeLiteral(typed.beginning) + "%"] + typed.words.map { "%" + Self.likeLiteral($0) + "%" }
         func holdsEveryWord(_ column: String) -> String {
             (2...binds.count).map { "\(Self.plainNameFunction)(\(column)) LIKE ?\($0) ESCAPE '\\'" }
                 .joined(separator: " AND ")
@@ -816,6 +883,29 @@ public actor PersonMentionStore {
         }
         if offered.isEmpty, try !holdsPeople(), try listsPeople() { throw PersonMentionError.noPeople }
         return PersonNameMatches(people: offered, total: total)
+    }
+
+    /// Every name the volumes print for the people of this index, for a list that holds everyone (#2350).
+    ///
+    /// - Returns: The names.
+    /// - Throws: `PersonMentionError` where the index can't be read.
+    func spellings() throws -> PersonSpellings {
+        let stmt = try prepare("""
+            SELECT rollup_id, canonical_name, NULL, 0 FROM person_rollup
+            UNION ALL
+            SELECT m.rollup_id, p.name, p.name, COUNT(*) FROM person_rollup_member m
+            JOIN person_rollup r ON r.rollup_id = m.rollup_id
+            JOIN persons p ON p.volume_id = m.volume_id AND p.ref = m.ref
+            WHERE p.name <> r.canonical_name
+            GROUP BY m.rollup_id, p.name
+            """)
+        defer { sqlite3_finalize(stmt) }
+        var names: [PersonSpellings.Name] = []
+        while try row(stmt) {
+            names.append(.init(person: Int(sqlite3_column_int64(stmt, 0)), name: columnString(stmt, 1) ?? "",
+                               printed: columnString(stmt, 2), volumes: Int(sqlite3_column_int64(stmt, 3))))
+        }
+        return PersonSpellings(names)
     }
 
     /// The person a search's filter names, as this index numbers people now.
@@ -927,8 +1017,20 @@ public actor PersonMentionStore {
         return try row(stmt)
     }
 
-    /// The most words of a typed name ``peopleMatchingName(_:limit:)`` matches; the rest are ignored.
-    private static let mostWordsMatched = 8
+    /// A typed name as the names in an index are compared with it, for ``peopleMatchingName(_:limit:)`` and
+    /// ``PersonSpellings`` alike, in plain letters (``plainName(_:)``).
+    struct TypedName {
+        /// The words a name must have, in any order: at most eight, and the rest are ignored. None for blank text or commas.
+        let words: [String]
+        /// The whole text, its spaces single, which the best matches begin with.
+        let beginning: String
+
+        /// What was typed.
+        init(_ text: String) {
+            words = text.split { $0.isWhitespace || $0 == "," }.prefix(8).map { PersonMentionStore.plainName(String($0)) }
+            beginning = PersonMentionStore.plainName(text.split(whereSeparator: \.isWhitespace).joined(separator: " "))
+        }
+    }
 
     /// What ``people(_:binding:reading:)`` reads of the person `r`: the People window's columns, then the two halves of
     /// their main entry (``PersonNameMatch/anchor``).
@@ -989,10 +1091,9 @@ public actor PersonMentionStore {
         }
     }
 
-    /// Typed text in plain letters as a `LIKE` pattern's literal, under `ESCAPE '\'`: its own `%`, `_` and `\` stand for
-    /// themselves.
-    private static func likeFragment(_ text: String) -> String {
-        plainName(text).reduce(into: "") { pattern, character in
+    /// `text` as a `LIKE` pattern's literal, under `ESCAPE '\'`: its own `%`, `_` and `\` stand for themselves.
+    private static func likeLiteral(_ text: String) -> String {
+        text.reduce(into: "") { pattern, character in
             if character == "%" || character == "_" || character == "\\" { pattern += "\\" }
             pattern.append(character)
         }

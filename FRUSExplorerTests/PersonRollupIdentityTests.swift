@@ -648,6 +648,42 @@ struct PersonRollupWiringTests {
                 "PersonAnalyticsView must observe personRollupGeneration (#747 / M-27)")
     }
 
+    /// Until #2350 the lists of people looked at the name in each row alone, accents and all, so “Chou En-lai” found no one,
+    /// though that is how most of the volumes print Zhou Enlai's name. Whom a name finds is the kit's (`PersonFilterIndexTests`,
+    /// `PersonSpellingsTests`); this and the two tests after it hold each screen to it.
+    @Test("People looks through the names the volumes print, and says which one it was")
+    func peopleLooksThroughThePrintedNames() throws {
+        try looksThroughThePrintedNames("FRUSExplorer/Browser/PersonIndexView.swift")
+    }
+
+    /// Fails unless the list in `path`, which holds everyone, looks through the kit's names and says the spelling that matched.
+    private func looksThroughThePrintedNames(_ path: String) throws {
+        let text = try source(path)
+        for call in ["spellings.matching(", "try? await store.spellings()", "printedSpelling(of: ", "filter(found.includes)",
+                     "PrintedSpelling.line"] {
+            #expect(text.contains(call), "\(path) no longer calls \(call)")
+        }
+        #expect(!text.contains("name.lowercased()") && !text.contains("name.folding("), "\(path) looks at people's own names alone")
+    }
+
+    @Test("Person Analytics' two fields ask the index for a name, as Search's Person filter does, and say which one it was")
+    func analyticsAsksForThePrintedNames() throws {
+        let analytics = try source("FRUSExplorer/Analytics/PersonAnalyticsView.swift")
+        #expect(analytics.components(separatedBy: ".task(id: personSearchKey) { await runPersonSearch() }").count - 1 == 2)
+        #expect(analytics.components(separatedBy: "foundPerson(result)").count - 1 == 2, "both lists' rows say the spelling")
+        // The comparison's field is halfway down a page that scrolls. Where an iPhone's keyboard is up, it covers whatever the
+        // field lists, unless the field moves to the top.
+        #expect(analytics.contains(".modifier(PersonFieldAboveItsPeople(isListing: !searchResults.isEmpty))")
+                && analytics.contains(".id(PersonFieldAboveItsPeople.fieldID)"), "the keyboard covers the people found")
+        let start = try #require(analytics.range(of: "private func runPersonSearch() async {"))
+        let lookup = analytics[start.upperBound...].prefix(700)
+        let asked = try #require(lookup.range(of: "store.peopleMatchingName(name)"))
+        let written = try #require(lookup.range(of: "searchResults = found"))
+        // A task is cancelled by the next letter, and by an emptied field. Its answer comes all the same.
+        #expect(lookup[asked.upperBound..<written.lowerBound].contains("guard !Task.isCancelled else { return }"),
+                "a slow answer to an earlier letter would take the place of a later one's")
+    }
+
     @Test("Both volume hubs reconsolidate the rollup after a corpus change")
     func bothHubsReconsolidate() throws {
         // M-14: adding or removing volumes changed `persons` but left the rollup standing, so the

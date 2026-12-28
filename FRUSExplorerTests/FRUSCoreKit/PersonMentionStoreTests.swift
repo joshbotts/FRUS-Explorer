@@ -773,3 +773,93 @@ struct PersonFilterIndexTests {
         if case .noPeople = error { true } else { false }
     }
 }
+
+// MARK: - PersonSpellingsTests
+
+/// The names that a list of everyone looks through as its reader types (#2350): People, and the list a person is merged from.
+///
+/// Both looked at the name in each row alone, so *Chou En-lai* found no one, though Search's Person filter found Zhou Enlai by
+/// it. They answer each letter from names read once, and here that answer is held to the filter's.
+///
+/// Version history:
+///   1.0 — 2026-12-28: L183 (#2350)
+@Suite("The names a list of people looks through")
+struct PersonSpellingsTests {
+
+    /// One person whom six volumes print in four ways, one with accents, one whose name another shares, and one with no
+    /// spelling but their own.
+    private static let people: [PersonIndexFixture.Person] = [
+        .init(id: 4, name: "Zhou Enlai", documents: 1_026, entries: [
+            ("volA", "p_1", "Chou En-lai"), ("volB", "p_1", "Chou En-lai"), ("volC", "p_1", "Premier Chou En-lai"),
+            ("volD", "p_1", "Premier Chou En-lai"), ("volE", "p_1", "Premier Chou En-lai"), ("volF", "p_1", "Chou, En-lai"),
+            ("volG", "p_1", "Zhou Enlai")]),
+        .init(id: 9, name: "Gromyko, Andreĭ Andreevich", documents: 3_327, entries: [
+            ("volA", "p_2", "Gromyko, Andrei A."), ("volB", "p_2", "Gromyko, Andrei Andreyevich")]),
+        .init(id: 12, name: "Enlai, Peter", documents: 2, entries: [("volC", "p_3", "Enlai, Peter")]),
+        .init(id: 15, name: "O’Brien, Lawrence F.", documents: 12, entries: [("volA", "p_4", "O‘Brien, Lawrence F.")]),
+    ]
+
+    @Test("A typed name finds in the list whom it finds in the index, by the same spelling", arguments: [
+        "Chou En-lai", "chou", "CHOU  en-lai ", "En-lai, Chou", "en-lai", "enlai", "zhou", "premier", "Chou,", "ch lai",
+        "Gromyko, Andrei", "gromyko andreĭ", "Andreevich", "andreyevich", "a", "e", "o'brien", "O’Brien", "Lawrence",
+        "nobody", "%", "_", "\\", "chou nobody", "1 2 3 4 5 6 7 8 9",
+    ])
+    func sameAsTheIndex(typed: String) async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        try fixture.replacePeople(Self.people)
+        let people = try fixture.people()
+        let listed = try await people.allPersonsSortedByName()
+        #expect(listed.count == 4)
+        let found = try await people.spellings().matching(typed)
+        let index = try await people.peopleMatchingName(typed, limit: .max).people
+        let shown = listed.filter(found.includes)
+        #expect(Set(shown.map(\.rollupId)) == Set(index.map(\.person.rollupId)))
+        for match in index {
+            #expect(found.printedSpelling(of: match.person) == match.printedSpelling, "\(match.person.entry.name)")
+        }
+    }
+
+    @Test("The spelling shown begins with what was typed, and else is the one that most volumes print")
+    func whichSpelling() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        try fixture.replacePeople(Self.people)
+        let people = try fixture.people()
+        let zhou = try #require(try await people.allPersonsSortedByName().first { $0.entry.name == "Zhou Enlai" })
+        let names = try await people.spellings()
+        func spelling(_ typed: String) -> String? { names.matching(typed).printedSpelling(of: zhou) }
+        #expect(spelling("chou") == "Chou En-lai", "two volumes' print, where three print one that doesn't begin so")
+        #expect(spelling("en-lai") == "Premier Chou En-lai", "none begins so")
+        #expect(spelling("Chou, E") == "Chou, En-lai")
+        #expect(spelling("zhou") == nil, "his own name, which the row shows")
+        #expect(names.matching("nobody").printedSpelling(of: zhou) == nil)
+    }
+
+    @Test("With nothing typed, the list shows everyone and no spelling", arguments: ["", "  ", " , "])
+    func nothingTyped(text: String) async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let people = try fixture.people()
+        let listed = try await people.allPersonsSortedByName()
+        let found = try await people.spellings().matching(text)
+        #expect(found == .everyone)
+        #expect(listed.count == 4)
+        #expect(listed.allSatisfy(found.includes))
+        #expect(listed.allSatisfy { found.printedSpelling(of: $0) == nil })
+    }
+
+    /// A read that fails leaves the field as good as it was before #2350, and no worse.
+    @Test("Where the volumes' names can't be read, the list looks at the names in its rows, without their accents")
+    func ownNamesAlone() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        try fixture.replacePeople(Self.people)
+        let listed = try await fixture.people().allPersonsSortedByName()
+        let names = PersonSpellings(of: listed)
+        #expect(listed.filter(names.matching("gromyko, andrei").includes).map(\.entry.name) == ["Gromyko, Andreĭ Andreevich"])
+        #expect(listed.filter(names.matching("chou").includes).isEmpty)
+        // Before a list is read there is no one to find.
+        #expect(PersonSpellings().matching("gromyko") == .found([:]))
+    }
+}
