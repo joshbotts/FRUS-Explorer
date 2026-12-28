@@ -3589,11 +3589,11 @@ The person filter was cleared — \(before.label ?? "that person") is no longer 
 <!-- END SOURCE: search.person.filterDropped -->
 
 #### Person row — Also printed as “\(…)”
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | PersonMatchRow.spelling | lines: 1723–1724 | key: search.personref.match.printed -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | PrintedSpelling.line | lines: 1708–1709 | key: search.personref.match.printed -->
 
-Also printed as “\($0)”
+Also printed as “\(spelling)”
 
-*Under a person’s name in Filters ▸ Person, where what was typed matches a spelling that a volume prints and not the name: Zhou Enlai’s row reads “Also printed as ‘Chou En-lai’”. Their role, years and documents follow.*
+*Under a person’s name in every list that looks people up, where what was typed matches a spelling that a volume prints and not the name: Zhou Enlai’s row reads “Also printed as ‘Chou En-lai’”. The lists are Filters ▸ Person, where their role, years and documents follow; People; the one that Merge with another person… and a scope’s Add Volumes by Person open; and both name fields of Person Analytics.*
 
 <!-- END SOURCE: search.personref.match.printed -->
 
@@ -4370,7 +4370,7 @@ This volume’s editors did not publish a list of persons. Roughly half the corp
 <!-- END SOURCE: browser.persons.empty.noEditorList -->
 
 #### Empty state — Merges and separations you make in the People browser…
-<!-- SOURCE: FRUSExplorer/Browser/PersonCorrectionsView.swift | PersonCorrectionsSheet.content | lines: 284–285 | key: people.corrections.empty.detail -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonCorrectionsView.swift | PersonCorrectionsSheet.content | lines: 281–282 | key: people.corrections.empty.detail -->
 
 Merges and separations you make in the People browser appear here, where you can undo them.
 
@@ -4408,7 +4408,7 @@ Appointed \(from)
 <!-- END SOURCE: pocom.appointed -->
 
 #### Footer — From the Department’s Principal Officers and Chiefs…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.careerSection | lines: 636–637 | key: people.detail.career.source -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.careerSection | lines: 676–677 | key: people.detail.career.source -->
 
 *Under the person sheet’s Career section, above the source chip. The register keeps one title for a Department post and one name for a country, usually the latest, so some older posts are listed under a title or a name that came later (L173; the owner’s words, answer 777).*
 
@@ -4430,35 +4430,35 @@ until \(end, format: plain)
 
 #### Volume-level: subjects characteristic of the volumes where…
 <!-- The app shows the subject data's caption (`subjects.caption`, §16.4) after this sentence (#1905). -->
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 760–761 | key: people.detail.subjects.note -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 795–796 | key: people.detail.subjects.note -->
 
 Volume-level: subjects characteristic of the volumes where this person is mentioned — not per-document tags.
 
 <!-- END SOURCE: people.detail.subjects.note -->
 
 #### This person has no indexed document mentions to open — they…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 796–797 | key: people.detail.findMentions.noMentions -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 831–832 | key: people.detail.findMentions.noMentions -->
 
 This person has no indexed document mentions to open — they appear only in a volume’s front-matter person list.
 
 <!-- END SOURCE: people.detail.findMentions.noMentions -->
 
 #### Footer — Use this when one person appears under different names and…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 844–845 | key: people.detail.mergeManual.footer -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.detailList | lines: 879–880 | key: people.detail.mergeManual.footer -->
 
 Use this when one person appears under different names and the app kept them apart. The change syncs across your devices and can be undone from Corrections.
 
 <!-- END SOURCE: people.detail.mergeManual.footer -->
 
 #### “%1$@” and “%2$@” will become a single identity. Merging is…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1078–1079 | key: people.detail.mergeConfirm.message %1$@ %2$@ -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1113–1114 | key: people.detail.mergeConfirm.message %1$@ %2$@ -->
 
 “%1$@” and “%2$@” will become a single identity. Merging is transitive — if you later merge a third record with either one, all three become one identity. You can undo this from Corrections.
 
 <!-- END SOURCE: people.detail.mergeConfirm.message %1$@ %2$@ -->
 
 #### These records match different entries in the bundled…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1082–1083 | key: people.detail.mergeConfirm.authorityWarning -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1117–1118 | key: people.detail.mergeConfirm.authorityWarning -->
 
 These records match different entries in the bundled name-authority data, so they may be distinct. Merge only if you’re sure.
 
