@@ -36,6 +36,7 @@ import WordCloudKit
 //   1.0 — S-2: initial implementation
 //   1.1 — 2026-11-24 (FRUS Explorer Light, S29b): moved into the kit's suites
 //   1.2 — #2218: the list's rows, where the definition of unpriced stands, and the note's wiring, Xcode's alone
+//   1.3 — 2026-12-28 (row L185): a phrase is read around as one; the suite on the sentence that said it wasn't is gone
 
 // MARK: - CollocationWindowTests
 
@@ -44,7 +45,15 @@ import WordCloudKit
 struct CollocationWindowTests {
 
     private func scan(_ body: String, _ stems: [String], window: Int = 2) -> CollocationWindow.DocumentScan {
-        CollocationWindow.scan(body: body, stems: stems, windowSize: window)
+        scan(body, matching: stems.map { .stem($0) }, window: window)
+    }
+
+    /// A scan for what a search looks for, as Collocates makes one, of a document with no heading in its text.
+    private func scan(_ body: String, matching anchors: [KeywordAnchor], window: Int,
+                      header: String = "") -> CollocationWindow.DocumentScan {
+        CollocationWindow.scan(body: body, of: SearchResult(documentId: "d1", volumeId: "vol1", header: header, snippet: "",
+                                                            bm25Score: 0),
+                               matcher: KeywordMatcher(anchors), windowSize: window)
     }
 
     /// The words a run contributes, for assertions that care about membership rather than spacing.
@@ -109,13 +118,36 @@ struct CollocationWindowTests {
     @Test("Matching is by Porter stem, so the words counted are the words the reader sees highlighted")
     func matchesByStem() {
         // `alli`, not `allianc`: the app's Swift PorterStemmer and SQLite's porter unicode61
-        // disagree on this word, and the anchor set comes from the Swift one because that is what
-        // the highlighter and the concordance use. Using SQLite's stem here finds nothing.
+        // disagree on this word.
         let hit = scan("their alliances were reaffirmed quickly", ["alli"], window: 1)
-        #expect(!hit.runs.isEmpty, "the Swift stem of ‘alliances’ is `alli`; `allianc` is SQLite's and matches nothing here")
+        #expect(!hit.runs.isEmpty)
         #expect(hit.anchorCount == 1)
-        let miss = scan("their alliances were reaffirmed quickly", ["allianc"], window: 1)
-        #expect(miss.anchorCount == 0)
+        #expect(scan("their alliances were reaffirmed quickly", ["allianc"], window: 1).anchorCount == 0)
+    }
+
+    /// Until row L185 each word of a phrase was a place to read around, wherever it stood.
+    @Test("Around a phrase the window is counted from its two ends, and its words apart from it are no centre")
+    func theWindowRoundAPhrase() {
+        let phrase: [KeywordAnchor] = [.sequence(["missil", "crisi"])]
+        let result = scan("one two three missile crisis four five six; a crisis, seven eight nine", matching: phrase, window: 2)
+        #expect(result.anchorCount == 1)
+        #expect(result.runs == ["two three", "four five"])
+        // A word of the phrase that stands apart in the window is text there, for the ranking to leave out.
+        let wide = scan("one missile crisis four; a crisis, seven", matching: phrase, window: 3)
+        #expect(wide.runs == ["one", "four; a crisis"])
+        #expect(wide.strayWords == ["crisis"])
+        #expect(scan("one crisis, one missile", matching: phrase, window: 3).anchorCount == 0)
+    }
+
+    @Test("A search of single words has no word apart from its matches, an opening's among them")
+    func noStrayWords() {
+        #expect(scan("negotiated, negotiators and negotiations", matching: [.prefix("negoti")], window: 5).strayWords == [])
+        #expect(scan("the treaty and the treaties", matching: [.stem("treati")], window: 5).strayWords == [])
+        // Where words must stand near one another, one that doesn't is apart.
+        let near = scan("military aid to Europe; x x x militarily x x", matching: [.near([.prefix("militar"), .stem("europ")], within: 2)],
+                        window: 4)
+        #expect(near.anchorCount == 2)
+        #expect(near.strayWords == ["militarily"])
     }
 
     @Test("A word whose stem merely looks similar is not a match")
@@ -283,91 +315,6 @@ struct CollocationAnalysisTests {
                 "without it the view cannot distinguish a word the corpus never used from one it never priced")
         #expect(r.generated == "2026-07-27")
     }
-
-    @Test("What the search asked of its words travels with the ranking, for its note")
-    func wordsSoughtTogetherTravels() throws {
-        func ranked(_ together: WordsSoughtTogether?) -> CollocationResult? {
-            result(CollocationAnalysis.rank(
-                counts: ["ratify": 90], windowTokenCount: 10_000, anchorLemmas: [], windowSize: 10,
-                documentsScanned: 40, documentsInScope: 40, documentsOffered: 40, anchorCount: 60, omittedAnchorCount: 0,
-                wordForm: .dictionary, reference: reference, wordsSoughtTogether: together))
-        }
-        for together in [WordsSoughtTogether.inPhrase, .nearOneAnother, nil] {
-            #expect(try #require(ranked(together)).wordsSoughtTogether == together)
-        }
-    }
-}
-
-// MARK: - WordsSoughtTogetherTests
-
-/// Which searches get the sentence that says their words are each counted wherever they stand (row L176, the owner's
-/// answer 836): one for a phrase of two words or more, or for two words or more near one another, and no other.
-///
-/// Until this row nothing said so. A search for "missile crisis" reads the words around 1,918 places in the series, and
-/// 1,144 of them are a *missile* or a *crisis* apart from the phrase.
-///
-/// Version history:
-///   1.0 — 2026-12-23 (row L176): initial implementation
-@Suite("Collocates says so when a search asked for its words together (row L176)")
-struct WordsSoughtTogetherTests {
-
-    /// What a search typed as `keywords` asks of its words.
-    private static func asked(_ keywords: String) -> WordsSoughtTogether? {
-        WordsSoughtTogether(askedBy: SearchParameters(keywords: keywords))
-    }
-
-    @Test("A phrase of two words or more asks for them in the phrase, however it's quoted", arguments: [
-        "\"missile crisis\"", "“missile crisis”", "cuba \"missile crisis\"", "\"cold war\" OR korea",
-        "\"missile crisis\" NEAR(cuba khrushchev, 10)",
-    ])
-    func phrases(keywords: String) {
-        #expect(Self.asked(keywords) == .inPhrase)
-    }
-
-    @Test("The phrase field asks as quotation marks do")
-    func phraseField() {
-        var parameters = SearchParameters(keywords: "cuba")
-        parameters.phrase = "missile crisis"
-        #expect(WordsSoughtTogether(askedBy: parameters) == .inPhrase)
-        parameters.phrase = "crisis"
-        #expect(WordsSoughtTogether(askedBy: parameters) == nil)
-    }
-
-    @Test("A proximity search of two words or more asks for them near one another", arguments: [
-        "NEAR(missile crisis, 10)", "NEAR/5(missile crisis)", "near(missile crisis)", "berlin NEAR(\"missile crisis\" cuba, 30)",
-    ])
-    func proximities(keywords: String) {
-        #expect(Self.asked(keywords) == .nearOneAnother)
-    }
-
-    @Test("Words that may stand anywhere, a quoted word, and an excluded phrase ask for nothing", arguments: [
-        "crisis", "missile crisis", "missile OR crisis", "\"crisis\"", "missil*", "NEAR(crisis, 10)",
-        "crisis NOT \"cold war\"", "crisis -\"cold war\"",
-    ])
-    func wordsAnywhere(keywords: String) {
-        #expect(Self.asked(keywords) == nil)
-    }
-
-    @Test("The note gives the sentence after what was measured, and before the documents left out")
-    func whereTheNoteSaysIt() {
-        func scope(shown: Int, total: Int? = nil) -> ResultSetScope {
-            ResultSetScope(loaded: 310, shown: shown, fetchLimit: 310 + (total == nil ? 1 : 0), totalMatchCount: total,
-                           documentsOnPage: 25, pageCount: 13, locale: Locale(identifier: "en_US"))
-        }
-        let measured = "Measured over every result this search loaded, which is every matching document: 1,918 occurrences of your terms, in 310 documents that had indexed text."
-        let phrase = "Each of your words counts wherever it stands in those documents, not only in the phrase."
-        let near = "Each of your words counts wherever it stands in those documents, not only near the others."
-        #expect(scope(shown: 310).collocationNote(occurrences: 1_918, documents: 310) == measured)
-        #expect(scope(shown: 310).collocationNote(occurrences: 1_918, documents: 310, wordsSoughtTogether: .inPhrase)
-                == "\(measured) \(phrase)")
-        #expect(scope(shown: 310).collocationNote(occurrences: 1_918, documents: 310, wordsSoughtTogether: .nearOneAnother)
-                == "\(measured) \(near)")
-        #expect(scope(shown: 308).collocationNote(occurrences: 1_918, documents: 310, wordsSoughtTogether: .inPhrase)
-                == "\(measured) \(phrase) 2 reviewed documents are excluded.")
-        #expect(scope(shown: 310, total: 9_000)
-                    .collocationNote(occurrences: 1_918, documents: 310, wordsSoughtTogether: .inPhrase)
-                    .hasSuffix("Those are the highest-scoring matches, not a sample of all of them. \(phrase)"))
-    }
 }
 
 // MARK: - CollocationVocabularyPairingTests
@@ -376,7 +323,7 @@ struct WordsSoughtTogetherTests {
 /// vocabulary and pricing them in another.
 ///
 /// Three tokenisations meet in collocation — SQLite `porter unicode61` chose the documents, the app's
-/// Swift `PorterStemmer` finds the match, and the neighbours must be **NLTagger lemmas** to be
+/// `PorterStemmer` finds the match, and the neighbours must be **NLTagger lemmas** to be
 /// priceable against the bundled reference. Landing the neighbours in stem space instead compiles,
 /// runs, and produces a confident ranking in which almost nothing is found in the reference — so
 /// every term scores as unique to the scope. `Keyness.vocabularyOverlap` exists to catch exactly
@@ -489,6 +436,66 @@ struct CollocationCaveatCopyTests {
     func boundedIsGrouped() {
         #expect(CollocationCaveatCopy.bounded(offered: 1_000, inScope: 7_500, locale: Self.enUS)
                 == "The scan stopped at 1,000 of your 7,500 results, so this ranking covers part of them, not all.")
+    }
+}
+#endif
+
+// MARK: - WhatHasNoLineTests
+
+#if !SWIFT_PACKAGE // the two views' sentences, and a row's numbers as the view gives them to VoiceOver
+
+/// What the concordance and Collocates say where they have nothing, now that they find every place a search does (row L185);
+/// and what VoiceOver reads of a Collocates row (#2372).
+///
+/// Until this row both gave the search's own form as the reason: a phrase, a wildcard, an exact word. None of those is one now.
+///
+/// Version history:
+///   1.0 — 2026-12-28 (row L185): initial implementation
+@Suite("What the concordance and Collocates say where they have nothing (row L185)")
+struct WhatHasNoLineTests {
+
+    @Test("A page with no line says that the words are the reader's own, or that there are none")
+    @MainActor
+    func theConcordancesEmptyPage() {
+        #expect(ConcordanceView.emptyDetail(searchHasWords: true)
+                == "Your words aren’t in the text of these documents. They’re only in your own notes or summaries, which the Concordance doesn’t read.")
+        #expect(ConcordanceView.emptyDetail(searchHasWords: false)
+                == "This search has filters and no words, so there’s nothing to line up. Add a word or a phrase to see each place it’s used.")
+    }
+
+    @Test("The line under a page with some lines counts the documents without one, and agrees at one")
+    @MainActor
+    func documentsWithoutALine() {
+        let us = Locale(identifier: "en_US")
+        #expect(ConcordanceView.withoutLines(2, locale: us)
+                == "On this page, 2 documents have no line, because your words are only in your own notes or summaries.")
+        #expect(ConcordanceView.withoutLines(1, locale: us)
+                == "On this page, 1 document has no line, because your words are only in your own note or summary.")
+    }
+
+    @Test("Collocates gives the same two reasons")
+    @MainActor
+    func noCollocates() {
+        #expect(CollocationView.detail(for: .noMatches)
+                == "Collocates couldn’t find your words in the text of these results. It doesn’t look in your notes or summaries.")
+        #expect(CollocationView.detail(for: .noMatches, searchHasWords: false)
+                == "This search has filters and no words, so there’s nothing to read around. Add a word or a phrase to see what’s used near it.")
+        // The other refusals are about the count, whatever the search held.
+        #expect(CollocationView.detail(for: .scanFailed, searchHasWords: false) == CollocationView.detail(for: .scanFailed))
+    }
+
+    /// `government` near a search's matches, from `CollocationAnalysisTests`: 15 times as often as in the series.
+    @Test("VoiceOver reads the score a row ends in under Evidence, before its counts, and the counts alone under Concentration")
+    @MainActor
+    func theScoreIsRead() {
+        let score = KeynessScore(term: "government", scopeCount: 3_000, referenceCount: 20_000, logLikelihood: 10_277.31,
+                                 logRatio: 3.907)
+        let counts = "15× more often here · 3,000 nearby · 20,000 series-wide"
+        #expect(CollocationView.spokenNumbers(score, order: .evidence, cutoffCount: 110) == "Score 10,277.3. \(counts)")
+        #expect(CollocationView.spokenNumbers(score, order: .effect, cutoffCount: 110) == counts)
+        let unpriced = KeynessScore(term: "komar", scopeCount: 6, referenceCount: 0, logLikelihood: 41.2, logRatio: 3)
+        #expect(CollocationView.spokenNumbers(unpriced, order: .evidence, cutoffCount: 110)
+                == "Score 41.2. 8.0× more often here · 6 nearby · fewer than 110 series-wide (unpriced)")
     }
 }
 #endif
@@ -645,14 +652,12 @@ struct CollocationNoteWiringTests {
     }
 
     /// Under *Concentration* a row ends in its multiple, so the sentence on the score would be false there.
-    @Test("The note says what the score measures while the list ranks by Evidence, and asks the ranking for its search")
+    @Test("The note says what the score measures while the list ranks by Evidence")
     func noteSaysWhatTheScoreIs() throws {
         let source = try Self.code()
         #expect(source.components(separatedBy: "CollocationCaveatCopy.score)").count == 2)
         let note = try Self.body(of: "private func scanNote(_ result: CollocationResult) -> String", in: source)
         #expect(note.contains(Self.squeezed("if order == .evidence { parts.append(CollocationCaveatCopy.score) }")))
-        #expect(note.contains("wordsSoughtTogether:result.wordsSoughtTogether"),
-                "the note no longer reads what the search asked from the ranking it describes")
         #expect(CollocationCaveatCopy.score
                 == "The score on the right, log-likelihood (G²), measures how strong the evidence is that a word is used more near your matches than across the series.")
     }

@@ -23,13 +23,22 @@ import FTS5Store
 // MARK: - KWICBuilderTests
 
 /// The concordance line builder: every occurrence, aligned, with windows that never split a word.
+///
+/// Version history:
+///   1.0 — R-3b: initial implementation
+///   1.1 — 2026-12-28 (row L185): the lines are of what the search found: a phrase whole, and the words that had none
 @Suite("KWIC builder")
 struct KWICBuilderTests {
 
     private func build(_ body: String, _ stems: [String], radius: Int = 20) -> KWICBuilder.DocumentScan {
-        KWICBuilder.build(body: body, stems: stems, radius: radius,
-                          volumeId: "frus1969-76v01", documentId: "d1",
-                          header: "1. Memo", dateISO: "1971-03-01")
+        build(body, matching: stems.map { .stem($0) }, radius: radius)
+    }
+
+    private func build(_ body: String, matching anchors: [KeywordAnchor], radius: Int = 20,
+                       header: String = "1. Memo") -> KWICBuilder.DocumentScan {
+        KWICBuilder.build(body: body, of: SearchResult(documentId: "d1", volumeId: "frus1969-76v01", header: header,
+                                                       dateISO: "1971-03-01", snippet: "", bm25Score: 0),
+                          matcher: KeywordMatcher(anchors), radius: radius)
     }
 
     @Test("Every occurrence produces a line, not just the first")
@@ -51,11 +60,69 @@ struct KWICBuilderTests {
         let scan = build("Their alliances were reaffirmed.", ["alli"])
         #expect(scan.lines.count == 1)
         // `alli`, not `allianc`: the app's Swift PorterStemmer and SQLite's `porter unicode61`
-        // disagree on this very word, and the concordance matches with the Swift one because that is
-        // what the highlighter uses. Using SQLite's stem here produced zero lines — the disagreement
-        // the builder's doc comment warns about, caught by its own test.
+        // disagree on this very word.
         #expect(scan.lines[0].match == "alliances",
                 "A concordance shows what the document says; substituting the stem would misquote it")
+        // A phrase's line has the marks and spaces that stand between its words in the document.
+        #expect(build("The Secretary, of State", matching: [.sequence(["secretari", "of", "state"])]).lines.map(\.match)
+                == ["Secretary, of State"])
+    }
+
+    /// Until row L185 a phrase had a line for each of its words, wherever they stood.
+    @Test("A phrase has one line, with the words on either side of the whole of it")
+    func aPhraseIsOneLine() throws {
+        let scan = build("In a crisis, the missile crisis was worst. A missile is a missile.",
+                         matching: [.sequence(["missil", "crisi"])], radius: 12)
+        let line = try #require(scan.lines.first)
+        #expect(scan.lines.count == 1)
+        #expect(line.match == "missile crisis" && line.offset == 17)
+        #expect(line.left == "crisis, the")
+        #expect(line.right == "was worst. A")
+    }
+
+    /// The issue's own case, and the others that had no line at all (row L185).
+    @Test("An exact word, an opening, a word with a hyphen and one with an accent each have their lines")
+    func everyKindHasLines() {
+        #expect(build("Containment contained containment.", matching: [.literal("containment")]).lines.map(\.match)
+                == ["Containment", "containment"])
+        #expect(build("Khrushchev and Khrushchevites", matching: [.prefix("khrushch")]).lines.map(\.match)
+                == ["Khrushchev", "Khrushchevites"])
+        #expect(build("to co-operate with détente", matching: [.sequence(["co", "oper"]), .stem("detent")]).lines.map(\.match)
+                == ["co-operate", "détente"])
+    }
+
+    @Test("A phrase that runs across the end of the document's heading has no line, as the search finds none there")
+    func thePhraseStopsAtTheHeading() {
+        let header = "The Secretary of State to Minister Long"
+        let body = "\(header) [Telegram] Your two long telegrams of the 3d received."
+        let phrase: [KeywordAnchor] = [.sequence(["long", "telegram"])]
+        #expect(build(body, matching: phrase, header: header).lines.map(\.match) == ["long telegrams"])
+        // The rule and not the text: with another heading it's there.
+        #expect(build(body, matching: phrase, header: "Item").lines.map(\.match) == ["Long [Telegram", "long telegrams"])
+    }
+
+    /// `frus1947v05` d570's shape: the index keeps a heading whole, and the text has its footnote where the number is printed.
+    @Test("A phrase that a footnote parts in the text has its line from the heading, where the search found it")
+    func aHeadingWithAFootnoteInIt() {
+        let header = "Mr. Mark F. Ethridge to the Secretary of State"
+        let body = "501.BC Greece/3–147: Telegram Mr. Mark F. Ethridge United States Representative on the Commission. to the Secretary of State secret Salonika. The Commission met."
+        let phrase: [KeywordAnchor] = [.sequence(["ethridg", "to", "the", "secretari"])]
+        let line = build(body, matching: phrase, radius: 30, header: header).lines
+        #expect(line.map(\.match) == ["Ethridge to the Secretary"] && line.map(\.left) == ["Mr. Mark F."] && line.map(\.right) == ["of State"])
+        // Where the text has the words, the heading adds no line of its own.
+        #expect(build(body, matching: [.stem("ethridg")], header: header).lines.count == 1)
+        // Words near one another in the heading, which the footnote sets far apart in the text.
+        #expect(build(body, matching: [.near([.stem("ethridg"), .stem("secretari")], within: 2)], header: header).lines.map(\.match)
+                == ["Ethridge", "Secretary"])
+    }
+
+    @Test("Each line's place is counted in characters, whatever letters come before it")
+    func offsetsAreInCharacters() {
+        let body = "“Détente”—naïve détente, de\u{301}tente"
+        let scan = build(body, ["detent"])
+        #expect(scan.lines.map(\.match) == ["Détente", "détente", "de\u{301}tente"])
+        #expect(scan.lines.map(\.offset) == [1, 16, 25])
+        for line in scan.lines { #expect(Array(body)[line.offset...].starts(with: line.match)) }
     }
 
     @Test("Context windows never begin or end mid-word")
