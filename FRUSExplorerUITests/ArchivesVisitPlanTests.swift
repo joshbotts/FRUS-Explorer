@@ -42,7 +42,7 @@ import XCTest
 /// Version history:
 ///   1.0 — 2026-12-23 (row L175): initial implementation; its first run on an iPhone gave it where a row can be pressed, and where a
 ///          button's words end
-///   1.1 — 2026-12-28 (row L182): a target's boxes
+///   1.1 — 2026-12-28 (row L182): a target's boxes; and each launch waits out the app's guide, as the download suites do
 @MainActor
 final class ArchivesVisitPlanTests: XCTestCase {
 
@@ -68,6 +68,8 @@ final class ArchivesVisitPlanTests: XCTestCase {
         app.launchEnvironment["FRUS_UI_TEST_SEED_VISIT"] = "1"
         app.launchArguments = UITestLaunch.arguments(startingOn: .research)
         app.launch()
+        // A fresh install's first index opens the app's guide over the screen, and it took this suite's first tap (row L182).
+        DownloadSeamWalk.settleAfterLaunch(in: app)
     }
 
     override func tearDown() async throws {
