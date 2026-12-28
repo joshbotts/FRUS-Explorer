@@ -181,8 +181,8 @@ struct SemanticAnalyticsView: View {
 /// whatever ``showsAbout`` holds: the model's warning on *Language*, which stays in view, and the title on the other two. A
 /// touch opens what the header says in a sheet, which scrolls and has *Done*. A Mac has no such text sizes.
 ///
-/// **And one line wherever, whole, it would take more than a third of the page** (row L189, #2380): on an iPhone SE at the
-/// standard size it left *Meaning*'s map 97 points, and on an iPhone held sideways next to none.
+/// **And one line wherever, whole, it would leave the map less than a third of the page** (row L189, #2380): on an iPhone SE
+/// at the standard size it left *Meaning*'s map 97 points, and on an iPhone held sideways none.
 ///
 /// Version history:
 ///   1.0 — 2026-12-03 (row L93): initial implementation, from `SemanticAnalyticsView`'s header
@@ -190,7 +190,7 @@ struct SemanticAnalyticsView: View {
 ///          index
 ///   1.2 — 2026-12-25 (R14, the owner's answer 901): at the largest text sizes each header is one line, which opens the rest in a
 ///          sheet
-///   1.3 — 2026-12-28 (row L189, #2380): and wherever it would take more than a third of the page
+///   1.3 — 2026-12-28 (row L189, #2380): and wherever it would leave the map less than a third of the page
 struct SeriesMapsHeader: View {
     /// The map shown.
     let kind: SeriesViewsModel.Kind
@@ -203,6 +203,8 @@ struct SeriesMapsHeader: View {
     @State private var showsWhole = false
     /// Each header's height, whole, by its map, once measured.
     @State private var wholeHeights: [SeriesViewsModel.Kind: CGFloat] = [:]
+    /// A line of the text of what stands under the map, which has to leave the map its share with this (`SeriesMapsRoom`).
+    @ScaledMetric(relativeTo: .caption) private var controlsTextLine: CGFloat = 16
 
     /// Whether *Language*'s header shows whole, or collapsed to its warning, at the other text sizes.
     ///
@@ -244,7 +246,7 @@ struct SeriesMapsHeader: View {
     private var isOneLine: Bool {
         #if os(iOS)
         SeriesMapsRoom.foldsIntroduction(at: textSize, onPhone: UIDevice.current.userInterfaceIdiom == .phone,
-                                         height: wholeHeights[kind] ?? 0, in: page)
+                                         height: wholeHeights[kind] ?? 0, in: page, line: controlsTextLine)
         #else
         false
         #endif
