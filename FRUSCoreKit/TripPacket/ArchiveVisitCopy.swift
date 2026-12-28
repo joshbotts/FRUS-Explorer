@@ -22,7 +22,8 @@ import SourceNoteKit
 /// Version history:
 ///   1.0 — 2026-12-23: row L175 (the owner's answers 816 to 818)
 ///   1.1 — 2026-12-28: row L182 (the owner's answer 930) — a target's boxes, which the packet prints in the same words, and what
-///          is said of a stored target whose documents are now in several
+///          is said of a stored target whose documents are now in several; and, of a target that FRUS cites at the Washington
+///          National Records Center, that it does
 public enum ArchiveVisitCopy {
 
     // MARK: - How much of a plan is on this device
@@ -86,6 +87,25 @@ public enum ArchiveVisitCopy {
         return String(format: String(localized: "archiveVisit.boxes.none %@", defaultValue: "No box printed: %@"),
                       CountCopy.documents(target.documentsWithoutBox))
     }
+
+    // MARK: - Records that FRUS cites in Suitland (row L182)
+
+    /// What is said of a target whose documents' notes put them at the Washington National Records Center, in the plan and in the
+    /// packet; `nil` where none does. A visit lists such records under College Park, where the National Archives' staff can say
+    /// what became of them: a records center passes its boxes on. So the line says where FRUS found them, and asks nothing else.
+    public static func recordsCenter(_ target: TripPacketModel.Target) -> String? {
+        let there = target.documentsAtRecordsCenter, all = target.drawnFrom.count
+        guard there > 0 else { return nil }
+        guard there < all else {
+            return String(localized: "archiveVisit.recordsCenter.all",
+                          defaultValue: "FRUS cites these records at the Washington National Records Center in Suitland, Maryland. Ask staff where they are now.")
+        }
+        return String(format: String(localized: "archiveVisit.recordsCenter.some %@ %@",
+                                     defaultValue: "FRUS cites %1$@ of these %2$@ documents at the Washington National Records Center in Suitland, Maryland. Ask staff where they are now."),
+                      there.formatted(), all.formatted())
+    }
+
+    // MARK: - Lists
 
     /// `items` as a sentence lists them: "10", "10 and 24", "10, 24, and 25".
     private static func list(_ items: [String]) -> String {

@@ -80,6 +80,16 @@ private let centralFiles = [
     Note("frus1969-76ve03", "d145", rg: "59", series: "Central Files 1970–73", era: "subject_numeric", "Source: National Archives, RG 59, Central Files 1970–73, SOC 11–5. Limited Official Use."),
 ]
 
+/// *JCS Files*, in `frus1964-68v23`: FRUS cites three of the six in Suitland, at the Washington National Records Center.
+private let jointChiefs = [
+    Note("frus1964-68v23", "d182", rg: "218", series: "JCS Files", "Source: Washington National Records Center, RG 218, JCS Files, 9111 (25 June 64). Secret."),
+    Note("frus1964-68v23", "d245", rg: "218", series: "JCS Files", "Source: Washington National Records Center, RG 218, JCS Files, 9111 (25 August 64). Top Secret."),
+    Note("frus1964-68v23", "d306", rg: "218", series: "JCS Files", "Source: Washington National Records Center, RG 218, JCS Files, 9111 (64). Top Secret."),
+    Note("frus1964-68v23", "d376", rg: "218", series: "JCS Files", "Source: National Archives, RG 218, JCS Files, 9111 (22 Dec. 64). Secret."),
+    Note("frus1964-68v23", "d389", rg: "218", series: "JCS Files", "Source: National Archives, RG 218, JCS Files, 9111 (25 October 1964). Top Secret."),
+    Note("frus1964-68v23", "d408", rg: "218", series: "JCS Files", "Source: National Archives, RG 218, JCS Files, 9111 (18 Feb. 65). Secret."),
+]
+
 /// Three notes whose series the index leaves out, so that each shared 1.1.1's "National Archives" target: a name of more than 60
 /// characters, and two that name nothing but a record group.
 private let bergsten = Note("frus1977-80v03", "d107", rg: "56", series: nil, "Source: National Archives, RG 56, Records of Assistant Secretary of the Treasury for International Affairs C. Fred Bergsten, 1977–1979, Box 2, International Monetary. No classification marking. Drafted on February 14.")
@@ -323,6 +333,34 @@ struct ArchiveVisitSeriesTests {
         #expect(line("788.00/3–151", box: "2045") == "FRUS, Document 1 — file 788.00/3–151, Box 2045.")
         #expect(line(nil, box: "29") == "FRUS, Document 1 — Box 29.")
         #expect(line(nil) == "FRUS, Document 1.")
+    }
+
+    // MARK: Records that FRUS cites in Suitland
+
+    /// The index stores them as the National Archives', so a visit sent its reader to College Park and said nothing. The packet had a
+    /// sentence for it that no target could reach.
+    @Test("A target FRUS cites at the Washington National Records Center says so, and says of how many documents where it's of some")
+    func theRecordsCenter() async throws {
+        let visit = await model(boxSeventy + jointChiefs + Tehran.all), jcs = "coll|National Archives|JCS Files"
+        let targets = Dictionary(uniqueKeysWithValues: visit.targets.map { ($0.key, $0) })
+        #expect(targets.mapValues(\.documentsAtRecordsCenter) == [accessionKeys[0]: 1, accessionKeys[1]: 1, jcs: 3, Tehran.key: 0])
+        #expect(visit.targets.allSatisfy { $0.facility.chapterHeading == ResearchFacilityResolver.collegePark }, "each stays in College Park's list")
+        let exporter = TripPacketExporter(model: visit, projectName: "P")
+        func lines(_ key: String) throws -> [String] { try exporter.targetRows(#require(targets[key])).filter { $0.contains("Records Center") } }
+        #expect(try lines(accessionKeys[0]) == ["FRUS cites these records at the Washington National Records Center in Suitland, Maryland. Ask staff where they are now."])
+        #expect(try lines(jcs) == ["FRUS cites 3 of these 6 documents at the Washington National Records Center in Suitland, Maryland. Ask staff where they are now."])
+        #expect(try lines(Tehran.key).isEmpty)
+    }
+
+    @Test("The email marks each such file it lists, and asks once where they are now")
+    func theEmailAsksWhereTheyAre() async {
+        func email(_ notes: [Note]) async -> String { TripPacketExporter(model: await model(notes), projectName: "P").inquiryDrafts }
+        let some = await email(boxSeventy + Tehran.all)
+        #expect(some.components(separatedBy: "\n    Cited at the Washington National Records Center\n").count == 3, "\(some)")
+        #expect(some.contains("\n\nQuestions:\n  - FRUS cites some of the records above at the Washington National Records Center. Where are they now?"), "\(some)")
+        #expect(await email(boxSeventy).contains("  - FRUS cites the records above at the Washington National Records Center. Where are they now?"))
+        let none = await email(Tehran.all)
+        #expect(!none.contains("Records Center") && !none.contains("Questions:"), "\(none)")
     }
 
     // MARK: Choices saved in 1.1.1

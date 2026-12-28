@@ -1941,7 +1941,7 @@ struct ExportProofTests {
             model: visit.model, projectName: "Iran, 1951–1954", overlay: visit.overlay, generatedOn: ExportProof.exportDate,
             seededDocumentCount: documents, resolvedDocumentCount: documents, timeZone: ExportProof.timeZone)
         document.situation("3. The National Archives by series", [
-            "A plan of \(documents) documents, each with its volume's own source note: seven of *Tehran Embassy Files*, one of which cites a lot; two of *GTI Files*, one of whose notes prints no box; two of the Defense Department's, whose notes print an accession number and no series; three of a central file, one of whose notes prints a box; and two whose notes name only a record group. The plan keeps a tier and a note that were set on Tehran Embassy Files' box 29, and a tier that was set on \"Box 70,\" when each box was a target of its own. It was built without the app's catalog files, so no target has a records line.",
+            "A plan of \(documents) documents, each with its volume's own source note: seven of *Tehran Embassy Files*, one of which cites a lot; two of *GTI Files*, one of whose notes prints no box; two of the Defense Department's, whose notes print an accession number and no series, and place it at the Washington National Records Center; three of a central file, one of whose notes prints a box; and two whose notes name only a record group. The plan keeps a tier and a note that were set on Tehran Embassy Files' box 29, and a tier that was set on \"Box 70,\" when each box was a target of its own. It was built without the app's catalog files, so no target has a records line.",
         ])
         document.export("The packet")
         document.blocks(bySeries.export())

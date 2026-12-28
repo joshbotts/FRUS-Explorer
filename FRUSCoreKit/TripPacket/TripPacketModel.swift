@@ -200,6 +200,8 @@ public struct TripPacketTopicSentence: Equatable, Sendable {
 ///          its boxes (``BoxLine``, `Target.boxes`, `Target.Lot.boxes`), each document its own (`Group.DocumentRef.box`), with
 ///          the keys its documents had while each box was a target (`Target.formerKeys`); and an access line says whether it
 ///          asks anything of the reader (`TargetRestriction.needsAsking`)
+///   2.12 — 2026-12-28 (row L182): a target counts the documents that their notes put at the Washington National Records Center
+///          (`Target.documentsAtRecordsCenter`), which is not where the app sends a reader for them
 public struct TripPacketModel: Equatable, Sendable {
 
     /// One archival group the reading list touches.
@@ -538,6 +540,10 @@ public struct TripPacketModel: Equatable, Sendable {
         /// or an exclusion stored on one of them answers for this target (`ArchiveVisitTargetKeys.textKeys(of:)`). None for a
         /// target of any other repository.
         public let formerKeys: Set<String>
+        /// How many of the documents published from it have a note that puts them at the Washington National Records Center, in
+        /// Suitland, Maryland (`ArchivalPlace.isAtRecordsCenter`). The index gives such a note the National Archives as its
+        /// repository, so the target stands under College Park, and says this of itself (`ArchiveVisitCopy.recordsCenter(_:)`).
+        public let documentsAtRecordsCenter: Int
 
         /// Whether any of its documents' boxes are listed.
         public var listsBoxes: Bool { !boxes.isEmpty || lots.contains { !$0.boxes.isEmpty } }
@@ -687,6 +693,7 @@ public struct TripPacketModel: Equatable, Sendable {
     ///   - boxes: per group key, the boxes the builder read of its documents' notes (row L182), those of a lot stated apart
     ///     being the part's in `citedLots`.
     ///   - formerKeys: per group key, the keys its documents' targets had (``Target/formerKeys``).
+    ///   - atRecordsCenter: per group key, how many of its documents their notes put at the Washington National Records Center.
     public static func build(
         groups: [(key: String, label: String, category: SourceProvenanceCategory?,
                   repository: String?, lotAsPrinted: String?,
@@ -710,7 +717,8 @@ public struct TripPacketModel: Equatable, Sendable {
         citedLots: [String: CitedLots] = [:],
         stillAtState: Set<String> = [],
         boxes: [String: GroupBoxes] = [:],
-        formerKeys: [String: Set<String>] = [:]
+        formerKeys: [String: Set<String>] = [:],
+        atRecordsCenter: [String: Int] = [:]
     ) -> TripPacketModel {
         let built = groups.map { group in
             Group(id: group.key,
@@ -808,7 +816,8 @@ public struct TripPacketModel: Equatable, Sendable {
                 },
                 boxes: boxes[group.id]?.lines ?? [],
                 documentsWithoutBox: boxes[group.id]?.documentsWithout ?? 0,
-                formerKeys: formerKeys[group.id] ?? []))
+                formerKeys: formerKeys[group.id] ?? [],
+                documentsAtRecordsCenter: atRecordsCenter[group.id] ?? 0))
         }
         for reference in references {
             if let index = targetIndexByKey[reference.key] {
@@ -824,7 +833,8 @@ public struct TripPacketModel: Equatable, Sendable {
                     lots: existing.lots,
                     boxes: existing.boxes,
                     documentsWithoutBox: existing.documentsWithoutBox,
-                    formerKeys: existing.formerKeys)
+                    formerKeys: existing.formerKeys,
+                    documentsAtRecordsCenter: existing.documentsAtRecordsCenter)
                 continue
             }
             // A pointed-at-only target: FRUS cites it and never printed from it — the
@@ -856,7 +866,7 @@ public struct TripPacketModel: Equatable, Sendable {
                     resolution: resolution,
                     lotAsPrinted: reference.form == .lotFile ? reference.lotAsPrinted : nil,
                     facts: facts, claimants: claimants),
-                lots: [], boxes: [], documentsWithoutBox: 0, formerKeys: []))
+                lots: [], boxes: [], documentsWithoutBox: 0, formerKeys: [], documentsAtRecordsCenter: 0))
         }
         // Facility order first (the artifact groups by repository), label second — stable
         // and deterministic. The user's priority tiers are a render-time overlay applied by

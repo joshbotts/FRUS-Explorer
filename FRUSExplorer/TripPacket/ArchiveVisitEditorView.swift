@@ -102,6 +102,7 @@ import SwiftData
 ///         boxes, and each of its lots its own; an access line has the warning color only where it asks something of the
 ///         reader, and an unrestricted series' has the other lines'; and a stored target whose documents are now in several
 ///         targets says which
+///   1.21 — 2026-12-28 (row L182): a target that FRUS cites at the Washington National Records Center says so
 struct ArchiveVisitEditorView: View {
 
     let plan: ArchiveVisitPlan
@@ -1058,6 +1059,11 @@ struct ArchiveVisitEditorView: View {
                     .foregroundStyle(.secondary)
                 boxLines(target.boxes)
                 if target.lots.isEmpty { withoutBoxLine(target) }
+                // It asks something of the reader, as a restricted series' line does.
+                if let line = ArchiveVisitCopy.recordsCenter(target) {
+                    Text(line).font(.caption2).foregroundStyle(StatusLineStyle(isWarning: true))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if target.drawnFrom.contains(where: { hasSubstitute($0, derived: derived) }) {
                     let line = String(localized: "archiveVisit.target.substitute",
                                       defaultValue: "⇄ Some of these records are digitized or on microfilm. NARA requires you to read those copies instead of the originals.")

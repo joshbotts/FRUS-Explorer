@@ -149,6 +149,11 @@ public enum ResearchFacilityResolver {
     ]
 
     /// Repository strings naming a records centre whose holdings may since have moved (D3).
+    ///
+    /// **The app's index stores neither.** It gives a note of the Washington National Records Center's the National Archives as
+    /// its repository, so such a target stands under College Park and says where FRUS cites it
+    /// (`TripPacketModel.Target.documentsAtRecordsCenter`, row L182). Until then nothing said it, though the packet's "Confirm
+    /// before you travel" has a sentence for it. This answers a host whose own records name the center.
     private static let recordsCentreStrings: Set<String> = [
         "washington national records center",
         "wnrc",

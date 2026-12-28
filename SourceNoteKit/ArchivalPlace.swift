@@ -151,13 +151,18 @@ public struct ArchivalPlace: Equatable, Sendable {
     /// What the note prints between the unit and the box: "1950–1952, classified general records". Empty where it prints
     /// nothing, or no box.
     public let wordsBeforeBox: String
+    /// Whether the note puts its document at the Washington National Records Center, in Suitland, Maryland, which keeps agencies'
+    /// boxes until they pass to the National Archives: its citation opens with the center's name. 1,683 notes do. Another 21 say
+    /// further on that a copy is there, which is no place of their document's own.
+    public let isAtRecordsCenter: Bool
 
     /// The memberwise initialiser, spelt out because a synthesized one is never `public`.
-    public init(unit: Unit, recordGroup: String, box: String?, wordsBeforeBox: String) {
+    public init(unit: Unit, recordGroup: String, box: String?, wordsBeforeBox: String, isAtRecordsCenter: Bool = false) {
         self.unit = unit
         self.recordGroup = recordGroup
         self.box = box
         self.wordsBeforeBox = wordsBeforeBox
+        self.isAtRecordsCenter = isAtRecordsCenter
     }
 
     /// What two notes of one entry share: a series' name and its record group, by ``compared(_:)``; an accession's number;
@@ -315,7 +320,8 @@ extension SourceNoteParser {
            let range = Range(printed.range, in: text), end <= range.lowerBound {
             words = ArchivalPlace.withoutMarks(String(text[end..<range.lowerBound]))
         }
-        return ArchivalPlace(unit: unit, recordGroup: recordGroup, box: box, wordsBeforeBox: words)
+        return ArchivalPlace(unit: unit, recordGroup: recordGroup, box: box, wordsBeforeBox: words,
+                             isAtRecordsCenter: recordsCenter.matches(text))
     }
 
     /// Where the record group ends in `text`, past a repeat of it ("RG 306, RG 306, DIRCTR Sub Files", `frus1917-72PubDipv06`),
@@ -364,6 +370,9 @@ extension SourceNoteParser {
     static func namesPost(_ words: String) -> Bool { post.matches(words) }
 
     private static let post = Pattern(#"\b(?:Embassy|Consulate|Legation)\b"#)
+    /// "Washington National Records Center" at the head of a citation, with the forms it is misprinted in: "Record Center",
+    /// "Federal Records Center".
+    private static let recordsCenter = Pattern(#"^(?i:(?:Washington\s+)?(?:National|Federal)\s+Records?\s+Center\b|WNRC\b)"#)
     private static let groupAlone = Pattern(#"^(?:RG|Record Group)\s*\d+$"#)
     private static let marksBefore = Pattern(#"^[\s,.:;)\]]+"#)
     private static let lotBefore = Pattern(#"^(?i:Lots?)(?:\s+(?i:Files?))?(?:\s+Nos?\.?)?\s*\d[\w –—-]*?[:,]\s*"#)

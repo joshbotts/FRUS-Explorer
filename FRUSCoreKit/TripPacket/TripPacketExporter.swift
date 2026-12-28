@@ -191,6 +191,9 @@ enum TripPacketEnglish {
 ///          boxes are printed under it, in the plan's words (`ArchiveVisitCopy.boxes(_:)`), in the email's list too, with each
 ///          document's own on its line; a central-file target some of whose notes print a box says so of the others; and the
 ///          stored targets whose documents are now in several are counted apart
+///   2.17 — 2026-12-28 (row L182): a target that FRUS cites at the Washington National Records Center says so, in the plan's words
+///          (`ArchiveVisitCopy.recordsCenter(_:)`), and the email asks where those records are now. The sentence for it stood under
+///          "Confirm before you travel", and no target the app's index gives could reach it
 public struct TripPacketExporter {
 
     /// The packet to render.
@@ -427,6 +430,7 @@ public struct TripPacketExporter {
         out.append(contentsOf: Self.lotLines(target))
         let isCentralFile = Self.isCentralFileTarget(target) && !target.isStillAtState
         if !isCentralFile, let line = ArchiveVisitCopy.withoutBox(target) { out.append(line) }
+        if let line = ArchiveVisitCopy.recordsCenter(target) { out.append(line) }
         // Not for what the Department of State still holds, which no pull slip asks for, nor where every note prints a box.
         if isCentralFile, !target.listsBoxes || target.documentsWithoutBox > 0 {
             // §3a's one crib fold: NARA's guidance asks that central-file citations carry
@@ -600,6 +604,7 @@ public struct TripPacketExporter {
                     if let url = lot.resolution?.catalogURL { out.append("    \(url)") }
                     for line in lot.boxes { out.append("      \(ArchiveVisitCopy.boxes(line))") }
                 }
+                if target.documentsAtRecordsCenter > 0 { out.append("    Cited at the \(Self.recordsCenterName)") }
             }
             if targets.count > Self.recordsOfInterestLimit {
                 let n = targets.count - Self.recordsOfInterestLimit
@@ -681,9 +686,15 @@ public struct TripPacketExporter {
                 }
                 return asked
             }
-            if !divided.isEmpty {
+            // Where a records center's boxes are now is staff's to say, so it is asked once, of the files listed above (row L182).
+            let listed = targets.prefix(Self.recordsOfInterestLimit), atCenter = listed.filter { $0.documentsAtRecordsCenter > 0 }
+            if !divided.isEmpty || !atCenter.isEmpty {
                 out.append("")
                 out.append("Questions:")
+                if !atCenter.isEmpty {
+                    out.append("  - FRUS cites " + (atCenter.count == listed.count ? "" : "some of ")
+                               + "the records above at the \(Self.recordsCenterName). Where are they now?")
+                }
                 for (claimed, restriction) in divided {
                     var question = "  - NARA's catalog lists "
                         + TripPacketEnglish.number(restriction.claimantCount) + " series that claim \(claimed)"
@@ -700,6 +711,9 @@ public struct TripPacketExporter {
         while out.last == "" { out.removeLast() }
         return out.joined(separator: "\n")
     }
+
+    /// The Washington National Records Center's name, as the email gives it to the National Archives' staff.
+    static let recordsCenterName = "Washington National Records Center"
 
     // MARK: - Still at the Department of State
 

@@ -179,6 +179,24 @@ struct ArchivalPlaceTests {
         #expect(place.wordsBeforeBox.isEmpty)
     }
 
+    // MARK: In Suitland
+
+    /// The index gives every one of these notes the National Archives as its repository.
+    @Test("A note puts its document at the records center where its own citation opens with the center's name", arguments: [
+        ("Source: Washington National Records Center, OSD Files: FRC 330–76–0197, Box 70, Middle East. Secret.", true),                 // frus1969-76v24 d30
+        ("Source: Washington Federal Records Center, RG 330, McNamara Files: FRC 71-A-3470, Back Up Documents and Notes, 9/25/63-Trip to SVN. Secret.", true), // frus1961-63v04 d146
+        ("Source: Washington National Record Center, RG 330, McNamara Files: FRC 71-A-3470, Back-up Documents and Notes, 9/25/63—Trip to SVN. Secret.", true), // d150
+        // An abstract prints its citation last (frus1961-63v07-09mSupp d251).
+        ("Recommendations on implementation of Army reorganization proposal. Secret. 4 pp. Washington National Records Center, Record Group 330, OSD Files: FRC 71 A 3470.", true),
+        ("Source: National Archives, RG 84, Tehran Embassy Files, 1950–1952, classified general records,Box 29. Confidential.", false),  // frus1951-54Iran d42
+        // A copy that is there, and another record that is (frus1964-68v31 d86, frus1969-76v27 d29).
+        ("Source: National Archives and Records Administration, RG 59, Central Files 1964–66, PER 2–1. Secret. Also in Washington National Records Center, RG 84: FRC 71 A 2420, Guatemala Embassy Files, 1966, POL Guatemala, Jan–June 1966.", false),
+        ("Source: National Archives, RG 59, Central Files 1970–1973, POL 7 IRAN. Secret; Sensitive. Drafted by Brett and approved by Hill. The meeting was held in Secretary Schlesinger’s office in the Pentagon. Hill provided the Secretary with a briefing memorandum prior to the meeting on July 26. (Washington National Records Center, OSD Files: FRC 330–78–0002, Box 6, Iran 091.112, 1973) The memorandum of conversation was sent to the Department of State on August 8 by Major General John A. Wickham, Jr. of the Office of the Secretary of Defense under a covering memorandum.", false),
+    ])
+    func isAtTheRecordsCenter(note: String, isThere: Bool) throws {
+        #expect(try Self.place(note).isAtRecordsCenter == isThere)
+    }
+
     // MARK: Comparing names
 
     @Test("Two spellings of one series are one", arguments: [

@@ -122,6 +122,8 @@ import SourceNoteKit
 ///          goes by its number, where notes with no series stored shared one target, or one for each box number ("Box 70")
 ///          (`SourceNoteParser.place(of:parsed:)`, `ArchiveVisitTargetKeys.entryKeys(_:)`). A target keeps the keys its
 ///          documents had (`TripPacketModel.Target.formerKeys`), so a stored tier or note follows them
+///   1.23 — 2026-12-28 (row L182): a target knows how many of its documents their notes put at the Washington National Records
+///          Center, in Suitland, though the index stores every one of them as the National Archives'
 @MainActor
 public enum TripPacketBuilder {
 
@@ -468,7 +470,8 @@ public enum TripPacketBuilder {
             citedLots: citedLots,
             stillAtState: stillAtState,
             boxes: boxes,
-            formerKeys: places.mapValues { rows in Set(rows.map { Self.storedKey(of: $0.record) }) })
+            formerKeys: places.mapValues { rows in Set(rows.map { Self.storedKey(of: $0.record) }) },
+            atRecordsCenter: places.mapValues { rows in rows.filter { $0.place.isAtRecordsCenter }.count })
     }
 
     // MARK: - The National Archives by series (row L182)
