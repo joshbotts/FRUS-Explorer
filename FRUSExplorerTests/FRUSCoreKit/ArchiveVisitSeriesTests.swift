@@ -519,14 +519,21 @@ struct ArchiveVisitSeriesTests {
     /// sentence for it that no target could reach.
     @Test("A target FRUS cites at the Washington National Records Center says so, and says of how many documents where it's of some")
     func theRecordsCenter() async throws {
-        let visit = await model(boxSeventy + jointChiefs + Tehran.all), jcs = "coll|National Archives|JCS Files"
+        // An agency's own files, which the index gives no archive, and a lot, which it gives the Department of State.
+        let latinAmerica = [
+            Note("frus1961-63v10-12mSupp", "d24", stateLot: "61 D 298", series: nil, "Chilean attitude toward Cuban problem; aid to Chile Christian Democratic Party. Confidential. 2 pp. DOS, Task Force on Latin America Files: Lot 61 D 298, Chile."),
+            Note("frus1961-63v10-12mSupp", "d180", stateLot: "61 D 298", series: "Box 9", "Mexican oil import problem. Secret. 3 pp. WNRC, RG 59, TFLA Subject and Chron Files: Lot 61 D 298, Box 9."),
+        ], lot = "lot|61D298", files = "coll||OSD Files"
+        let visit = await model(boxSeventy + jointChiefs + Tehran.all + defense + latinAmerica), jcs = "coll|National Archives|JCS Files"
         let targets = Dictionary(uniqueKeysWithValues: visit.targets.map { ($0.key, $0) })
-        #expect(targets.mapValues(\.documentsAtRecordsCenter) == [accessionKeys[0]: 1, accessionKeys[1]: 1, jcs: 3, Tehran.key: 0])
+        #expect(targets.mapValues(\.documentsAtRecordsCenter) == [accessionKeys[0]: 1, accessionKeys[1]: 1, jcs: 3, Tehran.key: 0, files: 4, lot: 1])
         #expect(visit.targets.allSatisfy { $0.facility.chapterHeading == ResearchFacilityResolver.collegePark }, "each stays in College Park's list")
         let exporter = TripPacketExporter(model: visit, projectName: "P")
         func lines(_ key: String) throws -> [String] { try exporter.targetRows(#require(targets[key])).filter { $0.contains("Records Center") } }
         #expect(try lines(accessionKeys[0]) == ["FRUS cites these records at the Washington National Records Center in Suitland, Maryland. Ask staff where they are now."])
         #expect(try lines(jcs) == ["FRUS cites 3 of these 6 documents at the Washington National Records Center in Suitland, Maryland. Ask staff where they are now."])
+        #expect(try lines(files) == lines(accessionKeys[0]))
+        #expect(try lines(lot) == ["FRUS cites 1 of these 2 documents at the Washington National Records Center in Suitland, Maryland. Ask staff where they are now."])
         #expect(try lines(Tehran.key).isEmpty)
     }
 

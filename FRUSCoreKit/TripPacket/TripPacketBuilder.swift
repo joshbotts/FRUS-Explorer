@@ -123,7 +123,7 @@ import SourceNoteKit
 ///          (`SourceNoteParser.place(of:parsed:)`, `ArchiveVisitTargetKeys.entryKeys(_:)`). A target keeps the keys its
 ///          documents had (`TripPacketModel.Target.formerKeys`), so a stored tier or note follows them
 ///   1.23 — 2026-12-28 (row L182): a target knows how many of its documents their notes put at the Washington National Records
-///          Center, in Suitland, though the index stores every one of them as the National Archives'
+///          Center, in Suitland, whichever archive the index gives them (`SourceNoteParser.isAtRecordsCenter(_:)`)
 ///   1.24 — 2026-12-28 (row L182, the owner's answer 949): a library's collection lists its boxes too, each under the words its
 ///          notes print before it (`SourceNoteParser.boxes(of:parsed:)`). No key and no label moves
 ///   1.25 — 2026-12-28 (row L182): so do a lot cited through the Department of State and an agency's own files, by the same rule. They
@@ -278,7 +278,7 @@ public enum TripPacketBuilder {
             row.place.map { (key: row.keyed.key, identity: $0.identity, recordGroup: $0.recordGroup) }
         })
         var places: [String: [(place: ArchivalPlace, record: CollectionGeneratedBlocks.SourceRecord)]] = [:]
-        var printedBoxes: [String: [NoteBoxes]] = [:]
+        var printedBoxes: [String: [NoteBoxes]] = [:], atRecordsCenter: [String: Int] = [:]
 
         // The pointed-at channel's rows (below), in the packet's channel, and the key each carries: with the
         // drawn-from rows', what picks the one key a class printed two ways is listed under.
@@ -297,6 +297,7 @@ public enum TripPacketBuilder {
             let key = row.place.flatMap { entryKeys[$0.identity] } ?? sharedClassKeys[row.keyed.key] ?? row.keyed.key
             if let place = row.place { places[key, default: []].append((place, row.record)) }
             if let printed = row.boxes { printedBoxes[key, default: []].append(NoteBoxes(printed)) }
+            if SourceNoteParser.isAtRecordsCenter(row.record.rawText) { atRecordsCenter[key, default: 0] += 1 }
             if grouped[key] == nil {
                 grouped[key] = (row.record, Self.label(of: key, keyed: row.keyed.key, label: row.keyed.label),
                                 row.keyed.lotAsPrinted, [], [])
@@ -482,7 +483,7 @@ public enum TripPacketBuilder {
             stillAtState: stillAtState,
             boxes: boxes,
             formerKeys: places.mapValues { rows in Set(rows.map { Self.storedKey(of: $0.record) }) },
-            atRecordsCenter: places.mapValues { rows in rows.filter { $0.place.isAtRecordsCenter }.count })
+            atRecordsCenter: atRecordsCenter)
     }
 
     // MARK: - The National Archives by series (row L182)

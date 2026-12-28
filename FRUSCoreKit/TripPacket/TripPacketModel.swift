@@ -546,8 +546,9 @@ public struct TripPacketModel: Equatable, Sendable {
         /// target of any other repository.
         public let formerKeys: Set<String>
         /// How many of the documents published from it have a note that puts them at the Washington National Records Center, in
-        /// Suitland, Maryland (`ArchivalPlace.isAtRecordsCenter`). The index gives such a note the National Archives as its
-        /// repository, so the target stands under College Park, and says this of itself (`ArchiveVisitCopy.recordsCenter(_:)`).
+        /// Suitland, Maryland (`SourceNoteParser.isAtRecordsCenter(_:)`). The index gives most such notes the National Archives as
+        /// their repository, and the target stands under College Park whichever it gives, unless nothing in the note was read. So it
+        /// says this of itself (`ArchiveVisitCopy.recordsCenter(_:)`).
         public let documentsAtRecordsCenter: Int
 
         /// Whether any of its documents' boxes are listed.

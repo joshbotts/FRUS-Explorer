@@ -156,20 +156,14 @@ public struct ArchivalPlace: Equatable, Sendable {
     /// What the note prints before an accession's number, past the archive and the record group: "Department of the Treasury,
     /// Office of the Assistant Secretary for International Affairs". Empty where it prints nothing there, and for any other unit.
     public let wordsBeforeNumber: String
-    /// Whether the note puts its document at the Washington National Records Center, in Suitland, Maryland, which keeps agencies'
-    /// boxes until they pass to the National Archives: its citation opens with the center's name. 1,683 notes do. Another 21 say
-    /// further on that a copy is there, which is no place of their document's own.
-    public let isAtRecordsCenter: Bool
 
     /// The memberwise initialiser, spelt out because a synthesized one is never `public`.
-    public init(unit: Unit, recordGroup: String, box: String?, wordsBeforeBox: String, wordsBeforeNumber: String = "",
-                isAtRecordsCenter: Bool = false) {
+    public init(unit: Unit, recordGroup: String, box: String?, wordsBeforeBox: String, wordsBeforeNumber: String = "") {
         self.unit = unit
         self.recordGroup = recordGroup
         self.box = box
         self.wordsBeforeBox = wordsBeforeBox
         self.wordsBeforeNumber = wordsBeforeNumber
-        self.isAtRecordsCenter = isAtRecordsCenter
     }
 
     /// What two notes of one entry share: a series' name and its record group, by ``compared(_:)``; an accession's number;
@@ -336,8 +330,15 @@ extension SourceNoteParser {
            let range = Range(printed.range, in: text), end <= range.lowerBound {
             words = ArchivalPlace.withoutMarks(String(text[end..<range.lowerBound]))
         }
-        return ArchivalPlace(unit: unit, recordGroup: recordGroup, box: box, wordsBeforeBox: words, wordsBeforeNumber: office,
-                             isAtRecordsCenter: recordsCenter.matches(text))
+        return ArchivalPlace(unit: unit, recordGroup: recordGroup, box: box, wordsBeforeBox: words, wordsBeforeNumber: office)
+    }
+
+    /// Whether `sourceNote` puts its document at the Washington National Records Center, in Suitland, Maryland, which keeps agencies'
+    /// boxes until they pass to the National Archives: its own citation opens with the center's name. Most such notes are the
+    /// National Archives' in the index, 1,683 of them; 19 cite a lot, and 122 have no archive there. A note that says further on
+    /// that a copy is at the center doesn't put its document there.
+    public static func isAtRecordsCenter(_ sourceNote: String) -> Bool {
+        recordsCenter.matches(archiveClaim(of: citationText(of: sourceNote)).text)
     }
 
     /// Where the record group ends in `text`, past a repeat of it ("RG 306, RG 306, DIRCTR Sub Files", `frus1917-72PubDipv06`),
