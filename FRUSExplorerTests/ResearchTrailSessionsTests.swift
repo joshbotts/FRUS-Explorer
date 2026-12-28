@@ -30,6 +30,7 @@ import Testing
 ///          "Show More" endless — so the assertion had to be inverted rather than kept. Two new
 ///          cases cover the `#Predicate` behind the fix and the all-undated store
 ///   1.2 — L174 (the owner's answer 789): the length a session's row prints, and none for one under a second
+///   1.3 — 2026-12-28 (row L184, the owner's answer 940): a search keeps its scope signature, which words its count
 struct ResearchTrailSessionsTests {
 
     // MARK: - Fixtures
@@ -188,21 +189,27 @@ struct ResearchTrailSessionsTests {
         context.insert(visit)
         context.insert(SearchHistoryEntry(queryText: "détente", resultCount: 12,
                                           executedAt: Self.epoch.addingTimeInterval(60)))
+        context.insert(SearchHistoryEntry(queryText: "détente", resultCount: 100,
+                                          executedAt: Self.epoch.addingTimeInterval(90),
+                                          scopeSignature: SearchScopeSignature.semanticRouteSignature))
         context.insert(ExportHistoryEntry(format: "pdf", documentCount: 3,
                                           collectionName: "Berlin",
                                           exportedAt: Self.epoch.addingTimeInterval(120)))
         try context.save()
 
         let snapshot = SessionLogSnapshot.fetch(from: context)
-        #expect(snapshot.totalActivities == 3)
+        #expect(snapshot.totalActivities == 4)
         #expect(snapshot.sessions.count == 1)
 
         let kinds = snapshot.sessions.first?.activities.map(\.kind) ?? []
-        #expect(kinds.count == 3)
+        #expect(kinds.count == 4)
         #expect(kinds.contains(.documentOpen(volumeId: "frus1969-76v01",
                                              documentId: "d1",
                                              displayTitle: "Memorandum of Conversation")))
         #expect(kinds.contains(.search(query: "détente", resultCount: 12)))
+        #expect(kinds.contains(.search(query: "détente", resultCount: 100,
+                                       scopeSignature: SearchScopeSignature.semanticRouteSignature)),
+                "a question keeps the signature its count is worded by (the owner's answer 940)")
         #expect(kinds.contains(.export(format: "pdf", documentCount: 3, collectionName: "Berlin")))
     }
 

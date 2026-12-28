@@ -39,6 +39,8 @@ import Testing
 ///   1.3 — L129 (#2227): the sort bar's count asks whether a search ran, so its pin is re-taken
 ///   1.4 — 2026-12-21 (row L169): the tooltip on a list cut short is given the results the window loaded, not the ones
 ///         Checklist Mode leaves on screen
+///   1.5 — 2026-12-28 (row L184): the token caption is told what the search covers, so its pin is taken again (#2385), and a
+///         search that never ran is left out of the trail (#2348)
 @Suite("Search within results on the Mac, the wiring (#1577 lane 5)")
 struct MacSearchWithinResultsWiringTests {
 
@@ -180,7 +182,14 @@ struct MacSearchWithinResultsWiringTests {
         let window = Self.code(try Self.source(Self.window))
         #expect(window.contains("SearchFilterTokens.tokens(parameters: searchVM.parameters, labels: filterTokenLabels)"))
         #expect(Self.squeezed(window).contains(Self.squeezed(
-            "SearchFilterTokens.caption(parameters: searchVM.parameters, hasTokens: !filterTokens.isEmpty)")))
+            "SearchFilterTokens.caption(parameters: searchVM.parameters, hasTokens: !filterTokens.isEmpty, over: searchVM.coverageAtRest)")))
+        // What the sentence with no filters says the search covers (#2385): a held list first, whichever engine runs inside
+        // it, and the list a swap let go of until the new one is held.
+        let coverage = Self.squeezedCode(try Self.declaration("var coverageAtRest: SearchFilterTokens.Coverage {", in: Self.model))
+        #expect(coverage.contains(Self.squeezed("""
+            guard pinnedBase == nil, swapUnderWay == nil else { return .heldList }
+            return searchMode == .meaning ? .meaning : .library
+            """)))
         #expect(!window.contains("LayeredResultComposer") && !window.contains("memberKeys"),
                 "the window gates a value of its own")
     }
@@ -357,6 +366,31 @@ struct MacSearchWithinResultsWiringTests {
                      "parameters: submittedSearchParameters, base: layer),"] {
             #expect(record.contains(Self.squeezed(line)), "recordSearchHistory lost `\(line)`")
         }
+    }
+
+    /// A question asked with no search model never runs, and neither do words sent before the index has opened. The trail
+    /// leaves both out by the rule iPhone and iPad follow (`SearchHistoryWriter.Ending`, which `SearchLogKeepsWhatRanTests`
+    /// drives through their view model), so what is read here is that the window's own state is what the rule is asked of.
+    @Test("What never ran is left out of the trail by the shared rule, asked of this window's own state (#2348)")
+    func whatNeverRanIsLeftOut() throws {
+        let record = Self.squeezedCode(try Self.declaration("func recordSearchHistory(projectId: UUID?,", in: Self.model))
+        #expect(record.contains(Self.squeezed("""
+            ending: SearchHistoryWriter.Ending(hasSearched: hasSearched, hasError: searchError != nil,
+                                               needsModel: semanticNeedsModel)),
+            """)))
+        // And the row is the one of the engine that ran, so a question leaves the words' own alone (the owner's answer 938).
+        #expect(record.contains(Self.squeezed("engine: lastRunWasSemantic ? .meaning : .keywords,")))
+        // The run that finds no model says so on the view model, and nothing before the record takes it back.
+        let meaning = Self.code(try Self.declaration("private func performMeaningSearch(run: Int) async -> Bool {", in: Self.model))
+        let noModel = try #require(meaning.range(of: "SearchUnavailable.modelNotDownloaded {"))
+        let nextCatch = try #require(meaning.range(of: "} catch {", range: noModel.upperBound..<meaning.endIndex))
+        #expect(meaning[noModel.upperBound..<nextCatch.lowerBound].contains("semanticNeedsModel = true"))
+        // And words with nothing to run through leave no search on screen.
+        let perform = Self.code(try Self.declaration(
+            "private func performSearch(run: Int, service: SearchService?) async -> Bool {", in: Self.model))
+        let refusal = try #require(perform.range(of: "guard (!query.isEmpty || hasStandaloneFilter), let service else {"))
+        let leaves = try #require(perform.range(of: "return true", range: refusal.upperBound..<perform.endIndex))
+        #expect(perform[refusal.upperBound..<leaves.lowerBound].contains("hasSearched = false"))
     }
 
     // MARK: The window

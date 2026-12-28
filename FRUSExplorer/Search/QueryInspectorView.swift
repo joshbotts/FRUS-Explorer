@@ -30,6 +30,8 @@ import SwiftUI
 ///   1.4 — L122: the blame is a `ZeroResultDecomposition`, which keeps every term's count and the search it counted, and
 ///         the zero-result view reads it through `zeroResultDecomposition(for:)`, for that search alone; `refresh` keeps
 ///         it when an edit lands on the terms it counted, and `decomposeZeroResult` no longer waits for an inspection
+///   1.5 — 2026-12-28 (row L184, #2351; comment only): on iPhone and iPad the search asked about has its own filters, so the
+///         blame stays through a filter chosen and not yet run
 @Observable
 @MainActor
 final class QueryInspectorController {
@@ -133,11 +135,11 @@ final class QueryInspectorController {
     /// whatever blame was held: a search submitted before the field's refresh settled was given the last search's blame,
     /// naming a term it never held, and the same words under a new filter the blame measured under the old one.
     ///
-    /// Those parameters are the filters as they stand, with the words of the search that ran
-    /// (`submittedSearchParameters`). The Mac runs the search again at each filter change. The Filters sheet on iPhone
-    /// and iPad changes the filters as they are chosen and runs the search again as it closes
-    /// (`SearchViewModel.filterSheetClosed()`), so after a change there the view says nothing about the terms until that
-    /// search is counted; the chips and banners already describe the new filters (IPS-1).
+    /// Those parameters are the ones the search ran with, its filters among them (`submittedSearchParameters`). The Filters
+    /// sheet on iPhone and iPad changes the filters as they are chosen and runs the search again as it closes
+    /// (`SearchViewModel.filterSheetClosed()`). Until #2351 the filters here were the ones chosen, so after a change there the
+    /// view said nothing about the terms until that search had been counted. It now goes on describing the search that came
+    /// back empty until another has run. The Mac runs the search again at each change of a filter.
     func zeroResultDecomposition(for parameters: SearchParameters) -> ZeroResultDecomposition? {
         guard let counted = zeroResultDecomposition, counted.describes(parameters) else { return nil }
         return counted

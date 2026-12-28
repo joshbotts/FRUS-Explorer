@@ -194,6 +194,9 @@ import SwiftUI
 ///   1.45 — 2026-12-23 (row L178, the owner's answer 862): a long list's first page takes the last search's place while the
 ///         rest is read, in the list it becomes (`MacSearchViewModel.listOnScreen`), and a page's lines are cut when it's
 ///         shown; Facets waits for the list
+///   1.46 — 2026-12-28 (row L184, #2385): the sentence beside + Filter says what the search on screen covers, and Advanced…'s
+///         help names what its panel has. The first said "front matter included, everything indexed" over a question too, and
+///         the second named the document type, which that panel lost to the token row
 struct MacSearchWindowView: View {
 
     @Environment(AppState.self) private var appState
@@ -1320,7 +1323,8 @@ struct MacSearchWindowView: View {
     /// The sentence beside the tokens: the stated default, a named residual narrowing, or nothing.
     private var filterRowCaption: String? {
         SearchFilterTokens.caption(parameters: searchVM.parameters,
-                                   hasTokens: !filterTokens.isEmpty)
+                                   hasTokens: !filterTokens.isEmpty,
+                                   over: searchVM.coverageAtRest)
     }
 
     /// One row where only ACTIVE filters take space (M-4, design option 3a).
@@ -1684,9 +1688,11 @@ struct MacSearchWindowView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Open advanced search filters")
+        // Names what the panel always has, and what it has once the reader has made some. The document type left it for the
+        // token row, and Search Scope is there for a keyword search alone, so neither is named (#2385).
         .help(String(
-            localized: "search.filter.advanced.help",
-            defaultValue: "Open advanced filters — date range, volume scope, document type, person, search scope. Changes apply immediately."
+            localized: "search.filter.advanced.help.v2",
+            defaultValue: "Filter by date, subject, volume, or person, or by the tags and working corpora you’ve made. Changes apply immediately."
         ))
         // Live filter popover (UI audit C4): anchored to the button so the
         // result list stays visible while filtering — the modal sheet this

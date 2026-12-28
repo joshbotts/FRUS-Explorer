@@ -222,8 +222,12 @@ struct FilterPanelCollapseTests {
 /// panel is hosted for real on iPhone, by `Form`'s own count of its sections and rows; which engine each host passes is
 /// read in its source, since no test can open the Mac's window.
 ///
+/// Front matter is the exception (#2371). A question asked of a list that words found ranks that list, front matter and all,
+/// so *Include front matter* changes it, and Filters has that switch alone. Between 1.14 of the panel and this it had none.
+///
 /// Version history:
 ///   1.0 — 2026-12-22: L170
+///   1.1 — 2026-12-28 (row L184, #2371): the front matter of a held list
 @Suite("Filters ▸ Search Scope, in a Keywords search alone") @MainActor
 struct FilterSearchScopeTests {
 
@@ -259,6 +263,31 @@ struct FilterSearchScopeTests {
             vm.searchMode = mode
             #expect(vm.hasActiveFilters, "the document type narrows a \(mode.rawValue) search")
         }
+    }
+
+    @Test("A question asked of a list that words found can leave out its front matter, which then counts as a filter; a question to the series can't (#2371)")
+    func aHeldWordListHasFrontMatterToLeaveOut() async throws {
+        let (vm, remove) = try await Self.viewModel()
+        defer { remove() }
+        vm.documentTypeFilter = .all
+        vm.includeFrontMatter = false
+        vm.keywords = "berlin"
+        #expect(await vm.search())
+        #expect(vm.listCanHoldFrontMatter(in: .keywords) && vm.hasActiveFilters, "words find front matter, and leave it out")
+        #expect(!vm.listCanHoldFrontMatter(in: .meaning), "a question to the series finds none")
+
+        let base = try #require(vm.holdBase(meaningAvailable: true), "precondition: the words' list is held")
+        #expect(base.direction == .rankByMeaning && vm.searchMode == .meaning)
+        #expect(vm.listCanHoldFrontMatter(in: vm.searchMode))
+        #expect(vm.hasActiveFilters, "front matter is left out of the held list, and nothing on the screen says so")
+        // What the list reads besides, a question still doesn't.
+        vm.includeFrontMatter = true
+        vm.includeNotes = false
+        #expect(!vm.hasActiveFilters)
+        vm.includeNotes = true
+
+        vm.leaveBase()
+        #expect(!vm.listCanHoldFrontMatter(in: .meaning), "the list has gone, and its front matter with it")
     }
 
     /// The compiler makes each host pass an engine. Only its source says that it's the window's own: the Mac's panel has a
@@ -312,6 +341,34 @@ struct FilterSearchScopeTests {
         #expect(!vm.includeDocumentText, "the choice is kept for the next Keywords search")
     }
 
+    /// The form's own count: a question to the series, the same with a word search's list held, and a word search.
+    @Test("Asked of a list that words found, a question has one switch of Search Scope under its heading, and what Documents only leaves out (#2371)")
+    func aHeldWordListHasOneSwitch() async throws {
+        let (vm, remove) = try await Self.viewModel()
+        defer { remove() }
+        (vm.documentTypeFilter, vm.includeFrontMatter) = (.all, true)
+        let question = try await Self.form(vm, in: .meaning)
+        let words = try await Self.form(vm, in: .keywords)
+        vm.keywords = "berlin"
+        #expect(await vm.search())
+        try #require(vm.holdBase(meaningAvailable: true)?.direction == .rankByMeaning, "precondition: the words' list is held")
+        let held = try await Self.form(vm, in: vm.searchMode)
+        #expect(held.sections - question.sections == 1, "a section of its own: \(held) against \(question)")
+        #expect(held.rows - question.rows == 1, "with one switch in it: \(held) against \(question)")
+        #expect(held.sections == words.sections && words.rows - held.rows == 3, "the other three stay away: \(held) against \(words)")
+        #expect(held.headingsAndNotes - question.headingsAndNotes == 2, "its heading, and the note under Document Type: \(held)")
+        #expect(held.headingsAndNotes == words.headingsAndNotes, "the same as a word search has: \(held) against \(words)")
+
+        // Off, it's a filter in force, so the sheet can clear it.
+        vm.includeFrontMatter = false
+        #expect(try await Self.form(vm, in: vm.searchMode).rows - held.rows == 1, "the Clear Filters row")
+        vm.includeFrontMatter = true
+
+        // Words looked for in a held Meaning list are a Keywords search, and have the whole section as before.
+        vm.leaveBase()
+        #expect(try await Self.form(vm, in: .meaning) == question, "the switch went with the list")
+    }
+
     /// Filters hosted in a window of the test host's, and what its form counts.
     private static func form(_ vm: SearchViewModel, in mode: SearchMode) async throws -> Counts {
         let container = try ModelContainer(
@@ -336,15 +393,20 @@ struct FilterSearchScopeTests {
             try? await Task.sleep(for: .milliseconds(20))
         }
         let drawn = try #require(form(), "Filters drew no form")
+        drawn.layoutIfNeeded()
+        let whole = CGRect(x: 0, y: 0, width: drawn.bounds.width, height: max(drawn.contentSize.height, 20_000))
         return Counts(sections: drawn.numberOfSections,
-                      rows: (0..<drawn.numberOfSections).reduce(0) { $0 + drawn.numberOfItems(inSection: $1) })
+                      rows: (0..<drawn.numberOfSections).reduce(0) { $0 + drawn.numberOfItems(inSection: $1) },
+                      headingsAndNotes: (drawn.collectionViewLayout.layoutAttributesForElements(in: whole) ?? [])
+                          .count { $0.representedElementCategory == .supplementaryView })
     }
 
-    /// How many sections and rows a form has.
+    /// How many sections and rows a form has, and how many headings and notes stand over and under them.
     private struct Counts: Equatable, CustomStringConvertible {
         let sections: Int
         let rows: Int
-        var description: String { "\(sections) sections, \(rows) rows" }
+        let headingsAndNotes: Int
+        var description: String { "\(sections) sections, \(rows) rows, \(headingsAndNotes) headings and notes" }
     }
 
     /// Every view of one kind in `view`'s tree, `view` included, outermost first.
