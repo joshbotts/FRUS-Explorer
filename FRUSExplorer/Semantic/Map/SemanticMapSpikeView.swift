@@ -2022,7 +2022,8 @@ struct SemanticMapSpikeView: View {
                 .multilineTextAlignment(.leading)
                 // As large as the bar's other items grow.
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .padding(.vertical, 7)
+                // Room to touch, and not a padding: the bar gives the label its height, and a padding took it from the words.
+                .frame(minHeight: 34)
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(Self.seriesViewPickerName)
