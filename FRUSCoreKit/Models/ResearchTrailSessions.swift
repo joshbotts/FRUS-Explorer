@@ -25,14 +25,17 @@ import Foundation
 ///   1.0 — Wave R-2a: initial implementation
 ///   1.1 — Session 2026-10-25 (FRUS Explorer Light, S17b): moved into FRUSCoreKit, public, with an
 ///          initialiser, for the web edition's history
+///   1.2 — 2026-12-28 (row L184, the owner's answer 940): a search carries its scope signature, which tells a question,
+///          whose count is of closest matches, from a search for words
 public struct ResearchTrailActivity: Identifiable, Equatable, Sendable {
 
     /// What kind of activity this is, with the fields that kind carries.
     public enum Kind: Equatable, Sendable {
         /// A document was opened.
         case documentOpen(volumeId: String, documentId: String, displayTitle: String?)
-        /// A search was submitted.
-        case search(query: String, resultCount: Int)
+        /// A search was submitted. `scopeSignature` is the row's own, which says what its count is of
+        /// (``RecordedSearch/countLine(_:scopeSignature:locale:)``).
+        case search(query: String, resultCount: Int, scopeSignature: String? = nil)
         /// A collection was exported.
         case export(format: String, documentCount: Int, collectionName: String?)
 

@@ -1976,7 +1976,7 @@ public enum FTS5InlineQueryParser {
     /// typographic marks `normalizingQuotationMarks(_:)` folds to it (see `typographicDoubleQuotationMarks`).
     ///
     /// For a scan of query text that must treat a mark as a quote without rewriting the text it walks, such as
-    /// `SearchService`'s quote-aware `NEAR` scans. Whole characters are compared, so a mark carrying a combining character
+    /// `SearchScopeSignature`'s, which asks whether a query is quoted already. Whole characters are compared, so a mark carrying a combining character
     /// is not one — just as U+0022 carrying one is not.
     public static func isDoubleQuotationMark(_ character: Character) -> Bool {
         character == "\"" || typographicDoubleQuotationMarks.contains(character)
@@ -1989,11 +1989,11 @@ public enum FTS5InlineQueryParser {
     /// moves the caret and fights input methods and undo, and a saved search or a hand-off assigns the field without
     /// typing. Here it runs at the top of `parsedTree` (so under `parseDetailed`, and so under Search, the Query
     /// Inspector, Corpus Analytics and everything else that parses) and on each structured field, and `FTS5Query`
-    /// applies it to a keyword. In the app it runs at exactly three more places: `SearchService.positiveTerms(from:)`,
-    /// before the highlighter reads the keywords; `SearchHistoryWriter.isSameQuery(_:_:)`, which decides both a history
-    /// re-run and whether the macOS checklist keeps its reviewed marks; and the History pane's search filter
-    /// (`HistoryPaneSnapshot.SearchRow.matches(_:)`), on the row's text and the term. `SearchService`'s two `NEAR` scans
-    /// test `isDoubleQuotationMark(_:)` instead. Every other comparison of query text in the app compares it as typed —
+    /// applies it to a keyword. In the app it runs at exactly two more places: `SearchHistoryWriter.isSameQuery(_:_:)`, which
+    /// decides both a history re-run and whether the macOS checklist keeps its reviewed marks; and the History pane's search
+    /// filter (`HistoryPaneSnapshot.SearchRow.matches(_:)`), on the row's text and the term. What a row marks and the
+    /// concordance lines up is read from the parse (`SearchService.keywordAnchors(from:)`, row L185), and so needs no fold of
+    /// its own. Every other comparison of query text in the app compares it as typed —
     /// among them Corpus Analytics' compared-term de-duplication (which ignores only case) and its saved-query match
     /// (which ignores nothing), where `cold  war` and `cold AND war` were already other queries than `cold war`. See
     /// `typographicDoubleQuotationMarks` for what is folded and what is deliberately not.

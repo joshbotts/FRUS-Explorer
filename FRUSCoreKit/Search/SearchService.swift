@@ -147,6 +147,13 @@ import FTS5Store
 ///          their documents' text, and `snippets(for:parameters:)` cuts the lines of the rows a page shows, so that a list
 ///          of 15,000 costs what one of 1,000 did. One function cuts a row's lines for both routes and for `search`,
 ///          whose rows are unchanged
+///   2.23 — 2026-12-28 (row L185): the passages, the concordance and Collocates find a search's words by one matcher
+///          (`KeywordMatcher`), which finds every place the index counts, and `keywordAnchors(from:)` reads what to find from
+///          the search's own parse. So a phrase is one match: it has one line in the concordance, and its row shows it, where
+///          each had one of its words, which could stand elsewhere. The concordance and Collocates find an exact word, a
+///          wildcard, a word with a hyphen and one typed without its accent, for which both were empty. A phrase or a group
+///          left out is marked nowhere, where all but its first word was. `positiveTerms(from:)`, `typedTerms(from:)`, the
+///          scan of `NEAR(…)` and the scan of a body are gone. No search moves
 public actor SearchService {
 
     // MARK: - Dependencies
@@ -797,104 +804,6 @@ public actor SearchService {
         return raw.split(separator: " ").map(String.init)
     }
 
-    // MARK: - Snippet Generation
-
-    /// Rewrites `NEAR(...)` spans down to just their operand words, so the snippet
-    /// highlighter bolds what the researcher searched for rather than the operator
-    /// scaffolding around it.
-    ///
-    /// Without this, `NEAR("military guarantee" europe, 30)` splits on whitespace into
-    /// `NEAR("military`, `guarantee"`, `europe,` and `30)` — none of which the existing
-    /// operator/quote/dash cleanup recognises — so the snippet would bold the literal
-    /// text `NEAR("military` and the distance `30`. Both are syntax, not content.
-    ///
-    /// Deliberately a surface rewrite in the same spirit as the cleanup it feeds, not a
-    /// second parser: it removes the keyword (in either accepted spelling), the operator's
-    /// parentheses, and a trailing `, N` distance, and leaves every operand — including
-    /// quoted phrases — for the existing loop to handle exactly as it already handles a
-    /// bare phrase.
-    ///
-    /// The distance is only dropped when it sits in the distance position. A bare `1948`
-    /// typed as an operand is a real search term and survives.
-    ///
-    /// A quotation mark is any mark the parser reads as one (`FTS5InlineQueryParser.isDoubleQuotationMark(_:)`),
-    /// so a paren inside `“…”` is text exactly as it is inside `"…"` (#1298). The text is returned unfolded. Its one
-    /// production caller, `positiveTerms(from:)`, folds the text before handing it over, so the predicate keeps a
-    /// direct caller consistent with the parser rather than changing what the highlighter anchors on.
-    static func strippingNearScaffolding(_ raw: String) -> String {
-        // Cheap bail-out: the overwhelming majority of queries contain no NEAR at all.
-        guard raw.range(of: "near", options: .caseInsensitive) != nil else { return raw }
-
-        var out = ""
-        var rest = Substring(raw)
-        while let keyword = rest.range(of: #"(?i)\bNEAR(/[0-9]+)?\s*\("#, options: .regularExpression) {
-            out += rest[..<keyword.lowerBound]
-            // Walk to the operator's matching close paren, tracking depth and quotes so a
-            // paren inside a phrase cannot terminate the span early.
-            var depth = 0
-            var inQuotes = false
-            var index = keyword.upperBound
-            var closed = false
-            // `keyword` ends just past the opening paren, so depth starts at one.
-            depth = 1
-            while index < rest.endIndex {
-                let character = rest[index]
-                if FTS5InlineQueryParser.isDoubleQuotationMark(character) {
-                    inQuotes.toggle()
-                } else if !inQuotes, character == "(" {
-                    depth += 1
-                } else if !inQuotes, character == ")" {
-                    depth -= 1
-                    if depth == 0 { closed = true; break }
-                }
-                index = rest.index(after: index)
-            }
-            guard closed else {
-                // Unbalanced — emit the remainder untouched rather than guessing.
-                out += rest[keyword.lowerBound...]
-                return out
-            }
-            var body = String(rest[keyword.upperBound..<index])
-            // Drop a trailing `, N` distance, quote-aware so `NEAR("cold, war" x)` keeps
-            // its phrase intact.
-            if let separator = Self.lastUnquotedComma(in: body) {
-                let tail = body[body.index(after: separator)...]
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                if !tail.isEmpty, tail.allSatisfy({ $0.isASCII && $0.isNumber }) {
-                    body = String(body[..<separator])
-                }
-            }
-            out += " " + body + " "
-            rest = rest[rest.index(after: index)...]
-        }
-        out += rest
-        return out
-    }
-
-    /// The index of the last comma in `text` that is not inside a double-quoted phrase,
-    /// or `nil` when there is none.
-    ///
-    /// A phrase may be quoted with any mark the parser reads as a quote — `"`, `“ ”`, `„ “`, `« »`, `＂` — and a
-    /// double prime (`12″`) or a single mark opens nothing (`FTS5InlineQueryParser.isDoubleQuotationMark(_:)`, #1298).
-    static func lastUnquotedComma(in text: String) -> String.Index? {
-        var inQuotes = false
-        var found: String.Index? = nil
-        var index = text.startIndex
-        while index < text.endIndex {
-            let character = text[index]
-            if FTS5InlineQueryParser.isDoubleQuotationMark(character) {
-                inQuotes.toggle()
-            } else if character == ",", !inQuotes {
-                found = index
-            }
-            index = text.index(after: index)
-        }
-        return found
-    }
-
-    /// Returns the set of positive search terms (keywords + phrase words + prefix)
-    /// that should be highlighted in the result snippet. Excluded terms are not
-    /// included.
     // MARK: - Concordance (R-3b)
 
     /// Builds a keyword-in-context concordance for the given results.
@@ -911,21 +820,24 @@ public actor SearchService {
     /// for a mode most searches never open — the same mistake the occurrence measure made and had to
     /// undo. One keyed fetch for the visible page instead.
     ///
+    /// ## Its lines are what the search found (row L185)
+    /// One for each place in a document's text where the search counts its words, by the matcher the passages in the list and
+    /// Collocates use (``KeywordMatcher``). So a phrase has one line, whole, and a word marked `=`, one with a `*` or a hyphen
+    /// and one typed without its accent have theirs, where until then each word of the search was looked for as it was typed.
+    ///
     /// - Parameters:
     ///   - results: the displayed page, in display order.
-    ///   - parameters: the executed query, for its positive terms.
+    ///   - parameters: the executed query, for what it looks for (``keywordAnchors(from:)``).
     ///   - radius: context characters either side of each match.
     /// - Returns: lines in the order the results were given, plus the number of occurrences the
-    ///   per-document bound dropped. Documents with no aligned occurrence contribute no lines —
-    ///   which is a real possibility, because matching here uses the Swift `PorterStemmer` while the
-    ///   index used SQLite's; see ``KWICBuilder/build(body:stems:radius:volumeId:documentId:header:dateISO:)``.
+    ///   per-document bound dropped. A document contributes no line when only the reader's own note or summary found it.
     public func concordance(
         for results: [SearchResult],
         parameters: SearchParameters,
         radius: Int = 60
     ) async throws -> ConcordanceResult {
-        let stems = positiveTerms(from: parameters).map { PorterStemmer.stem($0.lowercased()) }
-        guard !results.isEmpty, !stems.isEmpty else {
+        let matcher = KeywordMatcher(Self.keywordAnchors(from: parameters))
+        guard !results.isEmpty, !matcher.anchors.isEmpty else {
             return ConcordanceResult(lines: [], omittedCount: 0, documentsWithoutLines: 0)
         }
         let keys = results.map {
@@ -937,14 +849,9 @@ public actor SearchService {
         var omitted = 0
         var documentsWithoutLines = 0
         for result in results {
-            guard let body = bodies["\(result.volumeId)/\(result.documentId)"] else {
-                documentsWithoutLines += 1
-                continue
-            }
-            let scan = KWICBuilder.build(
-                body: body, stems: stems, radius: radius,
-                volumeId: result.volumeId, documentId: result.documentId,
-                header: result.header, dateISO: result.dateISO)
+            // A document whose volume has been removed since the search ran has no text here to look in, so nothing is said of it.
+            guard let body = bodies["\(result.volumeId)/\(result.documentId)"] else { continue }
+            let scan = KWICBuilder.build(body: body, of: result, matcher: matcher, radius: radius)
             if scan.lines.isEmpty { documentsWithoutLines += 1 }
             lines.append(contentsOf: scan.lines)
             omitted += scan.omittedCount
@@ -1017,87 +924,37 @@ public actor SearchService {
             tagIds: tagIds, documentKeys: documentKeys)
     }
 
-    /// The query's positive terms, for the concordance and Collocates. Internal rather than
-    /// private so the collocation extension can anchor on the same terms. A keyword row's window is
-    /// anchored on ``keywordAnchors(from:)``, which reads the same terms as the index does.
-    func positiveTerms(from parameters: SearchParameters) -> [String] {
-        Self.typedTerms(from: parameters).map(\.text)
+    // MARK: - What a search looks for
+
+    /// What the search looks for, as the index reads it, in the order typed and each once: what the passages in its list, its
+    /// concordance and Collocates find it by (``KeywordMatcher``).
+    ///
+    /// Read from the parse the search itself runs (``parsedQuery(for:columnPrefix:)``), so that no term can be one thing to the
+    /// search and another here. A phrase is one of these, and so are words near one another. What the search leaves out is none
+    /// of them: a word, a phrase or a group after a minus sign or `NOT`. Nor is a word that's only a mark, or an operator with
+    /// nothing to join, which the search reads as a word.
+    ///
+    /// Until row L185 the words were taken from the typed text by its spaces, so that each word of a phrase stood alone,
+    /// `"war and peace"` lost its *and*, and `blockade -"naval quarantine"` marked the *quarantine* it leaves out.
+    ///
+    /// - Parameter parameters: The search.
+    /// - Returns: The anchors; none for a search of filters alone.
+    nonisolated static func keywordAnchors(from parameters: SearchParameters) -> [KeywordAnchor] {
+        var anchors: [KeywordAnchor] = []
+        for operand in parsedQuery(for: parameters).operands where !operand.isNegated {
+            if let anchor = KeywordAnchor(operand), !anchors.contains(anchor) { anchors.append(anchor) }
+        }
+        return anchors
     }
 
-    /// One of the query's positive terms, as typed.
-    struct TypedTerm: Equatable, Sendable {
-        /// Its text, without the marks around it but for a leading `=`.
-        let text: String
-        /// Whether it ended in a `*` the search reads, or came from the prefix field: the search finds every word that
-        /// opens with it.
-        let isPrefix: Bool
-    }
-
-    /// The query's positive terms in the order typed, each once.
-    nonisolated static func typedTerms(from parameters: SearchParameters) -> [TypedTerm] {
-        var terms: [TypedTerm] = []
-        // Folded first, as the parser folds the text it renders (#1298): without it `“cold war”` leaves `“cold` and
-        // `war”`, whose stems keep the marks and anchor on nothing.
-        if let kw = parameters.keywords.map(FTS5InlineQueryParser.normalizingQuotationMarks) {
-            // Lightweight cleanup of inline-syntax artifacts so the snippet highlighter
-            // bolds the words the user is actually searching *for* — not the operator
-            // syntax around them. This intentionally doesn't run the full
-            // `FTS5InlineQueryParser` (whose job is producing a MATCH expression, not a
-            // highlight-term list); it just strips the same surface syntax the parser
-            // recognises so e.g. `"cold war" OR blockade -korea` highlights "cold",
-            // "war", and "blockade" without also bolding the literal words "OR" or
-            // "korea" (which can never appear in a result anyway, since it's excluded)
-            // or rendering quote/dash/asterisk characters in the snippet.
-            var skipNextAsExcluded = false
-            var isInQuotes = false
-            for rawToken in Self.strippingNearScaffolding(kw)
-                .split(whereSeparator: \.isWhitespace).map(String.init) {
-                guard !rawToken.isEmpty else { continue }
-                let isQuoted = isInQuotes || rawToken.hasPrefix("\"")
-                if !rawToken.count(where: { $0 == "\"" }).isMultiple(of: 2) { isInQuotes.toggle() }
-                if skipNextAsExcluded {
-                    skipNextAsExcluded = false
-                    continue
-                }
-                // Operators are case-insensitive (matching FTS5InlineQueryParser), so
-                // skip them in any case rather than bolding a literal "and"/"or".
-                let upperToken = rawToken.uppercased()
-                if upperToken == "OR" || upperToken == "AND" { continue }
-                if upperToken == "NOT" { skipNextAsExcluded = true; continue }
-                if rawToken.hasPrefix("-"), rawToken.count > 1 { continue }
-
-                var token = rawToken
-                var isPrefix = false
-                if token.hasPrefix("\"") { token = String(token.dropFirst()) }
-                if token.hasSuffix("\"") { token = String(token.dropLast()) }
-                if token.hasSuffix("*"), token.count > 1 {
-                    token = String(token.dropLast())
-                    // Inside quotation marks the search ignores it.
-                    isPrefix = !isQuoted
-                }
-                // As the tokenizer reads it (#1760): a question typed as keywords ends `happen?`,
-                // which the search reads as `happen`, and whose stem kept the mark and anchored on
-                // nothing. An `=` word keeps its mark, on which the concordance and Collocates anchor
-                // on nothing: its match is the literal word, which a stem cannot say. A row's window
-                // reads the mark (``keywordAnchors(from:)``).
-                if !token.hasPrefix("=") { token = FTS5InlineQueryParser.trimmingTokenizerSeparators(token) }
-                guard !token.isEmpty else { continue }
-                terms.append(TypedTerm(text: token, isPrefix: isPrefix))
-            }
-        }
-        if let phrase = parameters.phrase, !phrase.isEmpty {
-            terms.append(contentsOf: phrase
-                .split(whereSeparator: \.isWhitespace)
-                .map { FTS5InlineQueryParser.trimmingTokenizerSeparators(String($0)) }
-                .filter { !$0.isEmpty }
-                .map { TypedTerm(text: $0, isPrefix: false) })
-        }
-        if let prefix = parameters.prefixWildcard, !prefix.isEmpty {
-            terms.append(TypedTerm(text: FTS5InlineQueryParser.trimmingTokenizerSeparators(prefix), isPrefix: true))
-        }
-        // De-duplicate case-insensitively while preserving order.
-        var seen = Set<String>()
-        return terms.filter { seen.insert($0.text.lowercased()).inserted }
+    /// The words the search looks for as they were typed, those of its phrases among them, without what it leaves out: what
+    /// Collocates keeps out of its ranking, since a word of the search's own says nothing about what stands near it.
+    ///
+    /// - Parameter parameters: The search.
+    /// - Returns: The words, in the order typed.
+    nonisolated static func searchedWords(from parameters: SearchParameters) -> [String] {
+        parsedQuery(for: parameters).operands.filter { !$0.isNegated }
+            .flatMap { FTS5MatchExpression.terms(in: $0.rendered).flatMap(\.words) }
     }
 
     /// A row's snippet where the reader's own words found it and the document's did not: "In your note: …" or "In its
@@ -1130,9 +987,8 @@ public actor SearchService {
 
     /// Builds a minimal fallback snippet from a header and dateline string.
     ///
-    /// Used when no body word matches a stemmed query term (the match was in a reader's text
-    /// kept apart from the index, or the app-side Porter stem
-    /// disagrees with SQLite's). Showing the header and dateline is preferable to an
+    /// Used when the body holds nothing the query looks for (the match was in a reader's text
+    /// kept apart from the index). Showing the header and dateline is preferable to an
     /// empty snippet row. A match in the body's own heading, source note or dateline is a
     /// body match, and gets the opening prose instead (``keywordSnippet(body:header:dateline:sourceNote:stemmedTerms:)``).
     private func headerFallbackSnippet(header: String, dateline: String?) -> String {
@@ -1169,76 +1025,6 @@ public actor SearchService {
         would yet you your yours
         """.split(whereSeparator: \.isWhitespace).map { PorterStemmer.stem(String($0)) })
 
-    /// One of a query's words as the index reads it, which a keyword row's window can start at (row L172).
-    ///
-    /// The index splits a text at everything but letters and digits, takes off case and accents, and keeps each word's
-    /// Porter stem. A row's window is to start where the index found its match, so the scan compares by the same words.
-    enum KeywordAnchor: Hashable, Sendable, ExpressibleByStringLiteral {
-        /// A word, by its stem: a search for *negotiated* finds *negotiate*, and *Soviet* finds *Sino-Soviet*.
-        case stem(String)
-        /// A word every result holds as it is spelled, under an `=` mark the search applies (``exactTerms(from:)``), as
-        /// the exact-word filter reads it (`ExactWordMatcher`): `=Soviet` finds *Soviet*, and not *Soviets*.
-        case literal(String)
-        /// The opening of a word, typed with a `*`, by its stem, which the search finds every stem that opens with.
-        case prefix(String)
-        /// A word the index splits into several, by their stems, which the search finds side by side: *Sino-Soviet*,
-        /// *U.S.S.R.* Any mark or space may stand between them, as the index reads none. Typed with a `*`, as
-        /// *anti-Amer\**, its last word `opens` another, as a ``prefix(_:)`` does.
-        case sequence([String], opens: Bool = false)
-
-        /// A stem.
-        init(stringLiteral value: String) { self = .stem(value) }
-
-        /// The stems it is made of, whose rarest says how rare it is.
-        var stems: [String] {
-            switch self {
-            case .stem(let stem), .prefix(let stem): [stem]
-            case .literal(let word): [PorterStemmer.stem(word)]
-            case .sequence(let stems, _): stems
-            }
-        }
-
-        /// What a body's words are compared with: the stems, or the word itself under an `=` mark.
-        var words: [String] {
-            if case .literal(let word) = self { [word] } else { stems }
-        }
-
-        /// Whether it says nothing about a document on its own (``functionWordStems``).
-        var isFunctionWord: Bool {
-            switch self {
-            case .stem, .literal: SearchService.functionWordStems.contains(stems[0])
-            case .prefix, .sequence: false
-            }
-        }
-    }
-
-    /// The query's positive terms as the index reads them, in the order typed: what a keyword row's window can start at.
-    ///
-    /// A term the index holds no word of, a mark alone, is left out. An `=` mark the search doesn't apply, as in `=cold OR
-    /// war`, leaves a word like any other, since a result need not hold it as it is spelled.
-    ///
-    /// - Parameter parameters: The search.
-    /// - Returns: The anchors, each once.
-    nonisolated static func keywordAnchors(from parameters: SearchParameters) -> [KeywordAnchor] {
-        let applied = Set(exactTerms(from: parameters).flatMap { ExactWordMatcher.tokens(in: $0) })
-        var anchors: [KeywordAnchor] = []
-        for term in typedTerms(from: parameters) {
-            let words = ExactWordMatcher.tokens(in: term.text)
-            guard let word = words.first else { continue }
-            let anchor: KeywordAnchor = if words.count > 1 {
-                .sequence(words.map { PorterStemmer.stem($0) }, opens: term.isPrefix)
-            } else if term.text.hasPrefix("="), applied.contains(word) {
-                .literal(word)
-            } else if term.isPrefix {
-                .prefix(PorterStemmer.stem(word))
-            } else {
-                .stem(PorterStemmer.stem(word))
-            }
-            if !anchors.contains(anchor) { anchors.append(anchor) }
-        }
-        return anchors
-    }
-
     /// The query's words in the order a keyword row's window prefers them (#1760): the rarest across
     /// the index first, by how many of its documents hold each (`IndexingPipeline.documentFrequencies
     /// (ofIndexTerms:)`), words held by as many documents together, in the order typed; and none of
@@ -1254,8 +1040,7 @@ public actor SearchService {
     /// prose holds none of the other words starts as a row whose words are only in its own fields does.
     ///
     /// A stem the vocabulary does not hold is held as rare as any: a word no document holds cannot
-    /// anchor a window, and the few Swift stems SQLite's stemmer spells otherwise are words, not marks.
-    /// Where the vocabulary cannot be read, every stem is one tier, A10b's rule.
+    /// anchor a window. Where the vocabulary cannot be read, every stem is one tier, A10b's rule.
     ///
     /// - Parameter anchors: The query's positive terms as the index reads them (``keywordAnchors(from:)``).
     /// - Returns: The tiers, most telling first; one tier for a query of one word.
@@ -1284,29 +1069,30 @@ public actor SearchService {
         return tiers
     }
 
-    /// A keyword row's snippet (A10b, plan of record decision 74): the window around the first word
-    /// of the document's own prose that the query matches, after its own heading, source note and
-    /// dateline. A search row draws the heading and the dateline, and the source note's classification
-    /// as a chip; the Add Documents sheet prints the source note whole.
+    /// A keyword row's snippet (A10b, plan of record decision 74): the window around the first place in the document's own prose,
+    /// after its heading, source note and dateline, where what the query looks for stands. A search row draws the heading and
+    /// the dateline, and the source note's classification as a chip; the Add Documents sheet prints the source note whole.
     ///
     /// - **The prose** starts where `ProseSnippet.proseStart(in:header:dateline:sourceNote:)` puts
     ///   it, the strip a Meaning row's snippet is cut by. A body that is only its boilerplate is read
     ///   whole, as the Meaning snippet's fallback reads it.
-    /// - **The word** is the prose's first word of the most telling tier it holds (#1760): the rarest
+    /// - **The match** is the prose's first of the most telling tier it holds (#1760): the rarest
     ///   of the query's words across the index, leaving aside *the*, *of*, *why* and their kind while
     ///   the query has another word (``keywordAnchorTiers(_:)``), where A10b took the first word of any,
-    ///   so that a question typed as keywords no longer marks *the*. It is found wherever the index
-    ///   finds it, inside a hyphenated word too where the prose never has it by itself (``KeywordAnchor``,
-    ///   L172).
+    ///   so that a question typed as keywords no longer marks *the*. It's a match as the index counts one
+    ///   (``KeywordMatcher``): a phrase is marked whole, where it stands (row L185; until then the window started at one of
+    ///   its words, which could stand elsewhere), and a word is found inside a hyphenated one too, where the prose never has
+    ///   it by itself (L172).
     /// - **The window** is ``makeContextSnippet(body:stemTiers:from:before:after:)``'s:
-    ///   ``keywordLead`` characters before that word, back to a space, and ``keywordTrail`` after it.
+    ///   ``keywordLead`` characters before the match, back to a space, and ``keywordTrail`` after it.
     /// - **A row whose only match is in those fields** gets the opening prose, ``keywordTrail``
     ///   characters of it with no word marked, as a Meaning row does. A word in the heading or the
     ///   dateline is drawn there; one only in the source note, or in the line the strip takes with the
     ///   dateline, is drawn nowhere on a search row. Over the twelve topical searches of
     ///   `Planning/Keyword-Snippet-Assessment-2026-10-20.md`, 1.1% of the top 1,000 rows and none of
     ///   the top 100; over archival ones, many more ("Whitman File": 52 of its top 100, 50 of them by
-    ///   the source note; plan of record §6g).
+    ///   the source note; plan of record §6g). A phrase that starts in those fields and ends in the prose is shown from its
+    ///   start.
     /// - **A row with no match in its body**, an empty body, or a query with no positive term gets
     ///   `nil`: the caller shows the heading and dateline again (`headerFallbackSnippet`).
     ///
@@ -1325,18 +1111,41 @@ public actor SearchService {
         stemTiers: [[KeywordAnchor]]
     ) -> String? {
         guard !body.isEmpty, stemTiers.contains(where: { !$0.isEmpty }) else { return nil }
-        let characters = Array(body)
-        let terms = KeywordScan(tiers: stemTiers)
-        let proseStart = ProseSnippet.proseStart(
-            in: characters, header: header, dateline: dateline, sourceNote: sourceNote) ?? 0
-        if let match = terms.firstMatch(in: characters, from: proseStart, to: characters.count) {
-            return window(in: characters, around: match, from: proseStart, before: keywordLead, after: keywordTrail)
+        var body = body
+        body.makeContiguousUTF8()
+        let opening = ProseSnippet.proseStart(
+            in: Array(body), header: header, dateline: dateline, sourceNote: sourceNote) ?? 0
+        let proseStart = body.index(body.startIndex, offsetBy: opening)
+        let prose = body.utf8.distance(from: body.startIndex, to: proseStart)
+        let matcher = KeywordMatcher(stemTiers.flatMap { $0 })
+        let found = body.withUTF8 { text in
+            matcher.passage(in: text, from: prose, tiers: Self.tiers(of: stemTiers), heading: matcher.readsPhrases
+                ? PhraseAcrossHeading.headingWords(in: text, header: header, sourceNote: sourceNote, dateline: dateline) : nil)
         }
-        // A match only before the prose, in the fields the row draws: the prose's opening, unmarked.
-        guard proseStart > 0, terms.firstMatch(in: characters, from: 0, to: proseStart) != nil else { return nil }
-        var end = min(characters.count, proseStart + keywordTrail)
-        while end < characters.count, characters[end].isLetter { end += 1 }
-        return String(characters[proseStart..<end]) + (end < characters.count ? " …" : "")
+        switch found {
+        case .match(let bytes):
+            let match = Self.characters(of: bytes, in: body)
+            return window(in: body, around: match, from: min(proseStart, match.lowerBound), before: keywordLead,
+                          after: keywordTrail)
+        case .beforeTheProse:
+            // A match only in the fields the row draws: the prose's opening, unmarked.
+            var end = body.index(proseStart, offsetBy: keywordTrail, limitedBy: body.endIndex) ?? body.endIndex
+            while end < body.endIndex, body[end].isLetter { end = body.index(after: end) }
+            return String(body[proseStart..<end]) + (end < body.endIndex ? " …" : "")
+        case nil:
+            return nil
+        }
+    }
+
+    /// Each anchor's tier in `stemTiers`, 0 the most telling, in the order the tiers list them.
+    nonisolated private static func tiers(of stemTiers: [[KeywordAnchor]]) -> [Int] {
+        stemTiers.enumerated().flatMap { tier, anchors in anchors.map { _ in tier } }
+    }
+
+    /// The characters of `body` at `bytes` of its UTF-8.
+    nonisolated private static func characters(of bytes: Range<Int>, in body: String) -> Range<String.Index> {
+        let start = body.utf8.index(body.startIndex, offsetBy: bytes.lowerBound)
+        return start..<body.utf8.index(start, offsetBy: bytes.count)
     }
 
     /// ``keywordSnippet(body:header:dateline:sourceNote:stemTiers:)`` with every stem in one tier: the
@@ -1354,14 +1163,13 @@ public actor SearchService {
 
     /// Builds a `<b>…</b>`-marked context snippet from a document body string.
     ///
-    /// The body is scanned word-by-word from `start`; the first word that an entry of the best tier of
-    /// `stemTiers` the body holds is found in is wrapped in `<b>…</b>`, with about
-    /// `before` characters ahead of it and `after` behind it (#1760: with one tier, the first word of
-    /// any stem). Ahead, the window goes back to a space, so that it opens on a whole word ("Bonn’s",
+    /// The first match from `start` on of the best tier of `stemTiers` that the body holds (``KeywordMatcher/passage(in:from:tiers:heading:)``)
+    /// is wrapped in `<b>…</b>`, with about `before` characters ahead of it and `after` behind it (#1760: with one tier, the
+    /// first match of any). Ahead, the window goes back to a space, so that it opens on a whole word ("Bonn’s",
     /// not its "s"), and never before `start`; behind, it goes on to the end of the word it reaches.
     /// "… " opens a window that starts after `start`, and " …" ends one that stops before the body does.
     ///
-    /// Returns `nil` if no word in `body` from `start` on matches any stemmed term.
+    /// Returns `nil` if nothing in `body` from `start` on is what the query looks for.
     ///
     /// - Parameters:
     ///   - body: The unstemmed, plain-text document body to search.
@@ -1380,10 +1188,14 @@ public actor SearchService {
         after: Int = keywordTrail
     ) -> String? {
         guard !body.isEmpty, stemTiers.contains(where: { !$0.isEmpty }) else { return nil }
-        let characters = Array(body)
-        guard let match = KeywordScan(tiers: stemTiers).firstMatch(in: characters, from: start, to: characters.count)
-        else { return nil }
-        return window(in: characters, around: match, from: start, before: before, after: after)
+        // What stands before `start` is no part of the text here, so a word it falls inside starts there.
+        var text = start > 0 ? String(body.dropFirst(start)) : body
+        let matcher = KeywordMatcher(stemTiers.flatMap { $0 })
+        guard case .match(let bytes) = text.withUTF8({
+            matcher.passage(in: $0, from: 0, tiers: Self.tiers(of: stemTiers), heading: nil)
+        }) else { return nil }
+        return window(in: text, around: Self.characters(of: bytes, in: text), from: text.startIndex, before: before,
+                      after: after)
     }
 
     /// ``makeContextSnippet(body:stemTiers:from:before:after:)`` with every stem in one tier: the window
@@ -1402,317 +1214,23 @@ public actor SearchService {
     /// The window ``makeContextSnippet(body:stemTiers:from:before:after:)`` describes, around a
     /// match already found.
     nonisolated private static func window(
-        in characters: [Character],
-        around match: Range<Int>,
-        from start: Int,
+        in body: String,
+        around match: Range<String.Index>,
+        from start: String.Index,
         before: Int,
         after: Int
     ) -> String {
-        let n = characters.count
         // Back to a space, not only across letters: a 30-character lead otherwise opens "… s 3463"
         // on "Bonn’s 3463", whose apostrophe is not a letter.
-        var low = max(start, match.lowerBound - before)
-        while low > start, !characters[low - 1].isWhitespace { low -= 1 }
-        var high = min(n, match.upperBound + after)
-        while high < n, characters[high].isLetter { high += 1 }
+        var low = body.index(match.lowerBound, offsetBy: -before, limitedBy: start) ?? start
+        while low > start, !body[body.index(before: low)].isWhitespace { low = body.index(before: low) }
+        var high = body.index(match.upperBound, offsetBy: after, limitedBy: body.endIndex) ?? body.endIndex
+        while high < body.endIndex, body[high].isLetter { high = body.index(after: high) }
         var out = low > start ? "… " : ""
-        out += String(characters[low..<match.lowerBound])
-        out += "<b>" + String(characters[match]) + "</b>"
-        out += String(characters[match.upperBound..<high])
-        if high < n { out += " …" }
+        out += body[low..<match.lowerBound]
+        out += "<b>" + body[match] + "</b>"
+        out += body[match.upperBound..<high]
+        if high < body.endIndex { out += " …" }
         return out
-    }
-
-    /// A query's words as the index reads them, and the scan that finds the first body word one of them is found in.
-    private struct KeywordScan {
-
-        /// Each word's tier, 0 the most telling (#1760), by what a body's word is compared with: its stem, itself, its
-        /// stem's opening, or its stem as the first of several. The scan takes the first word of the best tier a range
-        /// holds. With one tier, that is the range's first word of any.
-        private var stems: [String: Int] = [:]
-        private var literals: [String: Int] = [:]
-        private var prefixes: [(stem: String, tier: Int)] = []
-        private var sequences: [String: [(rest: [String], opens: Bool, tier: Int)]] = [:]
-
-        /// What a body's word must open like to be any of them, for the scan's gates, with each one's tier.
-        private var openings: [(word: String, tier: Int)] = []
-
-        /// The scan's gates over every word.
-        private let gates: Gates
-
-        /// Reads `ordered`, the query's words in tiers, the most telling first, each as the index holds it: lowercased, its
-        /// accents taken off and, but for one marked `=`, stemmed. A word listed in two tiers is in the first.
-        init(tiers ordered: [[KeywordAnchor]]) {
-            for (tier, anchors) in ordered.enumerated() {
-                for anchor in anchors {
-                    let words = anchor.words
-                    guard let first = words.first, !words.contains("") else { continue }
-                    switch anchor {
-                    case .stem: if stems[first] == nil { stems[first] = tier }
-                    case .literal: if literals[first] == nil { literals[first] = tier }
-                    case .prefix: prefixes.append((first, tier))
-                    case .sequence(_, let opens):
-                        sequences[first, default: []].append((Array(words.dropFirst()), opens, tier))
-                    }
-                    openings.append((first, tier))
-                }
-            }
-            gates = Gates(openings.map(\.word))
-        }
-
-        /// The first word in `characters[start..<end]` of the best tier the range holds: where it stands, or `nil` when
-        /// the range holds none of the query's words. Within a tier, a word that stands by itself is taken before a part
-        /// of a hyphenated one, wherever each is: *Soviet* before *Sino-Soviet*.
-        ///
-        /// One pass. At the first word of the first tier it stops; at a word of a later tier it goes on,
-        /// for the rarer tiers alone, whose gates turn away the rest of the words, the common ones first.
-        /// A word is a letter or a digit and the letters, digits, apostrophes and hyphens after it
-        /// (``WordCharacter``). One with an apostrophe or a hyphen in it is read whole, without them, and part by part
-        /// (``match(compound:in:to:gates:)``).
-        func firstMatch(in characters: [Character], from start: Int, to end: Int) -> Range<Int>? {
-            var best: Match?
-            var gates = self.gates
-            var i = start
-            while i < end {
-                // Skip what no word opens with.
-                while i < end, WordCharacter(characters[i]) != .word { i += 1 }
-                guard i < end else { break }
-                let wordStart = i
-                var isCompound = false
-                while i < end {
-                    let kind = WordCharacter(characters[i])
-                    if kind == .other { break }
-                    if kind == .joiner { isCompound = true }
-                    i += 1
-                }
-                let found: Match?
-                if isCompound {
-                    found = match(compound: wordStart..<i, in: characters, to: end, gates: gates)
-                } else if gates.admit(characters, from: wordStart, to: i) {
-                    found = match(word: wordStart..<i, in: characters, to: end)
-                } else {
-                    continue
-                }
-                guard let found, found.isBetter(than: best) else { continue }
-                if found.tier == 0, !found.isPart { return found.range }
-                best = found
-                // After a part of a word, its own tier's words are still wanted: one may stand by itself further on.
-                gates = Gates(openings.filter { $0.tier < found.tier || (found.isPart && $0.tier == found.tier) }.map(\.word))
-            }
-            return best?.range
-        }
-
-        /// A word of the query found in a body.
-        private struct Match {
-            /// Its tier.
-            let tier: Int
-            /// Where it stands.
-            let range: Range<Int>
-            /// Whether it is a part of a hyphenated word rather than a word by itself.
-            var isPart = false
-
-            /// Whether the window should start here and not at `other`: a word of a better tier, or one of the same tier
-            /// that stands by itself where `other` is a part.
-            func isBetter(than other: Match?) -> Bool {
-                guard let other else { return true }
-                return tier != other.tier ? tier < other.tier : !isPart && other.isPart
-            }
-        }
-
-        /// The best of the query's words that the body's word at `range` is, as the index reads it.
-        private func match(word range: Range<Int>, in characters: [Character], to end: Int) -> Match? {
-            let word = Self.folded(characters[range])
-            let stem = PorterStemmer.stem(word)
-            var best: Match?
-            if let tier = stems[stem] { best = Match(tier: tier, range: range) }
-            if let tier = literals[word], tier < (best?.tier ?? .max) { best = Match(tier: tier, range: range) }
-            for prefix in prefixes where prefix.tier < (best?.tier ?? .max) && stem.hasPrefix(prefix.stem) {
-                best = Match(tier: prefix.tier, range: range)
-            }
-            for sequence in sequences[stem] ?? [] where sequence.tier < (best?.tier ?? .max) {
-                if let last = Self.end(of: sequence.rest, opens: sequence.opens, in: characters, from: range.upperBound,
-                                       to: end) {
-                    best = Match(tier: sequence.tier, range: range.lowerBound..<last)
-                }
-            }
-            return best
-        }
-
-        /// The best of the query's words in a word with an apostrophe or a hyphen in it, at `range`.
-        ///
-        /// Read whole first, without them, as *aid's* is *aids*, whose stem is *aid*: the window then marks all of it.
-        /// Then part by part, the words the index holds: *Sino-Soviet* is *sino* and *soviet*, and the window marks the
-        /// part (L172).
-        private func match(compound range: Range<Int>, in characters: [Character], to end: Int, gates: Gates) -> Match? {
-            var best: Match?
-            if gates.admitsOpening(characters[range.lowerBound]) {
-                let whole = characters[range].filter { WordCharacter($0) == .word }
-                if let tier = stems[PorterStemmer.stem(Self.folded(whole))] { best = Match(tier: tier, range: range) }
-            }
-            let parts = range.split { WordCharacter(characters[$0]) == .joiner }
-            for part in parts where gates.admit(characters, from: part.lowerBound, to: part.upperBound) {
-                guard var found = match(word: part, in: characters, to: end) else { continue }
-                // Not a part when it takes in every part: *Sino-Soviet* typed whole, or *Soviets'* with its apostrophe.
-                found.isPart = found.range.lowerBound > parts[0].lowerBound
-                    || found.range.upperBound < parts[parts.count - 1].upperBound
-                if found.isBetter(than: best) { best = found }
-            }
-            return best
-        }
-
-        /// Where the words `rest` end when they are the next words from `index` on, whatever marks and spaces stand
-        /// between them, or `nil` when they are not. The last of them need only be opened by its own when it `opens`.
-        private static func end(of rest: [String], opens: Bool, in characters: [Character], from index: Int,
-                                to end: Int) -> Int? {
-            var i = index
-            for (place, stem) in rest.enumerated() {
-                while i < end, WordCharacter(characters[i]) != .word { i += 1 }
-                let wordStart = i
-                while i < end, WordCharacter(characters[i]) == .word { i += 1 }
-                guard i > wordStart else { return nil }
-                let word = PorterStemmer.stem(folded(characters[wordStart..<i]))
-                guard opens && place == rest.count - 1 ? word.hasPrefix(stem) : word == stem else { return nil }
-            }
-            return i
-        }
-
-        /// A word as the index holds it before it is stemmed: lowercased, its accents taken off.
-        private static func folded(_ characters: some Sequence<Character>) -> String {
-            let word = String(characters)
-            // Nearly every word of a FRUS body is ASCII, which has no accent to take off.
-            guard word.utf8.contains(where: { $0 >= 0x80 }) else { return word.lowercased() }
-            return ExactWordMatcher.tokens(in: word).joined()
-        }
-    }
-
-    /// The scan's two gates over a set of stems, which turn a word away before it is stemmed when it
-    /// cannot stem to any of them.
-    private struct Gates {
-
-        /// The first gate for a word that opens with one ASCII character, indexed by that character
-        /// lowercased: whether one of the stems does.
-        private let asciiFirstLetters: [Bool]
-
-        /// Each stem's opening, for the scan's second gate: the stem less its last two characters, and
-        /// never less than its first, as each character's `asciiValue`.
-        private let openings: [[UInt8?]]
-
-        /// The gates over `stems`, the query's words as the index reads them: each one's Porter stem, or the word itself
-        /// for one marked `=`, which opens as its stem does.
-        init(_ words: [String]) {
-            let stems = Set(words)
-            // A sound, near-free rejection test, applied before any allocation.
-            //
-            // The Porter stemmer only strips or rewrites SUFFIXES — no rule alters a word's
-            // first character — so a word whose first letter is not among the query stems' first
-            // letters cannot possibly stem to one. Testing that costs a lowercase and a set
-            // probe; the alternative was three String allocations and a full stem, per word, for
-            // every word in the body.
-            //
-            // This is what made a failed match expensive. On a corpus search the body scan runs
-            // to completion — measured on the real 316,839-document index, macOS's 7,500-row
-            // fetch spent 41 s stemming ~6 million words and then discarded every result to fall
-            // back to the header. Roughly 24 words in 25 now stop at a character comparison.
-            //
-            // It is read from a table, for a word that opens with one ASCII character, without lowercasing or
-            // hashing a `Character`. A word that opens with any other letter is let through: it may lose an
-            // accent, or be an ASCII letter under another name (the Kelvin sign is K), and few words open so.
-            var asciiFirstLetters = [Bool](repeating: false, count: 128)
-            for letter in stems.compactMap(\.first) {
-                if let byte = WordCharacter.asciiByte(letter) { asciiFirstLetters[Int(byte)] = true }
-            }
-            self.asciiFirstLetters = asciiFirstLetters
-            // The second gate, which A10b needs (decision 74): a row whose word is only in its heading or
-            // source note now scans its whole prose before it falls back, where the scan used to stop at
-            // the heading's match. The stemmer rewrites a word's end only, and no further back than a
-            // stem's last two characters (every replacement keeps all but the last one or two characters
-            // of what it replaces), so a word can stem to a stem only if it opens with all of the stem but
-            // those two. Measured over a full index, at the Mac's 7,500 rows: "Presidential Materials"
-            // went from 8.4 s to 3.6 s in a debug build, with not one snippet changed in nine searches.
-            // `SearchSnippetCostTests.stemmingKeepsTheWordsOpening` holds the stemmer to it.
-            openings = stems.filter { !$0.isEmpty }.map { $0.prefix(max(1, $0.count - 2)).map(\.asciiValue) }
-        }
-
-        /// Whether the word in `characters[start..<end]`, with no apostrophe or hyphen in it, passes both gates, and so
-        /// is stemmed.
-        func admit(_ characters: [Character], from start: Int, to end: Int) -> Bool {
-            admitsOpening(characters[start]) && opensLikeAStem(characters, from: start, to: end)
-        }
-
-        /// The first gate alone, for a word whose letters move before it is stemmed: one read without its apostrophe or
-        /// hyphen.
-        func admitsOpening(_ character: Character) -> Bool {
-            // One ASCII character, which `lowercased()` would change from A–Z to a–z and leave otherwise.
-            guard let byte = WordCharacter.asciiByte(character) else { return true }
-            return asciiFirstLetters[Int((65...90).contains(byte) ? byte + 32 : byte)]
-        }
-
-        /// Whether the word in `characters[start..<end]` opens as one of the stems' ``openings`` does,
-        /// compared in ASCII. A character outside ASCII is not compared, and lets the word through to
-        /// the stemmer, which decides. A word's character has an `asciiValue` only when it is one ASCII
-        /// character (``WordCharacter/asciiByte(_:)``): CR LF, the one other character that has one, is
-        /// in no word.
-        private func opensLikeAStem(_ characters: [Character], from start: Int, to end: Int) -> Bool {
-            let length = end - start
-            return openings.contains { opening in
-                guard opening.count <= length else { return false }
-                for j in 0..<opening.count {
-                    guard let letter = WordCharacter.asciiByte(characters[start + j]), let expected = opening[j]
-                    else { return true }
-                    // ASCII upper case to lower; a stem is lower case already.
-                    let lower = (65...90).contains(letter) ? letter + 32 : letter
-                    if lower != expected { return false }
-                }
-                return true
-            }
-        }
-    }
-
-    /// How the scan reads one character of a body: a letter or a digit, which opens a word or goes on with one, as the
-    /// index's tokenizer reads them; an apostrophe or a hyphen, which goes on with one; or anything else, which ends it.
-    private enum WordCharacter {
-        case word, joiner, other
-
-        /// What the scan reads `character` as: from ``ascii`` for one ASCII character, as nearly every
-        /// character of a FRUS body is, and otherwise from `Character` itself (``init(asking:)``).
-        ///
-        /// `Character.isLetter` reads its first scalar's Unicode property from the runtime's tables, a
-        /// call no build inlines. The scan asked it of every character, and twice of most, which was 85%
-        /// of the scan and 57% of the snippet pass: sampled in a release build over a full index, "What
-        /// was the Long Telegram?" at the Mac's 7,500 rows.
-        @inline(__always)
-        init(_ character: Character) {
-            if let byte = Self.asciiByte(character) {
-                self = Self.ascii[Int(byte)]
-            } else {
-                self.init(asking: character)
-            }
-        }
-
-        /// What `Character` says `character` is: the scan's test of every character before the table,
-        /// and still its test of one outside it.
-        init(asking character: Character) {
-            if character.isLetter || character.isNumber {
-                self = .word
-            } else if character == "'" || character == "-" {
-                self = .joiner
-            } else {
-                self = .other
-            }
-        }
-
-        /// What the scan reads each ASCII character as, by its value: asked of `Character` once
-        /// (``init(asking:)``), so that the table and the test cannot disagree.
-        static let ascii: [WordCharacter] = (0..<128).map { byte in
-            WordCharacter(asking: Character(Unicode.Scalar(UInt8(byte))))
-        }
-
-        /// The one byte of `character` when it is one ASCII character, and `nil` for any other: one outside
-        /// ASCII, or one of several scalars, as an *e* with a combining accent is.
-        @inline(__always)
-        static func asciiByte(_ character: Character) -> UInt8? {
-            let utf8 = character.utf8
-            return utf8.count == 1 ? utf8.first : nil
-        }
     }
 }

@@ -65,6 +65,8 @@ import Testing
 ///         catalogue doesn't list, where section 1 sent the reader to Browse for one
 ///   1.8 — 2026-12-22 (row L174, the owner's answers 787 and 811): section 10 ends with a saved search that filters by a tag
 ///         deleted since, its chip, its sentence and its button
+///   1.9 — 2026-12-28 (row L185): section 2 no longer shows Collocates' note over a phrase and over a proximity search,
+///         which say nothing of their own now, and shows a row's numbers as VoiceOver reads them (#2372)
 @Suite("Screen proofs: the main paths' text under a fixed host")
 struct ScreenProofTests {
 
@@ -207,11 +209,6 @@ struct ScreenProofTests {
                         CollocationCaveatCopy.omitted(52, locale: locale)].joined(separator: " "),
                        "the note under Collocates, where one document held more occurrences than the scan reads in one",
                        separators: Self.collocationNoteParts)
-        // Row L176 (the owner's answer 836): "Checkpoint Charlie" is a phrase, and Collocates reads each word of it.
-        document.shows(phone(loaded: 18).collocationNote(occurrences: 57, documents: 18, wordsSoughtTogether: .inPhrase),
-                       "the note under Collocates, for a phrase", separators: Self.collocationNoteParts)
-        document.shows(phone(loaded: 18).collocationNote(occurrences: 57, documents: 18, wordsSoughtTogether: .nearOneAnother),
-                       "the note under Collocates, for a proximity search", separators: Self.collocationNoteParts)
         document.shows(CollocationCaveatCopy.score, "the note's last sentence, while the list ranks by Evidence")
         // A row of its own since #2218 (the owner's answer 618), not the note's first sentence.
         document.shows(CollocationCaveatCopy.unpriced(cutoff: 110, locale: locale),
@@ -221,6 +218,9 @@ struct ScreenProofTests {
                        "a Collocates row's numbers")
         document.shows(CollocationCaveatCopy.rowCountsUnpriced(fold: "8.0", nearby: 6, cutoff: 110, locale: locale),
                        "a Collocates row's numbers, for a word with no series-wide count")
+        document.shows(CollocationCaveatCopy.spokenRow(
+            score: "12.4", counts: CollocationCaveatCopy.rowCounts(fold: "3.4", nearby: 12, seriesWide: 3_438, locale: locale)),
+                       "a Collocates row's numbers as VoiceOver reads them, while the list ranks by Evidence")
         document.shows(SearchScopeCopy.volumeScope(
             volumeCount: 1, title: "Foreign Relations of the United States, 1961–1963, Volume XIV, Berlin Crisis, 1961–1962"),
                        "the chip over the results, scoped to one volume, on iPhone and iPad")

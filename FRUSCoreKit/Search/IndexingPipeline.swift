@@ -741,7 +741,11 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         text of their ids (`documentNumberOrderSQL(of:)`). No index version
 ///  5.13 — 2026-12-23 (row L178, the same answer): Chronology lists the documents of one day in that order too, and
 ///         `searchDocuments(…omittingText:…)` leaves a list's text unread. No index version
-///  5.14 — 2026-12-28 (plan of record row L183, #2349; the owner's answers 932 and 941): `currentPersonRollupVersion` →
+///  5.14 — 2026-12-28 (plan of record row L184, the owner's answer 939): for words so common that the best note or summary
+///         would be scored above every document, the documents' own text sets a search's order
+///         (`hasNotesToWeigh(against:userContentMatch:userSource:)`). Every other search lists what it did, row for row, and one
+///         whose words are in no note or summary runs the statement it ran. No index version
+///  5.15 — 2026-12-28 (plan of record row L183, #2349; the owner's answers 932 and 941): `currentPersonRollupVersion` →
 ///         16 — a person's description and role are those of one entry, which their volumes choose by a vote
 ///         (`PersonLine`), and 32 entries leave a person they are not, by the bundled authority file. No index version
 public actor IndexingPipeline {
@@ -5082,6 +5086,9 @@ public actor IndexingPipeline {
     /// front-matter flag are joined from `document_cache` / `document_dates` in the
     /// same statement, so a search is a single SQL round-trip.
     ///
+    /// For words so common that the best note or summary would be scored above every document, the
+    /// documents' own text sets the order (``hasNotesToWeigh(against:userContentMatch:userSource:)``).
+    ///
     /// Filters (volume, date range, front matter, person, tags, document type) are
     /// `WHERE` conditions evaluated **before** `LIMIT`/`OFFSET`, which makes
     /// pagination exact — the previous design post-filtered an overscanned FTS5
@@ -5109,13 +5116,18 @@ public actor IndexingPipeline {
         offset: Int,
         omittingText: Bool = false,
         singlePhaseForParity: Bool = false,
-        gateByKeyForParity: Bool = false
+        gateByKeyForParity: Bool = false,
+        weighsNotesForTesting: Bool? = nil
     ) throws -> [IndexedSearchRow] {
+        let corpus = try stoppingWhenCancelled { try corpusHalf(corpusMatch) }
+        let weighsNotes = try weighsNotesForTesting ?? stoppingWhenCancelled {
+            try hasNotesToWeigh(against: corpus, userContentMatch: userContentMatch, userSource: filters.userSource)
+        }
         guard let (sql, binds) = try Self.searchDocumentsStatement(
-            corpusMatch: try stoppingWhenCancelled { try corpusHalf(corpusMatch) },
+            corpusMatch: corpus,
             userContentMatch: userContentMatch, filters: filters,
             limit: limit, offset: offset, omittingText: omittingText, singlePhaseForParity: singlePhaseForParity,
-            gateByKeyForParity: gateByKeyForParity)
+            gateByKeyForParity: gateByKeyForParity, weighsNotes: weighsNotes)
         else { return [] }
         // Stops when the calling task is cancelled, so a search a later one replaced does not hold up
         // the one that replaced it on this actor (#1680).
@@ -5167,6 +5179,8 @@ public actor IndexingPipeline {
     ///   - singlePhaseForParity: The pre-R-3a shape, for its parity tests alone.
     ///   - gateByKeyForParity: The document gate as the key test it was before decision 53, for its
     ///     parity tests alone.
+    ///   - weighsNotes: Whether the notes and summaries are weighed against the documents before the
+    ///     order is set (``matchCTE(corpusMatch:userContentMatch:userSource:weighsNotes:)``).
     /// - Returns: The statement and its binds.
     private static func searchDocumentsStatement(
         corpusMatch: CorpusMatch?,
@@ -5176,7 +5190,8 @@ public actor IndexingPipeline {
         offset: Int,
         omittingText: Bool,
         singlePhaseForParity: Bool,
-        gateByKeyForParity: Bool
+        gateByKeyForParity: Bool,
+        weighsNotes: Bool
     ) throws -> (sql: String, binds: [String])? {
         let sql: String
         let binds: [String]
@@ -5241,7 +5256,7 @@ public actor IndexingPipeline {
             // The pre-R-3a shape, retained ONLY so `searchDocumentsSinglePhaseForTesting` can assert
             // the two-phase rewrite against it in-process. Never taken in the app.
             let (matchCTE, matchBinds) = try Self.matchCTE(corpusMatch: corpusMatch, userContentMatch: userContentMatch,
-                                                           userSource: filters.userSource)
+                                                           userSource: filters.userSource, weighsNotes: weighsNotes)
             let clause = Self.filterConditions(filters, gateRowid: "m.docrowid",
                                                gateByKeyForParity: gateByKeyForParity)
             sql = """
@@ -5305,7 +5320,7 @@ public actor IndexingPipeline {
             // backwards. The ordinal reuses the sort the ORDER BY already needs, which is why the
             // A/B measured no difference.
             let (matchCTE, matchBinds) = try Self.matchCTE(corpusMatch: corpusMatch, userContentMatch: userContentMatch,
-                                                           userSource: filters.userSource)
+                                                           userSource: filters.userSource, weighsNotes: weighsNotes)
             // The gate is tested against the match's own rowid (decision 53): see `filterConditions`.
             let clause = Self.filterConditions(filters, gateRowid: "m.docrowid",
                                                gateByKeyForParity: gateByKeyForParity)
@@ -5856,41 +5871,22 @@ public actor IndexingPipeline {
     /// lengths, how many hold a term) are every user's rows, where `user_content`'s are every document of
     /// the index, most of them empty, so a note's or a summary's score, and its place among the other
     /// matches, is not the app's.
+    ///
+    /// ## Weighing the notes (row L184, the owner's answer 939)
+    /// With `weighsNotes`, both halves are scored first and their best scores compared. Where the best note or summary beats
+    /// every document, each note's and summary's score is multiplied by ``behindEveryDocument``. A document that both halves
+    /// find is then placed by its own text, and one that only a note or a summary finds comes after every document whose text
+    /// holds the words, in the order of those scores. Where a document has the best score the statement changes nothing.
+    /// ``hasNotesToWeigh(against:userContentMatch:userSource:)`` says when it's used. The statements that read no score, the
+    /// count, the keys and the facets' among them, never ask for it.
     private static func matchCTE(
         corpusMatch: CorpusMatch?,
         userContentMatch: String?,
-        userSource: SearchUserSource
+        userSource: SearchUserSource,
+        weighsNotes: Bool = false
     ) throws -> (sql: String, binds: [String]) {
-        var corpusSelect = "SELECT rowid AS docrowid, bm25(frus_documents) AS score FROM frus_documents WHERE frus_documents MATCH ?"
-        var corpusBinds = corpusMatch.map { [$0.expression] } ?? []
-        if let asked = corpusMatch?.acrossHeading, !asked.isEmpty {
-            /// The rowids as `json_each` reads them: one bind for a list of any length.
-            func list(_ rowids: some Sequence<Int64>) -> String { "[" + rowids.map(String.init).joined(separator: ",") + "]" }
-            let matching = corpusSelect
-            corpusSelect += " AND rowid NOT IN (SELECT value FROM json_each(?))"
-            corpusBinds.append(list(asked.lazy.flatMap(\.rowids)))
-            for group in asked {
-                // The `+` has SQLite test each match's rowid, where it would otherwise run the MATCH again for each rowid.
-                corpusSelect += "\nUNION ALL\n\(matching) AND +rowid IN (SELECT value FROM json_each(?))"
-                corpusBinds += [group.expression, list(group.rowids)]
-            }
-        }
-        let userSelect: String
-        // The user half's binds after its MATCH expression's.
-        let userBinds: [String]
-        switch userSource {
-        case .index:
-            userSelect = "SELECT rowid AS docrowid, bm25(user_content) AS score FROM user_content WHERE user_content MATCH ?"
-            userBinds = []
-        case .attachedStore(let userId):
-            userSelect = """
-                SELECT dc.rowid AS docrowid, bm25(us.user_search) AS score \
-                FROM \(attachedUserStoreSchema).user_search us \
-                JOIN document_cache dc ON dc.volume_id = us.volume_id AND dc.document_id = us.document_id \
-                WHERE us.user_search MATCH ? AND us.user_id = ?
-                """
-            userBinds = [userId]
-        }
+        let (corpusSelect, corpusBinds) = Self.corpusSelect(corpusMatch)
+        let (userSelect, userBinds) = Self.userSelect(userSource)
         switch (corpusMatch, userContentMatch) {
         case (nil, nil):
             throw FTS5Error.emptyQuery
@@ -5907,6 +5903,23 @@ public actor IndexingPipeline {
                 WITH user_matches AS MATERIALIZED (\(userSelect)),
                 merged(docrowid, score) AS (SELECT docrowid, MIN(score) FROM user_matches GROUP BY docrowid)
                 """, [user] + userBinds)
+        case (.some, let user?) where weighsNotes:
+            // Both materialized, for the reason above and so that each half is scored once: its rows are
+            // read for its best score and again for the merge.
+            return ("""
+                WITH corpus_matches(docrowid, score) AS MATERIALIZED (\(corpusSelect)),
+                user_matches(docrowid, score) AS MATERIALIZED (\(userSelect)),
+                merged(docrowid, score) AS (
+                  SELECT docrowid, MIN(score) FROM (
+                    SELECT docrowid, score FROM corpus_matches
+                    UNION ALL
+                    SELECT docrowid, score * (
+                      SELECT CASE WHEN (SELECT MIN(score) FROM user_matches) < (SELECT MIN(score) FROM corpus_matches)
+                             THEN \(behindEveryDocument) ELSE 1 END
+                    ) FROM user_matches
+                  ) GROUP BY docrowid
+                )
+                """, corpusBinds + [user] + userBinds)
         case (.some, let user?):
             let sql = """
                 WITH merged(docrowid, score) AS (
@@ -5918,6 +5931,86 @@ public actor IndexingPipeline {
                 )
                 """
             return (sql, corpusBinds + [user] + userBinds)
+        }
+    }
+
+    /// What a note's or a summary's score is multiplied by where the documents' own text sets the order, as SQLite reads it in
+    /// a statement: so little that none then beats any document.
+    ///
+    /// Over the whole series at index version 81 the score nearest to nothing is a document's for *secretary*, 0.00000004, and
+    /// the best of a library's 6,609 summaries for five common words at once is 6.3. So there are six powers of ten to spare.
+    private static let behindEveryDocument = "1e-15"
+
+    /// Whether a search has notes or summaries to weigh against the documents before it orders its list (row L184, the owner's
+    /// answer 939): whether one of the reader's own holds its words.
+    ///
+    /// ## Why a note was first
+    /// A document that both halves find is placed by the better of its two scores. BM25 gives a word less weight the more rows
+    /// hold it, and next to none once half of them do. The same word is rare in `user_content`, whose rows are mostly empty, so
+    /// there it keeps its weight. In a library with 6,609 summaries, a search for *government* opened on twenty documents that
+    /// had a summary, whatever their own text said. It began at a word in about three documents in ten. Of 71 searches, common
+    /// and rare, it decided the first twenty results of 21, in part or whole; in the other 50 no note or summary was among them.
+    ///
+    /// ## Why no more than this is asked
+    /// The statement that weighs settles the order exactly. Where a document has the best score it lists what the old statement
+    /// did, row for row, as it does for those 50. So the question is only whether there's anything to weigh, and it reads no
+    /// document. A reader with no note or summary that holds the words, or with none at all, has the statement they had.
+    ///
+    /// Asking whether the best note beats the documents, so that an ordinary search kept the old statement too, cost more than
+    /// weighing does. FTS5 counts every row that holds a phrase before it gives a first score, and it would count them once for
+    /// the question and again for the list: *"under secretary of state"* took a quarter longer. Weighing takes a few
+    /// milliseconds more in most searches, and up to about 60 for words that half the series holds (321,749 documents, on the
+    /// M5 Mac).
+    ///
+    /// An attached store's notes are left as they were. Their scores are taken over every user's rows, none of them empty, so a
+    /// note there can beat every document for an ordinary word as well, and what should be done about that is another question.
+    ///
+    /// - Parameters:
+    ///   - corpusMatch: The corpus half, or `nil` where the search leaves document text out.
+    ///   - userContentMatch: The user half's MATCH expression, or `nil` where it leaves notes and summaries out.
+    ///   - userSource: Where the user half is read from.
+    /// - Returns: Whether the search's statement is to weigh the two halves.
+    private func hasNotesToWeigh(against corpusMatch: CorpusMatch?, userContentMatch: String?,
+                                 userSource: SearchUserSource) throws -> Bool {
+        guard corpusMatch != nil, let userContentMatch, userSource == .index else { return false }
+        let stmt = try auxPrepare("SELECT EXISTS (SELECT 1 FROM user_content WHERE user_content MATCH ?)")
+        defer { sqlite3_finalize(stmt) }
+        sqlite3_bind_text(stmt, 1, userContentMatch, -1, SQLITE_TRANSIENT_IP)
+        return try auxStep(stmt) && sqlite3_column_int(stmt, 0) != 0
+    }
+
+    /// The corpus half's matches with their scores, and the select's binds. Its text is a MATCH even where `corpusMatch` is
+    /// `nil`, when nothing runs it.
+    private static func corpusSelect(_ corpusMatch: CorpusMatch?) -> (sql: String, binds: [String]) {
+        var corpusSelect = "SELECT rowid AS docrowid, bm25(frus_documents) AS score FROM frus_documents WHERE frus_documents MATCH ?"
+        var corpusBinds = corpusMatch.map { [$0.expression] } ?? []
+        if let asked = corpusMatch?.acrossHeading, !asked.isEmpty {
+            /// The rowids as `json_each` reads them: one bind for a list of any length.
+            func list(_ rowids: some Sequence<Int64>) -> String { "[" + rowids.map(String.init).joined(separator: ",") + "]" }
+            let matching = corpusSelect
+            corpusSelect += " AND rowid NOT IN (SELECT value FROM json_each(?))"
+            corpusBinds.append(list(asked.lazy.flatMap(\.rowids)))
+            for group in asked {
+                // The `+` has SQLite test each match's rowid, where it would otherwise run the MATCH again for each rowid.
+                corpusSelect += "\nUNION ALL\n\(matching) AND +rowid IN (SELECT value FROM json_each(?))"
+                corpusBinds += [group.expression, list(group.rowids)]
+            }
+        }
+        return (corpusSelect, corpusBinds)
+    }
+
+    /// The user half's matches with their scores, and the select's binds after its MATCH expression's.
+    private static func userSelect(_ userSource: SearchUserSource) -> (sql: String, binds: [String]) {
+        switch userSource {
+        case .index:
+            return ("SELECT rowid AS docrowid, bm25(user_content) AS score FROM user_content WHERE user_content MATCH ?", [])
+        case .attachedStore(let userId):
+            return ("""
+                SELECT dc.rowid AS docrowid, bm25(us.user_search) AS score \
+                FROM \(attachedUserStoreSchema).user_search us \
+                JOIN document_cache dc ON dc.volume_id = us.volume_id AND dc.document_id = us.document_id \
+                WHERE us.user_search MATCH ? AND us.user_id = ?
+                """, [userId])
         }
     }
 
@@ -6742,6 +6835,23 @@ public actor IndexingPipeline {
                             gateByKeyForParity: true)
     }
 
+    /// `searchDocuments` told to weigh the notes and summaries against the documents, or told not to, whatever
+    /// `hasNotesToWeigh` answers (row L184, the owner's answer 939), so that a test can assert that the
+    /// weighing changes nothing where a document has the best score, and see the order it takes the place of. Not used by
+    /// the app.
+    func searchDocumentsForTesting(
+        weighsNotes: Bool,
+        corpusMatch: String?,
+        userContentMatch: String?,
+        filters: SearchSQLFilters,
+        limit: Int,
+        offset: Int
+    ) throws -> [IndexedSearchRow] {
+        try searchDocuments(corpusMatch: corpusMatch, userContentMatch: userContentMatch,
+                            filters: filters, limit: limit, offset: offset,
+                            weighsNotesForTesting: weighsNotes)
+    }
+
     /// `searchDocumentsCount` with the document gate as the key test it replaced, for the same parity
     /// tests (#1577 lane 4). Not used by the app.
     func searchDocumentsCountGateByKeyForTesting(
@@ -6760,10 +6870,12 @@ public actor IndexingPipeline {
         corpusMatch: String?, userContentMatch: String?, filters: SearchSQLFilters,
         limit: Int, offset: Int, gateByKeyForParity: Bool = false
     ) throws -> String {
+        let corpus = try corpusHalf(corpusMatch)
         guard let (sql, _) = try Self.searchDocumentsStatement(
-            corpusMatch: try corpusHalf(corpusMatch), userContentMatch: userContentMatch, filters: filters,
+            corpusMatch: corpus, userContentMatch: userContentMatch, filters: filters,
             limit: limit, offset: offset, omittingText: false, singlePhaseForParity: false,
-            gateByKeyForParity: gateByKeyForParity)
+            gateByKeyForParity: gateByKeyForParity,
+            weighsNotes: try hasNotesToWeigh(against: corpus, userContentMatch: userContentMatch, userSource: filters.userSource))
         else { return "" }
         return try queryPlanForTesting(sql)
     }
@@ -16769,6 +16881,9 @@ public enum SearchUserSource: Sendable, Hashable {
     ///   index's columns;
     /// - `tag_assignments`, a table of `user_id`, `volume_id`, `document_id` and `tag_id`: one row for
     ///   each tag a user put on a document, as the app's `DocumentTagAssignment`.
+    ///
+    /// A note or a summary of it keeps its own score whatever the words, where the index's gives way to the documents' own
+    /// text for very common ones (`IndexingPipeline.hasNotesToWeigh(against:userContentMatch:userSource:)`).
     case attachedStore(userId: String)
 }
 

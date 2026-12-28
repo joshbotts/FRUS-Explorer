@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §7, §16, §17, §18.1, §18.7, §18.8, §19, §20, §21, §22, §23. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 706 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 714 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -285,7 +285,7 @@ Read your results as a timeline, as your search term in context, or as the words
 
 <!-- END SOURCE: search.mode.help.v2 -->
 
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | lines: 1295–1296 | key: search.facets.on.help.v3 -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | lines: 1298–1299 | key: search.facets.on.help.v3 -->
 
 Break your results down by year, volume, person, document type, archival provenance, and subject
 
@@ -322,7 +322,7 @@ Show every occurrence of your term on its own line, aligned — for the document
 <!-- END SOURCE: search.cap.tooltip.unknownTotal.one/.many -->
 
 #### Search on the Mac — the count over a list cut short
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | lines: 2223–2232 | keys: search.overCap.loaded.one, search.overCap.loaded.many, search.overCap.firstLoaded.one, search.overCap.firstLoaded.many -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | lines: 2229–2238 | keys: search.overCap.loaded.one, search.overCap.loaded.many, search.overCap.firstLoaded.one, search.overCap.firstLoaded.many -->
 
 *Interpolated with the matches, which choose the form, and the number loaded; or, where the total could not be counted, with the number loaded.*
 
@@ -664,7 +664,7 @@ Checklist Mode hides the results you’ve reviewed. These facets still count the
 #### Subject facet — footer
 
 <!-- The app shows the subject data's caption (`subjects.caption`, §16.4) before this sentence, where the old account stood (#1905). -->
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1100–1101 | key: search.subject.facet.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1107–1108 | key: search.subject.facet.footer -->
 
 Choose a sub-category: categories themselves are headings, because each one reaches most of the series. The volume count beside each row says how many it selects, and the volume picker then fills with the matches you have indexed.
 
@@ -675,7 +675,7 @@ Choose a sub-category: categories themselves are headings, because each one reac
 #### Subject facet — picker footer
 
 <!-- The app shows the subject data's caption (`subjects.caption`, §16.4) before this sentence, where the old account stood (#1905). -->
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1633–1634 | key: search.subject.facet.picker.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1662–1663 | key: search.subject.facet.picker.footer -->
 
 A volume appears when any document in it carries the subject — mentioned is enough. Categories are headings, not filters — every one of them reaches most of the series — so open a category and choose a sub-category, and check the volume count beside each. For finer subjects, browse the Subject index.
 
@@ -686,6 +686,34 @@ A volume appears when any document in it carries the subject — mentioned is en
 ### 7.4 Concordance (keyword in context)
 
 *Source: `FRUSExplorer/Search/ConcordanceView.swift`*
+
+<!-- SOURCE: FRUSExplorer/Search/ConcordanceView.swift | key: search.kwic.empty.title.v2 -->
+
+*The title of a page of results with no line, over one of the two sentences after it. It read “No Aligned Occurrences” until row L185 (your answer 945).*
+
+No Lines
+
+<!-- END SOURCE: search.kwic.empty.title.v2 -->
+
+<!-- SOURCE: FRUSExplorer/Search/ConcordanceView.swift | ConcordanceView.emptyDetail(searchHasWords:) | key: search.kwic.empty.ownWords -->
+
+*Added by row L185 (your answer 945). The only way a search with words has no line: every document on the page was found by the reader’s own note or summary.*
+
+Your words aren’t in the text of these documents. They’re only in your own notes or summaries, which the Concordance doesn’t read.
+
+<!-- END SOURCE: search.kwic.empty.ownWords -->
+
+<!-- SOURCE: FRUSExplorer/Search/ConcordanceView.swift | ConcordanceView.emptyDetail(searchHasWords:) | key: search.kwic.empty.noWords -->
+
+*Added by row L185 (your answer 945), for a search with filters and no words, such as a person’s “Find all mentions.”*
+
+This search has filters and no words, so there’s nothing to line up. Add a word or a phrase to see each place it’s used.
+
+<!-- END SOURCE: search.kwic.empty.noWords -->
+
+> ⚠️ **RETIRED — editing this block has no effect.** Row L185 replaced it with the two blocks above, since
+> the Concordance now has a line for an exact word, a wildcard, a phrase and a proximity search as well.
+> Kept so the wording is not lost; delete it when you next revise this section.
 
 <!-- SOURCE: FRUSExplorer/Search/ConcordanceView.swift | key: search.kwic.empty.detail -->
 
@@ -704,6 +732,19 @@ These results matched, but none of their text could be aligned on your search te
 **The line cap (`%2$@`), one / more:** %@ line / %@ lines
 
 <!-- END SOURCE: search.kwic.omitted -->
+
+<!-- SOURCE: FRUSExplorer/Search/ConcordanceView.swift | ConcordanceView.withoutLines(_:locale:) | keys: search.kwic.withoutLines.one, search.kwic.withoutLines.many -->
+
+*Added by row L185 (your answer 945), under the lines. `%@` is how many of the page’s documents have none.*
+
+**One:** On this page, %@ document has no line, because your words are only in your own note or summary.
+
+**More:** On this page, %@ documents have no line, because your words are only in your own notes or summaries.
+
+<!-- END SOURCE: search.kwic.withoutLines.one/.many -->
+
+> ⚠️ **RETIRED — editing this block has no effect.** Row L185 replaced it with the block above, which gives
+> the one reason that’s left. Kept so the wording is not lost; delete it when you next revise this section.
 
 <!-- SOURCE: FRUSExplorer/Search/ConcordanceView.swift | keys: search.kwic.unaligned.one, search.kwic.unaligned.many -->
 
@@ -739,7 +780,7 @@ Collocates compares your results with the series’ word counts, and your Word C
 
 **`%@` is each setting that differs, with semicolons between them.**
 
-<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.detail(for:) | lines: 336–337 | key: search.collocation.unavailable.mismatch.several %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.detail(for:) | lines: 347–348 | key: search.collocation.unavailable.mismatch.several %@ | shared: iOS+macOS (single edit point) -->
 
 Collocates compares your results with the series’ word counts, and your Word Cloud settings count words differently: %@. To use Collocates, change those back in Settings → Word Cloud.
 
@@ -753,13 +794,31 @@ This device’s language analysis isn’t reducing words to their dictionary for
 
 <!-- END SOURCE: search.collocation.unavailable.languageAnalysis -->
 
-<!-- SOURCE: FRUSCoreKit/Search/Collocation.swift | CollocationAnalysis.printedFormsNote(for:) | lines: 318–319 | key: search.collocation.printedForms.note -->
+<!-- SOURCE: FRUSCoreKit/Search/Collocation.swift | CollocationAnalysis.printedFormsNote(for:) | lines: 249–250 | key: search.collocation.printedForms.note -->
 
 *Added by #1608 (2026-10-12). The first row of the collocates list on a launch whose language analysis has no lemmatiser: the panel ranks where it used to refuse, and says that it compared printed forms, why, and that the ranking can differ on another device, as the owner's condition for the fallback asks. The same row stands above the panel's message when such a count ranked nothing (*No word appears at least 3 times…* and *Nothing near your matches is used more here…*, both further down): each is a result of counting printed forms, and a device that reduces words can rank where this one found nothing. The example is a verb because a printed count still folds a regular plural by rule while* Merge plural and singular forms *is on. It does not say that the app checks again: with that sentence the note was seven lines on an iPhone 17 and left two rows of the ranking on screen. The panel is still ranked again when a check finds the lemmatiser working, and the note then goes.*
 
 Compared as printed: this device’s language analysis isn’t reducing words to their dictionary forms right now, so “negotiate” and “negotiated” count as two words, here and in the series’ word counts. A device that does reduce them (a Mac, or another iPhone or iPad) can rank these words differently.
 
 <!-- END SOURCE: search.collocation.printedForms.note -->
+
+<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.detail(for:searchHasWords:) | key: search.collocation.unavailable.noMatches.v2 -->
+
+Collocates couldn’t find your words in the text of these results. It doesn’t look in your notes or summaries.
+
+<!-- END SOURCE: search.collocation.unavailable.noMatches.v2 -->
+
+<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.detail(for:searchHasWords:) | key: search.collocation.unavailable.noWords -->
+
+*Added by row L185 (your answer 945), for a search with filters and no words, such as a person’s “Find all mentions.”*
+
+This search has filters and no words, so there’s nothing to read around. Add a word or a phrase to see what’s used near it.
+
+<!-- END SOURCE: search.collocation.unavailable.noWords -->
+
+> ⚠️ **RETIRED — editing this block has no effect.** Row L185 replaced it with the two blocks above, since
+> Collocates now reads around an exact word (=) and every wildcard as well. Kept so the wording is not lost;
+> delete it when you next revise this section.
 
 <!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | key: search.collocation.unavailable.noMatches -->
 
@@ -769,7 +828,7 @@ Collocates couldn’t find your words in the text of these results. It can’t u
 
 #### The app couldn’t finish the count
 
-<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.detail(for:) | lines: 328–329 | key: search.collocation.unavailable.scanFailed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.detail(for:) | lines: 339–340 | key: search.collocation.unavailable.scanFailed | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t finish reading your results. Close Collocates and open it again.
 
@@ -795,7 +854,7 @@ Nothing near your matches is used more here than across the corpus. That is a re
 
 <!-- END SOURCE: search.collocation.unavailable.nothingDistinctive -->
 
-<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.unavailableDetail | lines: 358–359 | key: search.collocation.unavailable.nothingDistinctive.v2 -->
+<!-- SOURCE: FRUSExplorer/Search/CollocationView.swift | CollocationView.unavailableDetail | lines: 373–374 | key: search.collocation.unavailable.nothingDistinctive.v2 -->
 
 Compared with the whole series, no word is used more often near your matches. That is a real result, not an error: this query sits in ordinary FRUS prose.
 
@@ -837,7 +896,11 @@ The scan stopped at %1$@ of your %2$@ results, so this ranking covers part of th
 
 **Added by row L176 (the owner’s answer 836). It follows the sentences on what was measured, and comes before the documents Checklist Mode left out. A search for “missile crisis” reads the words around every* missile *and every* crisis *in the documents that hold the phrase: 1,918 places over the series, 1,144 of them apart from it.**
 
-<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.eachWordCounts(_:) | lines: 69–70 | key: search.collocation.caveat.eachWord.phrase | shared: iOS+macOS (single edit point) -->
+> ⚠️ **RETIRED — editing this block has no effect.** No line holds it: since row L185 a phrase is read as
+> one, so “missile crisis” counts its 387 places and no other *missile* or *crisis*. Kept so the wording is not
+> lost; delete it when you next revise this section.
+
+<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.eachWordCounts(_:) | key: search.collocation.caveat.eachWord.phrase | shared: iOS+macOS (single edit point) -->
 
 Each of your words counts wherever it stands in those documents, not only in the phrase.
 
@@ -845,7 +908,11 @@ Each of your words counts wherever it stands in those documents, not only in the
 
 #### The same, for a proximity search
 
-<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.eachWordCounts(_:) | lines: 72–73 | key: search.collocation.caveat.eachWord.near | shared: iOS+macOS (single edit point) -->
+> ⚠️ **RETIRED — editing this block has no effect.** No line holds it: since row L185 a proximity search
+> counts each of its words only where the others are near. Kept so the wording is not lost; delete it when you
+> next revise this section.
+
+<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.eachWordCounts(_:) | key: search.collocation.caveat.eachWord.near | shared: iOS+macOS (single edit point) -->
 
 Each of your words counts wherever it stands in those documents, not only near the others.
 
@@ -865,7 +932,7 @@ Each of your words counts wherever it stands in those documents, not only near t
 
 **The note’s last sentence while the list ranks by Evidence. Under Concentration each row ends in its multiple, with its ×, and the sentence isn’t there (row L176, the owner’s answer 836).**
 
-<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.score | lines: 80–81 | key: search.collocation.caveat.score | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.score | lines: 65–66 | key: search.collocation.caveat.score | shared: iOS+macOS (single edit point) -->
 
 The score on the right, log-likelihood (G²), measures how strong the evidence is that a word is used more near your matches than across the series.
 
@@ -895,13 +962,23 @@ Unpriced: a word used fewer than %@ times in the whole series has no series-wide
 
 <!-- END SOURCE: search.collocation.row.unpriced %@ %@ %@ -->
 
+#### A row as VoiceOver reads it
+
+<!-- SOURCE: FRUSCoreKit/Search/CollocationCaveatCopy.swift | CollocationCaveatCopy.spokenRow(score:counts:) | key: search.collocation.row.spoken %@ %@ -->
+
+*Added by row L185 (#2372, your answer 945). What VoiceOver says after a row’s word while the list ranks by Evidence: %1$@ is the score at the row’s end, and %2$@ the row’s line, one of the two above. Under Concentration it says the line alone, which starts with the multiple the row ends in.*
+
+Score %1$@. %2$@
+
+<!-- END SOURCE: search.collocation.row.spoken %@ %@ -->
+
 ---
 
 ### 7.6 What a reading actually covers
 
 *Source: `FRUSExplorer/Search/ResultSetScope.swift`*
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:wordsSoughtTogether:) | key: search.collocation.caveat.measured.capped %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:) | key: search.collocation.caveat.measured.capped %@ -->
 
 *The note over a list cut at its ceiling. `%@` is what the scan read, from the block above: “1,268 occurrences of your terms, in 409 documents that had indexed text”. The owner chose the count after a colon for a search that loads every match (answer 414); 1.1's copy pass gave the other forms the same colon.*
 
@@ -909,7 +986,7 @@ Measured over every result this search loaded, not the page on screen: %@. Those
 
 <!-- END SOURCE: search.collocation.caveat.measured.capped %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:wordsSoughtTogether:) | key: search.collocation.caveat.measured.complete %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:) | key: search.collocation.caveat.measured.complete %@ -->
 
 *The note over a search that loaded every match (the owner's answer 414).*
 
@@ -917,7 +994,7 @@ Measured over every result this search loaded, which is every matching document:
 
 <!-- END SOURCE: search.collocation.caveat.measured.complete %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:wordsSoughtTogether:) | key: search.collocation.caveat.measured.wordsInMatches %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:) | key: search.collocation.caveat.measured.wordsInMatches %@ -->
 
 *The note over words found inside a held Meaning list. The line above it says "the highest-scoring matches", which those rows are not: they were chosen by a question and kept for their words. Shown on iPhone and iPad since #1577 lane 4 and in the Mac's Search window since lane 5, over a list held with Search Within These Results (§7.15); written in lane 2.*
 
@@ -925,7 +1002,7 @@ Measured over every result this search loaded, not the page on screen: %@. Those
 
 <!-- END SOURCE: search.collocation.caveat.measured.wordsInMatches %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:wordsSoughtTogether:) | key: search.collocation.caveat.scope.checklist %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:) | key: search.collocation.caveat.scope.checklist %@ -->
 
 *Added after the Collocates scope line while Checklist Mode hides rows. Its leading space joins it to the sentence before.*
 
@@ -933,7 +1010,7 @@ Measured over every result this search loaded, not the page on screen: %@. Those
 
 <!-- END SOURCE: search.collocation.caveat.scope.checklist %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:wordsSoughtTogether:) | key: search.collocation.caveat.scope.checklist.one -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | ResultSetScope.collocationNote(occurrences:documents:) | key: search.collocation.caveat.scope.checklist.one -->
 
 *The same for one hidden document (#1683): it read "1 reviewed documents are excluded."*
 
@@ -995,7 +1072,7 @@ The set is fixed at capture. Re-running the query later may find different docum
 
 <!-- END SOURCE: corpus.save.footer -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 694–695 | key: corpus.save.truncated.total %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 695–696 | key: corpus.save.truncated.total %@ %@ -->
 
 *Interpolated with the captured and total counts. Since #1577 lane 6 it is also the warning over a ranking of a whole match that could rank none of it, whose rows are then the held list's own, the highest-scoring of the documents it ranked inside; the total is then theirs.*
 
@@ -1003,7 +1080,7 @@ These %1$@ documents are the highest-scoring of %2$@ matching documents. Counts 
 
 <!-- END SOURCE: corpus.save.truncated.total %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 681–682 | key: corpus.save.truncated.unknown %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 682–683 | key: corpus.save.truncated.unknown %@ -->
 
 *Interpolated with the captured count.*
 
@@ -1035,7 +1112,7 @@ These %1$@ documents are the %2$@ closest to your question of %3$@ matching docu
 
 <!-- END SOURCE: corpus.save.rankedWholeMatch.unranked %@ %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 723–724 | key: corpus.save.checklistHiding %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 724–725 | key: corpus.save.checklistHiding %@ -->
 
 *Interpolated with the hidden count.*
 
@@ -1051,7 +1128,7 @@ Checklist Mode is hiding %@ reviewed document. It won’t be in this corpus.
 
 <!-- END SOURCE: corpus.save.checklistHiding.one -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 644–645 | key: corpus.save.meaning -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 645–646 | key: corpus.save.meaning -->
 
 *The Save Working Corpus sheet's warning for a list saved from a Meaning search (#1598).*
 
@@ -1075,7 +1152,7 @@ Meaning search — the %@ closest matches
 
 <!-- END SOURCE: corpus.save.source.meaning %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 741–742 | key: corpus.save.source.meaning.one -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 742–743 | key: corpus.save.source.meaning.one -->
 
 *The same, when the search returned one row.*
 
@@ -1219,13 +1296,13 @@ Opening a result does not hide it while Log Research Sessions is off in Settings
 
 <!-- END SOURCE: search.checklist.hiddenBanner.v2 %@ -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 938–939 | key: search.corpus.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 945–946 | key: search.corpus.footer -->
 
 A working corpus is a fixed set of documents. Applying one searches only inside it. Manage them in Settings or in Browse, where corpora can be combined into new ones.
 
 <!-- END SOURCE: search.corpus.footer -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1008–1009 | key: search.corpus.noneIndexed %@ -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1015–1016 | key: search.corpus.noneIndexed %@ -->
 
 *Interpolated with the corpus name.*
 
@@ -2578,7 +2655,7 @@ Document text, summaries, and research notes are all turned off, so there is not
 
 #### A search with every Search in chip turned off (macOS)
 
-<!-- SOURCE: FRUSExplorer/App/MacSearchViewModel.swift | MacSearchError.errorDescription | lines: 2583–2584 | key: search.error.emptyScope | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacSearchViewModel.swift | MacSearchError.errorDescription | lines: 2597–2598 | key: search.error.emptyScope | shared: macOS only -->
 
 *Shown in the Search window, under the title Search Error, when Documents, Notes and Summaries are all turned off.*
 
@@ -2588,7 +2665,7 @@ Enable at least one of Documents, Notes, or Summaries to search.
 
 #### An empty search (iOS)
 
-<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.search() | lines: 1709–1710 | key: search.error.empty | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.search() | lines: 1744–1745 | key: search.error.empty | shared: iOS only -->
 
 *Shown under the title Search Error when a search runs with nothing typed and no filter that searches on its own.*
 
@@ -2878,14 +2955,14 @@ Search Tips…
 <!-- END SOURCE: menu.find.searchTips -->
 
 ##### Tips button (macOS)
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchInputRow | lines: 905–905 | key: search.tips.button -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchInputRow | lines: 908–908 | key: search.tips.button -->
 
 Tips
 
 <!-- END SOURCE: search.tips.button -->
 
 ##### Tips button help (macOS)
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchInputRow .help | lines: 912–913 | key: search.tips.help.v2 -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchInputRow .help | lines: 915–916 | key: search.tips.help.v2 -->
 
 *The tooltip. Replaces `search.tips.help`, which promised a stemming tip the panel never had and named neither groups, NEAR nor exact words.*
 
@@ -2894,7 +2971,7 @@ Show or hide the search tips: phrases, OR and NOT, exclusions, groups, prefixes,
 <!-- END SOURCE: search.tips.help.v2 -->
 
 ##### Panel heading (macOS)
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.tipsPanel | lines: 2720–2720 | key: search.tips.header -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.tipsPanel | lines: 2726–2726 | key: search.tips.header -->
 
 *Shown in capitals above the rows.*
 
@@ -3581,7 +3658,7 @@ Retry
 *The Search screen's explanatory text outside the Search Tips (§7.13) and the result-set copy §7 already carries: the filter and project-scope footers, the Meaning-mode prompts and notices, the facet panel's coverage lines, the collocation refusals, and the notice when a saved corpus had to be truncated.*
 
 #### The person filter was cleared — \(…) is no longer in the…
-<!-- SOURCE: FRUSExplorer/App/MacSearchViewModel.swift | MacSearchViewModel.refreshPersonRollupBinding | lines: 1533–1534 | key: search.person.filterDropped | same text also in: FRUSExplorer/Search/SearchViewModel.swift -->
+<!-- SOURCE: FRUSExplorer/App/MacSearchViewModel.swift | MacSearchViewModel.refreshPersonRollupBinding | lines: 1546–1547 | key: search.person.filterDropped | same text also in: FRUSExplorer/Search/SearchViewModel.swift -->
 <!-- The same key and wording are declared in each file named above; an edit here is applied to all of them. -->
 
 The person filter was cleared — \(before.label ?? "that person") is no longer in the indexed corpus.
@@ -3589,7 +3666,7 @@ The person filter was cleared — \(before.label ?? "that person") is no longer 
 <!-- END SOURCE: search.person.filterDropped -->
 
 #### Person row — Also printed as “\(…)”
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | PrintedSpelling.line | lines: 1708–1709 | key: search.personref.match.printed -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | PrintedSpelling.line | lines: 1737–1738 | key: search.personref.match.printed -->
 
 Also printed as “\(spelling)”
 
@@ -3598,7 +3675,7 @@ Also printed as “\(spelling)”
 <!-- END SOURCE: search.personref.match.printed -->
 
 #### These are \(…) of the \(…) whose names match. Type more…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.note(on:for:) | lines: 691–692 | key: search.personref.matches.cut -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.note(on:for:) | lines: 698–699 | key: search.personref.matches.cut -->
 
 These are \(matches.people.count.formatted()) of the \(CountCopy.people(matches.total)) whose names match. Type more of the name to see the others.
 
@@ -3607,7 +3684,7 @@ These are \(matches.people.count.formatted()) of the \(CountCopy.people(matches.
 <!-- END SOURCE: search.personref.matches.cut -->
 
 #### No name in your volumes’ lists of persons matches “\(…)”.
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.note(on:for:) | lines: 686–687 | key: search.personref.matches.none -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.note(on:for:) | lines: 693–694 | key: search.personref.matches.none -->
 
 No name in your volumes’ lists of persons matches “\(name)”.
 
@@ -3616,7 +3693,7 @@ No name in your volumes’ lists of persons matches “\(name)”.
 <!-- END SOURCE: search.personref.matches.none -->
 
 #### People appear here once the app finishes indexing your…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.findPeople | lines: 640–641 | key: search.personref.matches.notYet -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.findPeople | lines: 647–648 | key: search.personref.matches.notYet -->
 
 People appear here once the app finishes indexing your volumes.
 
@@ -3634,7 +3711,7 @@ One of \(CountCopy.people(people))
 <!-- END SOURCE: search.narrowing.person.oneOf -->
 
 #### This search was saved with a filter that can’t tell…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.choiceNote | lines: 678–679 | key: search.personref.choose -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.choiceNote | lines: 685–686 | key: search.personref.choose -->
 
 This search was saved with a filter that can’t tell \(CountCopy.people(vm.peopleToChooseFrom.count)) apart. Choose the one you meant, and the search finds every document that mentions them. The app updates your saved search with your choice.
 
@@ -3643,7 +3720,7 @@ This search was saved with a filter that can’t tell \(CountCopy.people(vm.peop
 <!-- END SOURCE: search.personref.choose -->
 
 #### The app updated your saved search with the person you chose.…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.choiceNote | lines: 674–675 | key: search.personref.chosen -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.choiceNote | lines: 681–682 | key: search.personref.chosen -->
 
 The app updated your saved search with the person you chose. If you meant someone else, choose them from this list.
 
@@ -3661,18 +3738,33 @@ One person
 <!-- END SOURCE: search.narrowing.person -->
 
 #### Tooltip — How to read these results. The concordance covers %@; the…
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchToolbar | lines: 1190–1191 | key: search.reading.help %@ | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchToolbar | lines: 1193–1194 | key: search.reading.help %@ | shared: macOS only -->
 
 How to read these results. The concordance covers %@; the others cover the whole retained set.
 
 <!-- END SOURCE: search.reading.help %@ -->
 
-#### Tooltip — Open advanced filters — date range, volume scope, document…
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.advancedFiltersButton | lines: 1688–1689 | key: search.filter.advanced.help | shared: macOS only -->
+#### Tooltip — Filter by date, subject, volume, or person, or by the…
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.advancedFiltersButton | lines: 1694–1695 | key: search.filter.advanced.help.v2 | shared: macOS only -->
 
-Open advanced filters — date range, volume scope, document type, person, search scope. Changes apply immediately.
+Filter by date, subject, volume, or person, or by the tags and working corpora you’ve made. Changes apply immediately.
 
-<!-- END SOURCE: search.filter.advanced.help -->
+*On **Advanced…**, beside the filters over the results. It names what the panel has for every search, and the two that are there once you've made some. The document type is under **+ Filter**, and the panel's Search Scope is there for a keyword search alone.*
+
+<!-- END SOURCE: search.filter.advanced.help.v2 -->
+
+#### No filters — what the search covers
+<!-- SOURCE: FRUSExplorer/App/SearchFilterTokens.swift | SearchFilterTokens.atRest(over:) | lines: 339–345 | keys: search.token.atRest.none, search.token.atRest.none.meaning, search.token.atRest.none.held | shared: macOS only -->
+
+**A keyword search:** no filters — all types, front matter included, everything indexed
+
+**A question, in Meaning mode:** no filters — documents and editorial notes
+
+**Inside a held list:** no filters
+
+*Beside **+ Filter** in the Search window, while no filter is set. The gray text under it says that a question covers the whole series and never finds front matter, and the row above it names a held list, so neither is repeated here.*
+
+<!-- END SOURCE: search.token.atRest.none, .meaning, .held -->
 
 #### This breakdown stops at \(…) of its \(…) rows.
 <!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | FacetPanelCopy.stoppedAt(_:locale:) | lines: 940–943 | keys: facets.bound.one, facets.bound.many -->
@@ -3723,7 +3815,7 @@ Detected topics from the Office of the Historian, matched by name — not the vo
 <!-- END SOURCE: search.empty.severalEmpty -->
 
 #### History limits results to the 1 document you’ve collected…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 420–421 | key: search.projectscope.footer.history.one -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 426–427 | key: search.projectscope.footer.history.one -->
 
 History limits results to the 1 document you’ve collected, annotated, or opened in this project.
 
@@ -3731,7 +3823,7 @@ History limits results to the 1 document you’ve collected, annotated, or opene
 
 #### Filters — Result Preview’s footer
 
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.resultPreviewSection | lines: 334–335 | key: search.filter.resultPreview.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.resultPreviewSection | lines: 340–341 | key: search.filter.resultPreview.footer | shared: iOS+macOS (single edit point) -->
 
 How many lines of a document’s text each result on this screen shows.
 
@@ -3754,14 +3846,14 @@ Same as Settings
 <!-- END SOURCE: search.snippet.override.followGlobal -->
 
 #### History limits results to the \(…) documents you’ve…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 422–423 | key: search.projectscope.footer.history.other -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 428–429 | key: search.projectscope.footer.history.other -->
 
 History limits results to the %@ documents you’ve collected, annotated, or opened in this project.
 
 <!-- END SOURCE: search.projectscope.footer.history.other -->
 
 #### Choose History to search only what you’ve engaged, or Focus…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 446–447 | key: search.projectscope.footer.off -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 452–453 | key: search.projectscope.footer.off -->
 
 Choose History to search only what you’ve engaged, or Focus to discover across the volumes your project’s subjects define.
 
@@ -3772,7 +3864,7 @@ Choose History to search only what you’ve engaged, or Focus to discover across
 
 Documents only leaves out editorial notes and the front matter that a volume’s editors wrote, such as its preface.
 
-*Under the three document types in Filters, in a Keywords search. A Meaning search never finds front matter, so the line isn't there.*
+*Under the three document types in Filters, in a Keywords search, and for a question that ranks a held list of keyword results. A question to the whole series never finds front matter, so the line isn't there.*
 
 <!-- END SOURCE: search.doctype.documents.note -->
 
@@ -3786,21 +3878,21 @@ Change this filter’s value. Documents only leaves out editorial notes and the 
 <!-- END SOURCE: search.token.editor.documentsOnly.help -->
 
 #### Documents with no date the app can read are left out. One…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.dateRangeNote | lines: 454–455 | key: search.daterange.help.v2 -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.dateRangeNote | lines: 460–461 | key: search.daterange.help.v2 -->
 
 Documents with no date the app can read are left out. One dated to a span is found when any of its days is in your range. Most editorial notes have a span, often all the years their volume covers.
 
 <!-- END SOURCE: search.daterange.help.v2 -->
 
 #### Counts are how many of your closest matches carry that tag.
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.countFooterText | lines: 761–762 | key: search.usertags.countFooter.meaning -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.countFooterText | lines: 768–769 | key: search.usertags.countFooter.meaning -->
 
 Counts are how many of your closest matches carry that tag.
 
 <!-- END SOURCE: search.usertags.countFooter.meaning -->
 
 #### My Volume Scopes — \(…) saved
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.customScopeSection | lines: 905–906 | key: search.scope.custom.saved -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.customScopeSection | lines: 912–913 | key: search.scope.custom.saved -->
 
 \(customScopes.count.formatted()) saved
 
@@ -3809,14 +3901,14 @@ Counts are how many of your closest matches carry that tag.
 <!-- END SOURCE: search.scope.custom.saved -->
 
 #### Footer — Applying a scope fills the volume picker with its indexed…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.customScopeSection | lines: 908–909 | key: search.scope.custom.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.customScopeSection | lines: 915–916 | key: search.scope.custom.footer -->
 
 Applying a scope fills the volume picker with its indexed members. Manage scopes in Settings.
 
 <!-- END SOURCE: search.scope.custom.footer -->
 
 #### Subseries and volumes combine: results include every…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.volumeScopeFooter | lines: 1235–1236 | key: search.scope.volume.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.volumeScopeFooter | lines: 1242–1243 | key: search.scope.volume.footer -->
 
 Subseries and volumes combine: results include every document in the chosen subseries plus any individually chosen volumes. Only indexed volumes are listed.
 

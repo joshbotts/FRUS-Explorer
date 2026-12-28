@@ -69,16 +69,19 @@ public struct KWICLine: Identifiable, Equatable, Sendable {
 
 // MARK: - KWICBuilder
 
-/// Turns a document body into one ``KWICLine`` per occurrence of the query's terms.
+/// Turns a document body into one ``KWICLine`` for each place where what a search looks for stands in it.
 ///
 /// Version history:
 ///   1.0 — R-3b: initial implementation
+///   1.1 — 2026-12-28 (row L185): the places are ``KeywordMatcher``'s, those the search itself counts: a phrase has one line,
+///          where it had one for each of its words wherever they stood, and an exact word, a wildcard, a word with a hyphen and
+///          one typed without its accent have theirs, where they had none
 enum KWICBuilder {
 
     /// Maximum lines built from one document, so a pathological document cannot dominate the view.
     ///
     /// A bound has to exist — a single FRUS document can mention a common word hundreds of times —
-    /// but a silent one would misrepresent the corpus, so ``build(...)`` reports the truncation and
+    /// but a silent one would misrepresent the corpus, so ``build(body:of:matcher:radius:)`` reports the truncation and
     /// the UI states it. 200 is generous enough that no ordinary document reaches it.
     static let maxLinesPerDocument = 200
 
@@ -89,85 +92,41 @@ enum KWICBuilder {
         var omittedCount: Int
     }
 
-    /// Builds concordance lines for every occurrence of `stems` in `body`.
-    ///
-    /// ## Matching mirrors the highlighter, deliberately
-    /// A word matches when its Porter stem is in `stems`, which is how
-    /// `SearchService.makeContextSnippet` marks a plain word. A search row also marks a word marked `=`
-    /// or ending in `*`, one the index splits, and one whose accent the reader left out
-    /// (`SearchService.KeywordAnchor`, row L172), and this finds none of those. Two consequences worth
-    /// stating, because both are visible to a researcher:
-    ///
-    /// 1. The stems come from the app's **Swift** `PorterStemmer`, while the index that decided
-    ///    *which documents matched* used SQLite's `porter unicode61`. The two disagree on some words
-    ///    (`alliance` → `alli` vs `allianc`). So a document can be in the result set and produce no
-    ///    concordance line. That is a pre-existing property of the highlighter, not something this
-    ///    introduces — but a concordance makes it visible, because an empty line list is more
-    ///    conspicuous than an unhighlighted snippet. Callers must render "no aligned occurrences"
-    ///    rather than dropping the document silently.
-    /// 2. Matching is per **word**, so a phrase query yields a line per matching word rather than one
-    ///    per phrase. Aligning on the phrase would need the engine's own positions.
+    /// Builds a concordance line for every place in `body` that `matcher` finds, or in the document's heading where the text
+    /// has none (``KeywordMatcher/read(_:of:)``).
     ///
     /// - Parameters:
     ///   - body: the document's text.
-    ///   - stems: Porter stems of the query's positive terms.
+    ///   - result: the document, for its lines' label and date, and for its heading.
+    ///   - matcher: what the search looks for.
     ///   - radius: characters of context either side, extended outward to a word boundary.
-    static func build(
-        body: String,
-        stems: [String],
-        radius: Int,
-        volumeId: String,
-        documentId: String,
-        header: String,
-        dateISO: String?
-    ) -> DocumentScan {
-        guard !body.isEmpty, !stems.isEmpty else { return DocumentScan(lines: [], omittedCount: 0) }
-        let stemSet = Set(stems)
-        // The same near-free rejection the highlighter uses: Porter only rewrites suffixes, so a word
-        // whose first character is not among the stems' first characters cannot stem to one.
-        let firstLetters = Set(stemSet.compactMap { $0.first })
-
-        let characters = Array(body)
+    static func build(body: String, of result: SearchResult, matcher: KeywordMatcher, radius: Int) -> DocumentScan {
+        let (body, reading) = matcher.read(body, of: result)
+        let matches = KeywordMatcher.outermost(of: reading.matches)
         var lines: [KWICLine] = []
-        var omitted = 0
-        var index = 0
-
-        while index < characters.count {
-            // Walk to the start of the next word.
-            guard characters[index].isLetter || characters[index].isNumber else {
-                index += 1
-                continue
-            }
-            let wordStart = index
-            while index < characters.count, characters[index].isLetter || characters[index].isNumber {
-                index += 1
-            }
-            let word = String(characters[wordStart..<index])
-            guard let first = word.lowercased().first, firstLetters.contains(first) else { continue }
-            guard stemSet.contains(PorterStemmer.stem(word.lowercased())) else { continue }
-
-            if lines.count >= maxLinesPerDocument {
-                omitted += 1
-                continue
-            }
-            let leftStart = Self.wordBoundary(characters, from: max(0, wordStart - radius),
-                                              isLeftEdge: true)
-            let rightEnd = Self.wordBoundary(characters, from: min(characters.count, index + radius),
-                                             isLeftEdge: false)
+        lines.reserveCapacity(min(matches.count, maxLinesPerDocument))
+        // Where the last match started, in bytes and in characters, so that each offset is counted on from the one before.
+        var last = (bytes: body.startIndex, characters: 0)
+        for match in matches.prefix(maxLinesPerDocument) {
+            let start = body.utf8.index(body.startIndex, offsetBy: match.bytes.lowerBound)
+            let end = body.utf8.index(start, offsetBy: match.bytes.count)
+            last = (start, last.characters + body.distance(from: last.bytes, to: start))
+            let left = wordBoundary(in: body, from: body.index(start, offsetBy: -radius, limitedBy: body.startIndex)
+                                        ?? body.startIndex, isLeftEdge: true)
+            let right = wordBoundary(in: body, from: body.index(end, offsetBy: radius, limitedBy: body.endIndex)
+                                        ?? body.endIndex, isLeftEdge: false)
             lines.append(KWICLine(
-                volumeId: volumeId,
-                documentId: documentId,
-                header: header,
-                dateISO: dateISO,
-                left: String(characters[leftStart..<wordStart])
-                    .trimmingCharacters(in: .whitespacesAndNewlines),
-                match: word,
-                right: String(characters[index..<rightEnd])
-                    .trimmingCharacters(in: .whitespacesAndNewlines),
-                offset: wordStart
+                volumeId: result.volumeId,
+                documentId: result.documentId,
+                header: result.header,
+                dateISO: result.dateISO,
+                left: String(body[left..<start]).trimmingCharacters(in: .whitespacesAndNewlines),
+                match: String(body[start..<end]),
+                right: String(body[end..<right]).trimmingCharacters(in: .whitespacesAndNewlines),
+                offset: last.characters
             ))
         }
-        return DocumentScan(lines: lines, omittedCount: omitted)
+        return DocumentScan(lines: lines, omittedCount: max(0, matches.count - maxLinesPerDocument))
     }
 
     /// Moves `position` outward to the nearest word boundary, so a context window never begins or
@@ -178,24 +137,17 @@ enum KWICBuilder {
     /// left edge walks LEFT to the start of the word it landed in; the right edge walks RIGHT to the
     /// end of its word. Both are clamped to the document, so an edge match simply yields an empty
     /// side.
-    private static func wordBoundary(
-        _ characters: [Character], from position: Int, isLeftEdge: Bool
-    ) -> Int {
+    private static func wordBoundary(in body: String, from position: String.Index, isLeftEdge: Bool) -> String.Index {
+        func isOfAWord(_ character: Character) -> Bool { character.isLetter || character.isNumber }
         var position = position
         if isLeftEdge {
-            guard position > 0 else { return 0 }
-            while position > 0, characters[position - 1].isLetter || characters[position - 1].isNumber {
-                position -= 1
+            while position > body.startIndex, isOfAWord(body[body.index(before: position)]) {
+                position = body.index(before: position)
             }
-            return position
         } else {
-            guard position < characters.count else { return characters.count }
-            while position < characters.count,
-                  characters[position].isLetter || characters[position].isNumber {
-                position += 1
-            }
-            return position
+            while position < body.endIndex, isOfAWord(body[position]) { position = body.index(after: position) }
         }
+        return position
     }
 }
 
@@ -278,7 +230,8 @@ public struct ConcordanceResult: Equatable, Sendable {
     public let lines: [KWICLine]
     /// Occurrences dropped by ``KWICBuilder/maxLinesPerDocument``.
     public let omittedCount: Int
-    /// Documents in the page that produced no line at all — either absent from the cache, or
-    /// matched by SQLite's stemmer in a way the Swift stemmer does not reproduce.
+    /// Documents in the page whose text was read and gave no line: those that only the reader's own notes or summaries found.
+    /// Every document found by its own words has a line (row L185): over 135 searches of a full index, 260,080 documents, none
+    /// was without one.
     public let documentsWithoutLines: Int
 }

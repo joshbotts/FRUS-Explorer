@@ -283,6 +283,8 @@ enum ReadingHistoryTitle {
 ///          (``ReadingHistoryTitle``); `fetch` takes the manifest that rule needs. Review fixes: a
 ///          stored title that is only the row's identifier pair reads as no title too, and the
 ///          writer's header fallback passes through the same rule
+///   1.4 — 2026-12-28 (row L184, the owner's answer 940): a search row carries its scope signature, so its count can say
+///          "closest matches"
 struct HistoryPaneSnapshot: Equatable, Sendable {
 
     // MARK: - Rows
@@ -362,6 +364,8 @@ struct HistoryPaneSnapshot: Equatable, Sendable {
         let queryText: String
         /// The uncapped match count at execution time. Not refreshed if the index changes later.
         let resultCount: Int
+        /// The entry's scope signature, which says what the count is of (`RecordedSearch.countLine(_:scopeSignature:locale:)`).
+        let scopeSignature: String?
         /// When the search ran.
         let executedAt: Date?
         /// The project active at write time, or `nil`.
@@ -599,6 +603,7 @@ struct HistoryPaneSnapshot: Equatable, Sendable {
                 SearchRow(id: queryIDs.next(for: $0.id),
                           queryText: $0.queryText,
                           resultCount: $0.resultCount,
+                          scopeSignature: $0.scopeSignature,
                           executedAt: $0.executedAt,
                           projectId: $0.projectId)
             },
