@@ -22,12 +22,12 @@ import SemanticVectorsKit
 /// The series' chronology and cross-reference graph in words (#2119, row L76): the labels the two
 /// views draw, the line under each, and the methods statement each export carries.
 ///
-/// **The labels are computed, never chosen.** The tool that draws the website's images names a
-/// decade's subject and the most-cited documents from two tables written by hand
-/// (`tools/series-maps/maps_chronology.py`'s `SUBJECTS`, `maps_graph.py`'s `HUBS`), which fit the
-/// whole series and no scope a reader picks. These name what the counts give: a decade's densest
-/// month and its busiest day, and a document by its volume's title and its id, as the semantic
-/// map's selection card names one (the owner's answer, decision 370).
+/// **Which documents and days are labeled is counted, never chosen.** The tool that draws the website's
+/// images names a decade's subject from a table written by hand (`tools/series-maps/maps_chronology.py`'s
+/// `SUBJECTS`), which fits the whole series and no scope a reader picks. The timeline names what the
+/// counts give: a decade's densest month and its busiest day. The graph names the most cited of any scope,
+/// each by the name historians use where it has one (``SeriesDocumentNames``, the owner's answer 760), and
+/// otherwise by its volume's title and its id, as the semantic map's selection card names one (decision 370).
 ///
 /// **A day is the corpus's own**, never a moment: the files count days since 1970 on the
 /// proleptic Gregorian calendar, so a day is named in UTC on that calendar, and no time zone can
@@ -58,6 +58,8 @@ import SemanticVectorsKit
 ///          figure's availability lens say "this server"
 ///   1.9 — 2026-12-21 (row L169, the owner's answer 728): under a scope, the plate of a figure that shows no label says
 ///          that the figure only colors the scope's documents, where it said "colors and labels"
+///   1.10 — 2026-12-28 (row L189, the owner's answer 760): the labels sentences say that a document goes by the name
+///          historians use, or by its volume and id; and the most-cited table gives that name beside its own
 ///   1.10 — 2026-12-23 (row L176, the owner's answer 831): the lines under the two maps are whole sentences, with one for
 ///          each mix of none, one and many; the graph's header and its method say that only a citation that is a link in
 ///          the published volume is drawn; a figure of the whole series names no scope in its labels' line; the graph's
@@ -909,39 +911,39 @@ public enum SeriesMapsExport {
         switch (isScoped, isFromTheFirst, ranks.count == 1) {
         case (false, true, true):
             return String(localized: "seriesMaps.graph.export.labels.whole.one",
-                          defaultValue: "A label names the document most cited in the series, using its short form volume and id.")
+                          defaultValue: "A label names the document most cited in the series, by the name historians use or by its short form volume and id.")
         case (false, true, false):
             return String(format: String(
                 localized: "seriesMaps.graph.export.labels.whole %@",
-                defaultValue: "Labels name the %@ documents most cited in the series, using their short form volume and id."),
+                defaultValue: "Labels name the %@ documents most cited in the series, each by the name historians use or by its short form volume and id."),
                 count)
         case (false, false, true):
             return String(format: String(
                 localized: "seriesMaps.graph.export.labels.whole.rank %@ %@",
-                defaultValue: "A label names one of the %1$@ documents most cited in the series: the one ranked %2$@. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. It names its document using its short form volume and id."),
+                defaultValue: "A label names one of the %1$@ documents most cited in the series: the one ranked %2$@. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. It names its document by the name historians use or by its short form volume and id."),
                 most, list)
         case (false, false, false):
             return String(format: String(
                 localized: "seriesMaps.graph.export.labels.whole.ranks %@ %@ %@",
-                defaultValue: "Labels name %1$@ of the %2$@ documents most cited in the series: those ranked %3$@. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document using its short form volume and id."),
+                defaultValue: "Labels name %1$@ of the %2$@ documents most cited in the series: those ranked %3$@. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document by the name historians use or by its short form volume and id."),
                 count, most, list)
         case (true, true, true):
             return String(localized: "seriesMaps.graph.export.labels.one",
-                          defaultValue: "A label names the document in the scope most cited from anywhere in the series, using its short form volume and id.")
+                          defaultValue: "A label names the document in the scope most cited from anywhere in the series, by the name historians use or by its short form volume and id.")
         case (true, true, false):
             return String(format: String(
                 localized: "seriesMaps.graph.export.labels %@",
-                defaultValue: "Labels name the %@ documents in the scope most cited from anywhere in the series, using their short form volume and id."),
+                defaultValue: "Labels name the %@ documents in the scope most cited from anywhere in the series, each by the name historians use or by its short form volume and id."),
                 count)
         case (true, false, true):
             return String(format: String(
                 localized: "seriesMaps.graph.export.labels.rank %@",
-                defaultValue: "A label names one of the scope’s documents: the one ranked %@ among them by its citations from anywhere in the series. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. It names its document using its short form volume and id."),
+                defaultValue: "A label names one of the scope’s documents: the one ranked %@ among them by its citations from anywhere in the series. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. It names its document by the name historians use or by its short form volume and id."),
                 list)
         case (true, false, false):
             return String(format: String(
                 localized: "seriesMaps.graph.export.labels.ranks %@ %@",
-                defaultValue: "Labels name %1$@ of the scope’s documents: those ranked %2$@ among them by their citations from anywhere in the series. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document using its short form volume and id."),
+                defaultValue: "Labels name %1$@ of the scope’s documents: those ranked %2$@ among them by their citations from anywhere in the series. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document by the name historians use or by its short form volume and id."),
                 count, list)
         }
     }
@@ -1115,7 +1117,8 @@ public enum SeriesMapsExport {
             rowCells: rows)
     }
 
-    /// The most-cited documents as a table, most cited first.
+    /// The most-cited documents as a table, most cited first: each by its volume and its id, and by the name historians use
+    /// where it has one (row L189, the owner's answer 760).
     /// - Parameters:
     ///   - rows: The documents' rows, ``SeriesGraph/mostCited(citedBy:scope:limit:)``.
     ///   - citedBy: ``SeriesGraph/citedBy(links:)``.
@@ -1130,6 +1133,7 @@ public enum SeriesMapsExport {
             String(localized: "seriesMaps.graph.column.volume", defaultValue: "Volume"),
             String(localized: "seriesMaps.graph.column.document", defaultValue: "Document"),
             String(localized: "seriesMaps.graph.column.name", defaultValue: "Name"),
+            String(localized: "seriesMaps.graph.column.known", defaultValue: "Known as"),
             String(localized: "seriesMaps.graph.column.citedBy", defaultValue: "Cited by"),
         ]
         let cells = rows.enumerated().compactMap { rank, row -> [String]? in
@@ -1137,6 +1141,7 @@ public enum SeriesMapsExport {
             return [String(rank + 1), ids.volumeID, ids.documentID,
                     documentName(volumeTitle: volumeTitle(ids.volumeID), volumeID: ids.volumeID,
                                  documentID: ids.documentID),
+                    SeriesDocumentNames.name(volumeID: ids.volumeID, documentID: ids.documentID)?.title ?? "",
                     String(citedBy[row])]
         }
         return ChartInspectorData(
